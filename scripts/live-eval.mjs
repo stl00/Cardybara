@@ -12,7 +12,8 @@
 // holds case ids, check outcomes, tool names, token counts and spend: no questions, answers or model text. The answer
 // text and tool calls of failing tries go to transcripts.json in --transcripts (default <out>-transcripts), a separate
 // artifact, scrubbed and capped, and only for the synthetic wallet.
-// Exit 0: good run (it becomes the next baseline). Exit 1: regression. Exit 2: the run could not be made.
+// Exit 0: good run (it becomes the next baseline). Exit 1: regression. Exit 2: the run could not be made, including a
+// model provider that refused requests for account, quota or availability reasons (report status infrastructure_error).
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -40,6 +41,9 @@ export function verdict(passes,fails,{attempts,passesNeeded}){
 /**
  * Run every case until it is decided or the budget stops the run. `runCase(c)` returns {checks, detail};
  * `spend` is the meter from evals/multiturn/live.mjs. A case the budget cut short is `not_run`, never a failure.
+ * A try the model provider refused for account, quota or availability reasons (`detail.provider.infrastructure`,
+ * #709) stops the run: the case is `infrastructure_error`, not a failure, and the rest are `not_run`, because every
+ * later request would meet the same refusal and be charged its worst case.
  */
 export async function runLiveEval({config,cases,runCase,spend,log=()=>{}}){
  const results=[],transcripts=[];let stopped=null;
@@ -49,12 +53,14 @@ export async function runLiveEval({config,cases,runCase,spend,log=()=>{}}){
    if(!spend.canStartDialogue()){stopped={reason:'budget',before:c.id};break;}
    const before=spend.spent(),r=await runCase(c),passed=Object.values(r.checks).every(Boolean);
    passed?passes++:fails++;
-   tries.push({passed,checks:r.checks,toolNames:r.detail?.toolNames||[],...(r.detail?.error?{error:r.detail.error}:{}),...(r.detail?.codes?{codes:r.detail.codes}:{}),ms:r.detail?.ms??null,usd:+(spend.spent()-before).toFixed(5)});
+   const provider=r.detail?.provider;
+   tries.push({passed,checks:r.checks,toolNames:r.detail?.toolNames||[],...(r.detail?.error?{error:r.detail.error}:{}),...(provider?{provider:{category:provider.category,httpStatus:provider.httpStatus}}:{}),...(r.detail?.codes?{codes:r.detail.codes}:{}),ms:r.detail?.ms??null,usd:+(spend.spent()-before).toFixed(5)});
    if(!passed&&r.detail?.transcript)transcripts.push({id:c.id,attempt:tries.length,failedChecks:Object.entries(r.checks).filter(([,ok])=>!ok).map(([k])=>k),...(r.detail.error?{error:r.detail.error}:{}),...(r.detail.codes?{codes:r.detail.codes}:{}),transcript:r.detail.transcript});
+   if(!passed&&provider?.infrastructure){fails--;decided='infrastructure_error';stopped={reason:'infrastructure',before:c.id,category:provider.category,httpStatus:provider.httpStatus};break;}
    decided=verdict(passes,fails,config);
   }
   results.push({id:c.id,status:decided||'not_run',passes,fails,tries});
-  log(`${c.id}: ${decided||'not_run'} (${passes}/${tries.length})`);
+  log(`${c.id}: ${decided||'not_run'} (${passes}/${tries.length})${stopped?.reason==='infrastructure'?` ${stopped.category}${stopped.httpStatus?', HTTP '+stopped.httpStatus:''}`:''}`);
   if(stopped)break;
  }
  for(const c of cases.slice(results.length))results.push({id:c.id,status:'not_run',passes:0,fails:0,tries:[]});
@@ -73,7 +79,8 @@ export function compare(results,baseline){
  const failing=cases.filter(c=>c.status==='fail'&&!regressions.includes(c.id)).map(c=>c.id);
  const fixed=cases.filter(c=>!c.carried&&c.status==='pass'&&before.get(c.id)==='fail').map(c=>c.id);
  const notRun=cases.filter(c=>c.carried||c.status==='not_run').map(c=>c.id);
- return {cases,regressions,failing,fixed,notRun};
+ const infrastructure=cases.filter(c=>c.status==='infrastructure_error').map(c=>c.id);
+ return {cases,regressions,failing,fixed,notRun,infrastructure};
 }
 
 export const TRANSCRIPT_CAP=4000;
@@ -106,7 +113,9 @@ export function summary(report){
  if(report.regressions.length)out.push('','Passed in the last good run and fail now:',...report.regressions.map(line));
  if(report.failing.length)out.push('','Failing, and not passing in the last good run either:',...report.failing.map(line));
  if(report.fixed.length)out.push('','Passing again: '+report.fixed.map(id=>'`'+id+'`').join(', '));
- if(report.notRun.length)out.push('',`Not run${report.stopped?' (budget reached)':''}: `+report.notRun.map(id=>'`'+id+'`').join(', '));
+ const st=report.stopped;
+ if(st?.reason==='infrastructure')out.push('',`The run stopped at \`${st.before}\`: the model provider refused the request (${st.category}${st.httpStatus?', HTTP '+st.httpStatus:''}). This says nothing about the assistant and is not a regression; check the provider account, key and quota, then run again.`);
+ if(report.notRun.length)out.push('',`Not run${st?.reason==='budget'?' (budget reached)':st?.reason==='infrastructure'?' (provider refused)':''}: `+report.notRun.map(id=>'`'+id+'`').join(', '));
  if(report.accepted)out.push('','This run was accepted as the new baseline by hand.');
  out.push('','Synthetic wallet only. The report holds check outcomes and tool names, no model text. Failing tries keep their answer text in the separate `live-eval-transcripts` artifact (14 days).');
  return out.join('\n')+'\n';
@@ -118,11 +127,12 @@ export function buildReport({config,run,baseline,spend,accept=false,dryRun=false
  // becomes a baseline candidate on its own terms.
  const newVersion=target==='hosted'&&!!baseline&&baseline.version!==version;
  if(newVersion)baseline=null;
- const c=compare(run.results,baseline),status=c.regressions.length&&!accept?'regression':'good';
+ // A run the provider stopped (#709) is neither good, so it never becomes a baseline, nor a regression of the assistant.
+ const c=compare(run.results,baseline),status=c.regressions.length&&!accept?'regression':run.stopped?.reason==='infrastructure'?'infrastructure_error':'good';
  return {schema:1,kind:'live-eval',status,accepted:accept&&c.regressions.length>0,mode:dryRun?'dry-run':'live',target,...(target==='hosted'?{version}:{}),...(newVersion?{newBaselineCandidate:true}:{}),syntheticWallet:true,model:config.model,commit,createdAt:now.toISOString(),budgetUsd:config.budgetUsd,attempts:config.attempts,passesNeeded:config.passesNeeded,
   baseline:baseline?{commit:baseline.commit||null,createdAt:baseline.createdAt||null}:null,
   spend:{usd:+spend.spent().toFixed(5),...spend.usage},...(run.stopped?{stopped:run.stopped}:{}),
-  regressions:c.regressions,failing:c.failing,fixed:c.fixed,notRun:c.notRun,cases:c.cases};
+  regressions:c.regressions,failing:c.failing,fixed:c.fixed,notRun:c.notRun,infrastructure:c.infrastructure,cases:c.cases};
 }
 
 async function main(){
@@ -176,8 +186,10 @@ async function main(){
  const transcriptsDir=resolve(arg('transcripts')||out+'-transcripts');
  await mkdir(transcriptsDir,{recursive:true});
  await writeFile(resolve(transcriptsDir,'transcripts.json'),JSON.stringify(buildTranscripts({report,run,secrets:[process.env.DEEPSEEK_API_KEY]}),null,2)+'\n');
- console.log(JSON.stringify({status:report.status,usd:report.spend.usd,regressions:report.regressions,failing:report.failing,notRun:report.notRun,report:resolve(out,'report.json')}));
- if(report.status!=='good')process.exitCode=1;
+ console.log(JSON.stringify({status:report.status,usd:report.spend.usd,regressions:report.regressions,failing:report.failing,notRun:report.notRun,...(report.stopped?.reason==='infrastructure'?{stopped:report.stopped}:{}),report:resolve(out,'report.json')}));
+ // A provider refusal is a run that could not be made (2), not a regression (1): the workflow still fails, but the
+ // regression issue is neither opened nor closed by it.
+ if(report.status!=='good')process.exitCode=report.status==='infrastructure_error'?2:1;
  // The in-process gateway of the hosted dry run leaves provider timers behind; the report is written, so end here.
  if(target==='hosted'&&dryRun)process.exit(process.exitCode||0);
 }
