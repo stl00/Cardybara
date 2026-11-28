@@ -8,14 +8,12 @@ import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
 import {INIT} from '../scripts/density-check.mjs';
 import {PARAGRAPH_CHARS, SCREENS} from '../scripts/density-budgets.mjs';
 
-// Same rule as the other phone tests: skip when Chrome cannot start here, never on GitHub Actions.
-let buildDir;
-const chrome = await findChrome().then(() => { buildDir = prepareWebTestBuild(); return withPhone(async () => true, {dir: buildDir}); }, err => { if (process.env.GITHUB_ACTIONS) throw err; return false; }).then(ok => ok || false, err => {
+const chrome = await findChrome().then(() => true).catch(err => {
   if (process.env.GITHUB_ACTIONS) throw err;
-  console.warn('Chrome found but cannot start here, phone tests skipped: ' + err.message);
+  console.warn('no Chrome, quiet Rewards test skipped: ' + err.message);
   return false;
 });
-const options = {timeout: 120000, skip: !chrome && 'no working Chrome on this machine'};
+const options = {timeout: 120000, skip: !chrome && 'no Chrome on this machine'};
 const PARAGRAPHS = `[...document.querySelectorAll('.ant-layout-content .ant-typography-secondary')].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);
   return r.width>0&&r.height>0&&s.visibility!=='hidden'&&!e.closest('[aria-hidden="true"],[inert],.ant-table,.ant-collapse-panel')&&(e.tagName==='DIV'||e.innerText.trim().length>=${PARAGRAPH_CHARS});}).map(e=>e.innerText)`;
 
@@ -48,5 +46,5 @@ test('Rewards, Guide and Catalog have no always-on paragraph, and the explanatio
         assert.equal(await c.evaluate(`document.querySelectorAll('.guide-details .ant-collapse-item-active').length`), 0, 'Details starts closed');
       }
     }
-  }, {dir: buildDir, init: INIT});
+  }, {dir: prepareWebTestBuild(), init: INIT});
 });
