@@ -16,6 +16,7 @@ import {runWalletTool} from '../src/walletAgent.js';
 import {chatAgent} from './chat-agent.mjs';
 import {runLiveCase} from '../evals/live-case.mjs';
 import {coverageCases,runCoverageCase,FAULTS} from '../evals/coverage-case.mjs';
+import {whichCardCases,runWhichCardCase,faultApplies,WHICH_CARD_FAULTS} from '../evals/which-card-case.mjs';
 import {pointsCases,runPointsCase,POINTS_FAULTS} from '../evals/points-case.mjs';
 import {redemptionCases,runRedemptionCase,ungatedTurn,REDEMPTION_FAULTS} from '../evals/redemption-case.mjs';
 const root=resolve(fileURLToPath(new URL('..',import.meta.url))),live=process.argv.includes('--live');
@@ -88,6 +89,10 @@ if(!live){
   // A fault only applies where it has something to break: "not-covered" needs a card with no record.
   const applicable=f==='not-covered'?results.filter((r,i)=>coverageCases[i].noRecord):results;
   check('coverage-control-'+f,{caught:applicable.length>0&&applicable.every(r=>Object.values(r.checks).some(v=>!v))});}
+ // #703: "which card" with a generic-issuer card held gives it no rate or benefit and says it was left out.
+ for(const c of whichCardCases){const r=await runWhichCardCase(c);check(c.id,r.checks,r.detail);}
+ if(!fault)for(const f of WHICH_CARD_FAULTS){const results=[];for(const c of whichCardCases.filter(c=>faultApplies(f,c)))results.push(await runWhichCardCase(c,{fault:f}));
+  check('which-card-control-'+f,{caught:results.length>0&&results.every(r=>Object.values(r.checks).some(v=>!v))});}
  // #464: issuer-redemption answers (points_accounts). `--fault=<name>` (wrong-dollars, invented-cpp, varies-number, needs-card-value, boost-dollars, no-tool)
  // breaks one rule so the matching case fails. The controls take the shipped answer checker out of the way, so they test the eval's own checks.
  for(const c of redemptionCases){const r=await runRedemptionCase(c,{fault:redemptionFault});check(c.id,r.checks,r.detail);}
