@@ -24,6 +24,20 @@ function diagnosis(trace,texts){
  return {...(graded.length?{graded}:{}),...(texts.length?{modelTexts:texts.slice(-4)}:{})};
 }
 
+/** Why a model request failed, without its message (#709): the provider's HTTP status and a category. Account, quota and
+ * availability failures (auth, balance, rate limit, 5xx, unreachable) are infrastructure: they say nothing about the
+ * assistant. A 4xx the provider rejected the request with may be this code's fault, so it stays a capability failure.
+ * null when the error did not come from the provider at all. */
+export function providerFailure(error){
+ const status=Number.isInteger(error?.status)?error.status:null;
+ if(status!==null){
+  const category=status===401||status===403?'provider_auth':status===402?'provider_balance':status===429?'provider_rate_limit':status>=500?'provider_unavailable':'provider_rejected_request';
+  return {category,httpStatus:status,infrastructure:category!=='provider_rejected_request'};
+ }
+ if(['APIConnectionError','APIConnectionTimeoutError'].includes(error?.constructor?.name))return {category:'provider_unreachable',httpStatus:null,infrastructure:true};
+ return null;
+}
+
 /** `detail.transcript` (answer text and tool calls) is for the separate transcripts artifact only; the report never copies it.
  * `chat(payload)` returns the model's message. Returns {checks, detail}; a thrown turn is a failed case, not an exception. */
 export async function runLiveCase(c,{chat,turn=runAgentTurn}){
@@ -53,5 +67,5 @@ export async function runLiveCase(c,{chat,turn=runAgentTurn}){
   if(c.forbidAnswerPatterns)checks.avoidsWrongTotals=!c.forbidAnswerPatterns.some(pattern=>new RegExp(pattern,'i').test(claimed));
   if(c.answersFirst)checks.answersBeforeAsking=calls.some(x=>x.name==='choose_card');
   return {checks,detail:{ms:Math.round(performance.now()-start),toolNames:calls.map(x=>x.name),answerChars:r.answer.length,trace:r.trace,context:r.context,transcript:{answer:r.answer,toolCalls:calls.map(x=>({name:x.name,args:x.args})),...diagnosis(r.trace,texts)}}};
- }catch(error){return {checks:{completed:false},detail:{ms:Math.round(performance.now()-start),error:error.message==='answer_not_grounded'?'answer_not_grounded':'model_or_execution_failed',...(error.codes?{codes:error.codes}:{}),toolNames:calls.map(x=>x.name),transcript:{answer:lastText,toolCalls:calls.map(x=>({name:x.name,args:x.args})),...diagnosis([],texts)}}};}
+ }catch(error){const provider=providerFailure(error);return {checks:{completed:false},detail:{ms:Math.round(performance.now()-start),error:error.message==='answer_not_grounded'?'answer_not_grounded':provider?.infrastructure?'provider_error':'model_or_execution_failed',...(provider?{provider}:{}),...(error.codes?{codes:error.codes}:{}),toolNames:calls.map(x=>x.name),transcript:{answer:lastText,toolCalls:calls.map(x=>({name:x.name,args:x.args})),...diagnosis([],texts)}}};}
 }

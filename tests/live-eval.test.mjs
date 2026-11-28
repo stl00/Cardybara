@@ -12,6 +12,7 @@ import {runLiveCase,caseWallet} from '../evals/live-case.mjs';
 import {runWalletTool} from '../src/walletAgent.js';
 import {liveCases} from '../evals/fixtures.mjs';
 import {meter,priceFor} from '../evals/multiturn/live.mjs';
+import {chatAgent} from '../scripts/chat-agent.mjs';
 
 const root=fileURLToPath(new URL('..',import.meta.url));
 const config=JSON.parse(fs.readFileSync(path.join(root,'evals/live/config.json'),'utf8'));
@@ -65,6 +66,35 @@ test('the spend cap stops the run, and a case that was not run keeps its last go
  const blind=meter({price:priceFor(config.model),budget:0.2});let calls=0;
  await runLiveEval({config:rules,cases:ids('a','b','c','d','e','f','g','h'),spend:blind,runCase:async()=>{calls++;for(let i=0;i<6;i++)blind.unmetered();return {checks:{completed:true},detail:{}};}});
  assert.ok(calls<16&&blind.spent()<=0.2);
+});
+
+// #709: a run where every first request was refused by the provider read as seven capability regressions.
+test('a provider refusal stops the run as an infrastructure error with its HTTP status, never a regression',async()=>{
+ const env={DEEPSEEK_API_KEY:'offline-placeholder-value',DEEPSEEK_MODEL:config.model};
+ const provider=(status,body={error:{message:'PROVIDER-MESSAGE-NOT-KEPT'}})=>async()=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}});
+ const cases=selectCases(config,liveCases).slice(0,3),baseline={cases:cases.map(c=>({id:c.id,status:'pass'}))};
+ for(const [status,category] of [[401,'provider_auth'],[402,'provider_balance'],[429,'provider_rate_limit'],[503,'provider_unavailable']]){
+  const spend=meter({price:priceFor(config.model),budget:config.budgetUsd});let calls=0;
+  const runCase=c=>runLiveCase(c,{chat:p=>{calls++;spend.unmetered();return chatAgent(env,p,provider(status));}});
+  const run=await runLiveEval({config,cases,runCase,spend});
+  assert.equal(calls,1,'the first refusal stops the run');
+  assert.deepEqual(run.results.map(r=>r.status),['infrastructure_error','not_run','not_run']);
+  assert.deepEqual(run.results[0].tries[0].provider,{category,httpStatus:status});assert.equal(run.results[0].fails,0);
+  const report=buildReport({config,run,baseline,spend});
+  assert.equal(report.status,'infrastructure_error');assert.deepEqual(report.regressions,[]);assert.deepEqual(report.infrastructure,[cases[0].id]);
+  const text=JSON.stringify(report)+summary(report);
+  assert.match(summary(report),new RegExp(`${category}, HTTP ${status}\\). This says nothing about the assistant`));
+  assert.equal(text.includes('PROVIDER-MESSAGE-NOT-KEPT'),false,'the provider message is not kept');assert.equal(text.includes(env.DEEPSEEK_API_KEY),false);
+ }
+ const unreachable=await runLiveCase(cases[0],{chat:p=>chatAgent(env,p,async()=>{throw new TypeError('fetch failed');})});
+ assert.deepEqual(unreachable.detail.provider,{category:'provider_unreachable',httpStatus:null,infrastructure:true});
+ // A request the provider rejected as malformed may be this code's fault: it stays a failing case, with its status.
+ const rejected=await runLiveEval({config,cases,spend:freeSpend(),runCase:c=>runLiveCase(c,{chat:p=>chatAgent(env,p,provider(400))})});
+ assert.deepEqual(rejected.results.map(r=>r.status),['fail','fail','fail']);assert.equal(rejected.results[0].tries[0].provider.httpStatus,400);
+ assert.equal(buildReport({config,run:rejected,baseline,spend:freeSpend()}).status,'regression');
+ // An error from this code, not the provider, is a capability failure as before.
+ const thrown=await runLiveCase(cases[0],{chat:async()=>{throw Error('invalid_tools');}});
+ assert.equal(thrown.detail.error,'model_or_execution_failed');assert.equal(thrown.detail.provider,undefined);
 });
 
 test('facts are checked by code and the report holds no model text',async()=>{
