@@ -153,7 +153,7 @@ test('the wallet routes every held-card consumer through the held wallet',()=>{
  assert.match(main,/<Statistic title=\{t\("我的卡片"\)\} value=\{held\.cards\.length\}/);
  assert.doesNotMatch(main,/displayed\.(benefits|offers|transactions|spendingGoals|rewards)/);
  // Only the card list and details, bank upkeep and duplicate checks see hidden cards.
- assert.deepEqual([...main.matchAll(/<(\w+) [^>]*cards=\{displayed\.cards\}/g)].map(m=>m[1]).sort(),['CardEditSection','ProductSuggestionRunner']);
+ assert.deepEqual([...main.matchAll(/<(\w+) [^>]*cards=\{displayed\.cards\}/g)].map(m=>m[1]).sort(),['CardDetail','ProductSuggestionRunner']);
  assert.match(main,/<BankConnections data=\{displayed\}/);
  assert.match(main,/collapsed|hidden-cards/);
  assert.match(main,/toggleHiddenCard\(detail\)/);

@@ -258,3 +258,15 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .mobile-tabbar.is-over{z
 .wallet-filter-panel>.ant-btn{height:44px}
 @media(max-width:767px){.wallet-filter-panel>label:not(.favorite-filter){flex-basis:100%}}
 .card-name-title{display:flex;max-width:100%}.card-name-title:has(.card-name-input){width:100%}.card-name-edit{display:inline-flex;align-items:center;gap:6px;min-width:0;min-height:32px;padding:0 4px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;text-align:start;cursor:text}.card-name-edit:hover{background:var(--ant-color-fill-tertiary)}.card-name-edit>.anticon{flex-shrink:0;font-size:13px;color:var(--ant-color-text-tertiary)}.card-name-input{min-width:0;flex:1}
+/* The quiet card drawer. Art and the bill's numbers first, the rest in one-line sections. */
+.card-drawer .card-art.large{height:150px;margin:0 0 12px}.card-drawer .card-art.large img{width:200px;height:126px}
+.card-drawer .ant-drawer-body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.card-identity-line{margin-bottom:12px}
+.card-key-numbers{margin-bottom:16px;text-align:center}.card-key-numbers .ant-tag{margin:8px 0 0}
+.card-key-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.card-key-grid>div{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
+.card-key-value{font-size:16px;font-variant-numeric:tabular-nums}.card-key-note{font-size:12px}
+.card-no-payment{margin-top:8px}
+.card-sections{margin:12px -12px 0}.card-sections>.ant-collapse-item>.ant-collapse-header{min-height:44px}
+.card-sections>.ant-collapse-item>.ant-collapse-header>.ant-collapse-title{min-width:0}
+.card-section-label{display:flex;flex-direction:column;min-width:0}.card-section-summary{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px}
+.card-snapshot-note{margin:8px 0 0!important;font-size:12px}

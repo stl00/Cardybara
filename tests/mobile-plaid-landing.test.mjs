@@ -53,6 +53,9 @@ test('one matched card: its drawer opens with "Added" and no question, zero taps
     await c.pause(600);
     assert.equal(await c.evaluate(shown(PICKER)), false, 'no picker');
     assert.equal(await c.evaluate(`!!document.querySelector('.plaid-keep')`), false, 'no question');
+    assert.equal(await c.evaluate(`!!document.querySelector('${DRAWER} .card-product-picker')`), false, 'a recognised type stays collapsed');
+    await c.tap(`${DRAWER} .card-section-type .ant-collapse-header`);
+    await c.until(`document.querySelector('${DRAWER} .card-product-picker')`, 'the card type section');
     assert.ok(await c.evaluate(`document.querySelector('${DRAWER} .card-product-picker').innerText.includes('Recognised automatically')||!!document.querySelector('${DRAWER} .card-product-picker .ant-tag-success')`), 'confirmed type');
     assert.equal(await c.evaluate(`location.hash`), '#wallet');
     await shot(c, 'matched');

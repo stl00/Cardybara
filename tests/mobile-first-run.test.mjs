@@ -75,11 +75,13 @@ async function walk(c, lang) {
   await c.until(`document.querySelector('.card-title')`, 'the card list');
   await check('card-list');
   await c.tap('.card-title');
-  await c.until(`document.querySelector('.ant-drawer .manual-bill-edit')`, 'the card detail');
+  await c.until(`document.querySelector('.ant-drawer .card-section-edit .ant-collapse-header')`, 'the card detail');
   await check('card-detail');
   const credits = await c.evaluate(`(()=>{const e=document.querySelector('.ant-drawer .ant-drawer-body');const h=[...e.querySelectorAll('*')].find(x=>x.children.length===0&&/Credit/.test(x.textContent));if(h)h.scrollIntoView({block:'center',behavior:'instant'});return !!h})()`);
   assert.ok(credits, 'the card detail shows the Credit section');
   await check('card-credits');
+  await c.tap('.ant-drawer .card-section-edit .ant-collapse-header');
+  await c.until(`document.querySelector('.ant-drawer .manual-bill-edit')`, 'the bill section');
   await c.tap('.ant-drawer .manual-bill-edit');
   await c.until(`document.querySelector('.manual-bill-modal input#due')`, 'the statement form');
   await c.setValue('.manual-bill-modal input#due', '2030-01-15');

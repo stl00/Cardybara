@@ -1,5 +1,5 @@
 import React,{useState} from 'react';
-import {Card,Segmented,Descriptions,Typography} from 'antd';
+import {Flex,Segmented,Descriptions,Typography} from 'antd';
 import {t,useI18n} from './i18n';
 import {creditLedger} from './creditLedger';
 const {Text,Paragraph}=Typography;
@@ -23,12 +23,15 @@ export default function LedgerCard({card,events,day,hidden=false,onSetFeeDate}){
   {key:'fee',label:t('公布年费'),children:show(l.annualFee)},
   {key:'net',label:t('已用减年费'),children:show(l.netOfFee.used)}
  ];
- return <Card size="small" className="credit-ledger" style={{marginBottom:24}} title={t('Credit 账本')} extra={<Segmented size="small" value={basis} onChange={setBasis} options={[{value:'card-year',label:t('持卡年度')},{value:'calendar-year',label:t('日历年')}]}/>}>
-  <Segmented size="small" value={previous?'previous':'current'} onChange={v=>setPrevious(v==='previous')} options={[{value:'current',label:t('本期')},{value:'previous',label:t('上一期')}]} style={{marginBottom:8}}/>
+ return <div className="credit-ledger">
+  <Flex wrap gap={8} style={{marginBottom:8}}>
+   <Segmented size="small" value={basis} onChange={setBasis} options={[{value:'card-year',label:t('持卡年度')},{value:'calendar-year',label:t('日历年')}]}/>
+   <Segmented size="small" value={previous?'previous':'current'} onChange={v=>setPrevious(v==='previous')} options={[{value:'current',label:t('本期')},{value:'previous',label:t('上一期')}]}/>
+  </Flex>
   {missingDate?<Paragraph type="secondary">{t('填年费日，周年福利才能算周期')}{onSetFeeDate&&<> · <a onClick={onSetFeeDate}>{t('设置年费日')}</a></>}</Paragraph>:l.beforeCard?<Paragraph type="secondary">{t('这张卡在上一个持卡年度还没开，没有账本。')}</Paragraph>:<>
    <Text type="secondary">{l.period.start} — {l.period.end}</Text>
    <Descriptions size="small" column={{xs:1,sm:2}} style={{marginTop:8}} items={items}/>
    {l.needsFeeDate&&<Paragraph type="secondary" style={{fontSize:12,margin:0}}>{t('{0} 项持卡年度 Credit 没有年费日，未计入。',[l.excluded.cardYearCredits])}</Paragraph>}
    <Paragraph type="secondary" style={{fontSize:12,margin:'8px 0 0'}}>{t('“已用”只来自你自己的标记；周期结束仍没标记的算“未记录”，不当作已用，也不当作错过。年费为公布标准年费，不是实际扣款。')}</Paragraph></>}
- </Card>;
+ </div>;
 }

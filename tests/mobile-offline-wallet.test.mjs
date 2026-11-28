@@ -86,11 +86,13 @@ async function walk(c, lang) {
   await c.until(`document.querySelectorAll('.card-title').length === 2`, 'two cards in the list');
   await check('card-list');
   await c.tap('.card-title');
-  await c.until(`document.querySelector('.ant-drawer .manual-bill-edit')`, 'the card detail');
+  await c.until(`document.querySelector('.ant-drawer .card-section-edit .ant-collapse-header')`, 'the card detail');
   assert.ok((await c.text()).includes(BENEFITS[lang]), `${lang}: the card detail lists what the card offers`);
   assert.ok((await c.text()).includes(CARDS[0].fee), `${lang}: the card detail shows its fee date`);
   await c.evaluate(`(()=>{const e=[...document.querySelectorAll('.ant-drawer *')].find(x=>x.children.length===0&&x.textContent.trim()===${JSON.stringify(BENEFITS[lang])});if(e)e.scrollIntoView({block:'center',behavior:'instant'})})()`);
   await check('card-benefits');
+  await c.tap('.ant-drawer .card-section-edit .ant-collapse-header');
+  await c.until(`document.querySelector('.ant-drawer .manual-bill-edit')`, 'the bill section');
   await c.tap('.ant-drawer .manual-bill-edit');
   await c.until(`document.querySelector('.manual-bill-modal input#due')`, 'the statement form');
   await c.setValue('.manual-bill-modal input#due', DUE);
@@ -138,7 +140,7 @@ for (const lang of ['zh-CN', 'en-US']) {
       // Each card's detail still holds its fee date; the first also its due date.
       for (const [i, card] of CARDS.entries()) {
         await c.evaluate(`document.querySelectorAll('.card-title')[${i}].click()`);
-        await c.until(`document.querySelector('.ant-drawer .manual-bill-edit')`, `the offline detail of ${card.tail}`);
+        await c.until(`document.querySelector('.ant-drawer .card-section-edit .ant-collapse-header')`, `the offline detail of ${card.tail}`);
         await c.pause(700);
         const detail = await c.evaluate(`document.querySelector('.ant-drawer').innerText`);
         assert.ok(detail.includes('•••• ' + card.tail) && detail.includes(card.fee), `${lang}: offline detail of ${card.tail} shows fee date ${card.fee}`);

@@ -26,6 +26,8 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
   test(`${lang} 375 px: the previous-period step moves the ledger window back and does not overflow`, {timeout: 90000, skip}, async () => {
     await withPhone(async c => {
       await c.goto('/#card/synthetic-plat');
+      await c.until(`document.querySelector('.card-section-ledger .ant-collapse-header')`, 'the card detail');
+      await c.tap('.card-section-ledger .ant-collapse-header');
       await c.until(`document.querySelector('.credit-ledger')`, 'the credit ledger');
       const before = await ledgerText(c);
       await c.tap('.credit-ledger .ant-segmented-item', {text: TEXT[lang]});
