@@ -243,6 +243,7 @@ const publicRow=({_baseRate,unclassified,...row})=>row;
 const POINT_VALUE_NOTE='Points were compared at pointValue.cents per point, in cents of pointValue.currency. Say which value was used for each programme: basis stated is the value the user said in this chat; user is the value the user set in settings; default is a published market valuation, not the user\'s view, so say it is the default market valuation and that the user can change it in settings. Never present a default as the user\'s value, and never use any other value.';
 const NON_CASH_NOTE='A row with earn.nonCash earns a restricted reward currency, named in earn.rewardCurrency, not cash back. Name that currency when you mention the card; never call it cash back, never add it to cash and never compare it with cash as if it were cash. It was ranked as cash only if a pointValue is shown for it.';
 const FOREIGN_FEE_NOTE='A row with foreignFee is a purchase abroad or in another currency. status recorded: rate is that card\'s published foreign transaction fee in percent; applies yes means it was subtracted (netPercentAfterForeignFee is the earn minus the fee, in percent of spend) and 0 means the issuer says there is none; applies unconfirmed means the payment is in the card\'s own currency abroad, so whether it is charged is not confirmed and nothing was subtracted; currencyAssumed means no currency was given and the local one was assumed. status unknown: no fee is recorded for that card, so it is unknown and not zero. Say the fee, or that it is unknown, for the chosen card.';
+const UNMATCHED_NOTE='Cards in excluded with reason product-unmatched were not compared: their card type is unknown. Name them, say that choosing the card type in the wallet includes them, and give them no rate, reward or benefit.';
 /** A row's return net of a fee it is charged, in percent of spend; null when the row has no percent to net. */
 function netAfterFee(row,percent){
  const fee=chargedFee(row),gross=row.earn.isCash?row.earn.rate:percent;
@@ -321,7 +322,7 @@ export function chooseCard(raw,{cards,events=[],day,pointValues=[],marketDefault
   ...(main.sorted.some(s=>s.row.earn.nonCash)?{nonCashNote:NON_CASH_NOTE}:{}),
   ...(main.sorted.some(s=>s.row.foreignFee)?{foreignFeeNote:FOREIGN_FEE_NOTE}:{}),
   otherCurrencyCards:main.outside.map(r=>({card:r.card,cardRegion:r.cardRegion,currency:r.currency,rate:r.earn.rate,unit:r.earn.unit,reason:'different-billing-currency-so-not-compared'})),
-  pointsAlternatives:pointsAlternatives.slice(0,MAX_ROWS),couldChange:couldChange.slice(0,20),excluded:main.excluded,unclassifiedRules:main.unclassified,
+  pointsAlternatives:pointsAlternatives.slice(0,MAX_ROWS),couldChange:couldChange.slice(0,20),excluded:main.excluded,...(main.excluded.some(e=>e.reason==='product-unmatched')?{excludedNote:UNMATCHED_NOTE}:{}),unclassifiedRules:main.unclassified,
   limits:'Merchant coding, network acceptance, remaining caps and enrollment are not known. Foreign transaction fees are recorded for some cards only (foreignFee on a row): for a card without one the fee is unknown and not zero, and merchant, ATM or currency-conversion charges are not included. Offers are not included. Never a global best: this compares held cards on recorded rules.'
  };
 }
