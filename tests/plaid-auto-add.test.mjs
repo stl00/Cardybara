@@ -115,7 +115,8 @@ test('PWA, sync off: placeable cards are still added on this device; a removed o
     await c.until(`JSON.parse(localStorage.getItem('cardybara-wallet-cards-v1')||'[]').length===2`, 'both cards in the wallet registry', 15000);
     await c.goto('/#wallet');
     await c.tap('.wallet-card .card-title', 'Synthetic Sapphire');
-    await c.tap('.ant-drawer-footer .ant-btn-dangerous');
+    await c.tap('.ant-drawer-header .more-menu-trigger');
+    await c.tap('.ant-dropdown-menu-item-danger');
     await c.tap('.ant-modal .ant-btn-dangerous');
     await c.until(`JSON.parse(localStorage.getItem('cardybara-wallet-cards-v1')||'[]').length===1`, 'the Chase card removed');
     await c.goto('/#settings');

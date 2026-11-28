@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Card,Col,Collapse,Flex,Tag,Typography} from 'antd';
+import {Card,Col,Flex,Tag,Typography} from 'antd';
 import StarOutlined from '@ant-design/icons/es/icons/StarOutlined';
 import StarFilled from '@ant-design/icons/es/icons/StarFilled';
 import EyeOutlined from '@ant-design/icons/es/icons/EyeOutlined';
@@ -63,16 +63,16 @@ export default function WalletTile({card,amount,favorite,hidden,isNew,onOpen,onT
  </Card></Col>;
 }
 
-/** Where a card's figures came from: collapsed in the detail drawer (#682: provenance is detail, not headline). */
+/** Where a card's figures came from: part of the drawer's "Data source" section (#682: provenance is detail, not headline). */
 export function CardDataSource({card,fieldDate}){
  useI18n();
  const read=lastBankRead(card),line=(key,children,className)=><div key={key} className={className}><Text type="secondary">{children}</Text></div>;
- return <Collapse ghost size="small" className="card-data-source" items={[{key:'source',label:t('数据来源'),children:<>
+ return <>
   {card.balance!=null&&line('balance',t('余额更新于 {0}',[fieldDate(card,'balance')]))}
   {card.identitySource==='bank-page'&&line('bank',read?t('来自银行 · 读取于 {0}',[formatReadDate(read)]):t('来自银行 · 尚未读取金额'),'card-source')}
   {cardDue(card)?.inferred&&line('year',t('年份按读取日期推断'))}
   {card.balance<0&&line('credit',t('账户有结余'))}
   {card.id==='corporate'&&line('corporate',t('公司卡'))}
   <Paragraph type="secondary" className="source-note">{card.art?(t(card.artNote)||t('公开产品卡面仅用于识别卡种，版本可能与你的实物不同。')):t('该卡卡面未确认，暂不使用其他卡种的图片代替。')}</Paragraph>
- </>}]}/>;
+ </>;
 }

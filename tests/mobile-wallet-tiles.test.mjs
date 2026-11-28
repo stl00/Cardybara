@@ -86,7 +86,7 @@ test('the tile: one tag, two lines, no visible button, no data-status line; the 
     assert.match(source, /artwork/i);
 
     // Favorite and hide are in the detail's menu as well.
-    await c.tap('.ant-drawer-footer .more-menu-trigger');
+    await c.tap('.ant-drawer-header .more-menu-trigger');
     await c.until(`document.querySelector('${ITEM('favorite')}')`, 'the detail menu');
     await c.tap(ITEM('favorite'));
     await c.until(`localStorage.getItem('cardybara-favorites')?.includes('synthetic-b')`, 'the favorite stored');

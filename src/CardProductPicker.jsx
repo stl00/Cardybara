@@ -60,14 +60,18 @@ export function useCardProductChoices(){
  useEffect(()=>{const load=()=>setChoices(loadCardProductChoices());window.addEventListener(CHANGE,load);window.addEventListener('storage',load);return()=>{window.removeEventListener(CHANGE,load);window.removeEventListener('storage',load)}},[]);
  return choices;
 }
+/** What is known about a card's type: the user's choice, else recognition judged on the card as read. */
+export function cardTypeState(card){
+ const auto=matchCardProduct({...card,name:card.pageName??card.name,productId:undefined}),chosen=card.productChosen?cardProducts.find(p=>p.id===card.productId)||null:null;
+ return {auto,chosen,product:chosen||auto.product};
+}
 /**
  * In card details: what the wallet recognised, and a way to pick the card type when it could not tell. `ask` (a card just
  * added through Plaid, #677) opens the picker at once with "keep as is"; `onAnswered` is told when the user chose or kept.
  */
 export default function CardProductPicker({card,ask:askNow=false,onAnswered}){
  const {language}=useI18n(),{message}=App.useApp(),suggestions=useSuggestions(),label=p=>productDisplayName(p.id,language)||p.name;
- // Recognition is judged on the card as read, without the user's own choice.
- const auto=matchCardProduct({...card,name:card.pageName??card.name,productId:undefined}),chosen=card.productChosen?cardProducts.find(p=>p.id===card.productId):null;
+ const {auto,chosen}=cardTypeState(card);
  const scoped=useMemo(()=>cardProducts.filter(p=>p.bank===card.bank&&p.region===card.region),[card.bank,card.region]);
  // An issuer the wallet does not know has no products of its own: offer the whole catalogue of its region instead (#678).
  const other=!!card.genericBank&&!scoped.length,pool=useMemo(()=>other?cardProducts.filter(p=>p.region===card.region):scoped,[other,scoped,card.region]);

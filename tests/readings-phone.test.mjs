@@ -124,7 +124,9 @@ async function scenario({live = READINGS, twin = false} = {}) {
       if (twin) await c.until(`document.querySelector('.wallet-card .card-bottom').innerText.includes(${JSON.stringify(PLAID_DUE.slice(5).replace('-', '/'))})`, 'the Plaid due date', 15000);
       const cards = await c.evaluate(`document.querySelectorAll('.wallet-card').length`);
       await c.tap('.wallet-card .card-title');
-      await c.until(`document.querySelector('.ant-drawer .ant-descriptions-item')`, 'the card detail');
+      await c.until(`document.querySelector('.ant-drawer .card-data-source .ant-collapse-header')`, 'the card detail');
+      await c.tap('.ant-drawer .card-data-source .ant-collapse-header');
+      await c.until(`document.querySelector('.ant-drawer .ant-descriptions-item')`, 'the readings');
       await c.pause(400);
       const detail = await detailRows(c);
       await c.evaluate(`location.hash='overview'`);
