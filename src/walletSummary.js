@@ -49,7 +49,10 @@ export function toolCardName(card){
 
 /** The summary for one turn: held cards only (a hidden card is not held), in a fixed shape. */
 export function buildWalletSummary({cards,day,language,pointValues=[]}){
- const held=heldCards(cards).filter(c=>BANKS.has(c.bank)&&REGIONS.includes(c.region)).slice(0,MAX_CARDS);
+ // A card of an unknown issuer goes along once the user gave it a card type, under that product's bank; its
+ // institution name is not sent.
+ const held=heldCards(cards).map(c=>c.genericBank&&matchCardProduct(c).product?{...c,bank:matchCardProduct(c).product.bank,genericBank:undefined}:c)
+  .filter(c=>BANKS.has(c.bank)&&REGIONS.includes(c.region)).slice(0,MAX_CARDS);
  return {
   schema:SUMMARY_SCHEMA,
   day,

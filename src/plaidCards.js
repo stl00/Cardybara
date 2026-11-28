@@ -89,6 +89,11 @@ export function matchPlaidCards(walletCards,plaidCards,links=[]){
  return pairs;
 }
 
+/** Plaid's account name without long digit runs (newWalletCard refuses anything that could be a card number), or ''. */
+export function plaidAccountName(p){
+ return (NAME_FIRST.has(issuerOf(p?.institution))?[p?.name,p?.officialName]:[p?.officialName,p?.name]).map(n=>typeof n==='string'?n.replace(/(?:\d[ -]?){5,}/g,'').replace(/\s+/g,' ').trim():'').find(n=>n&&n.length<=100&&!/[<>\u0000-\u001f]/.test(n))||'';
+}
+
 /**
  * The new manual wallet card for an unmatched Plaid card ({bank,name,tail} for newWalletCard, with genericBank for an
  * issuer the wallet does not know), or null when it cannot be placed. The wallet shows the mask (`tail`) beside the name,
@@ -100,8 +105,7 @@ export function plaidWalletCard(p){
  // The mask as Plaid gives it when it is 4 or 5 digits (an Amex US page shows five), so the bank page's own reading of the
  // same card later merges with this row instead of becoming a second card.
  const last=digits.length<=5?digits:digits.slice(-4);
- // Plaid's account name, without long digit runs (newWalletCard refuses anything that could be a card number).
- const name=(NAME_FIRST.has(issuer)?[p.name,p.officialName]:[p.officialName,p.name]).map(n=>typeof n==='string'?n.replace(/(?:\d[ -]?){5,}/g,'').replace(/\s+/g,' ').trim():'').find(n=>n&&n.length<=100&&!/[<>\u0000-\u001f]/.test(n));
+ const name=plaidAccountName(p);
  return {bank,tail:last,name:name||(bank+' '+last).slice(-100),...(issuer?{}:{genericBank:true})};
 }
 
@@ -153,7 +157,7 @@ export function applyPlaid(wallet,plaidCards,{links=[],pairs}={}){
   const p=byId.get(card.id);
   if(!p||!Number.isFinite(p.readAt))return card;
   const readAt=new Date(p.readAt*1000).toISOString();
-  const next={...card,fieldDates:{...card.fieldDates},fieldSources:{...card.fieldSources},plaid:{itemId:p.itemId,accountId:p.accountId,aprs:p.aprs||[],statementDate:p.statementDate,isOverdue:p.isOverdue}};
+  const next={...card,fieldDates:{...card.fieldDates},fieldSources:{...card.fieldSources},plaid:{itemId:p.itemId,accountId:p.accountId,accountName:plaidAccountName(p),aprs:p.aprs||[],statementDate:p.statementDate,isOverdue:p.isOverdue}};
   for(const [k,from] of FIELDS){
    const v=p[from];
    if(v==null)continue;
