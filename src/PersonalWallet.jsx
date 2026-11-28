@@ -17,7 +17,7 @@ import ItemLogo from './ItemLogo';
 import MoreMenu from './MoreMenu';
 import InfoTip from './InfoTip';
 import NudgeSlot from './NudgeSlot';
-const {Text,Paragraph,Title}=Typography;
+const {Text,Paragraph,}=Typography;
 const Personal=createContext(null);
 function broadcast(){if(typeof BroadcastChannel!=='undefined'){const c=new BroadcastChannel('cardybara-personal');c.postMessage('changed');c.close();}}
 export function PersonalProvider({children}){
@@ -28,7 +28,15 @@ export function PersonalProvider({children}){
 }
 const cash=(n,c)=>`${({USD:'US$',HKD:'HK$',CAD:'CA$'})[c]||c} ${n.toLocaleString()}`;
 function Sources({ids=[]}){return <Space wrap>{ids.filter(id=>benefitSources[id]).map(id=><a key={id} href={benefitSources[id].url} target="_blank" rel="noopener noreferrer">{t('查看官方条款')}</a>)}</Space>;}
-export function WalletBenefitHint({card}){useI18n();const {day,events}=useContext(Personal);const p=profileForCard(card),tasks=activeTasks(creditTasks([card],day),events),pending=tasks.filter(task=>!['used','skipped'].includes(taskStatus(task,events))).length;if(p?.coverage==='variant-unconfirmed')return <Tag>{t('权益待确认')}</Tag>;return <Space wrap size={4} style={{marginTop:12}}>{tasks.length>0&&<Tag color={pending?'blue':'success'}>{pending?t('待处理 {0} 项 Credit',[pending]):t('本期 Credit 已清理')}</Tag>}{p?.benefits.filter(b=>!b.applicability&&(!b.validFrom||b.validFrom<=day)&&(!b.validThrough||b.validThrough>=day)&&(['lounge','hotel-service'].includes(b.category)||b.category==='membership'&&b.partner)).slice(0,1).map(b=><Tag key={b.id}><ItemLogo ruleId={b.knowledgeRuleId} size={12}/>{ruleField(b.title,b,'title')}</Tag>)}</Space>;}
+/** One-line summaries for the card drawer's collapsed Credit and benefit sections. */
+export function useCardBenefitSummary(card){
+ useI18n();const {day,events}=useContext(Personal),p=profileForCard(card);if(!p)return null;
+ if(p.coverage==='variant-unconfirmed')return {profile:p,credits:t('权益待确认'),benefits:t('权益待确认')};
+ const tasks=activeTasks(creditTasks([card],day),events),pending=tasks.filter(task=>!['used','skipped'].includes(taskStatus(task,events))).length;
+ const b=p.benefits.find(x=>!x.applicability&&(!x.validFrom||x.validFrom<=day)&&(!x.validThrough||x.validThrough>=day)&&(['lounge','hotel-service'].includes(x.category)||x.category==='membership'&&x.partner));
+ return {profile:p,credits:!tasks.length?t('没有本期可跟踪的 Credit'):pending?t('待处理 {0} 项 Credit',[pending]):t('本期 Credit 已清理'),
+  benefits:b?<><ItemLogo ruleId={b.knowledgeRuleId} size={12}/>{ruleField(b.title,b,'title')}</>:t('{0} 项福利',[p.benefits.length])};
+}
 function endText(days){
  if(days===0)return t('今天截止');
  if(days===1)return t('明天截止');
@@ -110,9 +118,11 @@ export function CreditManager({cards,compact=false,hidden=false,onSetFeeDate}){
 }
 export const usePersonalMarks=()=>useContext(Personal);
 export function PortfolioSummary({cards,hidden}){const {events}=useContext(Personal);return <PortfolioMetrics cards={cards} benefitEvents={events} hidden={hidden}/>;}
-export function CardBenefitDetails({card,hidden=false,onSetFeeDate}){
- useI18n();const {events,day}=useContext(Personal),p=profileForCard(card);if(!p)return <FeeTracker card={card} benefitEvents={events} hidden={hidden}/>;
- return <><FeeTracker card={card} benefitEvents={events} hidden={hidden}/><LedgerCard card={card} events={events} day={day} hidden={hidden} onSetFeeDate={onSetFeeDate?()=>onSetFeeDate(card):undefined}/><Title level={4}>{t('这张卡能用什么')}</Title><CreditManager cards={[card]} compact hidden={hidden}/><Collapse items={[{key:'all',label:t('查看全部福利与会籍'),children:<Space orientation="vertical" size={20} style={{width:'100%'}}>{p.benefits.map(b=><div key={b.id}><ItemLogo ruleId={b.knowledgeRuleId}/><Text strong>{ruleField(b.title,b,'title')}</Text><Paragraph type="secondary" style={{marginTop:5}}>{ruleField(b.condition,b,'summary')}</Paragraph><Sources ids={b.sourceIds}/></div>)}</Space>},{key:'fees',label:t('年费与资料备注'),children:<><Paragraph>{t('公布主卡年费：{0}',[p.fees.primaryAnnual==null?t('未核实'):cash(p.fees.primaryAnnual,p.fees.currency)])}</Paragraph>{p.knowledgeGaps?.map(g=><Paragraph key={g}>{t(g)}</Paragraph>)}{p.changeNotes.map(n=><Paragraph key={n.text}>{t(n.text)}</Paragraph>)}<Sources ids={p.fees.sourceIds}/></>} ]}/></>;
+export function CardFeeSection({card,hidden=false}){const {events}=useContext(Personal);return <FeeTracker card={card} benefitEvents={events} hidden={hidden}/>;}
+export function CardLedgerSection({card,hidden=false,onSetFeeDate}){const {events,day}=useContext(Personal);return <LedgerCard card={card} events={events} day={day} hidden={hidden} onSetFeeDate={onSetFeeDate?()=>onSetFeeDate(card):undefined}/>;}
+export function CardBenefitList({profile:p}){
+ useI18n();
+ return <Collapse items={[{key:'all',label:t('查看全部福利与会籍'),children:<Space orientation="vertical" size={20} style={{width:'100%'}}>{p.benefits.map(b=><div key={b.id}><ItemLogo ruleId={b.knowledgeRuleId}/><Text strong>{ruleField(b.title,b,'title')}</Text><Paragraph type="secondary" style={{marginTop:5}}>{ruleField(b.condition,b,'summary')}</Paragraph><Sources ids={b.sourceIds}/></div>)}</Space>},{key:'fees',label:t('年费与资料备注'),children:<><Paragraph>{t('公布主卡年费：{0}',[p.fees.primaryAnnual==null?t('未核实'):cash(p.fees.primaryAnnual,p.fees.currency)])}</Paragraph>{p.knowledgeGaps?.map(g=><Paragraph key={g}>{t(g)}</Paragraph>)}{p.changeNotes.map(n=><Paragraph key={n.text}>{t(n.text)}</Paragraph>)}<Sources ids={p.fees.sourceIds}/></>} ]}/>;
 }
 export function WalletAdvisor({cards}){
  const {events,day}=useContext(Personal);return <ChatAdvisor cards={cards} events={events} day={day}/>;

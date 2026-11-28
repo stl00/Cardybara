@@ -183,7 +183,18 @@
     "公司卡": "Corporate card",
     "{0} 的其他卡": "Other card from {0}",
     "保留 Plaid 卡名": "Keep the Plaid name",
-    "修改卡片名称：{0}": "Rename card: {0}"
+    "修改卡片名称：{0}": "Rename card: {0}",
+    "没有本期可跟踪的 Credit": "No Credit to track this period",
+    "{0} 项福利": "{0} benefits",
+    "年费日 {0}": "Annual fee date {0}",
+    "年费日未设置": "Annual fee date not set",
+    "你填写的": "Entered by you",
+    "年费与持卡年度": "Annual fee & card year",
+    "编辑卡片与账单": "Edit card and bill",
+    "名称、尾号和手动账单": "Name, last digits and manual bill",
+    "按持卡年度或日历年查看": "By card year or calendar year",
+    "余额 {0} · {1}": "Balance {0} · {1}",
+    "各项读取日期和卡面说明": "Read dates and artwork note"
   },
   "zh-TW": {
     "筛选": "篩選",
@@ -369,6 +380,17 @@
     "公司卡": "公司卡",
     "{0} 的其他卡": "{0} 的其他卡",
     "保留 Plaid 卡名": "保留 Plaid 卡名",
-    "修改卡片名称：{0}": "修改卡片名稱：{0}"
+    "修改卡片名称：{0}": "修改卡片名稱：{0}",
+    "没有本期可跟踪的 Credit": "沒有本期可追蹤的 Credit",
+    "{0} 项福利": "{0} 項福利",
+    "年费日 {0}": "年費日 {0}",
+    "年费日未设置": "年費日未設定",
+    "你填写的": "你填寫的",
+    "年费与持卡年度": "年費與持卡年度",
+    "编辑卡片与账单": "編輯卡片與帳單",
+    "名称、尾号和手动账单": "名稱、尾號和手動帳單",
+    "按持卡年度或日历年查看": "按持卡年度或日曆年查看",
+    "余额 {0} · {1}": "餘額 {0} · {1}",
+    "各项读取日期和卡面说明": "各項讀取日期和卡面說明"
   }
 }

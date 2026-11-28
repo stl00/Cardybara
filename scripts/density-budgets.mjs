@@ -25,7 +25,7 @@ export const SCREENS = [
     baseline: {tagsPerRow: 4, buttonsPerRow: 2, alerts: 1},
   },
   {
-    id: 'drawer', label: 'Card drawer', mode: 'report', within: '.ant-drawer-open .ant-drawer-section',
+    id: 'drawer', label: 'Card drawer', mode: 'enforce', within: '.ant-drawer-open .ant-drawer-section',
     budget: {buttons: 4, tags: 2, alerts: 0},
     baseline: {buttons: 7, tags: 6, alerts: 0},
   },

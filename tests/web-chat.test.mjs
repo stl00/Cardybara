@@ -59,7 +59,9 @@ async function chat({dailyRequests}) {
       await c.tap('.mobile-tabbar [data-nav-key="wallet"]');
       await c.until(`document.querySelector('.card-title')`, 'the card list');
       await c.tap('.card-title');
-      await c.until(`document.querySelector('.ant-drawer .manual-bill-edit')`, 'the card detail');
+      await c.until(`document.querySelector('.ant-drawer .card-section-edit .ant-collapse-header')`, 'the card detail');
+      await c.tap('.ant-drawer .card-section-edit .ant-collapse-header');
+      await c.until(`document.querySelector('.ant-drawer .manual-bill-edit')`, 'the bill section');
       await c.tap('.ant-drawer .manual-bill-edit');
       await c.until(`document.querySelector('.manual-bill-modal input#due')`, 'the statement form');
       await c.setValue('.manual-bill-modal input#due', SENTINEL_DUE);
