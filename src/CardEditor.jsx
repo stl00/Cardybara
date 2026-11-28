@@ -5,6 +5,9 @@ import {BankIdentity,RegionLabel} from './Identity';
 import {CARD_EDITS_KEY,readCardEdits,withCardEdit,regionBanks,validCardName,cleanBill} from './cardEdits.js';
 import {anniversaryPeriod,cleanFeeDate,feeDateText} from './feeDate.js';
 import {profileForCard} from './benefitRules.js';
+import {matchCardProduct} from './productCatalog.js';
+import {withCardProductChoice} from './cardProductChoice.js';
+import {loadCardProductChoices,saveCardProductChoices} from './CardProductPicker.jsx';
 import {walletDay} from './personalBenefits.js';
 const {Text,Paragraph}=Typography;
 const CHANGE='cardybara-card-edits-change';
@@ -14,6 +17,20 @@ export function useCardEdits(){
  const [edits,setEdits]=useState(loadCardEdits);
  useEffect(()=>{const load=()=>setEdits(loadCardEdits());window.addEventListener(CHANGE,load);window.addEventListener('storage',load);return()=>{window.removeEventListener(CHANGE,load);window.removeEventListener('storage',load)}},[]);
  return edits;
+}
+/**
+ * Renames one card from its drawer title (#678). A manual card is renamed where the wallet keeps it; a bank-page card
+ * gets an overlay, and the bank's own words clear it. A card type recognised only from the old name is kept.
+ */
+export function renameCard(card,name,{onManualEdit}){
+ if(!validCardName(name))throw Error('invalid_card_name');
+ const next=name.trim();if(next===card.name)return;
+ if(card.identitySource!=='bank-page'&&/^\d{4,5}$/.test(card.tail||'')){
+  const before=matchCardProduct(card);
+  const lost=!card.productChosen&&before.status==='matched'&&matchCardProduct({...card,name:next}).product?.id!==before.product.id;
+  onManualEdit(card,{name:next});
+  if(lost)saveCardProductChoices(withCardProductChoice(loadCardProductChoices(),card,before.product.id));
+ }else saveCardEdits(withCardEdit(loadCardEdits(),card,{name:card.detected?.name===next?null:next}));
 }
 /** Credits on this card that reset on the account anniversary and are in force today. */
 export function anniversaryCredits(card,asOf=walletDay()){

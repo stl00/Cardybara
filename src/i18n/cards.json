@@ -180,7 +180,10 @@
     "每张卡按自己的持卡年度计算；不同币种不相加。“已用”只来自你自己的标记，“未记录”是周期已结束但没有标记的部分。": "Each card is counted over its own card year; currencies are never added together. “Used” comes only from your own marks; “not captured” is what ended without a mark.",
     "数据来源": "Data source",
     "余额更新于 {0}": "Balance updated {0}",
-    "公司卡": "Corporate card"
+    "公司卡": "Corporate card",
+    "{0} 的其他卡": "Other card from {0}",
+    "保留 Plaid 卡名": "Keep the Plaid name",
+    "修改卡片名称：{0}": "Rename card: {0}"
   },
   "zh-TW": {
     "筛选": "篩選",
@@ -363,6 +366,9 @@
     "每张卡按自己的持卡年度计算；不同币种不相加。“已用”只来自你自己的标记，“未记录”是周期已结束但没有标记的部分。": "每張卡按自己的持卡年度計算；不同幣種不相加。「已用」只來自你自己的標記，「未記錄」是週期已結束但沒有標記的部分。",
     "数据来源": "資料來源",
     "余额更新于 {0}": "餘額更新於 {0}",
-    "公司卡": "公司卡"
+    "公司卡": "公司卡",
+    "{0} 的其他卡": "{0} 的其他卡",
+    "保留 Plaid 卡名": "保留 Plaid 卡名",
+    "修改卡片名称：{0}": "修改卡片名稱：{0}"
   }
 }

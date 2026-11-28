@@ -15,10 +15,15 @@ export function productCore(value){const core=coreText(value).replace(/\s+/g,'')
 // A single English word such as "platinum" or "gold" names a tier that several products share.
 const bareWord=value=>/^[a-z0-9]+$/.test(coreText(value));
 import {cleanPageName} from './cardName.js';
+/**
+ * Whether a card can carry this product: same region and bank. A card of an issuer the wallet does not know
+ * (genericBank, #676) can take any product of its region, because co-brands are often listed under another institution.
+ */
+export const productFits=(card,product)=>product.region===card.region&&(product.bank===card.bank||card.genericBank===true);
 export function matchCardProduct(card,products=cardProducts){
  if(!card?.bank||!card?.region)return {status:'unknown',candidates:[]};
  const scoped=products.filter(p=>p.bank===card.bank&&p.region===card.region);
- const explicit=scoped.find(p=>p.id===card.productId);if(explicit)return {status:'matched',product:explicit,candidates:[explicit.id]};
+ const explicit=products.find(p=>p.id===card.productId&&productFits(card,p));if(explicit)return {status:'matched',product:explicit,candidates:[explicit.id]};
  const name=cleanPageName(card.name),key=normalizeProductName(name);if(!key)return {status:'unknown',candidates:[]};
  let loose=false,matches=scoped.filter(p=>[p.name,...p.aliases].some(a=>normalizeProductName(a)===key));
  // A page that cuts a long name to a few characters and "..." (or U+2026) gives a prefix, not a name. It is compared with the
