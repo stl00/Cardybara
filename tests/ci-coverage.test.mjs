@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {leaves, npmRun, part, steps} from '../scripts/ci-part.mjs';
+import {nodeTestArgs} from '../scripts/run-tests.mjs';
 
 const scripts = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts;
 const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
@@ -17,7 +18,7 @@ function jobs(text) {
   let job = null;
   for (const line of text.slice(text.indexOf('\njobs:\n')).split('\n')) {
     const head = /^ {2}([\w-]+):\s*$/.exec(line);
-    if (head) { job = out[head[1]] = {runs: [], needs: [], parts: [], name: null, always: false}; continue; }
+    if (head) { job = out[head[1]] = {runs: [], needs: [], parts: [], shards: [], name: null, always: false}; continue; }
     if (!job) continue;
     const run = /^\s+(?:- )?run: (?!\|)(.+)$/.exec(line);
     if (run) job.runs.push(run[1].trim());
@@ -27,6 +28,8 @@ function jobs(text) {
     if (name) job.name = name[1].trim();
     const parts = /^\s+part: \[(.+)\]$/.exec(line);
     if (parts) job.parts = parts[1].split(',').map(s => Number(s.trim()));
+    const shards = /^\s+shard: \[(.+)\]$/.exec(line);
+    if (shards) job.shards = shards[1].split(',').map(s => Number(s.trim()));
     if (/^ {4}if: always\(\)$/.test(line)) job.always = true;
   }
   return out;
@@ -39,9 +42,12 @@ function coverage(text) {
     for (const [id, job] of Object.entries(all)) {
       const split = job.runs.map(r => /^node scripts\/ci-part\.mjs (\S+) \$\{\{ matrix\.part \}\}\/(\d+)$/.exec(r)).find(m => m?.[1] === step);
       const whole = job.runs.includes(`npm run ${step}`);
+      const sharded = job.runs.map(r => /^npm run (\S+) -- --test-shard=\$\{\{ matrix\.shard \}\}\/(\d+)$/.exec(r)).find(m => m?.[1] === step);
+      const everyShard = sharded && job.shards.length === Number(sharded[2]) && job.shards.every((s, i) => s === i + 1);
       const n = leaves(step, scripts).length;
       const everyPart = split && Number(split[2]) === n && job.parts.length === n && job.parts.every((p, i) => p === i + 1);
-      if (whole || everyPart) ranBy[step] = id;
+      if (whole || everyPart || everyShard) ranBy[step] = id;
+      else if (sharded) problems.push(`${id} shards ${step} in ${sharded[2]} but runs shards [${job.shards}]`);
       else if (split) problems.push(`${id} splits ${step} in ${split[2]} with parts [${job.parts}] but it has ${n} commands`);
     }
     if (!ranBy[step]) problems.push(`no CI job runs ${step}`);
@@ -59,8 +65,16 @@ test('a dropped step, a missing part or an extra command is reported', () => {
   assert.deepEqual(coverage(without(workflow, '      - run: npm run check:fixtures\n')).problems, ['no CI job runs check:fixtures']);
   assert.deepEqual(coverage(without(workflow, '      - run: npm run test:collector-chrome\n')).problems, ['no CI job runs test:collector-chrome']);
   assert.match(coverage(workflow.replace('part: [1, 2, 3, 4]', 'part: [1, 2, 3]')).problems.join(), /no CI job runs check:agent/);
+  assert.match(coverage(workflow.replace('shard: [1, 2]', 'shard: [1]')).problems.join(), /no CI job runs test:refresh/);
+  assert.match(coverage(workflow.replace('matrix.shard }}/2', 'matrix.shard }}/3')).problems.join(), /no CI job runs test:refresh/);
   const longer = {...scripts, 'check:agent': scripts['check:agent'] + ' && node extra.mjs'};
   assert.throws(() => part('check:agent', '1/4', longer), /runs 5 commands but CI splits it in 4/);
+});
+
+test('test:refresh passes a shard to node and refuses any other argument', () => {
+  assert.deepEqual(nodeTestArgs(['--test-shard=2/2'], ['a.test.mjs']), ['--test', '--test-shard=2/2', 'a.test.mjs']);
+  assert.deepEqual(nodeTestArgs([], ['a.test.mjs']), ['--test', 'a.test.mjs']);
+  assert.throws(() => nodeTestArgs(['--test-shard', '2/2'], []), /unknown argument/);
 });
 
 test('a split script runs each of its commands once, nested scripts included', () => {
