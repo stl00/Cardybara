@@ -39,7 +39,6 @@
     "登记截止：{0}": "Enroll by: {0}",
     "可用性与个人状态": "Eligibility and account status",
     "银行本周期已用：{0}": "Bank-reported usage this period: {0}",
-    "积分赚取与重要版本变化": "Earning rates and rule changes",
     "获得旅行／酒店抵扣的消费部分可能不赚积分，详见对应条款。": "Credited travel or hotel amounts may not earn points; check the applicable terms.",
     "这张卡的福利规则尚未整理，现有账户数据保留。": "This card has no benefit profile yet. Account data is retained.",
     "待整理": "Not catalogued",
@@ -87,7 +86,11 @@
     "未公布周期（{0}）": "Cycle not stated ({0})",
     "发卡行没有公布这笔 Credit 何时重置，请以卡片条款为准；不显示重置日期，也不提醒。": "The issuer does not publish when this credit resets. Check the card terms; no reset date is shown and there is no reminder.",
     "已使用": "Used",
-    "不相关": "Not relevant"
+    "不相关": "Not relevant",
+    "个人状态未全面读取": "Your status is not fully read",
+    "{0} 项赚取倍率": "{0} rates",
+    "版本变化": "rule changes",
+    "转点不等于赠送会籍": "Transfers are not elite status"
   },
   "zh-TW": {
     "规则有效；账户状态待核实": "規則有效；帳戶狀態待核實",
@@ -129,7 +132,6 @@
     "登记截止：{0}": "登記截止：{0}",
     "可用性与个人状态": "可用性與個人狀態",
     "银行本周期已用：{0}": "銀行本週期已用：{0}",
-    "积分赚取与重要版本变化": "積分賺取與重要版本變化",
     "获得旅行／酒店抵扣的消费部分可能不赚积分，详见对应条款。": "獲得旅行／酒店抵扣的消費部分可能不賺積分，詳見對應條款。",
     "这张卡的福利规则尚未整理，现有账户数据保留。": "這張卡的福利規則尚未整理，現有帳戶資料保留。",
     "待整理": "待整理",
@@ -177,6 +179,10 @@
     "未公布周期（{0}）": "未公布週期（{0}）",
     "发卡行没有公布这笔 Credit 何时重置，请以卡片条款为准；不显示重置日期，也不提醒。": "發卡行沒有公布這筆 Credit 何時重置，請以卡片條款為準；不顯示重置日期，也不提醒。",
     "已使用": "已使用",
-    "不相关": "不相關"
+    "不相关": "不相關",
+    "个人状态未全面读取": "個人狀態未全面讀取",
+    "{0} 项赚取倍率": "{0} 項賺取倍率",
+    "版本变化": "版本變化",
+    "转点不等于赠送会籍": "轉點不等於贈送會籍"
   }
 }
