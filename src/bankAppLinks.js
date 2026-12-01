@@ -8,4 +8,5 @@ export const bankAppLinks={
  'Citi US':{url:'https://online.citi.com/US/ag/accstatement',aasa:'online.citi.com'}
 };
 export const isTouchDevice=()=>{try{return navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches}catch{return false}};
-export const bankLink=(bank,websiteUrls,touch=isTouchDevice())=>touch&&bankAppLinks[bank]?bankAppLinks[bank].url:websiteUrls[bank];
+export const opensBankApp=(bank,touch=isTouchDevice())=>Boolean(touch&&bankAppLinks[bank]);
+export const bankLink=(bank,websiteUrls,touch=isTouchDevice())=>opensBankApp(bank,touch)?bankAppLinks[bank].url:websiteUrls[bank];
