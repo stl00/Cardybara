@@ -100,3 +100,12 @@ test('a provider refusal stops the live run, counts no failure and exits 2 (#713
   assert.equal(rejected.report.summary.passed,0,'a request the provider rejects may be our fault: still a failure');
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('#714: a missed points_accounts call publishes its programme and region from the fixed lists, nothing else',async()=>{
+ const {publicReport}=await import('../evals/multiturn/summary.mjs');
+ const r=publicReport({cases:[{id:'x',checks:{expectedTool:true,expectedArguments:false},calls:[{name:'points_accounts',args:{programme:'Membership Rewards',region:'US',cardName:'secret card',points:123}}]},{id:'y',checks:{expectedTool:true,expectedArguments:true},calls:[{name:'points_accounts',args:{programme:'Membership Rewards'}}]},{id:'z',checks:{expectedTool:true,expectedArguments:false},calls:[{name:'points_accounts',args:{programme:'free text',region:'ZZ'}}]}]});
+ assert.deepEqual(r.cases[0].pointsAccountsArgs,[{programme:'Membership Rewards',region:'US'}]);
+ assert.equal(r.cases[1].pointsAccountsArgs,undefined);
+ assert.deepEqual(r.cases[2].pointsAccountsArgs,[{programme:null,region:null}]);
+ assert.doesNotMatch(JSON.stringify(r),/secret card|123/);
+});
