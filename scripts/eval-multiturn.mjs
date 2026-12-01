@@ -3,6 +3,7 @@
 //     (a) Is the entity the last question refers to still identifiable in what the model receives?
 //   node scripts/eval-multiturn.mjs --live --budget-usd=0.45 [--limit=n] [--case=id]   real model, API cost; ask the owner first.
 //     Stops before a dialogue that could pass the budget. Dialogues run round-robin by kind, so a stopped run still covers every kind.
+//     A provider refusal for account, quota or availability reasons stops the run and exits 2: it is not a result (#713).
 //   --summary=path writes a Markdown summary; --public drops call arguments from the saved report (the weekly workflow uses both).
 //   node scripts/eval-multiturn.mjs --live --dry-run       same path with a scripted model, no network
 //     (b) Does the model call the expected tool with the expected key arguments?
@@ -39,7 +40,7 @@ if(rescore){
  for(const c of known){const checks=scoreLive(byId.get(c.id),c.calls||[],c.checks.completed!==false&&!c.error);c.checks=checks;c.passed=passedLive(checks);}
  Object.assign(report,{...saved,mode:saved.mode,rescoredAt:new Date().toISOString(),cases:known,...(known.length<saved.cases.length?{droppedUnknownCases:saved.cases.length-known.length}:{})});
 }
-let env=null,chatAgent=null,spend=null;
+let env=null,chatAgent=null,providerFailure=null,spend=null;
 if(live&&!dryRun){
  const envFile=process.env.CARDYBARA_MODEL_CONFIG;
  env={};
@@ -47,6 +48,7 @@ if(live&&!dryRun){
  let text;try{text=await readFile(envFile?resolve(envFile):resolve(root,'.env.local'),'utf8');}catch(error){if(error.code!=='ENOENT'||envFile||!process.env.DEEPSEEK_API_KEY)throw error;text='DEEPSEEK_API_KEY='+process.env.DEEPSEEK_API_KEY+(process.env.DEEPSEEK_MODEL?'\nDEEPSEEK_MODEL='+process.env.DEEPSEEK_MODEL:'');}
  for(const line of text.split('\n')){const m=line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);if(m)env[m[1]]=m[2].replace(/^(['"])(.*)\1$/,'$2');}
  ({chatAgent}=await import('./chat-agent.mjs'));
+ ({providerFailure}=await import('../evals/live-case.mjs'));
  report.model=env.DEEPSEEK_MODEL||'deepseek-flash';
  spend=meter({price:priceFor(report.model),budget});
 }
@@ -77,7 +79,11 @@ for(const d of rescore?[]:selected){
   const {finalResult}=await replay(d,{finalRequest:async(p,s)=>{const r=await finalRequest(p,s);calls.push(...toolCallsOf(r.message));return r;}});
   const checks=scoreLive(d,calls,!!finalResult?.answer?.trim());
   report.cases.push({id:d.id,lang:d.lang,kind:d.kind,passed:passedLive(checks),checks,asked:!calls.length,ms:Date.now()-start,calls});
- }catch(error){report.cases.push({id:d.id,lang:d.lang,kind:d.kind,passed:false,checks:scoreLive(d,calls,false),error:error.message==='answer_not_grounded'?'answer_not_grounded':'model_or_execution_failed',
+ }catch(error){
+  // Every later request would meet the same refusal, and none of it says anything about the assistant (#713).
+  const provider=providerFailure?.(error);
+  if(provider?.infrastructure){report.stopped={reason:'infrastructure',before:d.id,category:provider.category,httpStatus:provider.httpStatus,remaining:selected.length-selected.indexOf(d)};console.log(`${d.id}: not run, ${provider.category}${provider.httpStatus?', HTTP '+provider.httpStatus:''}`);break;}
+  report.cases.push({id:d.id,lang:d.lang,kind:d.kind,passed:false,checks:scoreLive(d,calls,false),error:error.message==='answer_not_grounded'?'answer_not_grounded':'model_or_execution_failed',
   // Which checks an answer failed, as fixed codes (no model text), so a weekly run says why it was not grounded (#357).
   ...(error.message==='answer_not_grounded'?{groundingCodes:[...new Set(error.codes||[])]}:{}),...(dryRun?{detail:error.message}:{}),ms:Date.now()-start,calls});}
  if(spend)report.cases.at(-1).usd=+(spend.spent()-spentBefore).toFixed(5);
@@ -99,3 +105,5 @@ if(arg('summary')){await mkdir(resolve(arg('summary'),'..'),{recursive:true});aw
 console.log(JSON.stringify({mode:report.mode,...report.summary,...(report.stopped?{stopped:report.stopped}:{}),...(report.usage?{usd:report.usage.usd}:{}),fixtureErrors,report:output},null,1));
 const min=arg('min');
 if(fixtureErrors.length||min&&report.summary.rate<Number(min))process.exitCode=1;
+// A run that could not be made (2): the workflow fails, so its partial numbers are not read as a result.
+if(report.stopped?.reason==='infrastructure')process.exitCode=2;

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const yml=fs.readFileSync(path.join(root,'.github/workflows/live-multiturn.yml'),'utf8');
 
@@ -70,4 +70,33 @@ test('a missed weekly run is reported: freshness decision, issue open/update/clo
  const daily=fs.readFileSync(path.join(root,'.github/workflows/live-evals.yml'),'utf8');
  assert.match(daily,/multiturn-fresh:[\s\S]*?github\.event_name == 'schedule'[\s\S]*?check-live-multiturn-fresh\.mjs --max-days=8/);
  assert.doesNotMatch(daily.slice(daily.indexOf('multiturn-fresh:'),daily.indexOf('  live-eval:')),/secrets\.|environment:/,'the check holds no model key');
+});
+
+test('a provider refusal stops the live run, counts no failure and exits 2 (#713)',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'live-mt-'));
+ // A made-up key and a stubbed fetch: no network, no spend.
+ const config=path.join(dir,'model.env');fs.writeFileSync(config,'DEEPSEEK_API_KEY=not-a-real-key\n');
+ const run=status=>{
+  const preload=path.join(dir,`refuse-${status}.mjs`);
+  fs.writeFileSync(preload,`globalThis.fetch=async()=>new Response('{"error":{"message":"provider text"}}',{status:${status},headers:{'content-type':'application/json'}});\n`);
+  const out=path.join(dir,`report-${status}.json`),summary=path.join(dir,`summary-${status}.md`);
+  const r=spawnSync(process.execPath,['--import',pathToFileURL(preload).href,'scripts/eval-multiturn.mjs','--live','--budget-usd=0.50','--limit=2','--public','--out='+out,'--summary='+summary],{cwd:root,env:{...process.env,NODE_NO_WARNINGS:'1',CARDYBARA_MODEL_CONFIG:config,CARDYBARA_AGENT:''},encoding:'utf8'});
+  return {r,report:JSON.parse(fs.readFileSync(out,'utf8')),md:fs.readFileSync(summary,'utf8')};
+ };
+ try{
+  const refused=run(402);
+  assert.equal(refused.r.status,2,refused.r.stderr);
+  const {before,...stopped}=refused.report.stopped;
+  assert.deepEqual(stopped,{reason:'infrastructure',category:'provider_balance',httpStatus:402,remaining:2});
+  assert.ok(before);
+  assert.deepEqual(refused.report.cases,[]);
+  assert.equal(refused.report.summary.n,0);
+  assert.match(refused.md,/provider refused the request \(provider_balance, HTTP 402\); 2 dialogues not run/);
+  assert.doesNotMatch(refused.md+JSON.stringify(refused.report),/provider text|budget cap was reached/);
+  const rejected=run(400);
+  assert.equal(rejected.r.status,0,rejected.r.stderr);
+  assert.equal(rejected.report.stopped,undefined);
+  assert.equal(rejected.report.summary.n,2);
+  assert.equal(rejected.report.summary.passed,0,'a request the provider rejects may be our fault: still a failure');
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
