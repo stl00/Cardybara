@@ -2,6 +2,7 @@ import {billingObservation} from '../extension-next/agent-core.js';
 import {formatReadDate} from './i18n-core.js';
 import {canonicalProgramme} from '../extension-next/bank-adapters.js';
 import {inferDueDate} from './dueYear.js';
+import {NO_PAYMENT} from './live.js';
 // Only evidence-validated findings from the bank-scoped refresh reach this reducer.
 export function applyAgentRecords(data,records=[]){
  const d=structuredClone(data);
@@ -80,7 +81,7 @@ const validDay=v=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return
 const SAME_RUN_MS=600000;
 export function latestNoPayment(card){
  const at=Date.parse(card.fieldDates?.paymentStatus);
- return /^(?:暫時毋須付款|暂时毋须付款|No payment (?:is )?(?:required|due)|Payment not required at this time|You (?:don['’]t|do not) have a payment due right now)(?:[。.!！])?$/i.test(card.paymentStatus||'')&&Number.isFinite(at)&&['minimum','due','duePartial'].every(k=>{
+ return NO_PAYMENT.test(card.paymentStatus||'')&&Number.isFinite(at)&&['minimum','due','duePartial'].every(k=>{
   const date=card.fieldDates?.[k]||(card[k]!=null?card.updated:null);if(!date)return true;
   // A reading with an unusable date cannot be shown to be older, so it is not replaced.
   const value=Date.parse(date);if(!Number.isFinite(value))return false;

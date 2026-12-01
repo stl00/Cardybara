@@ -161,7 +161,7 @@ test('the readings are older than the staleness window', () => {
 test('phone: old desktop readings show on the card detail with their read day, labelled old, never as zero or a made-up date', {timeout: 150000, skip}, async () => {
   const r = await scenario();
   assertReadings(r);
-  // A bank reading holds no due date: it stays "not collected", with no date made up for it.
+  // This bank reading holds no due date: it stays "not collected", with no date made up for it.
   assert.deepEqual(r.detail['还款日'], {label: '还款日 · 未采集', value: '未采集'});
   for (const s of ['200.00', '读数已过期']) assert.ok(r.row.includes(s), `the overview row is missing ${s}: ${r.row}`);
   for (const s of ['35.00', `读取于 ${BANK_DAY}`]) assert.ok(r.facts.includes(s), `the row facts are missing ${s}: ${r.facts}`);
