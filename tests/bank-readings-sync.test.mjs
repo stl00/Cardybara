@@ -46,8 +46,8 @@ function device(srv){
 }
 const bankCard=(id,tail)=>({id,bank:'Amex US',name:'Synthetic Bank Card',tail,region:'US',currency:'USD',identitySource:'bank-page'});
 
-test('what leaves the live store is the allow-listed amounts and read times, nothing else',()=>{
- const dirty=live(patch('card-a',{balance:123.45,minimum:25,due:'2026-12-01',note:'text'},'2026-11-17T10:00:00Z',{
+test('what leaves the live store is the allow-listed readings and read times, nothing else',()=>{
+ const dirty=live(patch('card-a',{balance:123.45,minimum:25,nextDue:'2026-12-01',note:'text'},'2026-11-17T10:00:00Z',{
   fieldSources:{balance:'summary',minimum:'<script>x</script>'},evidence:'raw page text',html:'<b>',cookies:'c=1',pageText:'secret'}));
  dirty['Amex US'].evidence='page evidence';dirty['Amex US'].liveTabId=7;
  const out=readingsFromLive(dirty);

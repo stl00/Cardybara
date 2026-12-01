@@ -36,7 +36,7 @@ test('a version 2 document migrates its generic Barclays cards, removals and sna
  const removed={id:'g3',bank:'Barclays - Cards',tail:'9999'};
  const old={formatVersion:2,cards:[generic()],walletCards:{cards:[generic()],removed:[removed]}};
  const doc=migrateWalletDocument(old);
- assert.equal(doc.formatVersion,3);
+ assert.equal(doc.formatVersion,4);
  assert.deepEqual(doc.cards,[moved]);assert.deepEqual(doc.walletCards.cards,[moved]);
  assert.deepEqual(doc.walletCards.removed,[{...removed,bank:'Barclays'}]);
  assert.equal(old.walletCards.cards[0].genericBank,true,'the input is not changed');

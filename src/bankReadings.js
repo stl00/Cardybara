@@ -1,13 +1,16 @@
 // Bank readings in the synced wallet (stl00/Cardybara#416, epic #410). Bank pages are read only in the user's own
-// browser (the extension); what travels with the wallet document is the amounts that came out of a read, so another
-// device can show them: per bank, per card, the numeric fields with when each was read. Nothing else leaves the live
-// store: no tab ids, no page text, no evidence, no cookies, no bank credentials. Anything not on the allow-list below is
+// browser (the extension); what travels with the wallet document is what came out of a read, so another device can show
+// it: per bank, per card, the amounts, the due date (full or as printed without a year), autopay and the bank's
+// no-payment statement (#721), each with when it was read. Nothing else leaves the live store: no tab ids, no page text,
+// no evidence, no cookies, no bank credentials. Anything not on the allow-list below, or not in its field's format, is
 // dropped on the way out and again on the way in.
-import {LIVE_KEY} from './live.js';
+// Builds that know only the amounts drop the other fields when they merge, so wallet format 4 keeps them from writing
+// (walletDocument.js).
+import {LIVE_KEY,TEXT_READING_FIELDS,validReading} from './live.js';
 
 export const READINGS_SCHEMA=1;
-// The numeric card fields a read can fill (the same list live.js applies to a card).
-export const READING_FIELDS=['balance','available','statement','statementClosing','minimum','creditLimit','bankRawBalance','offers'];
+// The card fields a read can fill (the same list live.js applies to a card, which also holds their formats).
+export const READING_FIELDS=['balance','available','statement','statementClosing','minimum','creditLimit','bankRawBalance','offers',...TEXT_READING_FIELDS];
 const STATUSES=['updated','partial'];
 const BANK=/^[A-Za-z][A-Za-z0-9 ]{0,29}$/,CARD_ID=/^[a-zA-Z0-9-]{1,64}$/,SOURCE=/^[A-Za-z0-9_.:-]{1,60}$/;
 const plain=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -23,7 +26,7 @@ function cleanPatch(p){
  const fields={},fieldCapturedAt={},fieldSources={};
  for(const k of READING_FIELDS){
   const v=p.fields?.[k];
-  if(typeof v!=='number'||!Number.isFinite(v))continue;
+  if(!validReading(k,v))continue;
   fields[k]=v;fieldCapturedAt[k]=iso(p.fieldCapturedAt?.[k])||capturedAt;
   if(typeof p.fieldSources?.[k]==='string'&&SOURCE.test(p.fieldSources[k]))fieldSources[k]=p.fieldSources[k];
  }
@@ -102,7 +105,7 @@ export function storeBankReadings(storage,readings,{replace=false}={}){
  storage.setItem(LIVE_KEY,JSON.stringify(live));
 }
 
-/** When a card's bank amounts were last read: the latest field date, or null for a card that was never read. */
+/** When a card's bank readings were last read: the latest field date, or null for a card that was never read. */
 export function lastBankRead(card){
  const times=Object.values(card?.fieldDates||{}).filter(v=>typeof v==='string'&&Number.isFinite(Date.parse(v)));
  return times.length?times.sort().at(-1):null;
