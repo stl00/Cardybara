@@ -190,6 +190,7 @@ Not yet measured: the real cost of one case. The first runs may stop at the cap 
 - **Report.** Uploaded as `live-multiturn-report` (90 days). `--public` drops call arguments, so it holds case ids, check outcomes, tool names and spend on the synthetic wallet.
 - **No regression issue yet.** Gather two weeks of numbers first.
 - **Dry run.** `node scripts/eval-multiturn.mjs --live --dry-run --budget-usd=0.50 --public --out=.debug/mt.json --summary=.debug/mt.md` prints the same summary with a scripted model and no key. In CI the key comes from the `DEEPSEEK_API_KEY` environment variable when no `.env.local` exists.
+- **Provider refusal (#713).** As in the daily eval, a refusal for account, quota or availability reasons stops the run. That dialogue and the rest are not run and are left out of the pass rates, the report records `stopped` with the category and HTTP status (no provider message), and the script exits 2, so the workflow fails and the numbers are not read as a result.
 
 ## Coverage questions (#345)
 
