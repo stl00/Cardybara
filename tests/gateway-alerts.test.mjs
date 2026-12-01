@@ -73,9 +73,10 @@ function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:100
  };
  return w;
 }
-async function alertEnv({spentUsd=0,settings,vars={}}={}){
+async function alertEnv({spentUsd=0,settings,vars={},at=NOW}={}){
+ const day=new Date(at).toISOString().slice(0,10);
  const g=localGateway({vars:{GITHUB_TOKEN:'synthetic-github-token',ANALYTICS_SQL_TOKEN:'synthetic-sql-token',CF_ACCOUNT_ID:'synthetic-account',CF_VERSION_METADATA:{id:'ver-test-1'},...vars}});
- if(spentUsd)await callLedger(g.env,'reserve',{code:'t01',day:'2026-11-10',month:'2026-11',tokens:1,micros:spentUsd*1e6,maxRequests:10,maxTokens:10,maxMicros:1e12});
+ if(spentUsd)await callLedger(g.env,'reserve',{code:'t01',day,month:day.slice(0,7),tokens:1,micros:spentUsd*1e6,maxRequests:10,maxTokens:10,maxMicros:1e12});
  if(settings)await g.env.INVITES.put(SETTINGS_KEY,JSON.stringify(settings));
  return g.env;
 }
@@ -128,7 +129,8 @@ test('without the GitHub token the check does nothing and says so',async()=>{
  assert.deepEqual(await run(env,w,logs),{skipped:'github_token_missing'});assert.equal(w.calls.length,0);
 });
 test('the Worker has a scheduled handler that runs the check',async()=>{
- const env=await alertEnv({spentUsd:9}),w=world(),waits=[];
+ // The handler reads the real clock, so the spend must be in the current month.
+ const env=await alertEnv({spentUsd:9,at:Date.now()}),w=world(),waits=[];
  const original=globalThis.fetch;globalThis.fetch=w.fetch;
  try{await worker.scheduled({},env,{waitUntil:p=>waits.push(p)});await Promise.all(waits);}finally{globalThis.fetch=original;}
  assert.equal(w.issues.length,1);
