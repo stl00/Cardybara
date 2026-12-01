@@ -135,6 +135,16 @@ export function flightPayCash({args,cards,events,day,pointValues,marketDefaults}
  return {kind:'pay-cash-card',purchase:r.purchase,choice:r.choice,rows:r.rows,...(r.pointValues?{pointValues:r.pointValues,pointValueNote:r.pointValueNote}:{}),...(r.foreignFeeNote?{foreignFeeNote:r.foreignFeeNote}:{}),
   note:'What earning on this card returns if the cash fare is paid with it, from choose_card for category flight at the stated fare and currency. It is a separate fact and does not change the award-or-cash verdict in cashComparison. The fare was stated by the user, not looked up.'};
 }
+// #709: plan_stay reads every selected card three times over: which cards were matched, which have no transfer record and
+// which have no protection record. On a wallet of many cards those per-card lists pushed the result past the chat's
+// per-message limit (chatProtocol MAX_MESSAGE_CHARS) and the whole turn failed. A card that adds nothing but its name is
+// listed once as "name (region)", and matchedCards is left out unless cardName or region narrowed the cards.
+const cardLabel=c=>c.name+(c.region?' ('+c.region+')':'');
+function stayProtectionCards(cover){
+ const listed=cover.byCard.filter(c=>c.status!=='not_found'),notFound=cover.byCard.filter(c=>c.status==='not_found');
+ return {cards:listed.map(c=>({name:c.name,region:c.region,status:c.status,coverage:c.own.map(r=>({type:r.coverageType,title:r.title,basis:r.basis,requiresCardPayment:r.requiresCardPayment,sources:r.sources}))})),
+  ...(notFound.length?{notFound:notFound.map(cardLabel)}:{})};
+}
 export function stayRows(programmes,{nights,pointsPerNight,points}){
  const total=pointsPerNight!=null?pointsPerNight*nights:null;
  return programmes.map(g=>({...g,partners:g.partners.map(({sourceIds,...row})=>{
@@ -244,12 +254,12 @@ function runTool(call,{cards,events,day,trip,language,pointValues=[],marketDefau
    // No date words: the credit read falls back to today, which is not a stay window, so ask for the dates instead.
    dates:credits.needsDates||!args.when?{needsDates:true,phrase:args.when||null,note:'No usable dates: ask for the stay dates before saying which hotel credits fall in them.'}:credits.window,
    availability:{status:'not-checked',reason:'No hotel search is connected, so availability, award prices per night and cash rates cannot be checked. Say so, and use only a price the user stated.'},
-   transfers:{kind:'transfer-options',programme:args.programme,matchedCards:selected.map(c=>c.name),...found,programmes,
+   transfers:{kind:'transfer-options',programme:args.programme,...(args.cardName||args.region?{matchedCards:selected.map(c=>c.name)}:{allHeldCards:selected.length}),...found,cardsWithoutTransferRecord:found.cardsWithoutTransferRecord.map(cardLabel),programmes,
     ...(found.partnerFound?{}:{partnerNote:'No transfer rule of the held cards reaches this hotel programme. Say so; do not offer other programmes as if they were it.'}),
     ...(found.cardsWithoutTransferCard?{withoutTransferCardNote:'These cards earn the programme\'s points but no held card of the programme transfers them to partners, so no rate reaches them now.'}:{}),...(found.cardsWithoutTransferRecord.length?{withoutRecordNote:'No transfer rule lists these cards. That is not proof they cannot transfer: say no transfer record is held for them and give no rate.'}:{}),
     ...(args.pointsPerNight==null?{pointsNote:'No award price per night was stated, so no points needed or shortfall can be worked out.'}:shared?{pointsNote:'The stated points were compared with each programme separately; ask which programme holds them. Never add programmes together.'}:{})},
    credits,
-   protections:{scored:false,coverageTypes:BOOKING_PROTECTIONS.hotel,note:'Separate facts. The card\'s guide to benefits controls; this is not insurance advice. A card marked not_found has no record held, which is not proof it has no coverage.',cards:cover.byCard.map(c=>({name:c.name,region:c.region,status:c.status,coverage:c.own.map(r=>({type:r.coverageType,title:r.title,basis:r.basis,requiresCardPayment:r.requiresCardPayment,sources:r.sources}))}))}};
+   protections:{scored:false,coverageTypes:BOOKING_PROTECTIONS.hotel,note:'Separate facts. The card\'s guide to benefits controls; this is not insurance advice. Cards in notFound have no record held (status not_found), which is not proof they have no coverage: call them not found, never uncovered.',...stayProtectionCards(cover)}};
  }
  if(name==='find_protections'){
   const selected=selectedCards(cards,args),found=protectionRecords(selected,{type:args.type,day,language}),rules=found.rules;
