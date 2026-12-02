@@ -154599,5 +154599,89 @@
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.barclays-us-wyndham-rewards-earner-business-card.extended-warranty",
+    "revision": 1,
+    "revisionId": "rule.barclays-us-wyndham-rewards-earner-business-card.extended-warranty@2026-12-02.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "barclays-us-wyndham-rewards-earner-business-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Barclays"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "延长保修",
+      "summary": "产品页列出延长保修（Extended Warranty）保障，称可帮助管理、使用并延长符合资格商品的保修；页面未写明主要还是次要保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。",
+      "howToUse": [
+        "产品页列出延长保修（Extended Warranty）保障，称可帮助管理、使用并延长符合资格商品的保修；页面未写明主要还是次要保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Extended Warranty",
+      "summary": "The product page lists Extended Warranty protection, which it says helps manage, use and extend the warranties on eligible purchases. It does not say whether the coverage is primary or secondary, and states no limit.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-barclays-us-wyndham-rewards-earner-business-card",
+          "text": "Extended Warranty protection provides valuable features that help you manage, use, and extend the warranties"
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "extended-warranty",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "产品页列出延长保修（Extended Warranty）保障，称可帮助管理、使用并延长符合资格商品的保修；页面未写明主要还是次要保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-barclays-us-wyndham-rewards-earner-business-card"
+      ],
+      "checkedAt": "2026-12-02",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-02",
+      "reviewAfter": "2027-03-02",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
   }
 ]
