@@ -128,8 +128,15 @@ test('a wallet holding Platinum and a Delta card gets Platinum protections with 
  // A heading on the page is not terms: no basis, payment condition or exclusions are claimed.
  const rental=runWalletTool(call('find_protections',{type:'rental-car'}),ctx);
  assert.equal(rental.rules.length,2);assert.ok(rental.rules.every(r=>r.requiresCardPayment!==true));
- // Platinum's page shows only the heading, so no basis; Gold's page states it is secondary (#326).
+ // Platinum's Description of Coverage says "excess" but not primary/secondary, so no basis; Gold's page states it is secondary (#326).
  assert.deepEqual(rental.rules.map(r=>r.basis).sort(),['not-stated','secondary']);
+ // #326 (2026-12-02): Platinum rental revised from the heading-only product page to Amex's public Description of Coverage PDF.
+ const plat=queryKnowledge({productId:'amex-us-us-the-platinum-card',category:'protection'}).rules.find(r=>r.terms.coverage.type==='rental-car');
+ assert.equal(plat.revision,2);assert.equal(plat.supersedes,'rule.amex-us-us-the-platinum-card.rental@2026-11-15.1');
+ assert.equal(plat.evidence.checkedAt,'2026-12-02');assert.equal(plat.terms.amount,null);assert.equal(plat.terms.coverage.basis,null);
+ assert.match(plat.original.summary,/U\.S\. Platinum Card members/);assert.match(plat.original.summary,/always excess insurance/);assert.match(plat.original.summary,/AMEX Assurance Company/);
+ assert.ok(plat.original.quotes.some(q=>q.text.includes('U.S. Platinum Card member')));
+ assert.match(plat.terms.coverage.exclusions[0],/Ireland, Israel, Italy, Jamaica, and New Zealand/);
  // #441: Business Platinum has only the car rental rule, from Amex's public Description of Coverage PDF; its terms page is still unreadable.
  const bp=queryKnowledge({productId:'amex-us-us-business-platinum-card',category:'protection'});
  assert.equal(bp.count,1);assert.equal(bp.rules[0].terms.coverage.type,'rental-car');assert.equal(bp.rules[0].evidence.checkedAt,'2026-11-23');
@@ -176,7 +183,8 @@ test('Amex Gold protections carry the terms its product page states and the othe
  assert.ok(rules.every(r=>r.evidence.checkedAt==='2026-11-16'&&r.evidence.verification==='official-summary'&&r.evidence.fullTermsReviewed===false));
  // Platinum's product page shows only headings: nothing beyond the type is claimed (#439 added four more from its terms page).
  const plat=queryKnowledge({productId:'amex-us-us-the-platinum-card',category:'protection'}).rules;
- assert.equal(plat.length,7);assert.ok(plat.every(r=>r.terms.coverage.basis===null&&r.revision===1||/\.(trip-cancel|trip-delay)$/.test(r.id)));
+ // Rental is revision 2 from the public Description of Coverage PDF (#326, 2026-12-02); still no basis.
+ assert.equal(plat.length,7);assert.ok(plat.every(r=>r.terms.coverage.basis===null&&(r.revision===1||r.id.endsWith('.rental'))||/\.(trip-cancel|trip-delay)$/.test(r.id)));
 });
 
 // #343: Capital One and Citi US pages that name protections; a page that names none records nothing.
