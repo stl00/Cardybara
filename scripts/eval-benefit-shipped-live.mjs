@@ -4,7 +4,8 @@
 //   node scripts/eval-benefit-shipped-live.mjs --dry-run      (no model, no network, no key: a stub model and a stub judge)
 //   CARDYBARA_MODEL_CONFIG=/path/to/.env.local node scripts/eval-benefit-shipped-live.mjs --max-usd=0.2 [--sets=golden,holdout,noanswer]
 // The live run costs money: owner approval in chat only. The key is read from the config file, passed to the client, and
-// never printed or written. The report keeps question ids, tool names, find_benefits arguments, counts and yes/no.
+// never printed or written. The report keeps question ids, tool names, the arguments of every tool call (no answers), counts and yes/no.
+// Re-score a stored report offline on newer code with scripts/replay-benefit-shipped.mjs.
 // Frozen-set rule: report its aggregate and its still-noisy ids; never change the judge prompt after reading them.
 import {readFile,writeFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
