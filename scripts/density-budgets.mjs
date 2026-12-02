@@ -35,7 +35,7 @@ export const SCREENS = [
     baseline: {tagsPerRow: 4, buttonsPerRow: 2, filterRows: 2},
   },
   {
-    id: 'rewards', label: 'Rewards', mode: 'report',
+    id: 'rewards', label: 'Rewards', mode: 'enforce',
     budget: {paragraphs: 0},
     baseline: {paragraphs: 3},
   },
