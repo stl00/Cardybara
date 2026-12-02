@@ -14,6 +14,7 @@ const protections=args=>runWalletTool(call('find_protections',args),context);
 // Batch 18 (#643) too.
 const BATCH_18=JSON.parse(readFileSync(new URL('../docs/knowledge/card-batches/batch-18.json',import.meta.url))).cards.map(c=>c.id);
 // Batch 20 (#645) too.
+const DEC_02=['citi-us-citi-aadvantage-globe-card','citi-us-costco-anywhere-visa-card-by-citi','citi-us-costco-anywhere-visa-business-card-by-citi']; // #728
 const BATCH_20=JSON.parse(readFileSync(new URL('../docs/knowledge/card-batches/batch-20.json',import.meta.url))).cards.map(c=>c.id);
 const BATCH_15=JSON.parse(readFileSync(new URL('../docs/knowledge/card-batches/batch-15.json',import.meta.url))).cards.map(c=>c.id);
 test('rental car coverage states primary only where the terms say so, and the card payment requirement',()=>{
@@ -194,7 +195,7 @@ test('a wallet holding a Strata card and a Venture card gets their recorded prot
  // Double Cash says secondary; Custom Cash and Platinum Select pages name none.
  assert.equal(queryKnowledge({productId:'citi-us-citi-double-cash-card',category:'protection'}).rules[0].terms.coverage.basis,'secondary');
  for(const id of ['citi-us-citi-custom-cash-card','citi-us-citi-aadvantage-platinum-select-card','capital-one-us-venture-x-rewards-credit-card'])assert.equal(queryKnowledge({productId:id,category:'protection'}).count,0,id);
- assert.ok(queryKnowledge({kind:'benefit',category:'protection'}).rules.filter(r=>/capital-one|citi-us/.test(r.productIds[0])).every(r=>r.evidence.verification==='official-summary'&&r.evidence.checkedAt===(BATCH_18.includes(r.productIds[0])||BATCH_20.includes(r.productIds[0])?'2026-11-25':BATCH_15.includes(r.productIds[0])?'2026-11-24':'2026-11-16')));
+ assert.ok(queryKnowledge({kind:'benefit',category:'protection'}).rules.filter(r=>/capital-one|citi-us/.test(r.productIds[0])).every(r=>r.evidence.verification==='official-summary'&&r.evidence.checkedAt===(DEC_02.includes(r.productIds[0])?'2026-12-02':BATCH_18.includes(r.productIds[0])||BATCH_20.includes(r.productIds[0])?'2026-11-25':BATCH_15.includes(r.productIds[0])?'2026-11-24':'2026-11-16')));
 });
 
 // #343: OpenCC reads 列出租车 as 列 + 出租车 (taxi); zh-TW must say 租車, never 計程車, there.
@@ -282,4 +283,22 @@ test('a wallet holding Barclays cards gets only the protection their product pag
  assert.equal(plain.status,'not_found');assert.deepEqual(plain.coverageTypes,[]);assert.ok(all.notFoundNote);
  assert.equal(queryKnowledge({productId:'barclays-us-wyndham-rewards-earner-plus-card',category:'protection'}).count,0);
  assert.ok(queryKnowledge({productId:'barclays-us-wyndham-rewards-earner-business-card',category:'protection'}).rules.every(r=>r.evidence.checkedAt==='2026-12-02'&&r.evidence.verification==='official-summary'&&r.evidence.fullTermsReviewed===false&&r.terms.amount===null));
+});
+
+// #728: Citi US cards added after #343. Globe and the two Costco cards name coverage; the other cards' pages name none.
+test('a wallet holding Citi cards added after #343 gets only the protection their product page names (#728)',()=>{
+ const held=[{id:'g',name:'Citi / AAdvantage Globe Card',bank:'Citi US',region:'US',currency:'USD'},{id:'s',name:'Citi Simplicity Card',bank:'Citi US',region:'US',currency:'USD'}];
+ const ctx={cards:held,events:[],day:'2026-12-02',language:'en'};
+ const all=runWalletTool(call('find_protections',{}),ctx);
+ const globe=all.cards.find(c=>c.name==='Citi / AAdvantage Globe Card');
+ assert.equal(globe.status,'found');
+ assert.deepEqual([...globe.coverageTypes].sort(),['extended-warranty','lost-luggage','purchase-protection','rental-car','trip-cancellation','trip-delay']);
+ assert.ok(all.rules.length===6&&all.rules.every(r=>r.sources.length&&r.sources.every(s=>s.url.startsWith('https://www.citi.com/'))));
+ const plain=all.cards.find(c=>c.name==='Citi Simplicity Card');
+ assert.equal(plain.status,'not_found');assert.deepEqual(plain.coverageTypes,[]);assert.ok(all.notFoundNote);
+ const types=id=>queryKnowledge({productId:id,category:'protection'}).rules.map(r=>r.terms.coverage.type).sort();
+ assert.deepEqual(types('citi-us-costco-anywhere-visa-card-by-citi'),['purchase-protection','rental-car','roadside']);
+ assert.deepEqual(types('citi-us-costco-anywhere-visa-business-card-by-citi'),['purchase-protection','rental-car','roadside']);
+ for(const id of ['citi-us-citi-strata-card','citi-us-citi-aadvantage-business-card','citi-us-aadvantage-mileup-card','citi-us-citi-diamond-preferred-card','citi-us-citi-simplicity-card','capital-one-us-ventureone-rewards-credit-card','capital-one-us-platinum-credit-card'])assert.equal(queryKnowledge({productId:id,category:'protection'}).count,0);
+ assert.ok(queryKnowledge({productId:'citi-us-citi-aadvantage-globe-card',category:'protection'}).rules.every(r=>r.evidence.checkedAt==='2026-12-02'&&r.evidence.verification==='official-summary'&&r.evidence.fullTermsReviewed===false&&r.terms.amount===null));
 });
