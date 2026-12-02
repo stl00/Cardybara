@@ -13,6 +13,7 @@ import {runWalletTool} from '../src/walletAgent.js';
 import {liveCases} from '../evals/fixtures.mjs';
 import {meter,priceFor} from '../evals/multiturn/live.mjs';
 import {chatAgent} from '../scripts/chat-agent.mjs';
+import {MAX_MESSAGE_CHARS} from '../src/chatProtocol.js';
 
 const root=fileURLToPath(new URL('..',import.meta.url));
 const config=JSON.parse(fs.readFileSync(path.join(root,'evals/live/config.json'),'utf8'));
@@ -329,4 +330,19 @@ test('stay-points-hotel is in the daily set, reads a stay plan from the case wal
  assert.ok(Object.values(good).every(Boolean),JSON.stringify(good));
  assert.equal((await run({programme:'凯悦',nights:5})).expectedArguments,false,'without the stated points');
  assert.equal((await run({...args,nights:4})).expectedArguments,false,'with a different number of nights');
+});
+
+// #709: run 46721295876 failed stay-points-hotel 0 of 2 with model_or_execution_failed after the model called plan_stay with
+// the stated numbers. On the case wallet (the whole catalogue) the plan was over the chat's per-message limit, so the next
+// request was refused (invalid_message) before it left. Here the real agent loop and chat contract run with a canned provider.
+test('stay-points-hotel completes through the real agent loop with the plan_stay call the live model made',async()=>{
+ const c=liveCases.find(x=>x.id==='stay-points-hotel');
+ const args={programme:'Hyatt',nights:5,pointsPerNight:20000,points:90000,when:'12月20日到25日'};
+ const plan=runWalletTool({id:'x',function:{name:'plan_stay',arguments:JSON.stringify(args)}},caseWallet(c));
+ assert.ok(JSON.stringify(plan).length<MAX_MESSAGE_CHARS*0.85,'plan_stay on the case wallet keeps headroom under the message limit: '+JSON.stringify(plan).length);
+ const replies=[{role:'assistant',content:'',tool_calls:[{id:'call_1',type:'function',function:{name:'plan_stay',arguments:JSON.stringify(args)}}]},{role:'assistant',content:'按 2026-12-20 至 2026-12-25 计算。房态和每晚积分价未查。'}];
+ let n=0;const fetcher=async()=>{const message=replies[Math.min(n++,1)];return Response.json({id:'x',object:'chat.completion',choices:[{index:0,message,finish_reason:message.tool_calls?'tool_calls':'stop'}],usage:{prompt_tokens:1,completion_tokens:1}});};
+ const r=await runLiveCase(c,{chat:p=>chatAgent({DEEPSEEK_API_KEY:'canned'},p,fetcher)});
+ assert.equal(r.detail.error,undefined);
+ assert.ok(Object.values(r.checks).every(Boolean),JSON.stringify(r.checks));
 });

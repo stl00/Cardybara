@@ -249,7 +249,7 @@ test('auto-add: an unknown institution and the four catalogue-only issuers all l
  const edited=editManualCard(registry,registry[0],{name:'My platypus',tail:'7777'});
  assert.deepEqual([edited[0].name,edited[0].tail,edited[0].genericBank],['My platypus','7777',true]);
  const doc=mergeWalletDocuments({base:null,local:migrateWalletDocument({formatVersion:2,walletCards:{cards:registry,removed:[]}}),remote:migrateWalletDocument({formatVersion:1}),localNewer:true});
- assert.equal(doc.formatVersion,3);assert.deepEqual(doc.walletCards.cards,registry);
+ assert.equal(doc.formatVersion,4);assert.deepEqual(doc.walletCards.cards,registry);
 });
 
 test('only a card marked genericBank may name an unknown bank; a known bank never keeps the mark',()=>{

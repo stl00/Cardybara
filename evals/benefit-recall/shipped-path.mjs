@@ -51,7 +51,9 @@ export async function runShippedSet(set,{chat,judgeComplete,limit=Infinity,shoul
   if(r.error){rows.push({id:q.id,lang:q.lang,absent:q.type==='absent',scored:false,error:r.error});continue;}
   const ranked=[...r.rank].sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0])),s=score(q,{ranked,total:r.total});
   rows.push({id:q.id,lang:q.lang,absent:q.type==='absent',scored:q.type!=='absent'&&!q.ambiguous,searched:r.searched,judgeAsked:r.judgeAsked>0,judgeCalls:r.judgeAsked,emptiedByJudge:r.emptiedByJudge,
-   noisy:q.type==='absent'?s.spurious>0:null,recall:s.recall,returned:s.returned,tools:r.toolCalls.map(t=>t.name),calls:r.toolCalls.filter(t=>t.name==='find_benefits').map(t=>t.args),...(r.modelError?{modelError:r.modelError}:{})});
+   noisy:q.type==='absent'?s.spurious>0:null,recall:s.recall,returned:s.returned,tools:r.toolCalls.map(t=>t.name),calls:r.toolCalls.filter(t=>t.name==='find_benefits').map(t=>t.args),
+   // The other read-only tools' arguments (#719), so a stored run can be re-scored offline with their results credited.
+   otherCalls:r.toolCalls.filter(t=>t.name!=='find_benefits').map(t=>({name:t.name,args:t.args})),...(r.modelError?{modelError:r.modelError}:{})});
  }
  const done=rows.filter(x=>!x.error),scored=done.filter(x=>x.scored),absent=done.filter(x=>x.absent),searched=done.filter(x=>x.searched);
  return {dataset:golden.dataset,asOf:golden.asOf,questions:rows.length,answered:done.length,failedRequests:rows.length-done.length,stopped,

@@ -14,6 +14,7 @@ const protections=args=>runWalletTool(call('find_protections',args),context);
 // Batch 18 (#643) too.
 const BATCH_18=JSON.parse(readFileSync(new URL('../docs/knowledge/card-batches/batch-18.json',import.meta.url))).cards.map(c=>c.id);
 // Batch 20 (#645) too.
+const DEC_02=['citi-us-citi-aadvantage-globe-card','citi-us-costco-anywhere-visa-card-by-citi','citi-us-costco-anywhere-visa-business-card-by-citi']; // #728
 const BATCH_20=JSON.parse(readFileSync(new URL('../docs/knowledge/card-batches/batch-20.json',import.meta.url))).cards.map(c=>c.id);
 const BATCH_15=JSON.parse(readFileSync(new URL('../docs/knowledge/card-batches/batch-15.json',import.meta.url))).cards.map(c=>c.id);
 test('rental car coverage states primary only where the terms say so, and the card payment requirement',()=>{
@@ -127,8 +128,15 @@ test('a wallet holding Platinum and a Delta card gets Platinum protections with 
  // A heading on the page is not terms: no basis, payment condition or exclusions are claimed.
  const rental=runWalletTool(call('find_protections',{type:'rental-car'}),ctx);
  assert.equal(rental.rules.length,2);assert.ok(rental.rules.every(r=>r.requiresCardPayment!==true));
- // Platinum's page shows only the heading, so no basis; Gold's page states it is secondary (#326).
+ // Platinum's Description of Coverage says "excess" but not primary/secondary, so no basis; Gold's page states it is secondary (#326).
  assert.deepEqual(rental.rules.map(r=>r.basis).sort(),['not-stated','secondary']);
+ // #326 (2026-12-02): Platinum rental revised from the heading-only product page to Amex's public Description of Coverage PDF.
+ const plat=queryKnowledge({productId:'amex-us-us-the-platinum-card',category:'protection'}).rules.find(r=>r.terms.coverage.type==='rental-car');
+ assert.equal(plat.revision,2);assert.equal(plat.supersedes,'rule.amex-us-us-the-platinum-card.rental@2026-11-15.1');
+ assert.equal(plat.evidence.checkedAt,'2026-12-02');assert.equal(plat.terms.amount,null);assert.equal(plat.terms.coverage.basis,null);
+ assert.match(plat.original.summary,/U\.S\. Platinum Card members/);assert.match(plat.original.summary,/always excess insurance/);assert.match(plat.original.summary,/AMEX Assurance Company/);
+ assert.ok(plat.original.quotes.some(q=>q.text.includes('U.S. Platinum Card member')));
+ assert.match(plat.terms.coverage.exclusions[0],/Ireland, Israel, Italy, Jamaica, and New Zealand/);
  // #441: Business Platinum has only the car rental rule, from Amex's public Description of Coverage PDF; its terms page is still unreadable.
  const bp=queryKnowledge({productId:'amex-us-us-business-platinum-card',category:'protection'});
  assert.equal(bp.count,1);assert.equal(bp.rules[0].terms.coverage.type,'rental-car');assert.equal(bp.rules[0].evidence.checkedAt,'2026-11-23');
@@ -175,7 +183,8 @@ test('Amex Gold protections carry the terms its product page states and the othe
  assert.ok(rules.every(r=>r.evidence.checkedAt==='2026-11-16'&&r.evidence.verification==='official-summary'&&r.evidence.fullTermsReviewed===false));
  // Platinum's product page shows only headings: nothing beyond the type is claimed (#439 added four more from its terms page).
  const plat=queryKnowledge({productId:'amex-us-us-the-platinum-card',category:'protection'}).rules;
- assert.equal(plat.length,7);assert.ok(plat.every(r=>r.terms.coverage.basis===null&&r.revision===1||/\.(trip-cancel|trip-delay)$/.test(r.id)));
+ // Rental is revision 2 from the public Description of Coverage PDF (#326, 2026-12-02); still no basis.
+ assert.equal(plat.length,7);assert.ok(plat.every(r=>r.terms.coverage.basis===null&&(r.revision===1||r.id.endsWith('.rental'))||/\.(trip-cancel|trip-delay)$/.test(r.id)));
 });
 
 // #343: Capital One and Citi US pages that name protections; a page that names none records nothing.
@@ -194,7 +203,7 @@ test('a wallet holding a Strata card and a Venture card gets their recorded prot
  // Double Cash says secondary; Custom Cash and Platinum Select pages name none.
  assert.equal(queryKnowledge({productId:'citi-us-citi-double-cash-card',category:'protection'}).rules[0].terms.coverage.basis,'secondary');
  for(const id of ['citi-us-citi-custom-cash-card','citi-us-citi-aadvantage-platinum-select-card','capital-one-us-venture-x-rewards-credit-card'])assert.equal(queryKnowledge({productId:id,category:'protection'}).count,0,id);
- assert.ok(queryKnowledge({kind:'benefit',category:'protection'}).rules.filter(r=>/capital-one|citi-us/.test(r.productIds[0])).every(r=>r.evidence.verification==='official-summary'&&r.evidence.checkedAt===(BATCH_18.includes(r.productIds[0])||BATCH_20.includes(r.productIds[0])?'2026-11-25':BATCH_15.includes(r.productIds[0])?'2026-11-24':'2026-11-16')));
+ assert.ok(queryKnowledge({kind:'benefit',category:'protection'}).rules.filter(r=>/capital-one|citi-us/.test(r.productIds[0])).every(r=>r.evidence.verification==='official-summary'&&r.evidence.checkedAt===(DEC_02.includes(r.productIds[0])?'2026-12-02':BATCH_18.includes(r.productIds[0])||BATCH_20.includes(r.productIds[0])?'2026-11-25':BATCH_15.includes(r.productIds[0])?'2026-11-24':'2026-11-16')));
 });
 
 // #343: OpenCC reads 列出租车 as 列 + 出租车 (taxi); zh-TW must say 租車, never 計程車, there.
@@ -268,4 +277,57 @@ test('Blue Cash Preferred and Delta Blue record only what their terms pages name
  assert.deepEqual(types('amex-us-us-blue-cash-preferred-card'),['extended-warranty','purchase-protection','rental-car','return-protection']);
  assert.deepEqual(types('amex-us-us-delta-skymiles-blue-card'),['extended-warranty','purchase-protection','rental-car']);
  for(const id of ['amex-us-us-blue-cash-preferred-card','amex-us-us-delta-skymiles-blue-card'])assert.ok(queryKnowledge({productId:id,category:'protection'}).rules.every(r=>r.evidence.checkedAt==='2026-11-17'&&r.evidence.fullTermsReviewed===false&&r.terms.amount===null));
+});
+
+// #727: Barclays US product pages. Only Wyndham Earner Business names a covered type; fraud liability is not a coverage type.
+test('a wallet holding Barclays cards gets only the protection their product page names (#727)',()=>{
+ const held=[{id:'web',name:'Wyndham Rewards Earner Business Card',bank:'Barclays',region:'US',currency:'USD'},{id:'we',name:'Wyndham Rewards Earner Card',bank:'Barclays',region:'US',currency:'USD'}];
+ const ctx={cards:held,events:[],day:'2026-12-02',language:'en'};
+ const all=runWalletTool(call('find_protections',{}),ctx);
+ const biz=all.cards.find(c=>c.name==='Wyndham Rewards Earner Business Card');
+ assert.equal(biz.status,'found');assert.deepEqual(biz.coverageTypes,['extended-warranty']);
+ assert.ok(all.rules.length===1&&all.rules.every(r=>r.sources.length&&r.sources.every(s=>s.url.startsWith('https://cards.barclaycardus.com/'))));
+ const plain=all.cards.find(c=>c.name==='Wyndham Rewards Earner Card');
+ assert.equal(plain.status,'not_found');assert.deepEqual(plain.coverageTypes,[]);assert.ok(all.notFoundNote);
+ assert.equal(queryKnowledge({productId:'barclays-us-wyndham-rewards-earner-plus-card',category:'protection'}).count,0);
+ assert.ok(queryKnowledge({productId:'barclays-us-wyndham-rewards-earner-business-card',category:'protection'}).rules.every(r=>r.evidence.checkedAt==='2026-12-02'&&r.evidence.verification==='official-summary'&&r.evidence.fullTermsReviewed===false&&r.terms.amount===null));
+});
+
+// #728: Citi US cards added after #343. Globe and the two Costco cards name coverage; the other cards' pages name none.
+test('a wallet holding Citi cards added after #343 gets only the protection their product page names (#728)',()=>{
+ const held=[{id:'g',name:'Citi / AAdvantage Globe Card',bank:'Citi US',region:'US',currency:'USD'},{id:'s',name:'Citi Simplicity Card',bank:'Citi US',region:'US',currency:'USD'}];
+ const ctx={cards:held,events:[],day:'2026-12-02',language:'en'};
+ const all=runWalletTool(call('find_protections',{}),ctx);
+ const globe=all.cards.find(c=>c.name==='Citi / AAdvantage Globe Card');
+ assert.equal(globe.status,'found');
+ assert.deepEqual([...globe.coverageTypes].sort(),['extended-warranty','lost-luggage','purchase-protection','rental-car','trip-cancellation','trip-delay']);
+ assert.ok(all.rules.length===6&&all.rules.every(r=>r.sources.length&&r.sources.every(s=>s.url.startsWith('https://www.citi.com/'))));
+ const plain=all.cards.find(c=>c.name==='Citi Simplicity Card');
+ assert.equal(plain.status,'not_found');assert.deepEqual(plain.coverageTypes,[]);assert.ok(all.notFoundNote);
+ const types=id=>queryKnowledge({productId:id,category:'protection'}).rules.map(r=>r.terms.coverage.type).sort();
+ assert.deepEqual(types('citi-us-costco-anywhere-visa-card-by-citi'),['purchase-protection','rental-car','roadside']);
+ assert.deepEqual(types('citi-us-costco-anywhere-visa-business-card-by-citi'),['purchase-protection','rental-car','roadside']);
+ for(const id of ['citi-us-citi-strata-card','citi-us-citi-aadvantage-business-card','citi-us-aadvantage-mileup-card','citi-us-citi-diamond-preferred-card','citi-us-citi-simplicity-card','capital-one-us-ventureone-rewards-credit-card','capital-one-us-platinum-credit-card'])assert.equal(queryKnowledge({productId:id,category:'protection'}).count,0);
+ assert.ok(queryKnowledge({productId:'citi-us-citi-aadvantage-globe-card',category:'protection'}).rules.every(r=>r.evidence.checkedAt==='2026-12-02'&&r.evidence.verification==='official-summary'&&r.evidence.fullTermsReviewed===false&&r.terms.amount===null));
+});
+
+// #729: BofA cards added after #344. Premium Rewards, Premium Rewards Elite and the Business Advantage cards name coverage;
+// Travel Rewards, Air France KLM and BankAmericard pages name none. U.S. Bank and Discover pages named none either.
+test('a wallet holding BofA cards added after #344 gets only the protection their product page names (#729)',()=>{
+ const held=[{id:'p',name:'Bank of America Premium Rewards credit card',bank:'BOA',region:'US',currency:'USD'},{id:'t',name:'Bank of America Travel Rewards credit card',bank:'BOA',region:'US',currency:'USD'}];
+ const ctx={cards:held,events:[],day:'2026-12-02',language:'en'};
+ const all=runWalletTool(call('find_protections',{}),ctx);
+ const prem=all.cards.find(c=>c.name===held[0].name);
+ assert.equal(prem.status,'found');
+ assert.deepEqual([...prem.coverageTypes].sort(),['baggage-delay','emergency-evacuation','extended-warranty','lost-luggage','purchase-protection','rental-car','return-protection','roadside','trip-cancellation','trip-delay']);
+ assert.ok(all.rules.length===10&&all.rules.every(r=>r.sources.length&&r.sources.every(s=>s.url.startsWith('https://www.bankofamerica.com/'))));
+ const plain=all.cards.find(c=>c.name===held[1].name);
+ assert.equal(plain.status,'not_found');assert.deepEqual(plain.coverageTypes,[]);assert.ok(all.notFoundNote);
+ const types=id=>queryKnowledge({productId:id,category:'protection'}).rules.map(r=>r.terms.coverage.type).sort();
+ assert.deepEqual(types('boa-us-bank-of-america-premium-rewards-elite-credit-card'),['baggage-delay','emergency-evacuation','lost-luggage','roadside','trip-cancellation','trip-delay']);
+ for(const id of ['boa-us-business-advantage-unlimited-cash-rewards-mastercard','boa-us-business-advantage-customized-cash-rewards-mastercard','boa-us-business-advantage-travel-rewards-world-mastercard'])assert.deepEqual(types(id),['extended-warranty','purchase-protection','rental-car']);
+ for(const id of ['boa-us-bank-of-america-travel-rewards-credit-card','boa-us-air-france-klm-visa-signature-credit-card','boa-us-bankamericard-credit-card','discover-us-discover-it-miles-credit-card','discover-us-discover-it-chrome-gas-restaurants-credit-card','discover-us-discover-it-balance-transfer-credit-card','us-bank-us-smartly-visa-signature-card','us-bank-us-triple-cash-rewards-visa-business-card','us-bank-us-business-essentials-visa-card','us-bank-us-business-essentials-plus-visa-signature-card'])assert.equal(queryKnowledge({productId:id,category:'protection'}).count,0,id);
+ const rental=queryKnowledge({productId:'boa-us-bank-of-america-premium-rewards-credit-card',category:'protection'}).rules.find(r=>r.terms.coverage.type==='rental-car');
+ assert.equal(rental.terms.coverage.basis,null);
+ assert.ok(queryKnowledge({productId:'boa-us-bank-of-america-premium-rewards-credit-card',category:'protection'}).rules.every(r=>r.evidence.checkedAt==='2026-12-02'&&r.evidence.verification==='official-summary'&&r.evidence.fullTermsReviewed===false&&r.terms.amount===null));
 });
