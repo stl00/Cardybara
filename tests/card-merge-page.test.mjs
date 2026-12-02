@@ -74,3 +74,37 @@ test('two manual cards of one product: the page asks once, and the answer leaves
     assert.equal((await ids(c)).length, 2, 'the chosen card merged, the other stays');
   });
 });
+
+// #704: the friction pass (#680) on the same page. The likely card is already chosen, so one tap on OK answers; the
+// dialog has no field to type in. A manual card that two bank cards claim is not chosen for either.
+const radios = c => c.evaluate(`[...document.querySelectorAll('.card-merge-modal input[type=radio]')].map(r=>[r.value,r.checked])`);
+const typeable = `document.querySelectorAll('.card-merge-modal input:not([type=radio]),.card-merge-modal textarea,.card-merge-modal [contenteditable=true]').length`;
+
+test('the merge question comes with the likely card chosen; one tap on OK merges it', {skip: !ok && 'no usable Chrome', timeout: 120000}, async () => {
+  await withDevPage(seed([manual('manual-1', '4321'), manual('manual-2', '4321')], []), async c => {
+    await c.goto('/');
+    await c.evaluate(`window.postMessage(${JSON.stringify(state(1, 'run-1'))},location.origin)`);
+    await c.until(`document.querySelector('.card-merge-modal .card-merge-ok')`, 'the prompt');
+    assert.deepEqual(await radios(c), [['manual-1', true], ['manual-2', false], ['none', false]], 'the first candidate is chosen');
+    assert.equal(await c.evaluate(typeable), 0, 'nothing to type');
+    assert.equal(await c.evaluate(`document.querySelector('.card-merge-ok').disabled`), false, 'OK is ready');
+    await c.tap('.card-merge-ok');
+    await c.until(`!document.querySelector('.card-merge-modal')`, 'the prompt to close');
+    await c.until(`document.querySelector('.card-merge-undo')`, 'the undo notice');
+    assert.deepEqual(await ids(c), [bankCard.id, 'manual-2'].sort(), 'the chosen card merged, the other stays');
+  });
+});
+
+test('a manual card claimed by two bank cards is not chosen for either; OK waits for an answer', {skip: !ok && 'no usable Chrome', timeout: 120000}, async () => {
+  const twin = {...bankCard, id: bankCard.id + '-b'};
+  const two = (revision, runId) => { const s = state(revision, runId); s.state.discoveredCards = [bankCard, twin]; return s; };
+  await withDevPage(seed([manual('manual-1', '4321')], []), async c => {
+    await c.goto('/');
+    await c.evaluate(`window.postMessage(${JSON.stringify(two(1, 'run-1'))},location.origin)`);
+    await c.until(`document.querySelectorAll('.card-merge-modal .card-merge-question').length===2`, 'one question per bank card');
+    assert.ok((await radios(c)).every(([, checked]) => !checked), 'nothing is chosen');
+    assert.equal(await c.evaluate(typeable), 0, 'nothing to type');
+    assert.equal(await c.evaluate(`document.querySelector('.card-merge-ok').disabled`), true, 'OK waits for an answer');
+    assert.ok((await ids(c)).includes('manual-1'), 'nothing merged before the answer');
+  });
+});
