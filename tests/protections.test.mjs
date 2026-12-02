@@ -269,3 +269,17 @@ test('Blue Cash Preferred and Delta Blue record only what their terms pages name
  assert.deepEqual(types('amex-us-us-delta-skymiles-blue-card'),['extended-warranty','purchase-protection','rental-car']);
  for(const id of ['amex-us-us-blue-cash-preferred-card','amex-us-us-delta-skymiles-blue-card'])assert.ok(queryKnowledge({productId:id,category:'protection'}).rules.every(r=>r.evidence.checkedAt==='2026-11-17'&&r.evidence.fullTermsReviewed===false&&r.terms.amount===null));
 });
+
+// #727: Barclays US product pages. Only Wyndham Earner Business names a covered type; fraud liability is not a coverage type.
+test('a wallet holding Barclays cards gets only the protection their product page names (#727)',()=>{
+ const held=[{id:'web',name:'Wyndham Rewards Earner Business Card',bank:'Barclays',region:'US',currency:'USD'},{id:'we',name:'Wyndham Rewards Earner Card',bank:'Barclays',region:'US',currency:'USD'}];
+ const ctx={cards:held,events:[],day:'2026-12-02',language:'en'};
+ const all=runWalletTool(call('find_protections',{}),ctx);
+ const biz=all.cards.find(c=>c.name==='Wyndham Rewards Earner Business Card');
+ assert.equal(biz.status,'found');assert.deepEqual(biz.coverageTypes,['extended-warranty']);
+ assert.ok(all.rules.length===1&&all.rules.every(r=>r.sources.length&&r.sources.every(s=>s.url.startsWith('https://cards.barclaycardus.com/'))));
+ const plain=all.cards.find(c=>c.name==='Wyndham Rewards Earner Card');
+ assert.equal(plain.status,'not_found');assert.deepEqual(plain.coverageTypes,[]);assert.ok(all.notFoundNote);
+ assert.equal(queryKnowledge({productId:'barclays-us-wyndham-rewards-earner-plus-card',category:'protection'}).count,0);
+ assert.ok(queryKnowledge({productId:'barclays-us-wyndham-rewards-earner-business-card',category:'protection'}).rules.every(r=>r.evidence.checkedAt==='2026-12-02'&&r.evidence.verification==='official-summary'&&r.evidence.fullTermsReviewed===false&&r.terms.amount===null));
+});
