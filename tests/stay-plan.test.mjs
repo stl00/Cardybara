@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runWalletTool,validateToolCall,stayRows} from '../src/walletAgent.js';
+import {runAgentTurn} from '../src/agentSession.js';
+import {chatRequest,MAX_MESSAGE_CHARS} from '../src/chatProtocol.js';
 const cards=JSON.parse(readFileSync(new URL('./fixtures/wallet-products.json',import.meta.url))).cards;
 const ctx={cards,events:[],day:'2026-11-10'};
 const call=args=>({id:'c1',type:'function',function:{name:'plan_stay',arguments:JSON.stringify(args)}});
@@ -50,4 +52,29 @@ test('arguments: nights and programme are required, nights is a whole number, no
  assert.throws(()=>validateToolCall(call({programme:'Hyatt',nights:0})),/invalid_arguments/);
  assert.throws(()=>validateToolCall(call({programme:'Hyatt',nights:2,cashFare:5})),/invalid_arguments/);
  assert.equal(validateToolCall(call({programme:'Hyatt',nights:2,pointsPerNight:15000})).name,'plan_stay');
+});
+
+// #709: the per-card lists that only repeat a name are listed once by name, so a wallet of many cards stays sendable.
+test('plan_stay lists cards with no protection or transfer record by name only, and matchedCards only when narrowed',()=>{
+ const r=runWalletTool(call({programme:'Hyatt',nights:3,when:'Dec 20-27'}),ctx);
+ assert.ok(r.protections.cards.every(c=>c.status==='found'&&c.coverage.length));
+ assert.ok(r.protections.cards.some(c=>c.name==='Sapphire Reserve'));
+ assert.ok(r.protections.notFound.length>0&&r.protections.notFound.every(x=>typeof x==='string'&&/\((US|HK|CA)\)$/.test(x)));
+ assert.match(r.protections.note,/not proof they have no coverage/);
+ assert.ok(r.transfers.cardsWithoutTransferRecord.every(x=>typeof x==='string'));
+ assert.equal(r.transfers.matchedCards,undefined);assert.equal(r.transfers.allHeldCards,cards.length);
+ const one=runWalletTool(call({programme:'Hyatt',nights:3,cardName:'Sapphire Reserve'}),ctx);
+ assert.deepEqual(one.transfers.matchedCards,['Sapphire Reserve']);
+});
+// #709: whatever a tool returns, a result longer than one chat message must not fail the turn. The model is told to narrow.
+test('a tool result over the message limit reaches the model as result_too_large, and the turn still answers',async()=>{
+ const big={kind:'stay-plan',filler:'x'.repeat(MAX_MESSAGE_CHARS+10)};
+ const message={role:'assistant',content:'',tool_calls:[call({programme:'Hyatt',nights:3})]};
+ const seen=[];
+ const request=async payload=>{chatRequest(payload);seen.push(payload.messages);return {message:{role:'assistant',content:'这次查询涉及的卡太多，请告诉我要看哪张卡或哪个地区。'}};};
+ const r=await runAgentTurn({history:[],question:'凯悦积分住 3 晚够吗？',context:ctx,request,remoteTools:new Set(['plan_stay']),rounds:[{message,results:{c1:big}}]});
+ const tool=seen[0].find(m=>m.role==='tool');
+ assert.equal(JSON.parse(tool.content).error,'result_too_large');assert.ok(!tool.content.includes('xxxx'));
+ assert.ok(r.answer.includes('哪张卡'));
+ assert.equal(r.trace.find(t=>t.type==='tool').tooLarge,true);
 });
