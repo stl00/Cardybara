@@ -299,6 +299,8 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
   const secretFields=(...zh)=>`[...document.querySelectorAll('input[type=password]')].filter(e=>[${zh.map(z=>words(z).slice(1,-1)).join(',')}].includes(e.placeholder))`;
   const clickText=(name,selector,zh)=>evaluate(name,`(()=>{const want=${words(zh)};const el=[...document.querySelectorAll(${JSON.stringify(selector)})].find(e=>want.includes(e.textContent.trim()));if(!el)return false;el.click();return true;})()`);
   const pageText=name=>evaluate(name,'document.body?.innerText||""');
+  // AI settings sit in the collapsed Advanced section of the settings page (#679): open it once the page is there.
+  const openAdvanced=()=>until('the advanced settings',()=>evaluate('wallet',`(()=>{const head=document.querySelector('.settings-advanced .ant-collapse-header');if(head&&head.getAttribute('aria-expanded')!=='true')head.click();return !!document.querySelector('.settings-advanced .parser-settings')})()`));
   // Click with real mouse events at the element's centre, for steps that need a user gesture.
   const realClick=async(name,selector,wantJson)=>{
    const at=await evaluate(name,`(()=>{const want=${wantJson};const el=[...document.querySelectorAll(${JSON.stringify(selector)})].find(e=>want.includes(e.textContent.trim())&&!e.disabled);if(!el)return null;el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);
@@ -556,6 +558,7 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
    if(hosted){
     await evaluate('wallet','location.hash="wallet"');await sleep(200);
     await evaluate('wallet','location.hash="settings"');
+    await openAdvanced();
     await until('the hosted service to show ready',async()=>{const t=await pageText('wallet');return JSON.parse(words('已就绪')).some(w=>t.includes(w));});
     const t=await pageText('wallet');
     if(await evaluate('wallet',`${secretFields('粘贴你的 API 密钥','粘贴邀请码')}.length>0`))throw new StepError('the settings page asks for a code or key in hosted mode');
@@ -573,6 +576,7 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
     // Leave and re-enter settings so the page reads the flag afresh.
     await evaluate('wallet','location.hash="wallet"');await sleep(200);
     await evaluate('wallet','location.hash="settings"');
+    await openAdvanced();
     await until('the own-key button',()=>clickText('wallet','button','使用自己的 key'));
     const keyBox=await until('the '+what+' field',()=>evaluate('wallet',`(()=>{const el=${secretFields('粘贴你的 API 密钥')}[0];if(!el)return false;el.focus();return true;})()`));
     if(!keyBox)throw new StepError('no '+what+' field on the settings page');
@@ -669,7 +673,11 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
    // 9b. Hide a card (stl00/Cardybara#198): the bank keeps it, but the overview and the assistant act as if it is not held.
    const HIDE_TAIL='1234',walletCardJs=`[...document.querySelectorAll('.wallet-card')].find(c=>c.innerText.includes(${JSON.stringify(HIDE_TAIL)}))`;
    const hiddenEdit=async()=>(JSON.parse(await evaluate('wallet',`localStorage.getItem('cardybara-card-edits-v1')||'[]'`))).find(e=>e.hidden);
-   const toggleHide=async label=>{if(!await until(`the ${label} button on the card ending ${HIDE_TAIL}`,()=>evaluate('wallet',`(()=>{const b=${walletCardJs}?.querySelector('.hide-card-button');if(!b)return false;b.click();return true;})()`)))throw new StepError('no '+label+' button');};
+   // Hide and unhide sit in the tile's ⋯ menu (#684).
+   const toggleHide=async label=>{
+    if(!await until(`the menu on the card ending ${HIDE_TAIL}`,()=>evaluate('wallet',`(()=>{const b=${walletCardJs}?.querySelector('.more-menu-trigger');if(!b)return false;b.click();return true;})()`)))throw new StepError('no menu for '+label);
+    if(!await until(`the ${label} item on the card ending ${HIDE_TAIL}`,()=>evaluate('wallet',`(()=>{const i=document.querySelector('.ant-dropdown:not(.ant-dropdown-hidden) .ant-dropdown-menu-item[data-menu-id$="-hide"]');if(!i)return false;i.click();return true;})()`)))throw new StepError('no '+label+' item');
+   };
    await evaluate('wallet','location.hash="wallet"');
    const hideName=await until('the name of the card ending '+HIDE_TAIL,()=>evaluate('wallet',`${walletCardJs}?.querySelector('.card-title')?.innerText?.trim()||''`));
    await evaluate('wallet','location.hash="overview"');
@@ -893,6 +901,8 @@ async function manageCards({cdp,evaluate,sessions,until,words,pageText,feeDate,q
  const closeDrawer=async()=>{await until('the back-to-cards button',()=>press('.ant-drawer-open button','返回卡片列表'));await until('the card details to close',async()=>!(await evaluate('wallet',`!!document.querySelector('.ant-drawer-open')`)));};
  // Ant Design spaces out a two-character Chinese button label, so labels are compared without spaces.
  const press=(selector,zh)=>evaluate('wallet',`(()=>{const flat=v=>v.replace(/\\s+/g,'');const want=${words(zh)}.map(flat);const b=[...document.querySelectorAll(${JSON.stringify(selector)})].reverse().find(b=>want.includes(flat(b.textContent))&&!b.disabled&&b.offsetParent);if(!b)return false;b.click();return true;})()`);
+ // The drawer keeps everything below the key numbers in collapsed sections (#687); open one before using it.
+ const openSection=key=>until('the '+key+' section of the card details',()=>evaluate('wallet',`(()=>{const s=document.querySelector('.ant-drawer-open .card-section-${key}');if(!s)return false;if(s.classList.contains('ant-collapse-item-active'))return !!s.querySelector('.ant-collapse-body');s.querySelector('.ant-collapse-header').click();return false;})()`));
  const modalOk=async zh=>{if(!await until('the '+zh+' button',()=>press('.ant-modal-footer button',zh)))throw new StepError('no '+zh+' button');};
  // The product panel: type in its search box, wait until the wanted tile is the highlighted first match, press Enter.
  const SEARCH='.product-picker-modal .product-picker-search input, .product-picker-modal input.product-picker-search';
@@ -930,8 +940,11 @@ async function manageCards({cdp,evaluate,sessions,until,words,pageText,feeDate,q
  // 10b. Its anniversary credit now has a real cycle from that date, and no fee-date prompt shows.
  const expect=anniversaryPeriod(feeDate,day);
  await openCard(TAIL);
+ await openSection('edit');
+ await openSection('fee');
  if(await evaluate('wallet',`!!document.querySelector('.ant-drawer-open .fee-date-prompt')`))throw new StepError('the card still asks for its fee date after one was set');
  await until('the card year from the fee date',async()=>{const text=await drawerText();return text.includes(expect.start)&&text.includes(expect.end);});
+ await openSection('credits');
  await press('.ant-drawer-open button','查看本卡全部');
  await until('an anniversary credit running to the end of the card year',()=>evaluate('wallet',`[...document.querySelectorAll('.ant-drawer-open .credit-row-facts')].some(e=>e.innerText.includes(${JSON.stringify(expect.end)}))`));
  note('the anniversary credit runs',expect.start,'to',expect.end);
@@ -967,6 +980,8 @@ async function manageCards({cdp,evaluate,sessions,until,words,pageText,feeDate,q
  // 10d. Correct the name of a card the bank page showed, then reset it to what the bank showed. Its card type is
  // corrected from the same panel, scoped to its bank, and set back to automatic recognition.
  await openCard('1234');
+ await openSection('type');
+ await openSection('edit');
  const before=new Set(((await local('cardybara-card-products-v1'))||[]).map(c=>c.cardId));
  await until('the change-card-type button',()=>evaluate('wallet',`(()=>{const b=document.querySelector('.ant-drawer-open .card-product-choose');if(!b)return false;b.click();return true;})()`));
  if(!await until('a product panel holding only the card\'s bank',()=>evaluate('wallet',`(()=>{const g=[...document.querySelectorAll('.product-picker-modal .product-picker-group')];return g.length===1&&g[0].dataset.bank==='Chase';})()`)))throw new StepError('no scoped product panel');
@@ -990,7 +1005,8 @@ async function manageCards({cdp,evaluate,sessions,until,words,pageText,feeDate,q
 
  // 10e. Remove the manual card: it leaves the wallet with its product choice and edits.
  await openCard(TAIL);
- await until('the remove button',()=>press('.ant-drawer-open button','移除此卡'));
+ await until('the card menu',()=>evaluate('wallet',`(()=>{const b=document.querySelector('.ant-drawer-open .ant-drawer-header .more-menu-trigger');if(!b)return false;b.click();return true;})()`));
+ await until('the remove menu item',()=>evaluate('wallet',`(()=>{const i=[...document.querySelectorAll('.ant-dropdown-menu-item-danger')].find(i=>i.offsetParent);if(!i)return false;i.click();return true;})()`));
  await until('the remove confirmation',()=>press('.ant-modal-confirm button','移除'));
  await until('the manual card to leave the wallet',async()=>!(await pageText('wallet')).includes(renamed)&&!(await local('cardybara-wallet-cards-v1'))?.some(c=>c.tail===TAIL));
  if((await edits()).some(e=>e.cardId===added.id))throw new StepError('the removed card left its edits behind');

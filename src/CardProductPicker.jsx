@@ -35,7 +35,7 @@ export function useModelReady(){const [ready,setReady]=useState(false);useEffect
  * is its own consent. Otherwise a suggestion is asked for only from a card's own button.
  */
 export function ProductSuggestionRunner({cards}){
- const key=cards.map(c=>[c.id,c.bank,c.region,c.name,c.productChosen?1:0].join('|')).join('\n')+(autoSuggestOn()?'|on':'');
+ const key=cards.map(c=>[c.id,c.bank,c.region,c.name,c.plaid?.accountName,c.productChosen?1:0].join('|')).join('\n')+(autoSuggestOn()?'|on':'');
  useEffect(()=>{
   let alive=true;
   (async()=>{
@@ -60,23 +60,36 @@ export function useCardProductChoices(){
  useEffect(()=>{const load=()=>setChoices(loadCardProductChoices());window.addEventListener(CHANGE,load);window.addEventListener('storage',load);return()=>{window.removeEventListener(CHANGE,load);window.removeEventListener('storage',load)}},[]);
  return choices;
 }
-/** In card details: what the wallet recognised, and a way to pick the card type when it could not tell. */
-export default function CardProductPicker({card}){
+/** What is known about a card's type: the user's choice, else recognition judged on the card as read. */
+export function cardTypeState(card){
+ const auto=matchCardProduct({...card,name:card.pageName??card.name,productId:undefined}),chosen=card.productChosen?cardProducts.find(p=>p.id===card.productId)||null:null;
+ return {auto,chosen,product:chosen||auto.product};
+}
+/**
+ * In card details: what the wallet recognised, and a way to pick the card type when it could not tell. `ask` (a card just
+ * added through Plaid, #677) opens the picker at once with "keep as is"; `onAnswered` is told when the user chose or kept.
+ */
+export default function CardProductPicker({card,ask:askNow=false,onAnswered}){
  const {language}=useI18n(),{message}=App.useApp(),suggestions=useSuggestions(),label=p=>productDisplayName(p.id,language)||p.name;
- // Recognition is judged on the card as read, without the user's own choice.
- const auto=matchCardProduct({...card,name:card.pageName??card.name,productId:undefined}),chosen=card.productChosen?cardProducts.find(p=>p.id===card.productId):null;
+ const {auto,chosen}=cardTypeState(card);
  const scoped=useMemo(()=>cardProducts.filter(p=>p.bank===card.bank&&p.region===card.region),[card.bank,card.region]);
+ // An issuer the wallet does not know has no products of its own: offer the whole catalogue of its region instead (#678).
+ const other=!!card.genericBank&&!scoped.length,pool=useMemo(()=>other?cardProducts.filter(p=>p.region===card.region):scoped,[other,scoped,card.region]);
+ const otherTitle=other?t('{0} 的其他卡',[card.bank]):null;
  const suggested=chosen||auto.status==='matched'?null:suggestionFor(card,suggestions);
  const ready=useModelReady(),[asking,setAsking]=useState(false),askable=!suggested&&!chosen&&auto.status!=='matched'&&ready&&needsSuggestion(card,suggestions);
  const ask=async()=>{setAsking(true);try{saveSuggestion(card,await suggest(card));}catch{message.error(t('AI 暂时无法给出建议，请稍后再试。'))}finally{setAsking(false)}};
  const answeredNone=!suggested&&!chosen&&auto.status!=='matched'&&suggestions.some(r=>r.key===suggestionKey(card)&&r.productId===null);
- const first=new Set([...(suggested?[suggested.id]:[]),...auto.candidates]);
- const [editing,setEditing]=useState(false);
- const save=productId=>{try{saveCardProductChoices(withCardProductChoice(loadCardProductChoices(),card,productId));setEditing(false);message.success(productId?t('已设定卡种。'):t('已改回自动识别。'))}catch{message.error(t('保存失败，刚才的设置没有生效。'))}};
+ // Asking after a link lists the names that nearly matched, then the AI suggestion.
+ const first=new Set(askNow?[...auto.candidates,...(suggested?[suggested.id]:[])]:[...(suggested?[suggested.id]:[]),...auto.candidates]);
+ const [editing,setEditing]=useState(askNow&&scoped.length>0);
+ const save=productId=>{try{saveCardProductChoices(withCardProductChoice(loadCardProductChoices(),card,productId));setEditing(false);message.success(productId?t('已设定卡种。'):t('已改回自动识别。'));if(productId)onAnswered?.();}catch{message.error(t('保存失败，刚才的设置没有生效。'))}};
  const status=chosen?<><Tag color="blue">{t('你选择的卡种')}</Tag><Text>{label(chosen)}</Text></>:auto.status==='matched'?<><Tag color="success">{t('已自动识别')}</Tag><Text>{label(auto.product)}</Text></>:auto.candidates.length>1?<Tag color="warning">{t('有 {0} 个可能的卡种，无法确定',[auto.candidates.length])}</Tag>:<Tag>{t('未能识别卡种')}</Tag>;
- const product=chosen||auto.product,showPicker=!product&&!suggested&&scoped.length>0;
+ const product=chosen||auto.product,showPicker=!product&&!suggested&&pool.length>0;
  // The AI suggestion and the names that nearly matched come first in the panel, tagged.
  const badges=Object.fromEntries([...first].map(id=>[id,<Tag key="b" color={id===suggested?.id?'purple':'default'}>{id===suggested?.id?t('AI 建议'):t('可能')}</Tag>]));
+ // For an unknown issuer, keeping Plaid's name also drops an earlier choice.
+ const keep=other?()=>{if(chosen)save(null);setEditing(false);onAnswered?.()}:askNow?()=>{setEditing(false);onAnswered?.()}:undefined;
  return <div className="card-product-picker">
   {card.pageName&&card.pageName!==card.name&&<Paragraph type="secondary" style={{margin:'0 0 6px',fontSize:12}}>{t('银行页面显示：{0}',[card.pageName])}</Paragraph>}
   <Flex align="center" gap={8} wrap><Text type="secondary">{t('卡种')}</Text>{status}{product&&!product.art&&<Text type="secondary">{t('这个卡种暂时没有卡面图片。')}</Text>}</Flex>
@@ -86,13 +99,13 @@ export default function CardProductPicker({card}){
    <Flex gap={8} wrap><Button size="small" type="primary" onClick={()=>save(suggested.id)}>{t('确认是这个卡种')}</Button><Button size="small" onClick={()=>setEditing(true)}>{t('改选卡种')}</Button></Flex>
   </div>}
   <Flex gap={8} wrap align="center" style={{marginTop:showPicker?8:4}}>
-   {showPicker?<Button size="small" type="primary" ghost className="card-product-choose" onClick={()=>setEditing(true)}>{t('选择这张卡的卡种')}</Button>:!suggested&&<Button size="small" type="link" className="card-product-choose" style={{paddingInline:0}} onClick={()=>setEditing(true)}>{t('改选卡种')}</Button>}
+   {showPicker?<Button size="small" type="primary" ghost className="card-product-choose" style={{height:'auto',whiteSpace:'normal'}} onClick={()=>setEditing(true)}>{otherTitle||t('选择这张卡的卡种')}</Button>:!suggested&&<Button size="small" type="link" className="card-product-choose" style={{paddingInline:0}} onClick={()=>setEditing(true)}>{t('改选卡种')}</Button>}
    {chosen&&<Button size="small" type="link" onClick={()=>save(null)}>{t('改回自动识别')}</Button>}
   </Flex>
-  <ProductPickerPanel open={editing} onClose={()=>setEditing(false)} onChoose={save} products={scoped} title={t('选择这张卡的卡种')} selectedId={chosen?.id} badges={badges}/>
+  <ProductPickerPanel open={editing} onClose={()=>setEditing(false)} onChoose={save} products={pool} title={otherTitle||t('选择这张卡的卡种')} selectedId={chosen?.id} badges={badges} onKeep={keep} keepLabel={other?t('保留 Plaid 卡名'):undefined}/>
   {askable&&<Flex gap={8} wrap align="center" style={{marginTop:8}}><Button size="small" loading={asking} onClick={ask}>{t('用 AI 推测卡种')}</Button><Text type="secondary" style={{fontSize:12}}>{t('会把银行、地区和卡名（不含尾号）发给 AI 服务。')}</Text></Flex>}
   {answeredNone&&<Paragraph type="secondary" style={{margin:'6px 0 0',fontSize:12}}>{t('AI 也无法确定这张卡的卡种。')}</Paragraph>}
-  {!product&&!scoped.length&&<Paragraph type="secondary" style={{margin:'6px 0 0'}}>{t('资料库里还没有这家银行的卡种。')}</Paragraph>}
+  {!product&&!pool.length&&<Paragraph type="secondary" style={{margin:'6px 0 0'}}>{t('资料库里还没有这家银行的卡种。')}</Paragraph>}
   {showPicker&&<Paragraph type="secondary" style={{margin:'6px 0 0',fontSize:12}}>{t('用来显示卡面和公开福利，不改变读到的金额。像“CREDIT CARD”这样的笼统卡名会换成卡种名。')}</Paragraph>}
  </div>;
 }

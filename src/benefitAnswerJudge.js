@@ -36,9 +36,11 @@ export async function judgeTopRules(question,rules,complete,{top=JUDGE_TOP}={}){
 // it is only asked when the deterministic search is weak. Weak means no returned rule is `worded` (an uncommon, non-concept
 // word of the question matched) and the best score is below a threshold. Both signals come from searchBenefitKnowledge's
 // retrieval fields; no model is involved. Chosen on the development set only (see evals/benefit-recall/README.md).
-export const JUDGE_GATE={topScoreBelow:15,requireNoWorded:true};
+export const JUDGE_GATE={topScoreBelow:21,requireNoWorded:true};
 export function isWeakMatch(rules,gate=JUDGE_GATE){
- if(!rules?.length)return false;
+ // Rules a filtered search was topped up with (#719) are left out: they must not make a weak filtered match look strong.
+ rules=(rules||[]).filter(r=>!r.retrieval?.widened);
+ if(!rules.length)return false;
  const top=Math.max(...rules.map(r=>r.retrieval?.score??0));
  return top<gate.topScoreBelow&&(!gate.requireNoWorded||!rules.some(r=>r.retrieval?.worded));
 }

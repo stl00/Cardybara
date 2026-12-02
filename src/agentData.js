@@ -2,6 +2,7 @@ import {billingObservation} from '../extension-next/agent-core.js';
 import {formatReadDate} from './i18n-core.js';
 import {canonicalProgramme} from '../extension-next/bank-adapters.js';
 import {inferDueDate} from './dueYear.js';
+import {NO_PAYMENT} from './live.js';
 // Only evidence-validated findings from the bank-scoped refresh reach this reducer.
 export function applyAgentRecords(data,records=[]){
  const d=structuredClone(data);
@@ -9,7 +10,8 @@ export function applyAgentRecords(data,records=[]){
   const c=d.cards.find(c=>c.id===i.cardId&&c.bank===i.bank);if(!c)continue;
   if(i.kind==='card'){
    if(!['balance','available','statement','statementClosing','minimum','creditLimit'].includes(i.key)||!Number.isFinite(i.value)||i.currency!==c.currency)continue;
-   const old=c.fieldDates?.[i.key]||c.updated;
+   // As for billing records below: `updated` only dates a value the card holds (#641).
+   const old=c[i.key]!=null?c.fieldDates?.[i.key]||c.updated:null;
    if(old&&Date.parse(old)>Date.parse(i.capturedAt))continue;
    c[i.key]=i.value;(c.fieldDates??={})[i.key]=i.capturedAt;(c.fieldSources??={})[i.key]={method:i.method==='rules'?'rules-evidence-validated':'ai-evidence-validated',page:i.page,region:i.region};
   }
@@ -18,7 +20,9 @@ export function applyAgentRecords(data,records=[]){
    if(['paymentStatus','duePartial'].includes(i.key)&&!billingObservation(i))continue;
    if(i.key==='due'&&!/^\d{4}-\d{2}-\d{2}$/.test(i.date))continue;
    if(i.key==='autopay'&&!['on','off'].includes(i.status))continue;
-   const old=c.fieldDates?.[i.key]||c.updated;if(old&&Date.parse(old)>Date.parse(i.capturedAt))continue;
+   // Only a value the card holds can be newer than this record. A balance reading moves `updated` (live.js) without
+   // holding billing fields, so that date must not hide a record for a field the card has nothing in (#626, as #585).
+   const old=c[i.key]!=null?c.fieldDates?.[i.key]||c.updated:null;if(old&&Date.parse(old)>Date.parse(i.capturedAt))continue;
    c[i.key]=i.key==='due'?i.date:['paymentStatus','duePartial'].includes(i.key)?i.title:i.status;(c.fieldDates??={})[i.key]=i.capturedAt;(c.fieldSources??={})[i.key]={method:i.method==='rules'?'rules-evidence-validated':'ai-evidence-validated',page:i.page,region:i.region,...(['paymentStatus','duePartial'].includes(i.key)?{evidence:i.evidence}: {})};
   }
   if(i.kind==='reward'){
@@ -77,7 +81,7 @@ const validDay=v=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return
 const SAME_RUN_MS=600000;
 export function latestNoPayment(card){
  const at=Date.parse(card.fieldDates?.paymentStatus);
- return /^(?:暫時毋須付款|暂时毋须付款|No payment (?:is )?(?:required|due)|Payment not required at this time|You (?:don['’]t|do not) have a payment due right now)(?:[。.!！])?$/i.test(card.paymentStatus||'')&&Number.isFinite(at)&&['minimum','due','duePartial'].every(k=>{
+ return NO_PAYMENT.test(card.paymentStatus||'')&&Number.isFinite(at)&&['minimum','due','duePartial'].every(k=>{
   const date=card.fieldDates?.[k]||(card[k]!=null?card.updated:null);if(!date)return true;
   // A reading with an unusable date cannot be shown to be older, so it is not replaced.
   const value=Date.parse(date);if(!Number.isFinite(value))return false;

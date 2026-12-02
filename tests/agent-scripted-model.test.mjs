@@ -291,3 +291,9 @@ test('every link a tool returns is a whole url field, the only place the answer 
  const walk=(value,key)=>{if(Array.isArray(value))value.forEach(v=>walk(v,key));else if(value&&typeof value==='object')Object.entries(value).forEach(([k,v])=>walk(v,k));else if(typeof value==='string'&&/https?:\/\//.test(value)){assert.equal(key,'url','a link under '+key);assert.match(value,/^https:\/\/\S+$/);urls++;}};
  results.forEach(r=>walk(r));assert.ok(urls>0,'the fixture wallet returns sourced rules');
 });
+
+test('#714: points_accounts tells the model a different programme or region is a new call with both arguments',async()=>{
+ const {agentTools}=await import('../src/walletAgent.js');
+ const d=agentTools.find(t=>t.function.name==='points_accounts').function.description;
+ assert.match(d,/new call/);assert.match(d,/Ultimate Rewards and Bilt Rewards are US only/);assert.match(d,/never repeat the earlier call/);
+});

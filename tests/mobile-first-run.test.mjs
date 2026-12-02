@@ -8,7 +8,7 @@ import {spawnSync} from 'node:child_process';
 import {existsSync, mkdirSync, readdirSync, statSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {WEB_DIR, PHONE, withPhone} from './helpers/mobile-chrome.mjs';
+import {WEB_DIR, PHONE, withPhone, openManualAdd} from './helpers/mobile-chrome.mjs';
 import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
 import {GUIDE_KEY} from '../src/webFirstLaunch.js';
 
@@ -54,7 +54,7 @@ async function walk(c, lang) {
   await c.goto('/');
   await c.until(`document.querySelector('.empty-wallet-manual')`, 'the empty wallet');
   await check('empty-wallet');
-  await c.tap('.empty-wallet-manual button');
+  await openManualAdd(c, '.empty-wallet-manual');
   await c.until(`document.querySelector('.product-tile')`, 'the card catalogue');
   assert.equal((await check('catalogue')).modals.length, 1);
   await c.tap('.product-tile');
@@ -75,11 +75,13 @@ async function walk(c, lang) {
   await c.until(`document.querySelector('.card-title')`, 'the card list');
   await check('card-list');
   await c.tap('.card-title');
-  await c.until(`document.querySelector('.ant-drawer .manual-bill-edit')`, 'the card detail');
+  await c.until(`document.querySelector('.ant-drawer .card-section-edit .ant-collapse-header')`, 'the card detail');
   await check('card-detail');
   const credits = await c.evaluate(`(()=>{const e=document.querySelector('.ant-drawer .ant-drawer-body');const h=[...e.querySelectorAll('*')].find(x=>x.children.length===0&&/Credit/.test(x.textContent));if(h)h.scrollIntoView({block:'center',behavior:'instant'});return !!h})()`);
   assert.ok(credits, 'the card detail shows the Credit section');
   await check('card-credits');
+  await c.tap('.ant-drawer .card-section-edit .ant-collapse-header');
+  await c.until(`document.querySelector('.ant-drawer .manual-bill-edit')`, 'the bill section');
   await c.tap('.ant-drawer .manual-bill-edit');
   await c.until(`document.querySelector('.manual-bill-modal input#due')`, 'the statement form');
   await c.setValue('.manual-bill-modal input#due', '2030-01-15');
@@ -110,7 +112,7 @@ test('focus stays in the fee date when the add-card dialog finishes opening late
   await withPhone(async c => {
     await c.goto('/');
     await c.until(`document.querySelector('.empty-wallet-manual')`, 'the empty wallet');
-    await c.tap('.empty-wallet-manual button');
+    await openManualAdd(c, '.empty-wallet-manual');
     await c.until(`document.querySelector('.product-tile')`, 'the card catalogue');
     await c.tap('.product-tile');
     // As soon as the form exists, while the animations are still running, move into the month field and type.
@@ -131,15 +133,21 @@ test('the first-launch guide fits a 375 px phone', {timeout: 60000, skip: !chrom
     await c.goto('/');
     await c.until(`document.querySelector('.web-guide .ant-modal-container')`, 'the guide');
     await c.pause(500);
-    for (let step = 0; step < 4; step++) {
+    const fits = async label => {
       const a = await c.audit();
-      assert.ok(a.scrollWidth <= PHONE.width, `guide step ${step + 1}: horizontal scroll`);
-      assert.deepEqual(a.overflow, [], `guide step ${step + 1}: elements outside the viewport`);
-      assert.deepEqual(a.small, [], `guide step ${step + 1}: controls under 44 px`);
-      for (const m of a.modals) assert.ok(m.l >= 0 && m.r <= PHONE.width && m.t >= 0 && m.b <= PHONE.height + 1, `guide step ${step + 1}: outside the screen`);
-      await c.tap('.web-guide .guide-next');
-      await c.pause(350);
-    }
+      assert.ok(a.scrollWidth <= PHONE.width, `${label}: horizontal scroll`);
+      assert.deepEqual(a.overflow, [], `${label}: elements outside the viewport`);
+      assert.deepEqual(a.small, [], `${label}: controls under 44 px`);
+      for (const m of a.modals) assert.ok(m.l >= 0 && m.r <= PHONE.width && m.t >= 0 && m.b <= PHONE.height + 1, `${label}: outside the screen`);
+    };
+    await fits('guide');
+    assert.equal(await c.evaluate(`document.querySelectorAll('.web-guide .ant-btn-primary').length`), 1, 'one primary action');
+    await c.tap('.web-guide .ant-collapse-header');
+    await c.pause(350);
+    await fits('guide with a section open');
+    // The primary action is not pressed here: with Plaid it opens sign-in, which asks the real gateway.
+    await c.tap('.web-guide .guide-skip');
+    await c.until(`!document.querySelector('.web-guide .ant-modal-container')`, 'the guide to close');
     await assertCleanConsole(c, 'first-launch guide');
   }, {init: `localStorage.setItem('cardybara-language','zh-CN');`});
 });

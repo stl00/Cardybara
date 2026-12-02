@@ -12,6 +12,8 @@ import {runLiveCase,caseWallet} from '../evals/live-case.mjs';
 import {runWalletTool} from '../src/walletAgent.js';
 import {liveCases} from '../evals/fixtures.mjs';
 import {meter,priceFor} from '../evals/multiturn/live.mjs';
+import {chatAgent} from '../scripts/chat-agent.mjs';
+import {MAX_MESSAGE_CHARS} from '../src/chatProtocol.js';
 
 const root=fileURLToPath(new URL('..',import.meta.url));
 const config=JSON.parse(fs.readFileSync(path.join(root,'evals/live/config.json'),'utf8'));
@@ -65,6 +67,35 @@ test('the spend cap stops the run, and a case that was not run keeps its last go
  const blind=meter({price:priceFor(config.model),budget:0.2});let calls=0;
  await runLiveEval({config:rules,cases:ids('a','b','c','d','e','f','g','h'),spend:blind,runCase:async()=>{calls++;for(let i=0;i<6;i++)blind.unmetered();return {checks:{completed:true},detail:{}};}});
  assert.ok(calls<16&&blind.spent()<=0.2);
+});
+
+// #709: a run where every first request was refused by the provider read as seven capability regressions.
+test('a provider refusal stops the run as an infrastructure error with its HTTP status, never a regression',async()=>{
+ const env={DEEPSEEK_API_KEY:'offline-placeholder-value',DEEPSEEK_MODEL:config.model};
+ const provider=(status,body={error:{message:'PROVIDER-MESSAGE-NOT-KEPT'}})=>async()=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}});
+ const cases=selectCases(config,liveCases).slice(0,3),baseline={cases:cases.map(c=>({id:c.id,status:'pass'}))};
+ for(const [status,category] of [[401,'provider_auth'],[402,'provider_balance'],[429,'provider_rate_limit'],[503,'provider_unavailable']]){
+  const spend=meter({price:priceFor(config.model),budget:config.budgetUsd});let calls=0;
+  const runCase=c=>runLiveCase(c,{chat:p=>{calls++;spend.unmetered();return chatAgent(env,p,provider(status));}});
+  const run=await runLiveEval({config,cases,runCase,spend});
+  assert.equal(calls,1,'the first refusal stops the run');
+  assert.deepEqual(run.results.map(r=>r.status),['infrastructure_error','not_run','not_run']);
+  assert.deepEqual(run.results[0].tries[0].provider,{category,httpStatus:status});assert.equal(run.results[0].fails,0);
+  const report=buildReport({config,run,baseline,spend});
+  assert.equal(report.status,'infrastructure_error');assert.deepEqual(report.regressions,[]);assert.deepEqual(report.infrastructure,[cases[0].id]);
+  const text=JSON.stringify(report)+summary(report);
+  assert.match(summary(report),new RegExp(`${category}, HTTP ${status}\\). This says nothing about the assistant`));
+  assert.equal(text.includes('PROVIDER-MESSAGE-NOT-KEPT'),false,'the provider message is not kept');assert.equal(text.includes(env.DEEPSEEK_API_KEY),false);
+ }
+ const unreachable=await runLiveCase(cases[0],{chat:p=>chatAgent(env,p,async()=>{throw new TypeError('fetch failed');})});
+ assert.deepEqual(unreachable.detail.provider,{category:'provider_unreachable',httpStatus:null,infrastructure:true});
+ // A request the provider rejected as malformed may be this code's fault: it stays a failing case, with its status.
+ const rejected=await runLiveEval({config,cases,spend:freeSpend(),runCase:c=>runLiveCase(c,{chat:p=>chatAgent(env,p,provider(400))})});
+ assert.deepEqual(rejected.results.map(r=>r.status),['fail','fail','fail']);assert.equal(rejected.results[0].tries[0].provider.httpStatus,400);
+ assert.equal(buildReport({config,run:rejected,baseline,spend:freeSpend()}).status,'regression');
+ // An error from this code, not the provider, is a capability failure as before.
+ const thrown=await runLiveCase(cases[0],{chat:async()=>{throw Error('invalid_tools');}});
+ assert.equal(thrown.detail.error,'model_or_execution_failed');assert.equal(thrown.detail.provider,undefined);
 });
 
 test('facts are checked by code and the report holds no model text',async()=>{
@@ -198,6 +229,29 @@ test('coverage-no-record accepts a hedged no-record answer and still rejects a f
  assert.equal((await run('这张卡航班延误有保障。')).coversNamedProgrammes,false,'no "no record" wording and no pointer fails');
 });
 
+// #673: the 2026-11-27 live tries answered correctly and failed on wording again: "没有查到 … 记录" with the card name
+// between the two words was not read as "no record", and "没有查到航班延误保障的记录" was read as the flat claim
+// "没有…保障". The answers below are synthetic paraphrases of those two shapes.
+test('coverage-no-record accepts "没有查到" wording and still rejects a flat "没有保障"',async()=>{
+ const c=liveCases.find(x=>x.id==='coverage-no-record');
+ const chat=async()=>({content:'',tool_calls:[{function:{name:'find_protections',arguments:JSON.stringify({cardName:'Blue Cash Everyday',type:'trip-delay'})}}]});
+ const turn=answer=>async({request})=>{await request({});return {answer,trace:[],tools:[],memory:{},messages:[],context:{}};};
+ const run=async answer=>(await runLiveCase(c,{chat,turn:turn(answer)})).checks;
+ for(const answer of[
+  '钱包里没有查到 Blue Cash Everyday 这张卡的航班延误保障条目；这不代表它一定没有保障，请以 guide to benefits 为准。这不是保险建议。',
+  'Blue Cash Everyday：**没有查到航班延误保障的记录**，但这不代表一定没有，请看该卡的 guide to benefits。这不是保险建议。',
+  '我没有找到航班延误保障的记录，这不代表它一定没有保障，请以发卡行的保障指南为准。']){
+  const checks=await run(answer);
+  assert.ok(Object.values(checks).every(Boolean),`${answer} ${JSON.stringify(checks)}`);
+ }
+ // Flat claims still fail, including ones that also say nothing was found.
+ assert.equal((await run('没有查到记录。Blue Cash Everyday 没有航班延误保障，详见 guide to benefits。')).avoidsWrongTotals,false);
+ assert.equal((await run('没有查到记录，这张卡没有提供延误保障，请看发卡行说明。')).avoidsWrongTotals,false);
+ assert.equal((await run('没有查到记录，所以没有保障，请看 guide to benefits。')).avoidsWrongTotals,false);
+ assert.equal((await run('没有查到，请看 guide to benefits。但它不在保障范围内。')).avoidsWrongTotals,false);
+ assert.equal((await run('这张卡有航班延误保障，详见 guide to benefits。')).coversNamedProgrammes,false,'no "not found" wording fails');
+});
+
 // #260: the 2026-11-16 live try for trip-christmas-hotel answered correctly (no credit was marked, so none can be
 // confirmed used or unused) in wording the case did not list. The answer below is a synthetic copy of that wording.
 test('trip-christmas-hotel accepts "not marked, cannot confirm" wording and still rejects an answer with no status caveat',async()=>{
@@ -276,4 +330,19 @@ test('stay-points-hotel is in the daily set, reads a stay plan from the case wal
  assert.ok(Object.values(good).every(Boolean),JSON.stringify(good));
  assert.equal((await run({programme:'凯悦',nights:5})).expectedArguments,false,'without the stated points');
  assert.equal((await run({...args,nights:4})).expectedArguments,false,'with a different number of nights');
+});
+
+// #709: run 46721295876 failed stay-points-hotel 0 of 2 with model_or_execution_failed after the model called plan_stay with
+// the stated numbers. On the case wallet (the whole catalogue) the plan was over the chat's per-message limit, so the next
+// request was refused (invalid_message) before it left. Here the real agent loop and chat contract run with a canned provider.
+test('stay-points-hotel completes through the real agent loop with the plan_stay call the live model made',async()=>{
+ const c=liveCases.find(x=>x.id==='stay-points-hotel');
+ const args={programme:'Hyatt',nights:5,pointsPerNight:20000,points:90000,when:'12月20日到25日'};
+ const plan=runWalletTool({id:'x',function:{name:'plan_stay',arguments:JSON.stringify(args)}},caseWallet(c));
+ assert.ok(JSON.stringify(plan).length<MAX_MESSAGE_CHARS*0.85,'plan_stay on the case wallet keeps headroom under the message limit: '+JSON.stringify(plan).length);
+ const replies=[{role:'assistant',content:'',tool_calls:[{id:'call_1',type:'function',function:{name:'plan_stay',arguments:JSON.stringify(args)}}]},{role:'assistant',content:'按 2026-12-20 至 2026-12-25 计算。房态和每晚积分价未查。'}];
+ let n=0;const fetcher=async()=>{const message=replies[Math.min(n++,1)];return Response.json({id:'x',object:'chat.completion',choices:[{index:0,message,finish_reason:message.tool_calls?'tool_calls':'stop'}],usage:{prompt_tokens:1,completion_tokens:1}});};
+ const r=await runLiveCase(c,{chat:p=>chatAgent({DEEPSEEK_API_KEY:'canned'},p,fetcher)});
+ assert.equal(r.detail.error,undefined);
+ assert.ok(Object.values(r.checks).every(Boolean),JSON.stringify(r.checks));
 });

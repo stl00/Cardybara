@@ -91,7 +91,7 @@ test('importing a backup without reminder settings leaves this device\'s reminde
 const NOT_STORAGE=new Set([
  // events and message channels
  'cardybara-account-change','cardybara-open-account','cardybara-card-edits-change','cardybara-card-products-change','cardybara-cost-change','cardybara-bank-live-change','cardybara-cost-ledger','cardybara-payment-marks-change',
- 'cardybara-personal-change','cardybara-plaid-change','cardybara-point-values-change','cardybara-product-suggestions-change','cardybara-reminder-settings-change',
+ 'cardybara-personal-change','cardybara-plaid-change','cardybara-point-values-change','cardybara-product-suggestions-change','cardybara-reminder-settings-change','cardybara-voice-change',
  'cardybara-dashboard','cardybara-extension','cardybara-legacy-dashboard','cardybara-legacy-extension',
  // secrets: only model-client.js may name them, and they never enter a document
  'cardybara-model-key','cardybara-dev-own-key',
@@ -121,4 +121,13 @@ test('every import error code maps to a translated message in all languages',()=
  assert.equal(walletImportErrorKey('something_else'),null);
  const main=readFileSync(new URL('../src/main.jsx',import.meta.url),'utf8');
  assert.ok(main.includes('t(key):err.message'));
+});
+
+test('a version 1 document migrates to the current version, and a generic-issuer card survives write then read (#676)',async()=>{
+ assert.equal(WALLET_FORMAT_VERSION,4);
+ const old=fixtures.full(),doc=migrateWalletDocument(old);
+ assert.equal(old.formatVersion,1);assert.equal(doc.formatVersion,4);assert.deepEqual(doc.walletCards,old.walletCards);
+ const card=newWalletCard({bank:'Synthetic Platypus Bank',name:'Synthetic Platypus Card',tail:'3333',genericBank:true},'generic-1');
+ const {got}=await roundTrip({formatVersion:2,walletCards:{cards:[card],removed:[]}});
+ assert.deepEqual(got.walletCards.cards,[card]);
 });

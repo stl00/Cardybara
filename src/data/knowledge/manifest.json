@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.2.0",
-  "snapshotId": "cardybara-public-knowledge-2026-11-23.amex-business-platinum-rental-1",
-  "asOf": "2026-11-23",
+  "snapshotId": "cardybara-public-knowledge-2026-12-02.bofa-protections-1",
+  "asOf": "2026-12-02",
   "locale": "zh-CN",
   "files": [
     "taxonomy.json",
@@ -1547,6 +1547,1129 @@
         "个人登记、使用进度及完整保障细则尚未核实。"
       ],
       "feeNotes": null
+    },
+    "citi-us-citi-strata-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Citi US"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "产品页未给出外币交易费数字。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "citi-us-costco-anywhere-visa-card-by-citi": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Citi US"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "产品页未给出奖励券的兑现限制，会员资格另需有效的 Costco 会员。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "citi-us-costco-anywhere-visa-business-card-by-citi": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Citi US"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "产品页未给出奖励券的兑现限制，会员资格另需有效的 Costco 会员。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "citi-us-aadvantage-mileup-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Citi US"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "产品页未给出外币交易费数字；页面写明不含免费托运行李。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "citi-us-citi-simplicity-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Citi US"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "页面写明本卡不赚取奖励；未给出外币交易费数字。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "citi-us-citi-diamond-preferred-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Citi US"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "页面写明本卡不赚取奖励；未给出外币交易费数字。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "citi-us-citi-aadvantage-globe-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Citi US"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "公开页面的年费金额未渲染，主卡年费未知。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "citi-us-citi-aadvantage-business-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Citi US"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "公开页面写明首年免年费，但之后的年费金额未渲染，主卡年费未知。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "boa-us-bank-of-america-travel-rewards-credit-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "BOA"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "页面提到加入 BofA Rewards 可多得奖励，但未给出比例，未录入比例。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "boa-us-bank-of-america-premium-rewards-elite-credit-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "BOA"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "页面提到加入 BofA Rewards 可多得奖励，但未给出比例，未录入比例。",
+        "酒店礼遇、租车优惠和礼宾服务未单独录入；旅行保障额度页面未给出。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "boa-us-bankamericard-credit-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "BOA"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "页面未列任何奖励计划；未给出外币交易费。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "boa-us-business-advantage-customized-cash-rewards-mastercard": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "BOA"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "页面未给出外币交易费。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "boa-us-business-advantage-unlimited-cash-rewards-mastercard": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "BOA"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "页面未给出外币交易费。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "boa-us-business-advantage-travel-rewards-world-mastercard": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "BOA"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "页面未给出积分是否过期。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "boa-us-air-france-klm-visa-signature-credit-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "BOA"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "页面未给出 Miles 是否过期。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "capital-one-us-quicksilver-rewards-credit-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Capital One"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "capital-one-us-savorone-rewards-credit-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Capital One"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "capital-one-us-ventureone-rewards-credit-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Capital One"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "产品页没有提到转点伙伴；本卡赚取 Capital One Miles，转点记录来自 Capital One 官方转点文章。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "capital-one-us-venture-business-credit-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Capital One"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "wells-fargo-us-active-cash-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Wells Fargo"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "wells-fargo-us-autograph-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Wells Fargo"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "wells-fargo-us-reflect-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Wells Fargo"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "页面没有公布赚取比例，未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "discover-us-discover-it-miles-credit-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Discover"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户首年返现或里程翻倍和免息期等限时优惠未录入。",
+        "产品页没有提到外币交易费，是否收取未知。",
+        "余额转移手续费不是年费，未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "discover-us-discover-it-chrome-gas-restaurants-credit-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Discover"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户首年返现或里程翻倍和免息期等限时优惠未录入。",
+        "产品页没有提到外币交易费，是否收取未知。",
+        "余额转移手续费不是年费，未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "discover-us-discover-it-balance-transfer-credit-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Discover"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户首年返现或里程翻倍和免息期等限时优惠未录入。",
+        "产品页没有提到外币交易费，是否收取未知。",
+        "余额转移手续费不是年费，未录入。",
+        "5% 类别的季度上限金额本页未写。",
+        "页面没有说明返现兑换方式和是否过期。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "us-bank-us-smartly-visa-signature-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "U.S. Bank"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "产品页未提及外币交易费。",
+        "产品页未列出保障类福利。",
+        "开户奖励、免息期和 ExtendPay 开户优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "us-bank-us-altitude-connect-visa-signature-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "U.S. Bank"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "Global Entry 或 TSA PreCheck 抵扣金额和 Priority Pass 免费次数未列出。",
+        "开户奖励、免息期和 ExtendPay 开户优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "us-bank-us-shield-visa-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "U.S. Bank"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "Travel Center 以外消费的返现比例页面未写明。",
+        "产品页未提及外币交易费。",
+        "开户奖励、免息期和 ExtendPay 开户优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "us-bank-us-triple-cash-rewards-visa-business-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "U.S. Bank"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "产品页未提及外币交易费。",
+        "产品页未列出保险或购物、旅行保障。",
+        "开户奖励、免息期和 ExtendPay 开户优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "us-bank-us-business-altitude-connect-visa-signature-card": {
+      "checkedAt": "2026-11-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "U.S. Bank"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "公开页面写明首年 $0 优惠年费，但之后的年费金额未显示，主卡年费未知。",
+        "开户奖励、免息期和 ExtendPay 开户优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "capital-one-us-ventureone-business-credit-card": {
+      "checkedAt": "2026-11-25",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Capital One"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "capital-one-us-platinum-credit-card": {
+      "checkedAt": "2026-11-25",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Capital One"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "产品页没有列出任何返现或里程比例。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "wells-fargo-us-signify-business-cash-card": {
+      "checkedAt": "2026-11-25",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Wells Fargo"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "原产品页网址返回404；事实来自官方条款页和权益指南（指南标明截至 2025-01-01）。",
+        "员工卡费用在本卡条款页没有写明，未知。",
+        "条款页列出 3% 外币交易费；它不是年费，未录入。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "us-bank-us-business-essentials-visa-card": {
+      "checkedAt": "2026-11-25",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "U.S. Bank"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "产品页未提及外币交易费。",
+        "产品页未写明员工卡费用。",
+        "产品页未列出保险或购物、旅行保障。",
+        "开户奖励、免息期和 ExtendPay 开户优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "us-bank-us-business-essentials-plus-visa-signature-card": {
+      "checkedAt": "2026-11-25",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "U.S. Bank"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "产品页未提及外币交易费。",
+        "产品页未写明员工卡费用。",
+        "产品页未列出保险或购物、旅行保障。",
+        "开户奖励、免息期和 ExtendPay 开户优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "us-bank-us-business-shield-visa-card": {
+      "checkedAt": "2026-11-25",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "U.S. Bank"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "Travel Center 以外消费的返现比例页面未写明。",
+        "产品页未提及外币交易费。",
+        "开户奖励、免息期和 ExtendPay 开户优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "capital-one-us-spark-2-cash-credit-card": {
+      "checkedAt": "2026-11-25",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Capital One"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "页面写明首年 $0 优惠年费，之后每年 $95；录入的是之后的年费。",
+        "产品页未提及外币交易费和道路救援。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "capital-one-us-spark-1-5-cash-select-credit-card": {
+      "checkedAt": "2026-11-25",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Capital One"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "capital-one-us-spark-1-classic-credit-card": {
+      "checkedAt": "2026-11-25",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Capital One"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "capital-one-us-quicksilverone-rewards-credit-card": {
+      "checkedAt": "2026-11-25",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Capital One"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "产品页未提及外币交易费，也未列出 Capital One Travel 或 Entertainment 返现比例。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "capital-one-us-quicksilver-rewards-for-good-credit": {
+      "checkedAt": "2026-11-25",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Capital One"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "产品页未列出 Capital One Travel 或 Entertainment 返现比例。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "capital-one-us-ventureone-rewards-for-good-credit": {
+      "checkedAt": "2026-11-25",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Capital One"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "产品页未提及转点伙伴；本卡的转点资格未核实。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "capital-one-us-savor-rewards-for-good-credit": {
+      "checkedAt": "2026-11-25",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Capital One"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "产品页未列出 Capital One Travel 或 Entertainment 返现比例。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-jetblue-card": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-jetblue-plus-card": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-jetblue-premier-card": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-jetblue-business-card": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-wyndham-rewards-earner-card": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "产品页对餐饮和超市同时写了 2 倍和 3 倍，两处冲突，未录入。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-wyndham-rewards-earner-plus-card": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-wyndham-rewards-earner-premier-card": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-wyndham-rewards-earner-business-card": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-emirates-skywards-premium-world-elite-mastercard": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-emirates-skywards-rewards-world-elite-mastercard": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-miles-more-world-elite-mastercard": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-frontier-airlines-world-mastercard": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "Frontier 机票消费的\"最高\"倍数含会员等级加成，未录入。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-breeze-easy-visa-credit-card": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "Breeze 机票套餐的倍数合并了购买和乘机两部分，未录入。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-aarp-travel-rewards-mastercard": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-aarp-essential-rewards-mastercard": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-upromise-world-mastercard": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-gm-rewards-mastercard": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-gm-business-mastercard": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-carnival-rewards-mastercard": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-barnes-noble-mastercard": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-capital-vacations-world-mastercard": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-rci-elite-rewards-world-mastercard": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-gap-encore-mastercard": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-old-navy-encore-mastercard": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-banana-republic-encore-mastercard": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-athleta-encore-mastercard": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-xbox-mastercard": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "页面没有申请入口，是否仍接受新申请未知。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-barclays-view-mastercard": {
+      "checkedAt": "2026-11-27",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "读到的公开页面没有写年费。",
+        "页面没有申请入口，是否仍接受新申请未知。",
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
     }
   },
   "hsbcRewardCash": {
@@ -1660,6 +2783,77 @@
     "chase-us-disney-inspire-visa-card",
     "chase-us-chase-freedom-rise-credit-card",
     "boa-us-bank-of-america-unlimited-cash-rewards",
-    "boa-us-atmos-rewards-ascent-visa-signature"
+    "boa-us-atmos-rewards-ascent-visa-signature",
+    "citi-us-citi-strata-card",
+    "citi-us-costco-anywhere-visa-card-by-citi",
+    "citi-us-costco-anywhere-visa-business-card-by-citi",
+    "citi-us-aadvantage-mileup-card",
+    "citi-us-citi-simplicity-card",
+    "citi-us-citi-diamond-preferred-card",
+    "citi-us-citi-aadvantage-globe-card",
+    "citi-us-citi-aadvantage-business-card",
+    "boa-us-bank-of-america-travel-rewards-credit-card",
+    "boa-us-bank-of-america-premium-rewards-elite-credit-card",
+    "boa-us-bankamericard-credit-card",
+    "boa-us-business-advantage-customized-cash-rewards-mastercard",
+    "boa-us-business-advantage-unlimited-cash-rewards-mastercard",
+    "boa-us-business-advantage-travel-rewards-world-mastercard",
+    "boa-us-air-france-klm-visa-signature-credit-card",
+    "capital-one-us-quicksilver-rewards-credit-card",
+    "capital-one-us-savorone-rewards-credit-card",
+    "capital-one-us-ventureone-rewards-credit-card",
+    "capital-one-us-venture-business-credit-card",
+    "wells-fargo-us-active-cash-card",
+    "wells-fargo-us-autograph-card",
+    "wells-fargo-us-reflect-card",
+    "discover-us-discover-it-miles-credit-card",
+    "discover-us-discover-it-chrome-gas-restaurants-credit-card",
+    "discover-us-discover-it-balance-transfer-credit-card",
+    "us-bank-us-smartly-visa-signature-card",
+    "us-bank-us-altitude-connect-visa-signature-card",
+    "us-bank-us-shield-visa-card",
+    "us-bank-us-triple-cash-rewards-visa-business-card",
+    "us-bank-us-business-altitude-connect-visa-signature-card",
+    "capital-one-us-ventureone-business-credit-card",
+    "capital-one-us-platinum-credit-card",
+    "wells-fargo-us-signify-business-cash-card",
+    "us-bank-us-business-essentials-visa-card",
+    "us-bank-us-business-essentials-plus-visa-signature-card",
+    "us-bank-us-business-shield-visa-card",
+    "capital-one-us-spark-2-cash-credit-card",
+    "capital-one-us-spark-1-5-cash-select-credit-card",
+    "capital-one-us-spark-1-classic-credit-card",
+    "capital-one-us-quicksilverone-rewards-credit-card",
+    "capital-one-us-quicksilver-rewards-for-good-credit",
+    "capital-one-us-ventureone-rewards-for-good-credit",
+    "capital-one-us-savor-rewards-for-good-credit",
+    "barclays-us-jetblue-card",
+    "barclays-us-jetblue-plus-card",
+    "barclays-us-jetblue-premier-card",
+    "barclays-us-jetblue-business-card",
+    "barclays-us-wyndham-rewards-earner-card",
+    "barclays-us-wyndham-rewards-earner-plus-card",
+    "barclays-us-wyndham-rewards-earner-premier-card",
+    "barclays-us-wyndham-rewards-earner-business-card",
+    "barclays-us-emirates-skywards-premium-world-elite-mastercard",
+    "barclays-us-emirates-skywards-rewards-world-elite-mastercard",
+    "barclays-us-miles-more-world-elite-mastercard",
+    "barclays-us-frontier-airlines-world-mastercard",
+    "barclays-us-breeze-easy-visa-credit-card",
+    "barclays-us-aarp-travel-rewards-mastercard",
+    "barclays-us-aarp-essential-rewards-mastercard",
+    "barclays-us-upromise-world-mastercard",
+    "barclays-us-gm-rewards-mastercard",
+    "barclays-us-gm-business-mastercard",
+    "barclays-us-carnival-rewards-mastercard",
+    "barclays-us-barnes-noble-mastercard",
+    "barclays-us-capital-vacations-world-mastercard",
+    "barclays-us-rci-elite-rewards-world-mastercard",
+    "barclays-us-gap-encore-mastercard",
+    "barclays-us-old-navy-encore-mastercard",
+    "barclays-us-banana-republic-encore-mastercard",
+    "barclays-us-athleta-encore-mastercard",
+    "barclays-us-xbox-mastercard",
+    "barclays-us-barclays-view-mastercard"
   ]
 }

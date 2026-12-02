@@ -9,7 +9,7 @@ import {spawnSync} from 'node:child_process';
 import {existsSync, mkdirSync, readdirSync, statSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {WEB_DIR, PHONE, withPhone} from './helpers/mobile-chrome.mjs';
+import {WEB_DIR, PHONE, withPhone, openManualAdd} from './helpers/mobile-chrome.mjs';
 import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
 import {GUIDE_KEY} from '../src/webFirstLaunch.js';
 
@@ -51,7 +51,13 @@ async function walk(c, lang) {
   };
   const addCard = async (card, first) => {
     // The empty wallet leads with its own button; once a card exists the page header carries the same "add card" button.
-    if (first) await c.tap('.empty-wallet-manual button');
+    // With Plaid, Overview keeps only the primary button (#686), so a second card is typed in from the Wallet page.
+    if (!first && await c.evaluate(`!!document.querySelector('.page-heading .add-card-plaid-primary')`)) {
+      await c.tap('.mobile-tabbar [data-nav-key="wallet"]');
+      await c.until(`document.querySelector('.page-heading .add-card-more')`, 'the add-card menu on the Wallet page');
+    }
+    // With Plaid on the gateway the button starts Plaid Link, so typing a card in is the menu beside it (openManualAdd).
+    if (first || await c.evaluate(`!!document.querySelector('.page-heading .add-card-more')`)) await openManualAdd(c, first ? '.empty-wallet-manual' : '.page-heading');
     else await c.tap('.app-layout .ant-btn:not(.ant-btn-primary)', {text: lang === 'en-US' ? 'Add card' : '添加卡片'});
     await c.until(`document.querySelector('.product-tile')`, 'the card catalogue');
     const id = await c.evaluate(`document.querySelectorAll('.product-tile')[${card.tile - 1}].dataset.productId`);
@@ -80,11 +86,13 @@ async function walk(c, lang) {
   await c.until(`document.querySelectorAll('.card-title').length === 2`, 'two cards in the list');
   await check('card-list');
   await c.tap('.card-title');
-  await c.until(`document.querySelector('.ant-drawer .manual-bill-edit')`, 'the card detail');
+  await c.until(`document.querySelector('.ant-drawer .card-section-edit .ant-collapse-header')`, 'the card detail');
   assert.ok((await c.text()).includes(BENEFITS[lang]), `${lang}: the card detail lists what the card offers`);
   assert.ok((await c.text()).includes(CARDS[0].fee), `${lang}: the card detail shows its fee date`);
   await c.evaluate(`(()=>{const e=[...document.querySelectorAll('.ant-drawer *')].find(x=>x.children.length===0&&x.textContent.trim()===${JSON.stringify(BENEFITS[lang])});if(e)e.scrollIntoView({block:'center',behavior:'instant'})})()`);
   await check('card-benefits');
+  await c.tap('.ant-drawer .card-section-edit .ant-collapse-header');
+  await c.until(`document.querySelector('.ant-drawer .manual-bill-edit')`, 'the bill section');
   await c.tap('.ant-drawer .manual-bill-edit');
   await c.until(`document.querySelector('.manual-bill-modal input#due')`, 'the statement form');
   await c.setValue('.manual-bill-modal input#due', DUE);
@@ -132,7 +140,7 @@ for (const lang of ['zh-CN', 'en-US']) {
       // Each card's detail still holds its fee date; the first also its due date.
       for (const [i, card] of CARDS.entries()) {
         await c.evaluate(`document.querySelectorAll('.card-title')[${i}].click()`);
-        await c.until(`document.querySelector('.ant-drawer .manual-bill-edit')`, `the offline detail of ${card.tail}`);
+        await c.until(`document.querySelector('.ant-drawer .card-section-edit .ant-collapse-header')`, `the offline detail of ${card.tail}`);
         await c.pause(700);
         const detail = await c.evaluate(`document.querySelector('.ant-drawer').innerText`);
         assert.ok(detail.includes('•••• ' + card.tail) && detail.includes(card.fee), `${lang}: offline detail of ${card.tail} shows fee date ${card.fee}`);

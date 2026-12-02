@@ -1,10 +1,10 @@
-import {cardProducts,matchCardProduct} from './productCatalog.js';
+import {cardProducts,matchCardProduct,productFits} from './productCatalog.js';
 // The card type a user picked for a card the wallet could not recognise. It sets productId only, so the
 // product's own art and benefits apply; it never changes the card's bank or readings. Its name is shown in place of a
 // generic one ("CREDIT CARD") by presentCard in cardName.js; the stored name is not changed.
 export const CARD_PRODUCT_KEY='cardybara-card-products-v1';
 const MAX=200;
-const validFor=(card,productId,products=cardProducts)=>products.some(p=>p.id===productId&&p.bank===card.bank&&p.region===card.region);
+const validFor=(card,productId,products=cardProducts)=>products.some(p=>p.id===productId&&productFits(card,p));
 const clean=rows=>Array.isArray(rows)?rows.filter(r=>r&&typeof r.cardId==='string'&&r.cardId.length<=100&&typeof r.productId==='string'&&r.productId.length<=120).slice(-MAX).map(({cardId,productId})=>({cardId,productId})):[];
 export function readCardProductChoices(storage){try{return clean(JSON.parse(storage.getItem(CARD_PRODUCT_KEY)));}catch{return []}}
 /** productId null clears the choice and goes back to automatic recognition. */

@@ -76,3 +76,8 @@ test('an answer that claims enrolment the evidence does not support is still rej
  const d=byId('same-marriott-hk-hant');
  await assert.rejects(()=>replay(d,{finalRequest:scripted(d,'你嘅 Marriott Gold 會籍已經登記好。')}),/answer_not_grounded/);
 });
+
+test('#714: Cantonese "登記完成先生效" (only after enrolling) is a condition, not a claim; a done claim still counts',()=>{
+ for(const ok of ['要登記，登記完成先生效。','Marriott Gold 會籍要登記完成先享用。'])assert.deepEqual(actionClaimIssues(ok),[],ok);
+ for(const bad of ['會籍已經登記咗。','註冊完成。'])assert.ok(actionClaimIssues(bad).some(i=>i.code==='unverified_enrollment'),bad);
+});

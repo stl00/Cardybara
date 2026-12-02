@@ -108,6 +108,7 @@
     "calendar-quarter",
     "calendar-month",
     "account-anniversary",
+    "fee-month-year",
     "rolling-four-years",
     "activation-based",
     "fixed-date",
@@ -118,6 +119,9 @@
     "annual-fee",
     "promotion-period",
     "per-trip"
+  ],
+  "feePeriods": [
+    "foreign-transaction"
   ],
   "rateUnits": [
     "points-per-USD",

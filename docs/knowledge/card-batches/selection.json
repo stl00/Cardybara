@@ -1,5 +1,5 @@
 {
-  "method": "2026-11-04 选卡方法：只用 uscreditcardguide.com 的两个列表页（best-credit-card-sign-up-bonus、best-rewards-credit-cards-to-keep）链接到的卡名决定优先级。该站页脚写明 CC BY-NC-ND 4.0，所以没有复制或改写它的文字、评测和数据。所有事实只来自发卡行页面。资料库已有规则的卡（Sapphire Reserve、Amex Gold、Morgan Stanley Platinum、Blue Cash Everyday、Hilton Aspire、Freedom Unlimited、United Quest、IHG Premier、Atmos Summit、Customized Cash）不计入这份名单。 名单共 50 项：49 张有资料，1 张因发卡行页面读不到数字而跳过。 2026-11-11 起第6批及以后按 #195 补充 friends beta 测试者常持有的 Chase 和 Amex US 卡（Chase 已在产品目录中但缺规则，Amex US 为新增产品），事实同样只来自发卡行页面。 2026-11-11 第10批按 #231 加入 Bilt Card 2.0 的三张卡（仅手动添加，不读取账户），事实只来自 Bilt 和 Cardless 的公开页面。 2026-11-12 第12批按 #244 补充目录中已有但缺规则的 Bank of America Unlimited Cash Rewards 和 Atmos Rewards Ascent。",
+  "method": "2026-11-04 选卡方法：只用 uscreditcardguide.com 的两个列表页（best-credit-card-sign-up-bonus、best-rewards-credit-cards-to-keep）链接到的卡名决定优先级。该站页脚写明 CC BY-NC-ND 4.0，所以没有复制或改写它的文字、评测和数据。所有事实只来自发卡行页面。资料库已有规则的卡（Sapphire Reserve、Amex Gold、Morgan Stanley Platinum、Blue Cash Everyday、Hilton Aspire、Freedom Unlimited、United Quest、IHG Premier、Atmos Summit、Customized Cash）不计入这份名单。 名单共 50 项：49 张有资料，1 张因发卡行页面读不到数字而跳过。 2026-11-11 起第6批及以后按 #195 补充 friends beta 测试者常持有的 Chase 和 Amex US 卡（Chase 已在产品目录中但缺规则，Amex US 为新增产品），事实同样只来自发卡行页面。 2026-11-11 第10批按 #231 加入 Bilt Card 2.0 的三张卡（仅手动添加，不读取账户），事实只来自 Bilt 和 Cardless 的公开页面。 2026-11-12 第12批按 #244 补充目录中已有但缺规则的 Bank of America Unlimited Cash Rewards 和 Atmos Rewards Ascent。 2026-11-24 第13批按 #629 补充目录中已有但缺规则的 Citi US 卡（理由：支持银行的目录产品缺规则；未使用 US Credit Card Guide）。 2026-11-24 第14批按 #630 补充目录中已有但缺规则的 Bank of America 卡（理由：支持银行的目录产品缺规则；未使用 US Credit Card Guide）。 2026-11-24 第15批按 #631 补充目录中常见、可经手动添加或 Plaid 进入钱包但没有规则的 Capital One 和 Wells Fargo 卡（理由：common catalogue product reachable by manual entry or Plaid, with no rules；未使用 US Credit Card Guide）。 2026-11-24 第16批按 #636 补充目录中常见、可经手动添加或 Plaid 进入钱包但没有规则的 Discover 卡（理由：common catalogue product reachable by manual entry or Plaid, with no rules；未使用 US Credit Card Guide）。 2026-11-24 第17批按 #637 补充目录中常见、可经手动添加或 Plaid 进入钱包但没有规则的 U.S. Bank 卡（理由：common catalogue product reachable by manual entry or Plaid, with no rules；未使用 US Credit Card Guide）。 2026-11-25 第18批按 #643 补充目录中常见、可经手动添加或 Plaid 进入钱包但没有规则的 Capital One VentureOne Business、Platinum 和 Wells Fargo Signify Business Cash（理由：common catalogue product reachable by manual entry or Plaid, with no rules；未使用 US Credit Card Guide）。 2026-11-25 第19批按 #644 补充目录中已有但缺规则的三张 U.S. Bank 商业卡（理由：common catalogue product reachable by manual entry or Plaid, with no rules；未使用 US Credit Card Guide）。 2026-11-25 第20批按 #645 补充目录中常见、可经手动添加或 Plaid 进入钱包但没有规则的 Capital One Spark 2% Cash、1.5% Cash Select 和 1% Classic（理由：common catalogue product reachable by manual entry or Plaid, with no rules；未使用 US Credit Card Guide）。 2026-11-25 第21批按 #651 补充目录中已有但缺规则的 Capital One QuicksilverOne 和三张 for Good Credit 卡（理由：common catalogue product reachable by manual entry or Plaid, with no rules；未使用 US Credit Card Guide）。 2026-11-26 按 #652 检查三张 Discover for Good Credit 卡：discover.com 上没有这三张卡自己的公开页面，只在全部卡片列表页有共用的卡片栏，按 #652 的范围跳过，没有发布规则，也不从普通版卡片抄事实。",
   "cards": [
     {
       "id": "chase-us-chase-sapphire-preferred-credit-card",
@@ -313,6 +313,350 @@
     {
       "id": "boa-us-atmos-rewards-ascent-visa-signature",
       "name": "Atmos Rewards Ascent"
+    },
+    {
+      "id": "citi-us-citi-strata-card",
+      "name": "Citi Strata Card"
+    },
+    {
+      "id": "citi-us-costco-anywhere-visa-card-by-citi",
+      "name": "Costco Anywhere Visa Card by Citi"
+    },
+    {
+      "id": "citi-us-costco-anywhere-visa-business-card-by-citi",
+      "name": "Costco Anywhere Visa Business Card by Citi"
+    },
+    {
+      "id": "citi-us-aadvantage-mileup-card",
+      "name": "AAdvantage MileUp Card"
+    },
+    {
+      "id": "citi-us-citi-simplicity-card",
+      "name": "Citi Simplicity Card"
+    },
+    {
+      "id": "citi-us-citi-diamond-preferred-card",
+      "name": "Citi Diamond Preferred Card"
+    },
+    {
+      "id": "citi-us-citi-aadvantage-globe-card",
+      "name": "Citi / AAdvantage Globe Card"
+    },
+    {
+      "id": "citi-us-citi-aadvantage-business-card",
+      "name": "Citi / AAdvantage Business Card"
+    },
+    {
+      "id": "boa-us-bank-of-america-travel-rewards-credit-card",
+      "name": "Bank of America Travel Rewards credit card"
+    },
+    {
+      "id": "boa-us-bank-of-america-premium-rewards-elite-credit-card",
+      "name": "Bank of America Premium Rewards Elite credit card"
+    },
+    {
+      "id": "boa-us-bankamericard-credit-card",
+      "name": "BankAmericard credit card"
+    },
+    {
+      "id": "boa-us-business-advantage-customized-cash-rewards-mastercard",
+      "name": "Business Advantage Customized Cash Rewards Mastercard"
+    },
+    {
+      "id": "boa-us-business-advantage-unlimited-cash-rewards-mastercard",
+      "name": "Business Advantage Unlimited Cash Rewards Mastercard"
+    },
+    {
+      "id": "boa-us-business-advantage-travel-rewards-world-mastercard",
+      "name": "Business Advantage Travel Rewards World Mastercard"
+    },
+    {
+      "id": "boa-us-air-france-klm-visa-signature-credit-card",
+      "name": "Air France KLM Visa Signature Credit Card"
+    },
+    {
+      "id": "capital-one-us-quicksilver-rewards-credit-card",
+      "name": "Quicksilver Rewards Credit Card"
+    },
+    {
+      "id": "capital-one-us-savorone-rewards-credit-card",
+      "name": "SavorOne Rewards Credit Card"
+    },
+    {
+      "id": "capital-one-us-ventureone-rewards-credit-card",
+      "name": "VentureOne Rewards Credit Card"
+    },
+    {
+      "id": "capital-one-us-venture-business-credit-card",
+      "name": "Venture Business Credit Card"
+    },
+    {
+      "id": "wells-fargo-us-active-cash-card",
+      "name": "Wells Fargo Active Cash Card"
+    },
+    {
+      "id": "wells-fargo-us-autograph-card",
+      "name": "Wells Fargo Autograph Card"
+    },
+    {
+      "id": "wells-fargo-us-reflect-card",
+      "name": "Wells Fargo Reflect Card"
+    },
+    {
+      "id": "discover-us-discover-it-miles-credit-card",
+      "name": "Discover it Miles Credit Card"
+    },
+    {
+      "id": "discover-us-discover-it-chrome-gas-restaurants-credit-card",
+      "name": "Discover it Chrome Gas & Restaurants Credit Card"
+    },
+    {
+      "id": "discover-us-discover-it-balance-transfer-credit-card",
+      "name": "Discover it Balance Transfer Credit Card"
+    },
+    {
+      "id": "us-bank-us-smartly-visa-signature-card",
+      "name": "U.S. Bank Smartly® Visa Signature® Card"
+    },
+    {
+      "id": "us-bank-us-altitude-connect-visa-signature-card",
+      "name": "U.S. Bank Altitude® Connect Visa Signature® Card"
+    },
+    {
+      "id": "us-bank-us-shield-visa-card",
+      "name": "U.S. Bank Shield® Visa® Card"
+    },
+    {
+      "id": "us-bank-us-triple-cash-rewards-visa-business-card",
+      "name": "U.S. Bank Triple Cash Rewards Visa® Business Card"
+    },
+    {
+      "id": "us-bank-us-business-altitude-connect-visa-signature-card",
+      "name": "U.S. Bank Business Altitude® Connect Visa Signature® Card"
+    },
+    {
+      "id": "capital-one-us-ventureone-business-credit-card",
+      "name": "VentureOne Business Credit Card"
+    },
+    {
+      "id": "capital-one-us-platinum-credit-card",
+      "name": "Platinum Credit Card"
+    },
+    {
+      "id": "wells-fargo-us-signify-business-cash-card",
+      "name": "Wells Fargo Signify Business Cash® Card"
+    },
+    {
+      "id": "us-bank-us-business-essentials-visa-card",
+      "name": "U.S. Bank Business Essentials Visa® Card"
+    },
+    {
+      "id": "us-bank-us-business-essentials-plus-visa-signature-card",
+      "name": "U.S. Bank Business Essentials Plus Visa Signature® Card"
+    },
+    {
+      "id": "us-bank-us-business-shield-visa-card",
+      "name": "U.S. Bank Business Shield® Visa® Card"
+    },
+    {
+      "id": "capital-one-us-spark-2-cash-credit-card",
+      "name": "Spark 2% Cash Credit Card"
+    },
+    {
+      "id": "capital-one-us-spark-1-5-cash-select-credit-card",
+      "name": "Spark 1.5% Cash Select Credit Card"
+    },
+    {
+      "id": "capital-one-us-spark-1-classic-credit-card",
+      "name": "Spark 1% Classic Credit Card"
+    },
+    {
+      "id": "capital-one-us-quicksilverone-rewards-credit-card",
+      "name": "QuicksilverOne Rewards Credit Card"
+    },
+    {
+      "id": "capital-one-us-quicksilver-rewards-for-good-credit",
+      "name": "Quicksilver Rewards for Good Credit"
+    },
+    {
+      "id": "capital-one-us-ventureone-rewards-for-good-credit",
+      "name": "VentureOne Rewards for Good Credit"
+    },
+    {
+      "id": "capital-one-us-savor-rewards-for-good-credit",
+      "name": "Savor Rewards for Good Credit"
+    },
+    {
+      "id": "discover-us-discover-it-cash-back-for-good-credit",
+      "name": "Discover it Cash Back for Good Credit",
+      "skip": "#652（2026-11-26 查）：discover.com 未登录的公开页面里没有本卡自己的页面；只在共用的全部卡片列表页 https://www.discover.com/credit-cards/ 有一个卡片栏，栏内没有指向本卡产品页或条款页的链接。按 #652 的范围跳过，不从普通版卡片抄事实。"
+    },
+    {
+      "id": "discover-us-discover-it-miles-for-good-credit",
+      "name": "Discover it Miles for Good Credit",
+      "skip": "#652（2026-11-26 查）：discover.com 未登录的公开页面里没有本卡自己的页面；只在共用的全部卡片列表页 https://www.discover.com/credit-cards/ 有一个卡片栏，栏内没有指向本卡产品页或条款页的链接。按 #652 的范围跳过，不从普通版卡片抄事实。"
+    },
+    {
+      "id": "discover-us-discover-it-chrome-for-good-credit",
+      "name": "Discover it Chrome for Good Credit",
+      "skip": "#652（2026-11-26 查）：discover.com 未登录的公开页面里没有本卡自己的页面；只在共用的全部卡片列表页 https://www.discover.com/credit-cards/ 有一个卡片栏，栏内没有指向本卡产品页或条款页的链接。按 #652 的范围跳过，不从普通版卡片抄事实。"
+    },
+    {
+      "id": "barclays-us-jetblue-card",
+      "name": "JetBlue Card"
+    },
+    {
+      "id": "barclays-us-jetblue-plus-card",
+      "name": "JetBlue Plus Card"
+    },
+    {
+      "id": "barclays-us-jetblue-premier-card",
+      "name": "JetBlue Premier Card"
+    },
+    {
+      "id": "barclays-us-jetblue-business-card",
+      "name": "JetBlue Business Card"
+    },
+    {
+      "id": "barclays-us-wyndham-rewards-earner-card",
+      "name": "Wyndham Rewards Earner Card"
+    },
+    {
+      "id": "barclays-us-wyndham-rewards-earner-plus-card",
+      "name": "Wyndham Rewards Earner Plus Card"
+    },
+    {
+      "id": "barclays-us-wyndham-rewards-earner-premier-card",
+      "name": "Wyndham Rewards Earner Premier Card"
+    },
+    {
+      "id": "barclays-us-wyndham-rewards-earner-business-card",
+      "name": "Wyndham Rewards Earner Business Card"
+    },
+    {
+      "id": "barclays-us-emirates-skywards-premium-world-elite-mastercard",
+      "name": "Emirates Skywards Premium World Elite Mastercard"
+    },
+    {
+      "id": "barclays-us-emirates-skywards-rewards-world-elite-mastercard",
+      "name": "Emirates Skywards Rewards World Elite Mastercard"
+    },
+    {
+      "id": "barclays-us-miles-more-world-elite-mastercard",
+      "name": "Miles & More World Elite Mastercard"
+    },
+    {
+      "id": "barclays-us-frontier-airlines-world-mastercard",
+      "name": "Frontier Airlines World Mastercard"
+    },
+    {
+      "id": "barclays-us-breeze-easy-visa-credit-card",
+      "name": "Breeze Easy Visa Credit Card"
+    },
+    {
+      "id": "barclays-us-aarp-travel-rewards-mastercard",
+      "name": "AARP Travel Rewards Mastercard"
+    },
+    {
+      "id": "barclays-us-aarp-essential-rewards-mastercard",
+      "name": "AARP Essential Rewards Mastercard"
+    },
+    {
+      "id": "barclays-us-upromise-world-mastercard",
+      "name": "Upromise World Mastercard"
+    },
+    {
+      "id": "barclays-us-gm-rewards-mastercard",
+      "name": "GM Rewards Mastercard"
+    },
+    {
+      "id": "barclays-us-gm-business-mastercard",
+      "name": "GM Business Mastercard"
+    },
+    {
+      "id": "barclays-us-carnival-rewards-mastercard",
+      "name": "Carnival Rewards Mastercard"
+    },
+    {
+      "id": "barclays-us-barnes-noble-mastercard",
+      "name": "Barnes & Noble Mastercard"
+    },
+    {
+      "id": "barclays-us-capital-vacations-world-mastercard",
+      "name": "Capital Vacations World Mastercard"
+    },
+    {
+      "id": "barclays-us-rci-elite-rewards-world-mastercard",
+      "name": "RCI Elite Rewards World Mastercard"
+    },
+    {
+      "id": "barclays-us-gap-encore-mastercard",
+      "name": "Gap Encore Mastercard"
+    },
+    {
+      "id": "barclays-us-old-navy-encore-mastercard",
+      "name": "Old Navy Encore Mastercard"
+    },
+    {
+      "id": "barclays-us-banana-republic-encore-mastercard",
+      "name": "Banana Republic Encore Mastercard"
+    },
+    {
+      "id": "barclays-us-athleta-encore-mastercard",
+      "name": "Athleta Encore Mastercard"
+    },
+    {
+      "id": "barclays-us-xbox-mastercard",
+      "name": "Xbox Mastercard"
+    },
+    {
+      "id": "barclays-us-barclays-view-mastercard",
+      "name": "Barclays View Mastercard"
+    },
+    {
+      "id": "barclays-us-aadvantage-aviator-red-world-elite-mastercard",
+      "name": "AAdvantage Aviator Red World Elite Mastercard",
+      "skip": "#681（2026-11-27 查）：发卡行公开页面列出此卡名（https://cards.barclaycardus.com/banking/contact-us/），但没有读到本卡的产品页或条款页。只录卡名，年费、赚取和福利未知。"
+    },
+    {
+      "id": "barclays-us-aadvantage-aviator-world-elite-business-mastercard",
+      "name": "AAdvantage Aviator World Elite Business Mastercard",
+      "skip": "#681（2026-11-27 查）：发卡行公开页面列出此卡名（https://cards.barclaycardus.com/banking/contact-us/），但没有读到本卡的产品页或条款页。只录卡名，年费、赚取和福利未知。"
+    },
+    {
+      "id": "barclays-us-hawaiian-airlines-world-elite-mastercard",
+      "name": "Hawaiian Airlines World Elite Mastercard",
+      "skip": "#681（2026-11-27 查）：发卡行公开页面列出此卡名（https://cards.barclaycardus.com/banking/contact-us/），但没有读到本卡的产品页或条款页。只录卡名，年费、赚取和福利未知。"
+    },
+    {
+      "id": "barclays-us-hawaiian-airlines-world-elite-business-mastercard",
+      "name": "Hawaiian Airlines World Elite Business Mastercard",
+      "skip": "#681（2026-11-27 查）：发卡行公开页面列出此卡名（https://cards.barclaycardus.com/banking/contact-us/），但没有读到本卡的产品页或条款页。只录卡名，年费、赚取和福利未知。"
+    },
+    {
+      "id": "barclays-us-frontier-airlines-business-mastercard",
+      "name": "Frontier Airlines Business Mastercard",
+      "skip": "#681（2026-11-27 查）：发卡行公开页面列出此卡名（https://cards.barclaycardus.com/banking/contact-us/），但没有读到本卡的产品页或条款页。只录卡名，年费、赚取和福利未知。"
+    },
+    {
+      "id": "barclays-us-holland-america-line-rewards-visa-card",
+      "name": "Holland America Line Rewards Visa Card",
+      "skip": "#681（2026-11-27 查）：发卡行公开页面列出此卡名（https://cards.barclaycardus.com/banking/contact-us/），但没有读到本卡的产品页或条款页。只录卡名，年费、赚取和福利未知。"
+    },
+    {
+      "id": "barclays-us-princess-cruises-rewards-visa-card",
+      "name": "Princess Cruises Rewards Visa Card",
+      "skip": "#681（2026-11-27 查）：发卡行公开页面列出此卡名（https://cards.barclaycardus.com/banking/contact-us/），但没有读到本卡的产品页或条款页。只录卡名，年费、赚取和福利未知。"
+    },
+    {
+      "id": "barclays-us-priceline-rewards-visa-card",
+      "name": "Priceline Rewards Visa Card",
+      "skip": "#681（2026-11-27 查）：发卡行公开页面列出此卡名（https://cards.barclaycardus.com/banking/contact-us/），但没有读到本卡的产品页或条款页。只录卡名，年费、赚取和福利未知。"
+    },
+    {
+      "id": "barclays-us-priceline-vip-rewards-visa-card",
+      "name": "Priceline VIP Rewards Visa Card",
+      "skip": "#681（2026-11-27 查）：发卡行公开页面列出此卡名（https://cards.barclaycardus.com/banking/about-us/newsroom/barclays-and-priceline-introduce-the-priceline-vip-rewards-visa-card/），但没有读到本卡的产品页或条款页。只录卡名，年费、赚取和福利未知。"
     }
   ]
 }

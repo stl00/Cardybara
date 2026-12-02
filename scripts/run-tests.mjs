@@ -1,6 +1,7 @@
 // `npm run test:refresh`: runs every tests/**/*.test.mjs except the few below, so a new test needs no list edit.
 // Each excluded test names the npm script that runs it instead; the run fails if that script does not,
 // so no test file is left collected by no script.
+// `--test-shard=k/n` runs the k-th of n slices of those files, which is how CI splits this run into parallel jobs.
 import {readFileSync, readdirSync} from 'node:fs';
 import {join, relative} from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -23,6 +24,7 @@ export const SEPARATE = {
   'tests/account-header.test.mjs': 'test:web',
   'tests/plaid-auto-add.test.mjs': 'test:web',
   'tests/pet-clearance.test.mjs': 'test:web',
+  'tests/readings-phone.test.mjs': 'test:web',
   // Agent model plumbing and multi-turn evals run with the agent evals.
   'tests/model-client.test.mjs': 'check:agent',
   'tests/agent-scripted-model.test.mjs': 'check:agent',
@@ -42,6 +44,13 @@ export function refreshTests(base = root) {
   return allTests(base).filter(file => !(file in SEPARATE));
 }
 
+export function nodeTestArgs(argv, files) {
+  const unknown = argv.filter(arg => !/^--test-shard=[1-9]\d*\/[1-9]\d*$/.test(arg));
+  // A mistyped flag must not silently run everything, or nothing, in a CI job that expects one slice.
+  if (unknown.length) throw new Error(`unknown argument: ${unknown.join(' ')}`);
+  return ['--test', ...argv, ...files];
+}
+
 export function testListProblems(base = root) {
   const scripts = JSON.parse(readFileSync(join(base, 'package.json'), 'utf8')).scripts;
   const all = new Set(allTests(base));
@@ -58,6 +67,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
   const files = refreshTests();
   if (process.argv.includes('--list')) { console.log(files.join('\n')); process.exit(0); }
-  const result = spawnSync(process.execPath, ['--test', ...files], {cwd: root, stdio: 'inherit'});
+  const result = spawnSync(process.execPath, nodeTestArgs(process.argv.slice(2), files), {cwd: root, stdio: 'inherit'});
   process.exit(result.status ?? 1);
 }

@@ -5,12 +5,13 @@ import {Alert,Button,Tooltip,Typography,App} from 'antd';
 import Bubble from '@ant-design/x/es/bubble';
 import Sender from '@ant-design/x/es/sender';
 import Welcome from '@ant-design/x/es/welcome';
-import {ArrowUpOutlined,ArrowDownOutlined,PlusOutlined,StopOutlined,CopyOutlined,CheckOutlined,InfoCircleOutlined,ShopOutlined,CrownOutlined,GiftOutlined} from '@ant-design/icons';
+import {ArrowUpOutlined,ArrowDownOutlined,PlusOutlined,StopOutlined,CopyOutlined,CheckOutlined,InfoCircleOutlined,ShopOutlined,CrownOutlined,GiftOutlined,AudioOutlined,AudioFilled,LoadingOutlined} from '@ant-design/icons';
+import {useDictation} from './useDictation.js';
 import {useI18n,t} from './i18n';
 import {runAgentTurn} from './agentSession';
 import {loadPointValues} from './PointValueSettings.jsx';
 import {requestAdvisor} from './advisorTransport';
-import {isModelReady,hostedReady} from '../extension-next/model-client.js';
+import {isModelReady,hostedReady,setModelEnabled} from '../extension-next/model-client.js';
 import platform from './platform';
 import {extensionChat} from './extensionChat.js';
 import {turnJudge} from './judgeClient.js';
@@ -31,14 +32,21 @@ export default function ChatAdvisor({cards,events,day}){
  const ui=language==='en-US'?{copy:'Copy answer',copied:'Copied',copyFailed:'Copy unavailable',down:'Jump to latest',details:'Privacy and model',placeholder:'Message Cardybara',chips:['Choose a card','Hotel benefits','This cycle’s credits'],hint:'Enter to send · Shift + Enter for a new line',check:'Cardybara can make mistakes. Check important details.'}:language==='zh-TW'?{copy:'複製回答',copied:'已複製',copyFailed:'暫時無法複製',down:'回到最新訊息',details:'模型與隱私',placeholder:'傳訊息給卡疲扒拉',chips:['這筆刷哪張','酒店與會籍','本期 Credit'],hint:'Enter 傳送 · Shift + Enter 換行',check:'卡疲扒拉也可能出錯，重要資訊請核實。'}:{copy:'复制回答',copied:'已复制',copyFailed:'暂时无法复制',down:'回到最新消息',details:'模型与隐私',placeholder:'发消息给卡疲扒拉',chips:['这笔刷哪张','酒店与会籍','本期 Credit'],hint:'Enter 发送 · Shift + Enter 换行',check:'卡疲扒拉也可能出错，重要信息请核实。'};
  const [aiReady,setAiReady]=useState(null),[hosted,setHosted]=useState(false),[draft,setDraft]=useState('');
  // By default the assistant runs on the Cardybara gateway, with no invite code (stl00/Cardybara#210); the developer own-key mode runs it here.
- useEffect(()=>{let alive=true;const probe=async()=>{try{let ready;if(hostedChannel()){ready=await isModelReady();const cloud=ready&&await hostedReady();if(alive)setHosted(!!cloud);}else{const r=await fetch('/api/parser/status',{signal:AbortSignal.timeout(2500)});ready=r.ok&&(await r.json()).configured===true;}if(alive)setAiReady(!!ready);}catch{if(alive)setAiReady(false)}};void probe();return()=>{alive=false}},[]);
+ const [probed,setProbed]=useState(0);
+ // The web wallet turns the assistant on where it is asked about (#680); if that fails, Settings explains why.
+ const turnOn=async()=>{try{await setModelEnabled(true);setAiReady(null);setProbed(n=>n+1)}catch{location.hash='settings'}};
+ useEffect(()=>{let alive=true;const probe=async()=>{try{let ready;if(hostedChannel()){ready=await isModelReady();const cloud=ready&&await hostedReady();if(alive)setHosted(!!cloud);}else{const r=await fetch('/api/parser/status',{signal:AbortSignal.timeout(2500)});ready=r.ok&&(await r.json()).configured===true;}if(alive)setAiReady(!!ready);}catch{if(alive)setAiReady(false)}};void probe();return()=>{alive=false}},[probed]);
  const [turns,setTurns]=useState(session.turns),[question,setQuestion]=useState(''),[busy,setBusy]=useState(false),[progress,setProgress]=useState(''),[error,setError]=useState(''),[failed,setFailed]=useState('');const controller=useRef(null),bottom=useRef(null),mounted=useRef(true),thread=useRef(null),follow=useRef(true),sender=useRef(null);const [away,setAway]=useState(false),[copied,setCopied]=useState(-1);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;controller.current?.abort()}},[]);
  const toLatest=()=>{follow.current=true;setAway(false);thread.current?.scrollTo({top:thread.current.scrollHeight,behavior:'smooth'})};
  useEffect(()=>{if(follow.current)thread.current?.scrollTo({top:thread.current.scrollHeight,behavior:'smooth'})},[turns,busy,progress,draft]);
  const copy=async(text,index)=>{try{await navigator.clipboard.writeText(text);setCopied(index);setTimeout(()=>{if(mounted.current)setCopied(-1)},1800)}catch{message.warning(ui.copyFailed)}};
+ const voice=useDictation({language,value:question,setValue:setQuestion,focus:()=>sender.current?.focus({cursor:'end'})});
+ const voiceLabel=voice.state==='recording'?t('停止录音'):voice.state==='downloading'?t('正在下载语音模型，点击取消'):t('语音输入');
+ const mic=voice.supported&&<Tooltip title={voiceLabel}><Button className="chat-mic" shape="circle" type={voice.state==='recording'?'primary':'text'} danger={voice.state==='recording'} aria-label={voiceLabel} aria-pressed={voice.state==='recording'} icon={voice.state==='recording'?<AudioFilled/>:voice.state==='downloading'?<LoadingOutlined/>:<AudioOutlined/>} disabled={busy||aiReady!==true} onClick={voice.toggle}/></Tooltip>;
  const ask=async(value=question)=>{
   if(busy||!value.trim()||aiReady!==true)return;
+  voice.cancel();
   const q=value.trim();follow.current=true;setAway(false);setBusy(true);setQuestion('');setError('');setFailed('');setDraft('');setProgress(s.connecting);controller.current=new AbortController();
   setTurns([...session.turns,{role:'user',content:q}]);
   // Earlier answers may name a card the user has hidden or unhidden since (#198): the model then starts from this question.
@@ -53,8 +61,8 @@ export default function ChatAdvisor({cards,events,day}){
  const empty=!turns.length&&!busy;
  const promptIcons=[<ShopOutlined/>,<CrownOutlined/>,<GiftOutlined/>];
  return <section className={'wallet-chat chat-x'+(empty?' is-empty':'')}>
- <header className="chat-header"><div className="chat-heading"><Text strong>{s.title}</Text><Tooltip title={hosted?t('由 Cardybara 服务回答：服务收到你的问题、持有的卡种和助手请求的钱包查询结果，交给 AI 模型处理；不收到卡号、余额或账单，钱包只保存在本机。对话仅保留在本次页面会话。'):s.notice}><Button type="text" size="small" className="chat-model" aria-label={ui.details}>DeepSeek <InfoCircleOutlined/></Button></Tooltip></div><Tooltip title={s.new}><Button type="text" icon={<PlusOutlined/>} disabled={busy} onClick={()=>{session={history:[],turns:[]};setTurns([]);setError('');setQuestion('');setFailed('');follow.current=true;setAway(false);sender.current?.focus()}}>{s.new}</Button></Tooltip></header>
- <div className="chat-body">{aiReady===false&&<Alert style={{margin:16}} type="info" showIcon title={t('聊天助手已在设置里关闭，钱包其他功能不受影响。')} action={<Button onClick={()=>location.hash='settings'}>{t('打开设置')}</Button>}/>}
+ <header className="chat-header"><div className="chat-heading"><Text strong>{s.title}</Text><Tooltip title={<><div>{hosted?t('由 Cardybara 服务回答：服务收到你的问题、持有的卡种和助手请求的钱包查询结果，交给 AI 模型处理；不收到卡号、余额或账单，钱包默认只保存在本机，只有登录账号并开启同步时才会另存一份到服务器。对话仅保留在本次页面会话。'):s.notice}</div><div>{t('语音输入（可选）：浏览器能在本机识别时在本机识别；否则先让你同意一次性提示，之后由浏览器把音频发给它自己的语音服务（例如 Chrome 用 Google、Safari 用 Apple），按该厂商条款处理。卡疲扒拉不录音，也不接收或保存音频。识别出的文字只进输入框，按发送后才发给助手。可在设置里撤回同意。')}</div></>}><Button type="text" size="small" className="chat-model" aria-label={ui.details}>DeepSeek <InfoCircleOutlined/></Button></Tooltip></div><Tooltip title={s.new}><Button type="text" icon={<PlusOutlined/>} disabled={busy} onClick={()=>{session={history:[],turns:[]};voice.cancel();setTurns([]);setError('');setQuestion('');setFailed('');follow.current=true;setAway(false);sender.current?.focus()}}>{s.new}</Button></Tooltip></header>
+ <div className="chat-body">{aiReady===false&&<Alert style={{margin:16}} type="info" showIcon title={t('聊天助手已在设置里关闭，钱包其他功能不受影响。')} action={platform.kind==='web'?<Button type="primary" className="chat-turn-on" onClick={turnOn}>{t('开启')}</Button>:<Button onClick={()=>location.hash='settings'}>{t('打开设置')}</Button>}/>}
  <div className="chat-thread" ref={thread} onScroll={()=>{const el=thread.current;const far=el.scrollHeight-el.scrollTop-el.clientHeight>100;follow.current=!far;setAway(far)}}>
  <div className="chat-flow" aria-live="polite">
  {empty&&<div className="chat-welcome"><Welcome variant="borderless" icon={<img src="/brand/zen.svg" alt="Cardybara" width="64" height="64"/>} title={s.intro}/></div>}
@@ -66,7 +74,7 @@ export default function ChatAdvisor({cards,events,day}){
  <div className="chat-composer-area">{away&&<Tooltip title={ui.down}><Button className="chat-jump" shape="circle" aria-label={ui.down} icon={<ArrowDownOutlined/>} onClick={toLatest}/></Tooltip>}
  <div className="chat-compose">
  {error&&<Alert type="warning" showIcon title={error} action={failed&&<Button size="small" disabled={busy} onClick={()=>ask(failed)}>{s.retry}</Button>} style={{marginBottom:12}}/>}
- <Sender disabled={aiReady!==true} ref={sender} value={question} placeholder={ui.placeholder} loading={busy} onChange={value=>setQuestion(value.slice(0,4000))} onSubmit={value=>ask(value)} onCancel={()=>controller.current?.abort()} submitType="enter" autoSize={{minRows:2,maxRows:7}} suffix={false} footer={(_, {components:{SendButton,LoadingButton}})=><div className="chat-sender-footer"><Text type="secondary">{ui.hint}</Text>{busy?<LoadingButton aria-label={s.stop} title={s.stop} shape="circle" icon={<StopOutlined/>}/>:<SendButton aria-label={s.send} title={s.send} shape="circle" icon={<ArrowUpOutlined/>} disabled={aiReady!==true||!question.trim()}/>}</div>}/>
+ <Sender disabled={aiReady!==true} ref={sender} value={question} placeholder={ui.placeholder} loading={busy} onChange={value=>{voice.typed();setQuestion(value.slice(0,4000))}} onSubmit={value=>ask(value)} onCancel={()=>controller.current?.abort()} submitType="enter" autoSize={{minRows:2,maxRows:7}} suffix={false} footer={(_, {components:{SendButton,LoadingButton}})=><div className="chat-sender-footer"><Text type="secondary">{ui.hint}</Text><div className="chat-sender-actions">{mic}{busy?<LoadingButton aria-label={s.stop} title={s.stop} shape="circle" icon={<StopOutlined/>}/>:<SendButton aria-label={s.send} title={s.send} shape="circle" icon={<ArrowUpOutlined/>} disabled={aiReady!==true||!question.trim()}/>}</div></div>}/>
  <div className="chat-under-composer">{empty?<div className="chat-prompts">{s.examples.map((q,i)=><Button key={q} disabled={aiReady!==true} icon={promptIcons[i]} onClick={()=>ask(q)}>{ui.chips[i]}</Button>)}</div>:<Text type="secondary">{ui.check}</Text>}</div>
  </div></div>
  </div></section>;

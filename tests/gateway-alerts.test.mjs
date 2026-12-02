@@ -1,7 +1,7 @@
 // Hourly alert check and KV switches (stl00/Cardybara#259). Synthetic query results and an in-memory GitHub only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,LABELS} from '../gateway/src/alerts.js';
+import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL,LABELS} from '../gateway/src/alerts.js';
 import {parseSwitches,withoutDisabledTools,unavailableText} from '../gateway/src/switches.js';
 import {callLedger,SETTINGS_KEY} from '../gateway/src/gateway.js';
 import {localGateway} from '../gateway/src/local.mjs';
@@ -50,14 +50,15 @@ test('thresholds come from KV settings.alerts over the defaults; an invalid one 
 });
 
 // A fake GitHub and SQL API behind one fetch.
-function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:1000,repaired:0,fallbacks:0},recent={turns:100},push={runs:4,stuck:0,min_age:0},pushRecent={runs:12},issues=[]}={}){
- const w={hour,week,recent,push,pushRecent,issues,calls:[],failSql:false};
+function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:1000,repaired:0,fallbacks:0},recent={turns:100},push={runs:4,stuck:0,min_age:0},pushRecent={runs:12},accounts={requests:100,server_errors:0},accountRoutes=[],issues=[]}={}){
+ const w={hour,week,recent,push,pushRecent,accounts,accountRoutes,issues,calls:[],failSql:false};
  w.fetch=async(url,init={})=>{
   w.calls.push(url);
   if(url.includes('/analytics_engine/sql')){
    if(w.failSql)return new Response('x',{status:500});
    assert.equal(init.headers.Authorization,'Bearer synthetic-sql-token');
-   const row=init.body===HOUR_SQL?w.hour:init.body===WEEK_SQL?w.week:init.body===SILENCE_SQL?w.recent:init.body===PUSH_SQL?w.push:init.body===PUSH_RECENT_SQL?w.pushRecent:assert.fail('unexpected query');
+   if(init.body===ACCOUNTS_ROUTES_SQL)return Response.json({data:w.accountRoutes});
+   const row=init.body===ACCOUNTS_SQL?w.accounts:init.body===HOUR_SQL?w.hour:init.body===WEEK_SQL?w.week:init.body===SILENCE_SQL?w.recent:init.body===PUSH_SQL?w.push:init.body===PUSH_RECENT_SQL?w.pushRecent:assert.fail('unexpected query');
    return Response.json({data:[row]});
   }
   assert.equal(init.headers.Authorization,'Bearer synthetic-github-token');
@@ -72,9 +73,10 @@ function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:100
  };
  return w;
 }
-async function alertEnv({spentUsd=0,settings,vars={}}={}){
+async function alertEnv({spentUsd=0,settings,vars={},at=NOW}={}){
+ const day=new Date(at).toISOString().slice(0,10);
  const g=localGateway({vars:{GITHUB_TOKEN:'synthetic-github-token',ANALYTICS_SQL_TOKEN:'synthetic-sql-token',CF_ACCOUNT_ID:'synthetic-account',CF_VERSION_METADATA:{id:'ver-test-1'},...vars}});
- if(spentUsd)await callLedger(g.env,'reserve',{code:'t01',day:'2026-11-10',month:'2026-11',tokens:1,micros:spentUsd*1e6,maxRequests:10,maxTokens:10,maxMicros:1e12});
+ if(spentUsd)await callLedger(g.env,'reserve',{code:'t01',day,month:day.slice(0,7),tokens:1,micros:spentUsd*1e6,maxRequests:10,maxTokens:10,maxMicros:1e12});
  if(settings)await g.env.INVITES.put(SETTINGS_KEY,JSON.stringify(settings));
  return g.env;
 }
@@ -127,7 +129,8 @@ test('without the GitHub token the check does nothing and says so',async()=>{
  assert.deepEqual(await run(env,w,logs),{skipped:'github_token_missing'});assert.equal(w.calls.length,0);
 });
 test('the Worker has a scheduled handler that runs the check',async()=>{
- const env=await alertEnv({spentUsd:9}),w=world(),waits=[];
+ // The handler reads the real clock, so the spend must be in the current month.
+ const env=await alertEnv({spentUsd:9,at:Date.now()}),w=world(),waits=[];
  const original=globalThis.fetch;globalThis.fetch=w.fetch;
  try{await worker.scheduled({},env,{waitUntil:p=>waits.push(p)});await Promise.all(waits);}finally{globalThis.fetch=original;}
  assert.equal(w.issues.length,1);
@@ -313,3 +316,54 @@ test('push: silence of the sender neither opens nor closes an incident; an unrea
  const w2=world();const orig=w2.fetch;w2.fetch=async(url,init)=>init?.body===PUSH_SQL?new Response('x',{status:500}):orig(url,init);
  assert.deepEqual((await run(await alertEnv({spentUsd:8.5}),w2)).done,['budget:opened']);
 });
+
+// --- account and Plaid routes (#616), web push subscription routes (#625)
+const acc=(requests,serverErrors,routes=[])=>({requests,serverErrors,routes});
+test('accounts: 5 percent 5xx over the account and Plaid routes breaches; fewer than 20 requests is unknown',()=>{
+ assert.equal(state(evaluate({accounts:acc(100,4)}),'accounts'),'ok');
+ assert.equal(state(evaluate({accounts:acc(100,5)}),'accounts'),'breach');
+ assert.equal(state(evaluate({accounts:acc(20,1)}),'accounts'),'breach');
+ assert.equal(state(evaluate({accounts:acc(19,19)}),'accounts'),'unknown','too few requests to judge');
+ assert.equal(state(evaluate({accounts:null}),'accounts'),'unknown');
+ assert.equal(state(evaluate({}),'accounts'),'unknown');
+});
+test('accounts: thresholds are overridable, invalid values are ignored, and the docs list the defaults',()=>{
+ assert.equal(DEFAULT_THRESHOLDS.accountErrorPercent,5);assert.equal(DEFAULT_THRESHOLDS.accountMinRequests,20);
+ const {thresholds,invalid}=readThresholds({alerts:{accountErrorPercent:10,accountMinRequests:50}});
+ assert.deepEqual(invalid,[]);
+ assert.equal(state(evaluate({accounts:acc(100,9)},thresholds),'accounts'),'ok');
+ assert.equal(state(evaluate({accounts:acc(40,40)},thresholds),'accounts'),'unknown');
+ for(const bad of [0,-1,'5',NaN,101])assert.deepEqual(readThresholds({alerts:{accountErrorPercent:bad}}).invalid,['accountErrorPercent']);
+});
+test('accounts: a 5xx burst opens one incident with counts and route names only, comments, then closes on recovery',async()=>{
+ const env=await alertEnv(),w=world({accounts:{requests:200,server_errors:30},accountRoutes:[{family:'account',name:'sync_push',server_errors:20},{family:'plaid',name:'refresh',server_errors:10},{family:'plaid',name:'user@example.com',server_errors:1}]});
+ assert.deepEqual((await run(env,w)).done,['accounts:opened']);
+ const [issue]=w.issues;
+ assert.equal(issue.title,'Assistant alert: accounts');assert.deepEqual(issue.labels,['agent-incident','P1']);
+ assert.match(issue.body,/serverErrorPercent: 15/);assert.match(issue.body,/requestsLastHour: 200/);assert.match(issue.body,/account\/sync_push=20, plaid\/refresh=10/);
+ assert.ok(!/@|synthetic-(github|sql)-token|synthetic-account/.test(issue.body),'only fixed route names and counts');
+ assert.deepEqual((await run(env,w)).done,['accounts:commented']);assert.equal(w.issues.length,1);
+ w.accounts={requests:200,server_errors:2};w.accountRoutes=[];
+ assert.deepEqual((await run(env,w)).done,['accounts:closed']);
+ assert.equal(w.issues[0].state,'closed');assert.match(w.issues[0].comments.at(-1),/Healthy again/);
+});
+test('accounts: too few requests or an unreadable query leaves an open incident alone and other signals working',async()=>{
+ const open=[{number:9,state:'open',title:'Assistant alert: accounts',labels:LABELS,comments:[]}];
+ const w=world({accounts:{requests:3,server_errors:3},issues:open});
+ assert.deepEqual((await run(await alertEnv(),w)).done,[]);assert.equal(w.issues[0].state,'open');
+ const w2=world({issues:[{...open[0]}]});const orig=w2.fetch;w2.fetch=async(url,init)=>init?.body===ACCOUNTS_SQL?new Response('x',{status:500}):orig(url,init);
+ assert.deepEqual((await run(await alertEnv({spentUsd:8.5}),w2)).done,['budget:opened']);assert.equal(w2.issues[0].state,'open');
+});
+
+test('accounts: 5xx on the web push subscription routes breaches and names the route; the sender signal is separate',async()=>{
+ for(const q of [ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL])assert.match(q,/blob1 IN \('account', 'plaid', 'webpush'\)/);
+ for(const q of [PUSH_SQL,PUSH_RECENT_SQL]){assert.match(q,/blob1 = 'push'/);assert.ok(!q.includes('webpush'));}
+ const env=await alertEnv(),w=world({accounts:{requests:40,server_errors:12},accountRoutes:[{family:'webpush',name:'subscribe',server_errors:12}]});
+ const r=await run(env,w);
+ assert.deepEqual(r.done,['accounts:opened']);
+ assert.equal(state(r.results,'push'),'ok','the sender stall signal is unchanged');
+ const [issue]=w.issues;
+ assert.equal(issue.title,'Assistant alert: accounts');
+ assert.match(issue.body,/web push subscription routes/);assert.match(issue.body,/serverErrorPercent: 30/);assert.match(issue.body,/webpush\/subscribe=12/);
+});
+

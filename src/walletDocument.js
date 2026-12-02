@@ -1,3 +1,4 @@
+import {rematchCards,rematchRemovals} from './manualBanks.js';
 import {WALLET_CARDS_KEY,WALLET_REMOVED_KEY,mergeWalletCards,liftRemoval} from './walletRegistry.js';
 import {CARD_EDITS_KEY,readCardEdits,mergeCardEdits} from './cardEdits.js';
 import {CARD_PRODUCT_KEY,readCardProductChoices,mergeCardProductChoices} from './cardProductChoice.js';
@@ -13,7 +14,7 @@ import {readBankReadings,storeBankReadings,mergeBankReadings,cleanReadings,empty
 // The bank snapshot rows (cards, rewards, transactions ...) stay at the top level, as older backups have them, so an
 // older build can still read a file written here. Every other section is `{schema:1,...}` and is merged and
 // validated by the module that owns it; nothing here copies their rules.
-export const WALLET_FORMAT_VERSION=1;
+export const WALLET_FORMAT_VERSION=4;
 export const FAVORITES_KEY='cardybara-favorites',IMPORT_KEY='cardybara-import';
 /** Storage key (localStorage) or database (IndexedDB) -> the document section that carries it. */
 export const DOCUMENT_STORAGE={
@@ -21,7 +22,7 @@ export const DOCUMENT_STORAGE={
  [MERGE_DECLINED_KEY]:'cardMerges',[CARD_EDITS_KEY]:'cardEdits',[CARD_PRODUCT_KEY]:'cardProducts',[PAYMENT_MARKS_KEY]:'paymentMarks',
  [POINT_VALUES_KEY]:'pointValues',[REMINDER_SETTINGS_KEY]:'reminderSettings',[FAVORITES_KEY]:'favorites',
  [IMPORT_KEY]:'snapshot rows (top level)',
- [LIVE_KEY]:'bankReadings (numeric fields and read times only, bankReadings.js)',
+ [LIVE_KEY]:'bankReadings (allow-listed readings and read times only, bankReadings.js)',
  'cardybara-personal':'personalBenefits (IndexedDB)','cardybara-account-ledger':'costLedger (IndexedDB)',
 };
 /**
@@ -30,6 +31,7 @@ export const DOCUMENT_STORAGE={
  */
 export const DEVICE_ONLY={
  'cardybara-language':'display language',
+ 'cardybara-voice-cloud-v1':'whether the user let this browser\'s speech service recognise voice input; each browser asks for itself',
  'cardybara-plaid-cards-v1':'cache of the Plaid-linked cards; the gateway holds them for the account and the wallet reads them again',
  'cardybara-plaid-links-v1':'manual Plaid card to wallet card links made on this device; "Add to wallet" makes a synced manual card that matches by issuer and last four everywhere',
  'cardybara-plaid-dismissed-v1':'Plaid cards whose auto-added wallet card was removed on this device; other devices learn of the removal from the synced removal list',
@@ -60,7 +62,17 @@ const MAX_FAVORITES=200,MAX_REMOVED=200,MAX_CARDS=40;
 
 // formatVersion 0 is a backup from before the field existed: bank snapshot rows plus some of the sections.
 // Add one function per version here (key = the version it upgrades from) and a test with an old fixture.
-const MIGRATIONS={0:doc=>({...doc,formatVersion:1})};
+// 2 (#676): a registry card may belong to any US issuer (`genericBank:true`, or Capital One, Discover, U.S. Bank or Wells
+// Fargo), which an older build rejects; version 1 documents carry over unchanged.
+// 3 (#694): Barclays is a known bank, which an older build rejects without `genericBank`; cards, removals and snapshot
+// rows stored under a Barclays institution name as a generic issuer move to it.
+// 4 (#721): bank readings also hold the due date, autopay and no-payment status, which an older build would drop from
+// the account when it merges; version 3 documents carry over unchanged.
+const toBarclays=doc=>({...doc,formatVersion:3,
+ ...(Array.isArray(doc.cards)?{cards:rematchCards(doc.cards)}:{}),
+ ...(plain(doc.walletCards)?{walletCards:{...doc.walletCards,cards:rematchCards(doc.walletCards.cards),removed:rematchRemovals(doc.walletCards.removed)}}:{}),
+});
+const MIGRATIONS={0:doc=>({...doc,formatVersion:1}),1:doc=>({...doc,formatVersion:2}),2:toBarclays,3:doc=>({...doc,formatVersion:4})};
 const EMPTY={
  walletCards:()=>({cards:[],removed:[]}),cardEdits:()=>({schema:1,edits:[]}),cardProducts:()=>({schema:1,choices:[]}),
  paymentMarks:()=>({schema:1,marks:[]}),pointValues:()=>storedPointValues([]),reminderSettings:()=>normalizeSettings(null),
