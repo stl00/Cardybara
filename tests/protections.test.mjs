@@ -302,3 +302,24 @@ test('a wallet holding Citi cards added after #343 gets only the protection thei
  for(const id of ['citi-us-citi-strata-card','citi-us-citi-aadvantage-business-card','citi-us-aadvantage-mileup-card','citi-us-citi-diamond-preferred-card','citi-us-citi-simplicity-card','capital-one-us-ventureone-rewards-credit-card','capital-one-us-platinum-credit-card'])assert.equal(queryKnowledge({productId:id,category:'protection'}).count,0);
  assert.ok(queryKnowledge({productId:'citi-us-citi-aadvantage-globe-card',category:'protection'}).rules.every(r=>r.evidence.checkedAt==='2026-12-02'&&r.evidence.verification==='official-summary'&&r.evidence.fullTermsReviewed===false&&r.terms.amount===null));
 });
+
+// #729: BofA cards added after #344. Premium Rewards, Premium Rewards Elite and the Business Advantage cards name coverage;
+// Travel Rewards, Air France KLM and BankAmericard pages name none. U.S. Bank and Discover pages named none either.
+test('a wallet holding BofA cards added after #344 gets only the protection their product page names (#729)',()=>{
+ const held=[{id:'p',name:'Bank of America Premium Rewards credit card',bank:'BOA',region:'US',currency:'USD'},{id:'t',name:'Bank of America Travel Rewards credit card',bank:'BOA',region:'US',currency:'USD'}];
+ const ctx={cards:held,events:[],day:'2026-12-02',language:'en'};
+ const all=runWalletTool(call('find_protections',{}),ctx);
+ const prem=all.cards.find(c=>c.name===held[0].name);
+ assert.equal(prem.status,'found');
+ assert.deepEqual([...prem.coverageTypes].sort(),['baggage-delay','emergency-evacuation','extended-warranty','lost-luggage','purchase-protection','rental-car','return-protection','roadside','trip-cancellation','trip-delay']);
+ assert.ok(all.rules.length===10&&all.rules.every(r=>r.sources.length&&r.sources.every(s=>s.url.startsWith('https://www.bankofamerica.com/'))));
+ const plain=all.cards.find(c=>c.name===held[1].name);
+ assert.equal(plain.status,'not_found');assert.deepEqual(plain.coverageTypes,[]);assert.ok(all.notFoundNote);
+ const types=id=>queryKnowledge({productId:id,category:'protection'}).rules.map(r=>r.terms.coverage.type).sort();
+ assert.deepEqual(types('boa-us-bank-of-america-premium-rewards-elite-credit-card'),['baggage-delay','emergency-evacuation','lost-luggage','roadside','trip-cancellation','trip-delay']);
+ for(const id of ['boa-us-business-advantage-unlimited-cash-rewards-mastercard','boa-us-business-advantage-customized-cash-rewards-mastercard','boa-us-business-advantage-travel-rewards-world-mastercard'])assert.deepEqual(types(id),['extended-warranty','purchase-protection','rental-car']);
+ for(const id of ['boa-us-bank-of-america-travel-rewards-credit-card','boa-us-air-france-klm-visa-signature-credit-card','boa-us-bankamericard-credit-card','discover-us-discover-it-miles-credit-card','discover-us-discover-it-chrome-gas-restaurants-credit-card','discover-us-discover-it-balance-transfer-credit-card','us-bank-us-smartly-visa-signature-card','us-bank-us-triple-cash-rewards-visa-business-card','us-bank-us-business-essentials-visa-card','us-bank-us-business-essentials-plus-visa-signature-card'])assert.equal(queryKnowledge({productId:id,category:'protection'}).count,0,id);
+ const rental=queryKnowledge({productId:'boa-us-bank-of-america-premium-rewards-credit-card',category:'protection'}).rules.find(r=>r.terms.coverage.type==='rental-car');
+ assert.equal(rental.terms.coverage.basis,null);
+ assert.ok(queryKnowledge({productId:'boa-us-bank-of-america-premium-rewards-credit-card',category:'protection'}).rules.every(r=>r.evidence.checkedAt==='2026-12-02'&&r.evidence.verification==='official-summary'&&r.evidence.fullTermsReviewed===false&&r.terms.amount===null));
+});
