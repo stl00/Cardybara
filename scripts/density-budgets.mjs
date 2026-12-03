@@ -46,4 +46,17 @@ export const SCREENS = [
     budget: {buttons: 6, tags: 3, alerts: 1, paragraphs: 1, tagsPerRow: 1, buttonsPerRow: 0},
     baseline: {buttons: 4, tags: 0, alerts: 0, paragraphs: 4, tagsPerRow: 1, buttonsPerRow: 1},
   },
+  {
+    // #740: the empty wallet on the web build, 0 cards: one line and one action (the primary and its ⋯). Counted within
+    // the page body; the header's own buttons (hide amounts, sign in) are the same on every screen and not the empty
+    // state's. Recorded 2026-12-03 before the change, within the same body.
+    id: 'overview-empty', label: 'Overview, no cards', mode: 'enforce', within: '.app-content',
+    budget: {buttons: 2, alerts: 1, paragraphs: 0},
+    baseline: {buttons: 2, alerts: 1, paragraphs: 0},
+  },
+  {
+    id: 'wallet-empty', label: 'Wallet, no cards', mode: 'enforce', within: '.app-content',
+    budget: {buttons: 2, alerts: 1, paragraphs: 0},
+    baseline: {buttons: 3, alerts: 1, paragraphs: 0},
+  },
 ];

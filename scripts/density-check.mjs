@@ -56,9 +56,13 @@ const ROUTES = {
   drawer: async c => { await ROUTES.wallet(c); await c.tap('.wallet-card .card-title'); await c.until(`document.querySelector('.ant-drawer-open .ant-drawer-section')`, 'the card drawer'); },
   credits: async c => { await c.goto('/#credits'); await c.until(`document.querySelector('.credit-row')`, 'credit rows'); },
   rewards: async c => { await c.goto('/#rewards'); await c.until(`document.querySelector('.ant-layout-content')?.innerText.trim().length>0`, 'Rewards'); },
+  'overview-empty': async c => { await c.goto('/#overview'); await c.until(`document.querySelector('.empty-wallet-manual')`, 'the empty Overview'); },
+  'wallet-empty': async c => { await c.goto('/#wallet'); await c.until(`document.querySelector('.empty-wallet-manual')`, 'the empty wallet page'); },
   settings: async c => { await c.goto('/#settings'); await c.until(`document.querySelector('.plaid-cards')?.innerText.includes('Synthetic Card 8')`, 'the connected cards'); },
 };
-const SETUP = {settings: SETTINGS_SETUP};
+// #740: the empty wallet, the first thing a new user sees. The same page with no cards stored.
+const EMPTY_SETUP = `localStorage.removeItem('cardybara-wallet-cards-v1');localStorage.removeItem('cardybara-card-edits-v1');localStorage.removeItem('cardybara-backup-nudge-v1');`;
+const SETUP = {settings: SETTINGS_SETUP, 'overview-empty': EMPTY_SETUP, 'wallet-empty': EMPTY_SETUP};
 
 // Runs in the page.
 const measureExpression = screen => `(()=>{
