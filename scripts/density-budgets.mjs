@@ -85,7 +85,7 @@ export const SCREENS = [
   // #750: the busy wallet (see above), the calm screens' budgets and rows. Recorded 2026-12-03 before any change.
   // overview-busy reports: with the busy wallet the page's banner is the short "cannot judge" notice instead of the Plaid
   // offer, so two payment rows and their Mark handled and ⋯ fit in the first viewport (7 buttons). That is not provenance
-  // or a caveat that can move to the drawer; how a payment row's actions are laid out is its own change (split from #750).
+  // or a caveat that can move to the drawer; how a payment row's actions are laid out is its own change (#759).
   // Its red line is checked in either mode.
   {
     id: 'overview-busy', label: 'Overview, busy', mode: 'report',
