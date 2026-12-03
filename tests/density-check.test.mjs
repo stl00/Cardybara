@@ -25,6 +25,15 @@ const NOISY = `<!doctype html><meta name="viewport" content="width=device-width"
   <div style="margin-top:2000px">${btn}<div class="row">${tag}${tag}${tag}</div></div>
 </div>`;
 await writeFile(join(dir, 'index.html'), NOISY);
+// #749: two visible primaries (a second one slipped into a banner); the ⋯ of MoreMenu, the ⌄ of the add-card split button,
+// a hidden primary and one below the fold are not counted.
+const PRIMARY = '<button class="ant-btn ant-btn-primary">go</button>';
+const TWO_PRIMARIES = `<!doctype html><meta name="viewport" content="width=device-width"><div id="root">
+  ${PRIMARY}<button class="ant-btn ant-btn-primary add-card-more">v</button>
+  <div class="ant-alert">${PRIMARY}<button class="ant-btn ant-btn-primary more-menu-trigger">...</button></div>
+  <div style="display:none">${PRIMARY}</div><div style="margin-top:2000px">${PRIMARY}</div>
+</div>`;
+await writeFile(join(dir, 'two-primaries.html'), TWO_PRIMARIES);
 await writeFile(join(dir, '_headers'), '/*\n');
 const chrome = await findChrome().then(() => withPhone(async () => true, {dir})).catch(err => {
   if (process.env.GITHUB_ACTIONS) throw err;
@@ -37,13 +46,32 @@ const routes = {noisy: c => c.goto('/')};
 
 test('enforcing mode fails a noisy page; report mode only prints it', {timeout: 90000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
   const enforced = await runDensity({dir, screens: [noisy('enforce')], routes, init: ''});
-  assert.deepEqual(enforced.measured.noisy, {buttons: 3, tags: 2, alerts: 1, paragraphs: 1, rows: 2, tagsPerRow: 3, buttonsPerRow: 1});
+  assert.deepEqual(enforced.measured.noisy, {buttons: 3, primaries: 0, tags: 2, alerts: 1, paragraphs: 1, rows: 2, tagsPerRow: 3, buttonsPerRow: 1});
   assert.equal(enforced.failed, true);
   assert.deepEqual(enforced.rows.filter(r => r.failed).map(r => r.metric), ['buttons', 'tags', 'alerts', 'paragraphs', 'tagsPerRow']);
   assert.match(formatTable(enforced), /\| Noisy \| buttons \| 3 \| <= 1 \| - \| enforce \| FAIL \|/);
   const reported = await runDensity({dir, screens: [noisy('report')], routes, init: ''});
   assert.equal(reported.failed, false);
   assert.match(formatTable(reported), /\| report \| over \|/);
+});
+
+test('an enforcing screen with two visible primaries fails', {timeout: 90000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
+  const screen = {id: 'two', label: 'Two primaries', mode: 'enforce', budget: {primaries: 1, buttons: 4}};
+  const result = await runDensity({dir, screens: [screen], routes: {two: c => c.goto('/two-primaries.html')}, init: ''});
+  assert.equal(result.measured.two.primaries, 2);
+  assert.equal(result.measured.two.buttons, 4);
+  assert.equal(result.failed, true);
+  assert.deepEqual(result.rows.filter(r => r.failed).map(r => r.metric), ['primaries']);
+});
+
+test('every screen allows one primary; the screens of #749 have a button budget of 4', () => {
+  for (const s of SCREENS) assert.equal(s.budget.primaries, 1, s.id);
+  for (const id of ['wallet', 'credits', 'rewards', 'guide', 'catalog']) {
+    const s = SCREENS.find(x => x.id === id);
+    assert.equal(s.budget.buttons, 4, id);
+    assert.equal(s.mode, 'enforce', id);
+  }
+  assert.equal(SCREENS.find(x => x.id === 'overview').budget.buttons, 6);
 });
 
 test('within budget passes; an enforcing screen that was not measured fails', () => {

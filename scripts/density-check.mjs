@@ -9,7 +9,7 @@ import {PHONE, withPhone} from '../tests/helpers/mobile-chrome.mjs';
 import {prepareWebTestBuild} from '../tests/helpers/web-test-build.mjs';
 import {findChrome} from './dev-collector/chrome-launcher.mjs';
 import {GUIDE_KEY} from '../src/webFirstLaunch.js';
-import {PARAGRAPH_CHARS, SCREENS} from './density-budgets.mjs';
+import {NOT_PRIMARY, PARAGRAPH_CHARS, SCREENS} from './density-budgets.mjs';
 
 // ---- the synthetic wallet: made-up cards, tails, dates and amounts -------------------------------------------------
 const NOW = '2026-11-10T18:00:00.000Z';
@@ -78,7 +78,7 @@ const measureExpression = screen => `(()=>{
   const all=(sel,scope=root)=>[...scope.querySelectorAll(sel)].filter(rendered);
   const seen=sel=>all(sel).filter(inView);
   const paragraphs=seen('.ant-typography-secondary').filter(e=>(e.tagName==='DIV'||e.innerText.trim().length>=${PARAGRAPH_CHARS})&&!e.parentElement.closest('.ant-typography-secondary'));
-  const out={buttons:seen('.ant-btn').length,tags:seen('.ant-tag').length,alerts:seen('.ant-alert').length,paragraphs:paragraphs.length};
+  const out={buttons:seen('.ant-btn').length,primaries:seen('.ant-btn-primary').filter(b=>!b.matches(${JSON.stringify(NOT_PRIMARY)})).length,tags:seen('.ant-tag').length,alerts:seen('.ant-alert').length,paragraphs:paragraphs.length};
   if(cfg.rows){const rows=all(cfg.rows),most=f=>Math.max(0,...rows.map(f));out.rows=rows.length;
     out.tagsPerRow=most(r=>all('.ant-tag',r).length);
     out.buttonsPerRow=most(r=>all('.ant-btn',r).filter(b=>!cfg.rowButtonExclude||!b.matches(cfg.rowButtonExclude)).length);}
