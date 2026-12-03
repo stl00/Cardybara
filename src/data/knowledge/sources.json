@@ -3253,5 +3253,26 @@
     "title": "Amex · Platinum Card 租车损失与损坏保险说明（官方 PDF）",
     "checkedAt": "2026-12-02",
     "authority": "official"
+  },
+  {
+    "id": "card-barclays-us-holland-america-line-rewards-visa-card",
+    "url": "https://cards.barclaycardus.com/banking/credit-card/holland/visa-signature/co-brand-partner-site/557e9128-96a5-45f1-9685-76ff5f739cdc/",
+    "title": "Barclays · Holland America Line Rewards Visa Card 官方申请页",
+    "checkedAt": "2026-12-03",
+    "authority": "official"
+  },
+  {
+    "id": "card-barclays-us-princess-cruises-rewards-visa-card",
+    "url": "https://cards.barclaycardus.com/banking/credit-card/princess/child/princess_cruises_rewards_visa_card/",
+    "title": "Barclays · Princess Cruises Rewards Visa Card 官方申请页",
+    "checkedAt": "2026-12-03",
+    "authority": "official"
+  },
+  {
+    "id": "card-barclays-us-priceline-vip-rewards-visa-card",
+    "url": "https://cards.barclaycardus.com/banking/credit-card/priceline/child/priceline-lp-control/",
+    "title": "Barclays · Priceline VIP Rewards Visa Card 官方申请页",
+    "checkedAt": "2026-12-03",
+    "authority": "official"
   }
 ]

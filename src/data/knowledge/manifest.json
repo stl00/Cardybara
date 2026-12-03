@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.2.0",
-  "snapshotId": "cardybara-public-knowledge-2026-12-02.amex-platinum-rental-1",
-  "asOf": "2026-12-02",
+  "snapshotId": "cardybara-public-knowledge-2026-12-03.cards-23",
+  "asOf": "2026-12-03",
   "locale": "zh-CN",
   "files": [
     "taxonomy.json",
@@ -2670,6 +2670,51 @@
         "个人登记、使用进度及完整保障细则尚未核实。"
       ],
       "feeNotes": null
+    },
+    "barclays-us-holland-america-line-rewards-visa-card": {
+      "checkedAt": "2026-12-03",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-princess-cruises-rewards-visa-card": {
+      "checkedAt": "2026-12-03",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-priceline-vip-rewards-visa-card": {
+      "checkedAt": "2026-12-03",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
     }
   },
   "hsbcRewardCash": {
@@ -2854,6 +2899,9 @@
     "barclays-us-banana-republic-encore-mastercard",
     "barclays-us-athleta-encore-mastercard",
     "barclays-us-xbox-mastercard",
-    "barclays-us-barclays-view-mastercard"
+    "barclays-us-barclays-view-mastercard",
+    "barclays-us-holland-america-line-rewards-visa-card",
+    "barclays-us-princess-cruises-rewards-visa-card",
+    "barclays-us-priceline-vip-rewards-visa-card"
   ]
 }

@@ -2983,5 +2983,26 @@
     "checkedAt": "2026-11-27",
     "verification": "issuer-listed",
     "collection": "not-supported"
+  },
+  {
+    "id": "barclays-us-holland-america-line-rewards-visa-card",
+    "sourceUrl": "https://cards.barclaycardus.com/banking/credit-card/holland/visa-signature/co-brand-partner-site/557e9128-96a5-45f1-9685-76ff5f739cdc/",
+    "checkedAt": "2026-12-03",
+    "verification": "issuer-listed",
+    "collection": "not-supported"
+  },
+  {
+    "id": "barclays-us-princess-cruises-rewards-visa-card",
+    "sourceUrl": "https://cards.barclaycardus.com/banking/credit-card/princess/child/princess_cruises_rewards_visa_card/",
+    "checkedAt": "2026-12-03",
+    "verification": "issuer-listed",
+    "collection": "not-supported"
+  },
+  {
+    "id": "barclays-us-priceline-vip-rewards-visa-card",
+    "sourceUrl": "https://cards.barclaycardus.com/banking/credit-card/priceline/child/priceline-lp-control/",
+    "checkedAt": "2026-12-03",
+    "verification": "issuer-listed",
+    "collection": "not-supported"
   }
 ]

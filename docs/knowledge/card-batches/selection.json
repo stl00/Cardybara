@@ -616,47 +616,44 @@
     {
       "id": "barclays-us-aadvantage-aviator-red-world-elite-mastercard",
       "name": "AAdvantage Aviator Red World Elite Mastercard",
-      "skip": "#681（2026-11-27 查）：发卡行公开页面列出此卡名（https://cards.barclaycardus.com/banking/contact-us/），但没有读到本卡的产品页或条款页。只录卡名，年费、赚取和福利未知。"
+      "skip": "#743（2026-12-03 查）：查了合作方 creditcards.aa.com 的本卡页（barclay-credit-card-aviator-red-american-airlines-aadvantage）和 Aviator 卡列表页（barclay-credit-cards-aviator-american-airlines-aadvantage/）。本卡页现在显示的是 Citi / AAdvantage Platinum Select 的内容，列表页只列卡名，没有年费、赚取或境外交易手续费；cards.barclaycardus.com 上没有搜到本卡的产品页。页面没写本卡是否还接受新申请。年费、赚取和福利仍未知，不用 0 或猜测填空。"
     },
     {
       "id": "barclays-us-aadvantage-aviator-world-elite-business-mastercard",
       "name": "AAdvantage Aviator World Elite Business Mastercard",
-      "skip": "#681（2026-11-27 查）：发卡行公开页面列出此卡名（https://cards.barclaycardus.com/banking/contact-us/），但没有读到本卡的产品页或条款页。只录卡名，年费、赚取和福利未知。"
+      "skip": "#743（2026-12-03 查）：creditcards.aa.com 的 Aviator 卡列表页只列卡名，没有条款；aa.com 的商务卡页面讲的是 Citi / AAdvantage Business，不是本卡；cards.barclaycardus.com 上只有联系页列出卡名，没有产品页或条款页。页面没写本卡是否还接受新申请。年费、赚取和福利仍未知，不用 0 或猜测填空。"
     },
     {
       "id": "barclays-us-hawaiian-airlines-world-elite-mastercard",
       "name": "Hawaiian Airlines World Elite Mastercard",
-      "skip": "#681（2026-11-27 查）：发卡行公开页面列出此卡名（https://cards.barclaycardus.com/banking/contact-us/），但没有读到本卡的产品页或条款页。只录卡名，年费、赚取和福利未知。"
+      "skip": "#743（2026-12-03 查）：Barclays 申请页 https://cards.barclaycardus.com/banking/credit-card/hawaiian-airlines/child/hcl-control/ 能打开，但年费和境外交易手续费处是未填的模板占位（年费金额和费率为空），读不出可信的现行条款，所以不录；hawaiianairlines.com/hawaiianmiles/credit-cards 返回 404。页面没写本卡是否还接受新申请。年费、赚取和福利仍未知，不用 0 或猜测填空。"
     },
     {
       "id": "barclays-us-hawaiian-airlines-world-elite-business-mastercard",
       "name": "Hawaiian Airlines World Elite Business Mastercard",
-      "skip": "#681（2026-11-27 查）：发卡行公开页面列出此卡名（https://cards.barclaycardus.com/banking/contact-us/），但没有读到本卡的产品页或条款页。只录卡名，年费、赚取和福利未知。"
+      "skip": "#743（2026-12-03 查）：合作方商务卡页 hawaiianairlines.com/hawaiianmiles2/credit-card-business 返回 404；cards.barclaycardus.com 上没有搜到本卡页面，只有联系页列出卡名。页面没写本卡是否还接受新申请。年费、赚取和福利仍未知，不用 0 或猜测填空。"
     },
     {
       "id": "barclays-us-frontier-airlines-business-mastercard",
       "name": "Frontier Airlines Business Mastercard",
-      "skip": "#681（2026-11-27 查）：发卡行公开页面列出此卡名（https://cards.barclaycardus.com/banking/contact-us/），但没有读到本卡的产品页或条款页。只录卡名，年费、赚取和福利未知。"
+      "skip": "#743（2026-12-03 查）：flyfrontier.com 的里程规则页（frontiermiles/earn-and-elite-status-changes/）只讲 FRONTIER Airlines World Mastercard，不提本卡；cards.barclaycardus.com 上只有联系页列出卡名，没有产品页或条款页。页面没写本卡是否还接受新申请。年费、赚取和福利仍未知，不用 0 或猜测填空。"
     },
     {
       "id": "barclays-us-holland-america-line-rewards-visa-card",
-      "name": "Holland America Line Rewards Visa Card",
-      "skip": "#681（2026-11-27 查）：发卡行公开页面列出此卡名（https://cards.barclaycardus.com/banking/contact-us/），但没有读到本卡的产品页或条款页。只录卡名，年费、赚取和福利未知。"
+      "name": "Holland America Line Rewards Visa Card"
     },
     {
       "id": "barclays-us-princess-cruises-rewards-visa-card",
-      "name": "Princess Cruises Rewards Visa Card",
-      "skip": "#681（2026-11-27 查）：发卡行公开页面列出此卡名（https://cards.barclaycardus.com/banking/contact-us/），但没有读到本卡的产品页或条款页。只录卡名，年费、赚取和福利未知。"
+      "name": "Princess Cruises Rewards Visa Card"
     },
     {
       "id": "barclays-us-priceline-rewards-visa-card",
       "name": "Priceline Rewards Visa Card",
-      "skip": "#681（2026-11-27 查）：发卡行公开页面列出此卡名（https://cards.barclaycardus.com/banking/contact-us/），但没有读到本卡的产品页或条款页。只录卡名，年费、赚取和福利未知。"
+      "skip": "#743（2026-12-03 查）：合作方 priceline.com/creditcard 拒绝读取（403）；cards.barclaycardus.com 上只找到 Priceline VIP Rewards 的申请页，没有本卡页面；Barclays 2021-11-16 新闻稿称 VIP 卡是“reimagined”的新版，但没写旧卡是否停发或转换。年费、赚取和福利仍未知，不用 0 或猜测填空。"
     },
     {
       "id": "barclays-us-priceline-vip-rewards-visa-card",
-      "name": "Priceline VIP Rewards Visa Card",
-      "skip": "#681（2026-11-27 查）：发卡行公开页面列出此卡名（https://cards.barclaycardus.com/banking/about-us/newsroom/barclays-and-priceline-introduce-the-priceline-vip-rewards-visa-card/），但没有读到本卡的产品页或条款页。只录卡名，年费、赚取和福利未知。"
+      "name": "Priceline VIP Rewards Visa Card"
     }
   ]
 }
