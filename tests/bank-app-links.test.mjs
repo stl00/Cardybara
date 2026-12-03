@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {bankAppLinks,bankLink} from '../src/bankAppLinks.js';
+import {bankAppLinks,bankLink,opensBankApp} from '../src/bankAppLinks.js';
 
 const snap=h=>JSON.parse(fs.readFileSync(new URL(`./fixtures/aasa/${h}.json`,import.meta.url),'utf8'));
 // Apple pattern: * any run, ? one character.
@@ -39,4 +39,7 @@ test('touch devices get the app link, others and unlisted banks keep the website
  assert.equal(bankLink('Chase',urlsFor,true),bankAppLinks.Chase.url);
  assert.equal(bankLink('Chase',urlsFor,false),urlsFor.Chase);
  assert.equal(bankLink('BOA',{BOA:'https://www.bankofamerica.com/'},true),'https://www.bankofamerica.com/');
+ // The button label follows the link: app wording only when the link can open the app (owner, 2026-12-01).
+ assert.equal(opensBankApp('Chase',true),true);assert.equal(opensBankApp('Citi US',true),true);
+ assert.equal(opensBankApp('Chase',false),false);assert.equal(opensBankApp('BOA',true),false);
 });
