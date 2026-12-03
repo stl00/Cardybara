@@ -16,7 +16,13 @@
 // The screen `buttons` budgets of #749 (wallet, credits, rewards, guide, catalog: one primary + three actions, rule 2 of
 // #682) are counted within the page body, like the empty screens of #740: the header's buttons (hide amounts, sign in) are
 // the same on every screen. Their baselines were recorded 2026-12-03 within the same body, before the change.
+//
+// The busy screens (#750) measure the same pages with the busy synthetic wallet of scripts/density-check.mjs (an overdue
+// bill, a yearless due date, a stale bank reading, a credit balance, a Plaid-linked card), with the calm screen's budgets.
+// `mustShow` is the red line of #682: a row (`row`, optionally the one whose text has `rowText`) shows the tag `tag`,
+// within the first viewport when `firstViewport`. A missing one fails the check in either mode.
 export const PARAGRAPH_CHARS = 40;
+export const OVERDUE_TAG = 'Due date passed';
 export const NOT_PRIMARY = '.more-menu-trigger,.add-card-more';
 
 export const SCREENS = [
@@ -75,5 +81,32 @@ export const SCREENS = [
     id: 'wallet-empty', label: 'Wallet, no cards', mode: 'enforce', within: '.app-content',
     budget: {buttons: 2, alerts: 1, paragraphs: 0, primaries: 1},
     baseline: {buttons: 3, alerts: 1, paragraphs: 0, primaries: 1},
+  },
+  // #750: the busy wallet (see above), the calm screens' budgets and rows. Recorded 2026-12-03 before any change.
+  // overview-busy reports: with the busy wallet the page's banner is the short "cannot judge" notice instead of the Plaid
+  // offer, so two payment rows and their Mark handled and ⋯ fit in the first viewport (7 buttons). That is not provenance
+  // or a caveat that can move to the drawer; how a payment row's actions are laid out is its own change (split from #750).
+  // Its red line is checked in either mode.
+  {
+    id: 'overview-busy', label: 'Overview, busy', mode: 'report',
+    budget: {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1},
+    baseline: {buttons: 7, tags: 2, alerts: 1, paragraphs: 0, primaries: 1},
+    mustShow: [{name: 'overdue row in first viewport', row: '.payment-row[data-state="overdue"]', tag: OVERDUE_TAG, firstViewport: true}],
+  },
+  {
+    id: 'wallet-busy', label: 'Wallet list, busy', mode: 'enforce', within: '.app-content', rows: '.wallet-card',
+    budget: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, buttons: 4, primaries: 1},
+    baseline: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, buttons: 4, primaries: 1},
+    mustShow: [{name: 'overdue tag on its tile', row: '.wallet-card', rowText: '•••• 1111', tag: OVERDUE_TAG}],
+  },
+  {
+    id: 'drawer-busy', label: 'Card drawer, busy (overdue card)', mode: 'enforce', within: '.ant-drawer-open .ant-drawer-section',
+    budget: {buttons: 4, tags: 2, alerts: 0, primaries: 1},
+    baseline: {buttons: 2, tags: 1, alerts: 0, primaries: 1},
+  },
+  {
+    id: 'credits-busy', label: 'Credits, busy', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', filters: '.credit-filters [role="group"]',
+    budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, buttons: 4, primaries: 1},
+    baseline: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, buttons: 1, primaries: 0},
   },
 ];
