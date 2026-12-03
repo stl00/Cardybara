@@ -10,7 +10,7 @@ import {fileURLToPath} from 'node:url';
 
 const barclays=cardProducts.filter(p=>p.bank==='Barclays');
 const match=name=>matchCardProduct({bank:'Barclays',region:'US',name});
-const rules=productId=>queryKnowledge({productId,asOf:'2026-11-27'}).rules;
+const rules=productId=>queryKnowledge({productId,asOf:'2026-12-03'}).rules;
 const find=(slug,key)=>rules(`barclays-us-${slug}`).find(r=>r.id===`rule.barclays-us-${slug}.${key}`);
 
 test('every Barclays name and alias matches only its own product',()=>{
@@ -43,7 +43,25 @@ test('published fees and rates are kept; what the pages did not state stays unkn
  assert.equal(find('gm-rewards-mastercard','foreign-transaction-fee').terms.rate,3);
  assert.equal(find('gap-encore-mastercard','foreign-transaction-fee'),undefined,'not stated is not zero');
  for(const p of barclays.filter(p=>!rules(p.id).length))assert.equal(p.verification,'issuer-listed',p.id);
- assert.equal(barclays.filter(p=>!rules(p.id).length).length,9,'cards known by name only carry no facts');
+ assert.equal(barclays.filter(p=>!rules(p.id).length).length,6,'cards known by name only carry no facts');
+});
+
+// #743: a Barclays card known by name only needs a dated reason (what was looked for, what was found).
+const selection=JSON.parse(readFileSync(new URL('../docs/knowledge/card-batches/selection.json',import.meta.url),'utf8'));
+const reasonFor=(products,cards)=>products.filter(p=>!rules(p.id).length).filter(p=>!/^#\d+（\d{4}-\d{2}-\d{2} 查）：.{40,}/.test(cards.find(c=>c.id===p.id)?.skip||'')).map(p=>p.id);
+test('every name-only Barclays card has quoted facts or a dated reason',()=>{
+ assert.deepEqual(reasonFor(barclays,selection.cards),[]);
+ for(const slug of ['holland-america-line-rewards-visa-card','princess-cruises-rewards-visa-card','priceline-vip-rewards-visa-card']){
+  assert.equal(find(slug,'fee-primary').terms.amount,0,slug);assert.ok(find(slug,'fee-primary').content.sourceText,slug);
+ }
+ assert.equal(find('priceline-vip-rewards-visa-card','global-entry').terms.spendThreshold,10000);
+ assert.equal(find('hawaiian-airlines-world-elite-mastercard','fee-primary'),undefined,'a template placeholder is not a fee');
+});
+
+test('the name-only guard fails without a reason or with an undated one',()=>{
+ const p=barclays.find(p=>p.id==='barclays-us-frontier-airlines-business-mastercard');
+ assert.deepEqual(reasonFor([p],[]),[p.id]);
+ assert.deepEqual(reasonFor([p],[{id:p.id,skip:'no page found'}]),[p.id]);
 });
 
 // #742: a written batch can be re-checked against saved page text without writing anything.
