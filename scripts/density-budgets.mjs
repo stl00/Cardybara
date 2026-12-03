@@ -31,13 +31,24 @@ export const SCREENS = [
   },
   {
     id: 'credits', label: 'Credits', mode: 'enforce', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', filters: '.credit-filters [role="group"]',
-    budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1},
-    baseline: {tagsPerRow: 4, buttonsPerRow: 2, filterRows: 2},
+    budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1},
+    baseline: {tagsPerRow: 4, buttonsPerRow: 2, filterRows: 2, alerts: 0},
   },
   {
     id: 'rewards', label: 'Rewards', mode: 'enforce',
-    budget: {paragraphs: 0},
-    baseline: {paragraphs: 3},
+    budget: {paragraphs: 0, alerts: 1},
+    baseline: {paragraphs: 3, alerts: 0},
+  },
+  {
+    // #741: one banner and no always-on paragraph on Guide and Catalog. Recorded 2026-12-03 before the change.
+    id: 'guide', label: 'Guide', mode: 'enforce',
+    budget: {alerts: 1, paragraphs: 0},
+    baseline: {alerts: 0, paragraphs: 0},
+  },
+  {
+    id: 'catalog', label: 'Catalog', mode: 'enforce',
+    budget: {alerts: 1, paragraphs: 0},
+    baseline: {alerts: 0, paragraphs: 0},
   },
   {
     // #679: not in the table of #682; its rules (one tag per row, one banner) with the Overview's button budget. Measured
