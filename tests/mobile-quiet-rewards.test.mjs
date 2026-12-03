@@ -46,6 +46,12 @@ test('Rewards, Guide and Catalog have no always-on paragraph, and the explanatio
       if (page === 'guide') {
         assert.doesNotMatch(await c.text(), /Reward\+ has app-only functions/);
         assert.equal(await c.evaluate(`document.querySelectorAll('.guide-details .ant-collapse-item-active').length`), 0, 'Details starts closed');
+        // #741: opened, the programme caveat is one line with its explanation behind an ⓘ, not a warning banner.
+        await c.tap('.guide-details .ant-collapse-header');
+        await c.until(`document.querySelector('.guide-details .guide-hsbc-caveat .info-tip')`, 'the caveat with its ⓘ');
+        assert.equal(await c.evaluate(`document.querySelectorAll('.guide-details .ant-alert').length`), 0, 'no banner in Details');
+        assert.match(await c.evaluate(`document.querySelector('.guide-hsbc-caveat').innerText`), /Reward\+ has app-only functions/);
+        assert.doesNotMatch(await c.evaluate(`document.querySelector('.guide-details').innerText`), /Official-rule review only/);
       }
     }
   }, {dir: buildDir, init: INIT});
