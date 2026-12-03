@@ -11,6 +11,7 @@ import {productDisplayName} from './cardName';
 import ProductPickerPanel,{ChosenProduct} from './ProductPickerPanel.jsx';
 import {FeeDateInput,feeDateRule} from './CardEditor.jsx';
 import usePlaidLink from './usePlaidLink.js';
+import InfoTip from './InfoTip.jsx';
 const {Text}=Typography;
 // "Not in the list": the user names the card themself and it stays unrecognised.
 export const OTHER_PRODUCT='other';
@@ -20,7 +21,7 @@ export const OTHER_PRODUCT='other';
  * pages did not show. The product comes from the same catalogue the detected-card picker
  * uses, so a manual card gets the same art, benefits and credits; a free-text name covers anything else.
  */
-export function AddWalletCard({onAdd,plaidGateway=null,headless=false,startSignal=0,primaryOnly=false}){
+export function AddWalletCard({onAdd,onImport,plaidGateway=null,headless=false,startSignal=0,primaryOnly=false}){
  const {language}=useI18n();const plaid=usePlaidLink({gateway:plaidGateway,active:!!plaidGateway});const [open,setOpen]=useState(false),[picking,setPicking]=useState(false),[form]=Form.useForm(),[error,setError]=useState('');const lastField=useRef(null);
  // undefined until the user picks a tile or "not listed"; the product decides the bank, so only "not listed" asks for one.
  const [choice,setChoice]=useState(),[otherBank,setOtherBank]=useState();
@@ -42,7 +43,7 @@ export function AddWalletCard({onAdd,plaidGateway=null,headless=false,startSigna
  const viaPlaid=!!plaidGateway&&!plaid.unavailable;
  // #686: Overview keeps only the primary button (`primaryOnly`); typing a card in stays on the wallet page's menu.
  return <>{headless?null:viaPlaid&&primaryOnly?<Button type="primary" className="add-card-plaid-primary" loading={plaid.busy} onClick={plaid.press}>{plaid.signedIn()?t('添加卡片'):t('登录并添加卡片')}</Button>:viaPlaid?<Space.Compact className="add-card-plaid"><Button type="primary" loading={plaid.busy} onClick={plaid.press}>{plaid.signedIn()?t('添加卡片'):t('登录并添加卡片')}</Button>
-  <Dropdown trigger={['click']} placement="bottomRight" menu={{items:[{key:'plaid',label:t('通过 Plaid 连接美国信用卡（自动读取余额和还款日）')},{key:'manual',label:t('手动添加（选卡种、填尾号）')}],onClick:({key})=>key==='manual'?start():plaid.press()}}>
+  <Dropdown trigger={['click']} placement="bottomRight" menu={{items:[{key:'plaid',label:t('通过 Plaid 连接美国信用卡（自动读取余额和还款日）')},{key:'manual',label:t('手动添加（选卡种、填尾号）')},onImport&&{key:'import',label:t('导入备份')}].filter(Boolean),onClick:({key})=>key==='manual'?start():key==='import'?onImport():plaid.press()}}>
    <Button type="primary" className="add-card-more" aria-label={t('更多添加方式')} icon={<DownOutlined/>}/></Dropdown></Space.Compact>
  :<Button onClick={start}>{t('添加卡片')}</Button>}
  <ProductPickerPanel open={open&&picking} onClose={closePicker} afterClose={focusTail} products={products} title={t('添加卡片：选择卡种')} selectedId={product?.id}
@@ -63,7 +64,11 @@ export function AddWalletCard({onAdd,plaidGateway=null,headless=false,startSigna
 // The banks a scoped build reads, as one phrase ("Chase、American Express 美国").
 export const liveBanks=()=>CONNECTABLE_BANKS.map(bankName).join(t('、'));
 // With `onConnect` the wallet can read bank pages and leads to the bank list. Without it (the web wallet, manual entry only)
-// the first step is adding a card by hand through `onAdd`.
-export function EmptyWalletWelcome({onConnect,onAdd,plaidGateway=null}){
- useI18n();if(!onConnect)return <Alert className="empty-wallet-manual" style={{marginBottom:20}} type="info" showIcon title={t('欢迎，这是你的新钱包')} description={<Space orientation="vertical"><span>{t('从卡种目录里选一张卡，再填写尾号，就能把它记进钱包。数据默认只保存在这个浏览器里，只有登录账号并开启同步时才会存一份到服务器。')}</span>{onAdd&&<AddWalletCard onAdd={onAdd} plaidGateway={plaidGateway}/>}</Space>}/>;return <Alert style={{marginBottom:20}} type="info" showIcon title={t('欢迎，这是你的新钱包')} description={<Space orientation="vertical"><span>{t('选择一家银行并登录，读取页面上可确认的卡片；没有识别到时，可以手动添加卡种与尾号。不需要旧备份。')}</span>{SCOPED&&<span className="beta-scope-note">{t('这个测试版可以连接 {0}。',[liveBanks()])}</span>}<Button type="primary" onClick={onConnect}>{t('连接第一家银行')}</Button></Space>}/>;
+// the first step is adding a card by hand through `onAdd`. Quiet UI (#740): one line and one action; the explanation sits
+// behind the ⓘ, and "import a backup" stays in the add-card ⋯ menu (`onImport`) and the header or More menu.
+export function EmptyWalletWelcome({onConnect,onAdd,onImport,plaidGateway=null}){
+ useI18n();
+ const line=(about)=><span className="empty-wallet-line">{t('欢迎，这是你的新钱包')}<InfoTip title={about}/></span>;
+ if(!onConnect)return <Alert className="empty-wallet-manual" style={{marginBottom:20}} type="info" showIcon title={line(t('从卡种目录里选一张卡，再填写尾号，就能把它记进钱包。数据默认只保存在这个浏览器里，只有登录账号并开启同步时才会存一份到服务器。'))} description={onAdd&&<AddWalletCard onAdd={onAdd} onImport={onImport} plaidGateway={plaidGateway}/>}/>;
+ return <Alert className="empty-wallet-connect" style={{marginBottom:20}} type="info" showIcon title={line(<>{t('选择一家银行并登录，读取页面上可确认的卡片；没有识别到时，可以手动添加卡种与尾号。不需要旧备份。')}{SCOPED&&<div className="beta-scope-note">{t('这个测试版可以连接 {0}。',[liveBanks()])}</div>}</>)} description={<Button type="primary" onClick={onConnect}>{t('连接第一家银行')}</Button>}/>;
 }

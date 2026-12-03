@@ -10,6 +10,7 @@ import {usePointValues} from './PointValueSettings.jsx';
 import {ArtImage} from './CardArt.jsx';
 import {BankMark} from './Identity.jsx';
 import ItemLogo from './ItemLogo.jsx';
+import InfoTip from './InfoTip.jsx';
 import {cardPresentation} from './productCatalog.js';
 const {Text}=Typography;
 const CATEGORY_LABELS={dining:'餐厅',supermarket:'超市',gas:'加油',['online-retail']:'网购',flight:'机票',hotel:'酒店',travel:'其他旅行',transit:'公共交通',streaming:'流媒体',drugstore:'药妆店',entertainment:'娱乐',other:'其他消费'};
@@ -134,7 +135,7 @@ function Why({r,onSettings}){
 }
 /** The result as drawn for one quickChoice answer; exported for the render test. */
 export function ChoiceResult({r,cards,hidden,onDetail,onSettings,setCurrency}){
- if(r.kind==='none')return <div className="pc-empty"><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<><Text>{t('你持有的卡里，没有这类消费的规则。')}</Text><br/><Text type="secondary">{t('换个类别试试，或在卡片详情里确认卡种。')}</Text></>}/></div>;
+ if(r.kind==='none')return <div className="pc-empty"><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<><Text>{t('你持有的卡里，没有这类消费的规则。')}</Text><InfoTip title={t('换个类别试试，或在卡片详情里确认卡种。')}/></>}/></div>;
  if(r.kind==='depends-on-currency')return <div className="pc-currency"><Text>{t('你的卡用不同货币结算，请选择付款货币。')}</Text><Space wrap size={8}>{r.options.map(o=><Button key={o.currency} onClick={()=>setCurrency(o.currency)}>{o.card?t('{0}：{1}',[o.currency,o.card]):o.currency}</Button>)}</Space></div>;
  const breakEven=new Map(r.points.filter(p=>p.breakEvenCentsPerPoint!=null).map(p=>[p.card,p.breakEvenCentsPerPoint]));
  return <>
