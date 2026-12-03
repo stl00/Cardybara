@@ -107,6 +107,20 @@ test('debounce keeps only the last call',()=>{
  assert.deepEqual(ran,[3]);
 });
 
+// #744: browsers throw "Illegal invocation" when setTimeout or clearTimeout is called as a method of another object,
+// which the default timers once did, so the page never sent a list. Node does not mind, so the browser rule is imitated here.
+test('debounce with the default timers works where the timer functions refuse another receiver',async()=>{
+ const real={set:globalThis.setTimeout,clear:globalThis.clearTimeout};
+ const strict=fn=>function(...a){if(this!==undefined&&this!==globalThis)throw TypeError('Illegal invocation');return fn(...a);};
+ globalThis.setTimeout=strict(real.set);globalThis.clearTimeout=strict(real.clear);
+ try{
+  const ran=[],d=debounce(v=>ran.push(v),5);
+  d(1);d(2);
+  await new Promise(r=>real.set(r,30));
+  assert.deepEqual(ran,[2]);
+ }finally{globalThis.setTimeout=real.set;globalThis.clearTimeout=real.clear;}
+});
+
 // --- service worker, on a synthetic wallet plan in (fake) IndexedDB ---
 async function mirror(plan){
  const area=mirrorArea();

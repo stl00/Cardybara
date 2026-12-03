@@ -56,8 +56,11 @@ export function watchSupport(recheck,{doc=globalThis.document,win=globalThis.win
  return()=>{doc?.removeEventListener?.('visibilitychange',onVisible);win?.removeEventListener?.('pageshow',recheck);};
 }
 
-/** One debounced runner: the last call within `ms` wins. */
-export function debounce(fn,ms=DEBOUNCE_MS,timers={set:setTimeout,clear:clearTimeout}){
+/**
+ * One debounced runner: the last call within `ms` wins. The browser's timer functions are called plainly, never as
+ * methods of `timers`: called on another object they throw "Illegal invocation", and no list was ever sent (#744).
+ */
+export function debounce(fn,ms=DEBOUNCE_MS,timers={set:(f,wait)=>setTimeout(f,wait),clear:id=>clearTimeout(id)}){
  let id=null;
  const wrapped=(...args)=>{if(id!=null)timers.clear(id);id=timers.set(()=>{id=null;fn(...args);},ms);};
  wrapped.cancel=()=>{if(id!=null)timers.clear(id);id=null;};
