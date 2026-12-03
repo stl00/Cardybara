@@ -7,7 +7,12 @@ Two things, both read on CHECKED from public, signed-out issuer pages:
 Offline by design; rerunning is not a new check. Run after curate-card-batch.py on batch-22.
 
   python3 scripts/curate-barclays-2026-11-27.py
+  python3 scripts/curate-barclays-2026-11-27.py --pages DIR   # check the fee quotes only, write nothing (#742)
+
+With --pages every foreign-fee quote must appear in DIR/barclays-us-<slug>.txt, the same saved page text
+curate-card-batch.py --pages reads.
 """
+import argparse
 import json
 import re
 import sys
@@ -50,7 +55,28 @@ FEES['breeze-easy-visa-credit-card'] = (0, 'No foreign transaction fees.')
 FEES.update({slug: (3, THREE) for slug in ('aarp-essential-rewards-mastercard', 'gm-rewards-mastercard', 'gm-business-mastercard', 'barnes-noble-mastercard', 'xbox-mastercard')})
 
 
+def clean(text):
+    # Same normalisation as curate-card-batch.py.
+    return re.sub(r'\s+', ' ', re.sub(r'[®™℠†‡*¤♦︎‌]', '', text)).strip()
+
+
+def check(pages):
+    missing = []
+    for slug, (_, words) in FEES.items():
+        page = Path(pages) / f'barclays-us-{slug}.txt'
+        if not page.exists() or clean(words) not in clean(page.read_text()):
+            missing.append(f'barclays-us-{slug}: {words}')
+    if missing:
+        raise SystemExit('Foreign fee quotes not in the saved issuer pages:\n' + '\n'.join(missing))
+    print('checked fees', len(FEES), 'against', pages, '; nothing written')
+
+
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--pages')
+    args = parser.parse_args()
+    if args.pages:
+        return check(args.pages)
     read = lambda path: json.loads(path.read_text())
     write = lambda path, data: path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
     rules, sources, manifest = read(base / 'rules.json'), read(base / 'sources.json'), read(base / 'manifest.json')

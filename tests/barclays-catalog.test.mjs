@@ -2,6 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {cardProducts,matchCardProduct} from '../src/productCatalog.js';
 import {queryKnowledge} from '../src/knowledge.js';
+import {spawnSync} from 'node:child_process';
+import {cpSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 const barclays=cardProducts.filter(p=>p.bank==='Barclays');
 const match=name=>matchCardProduct({bank:'Barclays',region:'US',name});
@@ -39,4 +44,27 @@ test('published fees and rates are kept; what the pages did not state stays unkn
  assert.equal(find('gap-encore-mastercard','foreign-transaction-fee'),undefined,'not stated is not zero');
  for(const p of barclays.filter(p=>!rules(p.id).length))assert.equal(p.verification,'issuer-listed',p.id);
  assert.equal(barclays.filter(p=>!rules(p.id).length).length,9,'cards known by name only carry no facts');
+});
+
+// #742: a written batch can be re-checked against saved page text without writing anything.
+test('the --pages re-check of batch 22 and its foreign fees fails on a missing quote and writes nothing',()=>{
+ const root=fileURLToPath(new URL('..',import.meta.url)),dir=mkdtempSync(join(tmpdir(),'cardybara-742-'));
+ try{
+  for(const path of ['scripts','src/data','src/i18n','docs/knowledge','public/ASSET-SOURCES.md'])cpSync(join(root,path),join(dir,path),{recursive:true});
+  mkdirSync(join(dir,'stub'));writeFileSync(join(dir,'stub/opencc.py'),'class OpenCC:\n    def __init__(self, *a):\n        pass\n\n    def convert(self, text):\n        return text\n');
+  const batch=JSON.parse(readFileSync(join(dir,'docs/knowledge/card-batches/batch-22.json'),'utf8')),pages=join(dir,'pages');mkdirSync(pages);
+  // Synthetic page text: each card's own quotes and its shipped foreign-fee wording, nothing taken from a real page.
+  const fee=pid=>rules(pid).find(r=>r.id===`rule.${pid}.foreign-transaction-fee`)?.content.sourceText;
+  const quotes=c=>[c.fee?.quote,c.additionalFee?.quote,c.transfer?.quote,...(c.earning||[]).flatMap(r=>[r.quote,r.rewardCurrency?.quote]),...(c.credits||[]).flatMap(r=>[r.quote,...(r.original?.quotes||[])]),fee(c.id)].filter(Boolean);
+  for(const c of batch.cards)writeFileSync(join(pages,`${c.page}.txt`),quotes(c).join('\n'));
+  const before=readFileSync(join(dir,'src/data/knowledge/rules.json'),'utf8');
+  const run=script=>spawnSync('python3',[script,...(script.includes('batch')?['docs/knowledge/card-batches/batch-22.json']:[]),'--pages',pages],{cwd:dir,env:{...process.env,PYTHONPATH:join(dir,'stub')},encoding:'utf8'});
+  const cards='scripts/curate-card-batch.py',fees='scripts/curate-barclays-2026-11-27.py';
+  for(const script of [cards,fees]){const ok=run(script);assert.equal(ok.status,0,ok.stderr);assert.match(ok.stdout,/nothing written/);}
+  const page=join(pages,'barclays-us-gm-rewards-mastercard.txt');
+  writeFileSync(page,readFileSync(page,'utf8').replace('7x points','9x points').replace('Foreign transaction fee: 3%.',''));
+  const bad=run(cards);assert.notEqual(bad.status,0);assert.match(bad.stderr,/barclays-us-gm-rewards-mastercard: 7x points on every \$1/);
+  const badFee=run(fees);assert.notEqual(badFee.status,0);assert.match(badFee.stderr,/barclays-us-gm-rewards-mastercard: Foreign transaction fee: 3%/);
+  assert.equal(readFileSync(join(dir,'src/data/knowledge/rules.json'),'utf8'),before,'a check writes nothing');
+ }finally{rmSync(dir,{recursive:true,force:true});}
 });
