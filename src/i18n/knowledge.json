@@ -657,7 +657,6 @@
     "页面写明本卡不赚取奖励；未给出外币交易费数字。": "The page says the card earns no rewards; no foreign transaction fee value is given.",
     "Citi · Citi Diamond Preferred Card 官方产品页": "Citi · Citi Diamond Preferred Card official product page",
     "Citi · Citi / AAdvantage Globe Card 官方产品页": "Citi · Citi / AAdvantage Globe Card official product page",
-    "公开页面的年费金额未渲染，主卡年费未知。": "The public page does not render the annual fee amount, so the primary fee is unknown.",
     "AAdvantage Hotels 预订": "AAdvantage Hotels bookings",
     "网约车和公共交通": "Rides and public transit",
     "包括出租车、网约车和公共交通。": "Includes taxis, rideshares and public transit.",
@@ -680,7 +679,6 @@
     "页面写明本卡不收外币交易费。": "The page says there are no foreign transaction fees.",
     "可暂时锁卡，阻止新的消费；定期扣款继续。": "Temporarily lock the card to block new charges; recurring charges continue.",
     "Citi · Citi / AAdvantage Business Card 官方产品页": "Citi · Citi / AAdvantage Business Card official product page",
-    "公开页面写明首年免年费，但之后的年费金额未渲染，主卡年费未知。": "The public page says the fee is waived for the first year but does not render the later amount, so the primary fee is unknown.",
     "租车和加油站": "Car rental merchants and gas stations",
     "电信、有线和卫星电视": "Telecommunications, cable and satellite providers",
     "American Airlines 航班优先登机。": "Preferred boarding on American Airlines flights.",
@@ -1334,7 +1332,9 @@
     "餐厅含外卖。": "Restaurants include delivery services.",
     "每个账户周年年度消费满 $10,000，可获最多 $120 申请费抵扣。": "Up to $120 toward the application fee each anniversary year after $10,000 in purchases.",
     "邮轮抵扣": "Cruise statement credit",
-    "通过 Priceline 预订邮轮可获 $50 账单抵扣。": "A $50 statement credit when you book a cruise through Priceline."
+    "通过 Priceline 预订邮轮可获 $50 账单抵扣。": "A $50 statement credit when you book a cruise through Priceline.",
+    "American Airlines · Citi / AAdvantage Globe 卡片页（含年费）": "American Airlines · Citi / AAdvantage Globe card page (with the annual fee)",
+    "American Airlines · Citi / AAdvantage Business 卡片页（含年费）": "American Airlines · Citi / AAdvantage Business card page (with the annual fee)"
   },
   "zh-TW": {
     "直订航班": "直訂航班",
@@ -1994,7 +1994,6 @@
     "页面写明本卡不赚取奖励；未给出外币交易费数字。": "頁面寫明本卡不賺取獎勵；未給出外幣交易費數字。",
     "Citi · Citi Diamond Preferred Card 官方产品页": "Citi · Citi Diamond Preferred Card 官方產品頁",
     "Citi · Citi / AAdvantage Globe Card 官方产品页": "Citi · Citi / AAdvantage Globe Card 官方產品頁",
-    "公开页面的年费金额未渲染，主卡年费未知。": "公開頁面的年費金額未渲染，主卡年費未知。",
     "AAdvantage Hotels 预订": "AAdvantage Hotels 預訂",
     "网约车和公共交通": "網約車和公共交通",
     "包括出租车、网约车和公共交通。": "包括計程車、網約車和公共交通。",
@@ -2017,7 +2016,6 @@
     "页面写明本卡不收外币交易费。": "頁面寫明本卡不收外幣交易費。",
     "可暂时锁卡，阻止新的消费；定期扣款继续。": "可暫時鎖卡，阻止新的消費；定期扣款繼續。",
     "Citi · Citi / AAdvantage Business Card 官方产品页": "Citi · Citi / AAdvantage Business Card 官方產品頁",
-    "公开页面写明首年免年费，但之后的年费金额未渲染，主卡年费未知。": "公開頁面寫明首年免年費，但之後的年費金額未渲染，主卡年費未知。",
     "租车和加油站": "租車和加油站",
     "电信、有线和卫星电视": "電信、有線和衛星電視",
     "American Airlines 航班优先登机。": "American Airlines 航班優先登機。",
@@ -2671,6 +2669,8 @@
     "餐厅含外卖。": "餐廳含外賣。",
     "每个账户周年年度消费满 $10,000，可获最多 $120 申请费抵扣。": "每個賬戶週年年度消費滿 $10,000，可獲最多 $120 申請費抵扣。",
     "邮轮抵扣": "郵輪抵扣",
-    "通过 Priceline 预订邮轮可获 $50 账单抵扣。": "透過 Priceline 預訂郵輪可獲 $50 賬單抵扣。"
+    "通过 Priceline 预订邮轮可获 $50 账单抵扣。": "透過 Priceline 預訂郵輪可獲 $50 賬單抵扣。",
+    "American Airlines · Citi / AAdvantage Globe 卡片页（含年费）": "American Airlines · Citi / AAdvantage Globe 卡片頁（含年費）",
+    "American Airlines · Citi / AAdvantage Business 卡片页（含年费）": "American Airlines · Citi / AAdvantage Business 卡片頁（含年費）"
   }
 }

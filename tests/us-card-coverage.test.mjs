@@ -10,6 +10,9 @@ const read=name=>JSON.parse(readFileSync(new URL(name,dir),'utf8'));
 const batches=readdirSync(dir).filter(n=>n.startsWith('batch-')).map(read),cards=batches.flatMap(b=>b.cards),selection=read('selection.json');
 // Each batch is checked on its own day; its facts are known from then.
 const checkedOn=card=>batches.find(b=>b.cards.includes(card)).checkedAt;
+// A fee found later on another official page carries its own date (#790); the card is fully known from the later day.
+const factDate=(card,rule)=>rule.id===`rule.${card.id}.fee-primary`&&card.fee?.checkedAt||checkedOn(card);
+const knownOn=card=>[checkedOn(card),card.fee?.checkedAt].filter(Boolean).sort().at(-1);
 const product=id=>cardProducts.find(p=>p.id===id);
 const call=(name,args)=>({id:'t',type:'function',function:{name,arguments:JSON.stringify(args)}});
 test('batches are valid and every batch card is on the recorded selection list once',()=>{
@@ -22,8 +25,8 @@ test('each card is matched by the wallet from its name and every alias, without 
  for(const card of cards){const p=product(card.id);assert.ok(p,card.id);for(const name of [p.name,...p.aliases]){const m=matchCardProduct({bank:p.bank,region:p.region,name});assert.equal(m.status,'matched',`${card.id}: ${name}`);assert.equal(m.product.id,card.id);}}
 });
 test('each recorded fact has an official source, a date and the issuer wording',()=>{
- for(const card of cards){const rows=queryKnowledge({productId:card.id,asOf:checkedOn(card)}).rules.filter(r=>r.id.startsWith(`rule.${card.id}.`));assert.ok(rows.length,card.id);
-  for(const r of rows){assert.ok(knowledgeSources(r.evidence.sourceIds).every(s=>s.authority==='official'&&[card.url,...Object.values(card.extraSources||{}).map(x=>x.url)].includes(s.url)),r.id);assert.equal(r.evidence.checkedAt,checkedOn(card));assert.ok(r.content.sourceText,r.id);assert.equal(r.personalState,'not-in-public-knowledge');}
+ for(const card of cards){const rows=[...queryKnowledge({productId:card.id,asOf:checkedOn(card)}).rules.filter(r=>r.id.startsWith(`rule.${card.id}.`)),...(card.fee?.checkedAt?queryKnowledge({productId:card.id,asOf:card.fee.checkedAt}).rules.filter(r=>r.id===`rule.${card.id}.fee-primary`):[])];assert.ok(rows.length,card.id);
+  for(const r of rows){assert.ok(knowledgeSources(r.evidence.sourceIds).every(s=>s.authority==='official'&&[card.url,...Object.values(card.extraSources||{}).map(x=>x.url)].includes(s.url)),r.id);assert.equal(r.evidence.checkedAt,factDate(card,r),r.id);assert.ok(r.content.sourceText,r.id);assert.equal(r.personalState,'not-in-public-knowledge');}
   if(card.fee){const fee=rows.find(r=>r.kind==='fee'&&r.terms.cardholderRole==='primary');assert.equal(fee.terms.amount,card.fee.amount);assert.equal(fee.terms.actualCharge,null);}
  }
 });
@@ -39,7 +42,7 @@ test('a card states its annual fee or says it is unknown, never both and never n
 });
 test('the assistant answers a listed card with its official source',()=>{
  for(const card of cards.filter(c=>c.fee)){
-  const p=product(card.id);const result=runWalletTool(call('get_card_rules',{kind:'fee'}),{cards:[{id:'x',bank:p.bank,region:p.region,name:p.name}],events:[],day:checkedOn(card)});assert.ok(result.rules.length,card.id);// The fee cites the page its batch names: the product page, or the extra source the fee points to.
+  const p=product(card.id);const result=runWalletTool(call('get_card_rules',{kind:'fee'}),{cards:[{id:'x',bank:p.bank,region:p.region,name:p.name}],events:[],day:knownOn(card)});assert.ok(result.rules.length,card.id);// The fee cites the page its batch names: the product page, or the extra source the fee points to.
   assert.ok(JSON.stringify(result).includes(card.fee.source?card.extraSources[card.fee.source].url:card.url),card.id);}
 });
 test('a held listed card gets a profile that marks personal state unverified',()=>{
@@ -92,7 +95,7 @@ test('batch 13 records what the Citi pages state and leaves the rest unknown',()
   for(const quote of quotes.slice(0,2))assert.ok(quote.includes('$7,000'),`${id}: ${quote}`);
  }
 });
-test('batch 13 records the AAdvantage Globe and Business rates and benefits while the annual fee stays unknown',()=>{
+test('batch 13 records the AAdvantage Globe and Business rates and benefits; on 2026-11-24 the annual fee was unknown',()=>{
  const rules=productId=>queryKnowledge({productId,asOf:'2026-11-24'}).rules,find=(productId,key)=>rules(productId).find(r=>r.id===`rule.${productId}.${key}`);
  const globe='citi-us-citi-aadvantage-globe-card',business='citi-us-citi-aadvantage-business-card';
  assert.deepEqual([0,1,2,3,4].map(i=>find(globe,`earning-${i}`).terms.multiplier),[3,6,2,2,1]);
@@ -105,6 +108,23 @@ test('batch 13 records the AAdvantage Globe and Business rates and benefits whil
   const p=product(id),result=runWalletTool(call('find_benefits',{cardName:p.name,query:'checked bag'}),{cards:[{id:'x',bank:p.bank,region:p.region,name:p.name}],events:[],day:'2026-11-24'});
   assert.ok(JSON.stringify(result).includes(p.sourceUrl),`${id}: ${JSON.stringify(result).slice(0,600)}`);
  }
+});
+test('the AAdvantage Globe and Business annual fees come from American Airlines card pages checked 2026-12-04 (#790)',()=>{
+ const globe='citi-us-citi-aadvantage-globe-card',business='citi-us-citi-aadvantage-business-card';
+ const want={[globe]:[350,'https://creditcards.aa.com/credit-cards/citi-globe-card-american-airlines-direct/'],[business]:[99,'https://creditcards.aa.com/citi-business-card-american-airlines-direct']};
+ for(const [id,[amount,url]] of Object.entries(want)){
+  const card=cards.find(c=>c.id===id);assert.equal(card.feeUnknown,undefined,id);assert.equal(card.fee.checkedAt,'2026-12-04',id);assert.equal(card.extraSources[card.fee.source].url,url,id);
+  const fee=queryKnowledge({productId:id,asOf:'2026-12-04'}).rules.find(r=>r.id===`rule.${id}.fee-primary`);
+  assert.equal(fee.terms.amount,amount,id);assert.equal(fee.terms.actualCharge,null,id);assert.equal(fee.evidence.checkedAt,'2026-12-04',id);
+  assert.ok(fee.content.sourceText.includes(`$${amount}`),`${id}: the quote states the amount`);
+  assert.deepEqual(knowledgeSources(fee.evidence.sourceIds).map(s=>[s.url,s.authority]),[[url,'official']],id);
+  // Known only from the day it was read: an earlier day still has no fee, never 0.
+  assert.equal(queryKnowledge({productId:id,asOf:'2026-11-30'}).rules.find(r=>r.id===`rule.${id}.fee-primary`),undefined,id);
+  const p=product(id);assert.equal(profileForCard({bank:p.bank,region:p.region,name:p.name}).fees.primaryAnnual,amount,id);
+  assert.ok(!card.unknown.some(u=>u.zh.includes('年费')),`${id}: the fee is no longer listed as unknown`);
+ }
+ // The business page waives the fee for the first 12 months; the standard fee is recorded, not the intro year.
+ assert.notEqual(queryKnowledge({productId:business,asOf:'2026-12-04'}).rules.find(r=>r.id===`rule.${business}.fee-primary`).terms.amount,0);
 });
 test('batch 14 records what the Bank of America pages state and leaves the rest unknown',()=>{
  const rules=productId=>queryKnowledge({productId,asOf:'2026-11-24'}).rules,find=(productId,key)=>rules(productId).find(r=>r.id===`rule.${productId}.${key}`);
