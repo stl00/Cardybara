@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {bankAppLinks,bankLink} from '../src/bankAppLinks.js';
+import {bankAppLinks,bankLink,noAppLink} from '../src/bankAppLinks.js';
+import {MANUAL_BANKS} from '../src/manualBanks.js';
 
 const snap=h=>JSON.parse(fs.readFileSync(new URL(`./fixtures/aasa/${h}.json`,import.meta.url),'utf8'));
 // Apple pattern: * any run, ? one character.
@@ -39,4 +40,34 @@ test('touch devices get the app link, others and unlisted banks keep the website
  assert.equal(bankLink('Chase',urlsFor,true),bankAppLinks.Chase.url);
  assert.equal(bankLink('Chase',urlsFor,false),urlsFor.Chase);
  assert.equal(bankLink('BOA',{BOA:'https://www.bankofamerica.com/'},true),'https://www.bankofamerica.com/');
+});
+test('every manual bank has an app link or a reason, and only manual banks carry a reason (#758)',()=>{
+ for(const bank of Object.keys(MANUAL_BANKS))assert.ok(bankAppLinks[bank]||noAppLink[bank]?.length>0,`${bank} has neither an app link nor a reason`);
+ for(const bank of Object.keys(noAppLink)){
+  assert.ok(MANUAL_BANKS[bank],`${bank} is not a manual bank`);
+  assert.ok(!bankAppLinks[bank],`${bank} has both an app link and a reason`);
+ }
+});
+test('manual bank website links are https on the bank domain, not the bare home page (#758)',()=>{
+ const domains={'Capital One':'capitalone.com',Discover:'discover.com','U.S. Bank':'usbank.com','Wells Fargo':'wellsfargo.com',Bilt:'bilt.com',Barclays:'barclaycardus.com'};
+ for(const [bank,{url}] of Object.entries(MANUAL_BANKS)){
+  const u=new URL(url);
+  assert.equal(u.protocol,'https:');
+  assert.ok(u.hostname===domains[bank]||u.hostname.endsWith('.'+domains[bank]),`${bank} link ${url} is off its domain`);
+  assert.ok(!(u.hostname===`www.${domains[bank]}`&&u.pathname==='/'),`${bank} still points at the home page`);
+ }
+});
+test('banks without an app link list no sign-in path in their snapshots (#758)',()=>{
+ assert.deepEqual(snap('www.capitalone.com').applinks.details.flatMap(d=>d.paths||[]),['/cars']);
+ assert.ok(snap('www.discover.com').applinks.details.every(d=>d.paths.length===0));
+ assert.equal(opensApp(snap('www.usbank.com').applinks.details,new URL('https://www.usbank.com/')),false);
+ assert.equal(opensApp(snap('www.usbank.com').applinks.details,new URL('https://www.usbank.com/index.html')),false);
+});
+test('new app links fall back to the website on desktop (#758)',()=>{
+ const web=Object.fromEntries(Object.entries(MANUAL_BANKS).map(([b,p])=>[b,p.url]));
+ for(const bank of ['Wells Fargo','Bilt','Barclays']){
+  assert.equal(bankLink(bank,web,true),bankAppLinks[bank].url);
+  assert.equal(bankLink(bank,web,false),MANUAL_BANKS[bank].url);
+ }
+ assert.equal(bankLink('Discover',web,true),MANUAL_BANKS.Discover.url);
 });

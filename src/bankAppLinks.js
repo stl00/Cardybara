@@ -3,9 +3,21 @@
 // Snapshots live in tests/fixtures/aasa/ and tests/bank-app-links.test.mjs checks every entry against them.
 // Banks absent here (Amex US/HK: only a generic /go/* redirect, BOA: only /deeplink/redirect.go whose parameters are not public,
 // HSBC HK, SC HK: no readable file) keep the website link.
+// #758 (AASA files read signed out on 2026-12-03): Barclays /accountsummary/ and Wells Fargo /auth/login/ulink/ both land on
+// the bank's sign-in page when the app is missing; Bilt /app is the app's own entry path. The manual banks without an app
+// link are listed in noAppLink with the reason, and keep their sign-in page.
 export const bankAppLinks={
  Chase:{url:'https://secure.chase.com/web/auth/nav',aasa:'secure.chase.com'},
- 'Citi US':{url:'https://online.citi.com/US/ag/accstatement',aasa:'online.citi.com'}
+ 'Citi US':{url:'https://online.citi.com/US/ag/accstatement',aasa:'online.citi.com'},
+ 'Wells Fargo':{url:'https://connect.secure.wellsfargo.com/auth/login/ulink/',aasa:'connect.secure.wellsfargo.com'},
+ Bilt:{url:'https://bilt.com/app',aasa:'bilt.com'},
+ Barclays:{url:'https://www.barclaycardus.com/accountsummary/',aasa:'www.barclaycardus.com'}
+};
+// Why a manual bank (src/manualBanks.js) has no app link, checked 2026-12-03.
+export const noAppLink={
+ 'Capital One':'www.capitalone.com lists only /cars for the Auto Navigator app; verified.capitalone.com has webcredentials only',
+ Discover:'www.discover.com, portal.discover.com and card.discover.com list no paths',
+ 'U.S. Bank':'www.usbank.com lists only PayPal and /authentify/authorize OAuth paths whose parameters are not public; onlinebanking.usbank.com has no file'
 };
 export const isTouchDevice=()=>{try{return navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches}catch{return false}};
 export const bankLink=(bank,websiteUrls,touch=isTouchDevice())=>touch&&bankAppLinks[bank]?bankAppLinks[bank].url:websiteUrls[bank];
