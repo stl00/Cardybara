@@ -158832,7 +158832,7 @@
   {
     "id": "rule.barclays-us-wyndham-rewards-earner-premier-card.meal-delivery",
     "revision": 2,
-    "revisionId": "rule.barclays-us-wyndham-rewards-earner-premier-card.meal-delivery@2026-12-03.2",
+    "revisionId": "rule.barclays-us-wyndham-rewards-earner-premier-card.meal-delivery@2026-12-04.2",
     "supersedes": "rule.barclays-us-wyndham-rewards-earner-premier-card.meal-delivery@2026-11-27.1",
     "status": "published",
     "kind": "benefit",
@@ -158879,7 +158879,7 @@
       "sourceIds": [
         "card-barclays-us-wyndham-rewards-earner-premier-card"
       ],
-      "checkedAt": "2026-12-03",
+      "checkedAt": "2026-12-04",
       "verification": "official-summary",
       "supports": [
         "content.summary",
@@ -158890,8 +158890,8 @@
       "fullTermsReviewed": false
     },
     "review": {
-      "checkedAt": "2026-12-03",
-      "reviewAfter": "2027-03-03",
+      "checkedAt": "2026-12-04",
+      "reviewAfter": "2027-03-04",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge",
@@ -158911,94 +158911,9 @@
     }
   },
   {
-    "id": "rule.barclays-us-wyndham-rewards-earner-premier-card.global-entry",
-    "revision": 2,
-    "revisionId": "rule.barclays-us-wyndham-rewards-earner-premier-card.global-entry@2026-12-03.2",
-    "supersedes": "rule.barclays-us-wyndham-rewards-earner-premier-card.global-entry@2026-11-27.1",
-    "status": "published",
-    "kind": "benefit",
-    "productIds": [
-      "barclays-us-wyndham-rewards-earner-premier-card"
-    ],
-    "market": {
-      "country": "US",
-      "issuer": "Barclays"
-    },
-    "category": "credit",
-    "scenarioIds": [
-      "airport"
-    ],
-    "programmeIds": [],
-    "content": {
-      "title": "Global Entry 或 TSA PreCheck 抵扣",
-      "summary": "最多返 $120，自上次入账起 4 年后重置。",
-      "sourceText": "Up to $120: Statement Credit after applying for TSA PreCheck or Global Entry",
-      "howToUse": [
-        "先核对卡种、当前官方条款和适用条件。",
-        "最多返 $120，自上次入账起 4 年后重置。",
-        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
-      ],
-      "translatedFrom": "en-US"
-    },
-    "terms": {
-      "category": "credit",
-      "period": "rolling-four-years",
-      "amount": 120,
-      "currency": "USD"
-    },
-    "validity": {
-      "effectiveFrom": null,
-      "effectiveThrough": null,
-      "enrollBy": null
-    },
-    "conditions": {
-      "coverage": "partial",
-      "all": [],
-      "unparsedText": "最多返 $120，自上次入账起 4 年后重置。"
-    },
-    "evidence": {
-      "sourceIds": [
-        "card-barclays-us-wyndham-rewards-earner-premier-card"
-      ],
-      "checkedAt": "2026-12-03",
-      "verification": "official-summary",
-      "supports": [
-        "content.summary",
-        "content.sourceText",
-        "terms",
-        "validity"
-      ],
-      "fullTermsReviewed": false
-    },
-    "review": {
-      "checkedAt": "2026-12-03",
-      "reviewAfter": "2027-03-03",
-      "state": "reviewed-summary"
-    },
-    "personalState": "not-in-public-knowledge",
-    "original": {
-      "lang": "en-US",
-      "title": "Global Entry or TSA PreCheck credit",
-      "summary": "Up to $120; resets 4 years after the prior posting date.",
-      "howToUse": [
-        "Check the current terms with the issuer before relying on it."
-      ],
-      "quotes": [
-        {
-          "sourceId": "card-barclays-us-wyndham-rewards-earner-premier-card",
-          "text": "Up to $120: Statement Credit after applying for TSA PreCheck or Global Entry"
-        },
-        {
-          "sourceId": "card-barclays-us-wyndham-rewards-earner-premier-card",
-          "text": "Eligibility to receive the application fee credit will reset 4 years from the prior transaction posting date."
-        }
-      ]
-    }
-  },
-  {
     "id": "rule.barclays-us-jetblue-business-card.foreign-transaction-fee",
     "revision": 2,
-    "revisionId": "rule.barclays-us-jetblue-business-card.foreign-transaction-fee@2026-12-03.2",
+    "revisionId": "rule.barclays-us-jetblue-business-card.foreign-transaction-fee@2026-12-04.2",
     "supersedes": "rule.barclays-us-jetblue-business-card.foreign-transaction-fee@2026-11-27.1",
     "status": "published",
     "kind": "fee",
@@ -159058,7 +158973,7 @@
       "sourceIds": [
         "ftf-barclays-us-jetblue-business-card"
       ],
-      "checkedAt": "2026-12-03",
+      "checkedAt": "2026-12-04",
       "verification": "official-summary",
       "supports": [
         "content.summary",
@@ -159068,8 +158983,8 @@
       "fullTermsReviewed": false
     },
     "review": {
-      "checkedAt": "2026-12-03",
-      "reviewAfter": "2027-03-03",
+      "checkedAt": "2026-12-04",
+      "reviewAfter": "2027-03-04",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
