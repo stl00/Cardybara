@@ -87,7 +87,7 @@ export async function runAgentTurn({history,question,context,request,memory={},o
    const result=tooLarge?{tool:call.function.name,error:'result_too_large',note:'This lookup covered too many cards to send. Say so, and ask which card or region to look at; then call the tool again with cardName or region. Give no figures from it.'}:full;
    evidence.push(result,args);
    // A flight plan's credits and transfer rows are checked exactly as query_credits and convert_points results are.
-   if(!tooLarge&&call.function.name==='plan_stay')evidence.push(result.credits,result.transfers,result.protections);
+   if(!tooLarge&&call.function.name==='plan_stay')evidence.push(result.credits,result.transfers,result.protections,...(result.cashComparison?[result.cashComparison]:[]));
    if(!tooLarge&&call.function.name==='plan_flight')evidence.push(result.credits,result.transfers,result.protections,...(result.cashComparison?[result.cashComparison]:[]));
    if(tooLarge){trace.push({type:'tool',name:call.function.name,ms:Date.now()-start,resultChars:fullChars,tooLarge:true});onProgress({phase:'tool',name:call.function.name,tools:[...tools]});messages.push({role:'tool',tool_call_id:call.id,content:JSON.stringify(result)});continue;}
    // Each tool result updates the state through the reducers; the trace records what changed, channel by channel.
