@@ -4,10 +4,10 @@ import {t,ruleField,useI18n} from './i18n';
 import InfoTip from './InfoTip.jsx';
 import {usePersonalMarks} from './PersonalWallet.jsx';
 import {PAYMENT_MARKS_CHANGE,loadPaymentMarks} from './PaymentAssistant.jsx';
-import {pushTimes,debounce,watchSupport} from './webPush.js';
+import {PUSH_CHANGE_EVENT,pushTimes,debounce,watchSupport} from './webPush.js';
 import {LEAD_DAYS,REMINDER_SENT_KEY,REMINDER_SETTINGS_KEY,SCHEDULE_DAYS,normalizeSettings,pendingNotifications,pruneSent,publishSchedule,readSent,readSettings} from './reminders.js';
 import {PAYMENT_MARKS_KEY} from './paymentStates.js';
-import {PUSH_GENERIC_KEY,REMINDER_SCHEDULE_KEY} from './pushMirror.js';
+import {PUSH_GENERIC_KEY,PUSH_RENEW_KEY,REMINDER_SCHEDULE_KEY} from './pushMirror.js';
 import {reminderText} from '../extension-next/reminder-core.js';
 import platform from './platform';
 const {Text}=Typography;
@@ -45,14 +45,16 @@ function pageCheck(cards,events,day){
  finally{localStorage.setItem(REMINDER_SENT_KEY,JSON.stringify(pruneSent([...sent,...shown],day)));}
 }
 // Web Push (web build only): keep the plan the service worker reads, and send the gateway the fire times, debounced.
-const pushSend=debounce(async(push,times)=>{try{if(times)await push.sync(times);else await push.forget();}catch{/* the next change or load sends again */}});
+// `force`: the service worker saw the subscription change, so the list goes out even if it looks unchanged (#768).
+const pushSend=debounce(async(push,times,force)=>{try{if(!times){await push.forget();return;}if(await push.sync(times,{force})&&force)await push.area().remove(PUSH_RENEW_KEY);}catch{/* the next change or load sends again */}});
 async function syncPush({push,cards,marks,events,day}){
  const settings=readSettings(localStorage),active=push.active();
  if(!settings.enabled||!allowed()){if(active){pushSend.cancel();await push.disable().catch(()=>{});await push.area().remove(REMINDER_SCHEDULE_KEY).catch(()=>{});}return;}
  if(!active)return;
  const schedule=await publishSchedule({area:push.area(),storage:localStorage,granted:true,cards,marks,events,asOf:day,phrases:phrases(),translate:(key,item)=>item?ruleField(key,item,'title'):t(key)});
  await push.area().set({[PUSH_GENERIC_KEY]:{title:t('账单提醒'),body:t('打开钱包，看看有什么快到期。')}});
- pushSend(push,cards.length?pushTimes(schedule,Date.now()):null);
+ const renew=(await push.area().get([PUSH_RENEW_KEY]).catch(()=>({})))[PUSH_RENEW_KEY]!=null;
+ pushSend(push,cards.length?pushTimes(schedule,Date.now()):null,renew);
 }
 /** Waits for the user's marks, so a used credit never fires. In the extension the worker does the firing, so nothing is shown from here twice. */
 export function ReminderRunner({cards}){
@@ -90,9 +92,12 @@ export default function ReminderSettings({pushApi}={}){
  const [settings,setSettings]=useState(()=>{try{return readSettings(localStorage)}catch{return normalizeSettings(null)}}),[denied,setDenied]=useState(false),[busy,setBusy]=useState(false),[pushFailed,setPushFailed]=useState(false);
  const update=patch=>{const next=normalizeSettings({...settings,...patch});try{saveSettings(next);setSettings(next)}catch{toast.error(t('保存失败，刚才的设置没有生效。'))}};
  const push=pushApi??platform.notifications.push,support=push?.support()??'unsupported',[pushOn,setPushOn]=useState(()=>!!push?.active());
+ // A lost subscription that could not be renewed turns push off from the runner (#768): follow it, never show "on".
+ const [pushLost,setPushLost]=useState(()=>!!push?.lost?.());
+ useEffect(()=>{const read=()=>{setPushOn(!!push?.active());setPushLost(!!push?.lost?.());};window.addEventListener(PUSH_CHANGE_EVENT,read);return()=>window.removeEventListener(PUSH_CHANGE_EVENT,read);},[push]);
  const turnOnPush=async()=>{
   setDenied(false);setPushFailed(false);setBusy(true);
-  try{if(!await askPermission()){setDenied(true);return;}await push.enable();update({enabled:true});setPushOn(true);window.dispatchEvent(new Event(CHANGE));}catch{setPushFailed(true)}finally{setBusy(false)}
+  try{if(!await askPermission()){setDenied(true);return;}await push.enable();update({enabled:true});setPushOn(true);setPushLost(false);window.dispatchEvent(new Event(CHANGE));}catch{setPushFailed(true)}finally{setBusy(false)}
  };
  const turnOffPush=async()=>{setBusy(true);try{await push.disable();}catch{/* the subscription is gone either way */}setPushOn(false);setBusy(false);};
  const toggle=async on=>{
@@ -114,6 +119,7 @@ export default function ReminderSettings({pushApi}={}){
   {support==='install'&&<Alert type="info" showIcon title={t('在 iPhone 或 iPad 上，要先把 Cardybara 添加到主屏幕（iOS 16.4 或更高），才能收到钱包关闭时的提醒。')} description={<>{t('在 Safari 点“分享”，选“添加到主屏幕”，再从主屏幕图标打开钱包，回到这里开启。')}<br/>{t('主屏幕上的 App 和 Safari 是两个独立的浏览器，数据不共用，需要在主屏幕 App 里重新登录。')}</>} style={{marginBottom:12}}/>}
   {support==='ready'&&settings.enabled&&!pushOn&&<div style={{marginBottom:12}}><Button className="wrap-button" loading={busy} onClick={turnOnPush}>{t('开启钱包关闭时的提醒')}</Button></div>}
   {pushOn&&<Flex align="center" gap={12} wrap style={{margin:'8px 0 12px'}}><Text>{t('钱包关闭时也会提醒（Web Push）。')}</Text><Button size="small" loading={busy} onClick={turnOffPush}>{t('关闭后台提醒')}</Button></Flex>}
+  {pushLost&&!pushOn&&settings.enabled&&support==='ready'&&<Alert type="warning" showIcon title={t('这台设备的推送订阅已失效，钱包关闭时暂时不会提醒。点下面的按钮重新开启。')} style={{marginBottom:12}}/>}
   {pushFailed&&<Alert type="warning" showIcon title={t('钱包关闭时的提醒没有开启成功，请稍后再试。')} style={{marginBottom:12}}/>}
   {!supported()&&support!=='install'&&<Alert type="info" showIcon title={t('这个浏览器不支持通知。')} style={{marginBottom:12}}/>}
   {denied&&<Alert type="warning" showIcon title={platform.kind==='web'?t('没有获得通知权限，提醒保持关闭。可以在浏览器的网站设置里修改后再试。'):t('没有获得通知权限，提醒保持关闭。可以在 Chrome 的网站设置里修改后再试。')} style={{marginBottom:12}}/>}

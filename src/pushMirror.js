@@ -4,6 +4,8 @@
 // of reminders already shown, and one generic line. It stays on this device; the gateway only ever gets fire times.
 import {REMINDER_LOG_KEY,REMINDER_SCHEDULE_KEY} from '../extension-next/reminder-core.js';
 export const PUSH_GENERIC_KEY='cardybara:push-generic';
+/** Set by the service worker on `pushsubscriptionchange` (#768): the page sends its list on its next open even if unchanged. */
+export const PUSH_RENEW_KEY='cardybara:push-renew';
 const DB='cardybara-push-mirror',STORE='kv';
 const open=idb=>new Promise((resolve,reject)=>{const req=idb.open(DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE);};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('storage_blocked'));});
 async function run(idb,mode,action){
