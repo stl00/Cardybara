@@ -18,6 +18,7 @@
   "creditLimit": 10000,
   "statement": 1357.9,
   "minimum": 41,
-  "due": "2031-03-07"
+  "due": "2031-03-07",
+  "statementDate": "2031-02-09"
  }
 }
