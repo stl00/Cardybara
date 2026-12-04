@@ -90,8 +90,8 @@
 | 13 | AAdvantage MileUp Card | $0 | 3 | 1 | American Airlines AAdvantage | 已支持的银行，未验收 | 产品页未给出外币交易费数字；页面写明不含免费托运行李。；开户奖励和免息期等限时优惠未录入。 | https://www.citi.com/credit-cards/aadvantage-mile-up-credit-card |
 | 13 | Citi Simplicity Card | $0 | 0 | 1 | — | 已支持的银行，未验收 | 页面写明本卡不赚取奖励；未给出外币交易费数字。；开户奖励和免息期等限时优惠未录入。 | https://www.citi.com/credit-cards/citi-simplicity-credit-card |
 | 13 | Citi Diamond Preferred Card | $0 | 0 | 1 | — | 已支持的银行，未验收 | 页面写明本卡不赚取奖励；未给出外币交易费数字。；开户奖励和免息期等限时优惠未录入。 | https://www.citi.com/credit-cards/citi-diamond-preferred-credit-card |
-| 13 | Citi / AAdvantage Globe Card | 未知 | 5 | 12 | American Airlines AAdvantage | 已支持的银行，未验收 | 公开页面的年费金额未渲染，主卡年费未知。；开户奖励和免息期等限时优惠未录入。 | https://www.citi.com/credit-cards/citi-aadvantage-globe-mastercard |
-| 13 | Citi / AAdvantage Business Card | 未知 | 4 | 7 | American Airlines AAdvantage | 已支持的银行，未验收 | 公开页面写明首年免年费，但之后的年费金额未渲染，主卡年费未知。；开户奖励和免息期等限时优惠未录入。 | https://www.citi.com/credit-cards/citi-aadvantage-business-credit-card |
+| 13 | Citi / AAdvantage Globe Card | $350 | 5 | 12 | American Airlines AAdvantage | 已支持的银行，未验收 | 开户奖励和免息期等限时优惠未录入。 | https://www.citi.com/credit-cards/citi-aadvantage-globe-mastercard |
+| 13 | Citi / AAdvantage Business Card | $99 | 4 | 7 | American Airlines AAdvantage | 已支持的银行，未验收 | 开户奖励和免息期等限时优惠未录入。 | https://www.citi.com/credit-cards/citi-aadvantage-business-credit-card |
 | 14 | Bank of America Travel Rewards credit card | $0 | 1 | 3 | — | 已支持的银行，未验收 | 页面提到加入 BofA Rewards 可多得奖励，但未给出比例，未录入比例。；开户奖励和免息期等限时优惠未录入。 | https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/ |
 | 14 | Bank of America Premium Rewards Elite credit card | $550 | 2 | 7 | — | 已支持的银行，未验收 | 页面提到加入 BofA Rewards 可多得奖励，但未给出比例，未录入比例。；酒店礼遇、租车优惠和礼宾服务未单独录入；旅行保障额度页面未给出。；开户奖励和免息期等限时优惠未录入。 | https://www.bankofamerica.com/credit-cards/products/premium-rewards-elite-credit-card/ |
 | 14 | BankAmericard credit card | $0 | 0 | 1 | — | 已支持的银行，未验收 | 页面未列任何奖励计划；未给出外币交易费。；开户奖励和免息期等限时优惠未录入。 | https://www.bankofamerica.com/credit-cards/products/bankamericard-credit-card/ |

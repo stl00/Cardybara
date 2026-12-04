@@ -3274,5 +3274,19 @@
     "title": "Barclays · Priceline VIP Rewards Visa Card 官方申请页",
     "checkedAt": "2026-12-03",
     "authority": "official"
+  },
+  {
+    "id": "card-citi-us-citi-aadvantage-globe-card-aa",
+    "url": "https://creditcards.aa.com/credit-cards/citi-globe-card-american-airlines-direct/",
+    "title": "American Airlines · Citi / AAdvantage Globe 卡片页（含年费）",
+    "checkedAt": "2026-12-04",
+    "authority": "official"
+  },
+  {
+    "id": "card-citi-us-citi-aadvantage-business-card-aa",
+    "url": "https://creditcards.aa.com/citi-business-card-american-airlines-direct",
+    "title": "American Airlines · Citi / AAdvantage Business 卡片页（含年费）",
+    "checkedAt": "2026-12-04",
+    "authority": "official"
   }
 ]
