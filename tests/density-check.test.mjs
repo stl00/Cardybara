@@ -55,6 +55,13 @@ const chrome = await findChrome().then(() => withPhone(async () => true, {dir}))
   console.warn('no working Chrome, density fixture test skipped: ' + err.message);
   return false;
 });
+// #751's extension screen needs a Chrome that can install an unpacked extension over CDP (Extensions.loadUnpacked).
+// chrome-headless-shell opens pages but has no Extensions domain; there the extension test is skipped, never on CI.
+const extensionChrome = chrome && await withPhone(async () => true, {extension: extDir, viewport: {width: 1280, height: 800}, mobile: false}).catch(err => {
+  if (process.env.GITHUB_ACTIONS) throw err;
+  console.warn('this Chrome cannot load an unpacked extension, extension density test skipped: ' + err.message);
+  return false;
+});
 
 const noisy = mode => ({id: 'noisy', label: 'Noisy', mode, rows: '.row', rowButtonExclude: '.more-menu-trigger', budget: {buttons: 1, tags: 1, alerts: 0, paragraphs: 0, tagsPerRow: 1, buttonsPerRow: 1}});
 const routes = {noisy: c => c.goto('/')};
@@ -79,7 +86,7 @@ test('an enforcing screen with two visible primaries fails', {timeout: 90000, sk
   assert.deepEqual(result.rows.filter(r => r.failed).map(r => r.metric), ['primaries']);
 });
 
-test('an enforcing extension screen over budget fails (#751), measured at the desktop viewport', {timeout: 90000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
+test('an enforcing extension screen over budget fails (#751), measured at the desktop viewport', {timeout: 90000, skip: !extensionChrome && 'no Chrome that can load an unpacked extension on this machine'}, async () => {
   const screen = mode => ({id: 'ext-noisy', label: 'Noisy extension', route: 'noisy', runtime: 'extension', mode, budget: {buttons: 3}});
   const routes = {noisy: async c => { await c.goto('/#noisy'); await c.until(`location.protocol==='chrome-extension:'&&innerWidth===1280&&innerHeight===800`, 'the extension page at 1280x800'); }};
   const enforced = await runDensity({extension: extDir, screens: [screen('enforce')], routes, init: ''});
