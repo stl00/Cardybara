@@ -4,10 +4,17 @@
 // scripts/density-budgets.mjs. The `-busy` screens use a busier synthetic wallet (#750) and also check that the overdue
 // tag stays on screen. Exits 1 when an enforcing screen is over budget, a screen cannot be measured, or a must-show
 // item is missing.
+// The `ext-` screens (#751) measure the packaged extension's wallet page (release/, installed unpacked in a clean profile
+// the way scripts/e2e-extension.mjs does) at a 1280x800 desktop viewport, with the same wallet and clock; no bank page is
+// opened. They need release/ built: without it they are left out locally and fail on GitHub Actions.
 // Without Chrome it skips locally and fails on GitHub Actions.
+import {existsSync, mkdtempSync, rmSync} from 'node:fs';
 import {appendFile} from 'node:fs/promises';
-import {pathToFileURL} from 'node:url';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import {PHONE, withPhone} from '../tests/helpers/mobile-chrome.mjs';
+import {extractPackage, locateZip} from './e2e-extension.mjs';
 import {prepareWebTestBuild} from '../tests/helpers/web-test-build.mjs';
 import {findChrome} from './dev-collector/chrome-launcher.mjs';
 import {GUIDE_KEY} from '../src/webFirstLaunch.js';
@@ -74,7 +81,7 @@ export const BUSY_SETUP = set('cardybara-wallet-cards-v1', JSON.stringify(BUSY_C
   + set('cardybara-bank-live-v1', JSON.stringify(BUSY_LIVE)) + set('cardybara-plaid-cards-v1', JSON.stringify(BUSY_PLAID));
 
 // ---- how each screen is reached ------------------------------------------------------------------------------------
-const ROUTES = {
+export const ROUTES = {
   overview: async c => { await c.goto('/#overview'); await c.until(`document.querySelector('.credit-manager')`, 'Overview'); },
   wallet: async c => { await c.goto('/#wallet'); await c.until(`document.querySelectorAll('.wallet-card').length===5`, 'five card tiles'); },
   drawer: async c => { await ROUTES.wallet(c); await c.tap('.wallet-card .card-title'); await c.until(`document.querySelector('.ant-drawer-open .ant-drawer-section')`, 'the card drawer'); },
@@ -153,11 +160,26 @@ export function formatTable({rows}) {
     ...rows.map(r => `| ${r.screen} | ${r.metric} | ${r.count ?? '-'} | ${r.need ? '>= ' + r.need : '<= ' + r.budget} | ${r.baseline ?? '-'} | ${r.mode} | ${status(r)} |`)].join('\n');
 }
 
-export async function runDensity({dir = prepareWebTestBuild(), screens = SCREENS, routes = ROUTES, init = INIT, setup = SETUP} = {}) {
+export const DESKTOP = {width: 1280, height: 800};
+export const RELEASE_DIR = fileURLToPath(new URL('../release', import.meta.url));
+
+// The packaged extension from release/ (checked against its SHA256SUMS), unpacked into a temporary directory.
+export async function prepareExtension(release = RELEASE_DIR) {
+  const {zip, sums} = await locateZip(release);
+  const dir = mkdtempSync(join(tmpdir(), 'cardybara-density-ext-'));
+  process.once('exit', () => rmSync(dir, {recursive: true, force: true}));
+  return extractPackage(zip, sums, dir);
+}
+
+// A screen's route and setup are its `route` (the web screen it mirrors, for the extension screens) or its id.
+// `dir` is only built when a web screen needs it, `extension` only unpacked when an extension screen does.
+export async function runDensity({dir, extension, screens = SCREENS, routes = ROUTES, init = INIT, setup = SETUP} = {}) {
   const measured = {};
   for (const screen of screens) {
+    const key = screen.route || screen.id, ext = screen.runtime === 'extension';
+    const where = ext ? {extension: extension ??= await prepareExtension(), viewport: DESKTOP, mobile: false} : {dir: dir ??= prepareWebTestBuild()};
     // One browser per screen: no state carries over.
-    await withPhone(async c => { await routes[screen.id](c); measured[screen.id] = await measure(c, screen); }, {dir, init: init + (setup[screen.id] || '')});
+    await withPhone(async c => { await routes[key](c); measured[screen.id] = await measure(c, screen); }, {...where, init: init + (setup[key] || '')});
   }
   return {measured, ...judge(screens, measured)};
 }
@@ -168,9 +190,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log('density-check: no Chrome on this machine, not run');
     process.exit(process.env.GITHUB_ACTIONS ? 1 : 0);
   }
-  const result = await runDensity();
+  let screens = SCREENS;
+  if (!existsSync(RELEASE_DIR)) {
+    if (process.env.GITHUB_ACTIONS) { console.error('density-check: release/ is not built; run npm run build:release first'); process.exit(1); }
+    console.log('density-check: release/ is not built, the extension screens are not run (npm run build:release)');
+    screens = SCREENS.filter(s => s.runtime !== 'extension');
+  }
+  const result = await runDensity({screens});
   const table = formatTable(result);
-  console.log(`First viewport, ${PHONE.width}x${PHONE.height}, synthetic 5-card wallet (busy: 6 cards)\n\n${table}`);
-  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `### UI density (${PHONE.width}x${PHONE.height})\n\n${table}\n`);
+  const title = `First viewport: web ${PHONE.width}x${PHONE.height}, extension (ext-) ${DESKTOP.width}x${DESKTOP.height}; synthetic 5-card wallet (busy: 6 cards)`;
+  console.log(`${title}\n\n${table}`);
+  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `### UI density\n\n${title}\n\n${table}\n`);
   if (result.failed) { console.error('\ndensity-check: an enforcing screen is over its budget, or a must-show item is missing (scripts/density-budgets.mjs)'); process.exit(1); }
 }
