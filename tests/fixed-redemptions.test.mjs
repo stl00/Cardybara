@@ -6,7 +6,7 @@ test('shipped fixed-redemption records pass the validator',()=>{assert.deepEqual
 test('both programmes have records, and only stated values are numbers',()=>{
  assert.ok(fixedRedemptionsFor('programme.chase-ultimate-rewards').length>=4);assert.ok(fixedRedemptionsFor('programme.amex-membership-rewards-us').length>=4);
  const num=Object.fromEntries(fixedRedemptions.filter(r=>typeof r.centsPerPoint==='number').map(r=>[r.id,r.centsPerPoint]));
- assert.deepEqual(num,{'ur-cash-back':1,'ur-gift-cards':1,'mr-business-checking-deposit-business-platinum':1,'mr-checking-deposit-standard':0.8});
+ assert.deepEqual(num,{'ur-cash-back':1,'ur-gift-cards':1,'mr-business-checking-deposit-business-platinum':1,'mr-schwab-deposit-schwab-platinum':1.1,'mr-checking-deposit-standard':0.8});
  assert.equal(fixedRedemptions.find(r=>r.id==='ur-travel-chase-travel').centsPerPoint,'varies');
  assert.equal(fixedRedemptions.find(r=>r.id==='mr-statement-credit').centsPerPoint,null,'no blog or search-snippet rate');
 });
