@@ -17,7 +17,7 @@ const toolCounts=counts=>Object.entries(counts||{}).filter(([k,n])=>/^[a-z_]{1,4
 
 /** Account routes (accounts.js, passkeys.js, #571): the log record's route name and method to the one fixed name written as blob2. A path parameter, an unknown route or a wrong method is never written. */
 const ACCOUNT_NAMES={
- 'account_signup POST':'signup','account_verify POST':'code','account_session POST':'signin','account_session DELETE':'signout',
+ 'account_signup POST':'signup','account_verify POST':'code','account_session POST':'signin','account_session DELETE':'signout','account_session_renew POST':'renew',
  'account_forgot POST':'forgot','account_reset POST':'reset','account_password POST':'password',
  'account_wallet GET':'sync_pull','account_wallet PUT':'sync_push','account_export GET':'export','account DELETE':'delete',
  'passkey_status GET':'passkey','passkey_register_options POST':'passkey','passkey_register_verify POST':'passkey',

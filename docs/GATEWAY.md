@@ -143,7 +143,7 @@ Account routes (#571). Each request to an account route (`/v2/account/...`: sign
 | Field | Meaning |
 | --- | --- |
 | `index1`, `blob1` | `account` |
-| `blob2` `name` | one of a fixed list: `signup`, `code` (verify), `signin`, `signout`, `forgot`, `reset`, `password`, `sync_pull` (wallet GET), `sync_push` (wallet PUT), `export`, `delete`, `passkey` (all passkey routes). Never a path parameter such as a credential id |
+| `blob2` `name` | one of a fixed list: `signup`, `code` (verify), `signin`, `signout`, `renew` (session renewal), `forgot`, `reset`, `password`, `sync_pull` (wallet GET), `sync_push` (wallet PUT), `export`, `delete`, `passkey` (all passkey routes). Never a path parameter such as a credential id |
 | `blob3` `error` | the error code of the answer, empty when none; only codes of a fixed list (`code_invalid`, `invalid_credentials`, `stale_revision`, `mail_failed`, `account_unavailable`, `rate_limited`...), anything else is `other` |
 | `double1` `status` | HTTP status |
 | `double2` `duration_ms` | whole request |
@@ -357,6 +357,7 @@ Email and password accounts and one server copy of the wallet document per user 
   | `POST /v2/account/verify` | `{email, code}` | `200 {token, expiresAt}`: email verified, signed in |
   | `POST /v2/account/session` | `{email, password}` | sign in: `200 {token, expiresAt}`; unknown email and wrong password are both `401 invalid_credentials`; right password, unverified email `403 email_unverified` |
   | `DELETE /v2/account/session` | bearer | `200`: this session signed out |
+  | `POST /v2/account/session/renew` | bearer, no body | `200 {expiresAt}`: this session's expiry, pushed to 30 days from now when less than 15 days were left, never past 365 days from sign-in; the token is not rotated. Expired or past the cap: row deleted, `401 unauthorized` (#766) |
   | `POST /v2/account/password/forgot` | `{email}` | `202` always; a reset code is mailed only if the account exists |
   | `POST /v2/account/password/reset` | `{email, code, password}` | `200 {token, expiresAt}`: new password, **every** older session revoked |
   | `POST /v2/account/password` | bearer, `{currentPassword, newPassword}` | `200`: every other session revoked, this one kept |
@@ -367,7 +368,7 @@ Email and password accounts and one server copy of the wallet document per user 
 
 - **Passwords:** at least 10 characters, PBKDF2-SHA256 through WebCrypto with a random 16-byte salt per user and 100,000 iterations (the most Workers' WebCrypto allows; the count is stored per user so a later raise can rehash on sign-in). An unknown email still spends one hash so its answer takes as long as a wrong password.
 - **Email codes:** 6 digits, uniform; stored only as an HMAC keyed by the secret `ACCOUNT_SECRET`; 10 minutes; one use; deleted after 5 wrong tries (`code_invalid`, `code_expired`).
-- **Sessions:** 32 random bytes; only their SHA-256 is stored; 30 days.
+- **Sessions:** 32 random bytes; only their SHA-256 is stored; 30 days from sign-in or from the last renewal (`POST /v2/account/session/renew`, which the wallet calls at start when less than 15 days are left), with an absolute cap of 365 days from sign-in, after which the user signs in again (#766). Older builds that never renew keep the fixed 30 days.
 - **Limits:** every route goes through `RATE_LIMITER` per client like the `/v1` routes, before D1 or Email Sending is touched (tested for each `/v2/account` route in `tests/gateway-accounts.test.mjs`). Per email (keyed by an HMAC of the email in `auth_limits`, the same for emails with no account): 5 failed sign-ins within 15 minutes lock sign-in for 15 minutes, even with the right password (`429 account_locked` with `Retry-After`); at most 5 code mails an hour (`429 too_many_codes`).
 - **Tables:** `users` (id, email, verified, password hash, salt, iterations), `email_codes`, `sessions`, `wallets` (`user_id`, `revision`, `document` JSON, `format_version`, `size`, `updated_at`), `auth_limits`. Deleting an account empties all five for the user (tested).
 - **Log line:** route (`account_*`), status, error code, `user` (first 16 hex of an HMAC of the session's user id) and `size` (blob bytes). No email, password, code, token or wallet content (tested with a capture of every line).

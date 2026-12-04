@@ -31,7 +31,7 @@ const agentRoute=ctx=>(agent||=import('./agent.js')).then(m=>m.agentRoute(ctx),(
 // answers active. Those builds also send `Authorization: Bearer <code>` on every route; the header is ignored.
 export const ROUTES={chat:'/v1/chat/completions',agent:'/v1/chat',invite:'/v1/invite',push:'/v1/push',pushKey:'/v1/push/key',
  // Accounts and the wallet copy (#412, accounts.js). New shapes live under /v2; the /v1 routes are unchanged.
- account:'/v2/account',signUp:'/v2/account/signup',verify:'/v2/account/verify',session:'/v2/account/session',
+ account:'/v2/account',signUp:'/v2/account/signup',verify:'/v2/account/verify',session:'/v2/account/session',sessionRenew:'/v2/account/session/renew',
  password:'/v2/account/password',forgot:'/v2/account/password/forgot',reset:'/v2/account/password/reset',wallet:'/v2/account/wallet',export:'/v2/account/export',
  // Passkeys (#461, passkeys.js). The last one takes the credential id after a slash.
  passkeyStatus:'/v2/account/passkey/status',passkeyRegisterOptions:'/v2/account/passkey/register/options',passkeyRegisterVerify:'/v2/account/passkey/register/verify',
@@ -470,6 +470,7 @@ export const ROUTE_TABLE=[
  {path:ROUTES.verify,name:'account_verify',method:'POST',handler:accountRoute(accounts.verify)},
  {path:ROUTES.session,name:'account_session',method:'POST',handler:accountRoute(accounts.signIn)},
  {path:ROUTES.session,name:'account_session',method:'DELETE',handler:accountRoute(accounts.signOut,{body:false})},
+ {path:ROUTES.sessionRenew,name:'account_session_renew',method:'POST',handler:accountRoute(accounts.renewSession,{body:false})},
  {path:ROUTES.forgot,name:'account_forgot',method:'POST',handler:accountRoute(accounts.forgotPassword)},
  {path:ROUTES.reset,name:'account_reset',method:'POST',handler:accountRoute(accounts.resetPassword)},
  {path:ROUTES.password,name:'account_password',method:'POST',handler:accountRoute(accounts.changePassword)},
