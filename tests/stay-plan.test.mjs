@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {runWalletTool,validateToolCall,stayRows} from '../src/walletAgent.js';
+import {runWalletTool,validateToolCall,stayRows,stayCashComparison} from '../src/walletAgent.js';
 import {runAgentTurn} from '../src/agentSession.js';
 import {chatRequest,MAX_MESSAGE_CHARS} from '../src/chatProtocol.js';
 const cards=JSON.parse(readFileSync(new URL('./fixtures/wallet-products.json',import.meta.url))).cards;
@@ -50,7 +50,8 @@ test('arguments: nights and programme are required, nights is a whole number, no
  assert.throws(()=>validateToolCall(call({nights:2})),/invalid_arguments/);
  assert.throws(()=>validateToolCall(call({programme:'Hyatt',nights:2.5})),/invalid_arguments/);
  assert.throws(()=>validateToolCall(call({programme:'Hyatt',nights:0})),/invalid_arguments/);
- assert.throws(()=>validateToolCall(call({programme:'Hyatt',nights:2,cashFare:5})),/invalid_arguments/);
+ // #756: the flight's cashFare is not a plan_stay argument; the hotel's cash rate has its own names.
+ assert.throws(()=>validateToolCall(call({programme:'Hyatt',nights:2,cashFare:5,cashFareCurrency:'USD'})),/invalid_arguments/);
  assert.equal(validateToolCall(call({programme:'Hyatt',nights:2,pointsPerNight:15000})).name,'plan_stay');
 });
 
@@ -77,4 +78,65 @@ test('a tool result over the message limit reaches the model as result_too_large
  assert.equal(JSON.parse(tool.content).error,'result_too_large');assert.ok(!tool.content.includes('xxxx'));
  assert.ok(r.answer.includes('哪张卡'));
  assert.equal(r.trace.find(t=>t.type==='tool').tooLarge,true);
+});
+
+// #756: a stated nightly cash rate against the award, all maths in code. Synthetic rates; Marriott via Membership Rewards US
+// is 1:1 at the default 1.5 cents, via Ultimate Rewards has no published rate, and via Membership Rewards HK is valued in HKD.
+const stay=(extra,c=ctx)=>runWalletTool(call({programme:'Marriott',nights:3,pointsPerNight:30000,...extra}),c);
+const mrUS=r=>r.cashComparison.rows.find(x=>x.programme==='Membership Rewards'&&x.region==='US');
+const usd=(rate,extra={})=>stay({cashRatePerNight:rate,cashRateCurrency:'USD',...extra});
+
+test('stay cash comparison: cash cheaper, award cheaper and equal come from code',()=>{
+ // 90,000 points at 1.5 cents is 1,350.00; 3 nights at 400 plus 60 taxes is 1,260.00.
+ const cash=mrUS(usd(400,{taxesAndFees:60}));
+ assert.deepEqual([cash.status,cash.hotelPoints,cash.pointsSpent,cash.pointsCashEquivalent,cash.awardTotal,cash.cashTotal,cash.cheaper],['computed',90000,90000,1350,1350,1260,'cash-cheaper']);
+ assert.deepEqual(cash.pointValue,{cents:1.5,basis:'default'});
+ assert.equal(cash.centsPerHotelPoint,1.4,'1,260.00 / 90,000 points');assert.equal(cash.centsPerPointSpent,1.4);
+ const award=mrUS(usd(500));
+ assert.deepEqual([award.cashTotal,award.cheaper,award.centsPerHotelPoint],[1500,'award-cheaper',1.67]);
+ assert.equal(mrUS(usd(450)).cheaper,'equal');
+ // A value the user said in this chat comes first.
+ const own=mrUS(usd(450,{pointValues:{MR:2}}));
+ assert.deepEqual([own.pointValue.basis,own.awardTotal,own.cheaper],['stated',1800,'cash-cheaper']);
+ const r=usd(400);assert.equal(r.cashComparison.status,'computed');assert.equal(r.cashComparison.cashTotal,1200);assert.match(r.cashComparison.note,/not cash out of pocket/);
+ assert.ok(r.valuation.programmes.some(v=>v.basis==='default'));
+});
+
+test('stay cash comparison gives nothing when the inputs cannot support it',()=>{
+ const r=usd(400);
+ const hk=r.cashComparison.rows.find(x=>x.region==='HK');
+ assert.deepEqual([hk.status,hk.pointValueCurrency,hk.cashRateCurrency],['currency-mismatch','HKD','USD']);
+ assert.equal(hk.cheaper,undefined);assert.equal(hk.awardTotal,undefined);assert.match(hk.note,/differ/);
+ const ur=r.cashComparison.rows.find(x=>x.programme==='Ultimate Rewards');
+ assert.equal(ur.status,'rate-not-published');assert.equal(ur.pointsSpent,undefined);assert.equal(ur.cheaper,undefined);
+ const noAward=runWalletTool(call({programme:'Marriott',nights:3,cashRatePerNight:400,cashRateCurrency:'USD'}),ctx).cashComparison;
+ assert.equal(noAward.status,'not-computed');assert.ok(noAward.rows.every(x=>x.status==='no-award-price'&&x.cheaper===undefined));
+ const noValue=mrUS(stay({cashRatePerNight:400,cashRateCurrency:'USD'},{...ctx,marketDefaults:false}));
+ assert.equal(noValue.status,'no-point-value');assert.equal(noValue.awardTotal,undefined);
+ // Every Hyatt path in this wallet has no published rate: nothing is compared.
+ const hyatt=runWalletTool(call({programme:'Hyatt',nights:3,pointsPerNight:20000,cashRatePerNight:300,cashRateCurrency:'USD'}),ctx).cashComparison;
+ assert.equal(hyatt.status,'not-computed');assert.ok(hyatt.rows.every(x=>x.status==='rate-not-published'));
+});
+
+test('no stated cash rate: no cashComparison and no valuation are returned',()=>{
+ const r=stay({});
+ assert.equal(r.cashComparison,undefined);assert.equal(r.valuation,undefined);
+ assert.ok(rows(r).some(x=>x.stay.status==='computed'),'the points maths still runs');
+});
+
+test('a hotel credit marked unused is netted against the cash side as a possible saving',()=>{
+ const r=usd(460),row=mrUS(r);
+ assert.equal(row.cheaper,'award-cheaper','1,350 award against 1,380 cash');
+ const plan=credit=>stayCashComparison({args:{nights:3,pointsPerNight:30000,cashRatePerNight:460,cashRateCurrency:'USD'},programmes:r.transfers.programmes,valuation:r.valuation,credits:{groups:{markedUnused:credit}}});
+ const withCredit=plan([{publicLimit:100,currency:'USD'},{publicLimit:500,currency:'HKD'}]).rows.find(x=>x.region==='US'&&x.programme==='Membership Rewards');
+ assert.deepEqual([withCredit.withUnusedCredit.unusedCredit,withCredit.withUnusedCredit.cashSide,withCredit.withUnusedCredit.cheaper],[100,1280,'cash-cheaper']);
+ assert.equal(withCredit.cheaper,'award-cheaper','the headline verdict ignores the credit');
+ assert.match(withCredit.withUnusedCredit.note,/not a certain one/);
+ assert.equal(plan([]).rows.find(x=>x.region==='US'&&x.programme==='Membership Rewards').withUnusedCredit,undefined);
+});
+
+test('cash rate arguments are validated',()=>{
+ for(const bad of [{cashRatePerNight:300},{cashRateCurrency:'USD'},{cashRatePerNight:0,cashRateCurrency:'USD'},{cashRatePerNight:300,cashRateCurrency:'usd'},{taxesAndFees:20},{cashRatePerNight:300,cashRateCurrency:'USD',taxesAndFees:-1},{cashRatePerNight:'300',cashRateCurrency:'USD'},{cashFare:300,cashRateCurrency:'USD'}])
+  assert.throws(()=>validateToolCall(call({programme:'Hyatt',nights:2,...bad})),/invalid_arguments/);
+ assert.equal(validateToolCall(call({programme:'Hyatt',nights:2,cashRatePerNight:300,cashRateCurrency:'USD',taxesAndFees:45.5,pointValues:{MR:2}})).name,'plan_stay');
 });
