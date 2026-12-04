@@ -86,3 +86,20 @@ test('the --pages re-check of batch 22 and its foreign fees fails on a missing q
   assert.equal(readFileSync(join(dir,'src/data/knowledge/rules.json'),'utf8'),before,'a check writes nothing');
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+// #742: the 2026-12-04 re-read of the raw page text corrected two quotes by revision; the batch, the fee script and the shown rule must agree.
+test('the shown Barclays batch-22 rules quote the batch as re-read on 2026-12-04',()=>{
+ const find=(slug,key)=>queryKnowledge({productId:`barclays-us-${slug}`,asOf:'2026-12-04'}).rules.find(r=>r.id===`rule.barclays-us-${slug}.${key}`);
+ const batch=JSON.parse(readFileSync(new URL('../docs/knowledge/card-batches/batch-22.json',import.meta.url),'utf8'));
+ for(const c of batch.cards){
+  const want={'fee-primary':c.fee?.quote,'fee-additional':c.additionalFee?.quote,...Object.fromEntries((c.earning||[]).map((r,i)=>[`earning-${i}`,r.quote])),...Object.fromEntries((c.credits||[]).map(r=>[r.key,r.quote]))};
+  for(const [key,quote] of Object.entries(want))if(quote)assert.equal(find(c.id.slice('barclays-us-'.length),key)?.content.sourceText,quote,`${c.id}.${key}`);
+ }
+ const meal=find('wyndham-rewards-earner-premier-card','meal-delivery'),entry=find('wyndham-rewards-earner-premier-card','global-entry'),fee=find('jetblue-business-card','foreign-transaction-fee');
+ for(const r of [meal,fee]){assert.equal(r.revision,2,r.id);assert.equal(r.evidence.checkedAt,'2026-12-04',r.id);assert.ok(r.supersedes.endsWith('@2026-11-27.1'),r.id);}
+ // The page heading writes "TSA Precheck"; that quote was right and keeps revision 1.
+ assert.equal(entry.revision,1);assert.equal(entry.content.sourceText,'Up to $120: Statement Credit after applying for TSA Precheck or Global Entry');
+ assert.doesNotMatch(meal.content.sourceText,/\.$/);
+ assert.equal(fee.content.sourceText,'No foreign transaction fees on international purchases');assert.equal(fee.terms.rate,0);
+ assert.match(readFileSync(new URL('../scripts/curate-barclays-2026-11-27.py',import.meta.url),'utf8'),/FEES\['jetblue-business-card'\] = \(0, 'No foreign transaction fees on international purchases'\)/);
+});
