@@ -78,10 +78,12 @@ export function validateModel(raw,snapshot){
   if(item.kind==='card'&&snapshot.bank.startsWith('Amex ')&&!/^https:\/\/global\.americanexpress\.com\/(?:dashboard|overview)(?:[/?#]|$)/.test(snapshot.page)){reject('card_page');continue;}
   if(item.kind==='card'&&(!['balance','available','statement','statementClosing','minimum','creditLimit'].includes(item.key)||item.value===null||item.currency!==alias.currency||(!['balance','statementClosing'].includes(item.key)&&item.value<0))){reject('card');continue;}
   if(item.kind==='billing'){
-   if(item.value!==null||item.currency!==alias.currency||!['due','autopay','paymentStatus','duePartial'].includes(item.key)){reject('billing');continue;}
+   if(item.value!==null||item.currency!==alias.currency||!['due','autopay','paymentStatus','duePartial','statementDate'].includes(item.key)){reject('billing');continue;}
    if(['paymentStatus','duePartial'].includes(item.key)&&!billingObservation(item)){reject('billing');continue;}
    if(item.key==='paymentStatus'&&raw.items.some(x=>x?.cardId===item.cardId&&((x.kind==='card'&&x.key==='minimum'&&x.value>0)||(x.kind==='billing'&&['due','duePartial'].includes(x.key))))){reject('billing_conflict');continue;}
    if(item.key==='due'&&(!item.date||item.status!=='unknown')){reject('billing');continue;}
+   // A Citi statement closing date: a full date on its own labelled line (#788).
+   if(item.key==='statementDate'&&(snapshot.bank!=='Citi US'||!item.date||item.status!=='unknown'||!/^statement closing \S/i.test(canonicalEvidence(item.evidence.replace(/^\[C\d+\]\n/,''))))){reject('billing');continue;}
    if(item.key==='autopay'){
     const text=canonicalEvidence(item.evidence),on=/\b(?:AutoPay|Automatic payments)\s*[:：-]?\s*(?:On|Enabled)\b/i.test(text)||/You(?:'|’)ve scheduled your automatic payment/i.test(text),off=/\b(?:AutoPay|Automatic payments)\s*[:：-]?\s*(?:Off|Disabled)\b/i.test(text);
     if(item.date||!['on','off'].includes(item.status)||on===off||(item.status==='on'?!on:!off)){reject('billing');continue;}

@@ -103,7 +103,7 @@ test('Chase benefit states require printed evidence and period gauge keeps 150 d
 });
 
 const issuer=name=>JSON.parse(fs.readFileSync(new URL('./fixtures/banks/'+name+'.json',import.meta.url),'utf8'));
-const fieldsOf=items=>Object.fromEntries(items.map(i=>[i.key,i.key==='due'?i.date:['paymentStatus','duePartial'].includes(i.key)?i.title:i.value]));
+const fieldsOf=items=>Object.fromEntries(items.map(i=>[i.key,['due','statementDate'].includes(i.key)?i.date:['paymentStatus','duePartial'].includes(i.key)?i.title:i.value]));
 for(const name of ['boa-card-details','boa-no-payment','sc-hk-zh-card-details','sc-hk-en-card-details','citi-card-details','citi-no-payment'])test('issuer rules read billing fields and pass the validator: '+name,()=>{
  const f=issuer(name),items=JSON.parse(JSON.stringify(reader.issuerBilling(f.text,f.bank,f.card)));
  assert.deepEqual(fieldsOf(items),f.expected);
