@@ -242,9 +242,9 @@ export function createWalletSync({transport,readLocal,applyLocal,storage,isOn,no
 
 /**
  * Starts sync for the page when it is on and the user is signed in; otherwise does nothing at all (no request, no
- * listener) and returns a no-op. Returns `stop`.
+ * listener, no renewal) and returns a no-op. Returns `stop`.
  */
-export function startWalletSync({gateway,storage=globalThis.localStorage,win=globalThis.window,doc=globalThis.document,fetchFn,readLocal,applyLocal,onStatus,interval={set:(f,ms)=>setInterval(f,ms),clear:id=>clearInterval(id)}}){
+export function startWalletSync({gateway,storage=globalThis.localStorage,win=globalThis.window,doc=globalThis.document,fetchFn,readLocal,applyLocal,onStatus,renew=null,interval={set:(f,ms)=>setInterval(f,ms),clear:id=>clearInterval(id)}}){
  const isOn=()=>!!gateway&&readSyncState(storage).on&&!!readSessionToken(storage);
  if(!isOn())return ()=>{};
  // The stores' own change events fire while a pulled copy is applied; those are not local edits.
@@ -257,7 +257,10 @@ export function startWalletSync({gateway,storage=globalThis.localStorage,win=glo
  win.addEventListener('focus',pull);win.addEventListener('online',pull);doc?.addEventListener('visibilitychange',pull);
  for(const ev of CHANGE_EVENTS)win.addEventListener(ev,changed);
  const id=interval.set(check,CHECK_INTERVAL_MS);
- engine.sync(true);
+ // `renew()` (accountClient renewIfDue, #766) runs once before the first sync so a device in use stays signed in; its
+ // failure never blocks sync, which then meets a 401 like before.
+ if(renew)Promise.resolve().then(renew).catch(()=>{}).then(()=>engine.sync(true));
+ else engine.sync(true);
  return ()=>{
   engine.stop();interval.clear(id);
   win.removeEventListener('focus',pull);win.removeEventListener('online',pull);doc?.removeEventListener('visibilitychange',pull);

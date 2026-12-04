@@ -2,7 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {runWalletTool,validateToolCall,stayRows,stayCashComparison} from '../src/walletAgent.js';
+import {runWalletTool,validateToolCall,stayRows,stayCashComparison,STAY_PAY_CASH_ROWS} from '../src/walletAgent.js';
+import {caseWallet} from '../evals/live-case.mjs';
+import {liveCases} from '../evals/fixtures.mjs';
 import {runAgentTurn} from '../src/agentSession.js';
 import {chatRequest,MAX_MESSAGE_CHARS} from '../src/chatProtocol.js';
 const cards=JSON.parse(readFileSync(new URL('./fixtures/wallet-products.json',import.meta.url))).cards;
@@ -139,4 +141,35 @@ test('cash rate arguments are validated',()=>{
  for(const bad of [{cashRatePerNight:300},{cashRateCurrency:'USD'},{cashRatePerNight:0,cashRateCurrency:'USD'},{cashRatePerNight:300,cashRateCurrency:'usd'},{taxesAndFees:20},{cashRatePerNight:300,cashRateCurrency:'USD',taxesAndFees:-1},{cashRatePerNight:'300',cashRateCurrency:'USD'},{cashFare:300,cashRateCurrency:'USD'}])
   assert.throws(()=>validateToolCall(call({programme:'Hyatt',nights:2,...bad})),/invalid_arguments/);
  assert.equal(validateToolCall(call({programme:'Hyatt',nights:2,cashRatePerNight:300,cashRateCurrency:'USD',taxesAndFees:45.5,pointValues:{MR:2}})).name,'plan_stay');
+});
+
+// #757: with a stated rate, payCash is choose_card's own answer for a hotel at rate x nights + taxes; without one there is none.
+const chooseCard=(args,c=ctx)=>runWalletTool({id:'c2',type:'function',function:{name:'choose_card',arguments:JSON.stringify(args)}},c);
+test('payCash matches choose_card for the stated stay, is absent without a rate, and leaves cashComparison alone',()=>{
+ for(const [rate,currency,taxes,pointValues] of [[400,'USD',60],[450,'USD',undefined,{MR:2}],[1200,'HKD',150.5]]){
+  const extra={cashRatePerNight:rate,cashRateCurrency:currency,...(taxes!=null?{taxesAndFees:taxes}:{}),...(pointValues?{pointValues}:{})},r=stay(extra);
+  const amount=Math.round(rate*100*3+(taxes||0)*100)/100;
+  const cc=chooseCard({category:'hotel',amount,currency,nights:3,...(pointValues?{pointValues}:{})});
+  assert.equal(r.payCash.kind,'pay-cash-card');
+  assert.deepEqual(r.payCash.purchase,cc.purchase);assert.equal(r.payCash.purchase.amount,amount);assert.equal(r.payCash.purchase.nights,3);
+  assert.deepEqual(r.payCash.choice,cc.choice);assert.deepEqual(r.payCash.rows,cc.rows.slice(0,STAY_PAY_CASH_ROWS));assert.deepEqual(r.payCash.pointValues,cc.pointValues);
+  assert.equal(r.payCash.rowsNote===undefined,cc.rows.length<=STAY_PAY_CASH_ROWS);
+  assert.match(r.payCash.note,/not looked up/);assert.match(r.payCash.note,/does not change/);
+  // The verdict is the one stayCashComparison gives on its own inputs.
+  assert.deepEqual(r.cashComparison,stayCashComparison({args:{programme:'Marriott',nights:3,pointsPerNight:30000,...extra},programmes:r.transfers.programmes,valuation:r.valuation,credits:r.credits}));
+ }
+ assert.equal(usd(400).payCash.purchase.amount,1200);
+ assert.equal(stay({}).payCash,undefined);
+ // Narrowing the plan's cards narrows payCash the same way.
+ const one=stay({cardName:'Sapphire Reserve',cashRatePerNight:400,cashRateCurrency:'USD'});
+ assert.deepEqual(one.payCash.choice,chooseCard({category:'hotel',amount:1200,currency:'USD',nights:3},{...ctx,cards:cards.filter(c=>c.name.includes('Sapphire Reserve'))}).choice);
+});
+test('payCash keeps plan_stay under the message limit on a wallet of the whole catalogue',()=>{
+ const w=caseWallet(liveCases.find(x=>x.id==='stay-points-hotel'));
+ assert.ok(w.cards.length>100);
+ for(const programme of ['Hyatt','Marriott']){
+  const r=runWalletTool(call({programme,nights:5,pointsPerNight:20000,points:90000,when:'12月20日到25日',cashRatePerNight:400,cashRateCurrency:'USD',taxesAndFees:60}),w);
+  assert.ok(r.payCash.rows.length<=STAY_PAY_CASH_ROWS);assert.ok(r.payCash.choice.card);
+  assert.ok(JSON.stringify(r).length<MAX_MESSAGE_CHARS,'plan_stay with payCash on the catalogue wallet: '+JSON.stringify(r).length);
+ }
 });

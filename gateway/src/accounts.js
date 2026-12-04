@@ -26,6 +26,10 @@ export const PBKDF2_ITERATIONS=100000;
 export const CODE_TTL_SECONDS=10*60;
 export const CODE_MAX_ATTEMPTS=5;
 export const SESSION_TTL_SECONDS=30*86400;
+// Sliding sessions (#766): POST /v2/account/session/renew pushes expiry to 30 days from now once less than half the
+// window is left, never past SESSION_MAX_SECONDS from the original sign-in; after that the user signs in again.
+export const SESSION_RENEW_BELOW_SECONDS=SESSION_TTL_SECONDS/2;
+export const SESSION_MAX_SECONDS=365*86400;
 // Sign-in: this many failures for one email within the window lock it for LOCK_SECONDS.
 export const SIGNIN_MAX_FAILURES=5;
 export const SIGNIN_WINDOW_SECONDS=15*60;
@@ -235,6 +239,28 @@ export async function signOut({env,token,now:ms,audit}){
  const {hash}=await session(env,token,sec(ms),audit);
  await run(env.DB,'DELETE FROM sessions WHERE token_hash = ?',hash);
  return {status:200,body:{status:'signed_out'}};
+}
+
+/**
+ * POST /v2/account/session/renew: a signed-in device keeps its session. Only the caller's own token hash is read or
+ * written; the token is not rotated and nothing but the new expiry is returned. A session past its expiry or its
+ * absolute cap is deleted and answers 401 unauthorized, like any other signed-in route.
+ */
+export async function renewSession({env,token,now:ms,audit}){
+ const now=sec(ms);
+ if(!token)fail('unauthorized');
+ const hash=await sha256(token);
+ const row=await one(env.DB,'SELECT user_id, created_at, expires_at FROM sessions WHERE token_hash = ?',hash);
+ if(!row)fail('unauthorized');
+ const cap=row.created_at+SESSION_MAX_SECONDS;
+ if(row.expires_at<=now||cap<=now){await run(env.DB,'DELETE FROM sessions WHERE token_hash = ?',hash);fail('unauthorized');}
+ if(audit)audit.userId=row.user_id;
+ let expiresAt=row.expires_at;
+ if(expiresAt-now<SESSION_RENEW_BELOW_SECONDS){
+  const next=Math.min(now+SESSION_TTL_SECONDS,cap);
+  if(next>expiresAt){await run(env.DB,'UPDATE sessions SET expires_at = ? WHERE token_hash = ?',next,hash);expiresAt=next;}
+ }
+ return {status:200,body:{expiresAt}};
 }
 
 /** POST /v2/account/password/forgot {email}: always 202; a code is mailed only if the account exists. */
