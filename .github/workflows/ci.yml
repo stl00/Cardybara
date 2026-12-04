@@ -17,7 +17,8 @@ concurrency:
 jobs:
   # The jobs below run, side by side, exactly what `npm run check:release` followed by
   # `npm run test:collector-chrome` and `npm run test:web` run in a row. tests/ci-coverage.test.mjs fails when a step of
-  # check:release is run by no job here, or when a job is missing from the final `Verify and package`.
+  # check:release, or either of those two, is run by no job here (or by only some of its shards), or when a job is
+  # missing from the final `Verify and package`.
   checks:
     name: Source checks and unit tests
     runs-on: ubuntu-24.04
@@ -100,9 +101,16 @@ jobs:
     name: Web checks and mobile E2E
     # test:web runs here, not in the package job: its phone tests and the web update test (#767), which builds two
     # web deploys of its own, took the package job over its 10-minute limit. It tests the package that job uploaded.
+    # One job ran test:web in about 6.5 minutes, near half its limit (stl00/Cardybara#784), so it is split in three
+    # shards of whole test files (scripts/run-test-files.mjs). When a shard passes 7 minutes on a typical runner, add
+    # a shard rather than raising the limit.
     needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -118,7 +126,7 @@ jobs:
           name: cardybara-extension
           path: release
       - run: npm run build:web
-      - run: npm run test:web
+      - run: npm run test:web -- --test-shard=${{ matrix.shard }}/3
   collector-chrome:
     name: Collector in Chrome
     runs-on: ubuntu-24.04
