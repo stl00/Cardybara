@@ -42,8 +42,15 @@ jobs:
           retention-days: 7
   web-tests:
     name: Web checks and mobile E2E
+    # The production gate. One job ran test:web in about 7 minutes, near half its limit (stl00/Cardybara#797), so it
+    # is split in three shards of whole test files like ci.yml (scripts/run-test-files.mjs); production needs all
+    # three. When a shard passes 7 minutes on a typical runner, add a shard rather than raising the limit.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,7 +63,7 @@ jobs:
       - run: npm ci
       - run: npm run build:release
       - run: npm run build:web
-      - run: npm run test:web
+      - run: npm run test:web -- --test-shard=${{ matrix.shard }}/3
   preview:
     name: Deploy PR preview
     # Same-repository branches only; a fork's pull request never reaches the secrets.
