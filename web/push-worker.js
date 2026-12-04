@@ -3,7 +3,7 @@
 // page keeps in IndexedDB (src/pushMirror.js) and writes the same texts the extension's worker would, in the language
 // the page last saved. With nothing in the plan it shows one generic line, because a push must always show something.
 import {dueNotifications,pruneSent,readLog,readSchedule,reminderDay} from '../extension-next/reminder-core.js';
-import {PUSH_GENERIC_KEY,REMINDER_LOG_KEY,REMINDER_SCHEDULE_KEY,mirrorArea} from '../src/pushMirror.js';
+import {PUSH_GENERIC_KEY,PUSH_RENEW_KEY,REMINDER_LOG_KEY,REMINDER_SCHEDULE_KEY,mirrorArea} from '../src/pushMirror.js';
 import {cardHash} from '../src/cardRoute.js';
 export const WALLET_URL='/#overview';
 /** A single reminder opens its card; a summary, a generic push or an entry without a card opens the overview. */
@@ -33,6 +33,14 @@ export async function handleClick({clients,origin,url:asked}){
  return clients.openWindow(origin+url);
 }
 
+/**
+ * The browser replaced or dropped the subscription (#768). The worker makes no request of its own: it notes the change,
+ * and the page, on its next open, re-reads the subscription (subscribing again if it is gone) and sends its list.
+ */
+export async function noteSubscriptionChange({area,now=Date.now()}){
+ try{await area.set({[PUSH_RENEW_KEY]:now});return true;}catch{return false;}
+}
+
 if(typeof ServiceWorkerGlobalScope!=='undefined'&&self instanceof ServiceWorkerGlobalScope){
  self.addEventListener('push',event=>{
   event.waitUntil(handlePush({area:mirrorArea(),show:(title,body,tag,url)=>self.registration.showNotification(title,{body,tag,icon:'/cardybara.svg',badge:'/cardybara.svg',data:{url}})}));
@@ -41,4 +49,5 @@ if(typeof ServiceWorkerGlobalScope!=='undefined'&&self instanceof ServiceWorkerG
   event.notification.close();
   event.waitUntil(handleClick({clients:self.clients,origin:self.location.origin,url:event.notification.data?.url}));
  });
+ self.addEventListener('pushsubscriptionchange',event=>{event.waitUntil(noteSubscriptionChange({area:mirrorArea()}));});
 }
