@@ -52,6 +52,9 @@ FEES.update({slug: (0, NONE_WORDS) for slug in (
     'aarp-travel-rewards-mastercard', 'carnival-rewards-mastercard', 'rci-elite-rewards-world-mastercard')})
 FEES['emirates-skywards-premium-world-elite-mastercard'] = (0, 'No foreign transaction fees')
 FEES['breeze-easy-visa-credit-card'] = (0, 'No foreign transaction fees.')
+# 2026-12-04 re-read of the raw page text (#742): the JetBlue Business page has no full stop after this line (a footnote marker follows);
+# revision 2 of its rule carries the corrected wording (curate-barclays-recheck-2026-12-04.py).
+FEES['jetblue-business-card'] = (0, 'No foreign transaction fees on international purchases')
 FEES.update({slug: (3, THREE) for slug in ('aarp-essential-rewards-mastercard', 'gm-rewards-mastercard', 'gm-business-mastercard', 'barnes-noble-mastercard', 'xbox-mastercard')})
 
 
