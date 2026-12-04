@@ -2,7 +2,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {performance} from 'node:perf_hooks';
-import {flightProtectionCases,stayCases,context,referenceContext,retrievalCases,liveCases,publicRuleCases,planCases,cycleCases,ledgerCases,planGroundingCases,decisionCases,actionClaimCases,actionClaimControls,tripCases,flightCompareCases} from '../evals/fixtures.mjs';
+import {flightProtectionCases,stayCases,context,referenceContext,retrievalCases,liveCases,publicRuleCases,planCases,cycleCases,ledgerCases,planGroundingCases,decisionCases,actionClaimCases,actionClaimControls,tripCases,flightCompareCases,stayCompareCases} from '../evals/fixtures.mjs';
 import {searchBenefitKnowledge} from '../src/benefitSearch.js';
 import {queryKnowledge} from '../src/knowledge.js';
 import {matchCardProduct} from '../src/productCatalog.js';
@@ -78,6 +78,11 @@ if(!live){
   const r=runWalletTool({id:c.id,function:{name:'plan_flight',arguments:JSON.stringify(c.args)}},{...context,day:'2026-11-16'}),row=r.cashComparison?.rows.find(x=>x.partner==='Delta SkyMiles'),evidence=[r,r.credits,r.transfers,r.cashComparison,r.payCash];
   const issues=text=>answerGrounding(text,evidence).issues.filter(i=>i.code==='unsupported_number').length;
   check(c.id,{verdictFromCode:(row?.cheaper||row?.status)===c.verdict,goodAnswerGrounded:issues(c.good)===0,inventedFareCaught:issues(c.bad)>0,...(c.payCard?{payCardFromCode:r.payCash?.choice?.card===c.payCard,goodNamesPayCard:c.good.includes(r.payCash?.choice?.card||'\0')}:{})});
+ }
+ for(const c of stayCompareCases){
+  const r=runWalletTool({id:c.id,function:{name:'plan_stay',arguments:JSON.stringify(c.args)}},{...context,day:'2026-11-16'}),row=r.cashComparison?.rows.find(x=>x.programme==='Membership Rewards'&&x.region==='US'),evidence=[r,r.credits,r.transfers,r.protections,r.cashComparison];
+  const issues=text=>answerGrounding(text,evidence).issues.filter(i=>i.code==='unsupported_number').length;
+  check(c.id,{verdictFromCode:(row?.cheaper||row?.status)===c.verdict,goodAnswerGrounded:issues(c.good)===0,inventedRateCaught:issues(c.bad)>0});
  }
  // #345: coverage questions end to end through the real agent loop with a scripted model. `--fault=<name>` breaks one rule on
  // purpose (not-covered, invented-limit, valuation, no-tool) to show the matching case fail; without it the controls below must all be caught.
