@@ -5,7 +5,7 @@ import InfoTip from './InfoTip.jsx';
 import {usePersonalMarks} from './PersonalWallet.jsx';
 import {PAYMENT_MARKS_CHANGE,loadPaymentMarks} from './PaymentAssistant.jsx';
 import {PUSH_CHANGE_EVENT,pushTimes,debounce,watchSupport} from './webPush.js';
-import {LEAD_DAYS,REMINDER_SENT_KEY,REMINDER_SETTINGS_KEY,SCHEDULE_DAYS,normalizeSettings,pendingNotifications,pruneSent,publishSchedule,readSent,readSettings} from './reminders.js';
+import {LEAD_DAYS,REMINDER_SENT_KEY,REMINDER_SETTINGS_KEY,SCHEDULE_DAYS,billBadgeCount,normalizeSettings,pendingNotifications,pruneSent,publishSchedule,readSent,readSettings} from './reminders.js';
 import {PAYMENT_MARKS_KEY} from './paymentStates.js';
 import {PUSH_GENERIC_KEY,PUSH_RENEW_KEY,REMINDER_SCHEDULE_KEY} from './pushMirror.js';
 import {reminderText} from '../extension-next/reminder-core.js';
@@ -65,6 +65,9 @@ export function ReminderRunner({cards}){
    try{
     if(!worker()){
      if(ready)pageCheck(latestCards.current,events,day);
+     // The installed web app's icon badge (#791), on load, after a sync changes the cards and after a payment mark.
+     const badge=platform.notifications.badge;
+     if(badge&&ready)badge(billBadgeCount(latestCards.current,loadPaymentMarks(),readSettings(localStorage),day)).catch(()=>{});
      const push=platform.notifications.push;
      if(push&&ready)publishing.current=publishing.current.then(()=>syncPush({push,cards:latestCards.current,marks:loadPaymentMarks(),events,day})).catch(()=>{});
      return;
