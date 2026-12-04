@@ -81,7 +81,7 @@ test('a yearless bank date reminds on the date its read day implies',()=>{
 });
 
 test('a four-year credit reminds once, on used date + 4 years, and respects dismissal, unmarked rows and held cards',async()=>{
- const {offCycleRows,creditCalendar,dismissKey}=await import('../src/personalBenefits.js');
+ const {offCycleRows,dismissKey}=await import('../src/personalBenefits.js');const {creditCalendar}=await import('../src/creditCalendar.js');
  const cards=fixture.filter(c=>c.id==='ca-platinum'),row=offCycleRows(cards,'2026-11-05').find(r=>r.state==='four-year');
  assert.ok(row,'synthetic card has a four-year credit');
  const mark=(usedOn,id='m1')=>({id,key:row.key,status:'used',usedOn,revisionId:row.revisionId,at:'2026-11-01T00:00:00.000Z'});
@@ -101,7 +101,7 @@ test('a four-year credit reminds once, on used date + 4 years, and respects dism
  assert.equal(reuse(used,'2026-03-10',cards,{...on,enabled:false}).length,0,'reminders off');
  assert.equal(pendingNotifications({cards,marks:[],events:used,settings:on,sent:[{id:hit[0].id,day:'2026-03-10'}],asOf:'2026-03-10'}).filter(i=>i.type==='reuse').length,0,'sent once stays sent');
  // .ics: one all-day event on the same date; none unmarked, dismissed, or already past.
- const ics=(events,now)=>creditCalendar([],events,3,{now:new Date(now),offCycle:offCycleRows(cards,'2026-03-01')}).replace(/\r\n /g,'');
+ const ics=(events,now)=>creditCalendar([],events,3,{now:new Date(now),offCycle:offCycleRows(cards,'2026-03-01'),language:'en-US'}).replace(/\r\n /g,'');
  const cal=ics(used,'2026-03-01T15:00:00Z');
  assert.equal(cal.split('DTSTART;VALUE=DATE:20260310').length-1,1);assert.match(cal,/DTEND;VALUE=DATE:20260311/);assert.match(cal,/can be used again/);
  assert.equal(cal.split('BEGIN:VEVENT').length-1,1);

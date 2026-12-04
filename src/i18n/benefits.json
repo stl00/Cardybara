@@ -94,7 +94,14 @@
     "条款变更前的标记": "Marked before the terms changed",
     "条款变更前标记为「{0}」，请按现在的条款重新确认。": "Marked \"{0}\" before the terms changed. Confirm it again under the current terms.",
     "条款变更前标记为「{0}」（已用 {1}），请按现在的条款重新确认。": "Marked \"{0}\" ({1} used) before the terms changed. Confirm it again under the current terms.",
-    "条款变更前记录的上次使用日期是 {0}，请按现在的条款重新确认。": "Last-use date {0} was recorded before the terms changed. Confirm it again under the current terms."
+    "条款变更前记录的上次使用日期是 {0}，请按现在的条款重新确认。": "Last-use date {0} was recorded before the terms changed. Confirm it again under the current terms.",
+    "卡片：{0}": "Card: {0}",
+    "周期：{0}": "Cycle: {0}",
+    "请在 {0} 前核对这笔 Credit。": "Check this credit before {0}.",
+    "公开上限不是剩余额度。": "Public limit is not a remaining balance.",
+    "距你记录的上次使用已满四年。再次申请前请核对计划条款。": "Four years after the last use you recorded. Check the programme before applying again.",
+    "{0}（{1}）可再次使用": "{0} ({1}) can be used again",
+    "{0} 可再次使用": "{0} can be used again"
   },
   "zh-TW": {
     "规则有效；账户状态待核实": "規則有效；帳戶狀態待核實",
@@ -191,6 +198,13 @@
     "条款变更前的标记": "條款變更前的標記",
     "条款变更前标记为「{0}」，请按现在的条款重新确认。": "條款變更前標記為「{0}」，請按現在的條款重新確認。",
     "条款变更前标记为「{0}」（已用 {1}），请按现在的条款重新确认。": "條款變更前標記為「{0}」（已用 {1}），請按現在的條款重新確認。",
-    "条款变更前记录的上次使用日期是 {0}，请按现在的条款重新确认。": "條款變更前記錄的上次使用日期是 {0}，請按現在的條款重新確認。"
+    "条款变更前记录的上次使用日期是 {0}，请按现在的条款重新确认。": "條款變更前記錄的上次使用日期是 {0}，請按現在的條款重新確認。",
+    "卡片：{0}": "卡片：{0}",
+    "周期：{0}": "週期：{0}",
+    "请在 {0} 前核对这笔 Credit。": "請在 {0} 前核對這筆 Credit。",
+    "公开上限不是剩余额度。": "公開上限不是剩餘額度。",
+    "距你记录的上次使用已满四年。再次申请前请核对计划条款。": "距你記錄的上次使用已滿四年。再次申請前請核對計畫條款。",
+    "{0}（{1}）可再次使用": "{0}（{1}）可再次使用",
+    "{0} 可再次使用": "{0} 可再次使用"
   }
 }
