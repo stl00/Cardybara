@@ -1,0 +1,181 @@
+// Weekly assistant operations digest (#774). Canned SQL rows and an in-memory GitHub only.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {runWeeklyReport,previousWeek,isoWeek,queries,reportBody,TITLE,LABEL} from '../gateway/src/weekly.js';
+import {callLedger} from '../gateway/src/gateway.js';
+import {localGateway} from '../gateway/src/local.mjs';
+import worker from '../gateway/src/worker.js';
+
+// Wednesday 2026-12-02 10:07 UTC: the report covers 2026-W48 (Monday 2026-11-23 to Sunday 2026-11-29).
+const NOW=Date.parse('2026-12-02T10:07:00Z');
+const V1='0a1b2c3d-1111-4222-8333-444455556666',V2='9f8e7d6c-aaaa-4bbb-8ccc-ddddeeeeffff';
+const normal={
+ turns:[{turns:40,errors:2,repaired:4,fallbacks:1}],modelCalls:[{model_calls:72}],
+ errorCodes:[{code:'provider_timeout',count:1},{code:'provider_error',count:1}],
+ push:[{runs:672,sent:5,failed:1,expired:0}],
+ routes:[{family:'account',name:'signin',requests:12,server_errors:0},{family:'plaid',name:'cards',requests:6,server_errors:1},{family:'webpush',name:'subscribe',requests:2,server_errors:0}],
+ versions:[{version:V1,requests:30},{version:V2,requests:10}],
+ cumulative:[{turns:45}],monthTurns:[{turns:8}],
+};
+
+function world(rows=normal,{issues=[]}={}){
+ const w={rows,issues,calls:[],posts:[],failSql:false,now:NOW};
+ w.fetch=async(url,init={})=>{
+  w.calls.push(url);
+  if(url.includes('/analytics_engine/sql')){
+   assert.equal(init.headers.Authorization,'Bearer synthetic-sql-token');
+   if(w.failSql)return new Response('x',{status:500});
+   const q=queries(previousWeek(w.now),w.now),key=Object.keys(q).find(k=>q[k]===init.body);
+   if(!key)assert.fail('unexpected query');
+   return Response.json({data:w.rows[key]||[]});
+  }
+  assert.equal(init.headers.Authorization,'Bearer synthetic-github-token');
+  const m=url.match(/\/repos\/stl00\/Cardybara\/issues(?:\/(\d+))?(\/comments)?(\?.*)?$/);
+  if(!m)assert.fail('unexpected url '+url);
+  const [,num,comments,query]=m;
+  if(!num&&!init.method){
+   const p=new URLSearchParams(query.slice(1));
+   return Response.json(w.issues.filter(i=>i.state==='open'&&i.labels.includes(p.get('labels'))).map(i=>({...i,comments:i.comments.length})));
+  }
+  if(!num&&init.method==='POST'){const b=JSON.parse(init.body);const i={number:w.issues.length+1,state:'open',comments:[],...b};w.issues.push(i);w.posts.push(b.body);return Response.json({...i,comments:0});}
+  const issue=w.issues.find(i=>i.number===Number(num));
+  if(comments&&init.method==='POST'){const {body}=JSON.parse(init.body);issue.comments.push(body);w.posts.push(body);return Response.json({});}
+  if(comments){const p=new URLSearchParams(query.slice(1)),per=Number(p.get('per_page')),page=Number(p.get('page'));return Response.json(issue.comments.slice((page-1)*per,page*per).map(body=>({body})));}
+  assert.fail('unexpected call');
+ };
+ return w;
+}
+async function env({spentUsd=0,vars={}}={}){
+ const g=localGateway({vars:{GITHUB_TOKEN:'synthetic-github-token',ANALYTICS_SQL_TOKEN:'synthetic-sql-token',CF_ACCOUNT_ID:'synthetic-account',MONTHLY_BUDGET_USD:'10',...vars}});
+ if(spentUsd)await callLedger(g.env,'reserve',{code:'t01',day:'2026-12-01',month:'2026-12',tokens:1,micros:spentUsd*1e6,maxRequests:10,maxTokens:10,maxMicros:1e12});
+ return g.env;
+}
+const run=(e,w,logs=[])=>runWeeklyReport(e,{fetch:w.fetch,now:()=>w.now,log:l=>logs.push(l)});
+
+test('the reported week is the previous ISO week, keyed by ISO year and week',()=>{
+ assert.deepEqual(previousWeek(NOW),{key:'2026-W48',start:Date.parse('2026-11-23T00:00:00Z'),end:Date.parse('2026-11-30T00:00:00Z')});
+ assert.equal(previousWeek(Date.parse('2026-11-30T00:00:00Z')).key,'2026-W48','Monday 00:00 starts the next report');
+ assert.equal(previousWeek(Date.parse('2026-11-29T23:59:59Z')).key,'2026-W47');
+ assert.equal(isoWeek(Date.parse('2027-01-01T00:00:00Z')),'2026-W53');
+ assert.equal(isoWeek(Date.parse('2026-01-01T00:00:00Z')),'2026-W01');
+ const q=queries(previousWeek(NOW),NOW);
+ assert.match(q.turns,/timestamp >= toDateTime\('2026-11-23 00:00:00'\) AND timestamp < toDateTime\('2026-11-30 00:00:00'\)/);
+ assert.match(q.cumulative,/toDateTime\('2026-11-17 00:00:00'\)/);
+ for(const s of Object.values(q))assert.match(s,/_sample_interval/);
+});
+
+test('a normal week: one comment on a new infra issue, with aggregates only',async()=>{
+ const e=await env({spentUsd:0.5}),w=world(),logs=[];
+ assert.deepEqual(await run(e,w,logs),{posted:'2026-W48'});
+ assert.equal(w.issues.length,1);
+ const [issue]=w.issues;
+ assert.equal(issue.title,TITLE);assert.deepEqual(issue.labels,[LABEL]);assert.ok(!issue.labels.includes('agent-incident'));
+ assert.equal(issue.comments.length,1);
+ const body=issue.comments[0];
+ assert.match(body,/<!-- weekly-report:2026-W48 -->/);
+ assert.match(body,/2026-11-23 to 2026-11-29/);
+ assert.match(body,/Agent turns: 40/);
+ assert.match(body,/error rate: 5% \(2\)/);assert.match(body,/repair rate: 10% \(4\)/);assert.match(body,/fallback rate: 2\.5% \(1\)/);
+ assert.match(body,/model calls per turn: 1\.8/);
+ assert.match(body,/- provider_error: 1\n- provider_timeout: 1/);
+ assert.match(body,/\$0\.50 of \$10\.00 budget, \$0\.06 per turn over 8 month-to-date turns/);
+ assert.match(body,/672 runs, 5 sent, 1 failed, 0 expired/);
+ assert.match(body,/- account\/signin: 12 \/ 0\n- plaid\/cards: 6 \/ 1\n- webpush\/subscribe: 2 \/ 0/);
+ assert.match(body,new RegExp(`Worker versions seen: ${V1}, ${V2}`));
+ assert.match(body,/Cumulative agent turns since 2026-11-17: 45/);
+ assert.ok(!/threshold/.test(body),'45 is below 50');
+ assert.ok(!/t01|synthetic-/.test(w.posts.join('')+logs.join('')),'no code id, token or account id');
+});
+
+test('a second run in the same week posts nothing',async()=>{
+ const e=await env(),w=world();
+ await run(e,w);
+ const sqlBefore=w.calls.filter(u=>u.includes('analytics_engine')).length;
+ assert.deepEqual(await run(e,w),{skipped:'already_posted',week:'2026-W48'});
+ w.now=Date.parse('2026-12-06T23:07:00Z');
+ assert.equal((await run(e,w)).skipped,'already_posted');
+ assert.equal(w.issues[0].comments.length,1);
+ assert.equal(w.calls.filter(u=>u.includes('analytics_engine')).length,sqlBefore,'no queries once posted');
+ // The next week comments on the same open issue.
+ w.now=Date.parse('2026-12-07T00:07:00Z');
+ assert.deepEqual(await run(e,w),{posted:'2026-W49'});
+ assert.equal(w.issues.length,1);assert.equal(w.issues[0].comments.length,2);
+});
+
+test('the week key is found among the latest comments even after a human reply',async()=>{
+ const e=await env(),w=world(normal,{issues:[{number:3,state:'open',title:TITLE,labels:[LABEL],comments:[...Array.from({length:12},(_,i)=>'older '+i)]}]});
+ await run(e,w);
+ w.issues[0].comments.push('a human note');
+ assert.equal((await run(e,w)).skipped,'already_posted');
+ assert.equal(w.issues[0].comments.length,14);assert.equal(w.issues.length,1,'the open issue is reused');
+});
+
+test('a week with no turns',async()=>{
+ const e=await env(),w=world({turns:[{turns:0,errors:0,repaired:0,fallbacks:0}],modelCalls:[{model_calls:0}],errorCodes:[],push:[{runs:0,sent:0,failed:0,expired:0}],routes:[],versions:[],cumulative:[{turns:3}],monthTurns:[{turns:0}]});
+ await run(e,w);
+ const body=w.issues[0].comments[0];
+ assert.match(body,/Agent turns: 0/);assert.match(body,/error rate: n\/a \(no turns\)/);assert.match(body,/model calls per turn: n\/a/);
+ assert.match(body,/Top error codes:\n- none/);assert.match(body,/- no requests/);assert.match(body,/Worker versions seen: none/);
+ assert.match(body,/per turn n\/a/);
+});
+
+test('the 50-turn threshold line appears only in the week it is crossed',()=>{
+ const week=previousWeek(NOW),spend={micros:0,budgetMicros:0,month:'2026-12',monthTurns:0};
+ const f=(turns,cumulative)=>({turns,errors:0,repaired:0,fallbacks:0,modelCalls:0,errorCodes:[],push:{runs:0,sent:0,failed:0,expired:0},routes:[],versions:[],cumulative});
+ const line='50-turn threshold for the target re-read (#715) reached';
+ assert.ok(!reportBody(week,f(10,49),spend).includes(line));
+ assert.ok(reportBody(week,f(10,50),spend).includes(line));
+ assert.ok(reportBody(week,f(30,72),spend).includes(line));
+ assert.ok(!reportBody(week,f(10,72),spend).includes(line),'crossed in an earlier week');
+ assert.match(reportBody(week,f(10,50),spend),/no budget/);
+});
+
+test('the threshold-crossing week end to end',async()=>{
+ const e=await env(),w=world({...normal,cumulative:[{turns:62}]});
+ await run(e,w);
+ assert.match(w.issues[0].comments[0],/Cumulative agent turns since 2026-11-17: 62\n50-turn threshold for the target re-read \(#715\) reached/);
+});
+
+test('missing tokens or an unreadable source post nothing',async()=>{
+ for(const missing of ['GITHUB_TOKEN','ANALYTICS_SQL_TOKEN','CF_ACCOUNT_ID']){
+  const e=await env({vars:{[missing]:undefined}}),w=world(),logs=[];
+  const r=await run(e,w,logs);
+  assert.match(r.skipped,/token_missing/);assert.equal(w.calls.length,0);assert.ok(logs.some(l=>l.includes('token_missing')));
+ }
+ const e=await env(),w=world(),logs=[];w.failSql=true;
+ assert.deepEqual(await run(e,w,logs),{skipped:'metrics_unreadable'});
+ assert.equal(w.issues.length,0);assert.equal(w.posts.length,0);assert.ok(logs.some(l=>l.includes('metrics_unreadable')));
+ // The next hour, with the source back, it posts.
+ w.failSql=false;assert.deepEqual(await run(e,w),{posted:'2026-W48'});
+ // An unreadable ledger posts nothing either.
+ const broken=await env(),w2=world();broken.USAGE={idFromName:()=>'x',get:()=>({fetch:async()=>new Response('x',{status:500})})};
+ assert.deepEqual(await run(broken,w2),{skipped:'ledger_unreadable'});assert.equal(w2.posts.length,0);
+});
+
+test('free text from the data never reaches the body: only fixed route names, codes and version ids',async()=>{
+ const secret='Where is my Chase card ending 1234 at 1 Main St, client c0ffee';
+ const e=await env(),w=world({...normal,
+  errorCodes:[{code:secret,count:3},{code:'Bad-Code',count:1},{code:'a'.repeat(41),count:1},{code:'provider_timeout',count:1}],
+  routes:[...normal.routes,{family:'account',name:secret,requests:9,server_errors:9},{family:'agent',name:'signin',requests:9,server_errors:9},{family:'plaid',name:'not_a_route',requests:1,server_errors:1}],
+  versions:[{version:secret,requests:5},{version:'ver-test-1',requests:1},{version:V1,requests:1}],
+ });
+ await run(e,w);
+ const body=w.posts.join('\n');
+ assert.ok(!/Chase|1234|Main St|c0ffee|Bad-Code|not_a_route|ver-test|agent\/signin|a{41}/.test(body),body);
+ assert.match(body,/- other: 5\n- provider_timeout: 1/,'unfit codes are counted as other');
+ // Every list line is a fixed route name or a code of the allowed shape.
+ const section=(title,next)=>body.split(title)[1].split(next)[0].trim().split('\n');
+ for(const l of section('Top error codes:','\n\n'))assert.match(l,/^- [a-z_]{1,40}: [\d.]+$/);
+ for(const l of section('(requests / 5xx):','\n\n'))assert.match(l,/^- (account|plaid|webpush)\/[a-z_]+: [\d.]+ \/ [\d.]+$/);
+});
+
+test('the hourly Cron Trigger runs the weekly report; the push trigger does not',async()=>{
+ const e=await env(),seen=[],original=globalThis.fetch;
+ globalThis.fetch=async url=>{seen.push(String(url));return new Response('x',{status:500});};
+ try{
+  const a=[];await worker.scheduled({cron:'*/15 * * * *'},e,{waitUntil:p=>a.push(p)});await Promise.all(a);
+  assert.ok(!seen.some(u=>u.includes('Assistant')||u.includes('labels=infra')));
+  const b=[];await worker.scheduled({cron:'7 * * * *'},e,{waitUntil:p=>b.push(p)});await Promise.all(b);
+  assert.ok(seen.some(u=>u.includes('labels=infra')),'the weekly report looked for its issue');
+ }finally{globalThis.fetch=original;}
+});

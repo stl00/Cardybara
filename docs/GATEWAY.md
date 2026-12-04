@@ -294,6 +294,25 @@ Owner step, once: create a fine-grained GitHub token with Issues: write on this 
 CARDYBARA_ALERT_SECRETS=/path/to/.env.local scripts/gateway-set-alert-secrets.sh
 ```
 
+### Weekly report
+
+The same hourly Cron Trigger also runs `runWeeklyReport` (`gateway/src/weekly.js`, #774): no Cron Trigger or Worker of its own. Once per ISO week (the first hourly run on or after Monday 00:00 UTC) it posts one comment, on the previous ISO week, to the open issue titled `Assistant weekly report`, opening it if none is open. The issue is labelled `infra`, not `agent-incident` (that label is for incidents). Each comment starts with `<!-- weekly-report:<ISO week, e.g. 2026-W48> -->`; a run that finds that key among the issue's latest 10 comments does nothing and runs no query, so a second run in the same week posts nothing.
+
+A comment holds, for Monday 00:00 to the next Monday 00:00 UTC, every count weighted by `_sample_interval`:
+
+- agent turns (the alert check's turn: an answer or an error code), error, repair and fallback rates over those turns;
+- the five most frequent error codes (`blob6`) with counts; a code not matching `^[a-z_]{1,40}$` is counted as `other`;
+- model calls per turn: `double2` summed over every agent request of the week (tool-request rounds included), divided by turns;
+- month-to-date spend from `UsageLedger` and the monthly budget at the time of the run, and spend per turn as that spend over the month-to-date turns (both routes' spend, agent turns only);
+- push sender runs, sent, failed and expired (`blob1` = `push`);
+- requests and 5xx per account, Plaid and web push route, by the fixed route names of `ROUTE_NAMES` in `gateway/src/metrics.js` (any other name is dropped);
+- the Worker version ids (`blob2` of `agent` and `chat` points) seen in the week;
+- cumulative agent turns since 2026-11-17 to the end of the week, and, the first week it reaches 50 (the turns before the week were under 50), the line `50-turn threshold for the target re-read (#715) reached`. Analytics Engine keeps 90 days, so from mid-February 2027 the cumulative count only covers the last 90 days.
+
+Only numbers, fixed route names, codes of that shape and version ids reach the comment: never a client id, question, answer, card, address or other free text. The queries are `queries()` in `gateway/src/weekly.js`, with the week as `timestamp >= toDateTime('<Monday> 00:00:00') AND timestamp < toDateTime('<next Monday> 00:00:00')`.
+
+Without `GITHUB_TOKEN`, `ANALYTICS_SQL_TOKEN` or `CF_ACCOUNT_ID` it logs `github_token_missing` or `sql_token_missing` and does nothing; if any query or the ledger cannot be read it logs `metrics_unreadable` or `ledger_unreadable` and posts nothing, and the next hourly run tries again. It uses the alert check's tokens; Issues: write is enough. Takes effect after the gateway is deployed.
+
 ### KV switches
 
 Stored in the KV key `settings` beside the caps, read on each request through a 30-second cache (a change takes up to about a minute in KV plus 30 seconds here):
