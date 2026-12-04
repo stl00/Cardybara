@@ -13,7 +13,7 @@ export function daysLeft(task,asOf){return Math.round((Date.parse(task.period.en
  */
 export function creditView(tasks,events,asOf,{state='todo',category='all',cycle='all',query='',textOf=task=>task.title,live=true}={}){
  // A dismissed credit is out of every state, done included; it is listed apart, where it can be restored.
- const rows=activeTasks(tasks,events).map(task=>{const {status,changed,mark}=taskMark(task,events),days=daysLeft(task,asOf);return {task,status,days,endingSoon:live&&!isDone(status)&&days<=ENDING_SOON_DAYS,...(changed?{changed,earlier:mark}:{})};});
+ const rows=activeTasks(tasks,events).map(task=>{const {status,changed,mark}=taskMark(task,events,asOf),days=daysLeft(task,asOf);return {task,status,days,endingSoon:live&&!isDone(status)&&days<=ENDING_SOON_DAYS,...(changed?{changed,earlier:mark}:{})};});
  const open=rows.filter(r=>!isDone(r.status)),done=rows.filter(r=>isDone(r.status));
  const pool=state==='done'?done:state==='all'?rows:open;
  const categories=CREDIT_CATEGORIES.map(({id,label})=>({id,label,count:pool.filter(r=>r.task.categories?.includes(id)).length})).filter(c=>c.count);

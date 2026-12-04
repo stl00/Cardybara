@@ -7,6 +7,7 @@ import {ruleRevisions} from '../src/knowledge.js';
 import {creditTasks,taskMark,taskStatus,reminderTasks,offCycleRows,offCycleStatus,fourYearReuse,markRevision} from '../src/personalBenefits.js';
 import {creditLedger} from '../src/creditLedger.js';
 import {queryCredits} from '../src/creditQuery.js';
+import {creditView} from '../src/creditView.js';
 
 const card=(productId,i,extra={})=>{const product=cardProducts.find(p=>p.id===productId);return {...newWalletCard({bank:product.bank,name:'Synthetic '+i,tail:String(2000+i)},'syn-'+i),productId,...extra};};
 let n=0;
@@ -99,4 +100,14 @@ test('a one-off mark under an older revision: carried when unchanged, needs conf
  const st=offCycleStatus(row,[mark],{terms:(_,rev)=>({amount:rev==='rule.a@1'?40:50})});
  assert.equal(st.status,'unknown');assert.equal(st.changed,true);
  assert.deepEqual(offCycleStatus(row,[mark]),{status:'unknown'},'a revision the data does not have stays unknown');
+});
+
+test('creditView reads an older-revision mark against the day it shows, not today',()=>{
+ const ms=card('amex-us-us-morgan-stanley-platinum-card',5,{feeDate:{month:3,day:15}}),day='2026-11-28';
+ const task=creditTasks([ms],day).find(t=>t.ruleId===MS_UBER);assert.ok(task);
+ const mark=ev(task.key,'used',oldest(MS_UBER));
+ const row=asOf=>creditView([task],[mark],asOf,{state:'all'}).rows.find(r=>r.task.key===task.key);
+ assert.equal(row(day).status,'unknown','the cycle shown is current on that day, so the changed-terms mark needs confirming');
+ assert.equal(row(day).changed,true);
+ assert.equal(row('2026-12-15').status,'used','once the cycle has ended on the day shown, the earlier mark is history and counts');
 });
