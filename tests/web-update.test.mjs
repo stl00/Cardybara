@@ -4,8 +4,8 @@
 // (the shell is cache-first) while B's worker installs, takes control and deletes A's cache; the open page shows the
 // "new version" notice, and a lazily loaded file of the old build that is gone neither breaks the page nor throws.
 // The notice's reload then shows B: B's SHA on the About page, A's card still there, only B's cache left.
-// It builds its own A and B, so it runs with test:refresh rather than test:web: the CI package job that runs test:web
-// was already close to its time limit, and this test's two builds took it over.
+// It runs in test:web, so in CI (its own `Web checks and mobile E2E` job, not the time-limited package job) and in the
+// web deploy gate.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
