@@ -39,7 +39,10 @@ test('the current more page is marked, and the footer links are in the sheet', a
 
 test('phones lose the page-heading data menu and the footer; settings keeps card-type import and the guide', () => {
   const main = readFileSync(new URL('../src/main.jsx', import.meta.url), 'utf8');
-  assert.match(main, /\{!phone&&<Dropdown menu=\{\{items:\[\{key:'export'/);
+  assert.match(main, /\{!phone&&<Dropdown menu=\{\{items:\[.{0,160}?\{key:'export'/);
+  // #751: on desktop, the extension's Manage banks is the first item of that menu; phones keep it as a button.
+  assert.match(main, /\{collects&&phone&&page!=='connections'&&<Button icon=\{<LinkOutlined\/>\} onClick=\{\(\)=>go\('connections'\)\}>\{t\('管理银行'\)\}/);
+  assert.match(main, /items:\[\.\.\.\(collects&&page!=='connections'\?\[\{key:'connections',label:t\('管理银行'\)/);
   assert.match(main, /page!=='advisor'&&!phone&&<Footer/);
   assert.match(main, /className="backup-guide-settings"[^;]*从旧备份导入卡种[^;]*首次使用指南/);
   assert.match(main, /\{phone&&<MoreDrawer /);

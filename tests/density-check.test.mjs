@@ -2,7 +2,7 @@
 // on a deliberately noisy page in real headless Chrome (a static fixture on loopback, no app build).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {OVERDUE_TAG, SCREENS} from '../scripts/density-budgets.mjs';
@@ -44,6 +44,12 @@ const overdueTile = withTag => `<!doctype html><meta charset="utf-8"><meta name=
 await writeFile(join(dir, 'with-tag.html'), overdueTile(true));
 await writeFile(join(dir, 'without-tag.html'), overdueTile(false));
 await writeFile(join(dir, '_headers'), '/*\n');
+// #751: a minimal unpacked extension whose wallet page (index.html) is noisy. One of its buttons sits at x=1000, inside
+// the 1280x800 desktop viewport and outside a phone's 375.
+const extDir = join(dir, 'extension');
+await mkdir(extDir);
+await writeFile(join(extDir, 'manifest.json'), JSON.stringify({manifest_version: 3, name: 'Synthetic density fixture', version: '1.0'}));
+await writeFile(join(extDir, 'index.html'), `<!doctype html><meta charset="utf-8"><div id="root">${btn}${btn}${btn}<button class="ant-btn" style="position:absolute;left:1000px;top:10px">far</button></div>`);
 const chrome = await findChrome().then(() => withPhone(async () => true, {dir})).catch(err => {
   if (process.env.GITHUB_ACTIONS) throw err;
   console.warn('no working Chrome, density fixture test skipped: ' + err.message);
@@ -71,6 +77,28 @@ test('an enforcing screen with two visible primaries fails', {timeout: 90000, sk
   assert.equal(result.measured.two.buttons, 4);
   assert.equal(result.failed, true);
   assert.deepEqual(result.rows.filter(r => r.failed).map(r => r.metric), ['primaries']);
+});
+
+test('an enforcing extension screen over budget fails (#751), measured at the desktop viewport', {timeout: 90000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
+  const screen = mode => ({id: 'ext-noisy', label: 'Noisy extension', route: 'noisy', runtime: 'extension', mode, budget: {buttons: 3}});
+  const routes = {noisy: async c => { await c.goto('/#noisy'); await c.until(`location.protocol==='chrome-extension:'&&innerWidth===1280&&innerHeight===800`, 'the extension page at 1280x800'); }};
+  const enforced = await runDensity({extension: extDir, screens: [screen('enforce')], routes, init: ''});
+  assert.equal(enforced.measured['ext-noisy'].buttons, 4, 'the button at x=1000 is in the desktop viewport');
+  assert.equal(enforced.failed, true);
+  assert.match(formatTable(enforced), /\| Noisy extension \| buttons \| 4 \| <= 3 \| - \| enforce \| FAIL \|/);
+  const reported = await runDensity({extension: extDir, screens: [screen('report')], routes, init: ''});
+  assert.equal(reported.failed, false);
+});
+
+test('the extension screens (#751) mirror the phone screens\' budgets; the ones left in report are named', () => {
+  for (const id of ['overview', 'wallet', 'drawer', 'credits', 'rewards']) {
+    const phone = SCREENS.find(s => s.id === id), ext = SCREENS.find(s => s.id === 'ext-' + id);
+    assert.equal(ext.runtime, 'extension', id);
+    assert.equal(ext.route, id);
+    assert.deepEqual(ext.budget, phone.budget, id);
+    for (const k of ['within', 'rows', 'rowButtonExclude', 'filters']) assert.equal(ext[k], phone[k], `${id} ${k}`);
+  }
+  assert.deepEqual(SCREENS.filter(s => s.runtime === 'extension' && s.mode === 'report').map(s => s.id), ['ext-overview', 'ext-credits']);
 });
 
 test('every screen allows one primary; the screens of #749 have a button budget of 4', () => {
@@ -116,14 +144,15 @@ test('within budget passes; an enforcing screen that was not measured fails', ()
 });
 
 test('the budgets cover the screens of #683, each with today\'s numbers recorded', () => {
-  assert.deepEqual(SCREENS.map(s => s.id), ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy']);
+  assert.deepEqual(SCREENS.map(s => s.id), ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy', 'ext-overview', 'ext-wallet', 'ext-drawer', 'ext-credits', 'ext-rewards']);
   for (const s of SCREENS) {
     assert.ok(['report', 'enforce'].includes(s.mode), s.id);
     assert.deepEqual(Object.keys(s.baseline), Object.keys(s.budget), s.id);
   }
 });
 
-test('CI runs the check after building the web app', async () => {
+test('CI runs the check after building the web app and the extension package', async () => {
   const workflow = await readFile(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   assert.ok(workflow.indexOf('run: node scripts/density-check.mjs') > workflow.indexOf('run: npm run build:web'));
+  assert.ok(workflow.indexOf('run: node scripts/density-check.mjs') > workflow.indexOf('run: npm run build:release'));
 });

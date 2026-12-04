@@ -79,14 +79,19 @@ export const AUDIT = `(()=>{
 
 // `origin`: an already running server (a Vite dev server for the collector flows) instead of serving `dir`.
 // `args`: extra Chrome flags (a host rule that points a name at a loopback stub). `onEvent`: receives every protocol event.
-export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external = '', args = [], onEvent} = {}) {
+// `viewport` and `mobile`: another screen than the phone (the density check's desktop extension screens, #751).
+// `extension`: an unpacked extension directory to install instead of serving `dir`; the origin is then its
+// chrome-extension:// origin, and `goto('/#page')` opens its wallet page, index.html#page.
+export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external = '', args = [], onEvent, viewport = PHONE, mobile = true, extension = ''} = {}) {
   const work = await mkdtemp(join(tmpdir(), 'cardybara-phone-'));
   let server, child;
   try {
-    if (!external) server = await serve(dir);
-    const origin = external || `http://127.0.0.1:${server.address().port}`;
-    child = spawn(await findChrome(), ['--user-data-dir=' + join(work, 'profile'), '--remote-debugging-pipe', '--headless=new', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--force-color-profile=srgb', ...SANDBOX_SAFE_ARGS, ...args, 'about:blank'], {stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
+    if (!external && !extension) server = await serve(dir);
+    let origin = external || (server ? `http://127.0.0.1:${server.address().port}` : '');
+    const extensionArgs = extension ? ['--enable-unsafe-extension-debugging', '--disable-sync', '--disable-component-update'] : [];
+    child = spawn(await findChrome(), ['--user-data-dir=' + join(work, 'profile'), '--remote-debugging-pipe', '--headless=new', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--force-color-profile=srgb', ...extensionArgs, ...SANDBOX_SAFE_ARGS, ...args, 'about:blank'], {stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
     const send = cdpPipe(child);
+    if (extension) origin = 'chrome-extension://' + (await send('Extensions.loadUnpacked', {path: extension})).id;
     if (onEvent) send.on(onEvent);
     // Every uncaught exception, console.error and error-level browser log of the session, as `ctl.errors` (#610).
     const collected = errorCollector();
@@ -97,7 +102,7 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
     await page('Page.enable');
     await page('Runtime.enable');
     await page('Log.enable');
-    await page('Emulation.setDeviceMetricsOverride', {...PHONE, deviceScaleFactor: 2, mobile: true});
+    await page('Emulation.setDeviceMetricsOverride', {...viewport, deviceScaleFactor: mobile ? 2 : 1, mobile});
     await page('Emulation.setEmulatedMedia', {features: [{name: 'prefers-color-scheme', value: 'light'}]});
     await page('Page.addScriptToEvaluateOnNewDocument', {source: `window.__taps=[];for(const k of ['mousedown','mouseup','click'])addEventListener(k,e=>window.__taps.push(k+'@'+Math.round(performance.now())+':'+(e.target.className?.toString?.()||e.target.tagName).replace(/css-\\S+/g,'').slice(0,50)),true);`});
     if (init) await page('Page.addScriptToEvaluateOnNewDocument', {source: init});
@@ -110,7 +115,7 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
       origin, evaluate, page, errors: collected.errors,
       // Takes the static server away for good (a phone with no network): only the service worker's cache can answer after this.
       stopServer: async () => { if (!server) throw Error('stopServer needs the built-in static server'); await new Promise(r => server.close(r)); server.closeAllConnections?.(); },
-      goto: async path => { await page('Page.navigate', {url: origin + path}); await ctl.until(`!!document.querySelector('#root > *')`); },
+      goto: async path => { await page('Page.navigate', {url: origin + (extension && path.startsWith('/#') ? '/index.html' + path.slice(1) : path)}); await ctl.until(`!!document.querySelector('#root > *')`); },
       // Polls a page expression until it is truthy.
       until: async (expr, what = expr, ms = 8000) => {
         for (let t = 0; t < ms / 50; t++) { if (await evaluate(`!!(${expr})`)) return; await wait(50); }
