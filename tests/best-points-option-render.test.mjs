@@ -58,7 +58,7 @@ test('options with a null or varying value are counted as not ranked and never n
  setValues({});
  const rows=rowsOf(MR);
  const r=bestPointsOption({programmeId:MR,points:12345,heldProductIds:['amex-us-us-business-platinum-card'],rows});
- const total=rows.length+6;
+ const total=rows.length+7;
  assert.equal(r.known+r.notRanked,total,'every option is either ranked or counted');
  assert.ok(r.notRanked>0);
  // a partner with no valuation (for example Aer Lingus AerClub) or a ratio the issuer has not stated is never the best
