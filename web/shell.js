@@ -2,6 +2,7 @@
 // place of the /data.json the local server and the extension supply, asks the browser to keep the wallet's storage,
 // and registers the service worker that caches the app shell. Nothing here talks to another origin.
 import seed from '../public/data.example.json' with {type: 'json'};
+import {translations} from '../src/i18n/index.js';
 
 export const PERSIST_KEY = 'cardybara-web-storage-persist';
 
@@ -44,8 +45,91 @@ export function registerServiceWorker(nav = globalThis.navigator) {
   return nav.serviceWorker.register('/sw.js', {scope: '/'}).catch(() => null);
 }
 
+// A new deploy (stl00/Cardybara#767). The new worker takes control of open pages at once (skipWaiting, clients.claim)
+// and deletes the old cache, so a page that is still open keeps running the old build: its lazily loaded files are
+// gone from the cache and from the new deploy. Such a page is told once, quietly, that a new version is ready; a page
+// that is hidden with nothing being edited reloads by itself instead. A lazily loaded file of the old build that
+// fails to load leads to the same notice, not to a broken view or an uncaught error.
+export const UPDATE_READY = '新版本已就绪，重新加载即可使用。';
+export const UPDATE_RELOAD = '重新加载';
+export const UPDATE_NOTICE_ID = 'cardybara-update';
+const LANGUAGES = ['zh-CN', 'zh-TW', 'en-US'];
+
+export function noticeLanguage(store = globalThis.localStorage) {
+  try { const v = store?.getItem('cardybara-language'); return LANGUAGES.includes(v) ? v : 'zh-CN'; } catch { return 'zh-CN'; }
+}
+export const say = (key, language) => language === 'zh-CN' ? key : translations[language]?.[key] ?? key;
+
+// Chrome, Safari and Firefox word a failed dynamic import differently; Vite's own preload error adds a CSS case.
+export const isChunkLoadError = reason => /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS/i.test(String(reason?.message ?? reason ?? ''));
+
+// Something the user could lose by a reload: a focused field or an open dialog or drawer.
+export function isEditing(doc = globalThis.document) {
+  const a = doc?.activeElement;
+  if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName || ''))) return true;
+  return [...(doc?.querySelectorAll?.('.ant-modal-wrap,.ant-drawer-open') || [])].some(e => e.style?.display !== 'none');
+}
+
+const NOTICE_STYLE = `#${UPDATE_NOTICE_ID}{position:fixed;z-index:2000;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;right:8px;max-width:440px;margin:0 auto;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:4px 4px 4px 16px;border-radius:8px;background:#fff;color:rgba(0,0,0,.88);box-shadow:0 6px 16px rgba(0,0,0,.08),0 3px 6px -4px rgba(0,0,0,.12),0 9px 28px 8px rgba(0,0,0,.05);font:14px/1.5714 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif}
+#${UPDATE_NOTICE_ID} span{flex:1;min-width:0}
+#${UPDATE_NOTICE_ID} button{flex:none;min-height:44px;min-width:44px;padding:0 12px;border:0;border-radius:6px;background:transparent;color:#1677ff;font:inherit;cursor:pointer}
+@media (prefers-color-scheme:dark){#${UPDATE_NOTICE_ID}{background:#1f1f1f;color:rgba(255,255,255,.85);box-shadow:0 6px 16px rgba(0,0,0,.32)}#${UPDATE_NOTICE_ID} button{color:#65a9f3}}`;
+
+// The notice is plain DOM: it runs outside the wallet, which may be the part that failed to load. Shown once.
+export function showUpdateNotice({doc = globalThis.document, language = noticeLanguage(), reload = () => globalThis.location.reload()} = {}) {
+  const shown = doc.getElementById(UPDATE_NOTICE_ID);
+  if (shown) return shown;
+  const style = doc.createElement('style');
+  style.textContent = NOTICE_STYLE;
+  doc.head.appendChild(style);
+  const box = doc.createElement('div');
+  box.id = UPDATE_NOTICE_ID;
+  box.setAttribute('role', 'status');
+  box.setAttribute('aria-live', 'polite');
+  const text = doc.createElement('span');
+  text.textContent = say(UPDATE_READY, language);
+  const button = doc.createElement('button');
+  button.type = 'button';
+  button.textContent = say(UPDATE_RELOAD, language);
+  button.addEventListener('click', () => reload());
+  box.append(text, button);
+  doc.body.appendChild(box);
+  return box;
+}
+
+/**
+ * Listens for a new worker taking over and for old lazily loaded files that are gone. The first worker to control
+ * the page (a first visit) is not an update. `onUpdate` is told 'reloaded' or 'notice' each time it acts.
+ */
+export function watchForUpdates({nav = globalThis.navigator, doc = globalThis.document, win = globalThis.window, store = globalThis.localStorage, reload = () => win.location.reload(), onUpdate = () => {}} = {}) {
+  const sw = nav?.serviceWorker;
+  let controller = sw?.controller || null, noticed = false, reloading = false, lastCheck = Date.now();
+  const reloadNow = () => { if (reloading) return; reloading = true; onUpdate('reloaded'); reload(); };
+  const offer = () => {
+    if (doc.visibilityState === 'hidden' && !isEditing(doc)) return reloadNow();
+    if (noticed) return;
+    noticed = true;
+    showUpdateNotice({doc, language: noticeLanguage(store), reload: reloadNow});
+    onUpdate('notice');
+  };
+  sw?.addEventListener?.('controllerchange', () => {
+    const before = controller;
+    controller = sw.controller || null;
+    if (before) offer();
+  });
+  doc.addEventListener?.('visibilitychange', () => {
+    if (doc.visibilityState === 'hidden') { if (noticed && !isEditing(doc)) reloadNow(); return; }
+    // A Home Screen app is resumed rather than reloaded, so the browser may not look for a new worker by itself.
+    if (Date.now() - lastCheck > 60000) { lastCheck = Date.now(); sw?.getRegistration?.().then(r => r?.update()).catch(() => {}); }
+  });
+  // Vite reports a lazily loaded file that failed (the error still reaches the code that asked for it).
+  win?.addEventListener?.('vite:preloadError', () => offer());
+  win?.addEventListener?.('unhandledrejection', event => { if (isChunkLoadError(event.reason)) { event.preventDefault(); offer(); } });
+}
+
 if (typeof window !== 'undefined' && !globalThis.__CARDYBARA_WEB_TEST__) {
   installSeed();
   recordPersistence();
+  watchForUpdates();
   window.addEventListener('load', () => registerServiceWorker());
 }
