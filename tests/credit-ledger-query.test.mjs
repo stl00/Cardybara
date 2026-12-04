@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {queryCreditLedger} from '../src/creditQuery.js';
+import {queryCreditLedger,ledgerRow} from '../src/creditQuery.js';
 import {runWalletTool,agentTools} from '../src/walletAgent.js';
-import {renderCreditAnswers} from '../src/creditAnswer.js';
+import {renderCreditAnswers,renderLedgerAnswer} from '../src/creditAnswer.js';
 import {benefitProfiles} from '../src/benefitRules.js';
 // Synthetic Sapphire Reserve (fee date Aug 1) read on 2026-11-20 through the assistant's credit tool. Totals match
 // tests/credit-ledger.test.mjs: card year used 300 + 10 + 10, not captured 115; the calendar year adds the first-half
@@ -41,4 +41,38 @@ test('the tool takes yearBasis, rejects a bad basis, and the code-written answer
  assert.match(run({yearBasis:'calendar-year'},'我的 credit 今年返还了多少？')[1],/未记录（周期已结束但没有标记，不代表用过）: USD 695/);
  assert.match(run({yearBasis:'calendar-year'},'我的 credit 今年返還了多少？')[1],/未記錄（週期已結束但沒有標記，不代表用過）: USD 695/);
  assert.throws(()=>queryCreditLedger({basis:'fiscal'},{cards:[csr],events,day}),/invalid_ledger_basis/);
+});
+// #807: credits used under a card's earlier product (#806). Synthetic ledger entry shaped as #806 specifies: the card
+// changed product mid card year. Earlier product: one monthly credit used in full (15) and one month partly used (10),
+// so earlierProduct.used = 15 + 10 = 25 over 2 cycles. Current product marks: 300 + 10 + 10 = 320. The wallet ledger's
+// used total already includes the earlier product: 320 + 25 = 345; available, notCaptured and open leave it out.
+const changedEntry={cardId:'chg',currency:'USD',period:{start:'2026-08-01',end:'2027-07-31'},annualFee:795,
+ available:2030,used:345,unused:0,skipped:0,notCaptured:115,open:1595,netOfFee:{used:345-795,available:2030-795},
+ credits:[{title:'Travel Credit',cycle:'annual',cycles:1,available:300,used:300,unused:0,skipped:0,notCaptured:0,open:0},{title:'Lyft Credit',cycle:'monthly',cycles:12,available:120,used:20,unused:0,skipped:0,notCaptured:20,open:80}],
+ earlierProduct:{used:25,count:2,credits:[{ruleId:'rule.synthetic-earlier.ride',title:'Ride Credit',cycle:'2026-08',used:15},{ruleId:'rule.synthetic-earlier.ride',title:'Ride Credit',cycle:'2026-09',used:10}]}};
+test('a product change: the captured total equals the wallet ledger total and names the earlier-product credit',()=>{
+ const row=ledgerRow({card:'Changed Card',cardRegion:'US',currency:'USD',basis:'card-year'},changedEntry);
+ assert.equal(row.returned.used,345);
+ assert.equal(row.returned.used,row.credits.reduce((a,c)=>a+c.used,0)+row.earlierProduct.used); // reconciles with what is listed
+ assert.equal(row.netOfFee.used,345-795);
+ assert.deepEqual(row.earlierProduct,{used:25,count:2,underEarlierCardType:true,credits:[{title:'Ride Credit',cycle:'2026-08',used:15},{title:'Ride Credit',cycle:'2026-09',used:10}]});
+ assert.equal(row.returned.available,2030);assert.equal(row.returned.open,1595);assert.equal(row.returned.notCaptured,115);
+ const result={mode:'ledger',basis:'card-year',cards:[row]};
+ const en=renderLedgerAnswer(result,'How much did my credits return this card year?');
+ assert.match(en,/marked used: USD 345/);assert.match(en,/includes USD 25 used under an earlier card type \(this card no longer has these credits\): Ride Credit$/m);
+ assert.match(renderLedgerAnswer(result,'我的 credit 今年返还了多少？'),/其中 USD 25 是换卡前在原卡种下标记已用的/);
+ assert.match(renderLedgerAnswer(result,'我的 credit 今年返還了多少？'),/其中 USD 25 是換卡前在原卡種下標記已用的/);
+});
+test('without a product change the ledger answer is exactly what it was',()=>{
+ const {earlierProduct,...plain}=changedEntry;
+ const row=ledgerRow({card:'Plain'},{...plain,used:320});
+ assert.equal('earlierProduct' in row,false);
+ assert.equal('earlierProduct' in ledgerRow({card:'Plain'},{...plain,earlierProduct:{used:0,count:0,credits:[]}}),false);
+ for(const basis of ['card-year','calendar-year']){
+  const r=queryCreditLedger({basis},{cards:[csr],events,day});
+  assert.equal(r.cards.some(c=>'earlierProduct' in c),false);
+  assert.doesNotMatch(renderLedgerAnswer(r,'How much did my credits return?'),/earlier card type/);
+ }
+ assert.match(queryCreditLedger({basis:'card-year'},{cards:[csr],events,day}).meaning.earlierProduct,/never as credits still available/);
+ assert.match(agentTools.find(t=>t.function.name==='query_credits').function.parameters.properties.yearBasis.description,/earlierProduct/);
 });
