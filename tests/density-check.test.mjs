@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {SCREENS} from '../scripts/density-budgets.mjs';
+import {OVERDUE_TAG, SCREENS} from '../scripts/density-budgets.mjs';
 import {formatTable, judge, runDensity} from '../scripts/density-check.mjs';
 import {withPhone} from './helpers/mobile-chrome.mjs';
 import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
@@ -34,6 +34,15 @@ const TWO_PRIMARIES = `<!doctype html><meta name="viewport" content="width=devic
   <div style="display:none">${PRIMARY}</div><div style="margin-top:2000px">${PRIMARY}</div>
 </div>`;
 await writeFile(join(dir, 'two-primaries.html'), TWO_PRIMARIES);
+// #750: the red line. A tile with the overdue tag, and the same tile without it (the tag on another card, one below the
+// fold, and a hidden one do not count).
+const overdueTile = withTag => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><div id="root">
+  <div class="tile">•••• 2222 <span class="ant-tag">${OVERDUE_TAG}</span></div>
+  <div class="tile">•••• 1111 ${withTag ? `<span class="ant-tag">${OVERDUE_TAG}</span>` : '<span class="ant-tag">11/28 payment</span>'}<span class="ant-tag" style="display:none">${OVERDUE_TAG}</span></div>
+  <div style="margin-top:2000px" class="tile">•••• 1111 <span class="ant-tag">${OVERDUE_TAG}</span></div>
+</div>`;
+await writeFile(join(dir, 'with-tag.html'), overdueTile(true));
+await writeFile(join(dir, 'without-tag.html'), overdueTile(false));
 await writeFile(join(dir, '_headers'), '/*\n');
 const chrome = await findChrome().then(() => withPhone(async () => true, {dir})).catch(err => {
   if (process.env.GITHUB_ACTIONS) throw err;
@@ -74,6 +83,31 @@ test('every screen allows one primary; the screens of #749 have a button budget 
   assert.equal(SCREENS.find(x => x.id === 'overview').budget.buttons, 6);
 });
 
+test('the red line: a missing overdue tag fails, in either mode', {timeout: 90000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
+  const screen = (id, mode) => ({id, label: id, mode, budget: {}, mustShow: [{name: 'overdue tag', row: '.tile', rowText: '•••• 1111', tag: OVERDUE_TAG, firstViewport: true}]});
+  const routes = {with: c => c.goto('/with-tag.html'), without: c => c.goto('/without-tag.html')};
+  const shown = await runDensity({dir, screens: [screen('with', 'enforce')], routes, init: ''});
+  assert.equal(shown.failed, false);
+  assert.match(formatTable(shown), /\| with \| overdue tag \| 1 \| >= 1 \| - \| enforce \| ok \|/);
+  for (const mode of ['enforce', 'report']) {
+    const missing = await runDensity({dir, screens: [screen('without', mode)], routes, init: ''});
+    assert.equal(missing.failed, true, mode);
+    assert.match(formatTable(missing), /\| without \| overdue tag \| 0 \| >= 1 \| - \| \w+ \| FAIL \|/);
+  }
+  assert.equal(judge([screen('with', 'enforce')], {}).failed, true, 'not measured');
+});
+
+test('the busy screens (#750) have the calm budgets and check the overdue tag', () => {
+  for (const id of ['overview', 'wallet', 'drawer', 'credits']) {
+    const calm = SCREENS.find(s => s.id === id), busy = SCREENS.find(s => s.id === id + '-busy');
+    assert.deepEqual(busy.budget, calm.budget, id);
+    for (const k of ['within', 'rows', 'rowButtonExclude', 'filters']) assert.equal(busy[k], calm[k], `${id} ${k}`);
+  }
+  for (const id of ['overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy']) assert.equal(SCREENS.find(s => s.id === id).mode, 'enforce', id);
+  assert.deepEqual(SCREENS.find(s => s.id === 'overview-busy').mustShow.map(m => [m.row, m.tag, m.firstViewport]), [['.payment-row[data-state="overdue"]', OVERDUE_TAG, true]]);
+  assert.deepEqual(SCREENS.find(s => s.id === 'wallet-busy').mustShow.map(m => [m.row, m.rowText, m.tag]), [['.wallet-card', '•••• 1111', OVERDUE_TAG]]);
+});
+
 test('within budget passes; an enforcing screen that was not measured fails', () => {
   const screen = {id: 's', label: 'S', mode: 'enforce', budget: {buttons: 2, tagsPerRow: 1}};
   assert.equal(judge([screen], {s: {buttons: 2, rows: 1, tagsPerRow: 1}}).failed, false);
@@ -82,7 +116,7 @@ test('within budget passes; an enforcing screen that was not measured fails', ()
 });
 
 test('the budgets cover the screens of #683, each with today\'s numbers recorded', () => {
-  assert.deepEqual(SCREENS.map(s => s.id), ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty']);
+  assert.deepEqual(SCREENS.map(s => s.id), ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy']);
   for (const s of SCREENS) {
     assert.ok(['report', 'enforce'].includes(s.mode), s.id);
     assert.deepEqual(Object.keys(s.baseline), Object.keys(s.budget), s.id);
