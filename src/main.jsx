@@ -81,7 +81,7 @@ import {cardsToType,isPlaidAddedHash,landingResult,startLanding} from './plaidLa
 import {PlaidLandingStrip,usePlaidLandingReads} from './PlaidLanding.jsx';
 import NudgeSlot from './NudgeSlot.jsx';
 import {startPlaidAutoFetch} from './plaidAutoFetch.js';
-import {SYNC_CHANGE_EVENT,SYNC_STATUS_EVENT,readAccount} from './accountClient.js';
+import {SYNC_CHANGE_EVENT,SYNC_STATUS_EVENT,readAccount,createAccountClient} from './accountClient.js';
 import ItemLogo from './ItemLogo';
 import CardCatalog from './CardCatalog.jsx';
 import BenefitGuide from './BenefitGuide.jsx';
@@ -206,6 +206,7 @@ useEffect(()=>{if(!landing||landing.phase==='done'||!data||!plaidCards.length)re
 },[landing,plaidCards,plaidLinks,data,cardEdits,collectorState?.agentRecords]);
 useEffect(()=>{const h=()=>setSyncRun(n=>n+1);window.addEventListener(SYNC_CHANGE_EVENT,h);return()=>window.removeEventListener(SYNC_CHANGE_EVENT,h)},[]);
 useEffect(()=>startWalletSync({gateway:gatewayConfigured?GATEWAY_ORIGIN:null,
+ renew:()=>createAccountClient({gateway:GATEWAY_ORIGIN,storage:localStorage,mirror:platform.account?.mirror}).renewIfDue(),
  readLocal:()=>readWalletDocument({storage:localStorage,readBenefitEvents,readCostEvents}),
  applyLocal:async doc=>{await replaceWalletDocument(doc,{storage:localStorage,importBenefitEvents,importCostEvents,knownCard:c=>bankProfile(c.bank,c)&&countries[c.region]});setFavorites(new Set(stored('cardybara-favorites',[])));liveRef.current=stored(LIVE_KEY,{});for(const ev of ['cardybara-card-edits-change','cardybara-card-products-change','cardybara-payment-marks-change','cardybara-point-values-change','cardybara-reminder-settings-change'])window.dispatchEvent(new Event(ev));fetch('/data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>loadWallet(d)).catch(()=>{})},
  onStatus:s=>{window.dispatchEvent(new CustomEvent(SYNC_STATUS_EVENT,{detail:s}));if(s==='newer')message.warning(t('另一台设备用更新版本的卡疲扒拉同步过钱包。请重新加载页面更新；在这之前本机不会同步。'))}}),[syncRun]);
