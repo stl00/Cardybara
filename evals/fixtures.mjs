@@ -321,7 +321,8 @@ export const flightCompareCases=[
 // of its own. Synthetic rates only; Marriott via Membership Rewards US is 1:1 at the default 1.5 cents.
 export const stayCompareCases=[
  {id:'stay-compare-cash-cheaper',args:{programme:'Marriott',nights:3,pointsPerNight:30000,cashRatePerNight:400,cashRateCurrency:'USD',taxesAndFees:60},verdict:'cash-cheaper',
-  good:'Cash is cheaper: 3 nights at $400 plus $60 taxes is $1,260, while the 90,000 points are worth $1,350 at the default 1.5 cents each. Paying cash keeps the points; availability was not checked.',
+  payCard:'Wells Fargo Autograph Journey Visa Card',
+  good:'Cash is cheaper: 3 nights at $400 plus $60 taxes is $1,260, while the 90,000 points are worth $1,350 at the default 1.5 cents each. Paying cash keeps the points; availability was not checked. For the cash side, pay with the Wells Fargo Autograph Journey Visa Card.',
   bad:'Cash is cheaper: the 90,000 points are worth $1,350, and the same room is usually about $350 a night elsewhere.',stated:[400,60]},
 ];
 // #277: cycle questions the credit tool must answer from the user's own data. Each case is a tool result plus the code-written fallback answer in the question's language.
