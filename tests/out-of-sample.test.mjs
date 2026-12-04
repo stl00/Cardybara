@@ -79,7 +79,7 @@ test('BOA discovery uses the Credit cards group and keeps deposit accounts out, 
 });
 test('structure report text keeps generic labels and hides names, tails and values',()=>{
  for(const [id,want] of [['accounts-name-link-button-100','accounts-name-link-button-#'],['currentBalance','currentBalance'],['holder-Alex-Example','#-#-#'],['card3141','#'],['/web/auth/dashboard','/web/auth/dashboard'],['/account/ab12cd34ef','/account/#'],['#/dashboard/summary/100/CARD/BAC','#/dashboard/summary/#/CARD/#']])assert.equal(redactStructureText(id,true),want,id);
- for(const [text,want] of [['Current balance','Current balance'],['Minimum payment due','Minimum payment due'],['$1,234.56','$#,###.##'],['HK$67.89','HK$##.##'],['...3141','...####'],['Dec 19, 2030','[word] ##, ####'],['Quokka Voyager','[word] [word]'],['Welcome, Alex Example','[word] [word] [word]'],['現時結欠','現時結欠'],['王小明','[字]'],['Quokka 積分','[word] 積分']])assert.equal(redactStructureText(text),want,text);
+ for(const [text,want] of [['Current balance','Current balance'],['Minimum payment due','Minimum payment due'],['$1,234.56','$#,###.##'],['HK$67.89','HK$##.##'],['...3141','...####'],['Dec 19, 2030','Dec ##, ####'],['Quokka Voyager','[word] [word]'],['Welcome, Alex Example','[word] [word] [word]'],['現時結欠','現時結欠'],['王小明','[字]'],['Quokka 積分','[word] 積分']])assert.equal(redactStructureText(text),want,text);
  for(const secret of ['Alex','Quokka','1234','3141','4111','１２３４','٣١٤١'])assert.ok(!redactStructureText('Alex Quokka 1234 ...3141 4111 1111 １２３４ ٣١٤١').includes(secret),secret);
 });
 
