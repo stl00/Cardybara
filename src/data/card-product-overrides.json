@@ -1537,6 +1537,11 @@
     "sourceUrl": "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2026-q1-pdf-cmas/cps-charge/schwab-platinum-03-31-2026.pdf",
     "checkedAt": "2026-11-11",
     "verification": "issuer-listed",
+    "transferProgrammeId": "programme.amex-membership-rewards-us",
+    "transferSource": {
+      "url": "https://www.americanexpress.com/us/credit-cards/card-application/apply/partner/print/personal-card/csb/charles-schwab-platinum-card/ep-ADAP?print=false",
+      "checkedAt": "2026-12-03"
+    },
     "aliases": [
       "Platinum Card from American Express Exclusively for Charles Schwab",
       "Platinum Card for Schwab",

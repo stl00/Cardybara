@@ -36,7 +36,7 @@ const rows=w=>runWalletTool({id:'c',type:'function',function:{name:'points_accou
 
 test('the points page lists the #307 records for an MR and a UR wallet, not an empty state',async()=>{
  const {panel}=await load();
- for(const [w,n] of [[wallets.mrQualifying,6],[wallets.urCsr,8]]){
+ for(const [w,n] of [[wallets.mrQualifying,7],[wallets.urCsr,8]]){
   const s=section(panel(w));assert.doesNotMatch(s,/暂无发卡行兑换记录/);
   assert.equal(rows(w).length,n);
  }
