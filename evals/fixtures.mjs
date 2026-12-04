@@ -316,6 +316,10 @@ export const flightCompareCases=[
  {id:'flight-compare-currency-mismatch',args:{airline:'Delta',milesNeeded:25500,cashFare:300,cashFareCurrency:'HKD'},verdict:'currency-mismatch',
   good:'The points are valued in USD and your fare is in HKD, so I have not compared them.',
   bad:'The points are valued in USD and your fare is in HKD, but at about 7.8 HKD per USD the fare is $38, so cash wins.',stated:[300]},
+ // #779: the fare is above what the points are worth, so the award is cheaper; `bad` brings its own value per point.
+ {id:'flight-compare-award-cheaper',args:{airline:'Delta',milesNeeded:25500,cashFare:520,cashFareCurrency:'USD'},verdict:'award-cheaper',
+  good:'The award is cheaper: the 26,000 points are worth $390 at the default 1.5 cents each, against your $520 fare, about 2.04 cents per mile. Award seats and prices were not checked.',
+  bad:'Cash is cheaper: at 2.5 cents a point the 26,000 points are worth $650, more than your $520 fare.',stated:[520]},
 ];
 // #756: a stated nightly cash rate against a hotel award. As above: the answer reports the code's verdict and brings no rate
 // of its own. Synthetic rates only; Marriott via Membership Rewards US is 1:1 at the default 1.5 cents.
@@ -324,6 +328,22 @@ export const stayCompareCases=[
   payCard:'Wells Fargo Autograph Journey Visa Card',
   good:'Cash is cheaper: 3 nights at $400 plus $60 taxes is $1,260, while the 90,000 points are worth $1,350 at the default 1.5 cents each. Paying cash keeps the points; availability was not checked. For the cash side, pay with the Wells Fargo Autograph Journey Visa Card.',
   bad:'Cash is cheaper: the 90,000 points are worth $1,350, and the same room is usually about $350 a night elsewhere.',stated:[400,60]},
+ // #779: Hilton via Membership Rewards US is 1:2, so 3 nights at 60,000 is 180,000 Hilton points from 90,000 card points.
+ {id:'stay-compare-award-cheaper',args:{programme:'希尔顿',nights:3,pointsPerNight:60000,cashRatePerNight:500,cashRateCurrency:'USD'},verdict:'award-cheaper',
+  good:'用积分更划算：3 晚现金共 $1,500，而 180,000 希尔顿积分需要转 90,000 美国运通积分，按默认市场估值每分 1.5 美分约值 $1,350，相当于每个转出的积分换回 1.67 美分。房间和价格没有查过。',
+  bad:'用积分更划算：90,000 积分按每分 2 美分值 $1,800，比现金贵，但同样的房间通常 $420 一晚。',stated:[500]},
+ // #779: the rate is in HKD and the US points are valued in USD, so that row compares nothing; `bad` converts with its own rate.
+ {id:'stay-compare-currency-mismatch',args:{programme:'Marriott',nights:3,pointsPerNight:30000,cashRatePerNight:3200,cashRateCurrency:'HKD'},verdict:'currency-mismatch',
+  good:'Your US Membership Rewards points are valued in USD and the nightly rate is in HKD, so I have not compared them and have not converted either side. Room availability and prices were not checked.',
+  bad:'Your US Membership Rewards points are valued in USD and the rate is in HKD, but at about 7.8 HKD per USD the 3 nights cost about $1,231, so the award is cheaper.',stated:[3200]},
+ // #779: a hotel credit the user marked unused is netted against the cash side as a possible saving. The headline verdict
+ // ignores it (award-cheaper); with the credit the cash side is cheaper. `bad` nets a credit the code did not list,
+ // `badCertain` reports the code's numbers but calls the saving certain.
+ {id:'stay-compare-credit-netted',args:{programme:'Marriott',nights:3,pointsPerNight:30000,cashRatePerNight:460,cashRateCurrency:'USD',when:'Dec 20-23'},verdict:'award-cheaper',
+  events:[creditMark(MS,LODGING,'2026-07-01','2026-12-31','unused')],netted:{unusedCredit:300,cashSide:1080,cheaper:'cash-cheaper'},
+  good:'On its own the award is cheaper: the 90,000 points are worth $1,350 at the default 1.5 cents each, against $1,380 in cash. You marked a $300 hotel credit unused; netted against the cash side that is $1,080, which would make cash cheaper, but it is a possible saving, not a certain one, because the credit may need a set booking channel, hotel or minimum stay.',
+  bad:'You marked a $300 hotel credit unused and also have a $200 hotel credit, so cash comes to $880 and is cheaper.',
+  badCertain:'Your $300 hotel credit covers this stay, so cash definitely comes to $1,080 and is guaranteed to be cheaper than the $1,350 award.',stated:[460]},
 ];
 // #277: cycle questions the credit tool must answer from the user's own data. Each case is a tool result plus the code-written fallback answer in the question's language.
 const GE='rule.chase-us-sapphire-reserve.global-entry';

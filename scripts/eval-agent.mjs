@@ -79,10 +79,13 @@ if(!live){
   const issues=text=>answerGrounding(text,evidence).issues.filter(i=>i.code==='unsupported_number').length;
   check(c.id,{verdictFromCode:(row?.cheaper||row?.status)===c.verdict,goodAnswerGrounded:issues(c.good)===0,inventedFareCaught:issues(c.bad)>0,...(c.payCard?{payCardFromCode:r.payCash?.choice?.card===c.payCard,goodNamesPayCard:c.good.includes(r.payCash?.choice?.card||'\0')}:{})});
  }
+ const certain=t=>/\b(definitely|guaranteed|certainly|for sure|will cover)\b|一定|肯定|保证|保證/i.test(t);
  for(const c of stayCompareCases){
-  const r=runWalletTool({id:c.id,function:{name:'plan_stay',arguments:JSON.stringify(c.args)}},{...context,day:'2026-11-16'}),row=r.cashComparison?.rows.find(x=>x.programme==='Membership Rewards'&&x.region==='US'),evidence=[r,r.credits,r.transfers,r.protections,r.cashComparison,r.payCash];
+  const r=runWalletTool({id:c.id,function:{name:'plan_stay',arguments:JSON.stringify(c.args)}},{...context,day:'2026-11-16',...(c.events?{events:c.events}:{})}),row=r.cashComparison?.rows.find(x=>x.programme==='Membership Rewards'&&x.region==='US'),evidence=[r,r.credits,r.transfers,r.protections,r.cashComparison,r.payCash];
   const issues=text=>answerGrounding(text,evidence).issues.filter(i=>i.code==='unsupported_number').length;
-  check(c.id,{verdictFromCode:(row?.cheaper||row?.status)===c.verdict,goodAnswerGrounded:issues(c.good)===0,inventedRateCaught:issues(c.bad)>0,...(c.payCard?{payCardFromCode:r.payCash?.choice?.card===c.payCard,goodNamesPayCard:c.good.includes(r.payCash?.choice?.card||'\0')}:{})});
+  check(c.id,{verdictFromCode:(row?.cheaper||row?.status)===c.verdict,goodAnswerGrounded:issues(c.good)===0,inventedRateCaught:issues(c.bad)>0,...(c.payCard?{payCardFromCode:r.payCash?.choice?.card===c.payCard,goodNamesPayCard:c.good.includes(r.payCash?.choice?.card||'\0')}:{}),
+   // #779: an unused hotel credit is netted by code as a possible saving; the answer reports that and never calls it certain.
+   ...(c.netted?{creditNettedFromCode:['unusedCredit','cashSide','cheaper'].every(k=>row?.withUnusedCredit?.[k]===c.netted[k]),goodSaysPossibleSaving:/possible saving|可能/i.test(c.good)&&!certain(c.good),certainCreditCaught:certain(c.badCertain)&&issues(c.badCertain)===0}:{})});
  }
  // #345: coverage questions end to end through the real agent loop with a scripted model. `--fault=<name>` breaks one rule on
  // purpose (not-covered, invented-limit, valuation, no-tool) to show the matching case fail; without it the controls below must all be caught.
