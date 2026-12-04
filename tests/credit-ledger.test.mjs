@@ -62,8 +62,10 @@ test('every bucket adds up to what is available, for both bases and any marks',(
 test('with no marks nothing is used: ended cycles are not captured, never used',()=>{
  for(const basis of ['card-year','calendar-year'])for(const l of creditLedger([plat,csr],[],asOf,{basis})){assert.equal(l.used,0);assert.ok(l.notCaptured>0);assert.equal(l.unused+l.skipped,0);}
 });
-test('a mark made against an older rule revision does not count',()=>{
- const stale={...events[0],revisionId:'rule.x@0'};
+// An older revision of the same rule keeps counting (see credit-mark-revisions.test.mjs, #771); a revision the
+// knowledge data does not have, or another rule's, does not.
+test('a mark whose revision the knowledge data does not have does not count',()=>{
+ const stale={...events[0],revisionId:JSON.parse(events[0].key)[1]+'@1999-01-01.0'};
  const l=by(creditLedger([plat],[stale],asOf,{basis:'card-year'}),'plat');assert.equal(l.used,0);
 });
 test('a partly used cycle with no amount written down is not captured, not used',()=>{

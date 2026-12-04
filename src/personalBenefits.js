@@ -1,6 +1,7 @@
 import {profileForCard,benefitPeriod} from './benefitRules.js';
 import {creditCategoriesForRuleId} from './creditCategories.js';
 import {cleanFeeDate} from './feeDate.js';
+import {ruleRevisions} from './knowledge.js';
 export const PERSONAL_SCHEMA=1;
 const statuses=new Set(['unknown','unused','partial','used','skipped','dismissed','restored']);
 // "Stop reminding" lasts across cycles, so it is keyed by card and rule, not by one cycle. Restoring
@@ -84,14 +85,51 @@ export function offCycleRows(cards,asOf=walletDay()){
  }
  return rows.sort((a,b)=>a.cardId.localeCompare(b.cardId)||a.ruleId.localeCompare(b.ruleId));
 }
-/** Status of an off-cycle row: four-year -> {status:'available'|'used', usedOn, nextEligible}; one-off -> unknown|used|skipped; ongoing -> null. */
-export function offCycleStatus(row,events){
- if(row.state==='ongoing'||row.state==='cycle-not-stated')return null;
- const latest=events.filter(e=>e.key===row.key).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||b.id.localeCompare(a.id))[0];
- if(row.state==='four-year'){const used=latest?.status==='used'&&latest.usedOn;return used?{status:'used',usedOn:latest.usedOn,nextEligible:nextFourYears(latest.usedOn)}:{status:'available',usedOn:null,nextEligible:null};}
- return {status:latest&&(!latest.revisionId||latest.revisionId===row.revisionId)?latest.status:'unknown'};
+export const latestOf=(events,key)=>events.filter(e=>e.key===key).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||String(b.id).localeCompare(String(a.id)))[0];
+// The terms that decide what a mark means. Wording, evidence and sources can change without touching what the user recorded.
+const MARK_TERMS=['amount','monthlyAmounts','currency','quantity','period'];
+const termsCache=new Map();
+function revisionTerms(ruleId,revisionId){
+ if(!termsCache.has(revisionId)){const r=ruleRevisions(ruleId).find(r=>r.revisionId===revisionId);termsCache.set(revisionId,r?Object.fromEntries(MARK_TERMS.map(f=>[f,r.terms?.[f]??null])):null);}
+ return termsCache.get(revisionId);
 }
-export function taskStatus(task,events){const latest=events.filter(e=>e.key===task.key).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||b.id.localeCompare(a.id))[0];return latest?.revisionId===task.revisionId?latest?.status||'unknown':'unknown';}
+/**
+ * How a mark reads under the rule revision a row uses now (#771): 'current' (same revision), 'carried' (an older revision
+ * of the same rule with the same amount, currency, quantity and period), 'changed' (one of those changed since) or
+ * 'missing' (another rule, or a revision the knowledge data no longer has). Null without a mark.
+ * `terms(ruleId,revisionId)` is the revision lookup; tests may pass their own.
+ */
+export function markRevision(mark,ruleId,revisionId,{terms=revisionTerms}={}){
+ if(!mark)return null;
+ if((mark.revisionId??null)===(revisionId??null))return 'current';
+ if(!mark.revisionId||!revisionId||!ruleId||!mark.revisionId.startsWith(ruleId+'@'))return 'missing';
+ const then=terms(ruleId,mark.revisionId),now=terms(ruleId,revisionId);
+ if(!then||!now)return 'missing';
+ return MARK_TERMS.every(f=>JSON.stringify(then[f]??null)===JSON.stringify(now[f]??null))?'carried':'changed';
+}
+const ruleOfKey=key=>{try{return JSON.parse(key)[1]}catch{return null}};
+/** Status of an off-cycle row: four-year -> {status:'available'|'used', usedOn, nextEligible}; one-off -> unknown|used|skipped; ongoing -> null.
+ * `changed` with `mark`: the latest mark was made before the amount, currency, quantity or period changed, so it needs confirming. */
+export function offCycleStatus(row,events,options){
+ if(row.state==='ongoing'||row.state==='cycle-not-stated')return null;
+ const latest=latestOf(events,row.key),rev=latest&&latest.revisionId?markRevision(latest,row.ruleId||ruleOfKey(row.key),row.revisionId,options):latest?'current':null;
+ if(rev==='changed'&&(row.state==='four-year'?latest.status==='used':latest.status!=='unknown'))return row.state==='four-year'?{status:'available',usedOn:null,nextEligible:null,changed:true,mark:latest}:{status:'unknown',changed:true,mark:latest};
+ // A four-year date never depended on the revision; a revision the data no longer has keeps that.
+ if(row.state==='four-year'){const used=latest?.status==='used'&&latest.usedOn;return used?{status:'used',usedOn:latest.usedOn,nextEligible:nextFourYears(latest.usedOn)}:{status:'available',usedOn:null,nextEligible:null};}
+ return {status:rev&&rev!=='missing'?latest.status:'unknown'};
+}
+/**
+ * The latest mark of a cycle task and what it counts as (#771). A cycle that ended before asOf keeps a mark made under an
+ * older revision of the same rule: it is history, not a claim about today's terms. A current cycle keeps it while the
+ * amount, currency, quantity and period are unchanged; otherwise it is unknown with `changed` and the earlier `mark`.
+ */
+export function taskMark(task,events,asOf=walletDay(),options){
+ const latest=latestOf(events,task.key),rev=markRevision(latest,task.ruleId||ruleOfKey(task.key),task.revisionId,options);
+ if(!latest||rev==='missing')return {status:'unknown',mark:null,changed:false};
+ if(rev==='changed'&&!(task.period&&task.period.end<asOf))return {status:'unknown',mark:latest,changed:latest.status!=='unknown'};
+ return {status:latest.status||'unknown',mark:latest,changed:false};
+}
+export function taskStatus(task,events,asOf,options){return taskMark(task,events,asOf,options).status;}
 export function validatePersonalEvent(e){
  if(!e||e.schema!==1||typeof e.id!=='string'||e.id.length>100||typeof e.key!=='string'||e.key.length>600||!statuses.has(e.status)||typeof e.at!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(e.at)||!Number.isFinite(Date.parse(e.at))||Date.parse(e.at)>Date.now()+300000)throw Error('invalid_personal_event');
  const key=JSON.parse(e.key);
@@ -109,7 +147,7 @@ export function validatePersonalEvent(e){
  let usage;if(e.usage!=null){const u=e.usage;if(!['used','partial'].includes(e.status)||!u||!Number.isFinite(u.amount)||u.amount<0||!Number.isFinite(u.limit)||u.limit<=0||u.amount>u.limit||!(u.value===null||Number.isFinite(u.value)&&u.value>=0&&u.value<=u.amount)||!['USD','HKD','CAD','CNY','GBP'].includes(u.currency)||typeof u.title!=='string'||u.title.length>200||typeof u.date!=='string'||u.date<key[2]||u.date>key[3]||!/^\d{4}-\d{2}-\d{2}$/.test(u.date)||new Date(u.date+'T00:00:00Z').toISOString().slice(0,10)!==u.date||u.date>walletDay())throw Error('invalid_credit_usage');usage={amount:u.amount,value:u.value,limit:u.limit,currency:u.currency,title:u.title,date:u.date};}
  return {schema:1,id:e.id,key:e.key,status:e.status,at:e.at,...(usage?{usage}:{}),revisionId:typeof e.revisionId==='string'&&e.revisionId.length<300?e.revisionId:null};
 }
-export function reminderTasks(tasks,events,asOf=walletDay(),days=3){const now=Date.parse(asOf+'T00:00:00Z');return activeTasks(tasks,events).filter(t=>['unknown','unused','partial'].includes(taskStatus(t,events))&&(Date.parse(t.period.end+'T00:00:00Z')-now)/86400000<=days);}
+export function reminderTasks(tasks,events,asOf=walletDay(),days=3){const now=Date.parse(asOf+'T00:00:00Z');return activeTasks(tasks,events).filter(t=>['unknown','unused','partial'].includes(taskStatus(t,events,asOf))&&(Date.parse(t.period.end+'T00:00:00Z')-now)/86400000<=days);}
 /**
  * Four-year credits the user marked used with a date and still wants to hear about, each with the day it can be
  * used again. An unmarked row has no next date and never appears (it is not guessed). Rows come from offCycleRows,
@@ -121,7 +159,7 @@ export function fourYearReuse(rows,events){
 const esc=s=>String(s).replace(/\\/g,'\\\\').replace(/\r/g,'').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
 export function creditCalendar(tasks,events,days=3,{now=new Date(),offCycle=[]}={}){
  const rows=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Cardybara//Credits//EN','CALSCALE:GREGORIAN'];
- for(const t of activeTasks(tasks,events).filter(t=>['unknown','unused','partial'].includes(taskStatus(t,events)))){
+ for(const t of activeTasks(tasks,events).filter(t=>['unknown','unused','partial'].includes(taskStatus(t,events,walletDayOf(now))))){
   const day=new Date(Date.parse(t.period.end+'T00:00:00Z')-days*86400000).toISOString().slice(0,10).replaceAll('-','');
   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now),part=k=>parts.find(p=>p.type===k).value,localNow=part('year')+part('month')+part('day')+'T'+part('hour')+part('minute')+part('second');
   const starts=day+'T090000'<localNow?new Date(now.getTime()+600000).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''):day+'T090000';

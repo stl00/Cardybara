@@ -1,5 +1,5 @@
 import {profileForCard,benefitPeriod} from './benefitRules.js';
-import {dismissKey,dismissedKeys,ONE_OFF_PERIODS} from './personalBenefits.js';
+import {dismissKey,dismissedKeys,ONE_OFF_PERIODS,taskMark,offCycleStatus,latestOf} from './personalBenefits.js';
 import {anniversaryPeriod,cleanFeeDate} from './feeDate.js';
 // Per-card credit ledger. A pure function of cards, the user's own marks and a day: no clock, no storage, so the
 // wallet page and the assistant read the same numbers. Amounts are the published per-cycle limits; "used" is only
@@ -11,7 +11,6 @@ const FEE_DATE_PERIODS=new Set(['account-anniversary','fee-month-year']);
 const ZERO=()=>({available:0,used:0,unused:0,skipped:0,notCaptured:0,open:0});
 const addDay=day=>new Date(Date.parse(day+'T00:00:00Z')+86400000).toISOString().slice(0,10);
 const cents=n=>Math.round(n*100)/100;
-function latestMark(events,key){return events.filter(e=>e.key===key).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||String(b.id).localeCompare(String(a.id)))[0];}
 /** The window a basis covers: the card year containing asOf (null without a usable fee date) or the calendar year of asOf; `previous` steps back one period (null before the card's first fee date). */
 export function ledgerWindow(basis,feeDate,asOf,{previous=false}={}){
  if(basis==='calendar-year'){const y=String(Number(asOf.slice(0,4))-(previous?1:0));return {start:`${y}-01-01`,end:`${y}-12-31`};}
@@ -36,8 +35,9 @@ function cycleRow(card,rule,period,events,asOf){
  const key=JSON.stringify([card.id,rule.knowledgeRuleId,period.start,period.end]);
  const per=rule.monthlyAmounts?.[Number(period.start.slice(5,7))-1]??rule.amount;
  if(!Number.isFinite(per)||per<=0)return null;
- const limit=cents(rule.quantity?per*rule.quantity:per),mark=latestMark(events,key),ended=period.end<asOf;
- const status=mark&&mark.revisionId===rule.revisionId?mark.status||'unknown':'unknown',b=ZERO();b.available=limit;
+ const limit=cents(rule.quantity?per*rule.quantity:per),ended=period.end<asOf;
+ // An ended cycle keeps a mark made under an older revision of the rule; a current one only while its terms are unchanged (#771).
+ const {status,mark}=taskMark({key,ruleId:rule.knowledgeRuleId,revisionId:rule.revisionId,period},events,asOf),b=ZERO();b.available=limit;
  const rest=amount=>{b[ended?'notCaptured':'open']+=amount;};
  if(status==='skipped')b.skipped=limit;
  else if(status==='used'||status==='partial'){
@@ -55,8 +55,9 @@ function cycleRow(card,rule,period,events,asOf){
  */
 export function offCycleUsedDay(rule,card,events){
  const kind=rule.period==='rolling-four-years'?'four-year':ONE_OFF_PERIODS.has(rule.period)?'one-off':null;if(!kind)return null;
- const mark=latestMark(events,JSON.stringify([card.id,rule.knowledgeRuleId,kind]));
- if(!mark||mark.status!=='used'||kind==='one-off'&&mark.revisionId&&mark.revisionId!==rule.revisionId)return null;
+ // Same reading as the credit list: a mark made before the terms changed needs confirming, so it is not counted.
+ const key=JSON.stringify([card.id,rule.knowledgeRuleId,kind]),mark=latestOf(events,key);
+ if(!mark||offCycleStatus({state:kind,key,ruleId:rule.knowledgeRuleId,revisionId:rule.revisionId},events)?.status!=='used')return null;
  const day=kind==='four-year'?mark.usedOn:String(mark.at||'').slice(0,10);
  return /^\d{4}-\d{2}-\d{2}$/.test(day||'')?{kind,day}:null;
 }
