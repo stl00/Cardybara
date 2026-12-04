@@ -1,4 +1,4 @@
-// #744 (part of #577): a due date or a payment mark that reaches the phone by sync changes the Web Push fire times the
+// #744 and #768 (part of #577): a due date or a payment mark that reaches the phone by sync changes the Web Push fire times the
 // phone sends, with no reload and no visit to Settings. Device B is the built PWA in headless Chrome (the #452 phone
 // harness) with reminders on and Web Push active: the service worker's pushManager is a stub, and the gateway's push
 // route is answered by the loopback server below, which records each PUT. Device A is a wallet in Node that syncs
@@ -62,7 +62,7 @@ async function startServer() {
   const mail = memoryMail();
   const gateway = localGateway({vars: {ALLOWED_ORIGINS: ORIGIN, ACCOUNT_EMAIL_FROM: 'Cardybara <no-reply@mail.cardybara.test>'}, bindings: {DB: db, EMAIL: mail}, log: () => {}});
   const fetchFn = async (url, init) => gateway.handle(new Request(url, {method: init.method, body: init.body, headers: {Origin: ORIGIN, ...init.headers}}));
-  const pushes = [];
+  const pushes = [], records = new Map();
   const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://x').pathname;
     const json = (status, body) => res.writeHead(status, {'content-type': 'application/json', 'cache-control': 'no-store'}).end(body);
@@ -71,7 +71,11 @@ async function startServer() {
     const chunks = []; for await (const c of req.on('error', () => {})) chunks.push(c);
     const body = Buffer.concat(chunks);
     if (path.startsWith('/v1/push')) {
-      pushes.push({method: req.method, path, body: body.length ? JSON.parse(body.toString('utf8')) : null, raw: body.toString('utf8')});
+      const parsed = body.length ? JSON.parse(body.toString('utf8')) : null;
+      pushes.push({method: req.method, path, body: parsed, raw: body.toString('utf8')});
+      // The gateway's record per device: PUT replaces it, DELETE removes it (gateway/src/push.js).
+      if (path === '/v1/push' && req.method === 'PUT') records.set(parsed.device, parsed);
+      if (path === '/v1/push' && req.method === 'DELETE') records.delete(parsed?.device);
       return json(200, '{}');
     }
     const r = await gateway.handle(new Request(GATEWAY + req.url, {method: req.method, body: body.length ? body : undefined,
@@ -82,7 +86,7 @@ async function startServer() {
   const signUp = createAccountClient({gateway: GATEWAY, storage: memory(), fetchFn, win: new EventTarget()});
   assert.equal((await signUp.signUp(EMAIL, PASSWORD)).ok, true);
   assert.equal((await signUp.verify(EMAIL, /\b(\d{6})\b/.exec(mail.sent.at(-1)?.text || '')?.[1])).ok, true);
-  return {server, origin: `http://127.0.0.1:${server.address().port}`, fetchFn, pushes};
+  return {server, origin: `http://127.0.0.1:${server.address().port}`, fetchFn, pushes, records};
 }
 
 // A signed-in wallet in Node with sync on: device A, and the session handed to device B.
@@ -194,6 +198,53 @@ test('phone: a due date and a payment mark that arrive by sync change the Web Pu
         assert.deepEqual(Object.keys(p.body).sort(), ['device', 'subscription', 'times']);
         for (const t of p.body.times) assert.deepEqual(Object.keys(t).sort(), ['at', 'kind']);
         for (const s of ['Synthetic', 'bank-', '1111', '2222', 'Chase', DUE, YEARLESS, YEARLESS_DAY, '"100"']) assert.ok(!p.raw.includes(s), s);
+      }
+      assert.deepEqual(c.errors, []);
+    }, {origin: srv.origin, init: init(seed)});
+  } finally { srv.server.closeAllConnections?.(); srv.server.close(); }
+});
+
+// #768: the gateway drops a device record when a push service refuses it (GONE in gateway/src/push.js), even a 403 from
+// the gateway's own key. The phone's list did not change, yet once the last send is older than a day, the next open
+// sends it again, so the record comes back with the same fire times.
+test('phone: a device record the gateway forgot is back after the app is reopened past the resend interval', {timeout: 240000, skip}, async () => {
+  const srv = await startServer();
+  try {
+    const DEVICE = 'E'.repeat(22);
+    const live = {Chase: mergeBankResult(undefined, {bank: 'Chase', status: 'updated', attemptedAt: new Date(NOW).toISOString(), patches: [
+      {id: 'bank-1', capturedAt: new Date(NOW).toISOString(), fields: {due: DUE, statement: 100}}]})};
+    const seed = {'cardybara-language': 'zh-CN', [GUIDE_KEY]: '1', [REMINDER_SETTINGS_KEY]: JSON.stringify(SETTINGS),
+      [WALLET_CARDS_KEY]: JSON.stringify(CARDS), [LIVE_KEY]: JSON.stringify(live),
+      [PUSH_STATE_KEY]: JSON.stringify({device: DEVICE, subscribed: true, sent: null})};
+    const puts = () => srv.pushes.filter(p => p.method === 'PUT');
+    const waitPut = async (c, after, what) => {
+      for (let i = 0; i < 600 && puts().length <= after; i++) await c.pause(100);
+      assert.ok(puts().length > after, `no PUT /v1/push for ${what}: ${JSON.stringify({pushes: srv.pushes, errors: c.errors})}`);
+      return puts()[after].body;
+    };
+    await withPhone(async c => {
+      await c.goto('/#overview');
+      const first = await waitPut(c, 0, 'the first open');
+      assert.ok(first.times.some(t => t.kind === 'payment'), 'the bill has a fire time: ' + JSON.stringify(first.times));
+      assert.deepEqual(srv.records.get(DEVICE)?.times, first.times);
+
+      // The push service refused the device: the gateway deletes the record. The phone is not told.
+      srv.records.clear();
+      // A day and a bit passes before the next open (the last send time is moved back rather than the clock forward).
+      await c.evaluate(`(()=>{const k=${JSON.stringify(PUSH_STATE_KEY)},s=JSON.parse(localStorage.getItem(k));s.at-=${25 * 3600000};localStorage.setItem(k,JSON.stringify(s));})()`);
+      // Reopen: a real page load (the same URL with only a hash would not reload the page).
+      await c.goto('/?reopen=1#overview');
+      assert.equal(await c.evaluate(`sessionStorage.getItem('loads')`), '2');
+      const again = await waitPut(c, 1, 'the reopen past the interval');
+      assert.deepEqual(again.times, first.times, 'the same fire times');
+      assert.deepEqual(srv.records.get(DEVICE)?.times, first.times, 'the record is back');
+      assert.equal(puts().length, 2);
+
+      // Web red line: the bodies hold the device id, the subscription and fire times only.
+      for (const p of puts()) {
+        assert.deepEqual(Object.keys(p.body).sort(), ['device', 'subscription', 'times']);
+        for (const t of p.body.times) assert.deepEqual(Object.keys(t).sort(), ['at', 'kind']);
+        for (const s of ['Synthetic', 'bank-', '1111', '2222', 'Chase', DUE, '"100"']) assert.ok(!p.raw.includes(s), s);
       }
       assert.deepEqual(c.errors, []);
     }, {origin: srv.origin, init: init(seed)});
