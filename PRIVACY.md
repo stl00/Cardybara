@@ -46,4 +46,6 @@ A signed-in user of the Chrome extension or the web version may connect US credi
 
 Local readings/ledgers remain until the user clears them or removes the relevant browser origin/extension. Task and evidence state is bounded and may be replaced during later runs. Exporting creates a sensitive local file under the user's control. Clearing the extension does not necessarily clear a separate website-origin wallet or exported files. Uninstalling may delete extension data; back up first.
 
+On the server, for an optional account: a session ends 30 days after sign-in or its last renewal while in use, and at most a year after sign-in; an email code ends after 10 minutes; sign-in and code-mail counters end once their window and any lock are over. Expired sessions, codes, passkey challenges and counters are deleted by an hourly scheduled job, not only when they are next used. Your account, wallet copy and passkeys stay until you delete the account.
+
 No advertising, analytics telemetry or sale of data is implemented. GitHub CI uses synthetic/public fixtures only and receives no bank login or model credential. Providers process opted-in requests under their own policies; Cardybara does not claim that optional cloud processing is entirely local.
