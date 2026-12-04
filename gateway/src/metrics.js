@@ -33,6 +33,8 @@ const PLAID_NAMES={
  * apart from the sender run's `push` points so its queries are unaffected. Never an endpoint, key, device id or fire time.
  */
 const WEBPUSH_NAMES={'push PUT':'subscribe','push DELETE':'unsubscribe','push_key GET':'key'};
+/** Every fixed `blob2` name per family (`account`, `plaid`, `webpush`), for readers that must accept only these (the weekly report, #774). */
+export const ROUTE_NAMES={account:[...new Set(Object.values(ACCOUNT_NAMES))],plaid:[...new Set(Object.values(PLAID_NAMES))],webpush:[...new Set(Object.values(WEBPUSH_NAMES))]};
 /** Error codes an account point may carry (blob3); anything else is written as `other`, so a code can never be free text. */
 export const ACCOUNT_ERRORS=['bad_request','origin_forbidden','not_found','method_not_allowed','too_large','unsupported_media_type','rate_limited','gateway_not_configured','gateway_busy',
  'weak_password','code_invalid','code_expired','invalid_credentials','unauthorized','email_unverified','stale_revision','invalid_document','passkey_invalid','challenge_expired','passkey_unavailable',
