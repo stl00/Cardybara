@@ -90,7 +90,11 @@
     "个人状态未全面读取": "Your status is not fully read",
     "{0} 项赚取倍率": "{0} rates",
     "版本变化": "rule changes",
-    "转点不等于赠送会籍": "Transfers are not elite status"
+    "转点不等于赠送会籍": "Transfers are not elite status",
+    "条款变更前的标记": "Marked before the terms changed",
+    "条款变更前标记为「{0}」，请按现在的条款重新确认。": "Marked \"{0}\" before the terms changed. Confirm it again under the current terms.",
+    "条款变更前标记为「{0}」（已用 {1}），请按现在的条款重新确认。": "Marked \"{0}\" ({1} used) before the terms changed. Confirm it again under the current terms.",
+    "条款变更前记录的上次使用日期是 {0}，请按现在的条款重新确认。": "Last-use date {0} was recorded before the terms changed. Confirm it again under the current terms."
   },
   "zh-TW": {
     "规则有效；账户状态待核实": "規則有效；帳戶狀態待核實",
@@ -183,6 +187,10 @@
     "个人状态未全面读取": "個人狀態未全面讀取",
     "{0} 项赚取倍率": "{0} 項賺取倍率",
     "版本变化": "版本變化",
-    "转点不等于赠送会籍": "轉點不等於贈送會籍"
+    "转点不等于赠送会籍": "轉點不等於贈送會籍",
+    "条款变更前的标记": "條款變更前的標記",
+    "条款变更前标记为「{0}」，请按现在的条款重新确认。": "條款變更前標記為「{0}」，請按現在的條款重新確認。",
+    "条款变更前标记为「{0}」（已用 {1}），请按现在的条款重新确认。": "條款變更前標記為「{0}」（已用 {1}），請按現在的條款重新確認。",
+    "条款变更前记录的上次使用日期是 {0}，请按现在的条款重新确认。": "條款變更前記錄的上次使用日期是 {0}，請按現在的條款重新確認。"
   }
 }

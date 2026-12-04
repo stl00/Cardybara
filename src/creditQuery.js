@@ -2,7 +2,7 @@
 import {queryKnowledge,knowledgeSources,ruleText} from './knowledge.js';
 import {benefitPeriod,profileForCard} from './benefitRules.js';
 import {matchCardProduct} from './productCatalog.js';
-import {taskStatus,dismissedKeys,dismissKey,offCycleStatus} from './personalBenefits.js';
+import {taskMark,dismissedKeys,dismissKey,offCycleStatus} from './personalBenefits.js';
 import {resolveTripDates,addDays,isRealDate} from './tripDates.js';
 import {CREDIT_CATEGORIES,creditCategoriesForRule} from './creditCategories.js';
 import {creditApplicability} from './creditApplicability.js';
@@ -74,18 +74,17 @@ function describe(card,row,destination,asOf,use,brief,purchase){
  };
 }
 /** What the user's own data says when a credit has no computable cycle: a missing fee date to ask for, or a four-year last-use date. */
-function unknownCycleFacts(period,card,ruleId,events){
+function unknownCycleFacts(period,card,ruleId,events,revisionId){
  if(period==='account-anniversary'||period==='fee-month-year')return {needsFeeDate:true,nextStep:'The card has no annual fee date. Ask the user to set it on the card; do not guess the card year or fall back to the calendar year.'};
  if(period==='rolling-four-years'){
-  const status=offCycleStatus({state:'four-year',key:JSON.stringify([card.id,ruleId,'four-year'])},events);
+  const status=offCycleStatus({state:'four-year',key:JSON.stringify([card.id,ruleId,'four-year']),ruleId,revisionId},events);
+  if(status.changed)return {fourYear:{lastUsedOn:null,nextEligible:null,markedBeforeTermsChanged:{lastUsedOn:status.mark.usedOn}},reason:'marked-before-terms-changed',nextStep:'The user recorded a last-use date before the credit\'s amount, currency, quantity or period changed. Ask the user to confirm it; do not treat the old date as current.'};
   return {fourYear:status.status==='used'?{lastUsedOn:status.usedOn,nextEligible:status.nextEligible}:{lastUsedOn:null,nextEligible:null},nextStep:status.status==='used'?'Next eligible is four years after the recorded last-use date.':'No last-use date is recorded, so the next eligible date is unknown. Ask the user for the date they last used it; do not guess it.'};
  }
  return {};
 }
-function latestUsage(key,revisionId,events){
- const event=events.filter(e=>e.key===key).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||b.id.localeCompare(a.id))[0];
- return event?.revisionId===revisionId?event.usage||null:null;
-}
+// A mark made before the terms changed is reported as unknown with this reason and the earlier mark, never as used (#771).
+const earlierMark=m=>({status:m.status,markedAt:m.at,...(m.usage?{usedAmount:m.usage.amount,currency:m.usage.currency}:{})});
 /** Every name a held card's credits go by, so a claim about one the lookup didn't return can still be checked. */
 export function creditNamesForCards(cards,day){
  const names=new Map();
@@ -119,7 +118,7 @@ export function queryCredits({use,when,destination,reuseRememberedDates},{cards,
     if(row){const {publicLimit:_,perTransactionCap:_c,spendThreshold:_s,...item}=describe(card,{rule:row.rule},destination,row.overlap?.start||window.start,use,brief,purchase);groups.dismissedByUser.push({...item,status:'dismissed-by-user'});}
     continue;
    }
-   const statusOf=period=>{const task={key:JSON.stringify([card.id,id,period.start,period.end]),revisionId:base?.revisionId};return {task,status:taskStatus(task,events)};};
+   const statusOf=period=>{const task={key:JSON.stringify([card.id,id,period.start,period.end]),ruleId:id,revisionId:base?.revisionId,period},marked=taskMark(task,events,day);return {task,status:marked.status,marked};};
    const unverified=row=>row.rule.terms.applicability||profile?.coverage==='variant-unconfirmed';
    const cycleRows=rows.filter(r=>r.period&&!unverified(r));
    // An unverified product version has no usable cycle, so one row says so however many cycles the dates cross.
@@ -131,16 +130,16 @@ export function queryCredits({use,when,destination,reuseRememberedDates},{cards,
     if(!row.period){
      const period=row.rule.terms.period;
      if(NO_FIXED_CYCLE.has(period))groups.noFixedCycle.push({...item,cycle:null,status:'unknown'});
-     else groups.cycleUnknown.push({...item,reason:UNKNOWN_CYCLE_REASON[period]||(period==null?'cycle-not-stated':'cycle-dates-unknown'),cycle:null,status:'unknown',...unknownCycleFacts(period,card,id,events)});
+     else groups.cycleUnknown.push({...item,reason:UNKNOWN_CYCLE_REASON[period]||(period==null?'cycle-not-stated':'cycle-dates-unknown'),cycle:null,status:'unknown',...unknownCycleFacts(period,card,id,events,base?.revisionId)});
      continue;
     }
-    const {task,status}=statusOf(row.period),endsWithinDates=row.period.end<=window.end;
+    const {status,marked}=statusOf(row.period),endsWithinDates=row.period.end<=window.end;
     if(endsWithinDates)boundaries.add(addDays(row.period.end,1));
     const entry={...item,cycle:{start:row.period.start,end:row.period.end},resetsOn:addDays(row.period.end,1),datesInCycle:row.overlap,status,...(endsWithinDates?{cycleEndsWithinDates:true,nextCycleStarts:addDays(row.period.end,1)}:{})};
     if(['used','skipped'].includes(status))groups.markedUsed.push(entry);
-    else if(status==='unknown')groups.unknownStatus.push(entry);
+    else if(status==='unknown')groups.unknownStatus.push(marked.changed?{...entry,reason:'marked-before-terms-changed',markedBeforeTermsChanged:earlierMark(marked.mark)}:entry);
     else{
-     const usage=latestUsage(task.key,task.revisionId,events);
+     const usage=marked.mark?.usage||null;
      groups.markedUnused.push({...entry,...(usage&&Number.isFinite(entry.publicLimit)&&usage.currency===entry.currency?{usedByMark:usage.amount,remainingByMark:entry.publicLimit-usage.amount}:{})});
     }
    }
@@ -159,6 +158,7 @@ export function queryCredits({use,when,destination,reuseRememberedDates},{cards,
   tool:'query_credits',today:day,...(use?{use}:{}),...(destination?{destination}:{}),...(brief?{brief:true}:{}),
   window:{start:window.start,end:window.end,precision:window.precision,assumptions:window.assumptions,phrase:window.phrase},
   statusMeaning:{unknown:'No manual mark exists. Not confirmed used or unused.',unused:'The user marked it unused.',partial:'The user marked part of it used.',used:'The user marked it used up.',skipped:'The user chose not to use it this cycle.','dismissed-by-user':'The user chose to stop reminders for this credit. It is neither used nor unused; its value is not counted.'},
+  ...([...groups.unknownStatus,...groups.cycleUnknown].some(x=>x.reason==='marked-before-terms-changed')?{reasonMeaning:{'marked-before-terms-changed':'The user marked this cycle before the credit\'s amount, currency, quantity or period changed (markedBeforeTermsChanged shows that mark). It needs confirming and is not used.'}}:{}),
   coverage:'Status comes only from manual marks; banks are not read for benefit use. Public limits are not remaining balances. Enrollment and account eligibility are not known. Cycles are assigned from the dates asked about; where posting.timingBasis is merchant-reported-date, the date the merchant reports decides the cycle. Not an exhaustive benefit inventory.',
   groups,groupCounts:counts,totalItems:Object.values(counts).reduce((a,b)=>a+b,0),truncated,...(dismissedTruncated?{dismissedTruncated:true}:{}),needsEnrollmentOrChannel:conditions,
   dateSensitivity:{exactDatesCouldChangeAnswer:!['days','current-cycle'].includes(window.precision)&&boundaries.size>0,cycleBoundaries:[...boundaries].sort()},

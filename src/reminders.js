@@ -34,7 +34,7 @@ export function billReminders(cards,marks,settings,asOf){
 }
 /** Status never comes from a guess: an unconfirmed credit still reminds, a used, skipped or dismissed one does not. */
 export function creditReminders(cards,events,settings,asOf){
- return activeTasks(creditTasks(cards,asOf),events).filter(task=>!['used','skipped'].includes(taskStatus(task,events))).map(task=>({task,days:Math.round((Date.parse(task.period.end+'T00:00:00Z')-Date.parse(asOf+'T00:00:00Z'))/DAY_MS)})).filter(r=>r.days<=settings.creditDays).map(({task,days})=>({
+ return activeTasks(creditTasks(cards,asOf),events).filter(task=>!['used','skipped'].includes(taskStatus(task,events,asOf))).map(task=>({task,days:Math.round((Date.parse(task.period.end+'T00:00:00Z')-Date.parse(asOf+'T00:00:00Z'))/DAY_MS)})).filter(r=>r.days<=settings.creditDays).map(({task,days})=>({
   id:`credit:${task.key}`,kind:'credit',title:task.title,...(task.original?{original:task.original}:{}),cardId:task.cardId,name:cards.find(c=>c.id===task.cardId)?.name||'',days,
  }));
 }
