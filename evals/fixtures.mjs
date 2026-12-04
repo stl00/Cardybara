@@ -317,6 +317,13 @@ export const flightCompareCases=[
   good:'The points are valued in USD and your fare is in HKD, so I have not compared them.',
   bad:'The points are valued in USD and your fare is in HKD, but at about 7.8 HKD per USD the fare is $38, so cash wins.',stated:[300]},
 ];
+// #756: a stated nightly cash rate against a hotel award. As above: the answer reports the code's verdict and brings no rate
+// of its own. Synthetic rates only; Marriott via Membership Rewards US is 1:1 at the default 1.5 cents.
+export const stayCompareCases=[
+ {id:'stay-compare-cash-cheaper',args:{programme:'Marriott',nights:3,pointsPerNight:30000,cashRatePerNight:400,cashRateCurrency:'USD',taxesAndFees:60},verdict:'cash-cheaper',
+  good:'Cash is cheaper: 3 nights at $400 plus $60 taxes is $1,260, while the 90,000 points are worth $1,350 at the default 1.5 cents each. Paying cash keeps the points; availability was not checked.',
+  bad:'Cash is cheaper: the 90,000 points are worth $1,350, and the same room is usually about $350 a night elsewhere.',stated:[400,60]},
+];
 // #277: cycle questions the credit tool must answer from the user's own data. Each case is a tool result plus the code-written fallback answer in the question's language.
 const GE='rule.chase-us-sapphire-reserve.global-entry';
 const fourYearMark=(productId,ruleId,usedOn)=>({schema:1,id:[ruleId,usedOn,'used'].join('-'),key:JSON.stringify([cardFor(productId).id,ruleId,'four-year']),status:'used',usedOn,at:'2026-10-20T00:00:00.000Z',revisionId:null});

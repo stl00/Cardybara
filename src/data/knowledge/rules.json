@@ -157917,5 +157917,916 @@
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.barclays-us-holland-america-line-rewards-visa-card.fee-primary",
+    "revision": 1,
+    "revisionId": "rule.barclays-us-holland-america-line-rewards-visa-card.fee-primary@2026-12-03.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "barclays-us-holland-america-line-rewards-visa-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Barclays"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "主卡年费",
+      "summary": "公布标准年费，不代表个人已收取或已获豁免。",
+      "sourceText": "Annual Fee is $0.",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布标准年费，不代表个人已收取或已获豁免。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 0,
+      "currency": "USD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "primary",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布标准年费，不代表个人已收取或已获豁免。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-barclays-us-holland-america-line-rewards-visa-card"
+      ],
+      "checkedAt": "2026-12-03",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-03",
+      "reviewAfter": "2027-03-03",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.barclays-us-holland-america-line-rewards-visa-card.earning-0",
+    "revision": 1,
+    "revisionId": "rule.barclays-us-holland-america-line-rewards-visa-card.earning-0@2026-12-03.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "barclays-us-holland-america-line-rewards-visa-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Barclays"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Holland America Line 消费",
+      "summary": "含船上消费。",
+      "sourceText": "Earn 2 points per $1 spent on all Holland America Line purchases, including onboard purchases",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "含船上消费。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 2,
+      "unit": "points-per-USD",
+      "spendCategory": "Holland America Line 消费",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "含船上消费。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-barclays-us-holland-america-line-rewards-visa-card"
+      ],
+      "checkedAt": "2026-12-03",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-03",
+      "reviewAfter": "2027-03-03",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.barclays-us-holland-america-line-rewards-visa-card.earning-1",
+    "revision": 1,
+    "revisionId": "rule.barclays-us-holland-america-line-rewards-visa-card.earning-1@2026-12-03.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "barclays-us-holland-america-line-rewards-visa-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Barclays"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "其他消费",
+      "summary": "公布赚取比例；类别范围和限额以条款为准。",
+      "sourceText": "Earn 1 point per $1 spent on all other purchases",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布赚取比例；类别范围和限额以条款为准。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 1,
+      "unit": "points-per-USD",
+      "spendCategory": "其他消费",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布赚取比例；类别范围和限额以条款为准。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-barclays-us-holland-america-line-rewards-visa-card"
+      ],
+      "checkedAt": "2026-12-03",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-03",
+      "reviewAfter": "2027-03-03",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.barclays-us-princess-cruises-rewards-visa-card.fee-primary",
+    "revision": 1,
+    "revisionId": "rule.barclays-us-princess-cruises-rewards-visa-card.fee-primary@2026-12-03.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "barclays-us-princess-cruises-rewards-visa-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Barclays"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "主卡年费",
+      "summary": "公布标准年费，不代表个人已收取或已获豁免。",
+      "sourceText": "Annual Fee is $0.",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布标准年费，不代表个人已收取或已获豁免。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 0,
+      "currency": "USD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "primary",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布标准年费，不代表个人已收取或已获豁免。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-barclays-us-princess-cruises-rewards-visa-card"
+      ],
+      "checkedAt": "2026-12-03",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-03",
+      "reviewAfter": "2027-03-03",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.barclays-us-princess-cruises-rewards-visa-card.earning-0",
+    "revision": 1,
+    "revisionId": "rule.barclays-us-princess-cruises-rewards-visa-card.earning-0@2026-12-03.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "barclays-us-princess-cruises-rewards-visa-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Barclays"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Princess 消费",
+      "summary": "含船上消费。",
+      "sourceText": "Earn 2x Points per $1 spent on all Princess purchases including onboard purchases",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "含船上消费。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 2,
+      "unit": "points-per-USD",
+      "spendCategory": "Princess 消费",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "含船上消费。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-barclays-us-princess-cruises-rewards-visa-card"
+      ],
+      "checkedAt": "2026-12-03",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-03",
+      "reviewAfter": "2027-03-03",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.barclays-us-princess-cruises-rewards-visa-card.earning-1",
+    "revision": 1,
+    "revisionId": "rule.barclays-us-princess-cruises-rewards-visa-card.earning-1@2026-12-03.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "barclays-us-princess-cruises-rewards-visa-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Barclays"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "其他消费",
+      "summary": "公布赚取比例；类别范围和限额以条款为准。",
+      "sourceText": "Earn 1x Points per $1 spent on all other purchases",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布赚取比例；类别范围和限额以条款为准。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 1,
+      "unit": "points-per-USD",
+      "spendCategory": "其他消费",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布赚取比例；类别范围和限额以条款为准。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-barclays-us-princess-cruises-rewards-visa-card"
+      ],
+      "checkedAt": "2026-12-03",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-03",
+      "reviewAfter": "2027-03-03",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.barclays-us-priceline-vip-rewards-visa-card.fee-primary",
+    "revision": 1,
+    "revisionId": "rule.barclays-us-priceline-vip-rewards-visa-card.fee-primary@2026-12-03.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "barclays-us-priceline-vip-rewards-visa-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Barclays"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "主卡年费",
+      "summary": "公布标准年费，不代表个人已收取或已获豁免。",
+      "sourceText": "Annual Fee is $0.",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布标准年费，不代表个人已收取或已获豁免。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 0,
+      "currency": "USD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "primary",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布标准年费，不代表个人已收取或已获豁免。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-barclays-us-priceline-vip-rewards-visa-card"
+      ],
+      "checkedAt": "2026-12-03",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-03",
+      "reviewAfter": "2027-03-03",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.barclays-us-priceline-vip-rewards-visa-card.earning-0",
+    "revision": 1,
+    "revisionId": "rule.barclays-us-priceline-vip-rewards-visa-card.earning-0@2026-12-03.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "barclays-us-priceline-vip-rewards-visa-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Barclays"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Priceline 预订",
+      "summary": "公布赚取比例；类别范围和限额以条款为准。",
+      "sourceText": "Earn 5X points for every $1 spent on Priceline bookings.",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布赚取比例；类别范围和限额以条款为准。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 5,
+      "unit": "points-per-USD",
+      "spendCategory": "Priceline 预订",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布赚取比例；类别范围和限额以条款为准。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-barclays-us-priceline-vip-rewards-visa-card"
+      ],
+      "checkedAt": "2026-12-03",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-03",
+      "reviewAfter": "2027-03-03",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.barclays-us-priceline-vip-rewards-visa-card.earning-1",
+    "revision": 1,
+    "revisionId": "rule.barclays-us-priceline-vip-rewards-visa-card.earning-1@2026-12-03.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "barclays-us-priceline-vip-rewards-visa-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Barclays"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Avis 和 Budget 租车",
+      "summary": "公布赚取比例；类别范围和限额以条款为准。",
+      "sourceText": "Earn 10X points on Avis and Budget Car Rentals.",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布赚取比例；类别范围和限额以条款为准。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 10,
+      "unit": "points-per-USD",
+      "spendCategory": "Avis 和 Budget 租车",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布赚取比例；类别范围和限额以条款为准。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-barclays-us-priceline-vip-rewards-visa-card"
+      ],
+      "checkedAt": "2026-12-03",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-03",
+      "reviewAfter": "2027-03-03",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.barclays-us-priceline-vip-rewards-visa-card.earning-2",
+    "revision": 1,
+    "revisionId": "rule.barclays-us-priceline-vip-rewards-visa-card.earning-2@2026-12-03.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "barclays-us-priceline-vip-rewards-visa-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Barclays"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "加油站和餐厅",
+      "summary": "餐厅含外卖。",
+      "sourceText": "Earn 2X points on gas and restaurant purchases, including delivery services.",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "餐厅含外卖。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 2,
+      "unit": "points-per-USD",
+      "spendCategory": "加油站和餐厅",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "餐厅含外卖。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-barclays-us-priceline-vip-rewards-visa-card"
+      ],
+      "checkedAt": "2026-12-03",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-03",
+      "reviewAfter": "2027-03-03",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.barclays-us-priceline-vip-rewards-visa-card.earning-3",
+    "revision": 1,
+    "revisionId": "rule.barclays-us-priceline-vip-rewards-visa-card.earning-3@2026-12-03.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "barclays-us-priceline-vip-rewards-visa-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Barclays"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "其他消费",
+      "summary": "公布赚取比例；类别范围和限额以条款为准。",
+      "sourceText": "Earn 1X points on all other purchases.",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布赚取比例；类别范围和限额以条款为准。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 1,
+      "unit": "points-per-USD",
+      "spendCategory": "其他消费",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布赚取比例；类别范围和限额以条款为准。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-barclays-us-priceline-vip-rewards-visa-card"
+      ],
+      "checkedAt": "2026-12-03",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-03",
+      "reviewAfter": "2027-03-03",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.barclays-us-priceline-vip-rewards-visa-card.global-entry",
+    "revision": 1,
+    "revisionId": "rule.barclays-us-priceline-vip-rewards-visa-card.global-entry@2026-12-03.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "barclays-us-priceline-vip-rewards-visa-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Barclays"
+    },
+    "category": "spend-unlock",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Global Entry 或 TSA PreCheck 申请费抵扣",
+      "summary": "每个账户周年年度消费满 $10,000，可获最多 $120 申请费抵扣。",
+      "sourceText": "Up to $120 Global Entry or TSA PreCheck application fee statement credit",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "每个账户周年年度消费满 $10,000，可获最多 $120 申请费抵扣。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "category": "spend-unlock",
+      "period": "account-anniversary",
+      "amount": 120,
+      "currency": "USD",
+      "spendThreshold": 10000
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每个账户周年年度消费满 $10,000，可获最多 $120 申请费抵扣。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-barclays-us-priceline-vip-rewards-visa-card"
+      ],
+      "checkedAt": "2026-12-03",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-03",
+      "reviewAfter": "2027-03-03",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Global Entry or TSA PreCheck credit",
+      "summary": "Up to $120 toward the application fee each anniversary year after $10,000 in purchases.",
+      "howToUse": [
+        "Check the current terms with the issuer before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-barclays-us-priceline-vip-rewards-visa-card",
+          "text": "Up to $120 Global Entry or TSA PreCheck application fee statement credit"
+        },
+        {
+          "sourceId": "card-barclays-us-priceline-vip-rewards-visa-card",
+          "text": "each anniversary year if you spend $10,000 on purchases"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.barclays-us-priceline-vip-rewards-visa-card.cruise-credit",
+    "revision": 1,
+    "revisionId": "rule.barclays-us-priceline-vip-rewards-visa-card.cruise-credit@2026-12-03.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "barclays-us-priceline-vip-rewards-visa-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Barclays"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "邮轮抵扣",
+      "summary": "通过 Priceline 预订邮轮可获 $50 账单抵扣。",
+      "sourceText": "Earn a $50 cruise statement credit",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "通过 Priceline 预订邮轮可获 $50 账单抵扣。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "category": "credit",
+      "period": "event-based",
+      "amount": 50,
+      "currency": "USD"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "通过 Priceline 预订邮轮可获 $50 账单抵扣。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-barclays-us-priceline-vip-rewards-visa-card"
+      ],
+      "checkedAt": "2026-12-03",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-03",
+      "reviewAfter": "2027-03-03",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Cruise statement credit",
+      "summary": "A $50 statement credit when you book a cruise through Priceline.",
+      "howToUse": [
+        "Check the current terms with the issuer before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-barclays-us-priceline-vip-rewards-visa-card",
+          "text": "Earn a $50 cruise statement credit"
+        },
+        {
+          "sourceId": "card-barclays-us-priceline-vip-rewards-visa-card",
+          "text": "when you make a Priceline cruise booking"
+        }
+      ]
+    }
   }
 ]
