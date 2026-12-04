@@ -103,7 +103,7 @@ test('the busy screens (#750) have the calm budgets and check the overdue tag', 
     assert.deepEqual(busy.budget, calm.budget, id);
     for (const k of ['within', 'rows', 'rowButtonExclude', 'filters']) assert.equal(busy[k], calm[k], `${id} ${k}`);
   }
-  for (const id of ['wallet-busy', 'drawer-busy', 'credits-busy']) assert.equal(SCREENS.find(s => s.id === id).mode, 'enforce', id);
+  for (const id of ['overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy']) assert.equal(SCREENS.find(s => s.id === id).mode, 'enforce', id);
   assert.deepEqual(SCREENS.find(s => s.id === 'overview-busy').mustShow.map(m => [m.row, m.tag, m.firstViewport]), [['.payment-row[data-state="overdue"]', OVERDUE_TAG, true]]);
   assert.deepEqual(SCREENS.find(s => s.id === 'wallet-busy').mustShow.map(m => [m.row, m.rowText, m.tag]), [['.wallet-card', '•••• 1111', OVERDUE_TAG]]);
 });

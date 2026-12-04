@@ -83,12 +83,11 @@ export const SCREENS = [
     baseline: {buttons: 3, alerts: 1, paragraphs: 0, primaries: 1},
   },
   // #750: the busy wallet (see above), the calm screens' budgets and rows. Recorded 2026-12-03 before any change.
-  // overview-busy reports: with the busy wallet the page's banner is the short "cannot judge" notice instead of the Plaid
-  // offer, so two payment rows and their Mark handled and ⋯ fit in the first viewport (7 buttons). That is not provenance
-  // or a caveat that can move to the drawer; how a payment row's actions are laid out is its own change (#759).
-  // Its red line is checked in either mode.
+  // overview-busy: with the busy wallet the page's banner is the short "cannot judge" notice instead of the Plaid offer,
+  // so two payment rows fit in the first viewport; with Mark handled and ⋯ on each that was 7 buttons. Since #759 only the
+  // first payment row shows Mark handled as a button; on the others it is the first item of the row's ⋯.
   {
-    id: 'overview-busy', label: 'Overview, busy', mode: 'report',
+    id: 'overview-busy', label: 'Overview, busy', mode: 'enforce',
     budget: {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1},
     baseline: {buttons: 7, tags: 2, alerts: 1, paragraphs: 0, primaries: 1},
     mustShow: [{name: 'overdue row in first viewport', row: '.payment-row[data-state="overdue"]', tag: OVERDUE_TAG, firstViewport: true}],
