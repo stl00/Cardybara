@@ -1,0 +1,54 @@
+{
+ "applinks": {
+  "details": [
+   {
+    "appIDs": [
+     "3QFQNTB73J.com.biltrewards.bilt"
+    ],
+    "components": [
+     {
+      "/": "/app"
+     },
+     {
+      "/": "/neighborhood/dining/receipt",
+      "?": {
+       "visitId": "*"
+      },
+      "comment": "Mobile deep link for receipts"
+     },
+     {
+      "/": "/l/*",
+      "comment": "All short links"
+     }
+    ]
+   },
+   {
+    "appIDs": [
+     "3QFQNTB73J.com.biltrewards.biltmerchant"
+    ],
+    "components": [
+     {
+      "/": "/merchant/*",
+      "comment": "All merchant app deep links"
+     }
+    ]
+   },
+   {
+    "appIDs": [
+     "3QFQNTB73J.com.biltrewards.biltproperty"
+    ],
+    "components": [
+     {
+      "/": "/property/*",
+      "comment": "All property app deep links"
+     }
+    ]
+   }
+  ]
+ },
+ "webcredentials": {
+  "apps": [
+   "3QFQNTB73J.com.biltrewards.biltmerchant"
+  ]
+ }
+}
