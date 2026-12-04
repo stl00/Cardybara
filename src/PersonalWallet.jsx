@@ -5,7 +5,8 @@ import {Alert,Button,Card,Checkbox,Collapse,Empty,Flex,Input,InputNumber,Select,
 import SearchOutlined from '@ant-design/icons/es/icons/SearchOutlined';
 import {t,ruleField,useI18n} from './i18n';
 import {profileForCard,benefitPeriod,benefitSources} from './benefitRules';
-import {creditTasks,taskStatus,taskMark,reminderTasks,creditCalendar,walletDay,activeTasks,feeDateNeededRows,offCycleRows,offCycleStatus,dismissKey,dismissedCredits} from './personalBenefits';
+import {creditCalendar} from './creditCalendar';
+import {creditTasks,taskStatus,taskMark,reminderTasks,walletDay,activeTasks,feeDateNeededRows,offCycleRows,offCycleStatus,dismissKey,dismissedCredits} from './personalBenefits';
 import {readBenefitEvents,appendBenefitEvent} from './personalStore';
 import {creditView,offCycleBuckets,isDone,ENDING_SOON_DAYS,SHORT_LIST,COMPACT_LIST} from './creditView';
 import {creditCategoryLabel} from './creditCategories';
@@ -43,7 +44,7 @@ function endText(days){
  return t('还有 {0} 天',[days]);
 }
 export function CreditManager({cards,compact=false,hidden=false,onSetFeeDate}){
- useI18n();const {events,ready,error,mark,day}=useContext(Personal),{message}=App.useApp();const [filter,setFilter]=useState('todo'),[busy,setBusy]=useState(''),[expanded,setExpanded]=useState(false),[editingUsage,setEditingUsage]=useState(null),[month,setMonth]=useState(''),[category,setCategory]=useState('all'),[cycle,setCycle]=useState('all'),[query,setQuery]=useState(''),[showCategories,setShowCategories]=useState(false),[dating,setDating]=useState(null),[dateValue,setDateValue]=useState('');
+ const {language}=useI18n()||{};const {events,ready,error,mark,day}=useContext(Personal),{message}=App.useApp();const [filter,setFilter]=useState('todo'),[busy,setBusy]=useState(''),[expanded,setExpanded]=useState(false),[editingUsage,setEditingUsage]=useState(null),[month,setMonth]=useState(''),[category,setCategory]=useState('all'),[cycle,setCycle]=useState('all'),[query,setQuery]=useState(''),[showCategories,setShowCategories]=useState(false),[dating,setDating]=useState(null),[dateValue,setDateValue]=useState('');
  const chosen=month&&month!==day.slice(0,7)?new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),0)).toISOString().slice(0,10):day;
  const nameOf=id=>cards.find(c=>c.id===id)?.name||'';
  const textOf=task=>[task.title,ruleField(task.title,task,'title'),task.condition,ruleField(task.condition,task,'summary'),nameOf(task.cardId),...(task.categories||[]).flatMap(id=>[creditCategoryLabel(id),t(creditCategoryLabel(id))])].join(' ');
@@ -59,7 +60,7 @@ export function CreditManager({cards,compact=false,hidden=false,onSetFeeDate}){
  const dismissedList=dismissedCredits(cards,events),showDismissed=!compact||singleCard;
  // Stop reminding lasts across cycles until restored; restoring leaves the per-cycle marks as they were.
  const setDismissed=async({cardId,ruleId,title},status)=>{const key=dismissKey(cardId,ruleId),undo=status==='dismissed'?'restored':'dismissed';setBusy(key);try{await mark(key,status,null);message.open({key:'credit-change',type:'success',duration:6,content:<Space><span><ItemLogo ruleId={ruleId}/>{t(title)}</span> · {status==='dismissed'?(showDismissed?t('不再提醒，可在「不再提醒的 Credit」里恢复'):t('不再提醒，可在 Credit 页面恢复')):t('已恢复提醒')}<Button type="link" size="small" onClick={()=>mark(key,undo,null).then(()=>message.destroy('credit-change')).catch(()=>message.error(t('保存失败，刚才的标记没有生效。')))}>{t('撤销')}</Button></Space>})}catch{message.error(t('保存失败，刚才的标记没有生效。'))}finally{setBusy('')}};
- const calendar=()=>{const url=URL.createObjectURL(new Blob([creditCalendar(tasks,events,3,{offCycle:offCycleRows(cards,day)})],{type:'text/calendar;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='cardybara-credit-reminders.ics';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+ const calendar=()=>{const url=URL.createObjectURL(new Blob([creditCalendar(tasks,events,3,{offCycle:offCycleRows(cards,day),cards,language})],{type:'text/calendar;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='cardybara-credit-reminders.ics';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
  const STATUS_LABEL={unknown:'待确认',unused:'尚未使用',partial:'已用一部分',used:'已用完',skipped:'本期不适用'};
  // A mark made before the amount, currency, quantity or period changed (#771): shown, but it needs confirming again.
  const earlierText=(m,label)=>m.usage?t('条款变更前标记为「{0}」（已用 {1}），请按现在的条款重新确认。',[t(label),hidden?'••••':cash(m.usage.amount,m.usage.currency)]):t('条款变更前标记为「{0}」，请按现在的条款重新确认。',[t(label)]);
