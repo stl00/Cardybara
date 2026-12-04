@@ -87,25 +87,16 @@ test('the --pages re-check of batch 22 and its foreign fees fails on a missing q
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 
-// #742: a written batch can be re-checked against saved page text without writing anything.
-test('the --pages re-check of batch 22 and its foreign fees fails on a missing quote and writes nothing',()=>{
- const root=fileURLToPath(new URL('..',import.meta.url)),dir=mkdtempSync(join(tmpdir(),'cardybara-742-'));
- try{
-  for(const path of ['scripts','src/data','src/i18n','docs/knowledge','public/ASSET-SOURCES.md'])cpSync(join(root,path),join(dir,path),{recursive:true});
-  mkdirSync(join(dir,'stub'));writeFileSync(join(dir,'stub/opencc.py'),'class OpenCC:\n    def __init__(self, *a):\n        pass\n\n    def convert(self, text):\n        return text\n');
-  const batch=JSON.parse(readFileSync(join(dir,'docs/knowledge/card-batches/batch-22.json'),'utf8')),pages=join(dir,'pages');mkdirSync(pages);
-  // Synthetic page text: each card's own quotes and its shipped foreign-fee wording, nothing taken from a real page.
-  const fee=pid=>rules(pid).find(r=>r.id===`rule.${pid}.foreign-transaction-fee`)?.content.sourceText;
-  const quotes=c=>[c.fee?.quote,c.additionalFee?.quote,c.transfer?.quote,...(c.earning||[]).flatMap(r=>[r.quote,r.rewardCurrency?.quote]),...(c.credits||[]).flatMap(r=>[r.quote,...(r.original?.quotes||[])]),fee(c.id)].filter(Boolean);
-  for(const c of batch.cards)writeFileSync(join(pages,`${c.page}.txt`),quotes(c).join('\n'));
-  const before=readFileSync(join(dir,'src/data/knowledge/rules.json'),'utf8');
-  const run=script=>spawnSync('python3',[script,...(script.includes('batch')?['docs/knowledge/card-batches/batch-22.json']:[]),'--pages',pages],{cwd:dir,env:{...process.env,PYTHONPATH:join(dir,'stub')},encoding:'utf8'});
-  const cards='scripts/curate-card-batch.py',fees='scripts/curate-barclays-2026-11-27.py';
-  for(const script of [cards,fees]){const ok=run(script);assert.equal(ok.status,0,ok.stderr);assert.match(ok.stdout,/nothing written/);}
-  const page=join(pages,'barclays-us-gm-rewards-mastercard.txt');
-  writeFileSync(page,readFileSync(page,'utf8').replace('7x points','9x points').replace('Foreign transaction fee: 3%.',''));
-  const bad=run(cards);assert.notEqual(bad.status,0);assert.match(bad.stderr,/barclays-us-gm-rewards-mastercard: 7x points on every \$1/);
-  const badFee=run(fees);assert.notEqual(badFee.status,0);assert.match(badFee.stderr,/barclays-us-gm-rewards-mastercard: Foreign transaction fee: 3%/);
-  assert.equal(readFileSync(join(dir,'src/data/knowledge/rules.json'),'utf8'),before,'a check writes nothing');
- }finally{rmSync(dir,{recursive:true,force:true});}
+// #742: the 2026-12-03 re-read corrected three quotes by revision; the batch, the fee script and the shown rule must agree.
+test('the shown Barclays batch-22 rules quote the batch as re-read on 2026-12-03',()=>{
+ const batch=JSON.parse(readFileSync(new URL('../docs/knowledge/card-batches/batch-22.json',import.meta.url),'utf8'));
+ for(const c of batch.cards){
+  const want={'fee-primary':c.fee?.quote,'fee-additional':c.additionalFee?.quote,...Object.fromEntries((c.earning||[]).map((r,i)=>[`earning-${i}`,r.quote])),...Object.fromEntries((c.credits||[]).map(r=>[r.key,r.quote]))};
+  for(const [key,quote] of Object.entries(want))if(quote)assert.equal(find(c.id.slice('barclays-us-'.length),key)?.content.sourceText,quote,`${c.id}.${key}`);
+ }
+ const meal=find('wyndham-rewards-earner-premier-card','meal-delivery'),entry=find('wyndham-rewards-earner-premier-card','global-entry'),fee=find('jetblue-business-card','foreign-transaction-fee');
+ for(const r of [meal,entry,fee]){assert.equal(r.revision,2,r.id);assert.equal(r.evidence.checkedAt,'2026-12-03',r.id);assert.ok(r.supersedes.endsWith('@2026-11-27.1'),r.id);}
+ assert.match(entry.content.sourceText,/TSA PreCheck/);assert.doesNotMatch(meal.content.sourceText,/\.$/);
+ assert.equal(fee.content.sourceText,'No foreign transaction fees on international purchases');assert.equal(fee.terms.rate,0);
+ assert.match(readFileSync(new URL('../scripts/curate-barclays-2026-11-27.py',import.meta.url),'utf8'),/FEES\['jetblue-business-card'\] = \(0, 'No foreign transaction fees on international purchases'\)/);
 });

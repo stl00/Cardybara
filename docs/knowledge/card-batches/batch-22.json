@@ -933,7 +933,7 @@
      "scenario": "dining",
      "category": "credit",
      "period": "calendar-year",
-     "quote": "up to $10 per month and $120 in the aggregate per calendar year.",
+     "quote": "up to $10 per month and $120 in the aggregate per calendar year",
      "original": {
       "title": "Meal delivery credit",
       "summary": "Up to $10 per month and $120 per calendar year.",
@@ -990,7 +990,7 @@
      "scenario": "airport",
      "category": "credit",
      "period": "rolling-four-years",
-     "quote": "Up to $120: Statement Credit after applying for TSA Precheck or Global Entry",
+     "quote": "Up to $120: Statement Credit after applying for TSA PreCheck or Global Entry",
      "original": {
       "title": "Global Entry or TSA PreCheck credit",
       "summary": "Up to $120; resets 4 years after the prior posting date.",
