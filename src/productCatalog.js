@@ -7,13 +7,29 @@ export const normalizeProductName=value=>String(value||'').replace(/[®™℠]/g
 // Words a bank page adds around a product name: the issuer, "the", "card" and "credit card", and Chinese equivalents.
 // Product words, networks and tiers stay, so "Gold" never meets "Platinum" and a business card never meets a personal one.
 const ISSUER=/\b(?:from\s+)?(?:american\s+express|amex|hsbc|barclays|barclaycard)\b|滙豐|匯豐|汇丰|美國運通|美国运通|渣打/giu,FILLER=/\b(?:the|credit\s+card|card)\b|信用卡|卡$/giu;
-function coreText(value){
- const text=String(value||'').replace(/[®™℠]/g,' ').normalize('NFKC').replace(/\(\s*\.{3}\s*\d{4,5}\s*\)/g,' ').replace(/[•*]{2,}\s*\d{4,5}/g,' ').toLowerCase();
- return text.replace(ISSUER,' ').replace(/\s+/g,' ').trim().replace(FILLER,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+// The US issuers' own names (issuerOf in plaidCards.js), set aside only for a card of that bank: "Discover", "Chase" or
+// "Bilt" can be a product word of another bank, and "Discover it" still needs its "it ..." words (#800).
+const BANK_ISSUER={
+ 'Chase':/\b(?:(?:from|by)\s+)?chase\b/giu,
+ 'BOA':/\b(?:(?:from|by)\s+)?(?:bank\s+of\s+america|bofa)\b/giu,
+ 'Citi US':/\b(?:(?:from|by)\s+)?citi(?:bank)?\b/giu,
+ 'Capital One':/\b(?:(?:from|by)\s+)?capital\s+one\b/giu,
+ 'Discover':/\b(?:(?:from|by)\s+)?discover\b/giu,
+ 'U.S. Bank':/\b(?:(?:from|by)\s+)?u\.?\s?s\.?\s?bank\b/giu,
+ 'Wells Fargo':/\b(?:(?:from|by)\s+)?wells\s+fargo\b/giu,
+ 'Bilt':/\b(?:(?:from|by)\s+)?bilt\b/giu,
+};
+function coreText(value,bank){
+ const text=String(value||'').replace(/[®™℠]/g,' ').normalize('NFKC').replace(/\(\s*\.{3}\s*\d{4,5}\s*\)/g,' ').replace(/[•*]{2,}\s*\d{4,5}/g,' ').toLowerCase().replace(/(?<=[\p{L}\p{N}])\+/gu,' plus');
+ const own=Object.hasOwn(BANK_ISSUER,bank)?BANK_ISSUER[bank]:null;
+ return (own?text.replace(own,' '):text).replace(ISSUER,' ').replace(/\s+/g,' ').trim().replace(FILLER,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 }
-export function productCore(value){const core=coreText(value).replace(/\s+/g,'');return core.length>=3?core:'';}
+// Without its own bank's name a name can leave too little ("Discover it"): then the bank's name stays in, as before #800.
+const words=(value,bank)=>{const own=coreText(value,bank);return own.replace(/\s+/g,'').length>=3?own:coreText(value);};
+/** A name's product words: issuer (the card's own `bank` too, when given), "the" and "card" set aside; '' when too short. */
+export function productCore(value,bank){const core=words(value,bank).replace(/\s+/g,'');return core.length>=3?core:'';}
 // A single English word such as "platinum" or "gold" names a tier that several products share.
-const bareWord=value=>/^[a-z0-9]+$/.test(coreText(value));
+const bareWord=(value,bank)=>/^[a-z0-9]+$/.test(words(value,bank));
 import {cleanPageName} from './cardName.js';
 /**
  * Whether a card can carry this product: same region and bank. A card of an issuer the wallet does not know
@@ -35,11 +51,11 @@ export function matchCardProduct(card,products=cardProducts){
  }
  // Only when nothing matches exactly: the same product words once issuer and "card" are set aside. A tie stays unresolved,
  // and so does a bare English word that other products also contain: "Platinum" could be several Platinum cards.
- const core=productCore(name);
+ const core=productCore(name,card.bank);
  if(!matches.length&&core){
-  const cores=p=>[p.name,...p.aliases].map(productCore).filter(Boolean);
+  const cores=p=>[p.name,...p.aliases].map(a=>productCore(a,card.bank)).filter(Boolean);
   loose=true;matches=scoped.filter(p=>cores(p).includes(core));
-  if(matches.length&&bareWord(name))matches=[...matches,...scoped.filter(p=>!matches.includes(p)&&cores(p).some(c=>c.includes(core)))];
+  if(matches.length&&bareWord(name,card.bank))matches=[...matches,...scoped.filter(p=>!matches.includes(p)&&cores(p).some(c=>c.includes(core)))];
  }
  // A loose tie is still "not recognised"; its candidates only help the user choose.
  return {status:matches.length===1?'matched':matches.length&&!loose?'ambiguous':'unknown',...(matches.length===1?{product:matches[0]}:{}),candidates:matches.map(p=>p.id)};
