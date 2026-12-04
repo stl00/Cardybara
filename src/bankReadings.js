@@ -6,11 +6,12 @@
 // dropped on the way out and again on the way in.
 // Builds that know only the amounts drop the other fields when they merge, so wallet format 4 keeps them from writing
 // (walletDocument.js).
-import {LIVE_KEY,TEXT_READING_FIELDS,validReading} from './live.js';
+import {LIVE_KEY,LOCAL_ONLY_READINGS,TEXT_READING_FIELDS,validReading} from './live.js';
 
 export const READINGS_SCHEMA=1;
-// The card fields a read can fill (the same list live.js applies to a card, which also holds their formats).
-export const READING_FIELDS=['balance','available','statement','statementClosing','minimum','creditLimit','bankRawBalance','offers',...TEXT_READING_FIELDS];
+// The card fields a read can fill (the same list live.js applies to a card, which also holds their formats), less the
+// ones that stay on this device (the statement date, #788), which storeBankReadings keeps as it keeps any other.
+export const READING_FIELDS=['balance','available','statement','statementClosing','minimum','creditLimit','bankRawBalance','offers',...TEXT_READING_FIELDS.filter(k=>!LOCAL_ONLY_READINGS.includes(k))];
 const STATUSES=['updated','partial'];
 const BANK=/^[A-Za-z][A-Za-z0-9 ]{0,29}$/,CARD_ID=/^[a-zA-Z0-9-]{1,64}$/,SOURCE=/^[A-Za-z0-9_.:-]{1,60}$/;
 const plain=v=>!!v&&typeof v==='object'&&!Array.isArray(v);

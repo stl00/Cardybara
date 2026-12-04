@@ -157,7 +157,7 @@ test('a card listed several times on one page counts once toward the discovery b
 // BOA, Citi US and SC HK: the issuer billing reader, held to the same structure-first rule.
 const ISSUER_HOLDOUTS=['boa-holdout','citi-holdout','sc-hk-en-holdout','sc-hk-zh-holdout'],ISSUER_NAMES=['Pangolin','Okapi','Tarsier','Kinkajou'];
 const ISSUER_FIXTURES=[...ISSUER_HOLDOUTS,'boa-card-details','boa-no-payment','citi-card-details','citi-no-payment','sc-hk-en-card-details','sc-hk-zh-card-details'];
-const billingOf=items=>Object.fromEntries(copy(items).map(i=>[i.key,i.key==='due'?i.date:['paymentStatus','duePartial'].includes(i.key)?i.title:i.value]));
+const billingOf=items=>Object.fromEntries(copy(items).map(i=>[i.key,['due','statementDate'].includes(i.key)?i.date:['paymentStatus','duePartial'].includes(i.key)?i.title:i.value]));
 const issuerRead=(f,text=f.text,card=f.card)=>billingOf(reader.issuerBilling(text,f.bank,card));
 // The product name is whatever sits before the masked number on the heading line, or the line above "Card ending in".
 const productOf=f=>{const [first,second]=f.text.split('\n');return /^Card ending in/.test(first)?null:/^Card ending in/.test(second||'')?first:first.replace(/\s*(?:-\s*\d{4,5}|ending in \d{4,5}|信用卡 尾號 \d{4,5}|尾號 \d{4,5})$/,'');};

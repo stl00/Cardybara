@@ -10,8 +10,13 @@ const TEXT_READINGS={
  duePartial:v=>v.length<=20&&v===v.trim()&&!/[\r\n]/.test(v)&&parseMonthDay(v)!==null,
  autopay:v=>v==='on'||v==='off',
  paymentStatus:v=>NO_PAYMENT.test(v),
+ // The statement closing date a bank prints with its year (Citi, #788).
+ statementDate:v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&readDayOf(v)===v,
 };
 export const TEXT_READING_FIELDS=Object.keys(TEXT_READINGS);
+// Readings kept on this device only, not in the synced wallet (#788): a build on wallet format 4 would drop them when
+// it merges, and one field is not worth stopping older builds from syncing. Join them to the next format bump.
+export const LOCAL_ONLY_READINGS=['statementDate'];
 export const validReading=(key,v)=>numeric.includes(key)?typeof v==='number'&&Number.isFinite(v):Object.hasOwn(TEXT_READINGS,key)&&typeof v==='string'&&TEXT_READINGS[key](v);
 export function mergeBankResult(previous,result){
  const map=new Map((previous?.patches||[]).map(p=>[p.id,p]));
@@ -26,7 +31,7 @@ export function applyLive(base,live={}){
  const cards=base.cards.map(card=>{
   const entry=live[card.bank],patch=entry?.patches?.find(p=>p.id===card.id);
   if(!patch||!Number.isFinite(Date.parse(patch.capturedAt)))return card;
-  const next={...card,fieldDates:{...Object.fromEntries(['balance','available','statement','statementClosing','minimum','creditLimit','due','autopay','offers'].filter(k=>card[k]!=null).map(k=>[k,card.updated+'T00:00:00Z'])),...card.fieldDates}};
+  const next={...card,fieldDates:{...Object.fromEntries(['balance','available','statement','statementClosing','minimum','creditLimit','due','autopay','offers','statementDate'].filter(k=>card[k]!=null).map(k=>[k,card.updated+'T00:00:00Z'])),...card.fieldDates}};
   for(const [k,v]of Object.entries(patch.fields||{})){
    if(!validReading(k,v))continue;
    // A card the bank page found has no seed date (`updated`), so any reading is newer than what it holds. For a date,

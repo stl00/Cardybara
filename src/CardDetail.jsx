@@ -16,6 +16,7 @@ import {feeDateText} from './feeDate.js';
 import {isHiddenCard} from './heldCards.js';
 import {productDisplayName} from './cardName.js';
 import {bankLink} from './bankAppLinks.js';
+import {validReading} from './live.js';
 const {Text,Paragraph}=Typography;
 
 // The one thing about this bill that cannot wait (#682: one tag).
@@ -47,7 +48,7 @@ function KeyNumbers({card,amount}){
  </div>;
 }
 /** Every figure with the day it was read, and where the figures came from. */
-function CardReadings({card,amount,fieldDate}){
+export function CardReadings({card,amount,fieldDate}){
  const row=(key,label,children)=>({key,label,children});
  const old=(...keys)=>keys.some(k=>supersededByNoPayment(card,k))&&<Text type="secondary"> · {t('早于银行的无需付款状态')}</Text>;
  return <>
@@ -55,6 +56,7 @@ function CardReadings({card,amount,fieldDate}){
    row('balance',t('余额 · {0}',[fieldDate(card,'balance')]),amount(card.balance,card.currency)),
    row('statement',t('账单金额 · {0}',[fieldDate(card,'statement')]),amount(card.statement,card.currency)),
    ...(card.statementClosing!=null?[row('statementClosing',t('上期账单结欠 · {0}',[fieldDate(card,'statementClosing')]),amount(card.statementClosing,card.currency))]:[]),
+   ...(validReading('statementDate',card.statementDate)?[row('statementDate',t('账单日 · {0}',[fieldDate(card,'statementDate')]),card.statementDate)]:[]),
    row('due',t('还款日 · {0}',[fieldDate(card,latestDueField(card))]),<>{dueValue(card)}{cardDue(card)?.inferred&&<Text type="secondary">{t('（年份按读取日期推断）')}</Text>}{old('due','duePartial')}</>),
    row('minimum',t('最低还款 · {0}',[fieldDate(card,'minimum')]),<>{amount(card.minimum,card.currency)}{old('minimum')}</>),
    row('autopay',t('自动还款 · {0}',[fieldDate(card,'autopay')]),card.autopay==='off'?t('未开启'):card.autopay==='on'?t('已开启'):t('未采集')),
