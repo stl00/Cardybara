@@ -894,7 +894,7 @@ async function readCiti({cdp,evaluate,attach,until,pageText,state,bank,note,Step
  if(!bank.requests.some(r=>r.startsWith('online.citi.com/')))fail('the synthetic Citi page on online.citi.com was never contacted');
  // The 2345 card's details show the statement date row (账单日 · <read date>) with the date the page printed,
  // in whichever of the three languages the wallet is in (stl00/Cardybara#827).
- await until('the Citi card ending 2345',()=>evaluate('wallet',`(()=>{const el=[...document.querySelectorAll('.wallet-card')].find(c=>c.innerText.includes('2345'));if(!el)return false;el.click();return true;})()`));
+ await until('the Citi card 2345',()=>evaluate('wallet',`(()=>{const el=[...document.querySelectorAll('.wallet-card')].find(c=>c.innerText.includes('2345'));if(!el)return false;el.click();return true;})()`));
  await until('the data source section of the 2345 card details',()=>evaluate('wallet',`(()=>{const d=[...document.querySelectorAll('.ant-drawer-open')].find(d=>d.innerText.includes('2345'));const s=d?.querySelector('.card-section-source');if(!s)return false;if(s.classList.contains('ant-collapse-item-active'))return !!s.querySelector('.ant-collapse-body .ant-descriptions-item');s.querySelector('.ant-collapse-header').click();return false;})()`));
  const rows=await evaluate('wallet',`[...document.querySelectorAll('.ant-drawer-open .card-section-source .ant-descriptions-item')].map(i=>({label:i.querySelector('.ant-descriptions-item-label')?.innerText.trim()||'',value:i.querySelector('.ant-descriptions-item-content')?.innerText.trim()||''}))`);
  const row=citiStatementRow(rows,JSON.parse(words('账单日')).map(w=>w+' · '));
