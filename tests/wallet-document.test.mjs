@@ -6,6 +6,8 @@ import {join} from 'node:path';
 import {DEVICE_ONLY,DOCUMENT_STORAGE,WALLET_FORMAT_VERSION,migrateWalletDocument,isNewerWalletDocument,readWalletDocument,writeWalletDocument,walletImportErrorKey} from '../src/walletDocument.js';
 import {newWalletCard} from '../src/walletRegistry.js';
 import {cardProducts} from '../src/productCatalog.js';
+import {PLAID_LINKS_KEY,readPlaidLinks} from '../src/plaidCards.js';
+import {validWalletDocument} from '../gateway/src/walletSchema.js';
 import {valuationTable} from '../src/pointValues.js';
 
 const memory=(init={})=>{const m=new Map(Object.entries(init));return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),keys:()=>[...m.keys()]};};
@@ -91,7 +93,7 @@ test('importing a backup without reminder settings leaves this device\'s reminde
 const NOT_STORAGE=new Set([
  // events and message channels
  'cardybara-account-change','cardybara-open-account','cardybara-card-edits-change','cardybara-card-products-change','cardybara-cost-change','cardybara-bank-live-change','cardybara-cost-ledger','cardybara-payment-marks-change',
- 'cardybara-personal-change','cardybara-plaid-change','cardybara-push-change','cardybara-point-values-change','cardybara-product-suggestions-change','cardybara-reminder-settings-change','cardybara-voice-change',
+ 'cardybara-personal-change','cardybara-plaid-change','cardybara-plaid-links-change','cardybara-push-change','cardybara-point-values-change','cardybara-product-suggestions-change','cardybara-reminder-settings-change','cardybara-voice-change',
  'cardybara-dashboard','cardybara-extension','cardybara-legacy-dashboard','cardybara-legacy-extension',
  // secrets: only model-client.js may name them, and they never enter a document
  'cardybara-model-key','cardybara-dev-own-key',
@@ -124,10 +126,55 @@ test('every import error code maps to a translated message in all languages',()=
 });
 
 test('a version 1 document migrates to the current version, and a generic-issuer card survives write then read (#676)',async()=>{
- assert.equal(WALLET_FORMAT_VERSION,4);
+ assert.ok(WALLET_FORMAT_VERSION>=4);
  const old=fixtures.full(),doc=migrateWalletDocument(old);
- assert.equal(old.formatVersion,1);assert.equal(doc.formatVersion,4);assert.deepEqual(doc.walletCards,old.walletCards);
+ assert.equal(old.formatVersion,1);assert.equal(doc.formatVersion,WALLET_FORMAT_VERSION);assert.deepEqual(doc.walletCards,old.walletCards);
  const card=newWalletCard({bank:'Synthetic Platypus Bank',name:'Synthetic Platypus Card',tail:'3333',genericBank:true},'generic-1');
  const {got}=await roundTrip({formatVersion:2,walletCards:{cards:[card],removed:[]}});
  assert.deepEqual(got.walletCards.cards,[card]);
+});
+
+// Manual Plaid links follow the wallet (#803): plaidLinks holds a Plaid card key and a wallet card id per link.
+const link=(key,cardId)=>({key,cardId});
+test('format 5: a version 4 document migrates with an empty plaidLinks section and keeps everything else (#803)',()=>{
+ assert.equal(WALLET_FORMAT_VERSION,5);
+ const v4={...fixtures.full(),formatVersion:4};
+ const doc=migrateWalletDocument(v4);
+ assert.equal(doc.formatVersion,5);
+ assert.deepEqual(doc.plaidLinks,{schema:1,links:[]});
+ for(const k of Object.keys(v4))if(k!=='formatVersion')assert.deepEqual(doc[k],v4[k],k);
+ assert.equal(DOCUMENT_STORAGE[PLAID_LINKS_KEY].startsWith('plaidLinks'),true);
+ assert.ok(!(PLAID_LINKS_KEY in DEVICE_ONLY));
+ assert.equal(isNewerWalletDocument({formatVersion:6}),true);
+});
+
+test('Plaid links round-trip through export and import on a fresh device; extra fields are dropped (#803)',async()=>{
+ const A=memory({[PLAID_LINKS_KEY]:JSON.stringify([{...link('p:persist-synthetic-1','manual-1'),accountId:'acc_synthetic',balance:12.34}])}),l=ledgers();
+ const exported=await readWalletDocument({storage:A,...deps(l)});
+ assert.deepEqual(exported.plaidLinks,{schema:1,links:[link('p:persist-synthetic-1','manual-1')]});
+ const B=memory();
+ await writeWalletDocument(JSON.parse(JSON.stringify(exported)),{storage:B,...deps(ledgers())});
+ assert.deepEqual(readPlaidLinks(B),[link('p:persist-synthetic-1','manual-1')]);
+ // The deployed gateway schema already takes the section (a plain-object top-level key), so no gateway deploy is needed.
+ assert.equal(validWalletDocument(JSON.parse(JSON.stringify(exported))),true);
+});
+
+test('an older document without plaidLinks imports and leaves this device\'s links unchanged (#803)',async()=>{
+ const own=[link('p:own','manual-1')];
+ for(const raw of [fixtures.full(),{...fixtures.full(),formatVersion:4}]){
+  const storage=memory({[PLAID_LINKS_KEY]:JSON.stringify(own)});
+  await writeWalletDocument(raw,{storage,...deps(ledgers())});
+  assert.deepEqual(readPlaidLinks(storage),own);
+ }
+});
+
+test('importing adds a backup\'s links; its link wins for a Plaid card or wallet card both link; a malformed section writes nothing (#803)',async()=>{
+ const storage=memory({[PLAID_LINKS_KEY]:JSON.stringify([link('p:a','manual-1'),link('p:keep','card-9')])});
+ await writeWalletDocument({formatVersion:5,plaidLinks:{schema:1,links:[link('p:b','manual-1')]}},{storage,...deps(ledgers())});
+ assert.deepEqual(readPlaidLinks(storage),[link('p:keep','card-9'),link('p:b','manual-1')]);
+ const before=storage.getItem(PLAID_LINKS_KEY),fav=storage.getItem('cardybara-favorites');
+ for(const bad of [{schema:2,links:[]},{schema:1,links:[{key:'p:x',cardId:'bad id!'}]},{schema:1,links:'x'}]){
+  await assert.rejects(writeWalletDocument({formatVersion:5,favorites:['new'],plaidLinks:bad},{storage,...deps(ledgers())}),/invalid_plaid_links_backup/);
+  assert.equal(storage.getItem(PLAID_LINKS_KEY),before);assert.equal(storage.getItem('cardybara-favorites'),fav);
+ }
 });

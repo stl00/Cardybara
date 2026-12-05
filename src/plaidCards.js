@@ -1,5 +1,6 @@
 // Plaid-linked credit cards in the wallet (PLAID_PLAN.md). A Plaid card fills a wallet card's billing-cycle fields when it
-// is the same card: either the user said so in the Plaid panel (a manual link, kept in PLAID_LINKS_KEY), or, failing
+// is the same card: either the user said so in the Plaid panel (a manual link, kept in PLAID_LINKS_KEY and synced with the wallet,
+// #803), or, failing
 // that, the same issuer (from the institution's name) and the same last four digits. Each field is taken only when
 // Plaid's read is newer than what the card already holds, and is marked with the source {method:'plaid'} so the card
 // details say where it came from. A Plaid card that matches no wallet card is added to the wallet as a manual card on its
@@ -50,12 +51,31 @@ export function plaidCardKey(p){
  const inst=p?.institutionId||p?.institution;
  return typeof inst==='string'&&inst&&typeof p?.mask==='string'&&p.mask?['m',inst,p.mask,p.subtype||''].join('|'):null;
 }
-const cleanLinks=v=>(Array.isArray(v)?v:[]).filter(l=>l&&typeof l.key==='string'&&l.key.length<=300&&typeof l.cardId==='string'&&/^[a-zA-Z0-9-]{1,64}$/.test(l.cardId)).slice(-100);
+// A link holds the Plaid card's key and the wallet card's id, nothing else: it follows the wallet to other devices
+// (document section plaidLinks, #803), so no amount, token or other Plaid id is ever kept with it.
+const MAX_LINKS=100;
+const validLink=l=>!!l&&typeof l.key==='string'&&l.key.length>0&&l.key.length<=300&&typeof l.cardId==='string'&&/^[a-zA-Z0-9-]{1,64}$/.test(l.cardId);
+const cleanLinks=v=>(Array.isArray(v)?v:[]).filter(validLink).map(({key,cardId})=>({key,cardId})).slice(-MAX_LINKS);
+/** Fired after this device's links change, so sync pushes them (walletSync.js CHANGE_EVENTS). */
+export const PLAID_LINKS_CHANGE_EVENT='cardybara-plaid-links-change';
 export function readPlaidLinks(storage){try{return cleanLinks(JSON.parse(storage.getItem(PLAID_LINKS_KEY)));}catch{return [];}}
 export function savePlaidLinks(storage,links,win=globalThis.window){
  try{storage.setItem(PLAID_LINKS_KEY,JSON.stringify(cleanLinks(links)));}catch{}
- try{win?.dispatchEvent?.(new Event(PLAID_CHANGE_EVENT));}catch{}
+ for(const ev of [PLAID_CHANGE_EVENT,PLAID_LINKS_CHANGE_EVENT])try{win?.dispatchEvent?.(new Event(ev));}catch{}
 }
+/** One link per Plaid card and per wallet card; a later row wins over an earlier one for either. */
+export function normalizePlaidLinks(links){
+ const out=[];
+ for(const l of cleanLinks(links)){const i=out.findIndex(o=>o.key===l.key||o.cardId===l.cardId);if(i>=0)out.splice(i,1);out.push(l);}
+ return out;
+}
+/** The document section's rows, checked whole: a malformed section is refused before anything is written. */
+export function plaidLinksSection(section){
+ if(section?.schema!==1||!Array.isArray(section.links)||section.links.length>MAX_LINKS||!section.links.every(validLink))throw Error('invalid_plaid_links_backup');
+ return cleanLinks(section.links);
+}
+/** Import: this device's links with the backup's added; the backup's link wins for a Plaid card or wallet card both link. */
+export const mergePlaidLinks=(links,section)=>normalizePlaidLinks([...cleanLinks(links),...plaidLinksSection(section)]);
 /** The links with this Plaid card linked to `cardId` (null removes its link). A wallet card takes one Plaid card at most. */
 export function withPlaidLink(links,plaidCard,cardId){
  const key=plaidCardKey(plaidCard);if(!key)throw Error('invalid_plaid_card');
