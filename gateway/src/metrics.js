@@ -23,11 +23,17 @@ const ACCOUNT_NAMES={
  'passkey_status GET':'passkey','passkey_register_options POST':'passkey','passkey_register_verify POST':'passkey',
  'passkey_login_options POST':'passkey','passkey_login_verify POST':'passkey','passkey_list GET':'passkey','passkey_remove DELETE':'passkey',
 };
+const OAUTH_RETURN_KEY='plaid_link_page GET oauth_return';
 /** Plaid routes (plaid.js, #615): same shape as an account point under `blob1` = `plaid`; the name is one fixed word per route and method. */
 const PLAID_NAMES={
  'plaid_link_start POST':'link_start','plaid_cards GET':'cards','plaid_transactions GET':'transactions','plaid_refresh POST':'refresh','plaid_item_remove DELETE':'item_remove',
  'plaid_link_page GET':'link_page','plaid_link_token POST':'link_token','plaid_link_complete POST':'link_complete','plaid_link_exit POST':'link_exit','plaid_webhook POST':'webhook',
+ // The Link page loaded as the OAuth redirect (`?oauth_state_id=`, #862): `link_oauth_return` against `link_complete` shows
+ // returns that were lost (e.g. landed in another browser). Only the presence of the parameter is read, never its value.
+ [OAUTH_RETURN_KEY]:'link_oauth_return',
 };
+/** Whether a request is the Link page's OAuth return: the query names `oauth_state_id`. */
+const isOAuthReturn=request=>{try{return new URL(request?.url).searchParams.has('oauth_state_id');}catch{return false;}};
 /**
  * Web push subscription routes (gateway.js, #625): same shape as an account point under `blob1` = `webpush`, a family
  * apart from the sender run's `push` points so its queries are unaffected. Never an endpoint, key, device id or fire time.
@@ -60,7 +66,8 @@ export function metricsPoint(ctx,durationMs){
  const r=ctx.record,m=ctx.metrics||{};
  const account=ACCOUNT_NAMES[r.route+' '+ctx.request?.method];
  if(account)return {indexes:['account'],blobs:['account',account,accountError(r.error)],doubles:[count(r.status),count(durationMs)]};
- const plaidName=PLAID_NAMES[r.route+' '+ctx.request?.method];
+ let plaidName=PLAID_NAMES[r.route+' '+ctx.request?.method];
+ if(plaidName==='link_page'&&isOAuthReturn(ctx.request))plaidName=PLAID_NAMES[OAUTH_RETURN_KEY];
  if(plaidName)return {indexes:['plaid'],blobs:['plaid',plaidName,accountError(r.error)],doubles:[count(r.status),count(durationMs)]};
  const webpushName=WEBPUSH_NAMES[r.route+' '+ctx.request?.method];
  if(webpushName)return {indexes:['webpush'],blobs:['webpush',webpushName,accountError(r.error)],doubles:[count(r.status),count(durationMs)]};
