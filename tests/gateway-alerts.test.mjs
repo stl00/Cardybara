@@ -1,7 +1,7 @@
 // Hourly alert check and KV switches (stl00/Cardybara#259). Synthetic query results and an in-memory GitHub only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL,ERRORS_WINDOW_SQL,ACCOUNTS_WINDOW_SQL,ACCOUNTS_ROUTES_WINDOW_SQL,RATE_WINDOW_SQL,RATE_BASELINE_SQL,RATE_WINDOWS,LONG_WINDOW_COMMENT_MS,LABELS,SIGNALS,BLIND_SINCE_KEY,PURGE_FAILED_SQL,PURGE_CAPPED_SQL,mailSql,monthOf} from '../gateway/src/alerts.js';
+import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL,ERRORS_WINDOW_SQL,ACCOUNTS_WINDOW_SQL,ACCOUNTS_ROUTES_WINDOW_SQL,RATE_WINDOW_SQL,RATE_BASELINE_SQL,RATE_WINDOWS,LONG_WINDOW_COMMENT_MS,LABELS,SIGNALS,BLIND_SINCE_KEY,PURGE_FAILED_SQL,PURGE_CAPPED_SQL,mailSql,monthOf,PLAID_LIMIT_SQL} from '../gateway/src/alerts.js';
 import {parseSwitches,withoutDisabledTools,unavailableText} from '../gateway/src/switches.js';
 import {callLedger,SETTINGS_KEY} from '../gateway/src/gateway.js';
 import {localGateway} from '../gateway/src/local.mjs';
@@ -10,6 +10,9 @@ import {runCloudTurn} from '../src/cloudChat.js';
 import {buildWalletSummary} from '../src/walletSummary.js';
 import worker from '../gateway/src/worker.js';
 import {command} from '../scripts/gateway-settings.mjs';
+import {readFileSync} from 'node:fs';
+import {memoryD1} from '../gateway/src/local.mjs';
+import {ITEM_COUNTS_SQL,countItems} from '../gateway/src/plaid.js';
 
 const NOW=Date.parse('2026-11-10T12:00:00Z');
 const spend=pct=>({micros:pct*1e4,budgetMicros:1e6});
@@ -50,8 +53,8 @@ test('thresholds come from KV settings.alerts over the defaults; an invalid one 
 });
 
 // A fake GitHub and SQL API behind one fetch.
-function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:1000,repaired:0,fallbacks:0},recent={turns:100},push={runs:4,stuck:0,min_age:0},pushRecent={runs:12},accounts={requests:100,server_errors:0},accountRoutes=[],issues=[],errorsLonger={'24h':{turns:0,errors:0},'7d':{turns:0,errors:0}},accountsLonger={'24h':{requests:0,server_errors:0},'7d':{requests:0,server_errors:0}},accountRoutesLonger={'24h':[],'7d':[]},rateLonger=null,purge={runs:3,failed_runs:0},purgeDay={runs:24,capped_sessions:0,capped_email_codes:0,capped_passkey_challenges:0,capped_auth_limits:0},mail={mails:100}}={}){
- const w={hour,week,recent,push,pushRecent,accounts,accountRoutes,issues,purge,purgeDay,mail,errorsLonger,accountsLonger,accountRoutesLonger,rateLonger:rateLonger||Object.fromEntries(['24h','7d','28d'].map(k=>[k,{current:{turns:0,repaired:0,fallbacks:0},baseline:{turns:0,repaired:0,fallbacks:0}}])),calls:[],failSql:false,now:NOW};
+function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:1000,repaired:0,fallbacks:0},recent={turns:100},push={runs:4,stuck:0,min_age:0},pushRecent={runs:12},accounts={requests:100,server_errors:0},accountRoutes=[],issues=[],errorsLonger={'24h':{turns:0,errors:0},'7d':{turns:0,errors:0}},accountsLonger={'24h':{requests:0,server_errors:0},'7d':{requests:0,server_errors:0}},accountRoutesLonger={'24h':[],'7d':[]},rateLonger=null,purge={runs:3,failed_runs:0},purgeDay={runs:24,capped_sessions:0,capped_email_codes:0,capped_passkey_challenges:0,capped_auth_limits:0},mail={mails:100},plaidLimit={refusals:0}}={}){
+ const w={hour,week,recent,push,pushRecent,accounts,accountRoutes,issues,purge,purgeDay,mail,plaidLimit,errorsLonger,accountsLonger,accountRoutesLonger,rateLonger:rateLonger||Object.fromEntries(['24h','7d','28d'].map(k=>[k,{current:{turns:0,repaired:0,fallbacks:0},baseline:{turns:0,repaired:0,fallbacks:0}}])),calls:[],failSql:false,now:NOW};
  const longer=(table,body)=>{for(const k of ['24h','7d','28d'])if(table[k]===body)return k;return null;};
  w.fetch=async(url,init={})=>{
   w.calls.push(url);
@@ -65,7 +68,7 @@ function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:100
    if((k=longer(RATE_BASELINE_SQL,init.body)))return Response.json({data:[w.rateLonger[k].baseline]});
    if((k=longer(ACCOUNTS_WINDOW_SQL,init.body)))return Response.json({data:[w.accountsLonger[k]]});
    if((k=longer(ACCOUNTS_ROUTES_WINDOW_SQL,init.body)))return Response.json({data:w.accountRoutesLonger[k]});
-   const row=init.body===ACCOUNTS_SQL?w.accounts:init.body===HOUR_SQL?w.hour:init.body===WEEK_SQL?w.week:init.body===SILENCE_SQL?w.recent:init.body===PUSH_SQL?w.push:init.body===PUSH_RECENT_SQL?w.pushRecent:init.body===PURGE_FAILED_SQL?w.purge:init.body===PURGE_CAPPED_SQL?w.purgeDay:init.body===mailSql(w.now)?w.mail:assert.fail('unexpected query');
+   const row=init.body===ACCOUNTS_SQL?w.accounts:init.body===HOUR_SQL?w.hour:init.body===WEEK_SQL?w.week:init.body===SILENCE_SQL?w.recent:init.body===PUSH_SQL?w.push:init.body===PUSH_RECENT_SQL?w.pushRecent:init.body===PURGE_FAILED_SQL?w.purge:init.body===PURGE_CAPPED_SQL?w.purgeDay:init.body===mailSql(w.now)?w.mail:init.body===PLAID_LIMIT_SQL?w.plaidLimit:assert.fail('unexpected query');
    if(row===null)return Response.json({data:[]});
    return Response.json({data:[row]});
   }
@@ -743,4 +746,111 @@ test('blind: every metrics query but the mail one failing is not blind',async()=
  const env=await alertEnv(),w=world(),orig=w.fetch;
  w.fetch=async(url,init)=>url.includes('/analytics_engine/sql')&&init?.body!==mailSql(w.now)?new Response('x',{status:500}):orig(url,init);
  const r=await run(env,w);assert.equal(state(r.results,'blind'),'ok');assert.equal(state(r.results,'mail'),'ok');
+});
+
+// --- Plaid slots (#861): Items held against the plan's Item limit, and plaid_limit refusals.
+const items=(byStatus,other=0)=>({held:Object.values(byStatus).reduce((a,b)=>a+b,0)+other,byStatus:{ok:0,login_required:0,pending_disconnect:0,error:0,revoked:0,...byStatus},other});
+test('plaid_slots: under the threshold ok, at or above it breach, a recent plaid_limit refusal breach, no count unknown',()=>{
+ assert.ok(SIGNALS.includes('plaid_slots'));
+ assert.equal(DEFAULT_THRESHOLDS.plaidSlotsPercent,80);assert.equal(DEFAULT_THRESHOLDS.plaidItemLimit,20);
+ const verdict=(plaid,t)=>evaluate({plaid},t).find(r=>r.signal==='plaid_slots');
+ const under=verdict({items:items({ok:14,login_required:1}),refusals:0});
+ assert.equal(under.state,'ok');assert.equal(under.figures.itemsHeld,15);assert.equal(under.figures.usedPercent,75);
+ assert.equal(under.figures.itemsByStatus,'ok 14, login_required 1, pending_disconnect 0, error 0, revoked 0');
+ const at=verdict({items:items({ok:12,login_required:2,error:1,revoked:1}),refusals:0});
+ assert.equal(at.state,'breach');assert.equal(at.figures.itemsHeld,16);assert.equal(at.figures.usedPercent,80);
+ assert.equal(verdict({items:items({ok:20}),refusals:0}).state,'breach');
+ // The trial may count removed Items: a refusal breaches even with few Items held.
+ const refused=verdict({items:items({ok:3}),refusals:1});
+ assert.equal(refused.state,'breach');assert.equal(refused.figures.plaidLimitRefusalsLast24Hours,1);
+ // No DB, no Plaid keys, or an unreadable count: unknown, even with a refusal.
+ assert.equal(verdict({items:null,refusals:0}).state,'unknown');
+ assert.equal(verdict({items:null,refusals:2}).state,'unknown');
+ assert.equal(verdict(null).state,'unknown');
+ assert.equal(evaluate({}).find(r=>r.signal==='plaid_slots').state,'unknown');
+ // Under the threshold with the refusal query unreadable: unknown; at or above it: still a breach.
+ assert.equal(verdict({items:items({ok:3}),refusals:null}).state,'unknown');
+ assert.equal(verdict({items:items({ok:18}),refusals:null}).state,'breach');
+ // Overridable like the others; an upgraded plan may allow more than 100 Items.
+ const {thresholds,invalid}=readThresholds({alerts:{plaidItemLimit:200,plaidSlotsPercent:90}});
+ assert.deepEqual(invalid,[]);
+ assert.equal(verdict({items:items({ok:179}),refusals:0},thresholds).state,'ok');assert.equal(verdict({items:items({ok:180}),refusals:0},thresholds).state,'breach');
+ for(const bad of [0,-1,'20',100001])assert.deepEqual(readThresholds({alerts:{plaidItemLimit:bad}}).invalid,['plaidItemLimit']);
+ for(const bad of [0,101])assert.deepEqual(readThresholds({alerts:{plaidSlotsPercent:bad}}).invalid,['plaidSlotsPercent']);
+});
+test('plaid_slots: the refusal query reads Plaid points with the plaid_limit code over the last 24 hours',()=>{
+ assert.match(PLAID_LIMIT_SQL,/blob1 = 'plaid' AND blob3 = 'plaid_limit' AND timestamp > NOW\(\) - INTERVAL '24' HOUR/);
+ assert.match(PLAID_LIMIT_SQL,/SUM\(_sample_interval\)/);
+});
+
+const PLAID_MIGRATION=['0001_accounts','0002_passkeys','0003_plaid'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
+const SYN_USER='u_synthetic_0861',SYN_INST='Synthetic Bank 0861';
+async function plaidDb(statuses){
+ const db=memoryD1();await db.exec(PLAID_MIGRATION);
+ let i=0;
+ for(const status of statuses){
+  i++;
+  await db.prepare('INSERT INTO plaid_items (item_id, user_id, access_token_enc, institution_id, institution_name, account_keys, cursor, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+   .bind(`item_synthetic_${i}`,SYN_USER,'v1.synthetic.sealed','ins_synthetic_0861',SYN_INST,'[]','',status,1700000000).run();
+ }
+ return db;
+}
+const PLAID_KEYS={PLAID_CLIENT_ID:'synthetic-plaid-client',PLAID_SECRET:'synthetic-plaid-secret'};
+const IDENTIFIERS=/item_synthetic|u_synthetic|Synthetic Bank|ins_synthetic|synthetic-plaid|v1\.synthetic/;
+test('plaid_slots: the D1 count returns only status names and numbers',async()=>{
+ const db=await plaidDb([...Array(13).fill('ok'),'login_required','login_required','error','revoked','pending_disconnect']);
+ const rows=(await db.prepare(ITEM_COUNTS_SQL).all()).results;
+ for(const r of rows){assert.deepEqual(Object.keys(r).sort(),['n','status']);assert.equal(typeof r.n,'number');}
+ assert.ok(!IDENTIFIERS.test(JSON.stringify(rows)));
+ const counted=await countItems({DB:db});
+ assert.deepEqual(counted,{held:18,byStatus:{ok:13,login_required:2,pending_disconnect:1,error:1,revoked:1},other:0});
+ // An unexpected stored status is counted as other, never echoed.
+ await db.prepare('UPDATE plaid_items SET status = ? WHERE item_id = ?').bind('Synthetic Bank 0861 weird',`item_synthetic_1`).run();
+ const other=await countItems({DB:db});
+ assert.equal(other.other,1);assert.equal(other.held,18);assert.ok(!IDENTIFIERS.test(JSON.stringify(other)));
+ // The same statement on real SQLite, where available.
+ let DatabaseSync;try{({DatabaseSync}=await import('node:sqlite'));}catch{return;}
+ const sqlite=new DatabaseSync(':memory:');sqlite.exec(PLAID_MIGRATION);
+ sqlite.prepare('INSERT INTO plaid_items (item_id, user_id, access_token_enc, institution_id, institution_name, account_keys, cursor, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run('item_synthetic_a',SYN_USER,'x','ins_synthetic_0861',SYN_INST,'[]','','ok',1);
+ sqlite.prepare('INSERT INTO plaid_items (item_id, user_id, access_token_enc, institution_id, institution_name, account_keys, cursor, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run('item_synthetic_b',SYN_USER,'x','ins_synthetic_0861',SYN_INST,'[]','','error',1);
+ const real={prepare:sql=>{const st=sqlite.prepare(sql);return {all:async()=>({results:st.all().map(r=>({...r}))})};}};
+ assert.deepEqual(await countItems({DB:real}),{held:2,byStatus:{ok:1,login_required:0,pending_disconnect:0,error:1,revoked:0},other:0});
+});
+test('plaid_slots: a breach opens an incident with counts only, and freeing slots closes it; no DB or no Plaid keys is unknown',async()=>{
+ const db=await plaidDb([...Array(15).fill('ok'),'login_required']);
+ const env=await alertEnv();Object.assign(env,{DB:db,...PLAID_KEYS});
+ const w=world(),logs=[];
+ assert.deepEqual((await run(env,w,logs)).done,['plaid_slots:opened']);
+ const [issue]=w.issues;
+ assert.equal(issue.title,'Assistant alert: plaid_slots');assert.deepEqual(issue.labels,LABELS);
+ assert.match(issue.body,/itemsHeld: 16/);assert.match(issue.body,/usedPercent: 80/);assert.match(issue.body,/itemLimit: 20/);
+ assert.match(issue.body,/itemsByStatus: ok 15, login_required 1, pending_disconnect 0, error 0, revoked 0/);
+ assert.match(issue.body,/plaidLimitRefusalsLast24Hours: 0/);assert.match(issue.body,/lower bound/);
+ assert.ok(!IDENTIFIERS.test(issue.body+logs.join('')),'no item id, user id, institution or key');
+ assert.ok(!/blob[0-9]|double[0-9]/.test(issue.body));
+ // Two test users disconnect: back under 80%.
+ await db.prepare('DELETE FROM plaid_items WHERE item_id = ?').bind('item_synthetic_1').run();
+ await db.prepare('DELETE FROM plaid_items WHERE item_id = ?').bind('item_synthetic_2').run();
+ w.now+=3600e3;
+ assert.deepEqual((await run(env,w)).done,['plaid_slots:closed']);assert.equal(issue.state,'closed');
+ // A refusal in the last 24 hours opens it again with few Items held.
+ w.plaidLimit={refusals:2};w.now+=3600e3;
+ assert.deepEqual((await run(env,w)).done,['plaid_slots:opened']);assert.match(w.issues[1].body,/plaidLimitRefusalsLast24Hours: 2/);
+ // No DB, or no Plaid keys: unknown, nothing opened, not blind.
+ const noDb=await alertEnv();Object.assign(noDb,PLAID_KEYS);
+ const r1=await run(noDb,world({plaidLimit:{refusals:3}}));
+ assert.equal(state(r1.results,'plaid_slots'),'unknown');assert.deepEqual(r1.done,[]);assert.equal(state(r1.results,'blind'),'ok');
+ const noKeys=await alertEnv();noKeys.DB=db;
+ assert.equal(state((await run(noKeys,world())).results,'plaid_slots'),'unknown');
+ // A count that fails: unknown and logged.
+ const broken=await alertEnv(),logs2=[];Object.assign(broken,PLAID_KEYS,{DB:{prepare:()=>({all:async()=>{throw Error('d1 down');}})}});
+ assert.equal(state((await run(broken,world(),logs2)).results,'plaid_slots'),'unknown');assert.ok(logs2.some(l=>l.includes('plaid_items_unreadable')));
+});
+test('plaid_slots: an unreadable refusal query is logged and is one failed group, not blind',async()=>{
+ const env=await alertEnv();Object.assign(env,{DB:await plaidDb(['ok','ok']),...PLAID_KEYS});
+ const w=world(),orig=w.fetch,logs=[];
+ w.fetch=async(url,init)=>init?.body===PLAID_LIMIT_SQL?new Response('x',{status:500}):orig(url,init);
+ const r=await run(env,w,logs);
+ assert.equal(state(r.results,'plaid_slots'),'unknown');assert.equal(state(r.results,'blind'),'ok');
+ assert.ok(logs.some(l=>l.includes('plaid_limit_metrics_unreadable')));
 });

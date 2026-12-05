@@ -34,6 +34,31 @@ export const TRANSACTIONS_RETURNED_MAX=2000;
 // Item statuses the extension shows.
 export const STATUS={ok:'ok',loginRequired:'login_required',pendingDisconnect:'pending_disconnect',revoked:'revoked',error:'error'};
 
+// --- Connection slots (#861). Plaid's plan caps the Items held (PLAID_PLAN.md); the hourly alert check and the weekly
+// report count plaid_items rows by status with this one aggregate query: status names and numbers only, never an item
+// id, user id, institution or token. It calls no Plaid API.
+export const ITEM_COUNTS_SQL='SELECT status, COUNT(*) AS n FROM plaid_items GROUP BY status';
+/** Whether the Items can be counted: a D1 binding and the Plaid keys (without them no Item can exist). */
+export const itemsCountable=env=>!!(env?.DB&&typeof env.DB.prepare==='function'&&typeof env.PLAID_CLIENT_ID==='string'&&env.PLAID_CLIENT_ID.length>0
+ &&typeof env.PLAID_SECRET==='string'&&env.PLAID_SECRET.length>0);
+/**
+ * {held, byStatus:{ok, login_required, pending_disconnect, error, revoked}, other}: every row counts as held; a status
+ * outside STATUS counts as `other`, so no stored string can reach a report. Throws when the query fails or a count is not a number.
+ */
+export async function countItems(env){
+ const rows=(await env.DB.prepare(ITEM_COUNTS_SQL).all())?.results;
+ if(!Array.isArray(rows))throw Error('plaid_counts');
+ const byStatus=Object.fromEntries([STATUS.ok,STATUS.loginRequired,STATUS.pendingDisconnect,STATUS.error,STATUS.revoked].map(s=>[s,0]));
+ let held=0,other=0;
+ for(const r of rows){
+  const n=Number(r?.n);
+  if(!Number.isInteger(n)||n<0)throw Error('plaid_counts');
+  held+=n;
+  if(typeof r.status==='string'&&Object.hasOwn(byStatus,r.status))byStatus[r.status]+=n;else other+=n;
+ }
+ return {held,byStatus,other};
+}
+
 const validSecret=v=>typeof v==='string'&&v.length>=32;
 function tokenSecret(env){return validSecret(env.PLAID_TOKEN_KEY)?env.PLAID_TOKEN_KEY:env.LOCAL_DEV==='1'?'local-plaid-token-key-not-a-secret':null;}
 /** The one source of the environment: PLAID_ENV picks the host the keys belong to (sandbox or production). */
