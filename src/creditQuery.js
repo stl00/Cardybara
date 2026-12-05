@@ -168,11 +168,6 @@ export function queryCredits({use,when,destination,reuseRememberedDates},{cards,
 
 export const LEDGER_BASIS_CHOICES=LEDGER_BASES;
 /**
- * How much a card's credits returned in the card year or the calendar year (#288), from the per-card ledger. Amounts are
- * the user's own marks: a past cycle with no mark is notCaptured (the wallet does not know), never used. A card year
- * without a fee date has no totals at all, so zeros cannot pass for "nothing returned".
- */
-/**
  * One card's ledger row for the tool. Credits the user marked used under the card's earlier product (#806, after a
  * product change or a different card type chosen for the same card) are already inside the ledger's used total; they
  * are listed on their own line so the answer can name them and the total still reconciles with the credits listed.
@@ -188,6 +183,11 @@ export function ledgerRow(base,l){
   ...earlier,
   ...(l.needsFeeDate?{needsFeeDate:true,cardYearCreditsLeftOut:l.excluded.cardYearCredits,nextStep:'Credits tied to the card year are left out of these totals because the card has no annual fee date. Ask the user to set it on the card.'}:{})};
 }
+/**
+ * How much a card's credits returned in the card year or the calendar year (#288), from the per-card ledger. Amounts are
+ * the user's own marks: a past cycle with no mark is notCaptured (the wallet does not know), never used. A card year
+ * without a fee date has no totals at all, so zeros cannot pass for "nothing returned".
+ */
 export function queryCreditLedger({basis},{cards,events=[],day}){
  if(!isRealDate(day))throw TypeError('queryCreditLedger needs the wallet day');
  if(!LEDGER_BASES.includes(basis))throw TypeError('invalid_ledger_basis');
