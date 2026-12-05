@@ -217,13 +217,17 @@ for(const transport of Object.keys(transports)){
   await assert.rejects(run,e=>['model_failed','chat_failed'].includes(e.message));assert.equal(m.requests.length,2);
  });
 
- test(`${transport}: a model that never answers is cut off by the turn's deadline, and the provider request is cancelled`,{timeout:5000},async()=>{
-  const m=script(toolsMessage(call('list_cards')),'hang');
-  const {run}=await turn(transport,{question:'cards?',signal:AbortSignal.timeout(300)});
+ // The 300 ms deadline starts once the model hangs, not when the turn starts: on a busy machine the first round trip
+ // alone can take longer than that, and the deadline then fired before the model was ever asked again (#794).
+ test(`${transport}: a model that never answers is cut off by the turn's deadline, and the provider request is cancelled`,{timeout:30000},async()=>{
+  const deadline=new AbortController();
+  const m=script(toolsMessage(call('list_cards')),()=>{const t=AbortSignal.timeout(300);t.addEventListener('abort',()=>deadline.abort(t.reason),{once:true});return 'hang';});
+  const {run}=await turn(transport,{question:'cards?',signal:deadline.signal});
   await assert.rejects(run,e=>['TimeoutError','AbortError'].includes(e.name));
-  // The dev server cancels its upstream request when the wallet hangs up; give that a moment to arrive.
-  for(let i=0;i<50&&!m.requests[1]?.signal?.aborted;i++)await new Promise(r=>setTimeout(r,20));
-  assert.equal(m.requests.length,2);assert.equal(m.requests[1].signal.aborted,true);
+  assert.equal(m.requests.length,2,'the turn ended while the model was hanging, not before it was asked');
+  // The dev server cancels its upstream request when the wallet hangs up; wait for that to arrive, up to 10 s.
+  for(const end=Date.now()+10000;!m.requests[1].signal?.aborted&&Date.now()<end;)await new Promise(r=>setTimeout(r,20));
+  assert.equal(m.requests[1].signal.aborted,true);
  });
 
  test(`${transport}: cancelling between tools stops the next tool`,async()=>{
