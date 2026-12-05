@@ -6,7 +6,7 @@
 
 1. `npm ci`，首次运行 `npm run init:local`。初始化只创建空钱包，已有数据不覆盖；新用户不需要旧备份。
 2. `npm run dev` 从源码启动 Vite 与共享模型 API。源码变化直接反映到浏览器。`npm run preview:wallet` 只预览已构建页面，不作为日常开发入口。
-3. 使用脱敏银行页面样本复现字段、关联、缺失值、日期及导航问题。`npm run check:fixtures` 校验样本，`npm run debug:bank` 同时运行当前完整回归列表。
+3. 使用脱敏银行页面样本复现字段、关联、缺失值、日期及导航问题。`npm run check:fixtures` 校验样本，`npm run debug:bank` 同时运行当前完整回归列表。只改一家银行时先跑该行的 node 测试子集，不开 Chrome、不联网：`npm run check:chase`（Chase）、`npm run check:hk`（香港银行）、`npm run check:citi`（Citi US，含所有 `tests/citi-*.test.mjs` 和 `tests/e2e-citi*.test.mjs`，漏列新文件时 `tests/check-citi-subset.test.mjs` 会失败）。提交前仍跑 `npm run check:release`。
 4. 本地修复与验证后提交代码，由 PR CI 测试、构建并生成扩展候选包。日常开发不手工复制安装目录，不为每次修改要求用户重装或导出。
 5. 对 CI 生成的固定包集中验收 Chrome 权限、后台生命周期、真实银行读取与写回、重启及升级保存，然后才发布。
 
