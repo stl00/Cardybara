@@ -96,3 +96,12 @@ test('without a product change the ledger answer is exactly what it was',()=>{
  assert.match(queryCreditLedger({basis:'card-year'},{cards:[csr],events,day}).meaning.earlierProduct,/never as credits still available/);
  assert.match(agentTools.find(t=>t.function.name==='query_credits').function.parameters.properties.yearBasis.description,/earlierProduct/);
 });
+test('after "stop reminding" the assistant still reports the months the user marked used (#832)',()=>{
+ // Synthetic Lyft 10/month marked used Jan-Mar 2026, then dismissed: calendar 2026 used stays 30 in the answer and in the ledger.
+ const used=['01-31','02-28','03-31'].map(s=>{const [m,d]=s.split('-');return mark('lyft',`2026-${m}-01`,`2026-${m}-${d}`,'used');});
+ const dismissed=[...used,{id:'dl',key:JSON.stringify(['csr',rule('lyft').knowledgeRuleId]),status:'dismissed',at:'2026-11-15T00:00:00.000Z'}];
+ const before=get(queryCreditLedger({basis:'calendar-year'},{cards:[csr],events:used,day}),'Sapphire Reserve');
+ const after=get(queryCreditLedger({basis:'calendar-year'},{cards:[csr],events:dismissed,day}),'Sapphire Reserve');
+ assert.equal(before.returned.used,30);assert.equal(after.returned.used,30);
+ assert.equal(after.returned.used,creditLedger([csr],dismissed,day,{basis:'calendar-year'})[0].used);
+});

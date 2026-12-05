@@ -72,10 +72,11 @@ const inTerms=(b,day)=>(!b.validFrom||b.validFrom<=day)&&(!b.validThrough||b.val
 /**
  * Credits the user marked used or partly used under this card's earlier product, after a product change or another
  * card type chosen for the same card (#806). A partly-used mark counts its recorded amount, else the cycle's public limit. Only rule ids that are not on the current profile but
- * are still in the knowledge data; the same window rule as current credits; dismissed credits stay out. Null when
+ * are still in the knowledge data; the same window rule as current credits. Only used marks count here, so a dismissed
+ * credit counts too: stopping reminders does not undo what the user captured (#832). Null when
  * there is nothing, so a card without a product change gets exactly the entry it always did.
  */
-function earlierProductLine(card,profile,events,window,feeDate,asOf,dismissed){
+function earlierProductLine(card,profile,events,window,feeDate,asOf){
  if(!window)return null;
  const current=new Set((profile.benefits||[]).map(b=>b.knowledgeRuleId)),ids=new Set();
  for(const e of events||[]){
@@ -86,7 +87,7 @@ function earlierProductLine(card,profile,events,window,feeDate,asOf,dismissed){
  const line={used:0,count:0,credits:[]};
  for(const id of [...ids].sort()){
   const b=knownRule(id);
-  if(!b||!['credit','promo'].includes(b.category)||b.applicability||dismissed.has(dismissKey(card.id,id)))continue;
+  if(!b||!['credit','promo'].includes(b.category)||b.applicability)continue;
   let used=0,count=0;
   if(CYCLES.has(b.period)){
    for(const p of cyclesInWindow(b,window,feeDate).filter(p=>(!b.validFrom||b.validFrom<=p.end)&&(!b.validThrough||b.validThrough>=p.start))){
@@ -113,6 +114,11 @@ const sum=(into,row)=>{for(const k of Object.keys(ZERO()))into[k]=cents(into[k]+
  * A card whose product changed may also carry `earlierProduct` ({used,count,credits:[{ruleId,title,cycle,count,used}]}):
  * credits marked used under the earlier product inside the window. They are added to `used` and `netOfFee.used` only,
  * so for such a card available = used - earlierProduct.used + unused + skipped + notCaptured + open.
+ * A dismissed credit ("stop reminding", #126/#832) keeps only its cycles whose latest mark is used or partly used with
+ * something used, counted exactly as if it were not dismissed: each such cycle's full limit is in `available` (and any
+ * rest of it in unused/open), so available = used + unused + skipped + notCaptured + open still holds. Its other cycles
+ * are left out, and the credit carries `dismissed: true`. A dismissed four-year / one-off credit still counts in `offCycle`
+ * for the window it was used in. A dismissed credit with nothing used in the window leaves the entry as if it did not exist.
  */
 export function creditLedger(cards,events,asOf,{basis='card-year',previous=false}={}){
  if(!LEDGER_BASES.includes(basis))throw Error('invalid_ledger_basis');
@@ -124,9 +130,10 @@ export function creditLedger(cards,events,asOf,{basis='card-year',previous=false
   const entry={cardId:card.id,basis,previous,currency:card.currency||profile.fees?.currency,period:window,annualFee:fee,...ZERO(),credits:[],needsFeeDate:false,beforeCard:false,excluded:{cardYearCredits:0,oneOffOrOngoing:0},offCycle:{available:0,used:0,count:0,credits:[]}};
   const totals=ZERO();
   for(const b of profile.benefits||[]){
-   if(!['credit','promo'].includes(b.category)||b.applicability||dismissed.has(dismissKey(card.id,b.knowledgeRuleId)))continue;
+   if(!['credit','promo'].includes(b.category)||b.applicability)continue;
+   const isDismissed=dismissed.has(dismissKey(card.id,b.knowledgeRuleId));
    if(!CYCLES.has(b.period)){
-    entry.excluded.oneOffOrOngoing++;
+    if(!isDismissed)entry.excluded.oneOffOrOngoing++;
     // Off-cycle credit: counted only for the window it was used in, at its public limit, on its own line.
     const used=window&&offCycleUsedDay(b,card,events),limit=b.quantity?b.amount*b.quantity:b.amount;
     if(used&&used.day>=window.start&&used.day<=window.end&&Number.isFinite(limit)&&limit>0&&(!b.validFrom||b.validFrom<=used.day)&&(!b.validThrough||b.validThrough>=used.day)){
@@ -134,16 +141,16 @@ export function creditLedger(cards,events,asOf,{basis='card-year',previous=false
     }
     continue;
    }
-   if(FEE_DATE_PERIODS.has(b.period)&&!feeDate&&basis==='calendar-year'){entry.excluded.cardYearCredits++;entry.needsFeeDate=true;continue;}
+   if(FEE_DATE_PERIODS.has(b.period)&&!feeDate&&basis==='calendar-year'){if(isDismissed)continue;entry.excluded.cardYearCredits++;entry.needsFeeDate=true;continue;}
    if(!window)continue;
    const cycles=cyclesInWindow(b,window,feeDate).filter(p=>(!b.validFrom||b.validFrom<=p.end)&&(!b.validThrough||b.validThrough>=p.start));
-   const rows=cycles.map(p=>cycleRow(card,b,p,events,asOf)).filter(Boolean);
+   const rows=cycles.map(p=>cycleRow(card,b,p,events,asOf)).filter(r=>r&&(!isDismissed||r.used>0&&(r.status==='used'||r.status==='partial')));
    if(!rows.length)continue;
-   const credit={ruleId:b.knowledgeRuleId,title:b.title,cycle:b.period,cycles:rows.length,...rows.reduce(sum,ZERO())};
+   const credit={ruleId:b.knowledgeRuleId,title:b.title,cycle:b.period,cycles:rows.length,...rows.reduce(sum,ZERO()),...(isDismissed?{dismissed:true}:{})};
    entry.credits.push(credit);sum(totals,credit);
   }
   if(basis==='card-year'&&!window){if(previous&&feeDate)entry.beforeCard=true;else entry.needsFeeDate=true;}
-  const earlier=earlierProductLine(card,profile,events,window,feeDate,asOf,dismissed);
+  const earlier=earlierProductLine(card,profile,events,window,feeDate,asOf);
   if(earlier){totals.used=cents(totals.used+earlier.used);entry.earlierProduct=earlier;}
   Object.assign(entry,totals);
   entry.netOfFee={used:fee==null?null:cents(entry.used-fee),available:fee==null?null:cents(entry.available-fee)};
