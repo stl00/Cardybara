@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runWeeklyReport,previousWeek,isoWeek,queries,reportBody,TITLE,LABEL} from '../gateway/src/weekly.js';
 import {callLedger,SETTINGS_KEY} from '../gateway/src/gateway.js';
-import {localGateway} from '../gateway/src/local.mjs';
+import {localGateway,memoryD1} from '../gateway/src/local.mjs';
+import {readFileSync} from 'node:fs';
 import worker from '../gateway/src/worker.js';
 
 // Wednesday 2026-12-02 10:07 UTC: the report covers 2026-W48 (Monday 2026-11-23 to Sunday 2026-11-29).
@@ -222,4 +223,41 @@ test('the mail line follows the included quota of KV settings.alerts',async()=>{
  const e=await env();await e.INVITES.put(SETTINGS_KEY,JSON.stringify({alerts:{mailMonthlyIncluded:10000}}));
  const w=world();await run(e,w);
  assert.match(w.issues[0].comments[0],/Sign-in code mails: 12 last week, 30 month to date 2026-12 of 10000 included \(0\.3%\)/);
+});
+
+// --- Plaid slots (#861): Items held against the plan's Item limit, by status, and plaid_limit refusals.
+const PLAID_MIGRATION=['0001_accounts','0002_passkeys','0003_plaid'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
+const PLAID_KEYS={PLAID_CLIENT_ID:'synthetic-plaid-client',PLAID_SECRET:'synthetic-plaid-secret'};
+async function plaidDb(statuses){
+ const db=memoryD1();await db.exec(PLAID_MIGRATION);
+ let i=0;
+ for(const status of statuses){
+  i++;
+  await db.prepare('INSERT INTO plaid_items (item_id, user_id, access_token_enc, institution_id, institution_name, account_keys, cursor, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+   .bind(`item_synthetic_${i}`,'u_synthetic_0861','v1.synthetic.sealed','ins_synthetic_0861','Synthetic Bank 0861','[]','',status,1700000000).run();
+ }
+ return db;
+}
+test('the Plaid line: Items held against the limit, by status, and plaid_limit refusals last week, numbers and status names only',async()=>{
+ const q=queries(previousWeek(NOW),NOW);
+ assert.match(q.plaidLimit,/blob1 = 'plaid' AND blob3 = 'plaid_limit' AND timestamp >= toDateTime\('2026-11-23 00:00:00'\) AND timestamp < toDateTime\('2026-11-30 00:00:00'\)/);
+ const e=await env();Object.assign(e,{DB:await plaidDb([...Array(9).fill('ok'),'login_required','login_required','error']),...PLAID_KEYS});
+ const w=world({...normal,plaidLimit:[{refusals:1}]});
+ await run(e,w);
+ const body=w.issues[0].comments[0],line=body.split('\n').find(l=>l.startsWith('Plaid Items:'));
+ assert.equal(line,'Plaid Items: 12 held of 20 limit (60%), by status ok 9, login_required 2, pending_disconnect 0, error 1, revoked 0; 1 plaid_limit refusals last week');
+ assert.match(line.replace(/Plaid Items|held of|limit|by status|ok|login_required|pending_disconnect|error|revoked|plaid_limit refusals last week/g,''),/^[\d.:,;%() ]*$/);
+ assert.ok(!/item_synthetic|u_synthetic|Synthetic Bank|ins_synthetic|synthetic-plaid|v1\.synthetic/.test(body),'no id, institution, user or key');
+ // The limit follows KV settings.alerts.
+ const e2=await env();Object.assign(e2,{DB:await plaidDb(['ok','revoked']),...PLAID_KEYS});
+ await e2.INVITES.put(SETTINGS_KEY,JSON.stringify({alerts:{plaidItemLimit:100}}));
+ const w2=world();await run(e2,w2);
+ assert.match(w2.issues[0].comments[0],/Plaid Items: 2 held of 100 limit \(2%\), by status ok 1, login_required 0, pending_disconnect 0, error 0, revoked 1; 0 plaid_limit refusals last week/);
+ // Without a DB or the Plaid keys the line says n/a and the report is still posted.
+ const w3=world();await run(await env(),w3);
+ assert.match(w3.issues[0].comments[0],/Plaid Items: n\/a \(no DB or Plaid keys, or the count failed\); 0 plaid_limit refusals last week/);
+ // A failing count only blanks the line.
+ const e4=await env(),logs=[];Object.assign(e4,PLAID_KEYS,{DB:{prepare:()=>({all:async()=>{throw Error('d1 down');}})}});
+ const w4=world();assert.deepEqual(await run(e4,w4,logs),{posted:'2026-W48'});
+ assert.match(w4.issues[0].comments[0],/Plaid Items: n\/a/);assert.ok(logs.some(l=>l.includes('plaid_items_unreadable')));
 });
