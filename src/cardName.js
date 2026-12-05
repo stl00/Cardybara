@@ -32,12 +32,21 @@ import {matchCardProduct} from './productCatalog.js';
 const GENERIC=new Set(['credit','card','cards','account','visa','mastercard','master','signature','infinite','world','elite','rewards',
  'chase','amex','american','express','bank','of','america','boa','bofa','citi','citibank','hsbc','sc','standard','chartered','us','u.s.',
  '信用卡','信用咭']);
+// Issuers added for #676, removed as whole phrases so a lone "one" or "it" stays a product word ("Discover it").
+const ISSUER_PHRASES=/\b(?:capital\s+one|discover|u\.?\s*s\.?\s+bank|us\s+bank|wells\s+fargo|bilt|barclaycard|barclays)\b/gu;
+const WORDS=/[^\p{L}\p{N}.]+/u;
 /** True when a card's name says nothing beyond "a card from this bank" (or is the `bank tail` fallback name). */
 export function genericCardName(card){
  const name=String(card?.name??'').normalize('NFKC').toLowerCase().replace(/[®™℠]/gu,' ');
- if(card?.tail&&name.replace(/\s+/g,' ').trim()===`${String(card.bank||'').toLowerCase()} ${card.tail}`)return true;
+ const bank=String(card?.bank??'').normalize('NFKC').toLowerCase();
+ if(card?.tail&&name.replace(/\s+/g,' ').trim()===`${bank} ${card.tail}`)return true;
  const tail=String(card?.tail??'');
- const words=name.split(/[^\p{L}\p{N}.]+/u).filter(Boolean);
+ // The card's own issuer (any bank, including a generic-issuer institution) names no product either (#801). It is
+ // removed as a whole phrase, so one of its words on its own ("One Card" at Capital One) still counts.
+ const ownWords=bank.split(WORDS).filter(Boolean).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+ let rest=name.replace(ISSUER_PHRASES,' ');
+ if(ownWords.length)rest=rest.replace(new RegExp(`(?<![\\p{L}\\p{N}])${ownWords.join('[^\\p{L}\\p{N}]+')}(?![\\p{L}\\p{N}])`,'gu'),' ');
+ const words=rest.split(WORDS).filter(Boolean);
  return words.length===0||words.every(w=>GENERIC.has(w)||(tail&&w===tail));
 }
 export function presentCard(card,language){
