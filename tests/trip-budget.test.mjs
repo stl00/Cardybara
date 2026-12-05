@@ -92,3 +92,19 @@ test('plan_trip is wired like plan_flight and plan_stay',()=>{
  assert.equal(state.trip?.start,r.flight.dates.start,'the trip dates are remembered for a follow-up');
  assert.ok(topicItems({name:'plan_trip',result:r},cards).some(i=>i.card));
 });
+
+// #871: plan_trip passes rooms to its stay half, and the budget adds the whole party's stay need.
+test('plan_trip with rooms sums the stay need of every room in the budget',()=>{
+ const one=run('plan_trip',SAME),two=run('plan_trip',{...SAME,rooms:2});
+ const a=row(one.budget,'Membership Rewards'),b=row(two.budget,'Membership Rewards');
+ assert.equal(b.status,'computed');assert.equal(two.stay.rooms.count,2);
+ assert.equal(b.stayPoints,a.stayPoints*2,'the stay need doubles for two rooms');
+ assert.equal(b.flightPoints,a.flightPoints,'the flight is not touched by rooms');
+ assert.equal(b.totalPoints,b.flightPoints+b.stayPoints);
+ assert.deepEqual(b.shortfall,{statedPoints:150000,pointsShort:b.totalPoints-150000,enough:false});
+ // A stated total for both rooms is not multiplied again.
+ const total=run('plan_trip',{...SAME,pointsPerNight:40000,rooms:2,roomPricesStatedAs:'total'});
+ assert.equal(row(total.budget,'Membership Rewards').stayPoints,b.stayPoints);assert.equal(total.stay.rooms.pricesStatedAs,'total');
+ assert.throws(()=>validateToolCall(call('plan_trip',{...SAME,roomPricesStatedAs:'total'})),/invalid_arguments/);
+ assert.throws(()=>validateToolCall(call('plan_trip',{...SAME,rooms:2,pricesStatedAs:'total'})),/invalid_arguments/,'pricesStatedAs on plan_trip is the flight basis and needs travellers');
+});

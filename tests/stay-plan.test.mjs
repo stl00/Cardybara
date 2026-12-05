@@ -199,3 +199,38 @@ test('plan_stay drops a point value the user did not state, and keeps one they d
  assert.equal(handed.pointValues,undefined);assert.equal(handed.programme,'Marriott');
  assert.deepEqual(callArgs(remote.pending.rounds.map(x=>x.message??x)).map(a=>a.pointValues),[undefined]);
 });
+
+// #871: a stated number of rooms. Prices are per room unless the user said a total; code multiplies them before the points
+// needed, the shortfall and the cash comparison, so the model never does. Stated points are a balance. Synthetic numbers only.
+test('plan_stay multiplies per-room prices by the stated rooms before every calculation',()=>{
+ const base={programme:'Marriott',nights:4,pointsPerNight:20000,points:100000,cashRatePerNight:250,cashRateCurrency:'USD',taxesAndFees:40.5,region:'US'};
+ const one=runWalletTool(call(base),ctx),two=runWalletTool(call({...base,rooms:2}),ctx);
+ const mr=r=>r.transfers.programmes.find(g=>g.programme==='Membership Rewards').partners.find(p=>p.stay?.status==='computed');
+ const cmp=r=>r.cashComparison.rows.find(x=>x.programme==='Membership Rewards'&&x.status==='computed');
+ assert.equal(mr(one).stay.totalHotelPoints,80000);assert.equal(mr(two).stay.totalHotelPoints,160000,'points needed for both rooms');
+ assert.equal(mr(two).stay.spend,mr(one).stay.spend*2);
+ assert.deepEqual(mr(one).stay.shortfall,{statedPoints:100000,pointsShort:Math.max(mr(one).stay.spend-100000,0),enough:mr(one).stay.spend<=100000});
+ assert.deepEqual(mr(two).stay.shortfall,{statedPoints:100000,pointsShort:mr(two).stay.spend-100000,enough:false},'stated points are not multiplied');
+ // Both sides of the cash comparison double: the rate and taxes, and the points spent.
+ assert.equal(one.cashComparison.cashTotal,1040.5);assert.equal(two.cashComparison.cashTotal,2081);
+ assert.deepEqual(two.cashComparison.cashRatePerNight,{amount:500,currency:'USD'});assert.equal(two.cashComparison.taxesAndFees,81);
+ assert.equal(cmp(two).pointsSpent,cmp(one).pointsSpent*2);assert.equal(cmp(two).awardTotal,Math.round(cmp(one).awardTotal*200)/100);
+ assert.equal(cmp(two).centsPerHotelPoint,cmp(one).centsPerHotelPoint,'cents per point is the same per room or for both');
+ assert.equal(two.payCash.purchase.amount,2081);
+ assert.deepEqual(two.rooms,{count:2,pricesStatedAs:'per-room',perRoom:{pointsPerNight:20000,cashRatePerNight:250,taxesAndFees:40.5},total:{pointsPerNight:40000,cashRatePerNight:500,taxesAndFees:81},note:two.rooms.note});
+ assert.match(two.rooms.note,/never multiply/);
+ // One room, or no argument, leaves the result as it was apart from the echo.
+ const solo=runWalletTool(call({...base,rooms:1}),ctx);
+ assert.equal(one.rooms,undefined);
+ const {rooms,...rest}=solo;assert.deepEqual(rest,one);assert.equal(rooms.count,1);
+ // A stated total is not multiplied again.
+ const total=runWalletTool(call({...base,pointsPerNight:40000,cashRatePerNight:500,taxesAndFees:81,rooms:2,pricesStatedAs:'total'}),ctx);
+ assert.equal(mr(total).stay.totalHotelPoints,160000);assert.equal(total.cashComparison.cashTotal,2081);
+ assert.equal(cmp(total).awardTotal,cmp(two).awardTotal);assert.equal(total.rooms.perRoom,undefined);assert.equal(total.rooms.pricesStatedAs,'total');
+});
+
+test('plan_stay takes rooms only as a whole number, and pricesStatedAs only with rooms',()=>{
+ for(const bad of [{rooms:1.5},{rooms:0},{rooms:10},{pricesStatedAs:'total'},{rooms:2,pricesStatedAs:'per-traveller'},{rooms:2,pricesStatedAs:'each'}])
+  assert.throws(()=>validateToolCall(call({programme:'Hyatt',nights:2,...bad})),/invalid_arguments/,JSON.stringify(bad));
+ assert.doesNotThrow(()=>validateToolCall(call({programme:'Hyatt',nights:2,rooms:2,pricesStatedAs:'total'})));
+});
