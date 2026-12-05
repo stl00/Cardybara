@@ -164,6 +164,16 @@ export function createAccountClient({gateway,storage=globalThis.localStorage,fet
    if(r.expiresAt!==v.expiresAt)writeSession(storage,{token:v.token,expiresAt:r.expiresAt},typeof v.email==='string'?v.email:'',mirror);
    return {ok:true,renewed:r.expiresAt>v.expiresAt,expiresAt:r.expiresAt};
   },
+  /**
+   * Everything the server holds for this account (#802): GET /v2/account/export with the bearer token and no body.
+   * Answers `{ok:true,data}` with the gateway's JSON body, or the usual `{ok:false,code}` (401 is 'unauthorized').
+   */
+  async exportAccount(){
+   const r=await call('GET','/v2/account/export',undefined,{auth:true});
+   if(!r.ok)return r;
+   const {ok:_ok,...data}=r;
+   return {ok:true,data};
+  },
   /** Signs out on the server when it can be reached; the session is dropped here either way. Local data is untouched. */
   async signOut(){
    const r=await call('DELETE','/v2/account/session',undefined,{auth:true});

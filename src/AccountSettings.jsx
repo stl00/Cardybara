@@ -4,6 +4,7 @@ import {t,useI18n} from './i18n';
 import platform from './platform';
 import {CapybaraMark} from './NavIcon.jsx';
 import {syncLine} from './syncStatus.js';
+import {accountExportFileName,saveJsonFile} from './accountExport.js';
 import InfoTip from './InfoTip.jsx';
 import RightOutlined from '@ant-design/icons/es/icons/RightOutlined';
 import {readSyncState} from './walletSync.js';
@@ -126,6 +127,13 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
   if(!r.ok)return fail(r);
   setPw(false);setCur('');setNext('');toast.success(t('密码已修改，其他设备需要重新登录。'));
  }):setErr(errorText('weak_password'));
+ // The download goes nowhere but this device; an unauthorized answer shows the same signed-out text as the other actions.
+ const download=()=>run(async()=>{
+  const r=await client.exportAccount();
+  if(!r.ok)return fail(r);
+  saveJsonFile(accountExportFileName(),r.data);
+  toast.success(t('已下载服务器上保存的数据。'));
+ });
  const remove=()=>run(async()=>{
   const r=await client.deleteAccount(delPw);
   if(!r.ok&&r.code!=='unauthorized'){fail(r);return;}
@@ -175,6 +183,7 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
     {alerts}{pwInput(t('当前密码'),cur,setCur,'current-password')}{pwInput(t('新密码（至少 {0} 个字符）',[PASSWORD_MIN]),next,setNext,'new-password')}
     <Flex gap={8} wrap><Button type="primary" loading={busy} onClick={changePw}>{t('修改密码')}</Button><Button onClick={()=>{setPw(false);setErr(null);}}>{t('取消')}</Button></Flex></Flex>
    :<Button onClick={()=>{setPw(true);setErr(null);}}>{t('修改密码')}</Button>}
+   <Flex vertical gap={4} className="account-export"><Button loading={busy} onClick={download} className="account-export-button">{t('下载服务器上保存的数据')}</Button><Text type="secondary">{t('文件里有你的钱包副本，请妥善保管，不要分享。')}</Text></Flex>
    <Flex align="center" gap={4}><Button loading={busy} onClick={signOut} className="account-signout" style={{flex:1}}>{t('退出登录')}</Button><InfoTip title={t('退出登录只清除这台设备上的登录，钱包留在这里。')}/></Flex>
    <Button danger onClick={()=>{setDel(true);setErr(null);}}>{t('删除账号')}</Button>
    <Modal open={del} title={t('删除账号')} onCancel={()=>{setDel(false);setErr(null);setDelPw('');}} destroyOnHidden
