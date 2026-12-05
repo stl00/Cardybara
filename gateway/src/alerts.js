@@ -14,8 +14,9 @@ export const DEFAULT_THRESHOLDS={
  budgetPercent:80,
  // Error rate over the last hour, as a percentage, with at least minTurns turns in that hour.
  errorPercent:5,
- // Repair or fallback rate of the last hour, as a multiple of its mean over the 7 days before, with at least minTurns
- // turns; minRatePercent keeps a mean of zero from turning one repair into an incident.
+ // Repair or fallback rate of the last hour (or of 24 hours, 7 days or 28 days when the hour is quiet, #823), as a
+ // multiple of its mean over the baseline before it, with at least minTurns turns in both; minRatePercent keeps a mean
+ // of zero from turning one repair into an incident.
  rateMultiple:2,
  minRatePercent:5,
  minTurns:20,
@@ -35,7 +36,7 @@ export const SIGNALS=['budget','errors','repair','fallback','silence','push','ac
 export const LABELS=['agent-incident','P1'];
 export const DOCS_URL='https://github.com/stl00/Cardybara/blob/main/docs/GATEWAY.md#alerts-and-switches';
 const TITLE='Assistant alert: ';
-const MEANING={budget:'monthly budget used',errors:'error rate, last hour (or 24 hours or 7 days when the hour is too quiet)',repair:'repair rate vs 7-day mean',fallback:'fallback rate vs 7-day mean',silence:'no turns recorded, last 3 hours',push:'push sender stalled, last hour',accounts:'server errors on account, Plaid and web push subscription routes, last hour (or 24 hours or 7 days when the hour is too quiet)',blind:'alert check could not read its sources'};
+const MEANING={budget:'monthly budget used',errors:'error rate, last hour (or 24 hours or 7 days when the hour is too quiet)',repair:'repair rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',fallback:'fallback rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',silence:'no turns recorded, last 3 hours',push:'push sender stalled, last hour',accounts:'server errors on account, Plaid and web push subscription routes, last hour (or 24 hours or 7 days when the hour is too quiet)',blind:'alert check could not read its sources'};
 
 /** Defaults with each valid number of settings.alerts applied; an invalid one is ignored and named in `invalid`. */
 export function readThresholds(settings){
@@ -59,6 +60,16 @@ export const WEEK_SQL=`SELECT SUM(_sample_interval) AS turns, SUM(_sample_interv
 export const WINDOWS=['1h','24h','7d'];
 const WINDOW_HOURS={'24h':24,'7d':168};
 export const ERRORS_WINDOW_SQL=Object.fromEntries(Object.entries(WINDOW_HOURS).map(([w,h])=>[w,`SELECT SUM(_sample_interval) AS turns, SUM(_sample_interval * IF(blob6 != '', 1, 0)) AS errors FROM cardybara_agent_metrics WHERE ${TURN} AND timestamp > NOW() - INTERVAL '${h}' HOUR FORMAT JSON`]));
+// Longer windows for the relative-rate signals (#823): when the last hour has fewer than minTurns turns, `repair` and
+// `fallback` are judged over the last 24 hours against the 7 days before, then the last 7 days against the 28 days
+// before, then the last 28 days against the 84 days before; the same turn definition, minimum and thresholds, and the
+// baseline needs minTurns turns too. Analytics Engine keeps 90 days, so the 84-day baseline of the 28-day window only
+// holds the 62 days that are still kept.
+export const RATE_WINDOWS=['1h','24h','7d','28d'];
+const RATE_WINDOW_HOURS={'24h':[24,168],'7d':[168,672],'28d':[672,2016]};
+const rateSqlFor=(from,to)=>`SELECT SUM(_sample_interval) AS turns, SUM(_sample_interval * double8) AS repaired, SUM(_sample_interval * double9) AS fallbacks FROM cardybara_agent_metrics WHERE ${TURN} AND timestamp > NOW() - INTERVAL '${from}' HOUR${to?` AND timestamp <= NOW() - INTERVAL '${to}' HOUR`:''} FORMAT JSON`;
+export const RATE_WINDOW_SQL=Object.fromEntries(Object.entries(RATE_WINDOW_HOURS).map(([w,[h]])=>[w,rateSqlFor(h)]));
+export const RATE_BASELINE_SQL=Object.fromEntries(Object.entries(RATE_WINDOW_HOURS).map(([w,[h,b]])=>[w,rateSqlFor(h+b,h)]));
 export const SILENCE_SQL=`SELECT SUM(_sample_interval) AS turns FROM cardybara_agent_metrics WHERE ${TURN} AND timestamp > NOW() - INTERVAL '3' HOUR FORMAT JSON`;
 
 // Push sender runs (#569): one point per run that was not skipped, blob1 = 'push'. double2 = sent, double4 = failed,
@@ -110,6 +121,11 @@ async function accountsLongerSql(env,fetch){
  const [day,week]=await Promise.all(['24h','7d'].map(w=>accountsWindowSql(env,fetch,ACCOUNTS_WINDOW_SQL[w],ACCOUNTS_ROUTES_WINDOW_SQL[w])));
  return {'24h':day,'7d':week};
 }
+async function rateLongerSql(env,fetch){
+ const ws=Object.keys(RATE_WINDOW_HOURS);
+ const rows=await Promise.all(ws.flatMap(w=>[sql(env,fetch,RATE_WINDOW_SQL[w]),sql(env,fetch,RATE_BASELINE_SQL[w])]));
+ return Object.fromEntries(ws.map((w,i)=>[w,{current:rows[2*i],baseline:rows[2*i+1]}]));
+}
 async function errorsLongerSql(env,fetch){
  const [day,week]=await Promise.all(['24h','7d'].map(w=>sql(env,fetch,ERRORS_WINDOW_SQL[w])));
  return {'24h':day,'7d':week};
@@ -120,8 +136,9 @@ async function errorsLongerSql(env,fetch){
  * turns, or the source could not be read) neither opens nor closes an incident. hour/week are query results or null,
  * spend is {micros,budgetMicros} or null. errorsLonger/accountsLonger are {'24h','7d'} results (or null) for the
  * fallback windows of `errors` and `accounts` (#773); a verdict decided on one carries `window` ('1h'|'24h'|'7d').
+ * rateLonger is {'24h','7d','28d'} of {current,baseline} results (or null) for `repair` and `fallback` (#823).
  */
-export function evaluate({hour,week,spend,recent,push,pushRecent,accounts,errorsLonger,accountsLonger},t=DEFAULT_THRESHOLDS){
+export function evaluate({hour,week,spend,recent,push,pushRecent,accounts,errorsLonger,accountsLonger,rateLonger},t=DEFAULT_THRESHOLDS){
  const out=[];
  if(spend&&spend.budgetMicros>0){
   const pct=100*spend.micros/spend.budgetMicros;
@@ -131,25 +148,43 @@ export function evaluate({hour,week,spend,recent,push,pushRecent,accounts,errors
  out.push(pushSender(push,pushRecent,t));
  out.push(accountRoutes(accounts,accountsLonger,t));
  out.push(errorRate(hour,errorsLonger,t));
- const enough=hour&&hour.turns>=t.minTurns;
- if(!enough){for(const s of ['repair','fallback'])out.push({signal:s,state:'unknown',figures:{turnsLastHour:hour?hour.turns:null,minTurns:t.minTurns}});return out;}
- for(const [signal,key] of [['repair','repaired'],['fallback','fallbacks']]){
-  const rate=100*hour[key]/hour.turns,mean=week&&week.turns>0?100*week[key]/week.turns:null;
-  if(mean==null){out.push({signal,state:'unknown',figures:{turnsLastHour:hour.turns}});continue;}
-  const breach=rate>=t.minRatePercent&&rate>=t.rateMultiple*mean;
-  out.push({signal,state:breach?'breach':'ok',figures:{ratePercent:round(rate),weekMeanPercent:round(mean),multiple:t.rateMultiple,turnsLastHour:hour.turns,turnsPriorWeek:week.turns}});
- }
+ for(const [signal,key] of [['repair','repaired'],['fallback','fallbacks']])out.push(relativeRate(signal,key,hour,week,rateLonger,t));
  return out;
 }
 // Count names per window, so an incident body says which window decided and how many turns or requests it had.
-const IN_WINDOW={'1h':'LastHour','24h':'Last24Hours','7d':'Last7Days'};
+const IN_WINDOW={'1h':'LastHour','24h':'Last24Hours','7d':'Last7Days','28d':'Last28Days'};
+// The baseline of each repair/fallback window (#823): the 7 days before the hour or the 24 hours, the 28 days before
+// the 7 days, the 84 days before the 28 days. The hourly figures keep their names (weekMeanPercent, turnsPriorWeek).
+const PRIOR={'1h':'PriorWeek','24h':'Prior7Days','7d':'Prior28Days','28d':'Prior84Days'};
+// repair/fallback: the rate over the first of the last hour, 24 hours, 7 days and 28 days with at least minTurns turns,
+// against its mean over that window's baseline, which needs minTurns turns too (below it the verdict is unknown).
+function relativeRate(signal,key,hour,week,longer,t){
+ const rows={'1h':hour&&{current:hour,baseline:week},'24h':longer?.['24h'],'7d':longer?.['7d'],'28d':longer?.['28d']};
+ let window=null;
+ for(const w of RATE_WINDOWS){const row=rows[w];if(!row||!row.current)break;if(row.current.turns>=t.minTurns){window=w;break;}}
+ if(!window){
+  const figures={turnsLastHour:hour?hour.turns:null,minTurns:t.minTurns};
+  for(const w of ['24h','7d','28d'])if(rows[w]?.current)figures['turns'+IN_WINDOW[w]]=rows[w].current.turns;
+  return {signal,state:'unknown',figures};
+ }
+ const {current,baseline}=rows[window],turnsKey='turns'+IN_WINDOW[window],priorKey='turns'+PRIOR[window];
+ if(!baseline||baseline.turns<t.minTurns){
+  const figures={window,[turnsKey]:current.turns,minTurns:t.minTurns};
+  if(baseline)figures[priorKey]=baseline.turns;
+  return {signal,state:'unknown',window,figures};
+ }
+ const rate=100*current[key]/current.turns,mean=100*baseline[key]/baseline.turns;
+ const breach=rate>=t.minRatePercent&&rate>=t.rateMultiple*mean;
+ const meanKey=window==='1h'?'weekMeanPercent':'baselineMeanPercent';
+ return {signal,state:breach?'breach':'ok',window,figures:{window,ratePercent:round(rate),[meanKey]:round(mean),multiple:t.rateMultiple,[turnsKey]:current.turns,[priorKey]:baseline.turns}};
+}
 // The first of the last hour, 24 hours and 7 days whose `count` reaches `min`, or null when none does (or one is unreadable).
 function pickWindow(hour,longer,count,min){
  const rows={'1h':hour,'24h':longer?.['24h'],'7d':longer?.['7d']};
  for(const w of WINDOWS){const row=rows[w];if(!row)return {window:null,rows};if(row[count]>=min)return {window:w,row,rows};}
  return {window:null,rows};
 }
-// errors: error rate over the first window with at least minTurns turns; repair and fallback stay hourly.
+// errors: error rate over the first window with at least minTurns turns.
 function errorRate(hour,longer,t){
  const {window,row,rows}=pickWindow(hour,longer,'turns',t.minTurns);
  if(!window){
@@ -236,7 +271,7 @@ export function incidentBody(result,version,at){
 }
 const titleOf=signal=>TITLE+signal;
 
-// A breach decided on the 24h or 7d window comments on its open incident at most once a day (#773): not when the
+// A breach decided on the 24h, 7d or 28d window comments on its open incident at most once a day (#773): not when the
 // issue was updated less than this long ago. 23 hours, not 24, so the drift of an hourly cron cannot skip a whole day.
 export const LONG_WINDOW_COMMENT_MS=23*3600*1000;
 
@@ -278,7 +313,7 @@ export async function runAlerts(env,{fetch=(...a)=>globalThis.fetch(...a),now=Da
   for(const key of invalid)say({ignored:'alerts.'+key});
   const config=await withSettings(base,env);
   const blind=[];
-  let spend=null,hour=null,week=null,recent=null,push=null,pushRecent=null,accounts=null,accountsLonger=null,errorsLonger=null;
+  let spend=null,hour=null,week=null,recent=null,push=null,pushRecent=null,accounts=null,accountsLonger=null,errorsLonger=null,rateLonger=null;
   try{
    const month=new Date(now()).toISOString().slice(0,7);
    const {micros}=await callLedger(env,'month',{month});
@@ -288,17 +323,18 @@ export async function runAlerts(env,{fetch=(...a)=>globalThis.fetch(...a),now=Da
    const failed=[];
    try{[hour,week,recent]=await Promise.all([sql(env,fetch,HOUR_SQL),sql(env,fetch,WEEK_SQL),sql(env,fetch,SILENCE_SQL)]);}catch{say('metrics_unreadable');failed.push(1);hour=week=recent=null;}
    try{errorsLonger=await errorsLongerSql(env,fetch);}catch{say('errors_window_metrics_unreadable');failed.push(1);errorsLonger=null;}
+   try{rateLonger=await rateLongerSql(env,fetch);}catch{say('rate_window_metrics_unreadable');failed.push(1);rateLonger=null;}
    try{({push,pushRecent}=await pushSql(env,fetch));}catch{say('push_metrics_unreadable');failed.push(1);push=pushRecent=null;}
    try{accounts=await accountsWindowSql(env,fetch,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL);}catch{say('accounts_metrics_unreadable');failed.push(1);accounts=null;}
    try{accountsLonger=await accountsLongerSql(env,fetch);}catch{say('accounts_window_metrics_unreadable');failed.push(1);accountsLonger=null;}
    // Every metrics query failing is blind; one failed query among readable ones is not.
-   if(failed.length===5)blind.push('metrics_unreadable');
+   if(failed.length===6)blind.push('metrics_unreadable');
   }else{
    say('sql_token_missing');
    if(!env.ANALYTICS_SQL_TOKEN)blind.push('sql_token_missing');
    if(!env.CF_ACCOUNT_ID)blind.push('account_id_missing');
   }
-  const results=evaluate({hour,week,spend,recent,push,pushRecent,accounts,accountsLonger,errorsLonger},thresholds);
+  const results=evaluate({hour,week,spend,recent,push,pushRecent,accounts,accountsLonger,errorsLonger,rateLonger},thresholds);
   results.push(await blindVerdict(blind,{kv:env.INVITES,now:now(),thresholds,say}));
   const done=await applyIncidents(results,{gh:github(env,fetch),version:env.CF_VERSION_METADATA?.id,at:new Date(now()).toISOString()});
   say({states:Object.fromEntries(results.map(r=>[r.signal,r.state])),done});
