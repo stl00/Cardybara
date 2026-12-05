@@ -4,10 +4,12 @@
 import {cp,mkdir,readdir,readFile,rm,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {renderSiteHtml} from './site-html.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),site=join(root,'site'),out=join(root,'dist/site');
 await rm(out,{recursive:true,force:true});await mkdir(join(out,'share'),{recursive:true});
-await cp(join(site,'index.html'),join(out,'index.html'));
+// The web wallet link is filled in from the app's one origin constant (#818).
+await writeFile(join(out,'index.html'),renderSiteHtml(await readFile(join(site,'index.html'),'utf8')));
 await cp(join(site,'assets'),join(out,'assets'),{recursive:true});
 for(const f of await readdir(join(site,'share/out')))if(f.endsWith('.png'))await cp(join(site,'share/out',f),join(out,'share',f));
 await cp(join(site,'_headers'),join(out,'_headers'));

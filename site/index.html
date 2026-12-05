@@ -80,6 +80,7 @@ h2{font-size:clamp(26px,3.4vw,34px);line-height:1.25;margin:0 0 10px}
 .steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:0;list-style:none;margin:0}
 .steps li{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 20px 20px 62px;position:relative}
 .steps li::before{counter-increment:s;content:counter(s);position:absolute;left:18px;top:18px;width:30px;height:30px;border-radius:50%;background:var(--fur);color:#493B31;display:grid;place-items:center;font-weight:700}
+.channel{margin:30px 0 14px;font-size:19px}
 .limits{margin-top:22px;color:var(--ink2);font-size:14px}
 .limits ul{margin:6px 0 0;padding-left:20px}
 footer{margin-top:80px;border-top:1px solid var(--line);padding:28px 0 40px;color:var(--ink2);font-size:13px}
@@ -191,7 +192,18 @@ footer p{margin:6px 0}
 
 <section id="beta">
  <h2><span class="zh">加入内测</span><span class="en">Join the beta</span></h2>
- <p class="sub"><span class="zh">现在是给朋友试用的测试版，邀请制。想试的话，直接问邀请你的人（或项目作者）要下载链接。用卡助手不需要邀请码。</span><span class="en">This is a friends beta, by invitation. If you'd like to try it, ask the person who invited you (or the author) for the download link. The assistant needs no invite code.</span></p>
+ <p class="sub"><span class="zh">现在是给朋友试用的测试版，邀请制；用卡助手不需要邀请码。<b>怎么选：</b>在手机上用网页版；想在电脑上读取 Chase 或 Amex 官网的账户，装桌面版 Chrome 扩展。</span><span class="en">This is a friends beta, by invitation; the assistant needs no invite code. <b>Which to pick:</b> on a phone, use the web wallet; to read your Chase or Amex account pages on a computer, install the desktop Chrome extension.</span></p>
+ <h3 class="channel"><span class="zh">手机 / 网页版</span><span class="en">Phone / web</span></h3>
+ <ol class="steps">
+  <li><span class="zh"><b>打开网页版</b><br>在手机浏览器里点下面的“打开网页版”，不用安装扩展。</span><span class="en"><b>Open the web wallet</b><br>Tap “Open the web wallet” below in your phone's browser; no extension needed.</span></li>
+  <li><span class="zh"><b>添加到主屏幕</b><br>在浏览器的分享或菜单里选“添加到主屏幕”，以后像 App 一样打开。</span><span class="en"><b>Add it to your Home Screen</b><br>Choose “Add to Home Screen” from the browser's share or menu button, then open it like an app.</span></li>
+  <li><span class="zh"><b>添加卡片</b><br>手动填写卡片；或者登录账号，通过 Plaid 只读连接美国信用卡。</span><span class="en"><b>Add your cards</b><br>Enter cards by hand, or sign in and link US credit cards read-only through Plaid.</span></li>
+ </ol>
+ <div class="cta" style="margin-top:22px">
+  <a class="btn primary zh" href="{{APP_ORIGIN}}/">打开网页版</a><a class="btn primary en" href="{{APP_ORIGIN}}/">Open the web wallet</a>
+ </div>
+ <h3 class="channel"><span class="zh">桌面版 Chrome 扩展</span><span class="en">Desktop Chrome extension</span></h3>
+ <p class="sub"><span class="zh">读取银行页面需要扩展。想试的话，直接问邀请你的人（或项目作者）要下载链接。</span><span class="en">Reading bank pages needs the extension. If you'd like to try it, ask the person who invited you (or the author) for the download link.</span></p>
  <ol class="steps">
   <li><span class="zh"><b>下载并加载扩展</b><br>从 GitHub Release 下载 zip，解压后在 <code>chrome://extensions</code> 打开开发者模式，加载解压的文件夹。</span><span class="en"><b>Download and load it</b><br>Download the zip from the GitHub release, unzip it, turn on Developer mode in <code>chrome://extensions</code> and load the unzipped folder.</span></li>
   <li><span class="zh"><b>直接提问</b><br>用卡助手装好就能用，不需要邀请码。每个网络每天有使用上限，第二天恢复；不想用可以在 设置 → AI 服务 里关闭。</span><span class="en"><b>Just ask</b><br>The assistant works once installed, with no invite code. Each network has a daily limit that resets the next day; to stop using it, turn it off in Settings → AI service.</span></li>
@@ -205,9 +217,9 @@ footer p{margin:6px 0}
  <div class="limits">
   <span class="zh">这个版本还做不到的：</span><span class="en">Not in this version yet:</span>
   <ul>
-   <li><span class="zh">只连接 Chase 和 American Express 美国；其他银行的卡可以手动添加，但不读取余额和账单。</span><span class="en">Only Chase and American Express US connect; other banks' cards can be added by hand, without balances or statements.</span></li>
-   <li><span class="zh">联名卡的航空、酒店积分不读取；只在你点刷新时读取，不会后台自动刷新。</span><span class="en">Airline and hotel co-brand points aren't read; it reads only when you click refresh, never in the background.</span></li>
-   <li><span class="zh">只在桌面版 Chrome 上测试过。</span><span class="en">Tested on desktop Chrome only.</span></li>
+   <li><span class="zh">扩展只读取 Chase 和 American Express 美国的银行页面；网页版通过 Plaid 只连接美国信用卡。其他卡可以手动添加，但不读取余额和账单。</span><span class="en">The extension reads bank pages for Chase and American Express US only; the web wallet links only US credit cards, through Plaid. Other cards can be added by hand, without balances or statements.</span></li>
+   <li><span class="zh">联名卡的航空、酒店积分不读取；扩展只在你点刷新时读取，不会后台自动刷新。</span><span class="en">Airline and hotel co-brand points aren't read; the extension reads only when you click refresh, never in the background.</span></li>
+   <li><span class="zh">还没有应用商店里的 App；手机上请把网页版添加到主屏幕。</span><span class="en">There's no app-store app yet; on a phone, add the web wallet to your Home Screen.</span></li>
   </ul>
  </div>
 </section>
