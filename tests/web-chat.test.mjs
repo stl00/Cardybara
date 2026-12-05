@@ -109,6 +109,8 @@ test('the web assistant answers a question from the scripted gateway at 375 px',
     const body = JSON.parse(q.raw);
     assert.deepEqual(Object.keys(body).sort(), REQUEST_FIELDS, 'the request holds only the contract fields');
     assert.equal(body.question, QUESTION);
+    // The web build names its commit (#881), when it was built with one (outside git it has none and sends none).
+    assert.ok(q.build === null || /^[0-9a-f]{7,12}$/.test(q.build), 'the build is a short commit: ' + q.build);
     for (const secret of [SENTINEL_TAIL, SENTINEL_DUE]) assert.ok(!q.raw.includes(secret), `${secret} left the browser`);
   }
 });

@@ -6,7 +6,8 @@
 // answer, a card, a wallet summary or anything that identifies a client: the route is the one index.
 
 /** Blob and double positions, in order. Analytics Engine addresses them as blob1.. and double1..; the names are for the docs. */
-export const BLOBS=['route','version_id','prompt_hash','snapshot_id','model','error','tool_counts'];
+// `client_channel` and `client_build` (#881) are appended, so every older point, query and alert reads the same positions.
+export const BLOBS=['route','version_id','prompt_hash','snapshot_id','model','error','tool_counts','client_channel','client_build'];
 export const DOUBLES=['status','model_calls','rounds_replayed','wallet_calls','prompt_tokens','completion_tokens','duration_ms','repaired','fallback','model_answered','tool_request','answered','public_tool_calls','wallet_results'];
 
 const flag=v=>v?1:0;
@@ -14,6 +15,25 @@ const count=v=>Number.isFinite(v)&&v>=0?Math.round(v):0;
 const text=v=>typeof v==='string'?v.slice(0,96):'';
 /** "find_benefits:2,get_card_rules:1": tool names (never arguments or results) with how many times each ran. */
 const toolCounts=counts=>Object.entries(counts||{}).filter(([k,n])=>/^[a-z_]{1,48}$/.test(k)&&n>0).sort(([a],[b])=>a<b?-1:1).map(([k,n])=>k+':'+n).join(',');
+
+/** The fixed words `client_channel` may hold: never the origin itself, an extension id or anything else. */
+export const CLIENT_CHANNELS=['extension','web','other'];
+/**
+ * A client build the point may hold (#881): an extension release label (`0.2.0-beta.1`) or a web build's short commit.
+ * Anything else, or nothing (every build released before #881), is written as `unknown`; the request is never refused.
+ */
+export const CLIENT_BUILD=/^[0-9][0-9A-Za-z.-]{0,31}$|^[0-9a-f]{7,12}$/;
+/** Where the request comes from, as one fixed word: any chrome-extension:// origin, a listed web origin, or other. */
+const clientChannel=ctx=>{
+ const origin=ctx.request?.headers?.get?.('Origin')||'';
+ if(origin.startsWith('chrome-extension://'))return 'extension';
+ return origin&&ctx.config?.origins?.includes(origin)?'web':'other';
+};
+/** The build the client named in the `build` query parameter (extension-next/model-client.js), or `unknown`. */
+const clientBuild=ctx=>{
+ let build=null;try{build=ctx.url?.searchParams?.get('build');}catch{}
+ return typeof build==='string'&&CLIENT_BUILD.test(build)?build:'unknown';
+};
 
 /** Account routes (accounts.js, passkeys.js, #571): the log record's route name and method to the one fixed name written as blob2. A path parameter, an unknown route or a wrong method is never written. */
 const ACCOUNT_NAMES={
@@ -77,7 +97,7 @@ export function metricsPoint(ctx,durationMs){
  const answered=r.route==='agent'?!!r.answered:r.status===200&&!r.error;
  return {
   indexes:[r.route],
-  blobs:[r.route,text(ctx.env?.CF_VERSION_METADATA?.id),text(m.promptHash),text(m.snapshotId),text(m.model),text(r.error),toolCounts(m.tools)],
+  blobs:[r.route,text(ctx.env?.CF_VERSION_METADATA?.id),text(m.promptHash),text(m.snapshotId),text(m.model),text(r.error),toolCounts(m.tools),clientChannel(ctx),clientBuild(ctx)],
   doubles:[count(r.status),count(r.model_calls),count(r.rounds_replayed),count(r.wallet_calls),count(r.prompt_tokens),count(r.completion_tokens),count(durationMs),
    flag(m.repaired),flag(m.fallback),flag(answered&&!m.fallback),flag(m.toolRequest),flag(answered),count(m.publicToolCalls),count(r.wallet_results)],
  };
