@@ -21,7 +21,8 @@ const earlier=[
  mark(CSR,'peloton','2026-08-01','2026-08-31','unused'), // nothing
  {id:'e'+(++n),key:JSON.stringify([card.id,ge.knowledgeRuleId,'four-year']),status:'used',usedOn:'2026-09-15',revisionId:ge.revisionId,at}, // 120: both 2026 windows
  mark(CSR,'dining','2026-01-01','2026-06-30','used'), // 150: calendar 2026 and the previous card year only
- // Dismissed by the user: stays out even though it is marked used.
+ // Dismissed by the user after marking it used: still counts where it was used (#832). StubHub H2 2026 starts
+ // 2026-07-01, so 150 in calendar 2026 and the previous card year, nothing in the current card year.
  mark(CSR,'stubhub','2026-07-01','2026-12-31','used'),
  {id:'d1',key:JSON.stringify([card.id,rule(CSR,'stubhub').knowledgeRuleId]),status:'dismissed',at},
  // A rule id the knowledge data no longer has: ignored, not guessed.
@@ -55,19 +56,22 @@ test('card year 2026-08-01..2027-07-31: earlier-product marks add 144 to used an
  assert.deepEqual(l.offCycle,only.offCycle,'the current product off-cycle line is untouched');
  assert.deepEqual(l.netOfFee,{used:159,available:only.netOfFee.available});
 });
-test('calendar year 2026: the first-half dining credit is inside, so earlier-product used is 294',()=>{
- // 10 + 4 + 10 + 120 + dining H1 150 = 294 over 5 uses. Current: DoorDash 10 + hotel credit 100 (its cycle starts 2026-08-01) = 110. Used 404.
+test('calendar year 2026: dining H1 and the dismissed StubHub H2 are inside, so earlier-product used is 444',()=>{
+ // 10 + 4 + 10 + 120 + dining H1 150 + StubHub H2 150 (dismissed, #832) = 444 over 6 uses. Current: DoorDash 10 + hotel credit 100 (its cycle starts 2026-08-01) = 110. Used 554.
  const only=ledger(current,{basis:'calendar-year'}),l=ledger(events,{basis:'calendar-year'});
  assert.equal(only.used,110);
- assert.equal(l.earlierProduct.used,294);assert.equal(l.earlierProduct.count,5);
+ assert.equal(l.earlierProduct.used,444);assert.equal(l.earlierProduct.count,6);
  assert.deepEqual(l.earlierProduct.credits.find(c=>c.ruleId.endsWith('.dining')),{ruleId:rule(CSR,'dining').knowledgeRuleId,title:title('dining'),cycle:'calendar-half-year',count:1,used:150});
- assert.deepEqual(pick(l),{...pick(only),used:404});
+ assert.deepEqual(l.earlierProduct.credits.find(c=>c.ruleId.endsWith('.stubhub')),{ruleId:rule(CSR,'stubhub').knowledgeRuleId,title:title('stubhub'),cycle:'calendar-half-year',count:1,used:150});
+ assert.deepEqual(pick(l),{...pick(only),used:554});
 });
 test('previous card year 2025-08-01..2026-07-31 picks up only the earlier-product marks in it',()=>{
- // Only dining H1 2026 (starts 2026-01-01) falls in it: 150. Global Entry was used 2026-09-15, after the window.
+ // Dining H1 2026 (starts 2026-01-01) and the dismissed StubHub H2 2026 (starts 2026-07-01) fall in it: 300.
+ // Global Entry was used 2026-09-15, after the window.
  const only=ledger(current,{basis:'card-year',previous:true}),l=ledger(events,{basis:'card-year',previous:true});
- assert.deepEqual(l.earlierProduct,{used:150,count:1,credits:[{ruleId:rule(CSR,'dining').knowledgeRuleId,title:title('dining'),cycle:'calendar-half-year',count:1,used:150}]});
- assert.deepEqual(pick(l),{...pick(only),used:cents(only.used+150)});
+ assert.deepEqual(l.earlierProduct,{used:300,count:2,credits:[{ruleId:rule(CSR,'dining').knowledgeRuleId,title:title('dining'),cycle:'calendar-half-year',count:1,used:150},
+  {ruleId:rule(CSR,'stubhub').knowledgeRuleId,title:title('stubhub'),cycle:'calendar-half-year',count:1,used:150}]});
+ assert.deepEqual(pick(l),{...pick(only),used:cents(only.used+300)});
  // Calendar 2025 has no earlier-product mark: the entry is exactly the one without them.
  assert.deepEqual(ledger(events,{basis:'calendar-year',previous:true}),ledger(current,{basis:'calendar-year',previous:true}));
 });
