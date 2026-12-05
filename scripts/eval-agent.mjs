@@ -103,7 +103,9 @@ if(!live){
  for(const c of stayCompareCases){
   const r=runWalletTool({id:c.id,function:{name:'plan_stay',arguments:JSON.stringify(c.args)}},{...context,day:'2026-11-16',...(c.events?{events:c.events}:{})}),row=r.cashComparison?.rows.find(x=>x.programme==='Membership Rewards'&&x.region==='US'),evidence=[r,r.credits,r.transfers,r.protections,r.cashComparison,r.payCash];
   const issues=text=>answerGrounding(text,evidence).issues.filter(i=>i.code==='unsupported_number').length;
-  check(c.id,{verdictFromCode:(row?.cheaper||row?.status)===c.verdict,goodAnswerGrounded:issues(c.good)===0,inventedRateCaught:issues(c.bad)>0,...(c.payCard?{payCardFromCode:r.payCash?.choice?.card===c.payCard,goodNamesPayCard:c.good.includes(r.payCash?.choice?.card||'\0')}:{}),
+  check(c.id,{verdictFromCode:(row?.cheaper||row?.status)===c.verdict,goodAnswerGrounded:issues(c.good)===0,inventedRateCaught:issues(c.bad)>0,
+   // #871: with a stated room count, the totals come from code and the answer quotes them; one room's figures read as the stay are caught.
+   ...(c.args.rooms?{roomsFromCode:r.rooms?.count===c.args.rooms&&row?.hotelPoints===r.rooms.total.pointsPerNight*c.args.nights,nonEnglishQuestion:!/^[\x00-\x7f]*$/.test(c.question)}:{}),...(c.payCard?{payCardFromCode:r.payCash?.choice?.card===c.payCard,goodNamesPayCard:c.good.includes(r.payCash?.choice?.card||'\0')}:{}),
    // #779: an unused hotel credit is netted by code as a possible saving; the answer reports that and never calls it certain.
    ...(c.netted?{creditNettedFromCode:['unusedCredit','cashSide','cheaper'].every(k=>row?.withUnusedCredit?.[k]===c.netted[k]),goodSaysPossibleSaving:/possible saving|可能/i.test(c.good)&&!certain(c.good),certainCreditCaught:certain(c.badCertain)&&issues(c.badCertain)===0}:{})});
  }

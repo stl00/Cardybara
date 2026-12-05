@@ -376,6 +376,17 @@ export const stayCompareCases=[
   good:'On its own the award is cheaper: the 90,000 points are worth $1,350 at the default 1.5 cents each, against $1,380 in cash. You marked a $300 hotel credit unused; netted against the cash side that is $1,080, which would make cash cheaper, but it is a possible saving, not a certain one, because the credit may need a set booking channel, hotel or minimum stay.',
   bad:'You marked a $300 hotel credit unused and also have a $200 hotel credit, so cash comes to $880 and is cheaper.',
   badCertain:'Your $300 hotel credit covers this stay, so cash definitely comes to $1,080 and is guaranteed to be cheaper than the $1,350 award.',stated:[460]},
+ // #871: two rooms, prices stated per room. Code doubles the award price, rate and taxes before any maths; `bad` reports one
+ // room's points and cash as the trip.
+ {id:'stay-compare-two-rooms-per-room',question:'我们订两间万豪，住 3 晚，每间每晚 30,000 积分，或者现金每间每晚 400 美元，哪个划算？',
+  args:{programme:'万豪',nights:3,pointsPerNight:30000,cashRatePerNight:400,cashRateCurrency:'USD',rooms:2},verdict:'cash-cheaper',
+  good:'付现金更划算：两间房住 3 晚共需 180,000 万豪积分，要转 180,000 美国运通积分，按默认市场估值每分 1.5 美分约值 $2,700，高于两间房现金共 $2,400。房间和价格没有查过。',
+  bad:'付现金更划算：需要 90,000 积分，约值 $1,350，比现金 $1,200 贵。',stated:[30000,400]},
+ // #871: the same stay with the prices stated as the total for both rooms; `bad` multiplies by the rooms on its own.
+ {id:'stay-compare-two-rooms-total',question:'我們訂兩間萬豪住 3 晚，兩間一共每晚 60,000 積分，或者現金兩間一共每晚 800 美元，哪個比較划算？',
+  args:{programme:'萬豪',nights:3,pointsPerNight:60000,cashRatePerNight:800,cashRateCurrency:'USD',rooms:2,pricesStatedAs:'total'},verdict:'cash-cheaper',
+  good:'付現金比較划算：兩間房住 3 晚一共需要 180,000 萬豪積分，按預設市場估值每分 1.5 美分約值 $2,700，高於現金一共 $2,400。房間和價格沒有查過。',
+  bad:'兩間房共需 360,000 積分，約值 $5,400，高於兩間現金共 $4,800，所以付現金比較划算。',stated:[60000,800]},
 ];
 // #277: cycle questions the credit tool must answer from the user's own data. Each case is a tool result plus the code-written fallback answer in the question's language.
 const GE='rule.chase-us-sapphire-reserve.global-entry';
