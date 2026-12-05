@@ -1,0 +1,15 @@
+// "Download what the server holds" (stl00/Cardybara#802): the account export the gateway answers at GET /v2/account/export,
+// saved as a local JSON file. The file name carries the date only, never the email. A plain download link works in both
+// channels (the web app and the extension page), so no platform API is needed.
+
+const pad=n=>String(n).padStart(2,'0');
+/** `cardybara-account-export-2026-01-31.json`, from the local date. */
+export const accountExportFileName=(d=new Date())=>`cardybara-account-export-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
+
+/** Saves `value` as pretty-printed JSON under `name` through a temporary download link. */
+export function saveJsonFile(name,value,{doc=globalThis.document,urls=globalThis.URL}={}){
+ const url=urls.createObjectURL(new Blob([JSON.stringify(value,null,2)+'\n'],{type:'application/json'}));
+ const a=doc.createElement('a');a.href=url;a.download=name;a.rel='noopener';
+ doc.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>urls.revokeObjectURL(url),1000);
+}
