@@ -45,19 +45,54 @@ test('USD total is the sum of the two USD cards, in cents',()=>{
  assert.equal(usd.notCaptured,Math.round((p.notCaptured+r.notCaptured)*100)/100);
 });
 test('the HKD card is never added into USD: its own total, and the USD total is unchanged by it',()=>{
- const withHkd=walletLedgerSummary(cards,events,asOf),without=walletLedgerSummary([plat,csr],events,asOf);
+ const withHkd=walletLedgerSummary(cards,events,asOf),without=walletLedgerSummary(cards.filter(c=>c!==hkd),events,asOf);
  assert.deepEqual(withHkd.totals.map(t=>t.currency).sort(),['HKD','USD']);
  assert.deepEqual(totalOf(withHkd,'USD'),totalOf(without,'USD'));
  const h=totalOf(withHkd,'HKD'),row=rowOf(withHkd,'hkd');
  assert.equal(h.cards,1);assert.equal(h.available,row.available);assert.equal(h.used,row.used);assert.ok(h.available>0);
  assert.equal(row.currency,'HKD');assert.equal(row.used,15,'the one Uber Cash month it marked');
 });
-test('a card without a fee date is listed with no figures and joins no total',()=>{
- const s=walletLedgerSummary(cards,events,asOf),b=rowOf(s,'bare');
- assert.equal(b.needsFeeDate,true);assert.equal(b.period,null);
- assert.equal(b.available,null);assert.equal(b.used,null);assert.equal(b.notCaptured,null);
- assert.equal(totalOf(s,'USD').cards,2,'the undated Platinum is not counted');
- assert.equal(totalOf(s,'USD').available,4504.4);
+test('#833: the undated Platinum is counted on the calendar year, keeps the fee-date flag and joins the USD total',()=>{
+ const s=walletLedgerSummary(cards,events,asOf),b=rowOf(s,'bare'),cal=creditLedger([bare],events,asOf,{basis:'calendar-year'})[0];
+ assert.equal(b.needsFeeDate,true);assert.equal(b.basis,'calendar-year');
+ assert.deepEqual(b.period,{start:'2026-01-01',end:'2026-12-31'});
+ assert.equal(b.available,cal.available);assert.equal(b.used,cal.used);assert.equal(b.notCaptured,cal.notCaptured);
+ assert.ok(b.available>0);assert.equal(b.used,0,'no marks of its own');
+ assert.equal(totalOf(s,'USD').cards,3);
+ assert.equal(totalOf(s,'USD').available,Math.round((4504.4+b.available)*100)/100);
+ assert.equal(rowOf(s,'plat').basis,'card-year');assert.equal(rowOf(s,'plat').needsFeeDate,false);
+});
+// #833: a made-up Sapphire Preferred with no fee date holds one monthly credit (DoorDash promo, $10 a month) and one
+// card-year credit (the anniversary hotel credit). Read on 2026-11-20 with March and April marked used, the calendar
+// year 2026 gives 12 x 10 = 120 available, 2 x 10 = 20 used, Jan, Feb and May-Oct ended unmarked: 8 x 10 = 80 not captured.
+const csp={id:'csp',name:'Sapphire Preferred',bank:'Chase',region:'US',currency:'USD'};
+const dd=benefitProfiles.flatMap(p=>p.benefits).find(b=>b.knowledgeRuleId==='rule.chase-us-chase-sapphire-preferred-credit-card.doordash-promo');
+const ddMark=(start,end)=>({id:'e'+(++n),key:JSON.stringify(['csp',dd.knowledgeRuleId,start,end]),status:'used',revisionId:dd.revisionId,at:'2026-11-10T00:00:00.000Z'});
+const cspEvents=[ddMark('2026-03-01','2026-03-31'),ddMark('2026-04-01','2026-04-30')];
+test('#833: an undated card with a monthly and a card-year credit counts only the monthly one, on the calendar year',()=>{
+ const s=walletLedgerSummary([csp],cspEvents,asOf),r=rowOf(s,'csp');
+ assert.equal(r.basis,'calendar-year');assert.equal(r.needsFeeDate,true);
+ assert.deepEqual(r.period,{start:'2026-01-01',end:'2026-12-31'});
+ assert.equal(r.available,120);assert.equal(r.used,20);assert.equal(r.notCaptured,80);
+ assert.equal(r.cardYearCreditsLeftOut,1,'the anniversary hotel credit is left out');
+ assert.deepEqual(s.totals,[{currency:'USD',available:120,used:20,notCaptured:80,cards:1}]);
+});
+test('#833: a wallet where no card has a fee date still shows a non-empty total',()=>{
+ const s=walletLedgerSummary([csp,bare],[...events,...cspEvents],asOf);
+ assert.ok(s.rows.every(r=>r.needsFeeDate&&r.basis==='calendar-year'));
+ const usd=totalOf(s,'USD');
+ assert.equal(usd.cards,2);assert.ok(usd.available>120);
+ assert.equal(usd.available,Math.round((rowOf(s,'csp').available+rowOf(s,'bare').available)*100)/100);
+});
+test('#833: an undated card with no calendar-cycle credit keeps null figures (never zeros) and joins no total',()=>{
+ const s=walletLedgerSummary([{...csp,id:'csp-none'}],[],'2030-06-01'),r=rowOf(s,'csp-none');
+ assert.equal(r.needsFeeDate,true);assert.equal(r.available,null);assert.equal(r.period,null);
+ assert.deepEqual(s.totals,[]);
+});
+test('#833: an undated HKD card is still never added into USD',()=>{
+ const s=walletLedgerSummary([plat,csr,{...hkd,id:'hkd-bare',feeDate:undefined}],events,asOf);
+ assert.deepEqual(totalOf(s,'USD'),totalOf(walletLedgerSummary([plat,csr],events,asOf),'USD'));
+ assert.equal(totalOf(s,'HKD').cards,1);assert.equal(rowOf(s,'hkd-bare').basis,'calendar-year');
 });
 test('one creditLedger call per card year: rows equal the engine output, nothing is mutated',()=>{
  const before=JSON.stringify(events),engine=creditLedger([plat,csr],events,asOf,{basis:'card-year'}),s=walletLedgerSummary([plat,csr],events,asOf);
