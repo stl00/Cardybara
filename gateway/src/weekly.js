@@ -2,7 +2,8 @@
 // trigger or Worker of its own. Once per ISO week it comments on the one open issue titled `Assistant weekly report`
 // (label `infra`, opened when none is open) with the previous ISO week's aggregates: agent turns, error, repair and
 // fallback rates, the top error codes, model calls per turn, month-to-date spend from the UsageLedger, push sender
-// counts, account/Plaid/web push requests and 5xx per fixed route name, purge runs of expired account rows (#844), Worker version ids, the running version and its commit tag (#854), and the cumulative agent
+// counts, account/Plaid/web push requests and 5xx per fixed route name, purge runs of expired account rows (#844), sign-in code mails
+// sent in the week and month to date against the included monthly quota (#860), Worker version ids, the running version and its commit tag (#854), and the cumulative agent
 // turns since 2026-11-17 (with a one-time line when they cross 50, the trigger for the target re-read in #715).
 //
 // The comment carries the week key (`<!-- weekly-report:2026-W48 -->`); a run that finds it among the issue's latest
@@ -10,7 +11,8 @@
 // tries again. Only numbers, fixed route names, error codes matching ^[a-z_]{1,40}$, version ids and commit tags matching
 // ^[0-9a-f]{7,40}(-dirty)?$ reach the body:
 // never a client id, question, answer, card or address. docs/GATEWAY.md ("Weekly report") describes it.
-import {readConfig,withSettings,callLedger} from './gateway.js';
+import {readConfig,withSettings,callLedger,SETTINGS_KEY} from './gateway.js';
+import {readThresholds} from './alerts.js';
 import {ROUTE_NAMES} from './metrics.js';
 import {PURGED_TABLES} from './purge.js';
 import {describeVersion} from './release.js';
@@ -58,6 +60,9 @@ export function queries(week,now){
   versions:`SELECT blob2 AS version, SUM(_sample_interval) AS requests FROM cardybara_agent_metrics WHERE blob1 IN ('agent', 'chat') AND ${w} GROUP BY version ORDER BY requests DESC LIMIT 20 FORMAT JSON`,
   cumulative:`SELECT SUM(_sample_interval) AS turns FROM cardybara_agent_metrics WHERE ${TURN} AND ${between(Date.parse(SINCE+'T00:00:00Z'),week.end)} FORMAT JSON`,
   monthTurns:`SELECT SUM(_sample_interval) AS turns FROM cardybara_agent_metrics WHERE ${TURN} AND ${between(monthStart,now)} FORMAT JSON`,
+  // Sign-in code mails (#860): double3 = mails_sent of account points, in the week and from the start of the month.
+  mailsWeek:`SELECT SUM(_sample_interval * double3) AS mails FROM cardybara_agent_metrics WHERE blob1 = 'account' AND ${w} FORMAT JSON`,
+  mailsMonth:`SELECT SUM(_sample_interval * double3) AS mails FROM cardybara_agent_metrics WHERE blob1 = 'account' AND ${between(monthStart,now)} FORMAT JSON`,
  };
 }
 
@@ -90,6 +95,7 @@ export async function readFigures(env,fetch,week,now){
   routes:[...routes].sort(([a],[b])=>a<b?-1:1).map(([route,v])=>({route,...v})),
   versions:rows.versions.map(r=>r.version).filter(v=>typeof v==='string'&&VERSION.test(v)),
   cumulative:num(one('cumulative').turns),monthTurns:num(one('monthTurns').turns),
+  mails:{week:num(one('mailsWeek').mails),month:num(one('mailsMonth').mails)},
  };
 }
 
@@ -99,9 +105,10 @@ const usd=micros=>'$'+(micros/1e6).toFixed(2);
 /**
  * The comment for one week. f: readFigures' result; spend: {micros, budgetMicros, month} (budgetMicros 0 when unset).
  * running: CF_VERSION_METADATA ({id, tag}) of the Worker that runs the report; describeVersion filters both.
- * Only numbers and the strings readFigures already filtered reach it.
+ * Only numbers and the strings readFigures already filtered reach it. mailIncluded: the included mails a month (the
+ * alert threshold mailMonthlyIncluded, #860).
  */
-export function reportBody(week,f,spend,running){
+export function reportBody(week,f,spend,running,mailIncluded=3000){
  const lines=[marker(week.key),`## Week ${week.key} (${new Date(week.start).toISOString().slice(0,10)} to ${new Date(week.end-DAY).toISOString().slice(0,10)}, UTC)`,''];
  lines.push(`Agent turns: ${n(f.turns)}`);
  lines.push(`- error rate: ${pct(f.errors,f.turns)} (${n(f.errors)})`);
@@ -115,6 +122,8 @@ export function reportBody(week,f,spend,running){
  lines.push('',`Push sender: ${n(f.push.runs)} runs, ${n(f.push.sent)} sent, ${n(f.push.failed)} failed, ${n(f.push.expired)} expired`);
  const pg=f.purge||{runs:0,rows:{},failedRuns:0,cappedRuns:0};
  lines.push('',`Purge of expired account rows: ${n(pg.runs)} runs, rows deleted ${PURGED_TABLES.map(t=>`${t} ${n(pg.rows[t]||0)}`).join(', ')}; ${n(pg.failedRuns)} runs with a failed table, ${n(pg.cappedRuns)} runs at the per-table cap`);
+ const ml=f.mails||{week:0,month:0};
+ lines.push('',`Sign-in code mails: ${n(ml.week)} last week, ${n(ml.month)} month to date ${spend.month} of ${n(mailIncluded)} included (${n(100*ml.month/mailIncluded)}%)`);
  lines.push('','Account, Plaid and web push routes (requests / 5xx):');
  if(f.routes.length)for(const r of f.routes)lines.push(`- ${r.route}: ${n(r.requests)} / ${n(r.serverErrors)}`);else lines.push('- no requests');
  lines.push('',`Worker versions seen: ${f.versions.length?f.versions.join(', '):'none'}`);
@@ -171,8 +180,9 @@ export async function runWeeklyReport(env,{fetch=(...a)=>globalThis.fetch(...a),
    if(!Number.isFinite(micros))throw Error('ledger');
    spend={micros,budgetMicros:config.monthlyBudgetMicros>0?config.monthlyBudgetMicros:0,month,monthTurns:figures.monthTurns};
   }catch{say('ledger_unreadable');return {skipped:'ledger_unreadable'};}
+  let settings=null;try{settings=await env.INVITES.get(SETTINGS_KEY,{type:'json'});}catch{}
   const target=issue||await gh.create();
-  await gh.comment(target.number,reportBody(week,figures,spend,env.CF_VERSION_METADATA));
+  await gh.comment(target.number,reportBody(week,figures,spend,env.CF_VERSION_METADATA,readThresholds(settings).thresholds.mailMonthlyIncluded));
   say({posted:week.key});
   return {posted:week.key};
  }catch(e){say({failed:String(e?.message||'error').slice(0,40)});return {failed:true};}

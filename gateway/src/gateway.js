@@ -414,6 +414,8 @@ function accountRoute(op,{body=true,plaid:needsPlaid=false,sameOrigin=false}={})
     // The log line gets a hash of the session's user and the blob size; set also when the call is refused.
     if(audit.userId)ctx.record.user=await accounts.logUserHash(ctx.env,audit.userId);
     if(Number.isInteger(audit.size))ctx.record.size=audit.size;
+    // Mails sent or attempted by this request (#860): a count only, for the account point's `mails_sent`; not a log field.
+    if(Number.isInteger(audit.mailsSent))ctx.mailsSent=audit.mailsSent;
     // Plaid: request_ids and error codes (support needs them), the Link session id; never a token.
     if(audit.plaid)ctx.record.plaid=audit.plaid.slice(0,20);
     for(const k of ['linkSessionId','linkError','linkStatus'])if(audit[k])ctx.record[k]=audit[k];

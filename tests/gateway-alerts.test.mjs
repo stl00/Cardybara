@@ -1,7 +1,7 @@
 // Hourly alert check and KV switches (stl00/Cardybara#259). Synthetic query results and an in-memory GitHub only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL,ERRORS_WINDOW_SQL,ACCOUNTS_WINDOW_SQL,ACCOUNTS_ROUTES_WINDOW_SQL,RATE_WINDOW_SQL,RATE_BASELINE_SQL,RATE_WINDOWS,LONG_WINDOW_COMMENT_MS,LABELS,SIGNALS,BLIND_SINCE_KEY,PURGE_FAILED_SQL,PURGE_CAPPED_SQL} from '../gateway/src/alerts.js';
+import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL,ERRORS_WINDOW_SQL,ACCOUNTS_WINDOW_SQL,ACCOUNTS_ROUTES_WINDOW_SQL,RATE_WINDOW_SQL,RATE_BASELINE_SQL,RATE_WINDOWS,LONG_WINDOW_COMMENT_MS,LABELS,SIGNALS,BLIND_SINCE_KEY,PURGE_FAILED_SQL,PURGE_CAPPED_SQL,mailSql,monthOf} from '../gateway/src/alerts.js';
 import {parseSwitches,withoutDisabledTools,unavailableText} from '../gateway/src/switches.js';
 import {callLedger,SETTINGS_KEY} from '../gateway/src/gateway.js';
 import {localGateway} from '../gateway/src/local.mjs';
@@ -50,8 +50,8 @@ test('thresholds come from KV settings.alerts over the defaults; an invalid one 
 });
 
 // A fake GitHub and SQL API behind one fetch.
-function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:1000,repaired:0,fallbacks:0},recent={turns:100},push={runs:4,stuck:0,min_age:0},pushRecent={runs:12},accounts={requests:100,server_errors:0},accountRoutes=[],issues=[],errorsLonger={'24h':{turns:0,errors:0},'7d':{turns:0,errors:0}},accountsLonger={'24h':{requests:0,server_errors:0},'7d':{requests:0,server_errors:0}},accountRoutesLonger={'24h':[],'7d':[]},rateLonger=null,purge={runs:3,failed_runs:0},purgeDay={runs:24,capped_sessions:0,capped_email_codes:0,capped_passkey_challenges:0,capped_auth_limits:0}}={}){
- const w={hour,week,recent,push,pushRecent,accounts,accountRoutes,issues,purge,purgeDay,errorsLonger,accountsLonger,accountRoutesLonger,rateLonger:rateLonger||Object.fromEntries(['24h','7d','28d'].map(k=>[k,{current:{turns:0,repaired:0,fallbacks:0},baseline:{turns:0,repaired:0,fallbacks:0}}])),calls:[],failSql:false,now:NOW};
+function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:1000,repaired:0,fallbacks:0},recent={turns:100},push={runs:4,stuck:0,min_age:0},pushRecent={runs:12},accounts={requests:100,server_errors:0},accountRoutes=[],issues=[],errorsLonger={'24h':{turns:0,errors:0},'7d':{turns:0,errors:0}},accountsLonger={'24h':{requests:0,server_errors:0},'7d':{requests:0,server_errors:0}},accountRoutesLonger={'24h':[],'7d':[]},rateLonger=null,purge={runs:3,failed_runs:0},purgeDay={runs:24,capped_sessions:0,capped_email_codes:0,capped_passkey_challenges:0,capped_auth_limits:0},mail={mails:100}}={}){
+ const w={hour,week,recent,push,pushRecent,accounts,accountRoutes,issues,purge,purgeDay,mail,errorsLonger,accountsLonger,accountRoutesLonger,rateLonger:rateLonger||Object.fromEntries(['24h','7d','28d'].map(k=>[k,{current:{turns:0,repaired:0,fallbacks:0},baseline:{turns:0,repaired:0,fallbacks:0}}])),calls:[],failSql:false,now:NOW};
  const longer=(table,body)=>{for(const k of ['24h','7d','28d'])if(table[k]===body)return k;return null;};
  w.fetch=async(url,init={})=>{
   w.calls.push(url);
@@ -65,7 +65,8 @@ function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:100
    if((k=longer(RATE_BASELINE_SQL,init.body)))return Response.json({data:[w.rateLonger[k].baseline]});
    if((k=longer(ACCOUNTS_WINDOW_SQL,init.body)))return Response.json({data:[w.accountsLonger[k]]});
    if((k=longer(ACCOUNTS_ROUTES_WINDOW_SQL,init.body)))return Response.json({data:w.accountRoutesLonger[k]});
-   const row=init.body===ACCOUNTS_SQL?w.accounts:init.body===HOUR_SQL?w.hour:init.body===WEEK_SQL?w.week:init.body===SILENCE_SQL?w.recent:init.body===PUSH_SQL?w.push:init.body===PUSH_RECENT_SQL?w.pushRecent:init.body===PURGE_FAILED_SQL?w.purge:init.body===PURGE_CAPPED_SQL?w.purgeDay:assert.fail('unexpected query');
+   const row=init.body===ACCOUNTS_SQL?w.accounts:init.body===HOUR_SQL?w.hour:init.body===WEEK_SQL?w.week:init.body===SILENCE_SQL?w.recent:init.body===PUSH_SQL?w.push:init.body===PUSH_RECENT_SQL?w.pushRecent:init.body===PURGE_FAILED_SQL?w.purge:init.body===PURGE_CAPPED_SQL?w.purgeDay:init.body===mailSql(w.now)?w.mail:assert.fail('unexpected query');
+   if(row===null)return Response.json({data:[]});
    return Response.json({data:[row]});
   }
   assert.equal(init.headers.Authorization,'Bearer synthetic-github-token');
@@ -687,7 +688,7 @@ test('purge: no points or an unreadable purge query is unknown; it opens and clo
  assert.equal(state(r2.results,'blind'),'ok','one failed query group is not blind');
  assert.ok(logs.some(l=>l.includes('purge_metrics_unreadable')));
 });
-test('blind: every metrics query but the purge one failing is not blind; all seven failing is',async()=>{
+test('blind: every metrics query but the purge one failing is not blind; all eight failing is',async()=>{
  const purgeQ=new Set([PURGE_FAILED_SQL,PURGE_CAPPED_SQL]);
  const env=await alertEnv(),w=world(),orig=w.fetch;
  w.fetch=async(url,init)=>url.includes('/analytics_engine/sql')&&!purgeQ.has(init?.body)?new Response('x',{status:500}):orig(url,init);
@@ -696,4 +697,50 @@ test('blind: every metrics query but the purge one failing is not blind; all sev
  // Only the purge query failing as well makes it blind.
  const env2=await alertEnv(),w2=world();w2.failSql=true;
  const r=await run(env2,w2);assert.equal(state(r.results,'blind'),'unknown');assert.match(r.results.find(x=>x.signal==='blind').figures.sources,/metrics_unreadable/);
+});
+
+// --- Mail (#860): month-to-date sign-in code mails against the included Email Sending quota.
+test('mail: below the threshold is ok, at or above it breaches, a missing row or an unreadable query is unknown',()=>{
+ assert.ok(SIGNALS.includes('mail'));
+ assert.equal(DEFAULT_THRESHOLDS.mailMonthlyPercent,80);assert.equal(DEFAULT_THRESHOLDS.mailMonthlyIncluded,3000);
+ const verdict=(mail,t)=>evaluate({mail},t).find(r=>r.signal==='mail');
+ assert.equal(verdict({mails:2399,month:'2026-11'}).state,'ok');
+ const at=verdict({mails:2400,month:'2026-11'});
+ assert.equal(at.state,'breach');assert.equal(at.figures.usedPercent,80);assert.equal(at.figures.mailsMonthToDate,2400);assert.equal(at.figures.includedPerMonth,3000);
+ assert.equal(verdict({mails:3500,month:'2026-11'}).state,'breach');
+ assert.equal(verdict({mails:null,month:'2026-11'}).state,'unknown','missing row');
+ assert.equal(verdict(null).state,'unknown','unreadable');
+ assert.equal(evaluate({}).find(r=>r.signal==='mail').state,'unknown');
+ // Overridable like the others; the included count may be larger than 100.
+ const {thresholds,invalid}=readThresholds({alerts:{mailMonthlyPercent:50,mailMonthlyIncluded:10000}});
+ assert.deepEqual(invalid,[]);assert.equal(thresholds.mailMonthlyIncluded,10000);
+ assert.equal(verdict({mails:5000,month:'2026-11'},thresholds).state,'breach');assert.equal(verdict({mails:4999,month:'2026-11'},thresholds).state,'ok');
+ for(const bad of [0,-1,'3000',NaN,100001])assert.deepEqual(readThresholds({alerts:{mailMonthlyIncluded:bad}}).invalid,['mailMonthlyIncluded']);
+ for(const bad of [0,101])assert.deepEqual(readThresholds({alerts:{mailMonthlyPercent:bad}}).invalid,['mailMonthlyPercent']);
+});
+test('mail: the query sums account points from the start of the UTC calendar month',()=>{
+ assert.deepEqual(monthOf(Date.parse('2026-12-01T00:30:00Z')),{month:'2026-12',start:Date.parse('2026-12-01T00:00:00Z')});
+ assert.equal(mailSql(Date.parse('2026-11-30T23:59:00Z')),"SELECT SUM(_sample_interval * double3) AS mails FROM cardybara_agent_metrics WHERE blob1 = 'account' AND timestamp >= toDateTime('2026-11-01 00:00:00') FORMAT JSON");
+});
+test('mail: a breach opens an incident with counts only and a month back under the threshold closes it; a missing row is unknown and not blind',async()=>{
+ const env=await alertEnv(),w=world({mail:{mails:2500}});
+ assert.deepEqual((await run(env,w)).done,['mail:opened']);
+ const [issue]=w.issues;
+ assert.equal(issue.title,'Assistant alert: mail');
+ assert.match(issue.body,/mailsMonthToDate: 2500/);assert.match(issue.body,/usedPercent: 83.33/);assert.match(issue.body,/month: 2026-11/);
+ assert.ok(!/@|blob[0-9]|double[0-9]|synthetic-/.test(issue.body),'aggregates only');
+ w.mail={mails:10};w.now+=3600e3;
+ assert.deepEqual((await run(env,w)).done,['mail:closed']);
+ const empty=world({mail:null}),r=await run(await alertEnv(),empty);
+ assert.equal(state(r.results,'mail'),'unknown');assert.equal(state(r.results,'blind'),'ok');
+ const bad=world(),orig=bad.fetch,logs=[];
+ bad.fetch=async(url,init)=>init?.body===mailSql(bad.now)?new Response('x',{status:500}):orig(url,init);
+ const r2=await run(await alertEnv(),bad,logs);
+ assert.equal(state(r2.results,'mail'),'unknown');assert.equal(state(r2.results,'blind'),'ok','one failed query group is not blind');
+ assert.ok(logs.some(l=>l.includes('mail_metrics_unreadable')));
+});
+test('blind: every metrics query but the mail one failing is not blind',async()=>{
+ const env=await alertEnv(),w=world(),orig=w.fetch;
+ w.fetch=async(url,init)=>url.includes('/analytics_engine/sql')&&init?.body!==mailSql(w.now)?new Response('x',{status:500}):orig(url,init);
+ const r=await run(env,w);assert.equal(state(r.results,'blind'),'ok');assert.equal(state(r.results,'mail'),'ok');
 });

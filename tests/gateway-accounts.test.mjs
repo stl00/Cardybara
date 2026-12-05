@@ -439,7 +439,7 @@ test('metrics: every account route writes one point with a fixed name, status, d
  const shape=(name,status,error='')=>{
   assert.deepEqual(last().indexes,['account']);
   assert.deepEqual(last().blobs,['account',name,error]);
-  assert.equal(last().doubles.length,2);
+  assert.equal(last().doubles.length,3);
   assert.equal(last().doubles[0],status);
   assert.ok(Number.isInteger(last().doubles[1])&&last().doubles[1]>=0);
  };
@@ -483,6 +483,41 @@ test('metrics: an account point holds no email, code, password, token or wallet 
   assert.equal(p.blobs.length,3);
   assert.ok(p.blobs.every(b=>typeof b==='string'&&b.length<=24),'blobs are short fixed words');
  }
+});
+
+// Sign-in code mails (#860): double3 `mails_sent` counts each real send attempt, sent or failed, and nothing else.
+test('metrics: sign-up and a reset for an existing account each write mails_sent 1; a reset for an unknown email writes 0',async()=>{
+ const points=[];
+ const t=await setup({vars:{AGENT_METRICS:{writeDataPoint:p=>points.push(structuredClone(p))}}});
+ const last=()=>points[points.length-1];
+ const mails=()=>last().doubles[2];
+ assert.equal((await t.call('POST',ROUTES.signUp,{email:EMAIL,password:PASSWORD})).status,202);
+ assert.deepEqual(last().blobs,['account','signup','']);assert.equal(mails(),1);
+ const code=t.lastCode(EMAIL);
+ const v=await json(await t.call('POST',ROUTES.verify,{email:EMAIL,code}));assert.equal(mails(),0,'verify sends nothing');
+ // A second sign-up of the verified email mails a notice: also one mail.
+ await t.call('POST',ROUTES.signUp,{email:EMAIL,password:PASSWORD});assert.equal(mails(),1);
+ assert.equal((await t.call('POST',ROUTES.forgot,{email:EMAIL})).status,202);
+ assert.deepEqual(last().blobs,['account','forgot','']);assert.equal(mails(),1);
+ const resetCode=t.lastCode(EMAIL);
+ assert.equal((await t.call('POST',ROUTES.forgot,{email:OTHER})).status,202);
+ assert.deepEqual(last().blobs,['account','forgot','']);assert.equal(mails(),0,'no account, no mail');
+ await t.call('POST',ROUTES.session,{email:EMAIL,password:PASSWORD});assert.equal(mails(),0);
+ assert.equal(points.reduce((a,p)=>a+p.doubles[2],0),t.mail.sent.length,'the points count every mail sent');
+ // No data point carries an email, code or user id.
+ const users=t.db.tables.get('users').map(u=>u.id);
+ assert.ok(users.length>=1);
+ const all=JSON.stringify(points);
+ for(const secret of [EMAIL,OTHER,code,resetCode,v.body.token,...users,'example.test'])assert.ok(!all.includes(secret),'a data point carries '+secret);
+});
+test('metrics: a failed send still counts as one mail and answers mail_failed',async()=>{
+ const points=[];
+ const t=await setup({vars:{AGENT_METRICS:{writeDataPoint:p=>points.push(structuredClone(p))}}});
+ t.mail.fail=true;
+ const r=await t.call('POST',ROUTES.signUp,{email:EMAIL,password:PASSWORD});
+ assert.equal(await codeOf(r),'mail_failed');
+ const p=points[points.length-1];
+ assert.deepEqual(p.blobs,['account','signup','mail_failed']);assert.equal(p.doubles[2],1);
 });
 
 test('metrics: a missing or throwing binding changes nothing for the account caller',async()=>{
