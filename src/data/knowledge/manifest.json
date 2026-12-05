@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.2.0",
-  "snapshotId": "cardybara-public-knowledge-2026-12-04.barclays-recheck",
+  "snapshotId": "cardybara-public-knowledge-2026-12-04.citi-aadvantage-fees",
   "asOf": "2026-12-04",
   "locale": "zh-CN",
   "files": [
@@ -1654,7 +1654,6 @@
       "communitySourceIds": [],
       "changeNotes": [],
       "knowledgeGaps": [
-        "公开页面的年费金额未渲染，主卡年费未知。",
         "开户奖励和免息期等限时优惠未录入。",
         "个人登记、使用进度及完整保障细则尚未核实。"
       ],
@@ -1670,7 +1669,6 @@
       "communitySourceIds": [],
       "changeNotes": [],
       "knowledgeGaps": [
-        "公开页面写明首年免年费，但之后的年费金额未渲染，主卡年费未知。",
         "开户奖励和免息期等限时优惠未录入。",
         "个人登记、使用进度及完整保障细则尚未核实。"
       ],

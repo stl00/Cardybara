@@ -249,25 +249,42 @@ Deployed with the binding on 2026-11-16 (code version `95179795`; setting `CF_AC
 
 A Cron Trigger (`7 * * * *` in `gateway/wrangler.jsonc`) runs the Worker's `scheduled` handler (`gateway/src/alerts.js`). It is a handler of the gateway Worker, not a second Worker: it needs the `UsageLedger` and KV bindings directly (a second Worker would need cross-script Durable Object bindings), and it reports the version id of the code it runs with.
 
-Each run reads the last hour and the 7 days before it from the metrics dataset through the Analytics Engine SQL API (sampling corrected with `_sample_interval`), and the month-to-date spend from `UsageLedger`. A turn is an agent request that ended with an answer or an error code; a request that only asked the extension for wallet tools is not counted.
+Each run reads the last hour, the 7 days before it and, for `errors` and `accounts`, the last 24 hours and 7 days from the metrics dataset through the Analytics Engine SQL API (sampling corrected with `_sample_interval`), and the month-to-date spend from `UsageLedger`. A turn is an agent request that ended with an answer or an error code; a request that only asked the extension for wallet tools is not counted.
 
 | Signal | Breach when | Needs |
 | --- | --- | --- |
 | `budget` | month-to-date spend is at least 80% of the monthly budget (the KV `monthlyBudgetUsd` or `MONTHLY_BUDGET_USD`) | the ledger |
-| `errors` | error rate over the last hour is at least 5% | at least 20 turns in the hour |
+| `errors` | error rate is at least 5% over the first of these windows with at least 20 turns: the last hour, the last 24 hours, the last 7 days | at least 20 turns in one of the windows; below that in all three it is `unknown` |
 | `repair` | repair rate of the last hour is at least double its mean over the 7 days before (and at least 5%, so a mean of zero does not make one repair an incident) | at least 20 turns in the hour |
 | `fallback` | the same for the fallback rate | at least 20 turns in the hour |
 | `silence` | the last 3 hours had no turns at all while the 7 days before averaged at least `minHourlyTurns` (5) turns per hour; `ok` as soon as there is a turn | a prior week at or above that level, so low beta traffic never raises it |
 | `push` | over the last hour the push sender (metrics route `push`, one point per run) either left a reminder overdue by at least `pushOverdueHours` (1) in every run (the smallest oldest-overdue age is at least that, so at least four runs in a row), or every run sent nothing and had at least one failure | at least one push run in the last hour; with no push points in the last hour (or none in the last 3 hours) it is `unknown`, never `ok`, because a silent sender cannot be told from a quiet one |
-| `accounts` | of the account, Plaid and web push subscription routes' requests in the last hour (`blob1` `account`, `plaid` or `webpush`, counted together), at least `accountErrorPercent` (5) percent answered 5xx (`503 push_unavailable` and `503 push_capacity` included); 4xx answers (wrong code, wrong password, rate limit, `push_daily_limit`) never count; the incident body names the routes with the most 5xx (fixed route names, counts) and nothing else | at least `accountMinRequests` (20) requests in the hour; fewer is `unknown`, never `ok` |
+| `accounts` | of the account, Plaid and web push subscription routes' requests in the first window (last hour, then last 24 hours, then last 7 days) with at least `accountMinRequests` requests (`blob1` `account`, `plaid` or `webpush`, counted together), at least `accountErrorPercent` (5) percent answered 5xx (`503 push_unavailable` and `503 push_capacity` included); 4xx answers (wrong code, wrong password, rate limit, `push_daily_limit`) never count; the incident body names that window's routes with the most 5xx (fixed route names, counts) and nothing else | at least `accountMinRequests` (20) requests in one of the windows; fewer in all three is `unknown`, never `ok` |
+| `blind` | for at least `blindHours` (6) hours in a row the check had `GITHUB_TOKEN` but could not read its sources: no `ANALYTICS_SQL_TOKEN` (`sql_token_missing`) or no `CF_ACCOUNT_ID` (`account_id_missing`), every metrics query failed (`metrics_unreadable`: the hour, longer-window, push and accounts queries all unreadable), or the `UsageLedger` was unreadable (`ledger_unreadable`). The incident body names the sources and the hours only. One failed query among readable ones is not blind | the KV binding `INVITES`: the start of the streak is kept under `alerts:blind-since`, written when a streak starts and deleted when it ends; a shorter streak, or a KV read or write that fails, is `unknown`. A run that reads its sources is `ok` |
 
-Defaults are in code (`DEFAULT_THRESHOLDS`); KV `settings.alerts` overrides each one: `{"alerts":{"budgetPercent":80,"errorPercent":5,"rateMultiple":2,"minRatePercent":5,"minTurns":20,"minHourlyTurns":5,"pushOverdueHours":1,"accountErrorPercent":5,"accountMinRequests":20}}`. A value that is not a positive number is ignored and logged.
+**Longer windows (#773).** At beta traffic an hour rarely has 20 turns or 20 account requests, so `errors` and `accounts` (the two absolute-rate signals) fall back to the last 24 hours and then the last 7 days, using the first window that reaches the same minimum, with the same thresholds. A busy hour still decides on its own. `repair` and `fallback` stay hourly: they compare with the prior week's mean and would need a different baseline. The verdict's figures and the incident body say which window decided (`window: 1h`, `24h` or `7d`) and its count (`turnsLastHour`, `turnsLast24Hours`, `turnsLast7Days`; `requests…` and `serverErrors…` for `accounts`). The longer windows use the same turn condition (`TURN` in `gateway/src/alerts.js`) and route condition as the hourly queries, every count weighted by `_sample_interval`, with `<24 or 168>` hours:
+
+```sql
+SELECT SUM(_sample_interval) AS turns, SUM(_sample_interval * IF(blob6 != '', 1, 0)) AS errors
+FROM cardybara_agent_metrics
+WHERE blob1 = 'agent' AND double11 = 0 AND (double12 = 1 OR blob6 != '')
+AND timestamp > NOW() - INTERVAL '<24 or 168>' HOUR
+
+SELECT SUM(_sample_interval) AS requests, SUM(_sample_interval * IF(double1 >= 500, 1, 0)) AS server_errors
+FROM cardybara_agent_metrics
+WHERE blob1 IN ('account', 'plaid', 'webpush')
+AND timestamp > NOW() - INTERVAL '<24 or 168>' HOUR
+```
+
+The route list for `accounts` is the hourly route query over the same window. No new threshold: `minTurns` and `accountMinRequests` apply to every window.
+
+Defaults are in code (`DEFAULT_THRESHOLDS`); KV `settings.alerts` overrides each one: `{"alerts":{"budgetPercent":80,"errorPercent":5,"rateMultiple":2,"minRatePercent":5,"minTurns":20,"minHourlyTurns":5,"pushOverdueHours":1,"accountErrorPercent":5,"accountMinRequests":20,"blindHours":6}}`. A value that is not a positive number is ignored and logged.
 
 ### Incident flow
 
-- A breach opens one GitHub issue per signal, titled `Assistant alert: <signal>`, labelled `agent-incident` and `P1`. The body holds the aggregates that tripped it, the checked time, the Worker version id and a link to this section. Never a client id, a question or per-turn data. If an incident for the signal is already open, the check comments on it instead of opening another (once per hourly check while the breach lasts).
-- The next check where the signal is healthy comments "Healthy again" and closes the issue. A signal that cannot be judged (fewer than 20 turns, a quiet prior week for `silence`, or the source could not be read) neither opens nor closes anything.
-- What to do: `budget` is the spend guard (raise the cap with `set-caps --yes` only if the spend is expected; `assistantOff` below stops the assistant at once); `accounts` means sign-in, wallet sync, Plaid card refresh or reminder subscription is failing on the server side (read `wrangler tail`, check D1 and Email Sending for the account routes, Plaid status for the Plaid ones, and the VAPID secrets, KV, `UsageLedger` and `MAX_PUSH_DEVICES` for the `webpush` ones, compare by version id after a release and roll back); `push` means reminders are not leaving (a broken VAPID key or subscription store, the push service rejecting every send, or the Cron Trigger not running): read `wrangler tail` for the `*/15` run and the push data points (Metrics), fix the cause, nothing is retried by the alert; `silence` means turns stopped being recorded (a deploy that throws before the agent route, a broken binding, a client that cannot reach the gateway): check the latest deploy and `wrangler tail`, and roll back by version (Release); `errors` and `fallback` after a release: compare by `version_id` (Metrics) and roll back (Release); `repair` points at a prompt or model change.
+- A breach opens one GitHub issue per signal, titled `Assistant alert: <signal>`, labelled `agent-incident` and `P1`. The body holds the aggregates that tripped it, the checked time, the Worker version id and a link to this section. Never a client id, a question or per-turn data. If an incident for the signal is already open, the check comments on it instead of opening another: once per hourly check while a breach decided on the last hour lasts, but at most once a day (no comment while the issue was updated less than 23 hours ago, to allow for cron drift) while the breach is decided on the 24-hour or 7-day window, since that window barely moves from one hour to the next, and for `blind`, so a dead token does not post 24 comments a day.
+- The next check where the signal is healthy comments "Healthy again" and closes the issue. "Healthy" follows the same window rules: for `errors` and `accounts` it is the first window with enough turns or requests, so a quiet hour never closes an incident opened on a longer window (it is `unknown`, or the longer window still breaches). A signal that cannot be judged (fewer than 20 turns in every window, a quiet prior week for `silence`, or the source could not be read) neither opens nor closes anything.
+- What to do: `budget` is the spend guard (raise the cap with `set-caps --yes` only if the spend is expected; `assistantOff` below stops the assistant at once); `accounts` means sign-in, wallet sync, Plaid card refresh or reminder subscription is failing on the server side (read `wrangler tail`, check D1 and Email Sending for the account routes, Plaid status for the Plaid ones, and the VAPID secrets, KV, `UsageLedger` and `MAX_PUSH_DEVICES` for the `webpush` ones, compare by version id after a release and roll back); `push` means reminders are not leaving (a broken VAPID key or subscription store, the push service rejecting every send, or the Cron Trigger not running): read `wrangler tail` for the `*/15` run and the push data points (Metrics), fix the cause, nothing is retried by the alert; `silence` means turns stopped being recorded (a deploy that throws before the agent route, a broken binding, a client that cannot reach the gateway): check the latest deploy and `wrangler tail`, and roll back by version (Release); `errors` and `fallback` after a release: compare by `version_id` (Metrics) and roll back (Release); `repair` points at a prompt or model change; `blind` means every other signal is switched off without a word (their verdicts are `unknown`): for `sql_token_missing` or `metrics_unreadable` check that the Cloudflare API token for `ANALYTICS_SQL_TOKEN` has not expired or lost Account Analytics: Read and set it again with `scripts/gateway-set-alert-secrets.sh` (below), for `account_id_missing` set the secret `CF_ACCOUNT_ID`, for `ledger_unreadable` read `wrangler tail` for the `UsageLedger` Durable Object.
 - The Worker sends no push notification, and nothing is rolled back automatically.
 
 Live since 2026-11-16 (#371): both Cron Triggers are deployed, the secret `CF_ACCOUNT_ID` is set (not a credential) and the labels `agent-incident` and `P1` exist. Optional var `GITHUB_REPO` (default `stl00/Cardybara`). Without the two tokens the check logs what is missing (`github_token_missing`, `sql_token_missing`) and does nothing; without the SQL one it still checks the budget.
@@ -277,6 +294,25 @@ Owner step, once: create a fine-grained GitHub token with Issues: write on this 
 ```sh
 CARDYBARA_ALERT_SECRETS=/path/to/.env.local scripts/gateway-set-alert-secrets.sh
 ```
+
+### Weekly report
+
+The same hourly Cron Trigger also runs `runWeeklyReport` (`gateway/src/weekly.js`, #774): no Cron Trigger or Worker of its own. Once per ISO week (the first hourly run on or after Monday 00:00 UTC) it posts one comment, on the previous ISO week, to the open issue titled `Assistant weekly report`, opening it if none is open. The issue is labelled `infra`, not `agent-incident` (that label is for incidents). Each comment starts with `<!-- weekly-report:<ISO week, e.g. 2026-W48> -->`; a run that finds that key among the issue's latest 10 comments does nothing and runs no query, so a second run in the same week posts nothing.
+
+A comment holds, for Monday 00:00 to the next Monday 00:00 UTC, every count weighted by `_sample_interval`:
+
+- agent turns (the alert check's turn: an answer or an error code), error, repair and fallback rates over those turns;
+- the five most frequent error codes (`blob6`) with counts; a code not matching `^[a-z_]{1,40}$` is counted as `other`;
+- model calls per turn: `double2` summed over every agent request of the week (tool-request rounds included), divided by turns;
+- month-to-date spend from `UsageLedger` and the monthly budget at the time of the run, and spend per turn as that spend over the month-to-date turns (both routes' spend, agent turns only);
+- push sender runs, sent, failed and expired (`blob1` = `push`);
+- requests and 5xx per account, Plaid and web push route, by the fixed route names of `ROUTE_NAMES` in `gateway/src/metrics.js` (any other name is dropped);
+- the Worker version ids (`blob2` of `agent` and `chat` points) seen in the week;
+- cumulative agent turns since 2026-11-17 to the end of the week, and, the first week it reaches 50 (the turns before the week were under 50), the line `50-turn threshold for the target re-read (#715) reached`. Analytics Engine keeps 90 days, so from mid-February 2027 the cumulative count only covers the last 90 days.
+
+Only numbers, fixed route names, codes of that shape and version ids reach the comment: never a client id, question, answer, card, address or other free text. The queries are `queries()` in `gateway/src/weekly.js`, with the week as `timestamp >= toDateTime('<Monday> 00:00:00') AND timestamp < toDateTime('<next Monday> 00:00:00')`.
+
+Without `GITHUB_TOKEN`, `ANALYTICS_SQL_TOKEN` or `CF_ACCOUNT_ID` it logs `github_token_missing` or `sql_token_missing` and does nothing; if any query or the ledger cannot be read it logs `metrics_unreadable` or `ledger_unreadable` and posts nothing, and the next hourly run tries again. It uses the alert check's tokens; Issues: write is enough. Takes effect after the gateway is deployed.
 
 ### KV switches
 

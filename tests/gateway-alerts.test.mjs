@@ -1,7 +1,7 @@
 // Hourly alert check and KV switches (stl00/Cardybara#259). Synthetic query results and an in-memory GitHub only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL,LABELS} from '../gateway/src/alerts.js';
+import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL,ERRORS_WINDOW_SQL,ACCOUNTS_WINDOW_SQL,ACCOUNTS_ROUTES_WINDOW_SQL,LONG_WINDOW_COMMENT_MS,LABELS,SIGNALS,BLIND_SINCE_KEY} from '../gateway/src/alerts.js';
 import {parseSwitches,withoutDisabledTools,unavailableText} from '../gateway/src/switches.js';
 import {callLedger,SETTINGS_KEY} from '../gateway/src/gateway.js';
 import {localGateway} from '../gateway/src/local.mjs';
@@ -50,14 +50,19 @@ test('thresholds come from KV settings.alerts over the defaults; an invalid one 
 });
 
 // A fake GitHub and SQL API behind one fetch.
-function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:1000,repaired:0,fallbacks:0},recent={turns:100},push={runs:4,stuck:0,min_age:0},pushRecent={runs:12},accounts={requests:100,server_errors:0},accountRoutes=[],issues=[]}={}){
- const w={hour,week,recent,push,pushRecent,accounts,accountRoutes,issues,calls:[],failSql:false};
+function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:1000,repaired:0,fallbacks:0},recent={turns:100},push={runs:4,stuck:0,min_age:0},pushRecent={runs:12},accounts={requests:100,server_errors:0},accountRoutes=[],issues=[],errorsLonger={'24h':{turns:0,errors:0},'7d':{turns:0,errors:0}},accountsLonger={'24h':{requests:0,server_errors:0},'7d':{requests:0,server_errors:0}},accountRoutesLonger={'24h':[],'7d':[]}}={}){
+ const w={hour,week,recent,push,pushRecent,accounts,accountRoutes,issues,errorsLonger,accountsLonger,accountRoutesLonger,calls:[],failSql:false,now:NOW};
+ const longer=(table,body)=>{for(const k of ['24h','7d'])if(table[k]===body)return k;return null;};
  w.fetch=async(url,init={})=>{
   w.calls.push(url);
   if(url.includes('/analytics_engine/sql')){
    if(w.failSql)return new Response('x',{status:500});
    assert.equal(init.headers.Authorization,'Bearer synthetic-sql-token');
    if(init.body===ACCOUNTS_ROUTES_SQL)return Response.json({data:w.accountRoutes});
+   let k;
+   if((k=longer(ERRORS_WINDOW_SQL,init.body)))return Response.json({data:[w.errorsLonger[k]]});
+   if((k=longer(ACCOUNTS_WINDOW_SQL,init.body)))return Response.json({data:[w.accountsLonger[k]]});
+   if((k=longer(ACCOUNTS_ROUTES_WINDOW_SQL,init.body)))return Response.json({data:w.accountRoutesLonger[k]});
    const row=init.body===ACCOUNTS_SQL?w.accounts:init.body===HOUR_SQL?w.hour:init.body===WEEK_SQL?w.week:init.body===SILENCE_SQL?w.recent:init.body===PUSH_SQL?w.push:init.body===PUSH_RECENT_SQL?w.pushRecent:assert.fail('unexpected query');
    return Response.json({data:[row]});
   }
@@ -66,8 +71,10 @@ function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:100
   if(!m)assert.fail('unexpected url '+url);
   const [, ,num,comments,query]=m;
   if(!num&&query)return Response.json(w.issues.filter(i=>i.state==='open'));
-  if(!num&&init.method==='POST'){const b=JSON.parse(init.body);const i={number:w.issues.length+1,state:'open',comments:[],...b};w.issues.push(i);return Response.json(i);}
+  const stamp=new Date(w.now).toISOString();
+  if(!num&&init.method==='POST'){const b=JSON.parse(init.body);const i={number:w.issues.length+1,state:'open',comments:[],...b,updated_at:stamp};w.issues.push(i);return Response.json(i);}
   const issue=w.issues.find(i=>i.number===Number(num));
+  issue.updated_at=stamp;
   if(comments){issue.comments.push(JSON.parse(init.body).body);return Response.json({});}
   Object.assign(issue,JSON.parse(init.body));return Response.json(issue);
  };
@@ -80,7 +87,7 @@ async function alertEnv({spentUsd=0,settings,vars={},at=NOW}={}){
  if(settings)await g.env.INVITES.put(SETTINGS_KEY,JSON.stringify(settings));
  return g.env;
 }
-const run=(env,w,logs=[])=>runAlerts(env,{fetch:w.fetch,now:()=>NOW,log:l=>logs.push(l)});
+const run=(env,w,logs=[])=>runAlerts(env,{fetch:w.fetch,now:()=>w.now,log:l=>logs.push(l)});
 
 test('a breach opens one labelled incident with aggregates only; the same signal is not opened twice',async()=>{
  const env=await alertEnv({spentUsd:8.5}),w=world(),logs=[];
@@ -367,3 +374,154 @@ test('accounts: 5xx on the web push subscription routes breaches and names the r
  assert.match(issue.body,/web push subscription routes/);assert.match(issue.body,/serverErrorPercent: 30/);assert.match(issue.body,/webpush\/subscribe=12/);
 });
 
+
+// --- longer windows for errors and accounts when the hour is too quiet (#773)
+const quietHour={turns:3,errors:0,repaired:0,fallbacks:0};
+const verdict=(results,signal)=>results.find(r=>r.signal===signal);
+test('errors: an hour below minTurns is judged on 24 hours, then 7 days; all below is unknown',()=>{
+ const long=(day,week)=>({'24h':day,'7d':week});
+ const d=evaluate({hour:quietHour,errorsLonger:long({turns:40,errors:4},{turns:90,errors:4})});
+ assert.equal(state(d,'errors'),'breach');assert.equal(verdict(d,'errors').window,'24h');
+ assert.equal(verdict(d,'errors').figures.window,'24h');assert.equal(verdict(d,'errors').figures.turnsLast24Hours,40);
+ const ok=evaluate({hour:quietHour,errorsLonger:long({turns:40,errors:1},{turns:90,errors:9})});
+ assert.equal(state(ok,'errors'),'ok','the first window with enough turns decides, not the worst one');
+ const w=evaluate({hour:quietHour,errorsLonger:long({turns:10,errors:0},{turns:31,errors:31})});
+ assert.equal(state(w,'errors'),'breach');assert.equal(verdict(w,'errors').window,'7d');assert.equal(verdict(w,'errors').figures.turnsLast7Days,31);
+ const none=evaluate({hour:quietHour,errorsLonger:long({turns:10,errors:10},{turns:19,errors:19})});
+ assert.equal(state(none,'errors'),'unknown');assert.equal(verdict(none,'errors').window,undefined);
+ assert.deepEqual(verdict(none,'errors').figures,{turnsLastHour:3,minTurns:20,turnsLast24Hours:10,turnsLast7Days:19});
+ assert.equal(state(evaluate({hour:quietHour,errorsLonger:null}),'errors'),'unknown','unreadable longer windows');
+ assert.equal(state(evaluate({hour:null,errorsLonger:long({turns:40,errors:40},{turns:90,errors:90})}),'errors'),'unknown','an unreadable hour is never skipped');
+ // A busy hour still decides on its own; repair and fallback stay hourly.
+ const busy=evaluate({hour:{turns:100,errors:4,repaired:0,fallbacks:0},errorsLonger:long({turns:400,errors:400},{turns:900,errors:900})});
+ assert.equal(state(busy,'errors'),'ok');assert.equal(verdict(busy,'errors').window,'1h');assert.equal(verdict(busy,'errors').figures.turnsLastHour,100);
+ const q=evaluate({hour:quietHour,week:{turns:1000,repaired:0,fallbacks:0},errorsLonger:long({turns:40,errors:0},{turns:90,errors:0})});
+ assert.equal(state(q,'repair'),'unknown');assert.equal(state(q,'fallback'),'unknown');
+});
+test('accounts: an hour below accountMinRequests is judged on 24 hours, then 7 days; all below is unknown',()=>{
+ const long=(day,week)=>({'24h':day,'7d':week});
+ const d=evaluate({accounts:acc(2,0),accountsLonger:long(acc(30,3,[{route:'plaid/refresh',serverErrors:3}]),acc(60,3))});
+ assert.equal(state(d,'accounts'),'breach');
+ assert.deepEqual(verdict(d,'accounts').figures,{window:'24h',serverErrorPercent:10,thresholdPercent:5,requestsLast24Hours:30,serverErrorsLast24Hours:3,routesWithServerErrors:'plaid/refresh=3'});
+ const w=evaluate({accounts:acc(2,0),accountsLonger:long(acc(10,0),acc(25,2))});
+ assert.equal(state(w,'accounts'),'breach');assert.equal(verdict(w,'accounts').figures.window,'7d');assert.equal(verdict(w,'accounts').figures.requestsLast7Days,25);
+ assert.equal(state(evaluate({accounts:acc(2,0),accountsLonger:long(acc(10,0),acc(25,1))}),'accounts'),'ok');
+ const none=evaluate({accounts:acc(2,2),accountsLonger:long(acc(10,10),acc(19,19))});
+ assert.equal(state(none,'accounts'),'unknown');assert.equal(verdict(none,'accounts').figures.requestsLast7Days,19);
+ assert.equal(verdict(evaluate({accounts:acc(100,1),accountsLonger:long(acc(400,400),acc(900,900))}),'accounts').window,'1h');
+});
+test('the longer windows use the same turn and route conditions as the hour, over 24 and 168 hours',()=>{
+ const where=q=>q.match(/WHERE (.*) AND timestamp/)[1];
+ for(const [k,h] of [['24h',24],['7d',168]]){
+  assert.equal(where(ERRORS_WINDOW_SQL[k]),where(HOUR_SQL),'same TURN condition');
+  assert.match(ERRORS_WINDOW_SQL[k],new RegExp(`INTERVAL '${h}' HOUR FORMAT JSON$`));
+  assert.match(ERRORS_WINDOW_SQL[k],/SUM\(_sample_interval\) AS turns, SUM\(_sample_interval \* IF\(blob6 != '', 1, 0\)\) AS errors/);
+  assert.equal(ACCOUNTS_WINDOW_SQL[k],ACCOUNTS_SQL.replace("'1' HOUR",`'${h}' HOUR`));
+  assert.equal(ACCOUNTS_ROUTES_WINDOW_SQL[k],ACCOUNTS_ROUTES_SQL.replace("'1' HOUR",`'${h}' HOUR`));
+ }
+});
+test('the docs carry the longer-window SQL with the same TURN condition as the code',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const docs=(await readFile(new URL('../docs/GATEWAY.md',import.meta.url),'utf8')).replace(/\s+/g,' ');
+ const flat=q=>q.replace(/ FORMAT JSON$/,'').replace(/\s+/g,' ');
+ for(const k of ['24h','7d']){assert.ok(docs.includes(flat(ERRORS_WINDOW_SQL[k]).replace(/'(24|168)' HOUR/,"'<24 or 168>' HOUR")),'errors '+k);}
+ assert.ok(docs.includes(flat(ACCOUNTS_WINDOW_SQL['24h']).replace(/'24' HOUR/,"'<24 or 168>' HOUR")),'accounts');
+});
+test('a breach decided on 7 days opens with its window and count, then comments once a day across hourly runs',async()=>{
+ const env=await alertEnv(),w=world({hour:quietHour,errorsLonger:{'24h':{turns:5,errors:5},'7d':{turns:31,errors:31}}});
+ assert.deepEqual((await run(env,w)).done,['errors:opened']);
+ const [issue]=w.issues;
+ assert.match(issue.body,/window: 7d/);assert.match(issue.body,/turnsLast7Days: 31/);assert.match(issue.body,/errorPercent: 100/);
+ const done=[];
+ for(let h=1;h<=48;h++){w.now=NOW+h*3600e3;done.push(...(await run(env,w)).done);}
+ assert.deepEqual(done,['errors:commented','errors:commented'],'one comment per day, not 48');
+ assert.equal(issue.comments.length,2);assert.match(issue.comments[0],/Still breached[\s\S]*window: 7d/);
+ assert.ok(LONG_WINDOW_COMMENT_MS<=24*3600e3);
+});
+test('an hourly breach still comments every hour',async()=>{
+ const env=await alertEnv(),w=world({hour:{turns:100,errors:10,repaired:0,fallbacks:0}});
+ assert.deepEqual((await run(env,w)).done,['errors:opened']);
+ w.now=NOW+3600e3;assert.deepEqual((await run(env,w)).done,['errors:commented']);
+ w.now=NOW+2*3600e3;assert.deepEqual((await run(env,w)).done,['errors:commented']);
+ assert.match(w.issues[0].body,/window: 1h/);assert.match(w.issues[0].body,/turnsLastHour: 100/);
+});
+test('a quiet hour does not close an incident opened on 7 days; a window with enough healthy turns does',async()=>{
+ const env=await alertEnv(),w=world({hour:quietHour,accounts:{requests:2,server_errors:0},accountsLonger:{'24h':{requests:5,server_errors:0},'7d':{requests:25,server_errors:5}}});
+ assert.deepEqual((await run(env,w)).done,['accounts:opened']);
+ assert.match(w.issues[0].body,/window: 7d/);assert.match(w.issues[0].body,/requestsLast7Days: 25/);
+ // A quiet, healthy hour: the hour and 24 hours are below the minimum and the 7 days still breach.
+ w.now+=3600e3;assert.deepEqual((await run(env,w)).done,[]);assert.equal(w.issues[0].state,'open');
+ // The 7 days fall below the minimum too: unknown, still open.
+ w.now+=3600e3;w.accountsLonger={'24h':{requests:5,server_errors:0},'7d':{requests:12,server_errors:0}};
+ assert.deepEqual((await run(env,w)).done,[]);assert.equal(w.issues[0].state,'open');
+ // 24 hours with enough healthy requests decides and closes it.
+ w.now+=3600e3;w.accountsLonger={'24h':{requests:30,server_errors:0},'7d':{requests:40,server_errors:1}};
+ assert.deepEqual((await run(env,w)).done,['accounts:closed']);
+ assert.match(w.issues[0].comments.at(-1),/Healthy again[\s\S]*window: 24h/);
+});
+test('an unreadable longer window leaves errors and accounts unknown when the hour is quiet, and other signals working',async()=>{
+ const w=world({hour:quietHour,accounts:{requests:2,server_errors:0},issues:[{number:4,state:'open',title:'Assistant alert: errors',labels:LABELS,comments:[]}]});
+ const orig=w.fetch,longQ=new Set([...Object.values(ERRORS_WINDOW_SQL),...Object.values(ACCOUNTS_WINDOW_SQL)]);
+ w.fetch=async(url,init)=>longQ.has(init?.body)?new Response('x',{status:500}):orig(url,init);
+ const logs=[],r=await run(await alertEnv({spentUsd:8.5}),w,logs);
+ assert.deepEqual(r.done,['budget:opened']);assert.equal(state(r.results,'errors'),'unknown');assert.equal(state(r.results,'accounts'),'unknown');
+ assert.ok(logs.some(l=>l.includes('errors_window_metrics_unreadable')));assert.ok(logs.some(l=>l.includes('accounts_window_metrics_unreadable')));
+});
+
+// --- Blind (#822): the check cannot read its sources.
+const hourly=async(env,w,hours,from=0)=>{const done=[];for(let h=from;h<=hours;h++){w.now=NOW+h*3600e3;done.push(...(await run(env,w)).done);}return done;};
+test('blind: a missing SQL token for 5 hours opens nothing; at 6 hours it opens once, then comments at most once a day',async()=>{
+ assert.ok(SIGNALS.includes('blind'));assert.equal(DEFAULT_THRESHOLDS.blindHours,6);
+ const env=await alertEnv({vars:{ANALYTICS_SQL_TOKEN:undefined}}),w=world();
+ assert.deepEqual(await hourly(env,w,5),[],'5 hours blind is not yet a breach');
+ assert.equal(await env.INVITES.get(BLIND_SINCE_KEY),new Date(NOW).toISOString(),'the streak start is kept');
+ assert.deepEqual(await hourly(env,w,6,6),['blind:opened']);
+ const [issue]=w.issues;
+ assert.equal(issue.title,'Assistant alert: blind');assert.deepEqual(issue.labels,LABELS);
+ assert.match(issue.body,/sources: sql_token_missing/);assert.match(issue.body,/blindHours: 6/);assert.match(issue.body,/could not read its sources/);
+ assert.deepEqual(await hourly(env,w,6+48,7),['blind:commented','blind:commented'],'one comment per day, not 48');
+ assert.ok(issue.comments.every(c=>/Still breached[\s\S]*sql_token_missing/.test(c)));
+});
+test('blind: every metrics query failing for 6 hours breaches; one readable run closes it and clears the KV key',async()=>{
+ const env=await alertEnv(),w=world();w.failSql=true;const logs=[];
+ assert.deepEqual(await hourly(env,w,6),['blind:opened']);
+ assert.match(w.issues[0].body,/sources: metrics_unreadable/);
+ w.failSql=false;w.now+=3600e3;
+ const r=await run(env,w,logs);
+ assert.deepEqual(r.done,['blind:closed']);assert.equal(state(r.results,'blind'),'ok');
+ assert.equal(w.issues[0].state,'closed');assert.match(w.issues[0].comments.at(-1),/Healthy again/);
+ assert.equal(await env.INVITES.get(BLIND_SINCE_KEY),null,'the streak key is cleared');
+});
+test('blind: a single failed query among readable ones is not blind',async()=>{
+ const env=await alertEnv(),w=world(),orig=w.fetch;
+ w.fetch=async(url,init)=>init?.body===PUSH_SQL?new Response('x',{status:500}):orig(url,init);
+ for(let h=0;h<=8;h++){w.now=NOW+h*3600e3;const r=await run(env,w);assert.equal(state(r.results,'blind'),'ok');assert.deepEqual(r.done,[]);}
+ assert.equal(await env.INVITES.get(BLIND_SINCE_KEY),null,'no streak was written');
+});
+test('blind: an unreadable ledger for 6 hours breaches and names it; the KV key is written once per streak',async()=>{
+ const env=await alertEnv(),w=world();let puts=0;
+ const kv=env.INVITES,put=kv.put.bind(kv);kv.put=async(k,...a)=>{if(k===BLIND_SINCE_KEY)puts++;return put(k,...a);};
+ env.USAGE={idFromName:()=>({}),get:()=>({fetch:async()=>{throw Error('ledger down');}})};
+ assert.deepEqual(await hourly(env,w,6),['blind:opened']);
+ assert.match(w.issues[0].body,/sources: ledger_unreadable/);assert.equal(puts,1);
+});
+test('blind: KV get or put throwing leaves blind unknown and every other verdict unchanged',async()=>{
+ const verdicts=r=>Object.fromEntries(r.results.filter(x=>x.signal!=='blind').map(x=>[x.signal,x.state]));
+ const base=await run(await alertEnv({spentUsd:8.5,vars:{ANALYTICS_SQL_TOKEN:undefined}}),world());
+ for(const op of ['get','put']){
+  const env=await alertEnv({spentUsd:8.5,vars:{ANALYTICS_SQL_TOKEN:undefined}}),w=world(),logs=[];
+  const kv=env.INVITES,orig=kv[op].bind(kv);kv[op]=async(k,...a)=>{if(k===BLIND_SINCE_KEY)throw Error('kv down');return orig(k,...a);};
+  const r=await run(env,w,logs);
+  assert.equal(state(r.results,'blind'),'unknown',op);
+  assert.deepEqual(verdicts(r),verdicts(base),op);assert.deepEqual(r.done,base.done,op);
+  assert.ok(logs.some(l=>l.includes('blind_state_unreadable')),op);
+ }
+});
+test('blind: the incident body never holds a token or account value',async()=>{
+ const token='synthetic-sql-token';
+ const env=await alertEnv({vars:{CF_ACCOUNT_ID:undefined,ANALYTICS_SQL_TOKEN:token}}),w=world(),logs=[];
+ for(let h=0;h<=30;h++){w.now=NOW+h*3600e3;await run(env,w,logs);}
+ const text=w.issues.map(i=>i.body+i.comments.join('')).join('')+logs.join('');
+ assert.match(w.issues[0].body,/sources: account_id_missing/);
+ assert.ok(!text.includes(token)&&!/synthetic-(github|sql)-token|synthetic-account/.test(text));
+});

@@ -1,0 +1,169 @@
+// Weekly assistant operations digest (stl00/Cardybara#774), run from the hourly alert Cron Trigger (worker.js), not a
+// trigger or Worker of its own. Once per ISO week it comments on the one open issue titled `Assistant weekly report`
+// (label `infra`, opened when none is open) with the previous ISO week's aggregates: agent turns, error, repair and
+// fallback rates, the top error codes, model calls per turn, month-to-date spend from the UsageLedger, push sender
+// counts, account/Plaid/web push requests and 5xx per fixed route name, Worker version ids, and the cumulative agent
+// turns since 2026-11-17 (with a one-time line when they cross 50, the trigger for the target re-read in #715).
+//
+// The comment carries the week key (`<!-- weekly-report:2026-W48 -->`); a run that finds it among the issue's latest
+// comments does nothing. A missing token or an unreadable source is logged and nothing is posted; the next hourly run
+// tries again. Only numbers, fixed route names, error codes matching ^[a-z_]{1,40}$ and version ids reach the body:
+// never a client id, question, answer, card or address. docs/GATEWAY.md ("Weekly report") describes it.
+import {readConfig,withSettings,callLedger} from './gateway.js';
+import {ROUTE_NAMES} from './metrics.js';
+
+export const TITLE='Assistant weekly report';
+export const LABEL='infra';
+export const SINCE='2026-11-17';
+export const THRESHOLD=50;
+export const DOCS_URL='https://github.com/stl00/Cardybara/blob/main/docs/GATEWAY.md#weekly-report';
+const DAY=86400000;
+const CODE=/^[a-z_]{1,40}$/,VERSION=/^[0-9a-f][0-9a-f-]{7,39}$/;
+
+/** The ISO week key (`2026-W48`) of a UTC date. */
+export function isoWeek(ms){
+ const d=new Date(ms),day=(d.getUTCDay()+6)%7;// Monday 0
+ const thursday=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-day*DAY+3*DAY;
+ const year=new Date(thursday).getUTCFullYear(),week=1+Math.floor((thursday-Date.UTC(year,0,1))/(7*DAY));
+ return year+'-W'+String(week).padStart(2,'0');
+}
+/** The ISO week before the one `now` is in: {key, start, end} (start Monday 00:00 UTC, end the next Monday, exclusive). */
+export function previousWeek(now){
+ const d=new Date(now),day=(d.getUTCDay()+6)%7;
+ const end=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-day*DAY,start=end-7*DAY;
+ return {key:isoWeek(start),start,end};
+}
+const marker=key=>`<!-- weekly-report:${key} -->`;
+const at=ms=>`toDateTime('${new Date(ms).toISOString().slice(0,19).replace('T',' ')}')`;
+const between=(start,end)=>`timestamp >= ${at(start)} AND timestamp < ${at(end)}`;
+
+// A turn, as in the alert check: an agent request that ended with an answer or an error code.
+const TURN="blob1 = 'agent' AND double11 = 0 AND (double12 = 1 OR blob6 != '')";
+const ROUTES="blob1 IN ('account', 'plaid', 'webpush')";
+/** The SQL of one report, every count weighted by _sample_interval. */
+export function queries(week,now){
+ const w=between(week.start,week.end),month=new Date(now),monthStart=Date.UTC(month.getUTCFullYear(),month.getUTCMonth(),1);
+ return {
+  turns:`SELECT SUM(_sample_interval) AS turns, SUM(_sample_interval * IF(blob6 != '', 1, 0)) AS errors, SUM(_sample_interval * double8) AS repaired, SUM(_sample_interval * double9) AS fallbacks FROM cardybara_agent_metrics WHERE ${TURN} AND ${w} FORMAT JSON`,
+  // Model calls of every agent request (a turn that asked for wallet tools spans several requests), divided by turns.
+  modelCalls:`SELECT SUM(_sample_interval * double2) AS model_calls FROM cardybara_agent_metrics WHERE blob1 = 'agent' AND ${w} FORMAT JSON`,
+  errorCodes:`SELECT blob6 AS code, SUM(_sample_interval) AS count FROM cardybara_agent_metrics WHERE ${TURN} AND blob6 != '' AND ${w} GROUP BY code ORDER BY count DESC LIMIT 20 FORMAT JSON`,
+  push:`SELECT SUM(_sample_interval) AS runs, SUM(_sample_interval * double2) AS sent, SUM(_sample_interval * double4) AS failed, SUM(_sample_interval * double5) AS expired FROM cardybara_agent_metrics WHERE blob1 = 'push' AND ${w} FORMAT JSON`,
+  routes:`SELECT blob1 AS family, blob2 AS name, SUM(_sample_interval) AS requests, SUM(_sample_interval * IF(double1 >= 500, 1, 0)) AS server_errors FROM cardybara_agent_metrics WHERE ${ROUTES} AND ${w} GROUP BY family, name ORDER BY family, name LIMIT 100 FORMAT JSON`,
+  versions:`SELECT blob2 AS version, SUM(_sample_interval) AS requests FROM cardybara_agent_metrics WHERE blob1 IN ('agent', 'chat') AND ${w} GROUP BY version ORDER BY requests DESC LIMIT 20 FORMAT JSON`,
+  cumulative:`SELECT SUM(_sample_interval) AS turns FROM cardybara_agent_metrics WHERE ${TURN} AND ${between(Date.parse(SINCE+'T00:00:00Z'),week.end)} FORMAT JSON`,
+  monthTurns:`SELECT SUM(_sample_interval) AS turns FROM cardybara_agent_metrics WHERE ${TURN} AND ${between(monthStart,now)} FORMAT JSON`,
+ };
+}
+
+const num=v=>{const x=Number(v);return Number.isFinite(x)&&x>=0?x:0;};
+async function sqlRows(env,fetch,query){
+ const r=await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CF_ACCOUNT_ID)}/analytics_engine/sql`,{method:'POST',headers:{Authorization:'Bearer '+env.ANALYTICS_SQL_TOKEN},body:query});
+ if(!r.ok){await r.body?.cancel().catch(()=>{});throw Error('sql_failed');}
+ const data=(await r.json())?.data;
+ if(!Array.isArray(data))throw Error('sql_failed');
+ return data;
+}
+
+/** Reads the week's figures; throws when any query fails, so a partial report is never posted. */
+export async function readFigures(env,fetch,week,now){
+ const q=queries(week,now),rows=Object.fromEntries(await Promise.all(Object.entries(q).map(async([k,v])=>[k,await sqlRows(env,fetch,v)])));
+ const one=k=>rows[k][0]||{};
+ const t=one('turns');
+ // Only codes of the fixed shape reach the body; anything else is counted as `other`.
+ const codes=new Map();
+ for(const r of rows.errorCodes){const c=typeof r.code==='string'&&CODE.test(r.code)?r.code:'other';codes.set(c,(codes.get(c)||0)+num(r.count));}
+ const allowed=new Set(Object.entries(ROUTE_NAMES).flatMap(([f,names])=>names.map(n=>f+'/'+n)));
+ const routes=new Map();
+ for(const r of rows.routes){const k=r.family+'/'+r.name;if(!allowed.has(k))continue;const e=routes.get(k)||{requests:0,serverErrors:0};e.requests+=num(r.requests);e.serverErrors+=num(r.server_errors);routes.set(k,e);}
+ const p=one('push');
+ return {
+  turns:num(t.turns),errors:num(t.errors),repaired:num(t.repaired),fallbacks:num(t.fallbacks),modelCalls:num(one('modelCalls').model_calls),
+  errorCodes:[...codes].sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1)).slice(0,5).map(([code,count])=>({code,count})),
+  push:{runs:num(p.runs),sent:num(p.sent),failed:num(p.failed),expired:num(p.expired)},
+  routes:[...routes].sort(([a],[b])=>a<b?-1:1).map(([route,v])=>({route,...v})),
+  versions:rows.versions.map(r=>r.version).filter(v=>typeof v==='string'&&VERSION.test(v)),
+  cumulative:num(one('cumulative').turns),monthTurns:num(one('monthTurns').turns),
+ };
+}
+
+const n=v=>String(Math.round(v*100)/100);
+const pct=(part,whole)=>whole>0?n(100*part/whole)+'%':'n/a (no turns)';
+const usd=micros=>'$'+(micros/1e6).toFixed(2);
+/**
+ * The comment for one week. f: readFigures' result; spend: {micros, budgetMicros, month} (budgetMicros 0 when unset).
+ * Only numbers and the strings readFigures already filtered reach it.
+ */
+export function reportBody(week,f,spend){
+ const lines=[marker(week.key),`## Week ${week.key} (${new Date(week.start).toISOString().slice(0,10)} to ${new Date(week.end-DAY).toISOString().slice(0,10)}, UTC)`,''];
+ lines.push(`Agent turns: ${n(f.turns)}`);
+ lines.push(`- error rate: ${pct(f.errors,f.turns)} (${n(f.errors)})`);
+ lines.push(`- repair rate: ${pct(f.repaired,f.turns)} (${n(f.repaired)})`);
+ lines.push(`- fallback rate: ${pct(f.fallbacks,f.turns)} (${n(f.fallbacks)})`);
+ lines.push(`- model calls per turn: ${f.turns>0?n(f.modelCalls/f.turns):'n/a (no turns)'}`);
+ lines.push('','Top error codes:');
+ if(f.errorCodes.length)for(const e of f.errorCodes)lines.push(`- ${e.code}: ${n(e.count)}`);else lines.push('- none');
+ const perTurn=spend.monthTurns>0?`, ${usd(spend.micros/spend.monthTurns)} per turn over ${n(spend.monthTurns)} month-to-date turns`:', per turn n/a (no month-to-date turns)';
+ lines.push('',`Spend (UsageLedger, month to date ${spend.month}): ${usd(spend.micros)} of ${spend.budgetMicros>0?usd(spend.budgetMicros):'no'} budget${perTurn}`);
+ lines.push('',`Push sender: ${n(f.push.runs)} runs, ${n(f.push.sent)} sent, ${n(f.push.failed)} failed, ${n(f.push.expired)} expired`);
+ lines.push('','Account, Plaid and web push routes (requests / 5xx):');
+ if(f.routes.length)for(const r of f.routes)lines.push(`- ${r.route}: ${n(r.requests)} / ${n(r.serverErrors)}`);else lines.push('- no requests');
+ lines.push('',`Worker versions seen: ${f.versions.length?f.versions.join(', '):'none'}`);
+ lines.push('',`Cumulative agent turns since ${SINCE}: ${n(f.cumulative)}`);
+ if(f.cumulative>=THRESHOLD&&f.cumulative-f.turns<THRESHOLD)lines.push(`${THRESHOLD}-turn threshold for the target re-read (#715) reached`);
+ lines.push('',`Aggregates only, counts weighted by _sample_interval. What each line means: ${DOCS_URL}`);
+ return lines.join('\n');
+}
+
+// --- GitHub: the alert check's token (Issues: write on this repository).
+function github(env,fetch){
+ const repo=/^[\w.-]+\/[\w.-]+$/.test(env.GITHUB_REPO||'')?env.GITHUB_REPO:'stl00/Cardybara';
+ const call=async(path,init={})=>{
+  const r=await fetch('https://api.github.com/repos/'+repo+path,{...init,headers:{Authorization:'Bearer '+env.GITHUB_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'cardybara-gateway-alerts',...(init.body?{'Content-Type':'application/json'}:{})}});
+  if(!r.ok){await r.body?.cancel().catch(()=>{});throw Error('github_'+r.status);}
+  return r.json();
+ };
+ return {
+  find:async()=>{
+   for(let page=1;page<=5;page++){
+    const list=await call(`/issues?state=open&labels=${LABEL}&per_page=100&page=${page}`);
+    const hit=list.find(i=>!i.pull_request&&i.title===TITLE);
+    if(hit||list.length<100)return hit||null;
+   }
+   return null;
+  },
+  // The last page of up to 10 comments: the latest ones.
+  latestComments:async issue=>{
+   const count=num(issue.comments);
+   if(!count)return [];
+   return call(`/issues/${issue.number}/comments?per_page=10&page=${Math.ceil(count/10)}`);
+  },
+  create:()=>call('/issues',{method:'POST',body:JSON.stringify({title:TITLE,body:`Weekly assistant operations digest (#774): one comment per ISO week, posted by the gateway's hourly alert check. Aggregates only. What each line means: ${DOCS_URL}`,labels:[LABEL]})}),
+  comment:(number,body)=>call(`/issues/${number}/comments`,{method:'POST',body:JSON.stringify({body})}),
+ };
+}
+
+/** Run from the hourly scheduled handler. deps: {fetch, now, log}. Never throws. */
+export async function runWeeklyReport(env,{fetch=(...a)=>globalThis.fetch(...a),now=Date.now,log=l=>console.log(l)}={}){
+ const say=o=>log(JSON.stringify({weekly:o}));
+ try{
+  if(!env.GITHUB_TOKEN){say('github_token_missing');return {skipped:'github_token_missing'};}
+  if(!env.ANALYTICS_SQL_TOKEN||!env.CF_ACCOUNT_ID){say('sql_token_missing');return {skipped:'sql_token_missing'};}
+  const t=now(),week=previousWeek(t),gh=github(env,fetch);
+  const issue=await gh.find();
+  if(issue&&(await gh.latestComments(issue)).some(c=>typeof c?.body==='string'&&c.body.includes(marker(week.key))))return {skipped:'already_posted',week:week.key};
+  let figures;
+  try{figures=await readFigures(env,fetch,week,t);}catch{say('metrics_unreadable');return {skipped:'metrics_unreadable'};}
+  let spend;
+  try{
+   const month=new Date(t).toISOString().slice(0,7),{micros}=await callLedger(env,'month',{month});
+   const config=await withSettings(readConfig(env),env);
+   if(!Number.isFinite(micros))throw Error('ledger');
+   spend={micros,budgetMicros:config.monthlyBudgetMicros>0?config.monthlyBudgetMicros:0,month,monthTurns:figures.monthTurns};
+  }catch{say('ledger_unreadable');return {skipped:'ledger_unreadable'};}
+  const target=issue||await gh.create();
+  await gh.comment(target.number,reportBody(week,figures,spend));
+  say({posted:week.key});
+  return {posted:week.key};
+ }catch(e){say({failed:String(e?.message||'error').slice(0,40)});return {failed:true};}
+}
