@@ -28,7 +28,9 @@ const init = INIT + CLOCK + `localStorage.setItem('cardybara-wallet-cards-v1',${
 const VISIBLE_ALERTS = `[...document.querySelectorAll('.ant-alert')].filter(e=>{const r=e.getBoundingClientRect();if(!(r.width>0&&r.height>0))return false;
   for(let x=e;x&&x!==document.documentElement;x=x.parentElement){const s=getComputedStyle(x);if(s.display==='none'||s.visibility==='hidden')return false;}return true;})`;
 const NUDGES = `[...document.querySelectorAll('.credit-manager .nudge-item')].map(n=>n.dataset.nudge)`;
-const NEAR_END_ROW = '.credit-row:not(.credit-row-needs-fee):not(.credit-row-off-cycle) .ant-btn-primary';
+// Not a button still saving the previous mark: a loading antd button swallows the tap, so the press sends no click.
+const NEAR_END_ROW = '.credit-row:not(.credit-row-needs-fee):not(.credit-row-off-cycle) .ant-btn-primary:not(.ant-btn-loading)';
+const SAVING = `document.querySelector('.credit-manager .ant-btn-loading')`;
 
 test('the density check holds Credits and Rewards to one banner and measures Guide and Catalog', () => {
   const by = id => SCREENS.find(s => s.id === id);
@@ -55,6 +57,9 @@ test('Credits with two qualifying nudges shows one banner; the next shows once t
       const before = await c.evaluate(OVERDUE);
       await c.tap(NEAR_END_ROW);
       await c.until(`(${OVERDUE})!==${JSON.stringify(before)}`, 'the credit marked used');
+      // The banner can change before the row's save settles (CI run 47572522454: the next tap pressed a button that
+      // was still loading and got no click). Wait until nothing is saving before the next tap.
+      await c.until(`!${SAVING}`, 'the mark saved');
     }
     await c.until(`!document.querySelector('.credit-manager [data-nudge="overdue"]')`, 'the near-end banner resolved');
     await c.until(`${VISIBLE_ALERTS}.length===1&&${VISIBLE_ALERTS}[0].matches('.fee-date-hint')`, 'the fee-date hint in its place');
