@@ -12,6 +12,9 @@ import ProductPickerPanel,{ChosenProduct} from './ProductPickerPanel.jsx';
 import {FeeDateInput,feeDateRule} from './CardEditor.jsx';
 import usePlaidLink from './usePlaidLink.js';
 import InfoTip from './InfoTip.jsx';
+import {runtimeKind} from './runtime.js';
+import {gatewayConfigured} from '../extension-next/model-client.js';
+import {ACCOUNT_CHANGE_EVENT,OPEN_ACCOUNT_EVENT,readAccount} from './accountClient.js';
 const {Text}=Typography;
 // "Not in the list": the user names the card themself and it stays unrecognised.
 export const OTHER_PRODUCT='other';
@@ -66,9 +69,26 @@ export const liveBanks=()=>CONNECTABLE_BANKS.map(bankName).join(t('、'));
 // With `onConnect` the wallet can read bank pages and leads to the bank list. Without it (the web wallet, manual entry only)
 // the first step is adding a card by hand through `onAdd`. Quiet UI (#740): one line and one action; the explanation sits
 // behind the ⓘ, and "import a backup" stays in the add-card ⋯ menu (`onImport`) and the header or More menu.
-export function EmptyWalletWelcome({onConnect,onAdd,onImport,plaidGateway=null}){
+const accountStore=()=>{try{return typeof localStorage==='undefined'?null:localStorage}catch{return null}};
+const signedIn=()=>{const s=accountStore();return !!(s&&readAccount(s));};
+/** #816: the whole condition for "already use Cardybara on another device? Sign in", kept apart so a test can drive it. */
+export const showSignInElsewhere=({kind,gateway,account,cards})=>kind==='web'&&!!gateway&&!account&&!cards;
+/**
+ * #816: a returning user on a new device (an iPhone Home Screen app starts empty and signed out) signs in instead of
+ * adding cards again; the existing sync then pulls the wallet. Opens the header's sign-in sheet (AccountEntry), the same
+ * flow as Settings. Web build only, signed out, empty wallet, with a gateway; never in the extension or the dev server.
+ */
+export function SignInElsewhere({cards=0,kind=runtimeKind(),gateway=gatewayConfigured,onOpen,className=''}){
+ useI18n();const [account,setAccount]=useState(signedIn);
+ useEffect(()=>{const a=()=>setAccount(signedIn());window.addEventListener(ACCOUNT_CHANGE_EVENT,a);return()=>window.removeEventListener(ACCOUNT_CHANGE_EVENT,a);},[]);
+ if(!showSignInElsewhere({kind,gateway,account,cards}))return null;
+ const open=()=>{onOpen?.();window.dispatchEvent(new Event(OPEN_ACCOUNT_EVENT));};
+ return <div className={('sign-in-elsewhere '+className).trim()}><Text type="secondary">{t('已经在别的设备用 Cardybara？')}</Text>
+  <Button type="link" size="small" className="sign-in-elsewhere-action" onClick={open}>{t('登录')}</Button></div>;
+}
+export function EmptyWalletWelcome({onConnect,onAdd,onImport,plaidGateway=null,cards=0}){
  useI18n();
  const line=(about)=><span className="empty-wallet-line">{t('欢迎，这是你的新钱包')}<InfoTip title={about}/></span>;
- if(!onConnect)return <Alert className="empty-wallet-manual" style={{marginBottom:20}} type="info" showIcon title={line(t('从卡种目录里选一张卡，再填写尾号，就能把它记进钱包。数据默认只保存在这个浏览器里，只有登录账号并开启同步时才会存一份到服务器。'))} description={onAdd&&<AddWalletCard onAdd={onAdd} onImport={onImport} plaidGateway={plaidGateway}/>}/>;
+ if(!onConnect)return <Alert className="empty-wallet-manual" style={{marginBottom:20}} type="info" showIcon title={line(t('从卡种目录里选一张卡，再填写尾号，就能把它记进钱包。数据默认只保存在这个浏览器里，只有登录账号并开启同步时才会存一份到服务器。'))} description={onAdd&&<><AddWalletCard onAdd={onAdd} onImport={onImport} plaidGateway={plaidGateway}/><SignInElsewhere cards={cards}/></>}/>;
  return <Alert className="empty-wallet-connect" style={{marginBottom:20}} type="info" showIcon title={line(<>{t('选择一家银行并登录，读取页面上可确认的卡片；没有识别到时，可以手动添加卡种与尾号。不需要旧备份。')}{SCOPED&&<div className="beta-scope-note">{t('这个测试版可以连接 {0}。',[liveBanks()])}</div>}</>)} description={<Button type="primary" onClick={onConnect}>{t('连接第一家银行')}</Button>}/>;
 }

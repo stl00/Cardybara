@@ -270,3 +270,5 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .mobile-tabbar.is-over{z
 .card-sections>.ant-collapse-item>.ant-collapse-header>.ant-collapse-title{min-width:0}
 .card-section-label{display:flex;flex-direction:column;min-width:0}.card-section-summary{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px}
 .card-snapshot-note{margin:8px 0 0!important;font-size:12px}
+/* Issue 816: the empty web wallet's "already use Cardybara on another device? Sign in" line, under the welcome action and above the guide's buttons. */
+.sign-in-elsewhere{display:flex;flex-wrap:wrap;align-items:center;gap:0 2px;margin-top:8px}.sign-in-elsewhere .ant-btn-link{padding-inline:4px}.web-guide .guide-sign-in{justify-content:center;margin:0 0 8px}
