@@ -31,8 +31,10 @@ test('the wallet bundle next to the scope marker gets the same addition, and oth
     const bundle = 'const a=["Chase","Amex US"],b="cardybara-scope:Chase,Amex US";export{a,b};';
     await writeFile(join(dir, 'assets', 'index-x.js'), bundle);
     await writeFile(join(dir, 'worker.js'), 'const banks=["Chase","Amex US"];');
+    await writeFile(join(dir, 'assets', 'index-y.js'), 'OL=[`Chase`,`Amex US`],Use=`cardybara-scope:Chase,Amex US`;');
     await offerCiti(dir);
     assert.equal(await readFile(join(dir, 'assets', 'index-x.js'), 'utf8'), 'const a=["Chase","Amex US","Citi US"],b="cardybara-scope:Chase,Amex US";export{a,b};');
+    assert.equal(await readFile(join(dir, 'assets', 'index-y.js'), 'utf8'), 'OL=[`Chase`,`Amex US`,`Citi US`],Use=`cardybara-scope:Chase,Amex US`;', 'the minifier\'s backtick quotes');
     assert.equal(await readFile(join(dir, 'worker.js'), 'utf8'), 'const banks=["Chase","Amex US"];', 'a file without the scope marker is not touched');
   } finally { await rm(dir, {recursive: true, force: true}); }
 });

@@ -836,12 +836,13 @@ export async function offerCiti(dir){
  if(banks===null||banks.includes('Citi US')){note('the package already offers Citi US');return;}
  const offered=JSON.stringify([...banks,'Citi US']);
  await writeFile(file,text.replace(m[0],`BUILD_BANKS=${offered};`));
- const marker='cardybara-scope:'+banks.join(','),list=JSON.stringify(banks);
+ // The minifier may quote the names with ", ' or ` (it writes [`Chase`,`Amex US`]).
+ const marker='cardybara-scope:'+banks.join(','),lists=['"',"'",'`'].map(q=>[banks,[...banks,'Citi US']].map(l=>`[${l.map(b=>q+b+q).join(',')}]`));
  let wallet=0;
  for(const name of (await readdir(dir,{recursive:true})).filter(n=>n.endsWith('.js')&&n!=='build-scope.js')){
   const f=join(dir,name),t=await readFile(f,'utf8');
-  if(!t.includes(marker)||!t.includes(list))continue;
-  await writeFile(f,t.split(list).join(offered));wallet++;
+  if(!t.includes(marker)||!lists.some(([l])=>t.includes(l)))continue;
+  await writeFile(f,lists.reduce((t,[l,o])=>t.split(l).join(o),t));wallet++;
  }
  note('the package offers',banks.join(', '),`only: Citi US added to its bank list in the extracted copy${wallet?' and its wallet bundle':' (no wallet bundle carries the list)'} (not run on the shipped scope)`);
 }
