@@ -154,10 +154,18 @@ for (const lang of ['zh-CN', 'en-US']) {
   test(`account export at 375 px (${lang}): hidden signed out, signed in it downloads what the server holds`, {timeout: 180000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
     const srv = await startServer();
     const downloads = mkdtempSync(join(tmpdir(), 'cardybara-export-')), watcher = downloadWatcher();
+    // On macOS Chrome writes the download through its own temp folder, NSTemporaryDirectory() (/var/folders/...), not TMPDIR.
+    // Where only TMPDIR is writable (the verifier's sandbox) that write is refused and Chrome reports the download `canceled`.
+    // MAC_CHROMIUM_TMPDIR points Chrome's temp folder under this test's TMPDIR; elsewhere it changes nothing.
+    const chromeTmp = mkdtempSync(join(tmpdir(), 'cardybara-chrome-tmp-')), envBefore = process.env.MAC_CHROMIUM_TMPDIR;
+    process.env.MAC_CHROMIUM_TMPDIR = chromeTmp;
     try {
       // withPhone kills its Chrome and removes its profile in its own finally; this test removes the download folder.
       const log = await withPhone(c => exportFlow(c, srv, lang, downloads, watcher), {origin: srv.origin, init: seed(lang, CARDS), onEvent: watcher.onEvent});
       assert.equal(log.length, 3);
-    } finally { srv.server.closeAllConnections?.(); srv.server.close(); rmSync(downloads, {recursive: true, force: true}); }
+    } finally { srv.server.closeAllConnections?.(); srv.server.close(); rmSync(downloads, {recursive: true, force: true});
+      if (envBefore === undefined) delete process.env.MAC_CHROMIUM_TMPDIR; else process.env.MAC_CHROMIUM_TMPDIR = envBefore;
+      rmSync(chromeTmp, {recursive: true, force: true});
+    }
   });
 }
