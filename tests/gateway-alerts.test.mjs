@@ -1,7 +1,7 @@
 // Hourly alert check and KV switches (stl00/Cardybara#259). Synthetic query results and an in-memory GitHub only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL,ERRORS_WINDOW_SQL,ACCOUNTS_WINDOW_SQL,ACCOUNTS_ROUTES_WINDOW_SQL,LONG_WINDOW_COMMENT_MS,LABELS} from '../gateway/src/alerts.js';
+import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL,ERRORS_WINDOW_SQL,ACCOUNTS_WINDOW_SQL,ACCOUNTS_ROUTES_WINDOW_SQL,LONG_WINDOW_COMMENT_MS,LABELS,SIGNALS,BLIND_SINCE_KEY} from '../gateway/src/alerts.js';
 import {parseSwitches,withoutDisabledTools,unavailableText} from '../gateway/src/switches.js';
 import {callLedger,SETTINGS_KEY} from '../gateway/src/gateway.js';
 import {localGateway} from '../gateway/src/local.mjs';
@@ -466,4 +466,62 @@ test('an unreadable longer window leaves errors and accounts unknown when the ho
  const logs=[],r=await run(await alertEnv({spentUsd:8.5}),w,logs);
  assert.deepEqual(r.done,['budget:opened']);assert.equal(state(r.results,'errors'),'unknown');assert.equal(state(r.results,'accounts'),'unknown');
  assert.ok(logs.some(l=>l.includes('errors_window_metrics_unreadable')));assert.ok(logs.some(l=>l.includes('accounts_window_metrics_unreadable')));
+});
+
+// --- Blind (#822): the check cannot read its sources.
+const hourly=async(env,w,hours,from=0)=>{const done=[];for(let h=from;h<=hours;h++){w.now=NOW+h*3600e3;done.push(...(await run(env,w)).done);}return done;};
+test('blind: a missing SQL token for 5 hours opens nothing; at 6 hours it opens once, then comments at most once a day',async()=>{
+ assert.ok(SIGNALS.includes('blind'));assert.equal(DEFAULT_THRESHOLDS.blindHours,6);
+ const env=await alertEnv({vars:{ANALYTICS_SQL_TOKEN:undefined}}),w=world();
+ assert.deepEqual(await hourly(env,w,5),[],'5 hours blind is not yet a breach');
+ assert.equal(await env.INVITES.get(BLIND_SINCE_KEY),new Date(NOW).toISOString(),'the streak start is kept');
+ assert.deepEqual(await hourly(env,w,6,6),['blind:opened']);
+ const [issue]=w.issues;
+ assert.equal(issue.title,'Assistant alert: blind');assert.deepEqual(issue.labels,LABELS);
+ assert.match(issue.body,/sources: sql_token_missing/);assert.match(issue.body,/blindHours: 6/);assert.match(issue.body,/could not read its sources/);
+ assert.deepEqual(await hourly(env,w,6+48,7),['blind:commented','blind:commented'],'one comment per day, not 48');
+ assert.ok(issue.comments.every(c=>/Still breached[\s\S]*sql_token_missing/.test(c)));
+});
+test('blind: every metrics query failing for 6 hours breaches; one readable run closes it and clears the KV key',async()=>{
+ const env=await alertEnv(),w=world();w.failSql=true;const logs=[];
+ assert.deepEqual(await hourly(env,w,6),['blind:opened']);
+ assert.match(w.issues[0].body,/sources: metrics_unreadable/);
+ w.failSql=false;w.now+=3600e3;
+ const r=await run(env,w,logs);
+ assert.deepEqual(r.done,['blind:closed']);assert.equal(state(r.results,'blind'),'ok');
+ assert.equal(w.issues[0].state,'closed');assert.match(w.issues[0].comments.at(-1),/Healthy again/);
+ assert.equal(await env.INVITES.get(BLIND_SINCE_KEY),null,'the streak key is cleared');
+});
+test('blind: a single failed query among readable ones is not blind',async()=>{
+ const env=await alertEnv(),w=world(),orig=w.fetch;
+ w.fetch=async(url,init)=>init?.body===PUSH_SQL?new Response('x',{status:500}):orig(url,init);
+ for(let h=0;h<=8;h++){w.now=NOW+h*3600e3;const r=await run(env,w);assert.equal(state(r.results,'blind'),'ok');assert.deepEqual(r.done,[]);}
+ assert.equal(await env.INVITES.get(BLIND_SINCE_KEY),null,'no streak was written');
+});
+test('blind: an unreadable ledger for 6 hours breaches and names it; the KV key is written once per streak',async()=>{
+ const env=await alertEnv(),w=world();let puts=0;
+ const kv=env.INVITES,put=kv.put.bind(kv);kv.put=async(k,...a)=>{if(k===BLIND_SINCE_KEY)puts++;return put(k,...a);};
+ env.USAGE={idFromName:()=>({}),get:()=>({fetch:async()=>{throw Error('ledger down');}})};
+ assert.deepEqual(await hourly(env,w,6),['blind:opened']);
+ assert.match(w.issues[0].body,/sources: ledger_unreadable/);assert.equal(puts,1);
+});
+test('blind: KV get or put throwing leaves blind unknown and every other verdict unchanged',async()=>{
+ const verdicts=r=>Object.fromEntries(r.results.filter(x=>x.signal!=='blind').map(x=>[x.signal,x.state]));
+ const base=await run(await alertEnv({spentUsd:8.5,vars:{ANALYTICS_SQL_TOKEN:undefined}}),world());
+ for(const op of ['get','put']){
+  const env=await alertEnv({spentUsd:8.5,vars:{ANALYTICS_SQL_TOKEN:undefined}}),w=world(),logs=[];
+  const kv=env.INVITES,orig=kv[op].bind(kv);kv[op]=async(k,...a)=>{if(k===BLIND_SINCE_KEY)throw Error('kv down');return orig(k,...a);};
+  const r=await run(env,w,logs);
+  assert.equal(state(r.results,'blind'),'unknown',op);
+  assert.deepEqual(verdicts(r),verdicts(base),op);assert.deepEqual(r.done,base.done,op);
+  assert.ok(logs.some(l=>l.includes('blind_state_unreadable')),op);
+ }
+});
+test('blind: the incident body never holds a token or account value',async()=>{
+ const token='synthetic-sql-token';
+ const env=await alertEnv({vars:{CF_ACCOUNT_ID:undefined,ANALYTICS_SQL_TOKEN:token}}),w=world(),logs=[];
+ for(let h=0;h<=30;h++){w.now=NOW+h*3600e3;await run(env,w,logs);}
+ const text=w.issues.map(i=>i.body+i.comments.join('')).join('')+logs.join('');
+ assert.match(w.issues[0].body,/sources: account_id_missing/);
+ assert.ok(!text.includes(token)&&!/synthetic-(github|sql)-token|synthetic-account/.test(text));
 });

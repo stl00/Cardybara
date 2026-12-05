@@ -20,6 +20,7 @@ export default function LedgerCard({card,events,day,hidden=false,onSetFeeDate}){
   ...(previous&&!l.open?[]:[{key:'open',label:t('周期未结束'),children:show(l.open)}]),
   ...(l.unused||l.skipped?[{key:'other',label:t('标记未用 / 不适用'),children:`${show(l.unused)} / ${show(l.skipped)}`}]:[]),
   ...(l.offCycle.count?[{key:'offCycle',label:t(previous?'四年期 / 一次性 Credit（上期已用）':'四年期 / 一次性 Credit（本期已用）'),children:`${show(l.offCycle.used)} · ${l.offCycle.credits.map(c=>c.title).join(' / ')}`}]:[]),
+  ...(l.earlierProduct?[{key:'earlierProduct',label:t('旧卡种已用（已计入“已用”）'),children:`${show(l.earlierProduct.used)} · ${l.earlierProduct.credits.map(c=>c.title).join(' / ')}`}]:[]),
   {key:'fee',label:t('公布年费'),children:show(l.annualFee)},
   {key:'net',label:t('已用减年费'),children:show(l.netOfFee.used)}
  ];
@@ -31,6 +32,7 @@ export default function LedgerCard({card,events,day,hidden=false,onSetFeeDate}){
   {missingDate?<Paragraph type="secondary">{t('填年费日，周年福利才能算周期')}{onSetFeeDate&&<> · <a onClick={onSetFeeDate}>{t('设置年费日')}</a></>}</Paragraph>:l.beforeCard?<Paragraph type="secondary">{t('这张卡在上一个持卡年度还没开，没有账本。')}</Paragraph>:<>
    <Text type="secondary">{l.period.start} — {l.period.end}</Text>
    <Descriptions size="small" column={{xs:1,sm:2}} style={{marginTop:8}} items={items}/>
+   {l.earlierProduct&&<Paragraph type="secondary" style={{fontSize:12,margin:0}}>{t('含换卡前旧卡种已用 {0}',[show(l.earlierProduct.used)])}</Paragraph>}
    {l.needsFeeDate&&<Paragraph type="secondary" style={{fontSize:12,margin:0}}>{t('{0} 项持卡年度 Credit 没有年费日，未计入。',[l.excluded.cardYearCredits])}</Paragraph>}
    <Paragraph type="secondary" style={{fontSize:12,margin:'8px 0 0'}}>{t('“已用”只来自你自己的标记；周期结束仍没标记的算“未记录”，不当作已用，也不当作错过。年费为公布标准年费，不是实际扣款。')}</Paragraph></>}
  </div>;
