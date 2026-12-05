@@ -83,8 +83,9 @@ export function SignInElsewhere({cards=0,kind=runtimeKind(),gateway=gatewayConfi
  useEffect(()=>{const a=()=>setAccount(signedIn());window.addEventListener(ACCOUNT_CHANGE_EVENT,a);return()=>window.removeEventListener(ACCOUNT_CHANGE_EVENT,a);},[]);
  if(!showSignInElsewhere({kind,gateway,account,cards}))return null;
  const open=()=>{onOpen?.();window.dispatchEvent(new Event(OPEN_ACCOUNT_EVENT));};
- return <div className={('sign-in-elsewhere '+className).trim()}><Text type="secondary">{t('已经在别的设备用 Cardybara？')}</Text>
-  <Button type="link" size="small" className="sign-in-elsewhere-action" onClick={open}>{t('登录')}</Button></div>;
+ // One quiet text link, not an Ant button plus a secondary line: the empty screens allow two buttons and no paragraph (#740).
+ return <div className={('sign-in-elsewhere '+className).trim()}><button type="button" className="sign-in-elsewhere-action" onClick={open}>
+  <span className="sign-in-elsewhere-question">{t('已经在别的设备用 Cardybara？')}</span> <span className="sign-in-elsewhere-verb">{t('登录')}</span></button></div>;
 }
 export function EmptyWalletWelcome({onConnect,onAdd,onImport,plaidGateway=null,cards=0}){
  useI18n();
