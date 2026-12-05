@@ -143,12 +143,14 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
           const box=()=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(n=>Math.round(n*10)/10).join()};
           const moves=t=>t instanceof Element&&(t.contains(e)||!!t.closest('.ant-modal-root,.ant-modal-wrap,.ant-drawer'));
           const busy=()=>document.getAnimations().some(a=>a.playState==='running'&&a.effect?.getComputedTiming().endTime!==Infinity&&moves(a.effect.target));
-          // A frame, or 100 ms if the busy machine renders none: a starved compositor must neither hang this (the CDP call
-          // then times out after 30 s) nor count as movement. Quiet for 150 ms is checked before the 1.5 s cap, so one slow
-          // frame is not reported as moving (#794).
-          const frame=()=>new Promise(r=>{requestAnimationFrame(()=>r());setTimeout(r,100);}),t0=performance.now();let last=box(),since=t0;
-          for(;;){await frame();const now=box();if(now!==last||busy()){last=now;since=performance.now();}else if(performance.now()-since>=150)break;
-            if(performance.now()-t0>1500)return {why:'still moving',what:document.getAnimations().filter(a=>a.playState==='running'&&moves(a.effect?.target)).map(a=>a.animationName||a.transitionProperty).join()||'its box changed'};}
+          // A frame, or 100 ms if the busy machine renders none: a starved compositor must not hang this (the CDP call then
+          // times out after 30 s). A timer tick is not a frame, though: the page's own motion (antd/rc-motion) advances in
+          // animation frames, so 150 ms without a rendered frame says nothing about whether it is done. Settled therefore
+          // needs 150 ms and at least 2 rendered frames with no movement; quiet is checked before the 1.5 s cap, so one slow
+          // frame is not reported as moving, and a page that renders no frame is retried until the deadline (#794).
+          const frame=()=>new Promise(r=>{requestAnimationFrame(()=>r(1));setTimeout(()=>r(0),100);}),t0=performance.now();let last=box(),since=t0,frames=0,drawn=0;
+          for(;;){const f=await frame();frames+=f;drawn+=f;const now=box();if(now!==last||busy()){last=now;since=performance.now();frames=0;}else if(performance.now()-since>=150&&frames>=2)break;
+            if(performance.now()-t0>1500)return drawn<2?{why:'no frame rendered'}:{why:'still moving',what:document.getAnimations().filter(a=>a.playState==='running'&&moves(a.effect?.target)).map(a=>a.animationName||a.transitionProperty).join()||'its box changed'};}
           // A finger can only tap what is on screen and on top there.
           const r=e.getBoundingClientRect(),x=r.left+r.width*${fx},y=r.top+r.height*${fy};
           if(x<0||y<0||x>innerWidth||y>innerHeight)return {why:'off screen at '+Math.round(x)+','+Math.round(y)};

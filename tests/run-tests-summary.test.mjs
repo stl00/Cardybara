@@ -40,6 +40,7 @@ not ok 3 - top fails
   type: 'test'
   location: '/elsewhere/b.test.mjs:4:1'
   failureType: 'testCodeFailure'
+  error: "cannot tap .x: still moving after 20 s"
   ...
 # Subtest: has no location
 not ok 4 - has no location
@@ -56,12 +57,12 @@ ok 5 - later test
 # fail 3
 `;
 
-test('every not ok line is listed with its file, nested ones marked', () => {
+test('every not ok line is listed with its file and first error line, nested ones marked', () => {
   assert.deepEqual(failingTests(tap, base), [
-    {name: 'inner fails', location: 'tests/a.test.mjs', nested: true},
-    {name: 'outer', location: 'tests/a.test.mjs', nested: false},
-    {name: 'top fails', location: '/elsewhere/b.test.mjs', nested: false},
-    {name: 'has no location', location: '', nested: false},
+    {name: 'inner fails', location: 'tests/a.test.mjs', nested: true, error: 'Expected values to be strictly equal:'},
+    {name: 'outer', location: 'tests/a.test.mjs', nested: false, error: ''},
+    {name: 'top fails', location: '/elsewhere/b.test.mjs', nested: false, error: 'cannot tap .x: still moving after 20 s'},
+    {name: 'has no location', location: '', nested: false, error: ''},
   ]);
 });
 
@@ -69,8 +70,10 @@ test('the summary names each failure and is empty when nothing failed', () => {
   assert.equal(failureSummary(failingTests(tap, base)), [
     '# failing tests:',
     '#     inner fails (tests/a.test.mjs)',
+    '#       Expected values to be strictly equal:',
     '#   outer (tests/a.test.mjs)',
     '#   top fails (/elsewhere/b.test.mjs)',
+    '#     cannot tap .x: still moving after 20 s',
     '#   has no location',
   ].join('\n'));
   assert.equal(failingTests(tap.replace(/not ok/g, 'ok'), base).length, 0);
