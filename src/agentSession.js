@@ -89,7 +89,7 @@ export async function runAgentTurn({history,question,context,request,memory={},o
    // A flight plan's credits and transfer rows are checked exactly as query_credits and convert_points results are.
    if(!tooLarge&&call.function.name==='plan_stay')evidence.push(result.credits,result.transfers,result.protections,...(result.cashComparison?[result.cashComparison]:[]));
    // #811: a trip plan's two halves are checked as their own plans are; its budget is evidence for the sum and shortfall.
-   if(!tooLarge&&call.function.name==='plan_trip')evidence.push(result.flight,result.flight.credits,result.flight.transfers,result.stay,result.stay.credits,result.stay.transfers,result.budget);
+   if(!tooLarge&&call.function.name==='plan_trip')evidence.push(result.flight,result.flight.credits,result.flight.transfers,result.stay,result.stay.credits,result.stay.transfers,result.budget,...[result.flight.cashComparison,result.flight.payCash,result.stay.cashComparison,result.stay.payCash].filter(Boolean));
    if(!tooLarge&&call.function.name==='plan_flight')evidence.push(result.credits,result.transfers,result.protections,...(result.cashComparison?[result.cashComparison]:[]));
    if(tooLarge){trace.push({type:'tool',name:call.function.name,ms:Date.now()-start,resultChars:fullChars,tooLarge:true});onProgress({phase:'tool',name:call.function.name,tools:[...tools]});messages.push({role:'tool',tool_call_id:call.id,content:JSON.stringify(result)});continue;}
    // Each tool result updates the state through the reducers; the trace records what changed, channel by channel.
