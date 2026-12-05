@@ -54,7 +54,7 @@ CARDYBARA_ALL_BANKS=1 npm run build:dev-extension
 
 按上一节加载 `~/.cardybara/dev-extension`。已经加载过的不用重新加载，插件一分钟内会自己重载。同时开着 `npm run dev`，读取结束后的诊断才能收到（`.debug/plugin-diagnostics/latest.json`）。
 
-- **beta 包为什么不行：** `release.json` 的 `banks` 只有 `["Chase","Amex US"]`，发布包和不带变量构建的开发版都只提供这两家：钱包和弹窗里没有 Citi US，worker 也会以 `bank_not_offered` 拒绝连接。PR #799 里写的“开发版或 beta 版”不对，以这里为准。
+- **beta 包为什么不行：** `release.json` 的 `banks` 只有 `["Chase","Amex US"]`，发布包和不带变量构建的开发版都只提供这两家：钱包和弹窗里没有 Citi US，worker 也会以 `bank_not_offered` 拒绝连接。PR #799 原来写的“开发版或 beta 版”不对，已在 #799 正文里改正，以这里为准。
 - **`npm run dev` 本身**不按 `release.json` 限定，本地钱包里也有 Citi US。但它用的是专用 Chrome（见“本地真实采集”），不是插件自己的路线，所以这一节的真实读取不用它，只靠它接收诊断。
 - 之后如果不带 `CARDYBARA_ALL_BANKS=1` 重新构建，插件重载后 Citi US 又会消失。做完 Citi 前，每次构建都带上这个变量。
 
@@ -82,6 +82,7 @@ CARDYBARA_ALL_BANKS=1 npm run build:dev-extension
 
 - **读取不完整时**（部分失败、失败，或某张卡缺账单字段）：钱包“银行连接”页的 Citi 卡片上会出现“生成问题报告”。看完整份 JSON 后自己点“保存报告”。同一次读取的页面结构也会自动写进 `.debug/plugin-diagnostics/latest.json`。
 - **读取完整时**不会出现这个按钮，说明钱包已经认出了那句无需付款的写法，这本身就是确认。如果仍然想要页面结构：在“本地真实采集”的专用 Chrome 里打开同一页，运行 `npm run diagnose:bank`，报告写到 `.debug/structure/`。如果 Citi 拒绝了专用 Chrome，就不要用这条路，只用文字描述那句写法（不带金额）。
+- **报告记录哪一页：** 两份报告记录的都是读取结束时 Citi 标签页停在的那一页。在合成 Citi 页面上演练时，这一页是卡片总览，不是单张卡的详情页。如果无需付款或 AutoPay 的写法只出现在详情页，报告里可能没有它，这时就用文字描述那句写法（不带金额）。
 - **报告应该是什么样：** 标签、通用词和月份名原样保留，例如 `No payment is required`、`AutoPay is on`、`Statement closing Dec ##, ####`；数字一律是 `#`，卡名、人名等词表外的词是 `[word]`。和通用词同名的卡名可能留下，发出前自己再看一遍。
 - 这份报告（或文字描述）就足够在后续 PR 里写一个合成 fixture，不需要真实金额。报告只在本机 `.debug/` 里，不进 Git，也不贴进 issue。
 
