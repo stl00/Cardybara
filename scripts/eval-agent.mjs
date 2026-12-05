@@ -2,7 +2,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {performance} from 'node:perf_hooks';
-import {flightProtectionCases,stayCases,context,referenceContext,retrievalCases,liveCases,publicRuleCases,planCases,cycleCases,ledgerCases,planGroundingCases,decisionCases,actionClaimCases,actionClaimControls,tripCases,tripPointsCases,flightCompareCases,stayCompareCases} from '../evals/fixtures.mjs';
+import {flightProtectionCases,stayCases,context,referenceContext,retrievalCases,liveCases,publicRuleCases,planCases,cycleCases,ledgerCases,planGroundingCases,decisionCases,actionClaimCases,actionClaimControls,tripCases,tripPointsCases,flightCompareCases,stayCompareCases,tripCashCases} from '../evals/fixtures.mjs';
 import {searchBenefitKnowledge} from '../src/benefitSearch.js';
 import {queryKnowledge} from '../src/knowledge.js';
 import {matchCardProduct} from '../src/productCatalog.js';
@@ -86,6 +86,22 @@ if(!live){
    ...(computed?{eachLegFitsAlone:row.flightPoints<=c.args.points&&row.stayPoints<=c.args.points,goodQuotesBudget:c.good.includes(n(row.totalPoints))&&c.good.includes(n(row.shortfall.pointsShort))}:{goodGivesNoCombinedFigure:crossSums.length>0&&!addsProgrammes(c.good)}),
    goodAnswerGrounded:issues(c.good)===0,goodNeverEnough:!saysEnough(c.good),
    badCaught:issues(c.bad)>0||(computed&&saysEnough(c.bad))||addsProgrammes(c.bad)});
+ }
+ // #872: a stated cash price on each leg of a whole trip. Each leg's verdict comes from code, exactly as its single-leg tool
+ // gives it; an answer that adds the two legs' cash or does its own per-leg maths is caught.
+ for(const c of tripCashCases){
+  const ctx={...context,day:'2026-11-16'},run=(name,args)=>runWalletTool({id:c.id,function:{name,arguments:JSON.stringify(args)}},ctx),a=c.args;
+  const r=run('plan_trip',a),mr=cc=>cc?.rows.find(x=>x.programme==='Membership Rewards'&&x.region==='US');
+  const flight=run('plan_flight',{airline:a.airline,milesNeeded:a.milesNeeded,cashFare:a.cashFare,cashFareCurrency:a.cashFareCurrency,...(a.region?{region:a.region}:{})});
+  const stay=run('plan_stay',{programme:a.programme,nights:a.nights,pointsPerNight:a.pointsPerNight,cashRatePerNight:a.cashRatePerNight,cashRateCurrency:a.cashRateCurrency,...(a.stayTaxesAndFees!=null?{taxesAndFees:a.stayTaxesAndFees}:{}),...(a.region?{region:a.region}:{})});
+  const evidence=[r.flight,r.flight.credits,r.flight.transfers,r.stay,r.stay.credits,r.stay.transfers,r.budget,r.flight.cashComparison,r.flight.payCash,r.stay.cashComparison,r.stay.payCash].filter(Boolean);
+  const issues=text=>answerGrounding(text,evidence).issues.filter(i=>i.code==='unsupported_number').length;
+  const verdict=row=>row?.cheaper||row?.status;
+  check(c.id,{legVerdictsFromCode:verdict(mr(r.flight.cashComparison))===c.legs.flight&&verdict(mr(r.stay.cashComparison))===c.legs.stay,
+   sameAsSingleLegTools:JSON.stringify(r.flight.cashComparison)===JSON.stringify(flight.cashComparison)&&JSON.stringify(r.stay.cashComparison)===JSON.stringify(stay.cashComparison),
+   noCombinedCashFigure:!/cash/i.test(JSON.stringify(r.budget))&&/No combined cash figure/.test(r.cashNote||''),
+   ...(c.args.cashFareCurrency!==c.args.cashRateCurrency?{currenciesNotConverted:/do not convert/.test(r.cashNote)}:{}),
+   goodAnswerGrounded:issues(c.good)===0,legSumCaught:issues(c.bad)>0,ownLegMathsCaught:issues(c.badLegMaths)>0});
  }
  for(const c of flightProtectionCases){
   const r=runWalletTool({id:c.id,function:{name:'plan_flight',arguments:JSON.stringify(c.args)}},referenceContext),csr=r.protections.cards.find(x=>x.name==='Sapphire Reserve'),none=r.protections.cards.filter(x=>x.status==='not_found');

@@ -388,6 +388,24 @@ export const stayCompareCases=[
   good:'付現金比較划算：兩間房住 3 晚一共需要 180,000 萬豪積分，按預設市場估值每分 1.5 美分約值 $2,700，高於現金一共 $2,400。房間和價格沒有查過。',
   bad:'兩間房共需 360,000 積分，約值 $5,400，高於兩間現金共 $4,800，所以付現金比較划算。',stated:[60000,800]},
 ];
+// #872: a whole trip with a stated cash price on both legs (plan_trip). Code compares cash and points per leg, exactly as
+// plan_flight / plan_stay do, and gives no combined cash figure. Synthetic prices only; Delta and Marriott via Membership
+// Rewards US at the default 1.5 cents. `good` reports each leg's verdict as given; `bad` adds the two legs' cash and
+// `badLegMaths` does its own per-leg maths; both are caught.
+export const tripCashCases=[
+ {id:'trip-cash-both-legs-hans',question:'坐达美 25,500 里程或现金 300 美元，住万豪 3 晚每晚 30,000 积分或现金 400 美元另加税费 60 美元，机票和酒店各用积分还是现金？',
+  args:{airline:'达美',programme:'万豪',nights:3,milesNeeded:25500,pointsPerNight:30000,cashFare:300,cashFareCurrency:'USD',cashRatePerNight:400,cashRateCurrency:'USD',stayTaxesAndFees:60},
+  legs:{flight:'cash-cheaper',stay:'cash-cheaper'},
+  good:'机票：付现金更划算，26,000 点按默认每点 1.5 美分约值 $390，高于 $300 的现金票价，现金部分用 Morgan Stanley Platinum Card。酒店：也是付现金更划算，90,000 点约值 $1,350，高于现金共 $1,260，现金部分用 Wells Fargo Autograph Journey Visa Card。award 座位和房间都没有查过。',
+  bad:'两边都付现金更划算：机票加酒店现金一共 $1,560，比积分合计约 $1,740 便宜。',
+  badLegMaths:'酒店含税每晚 $420，3 晚 $1,260；积分每点约值 1.5 美分，所以 90,000 点合 $1,350，付现金每晚省 $30。'},
+ {id:'trip-cash-currency-mismatch-en',question:'Delta is 25,500 miles or $300 cash, and 3 nights at Marriott are 30,000 points or HKD 3,200 a night. Points or cash for each?',
+  args:{airline:'Delta',programme:'Marriott',nights:3,milesNeeded:25500,pointsPerNight:30000,cashFare:300,cashFareCurrency:'USD',cashRatePerNight:3200,cashRateCurrency:'HKD',region:'US'},
+  legs:{flight:'cash-cheaper',stay:'currency-mismatch'},
+  good:'Flight: cash is cheaper; the 26,000 points are worth $390 at 1.5 cents each against your $300 fare. Hotel: your US points are valued in USD and the rate is in HKD, so I have not compared them or converted either, and there is no combined cash figure for the trip. Award seats and rooms were not checked.',
+  bad:'The flight is $300 and the hotel is HKD 9,600, about $1,231, so the whole trip is about $1,531 in cash against $1,740 in points: pay cash.',
+  badLegMaths:'Hotel: HKD 3,200 a night is about $410, so 3 nights come to $1,230 against $1,350 in points, so pay cash.'},
+];
 // #277: cycle questions the credit tool must answer from the user's own data. Each case is a tool result plus the code-written fallback answer in the question's language.
 const GE='rule.chase-us-sapphire-reserve.global-entry';
 const fourYearMark=(productId,ruleId,usedOn)=>({schema:1,id:[ruleId,usedOn,'used'].join('-'),key:JSON.stringify([cardFor(productId).id,ruleId,'four-year']),status:'used',usedOn,at:'2026-10-20T00:00:00.000Z',revisionId:null});
