@@ -1,7 +1,7 @@
 // Hourly alert check and KV switches (stl00/Cardybara#259). Synthetic query results and an in-memory GitHub only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL,ERRORS_WINDOW_SQL,ACCOUNTS_WINDOW_SQL,ACCOUNTS_ROUTES_WINDOW_SQL,LONG_WINDOW_COMMENT_MS,LABELS,SIGNALS,BLIND_SINCE_KEY} from '../gateway/src/alerts.js';
+import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL,ERRORS_WINDOW_SQL,ACCOUNTS_WINDOW_SQL,ACCOUNTS_ROUTES_WINDOW_SQL,RATE_WINDOW_SQL,RATE_BASELINE_SQL,RATE_WINDOWS,LONG_WINDOW_COMMENT_MS,LABELS,SIGNALS,BLIND_SINCE_KEY} from '../gateway/src/alerts.js';
 import {parseSwitches,withoutDisabledTools,unavailableText} from '../gateway/src/switches.js';
 import {callLedger,SETTINGS_KEY} from '../gateway/src/gateway.js';
 import {localGateway} from '../gateway/src/local.mjs';
@@ -50,9 +50,9 @@ test('thresholds come from KV settings.alerts over the defaults; an invalid one 
 });
 
 // A fake GitHub and SQL API behind one fetch.
-function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:1000,repaired:0,fallbacks:0},recent={turns:100},push={runs:4,stuck:0,min_age:0},pushRecent={runs:12},accounts={requests:100,server_errors:0},accountRoutes=[],issues=[],errorsLonger={'24h':{turns:0,errors:0},'7d':{turns:0,errors:0}},accountsLonger={'24h':{requests:0,server_errors:0},'7d':{requests:0,server_errors:0}},accountRoutesLonger={'24h':[],'7d':[]}}={}){
- const w={hour,week,recent,push,pushRecent,accounts,accountRoutes,issues,errorsLonger,accountsLonger,accountRoutesLonger,calls:[],failSql:false,now:NOW};
- const longer=(table,body)=>{for(const k of ['24h','7d'])if(table[k]===body)return k;return null;};
+function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:1000,repaired:0,fallbacks:0},recent={turns:100},push={runs:4,stuck:0,min_age:0},pushRecent={runs:12},accounts={requests:100,server_errors:0},accountRoutes=[],issues=[],errorsLonger={'24h':{turns:0,errors:0},'7d':{turns:0,errors:0}},accountsLonger={'24h':{requests:0,server_errors:0},'7d':{requests:0,server_errors:0}},accountRoutesLonger={'24h':[],'7d':[]},rateLonger=null}={}){
+ const w={hour,week,recent,push,pushRecent,accounts,accountRoutes,issues,errorsLonger,accountsLonger,accountRoutesLonger,rateLonger:rateLonger||Object.fromEntries(['24h','7d','28d'].map(k=>[k,{current:{turns:0,repaired:0,fallbacks:0},baseline:{turns:0,repaired:0,fallbacks:0}}])),calls:[],failSql:false,now:NOW};
+ const longer=(table,body)=>{for(const k of ['24h','7d','28d'])if(table[k]===body)return k;return null;};
  w.fetch=async(url,init={})=>{
   w.calls.push(url);
   if(url.includes('/analytics_engine/sql')){
@@ -61,6 +61,8 @@ function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:100
    if(init.body===ACCOUNTS_ROUTES_SQL)return Response.json({data:w.accountRoutes});
    let k;
    if((k=longer(ERRORS_WINDOW_SQL,init.body)))return Response.json({data:[w.errorsLonger[k]]});
+   if((k=longer(RATE_WINDOW_SQL,init.body)))return Response.json({data:[w.rateLonger[k].current]});
+   if((k=longer(RATE_BASELINE_SQL,init.body)))return Response.json({data:[w.rateLonger[k].baseline]});
    if((k=longer(ACCOUNTS_WINDOW_SQL,init.body)))return Response.json({data:[w.accountsLonger[k]]});
    if((k=longer(ACCOUNTS_ROUTES_WINDOW_SQL,init.body)))return Response.json({data:w.accountRoutesLonger[k]});
    const row=init.body===ACCOUNTS_SQL?w.accounts:init.body===HOUR_SQL?w.hour:init.body===WEEK_SQL?w.week:init.body===SILENCE_SQL?w.recent:init.body===PUSH_SQL?w.push:init.body===PUSH_RECENT_SQL?w.pushRecent:assert.fail('unexpected query');
@@ -524,4 +526,115 @@ test('blind: the incident body never holds a token or account value',async()=>{
  const text=w.issues.map(i=>i.body+i.comments.join('')).join('')+logs.join('');
  assert.match(w.issues[0].body,/sources: account_id_missing/);
  assert.ok(!text.includes(token)&&!/synthetic-(github|sql)-token|synthetic-account/.test(text));
+});
+
+// --- Repair and fallback over longer windows against a longer baseline (#823).
+const turns=(n,repaired=0,fallbacks=0)=>({turns:n,repaired,fallbacks});
+const rateLong=(day,week,month)=>({'24h':day,'7d':week,'28d':month});
+const cb=(current,baseline)=>({current,baseline});
+const busyBase=turns(1000,100,20);// means 10% and 2%
+test('repair and fallback: a quiet hour is judged on 24h vs 7d, then 7d vs 28d, then 28d vs 84d; all below is unknown',()=>{
+ const low=cb(turns(5,5,5),busyBase);
+ const day=evaluate({hour:quietHour,week:busyBase,rateLonger:rateLong(cb(turns(40,8,0),busyBase),cb(turns(90,0,0),busyBase),cb(turns(200,0,0),busyBase))});
+ assert.equal(state(day,'repair'),'breach');assert.equal(verdict(day,'repair').window,'24h');
+ assert.deepEqual(verdict(day,'repair').figures,{window:'24h',ratePercent:20,baselineMeanPercent:10,multiple:2,turnsLast24Hours:40,turnsPrior7Days:1000});
+ assert.equal(state(day,'fallback'),'ok','the first window with enough turns decides');
+ const week=evaluate({hour:quietHour,rateLonger:rateLong(low,cb(turns(31,0,4),busyBase),cb(turns(200,0,0),busyBase))});
+ assert.equal(state(week,'fallback'),'breach');assert.equal(verdict(week,'fallback').window,'7d');
+ assert.equal(verdict(week,'fallback').figures.turnsLast7Days,31);assert.equal(verdict(week,'fallback').figures.turnsPrior28Days,1000);
+ assert.equal(state(week,'repair'),'ok');
+ const month=evaluate({hour:quietHour,rateLonger:rateLong(low,low,cb(turns(25,6,0),busyBase))});
+ assert.equal(state(month,'repair'),'breach');assert.equal(verdict(month,'repair').window,'28d');
+ assert.equal(verdict(month,'repair').figures.turnsLast28Days,25);assert.equal(verdict(month,'repair').figures.turnsPrior84Days,1000);
+ const none=evaluate({hour:quietHour,rateLonger:rateLong(low,low,cb(turns(19,19,19),busyBase))});
+ for(const s of ['repair','fallback']){
+  assert.equal(state(none,s),'unknown');assert.equal(verdict(none,s).window,undefined);
+  assert.deepEqual(verdict(none,s).figures,{turnsLastHour:3,minTurns:20,turnsLast24Hours:5,turnsLast7Days:5,turnsLast28Days:19});
+ }
+ assert.equal(state(evaluate({hour:quietHour,rateLonger:null}),'repair'),'unknown','unreadable longer windows');
+ assert.equal(state(evaluate({hour:null,rateLonger:rateLong(cb(turns(40,40,40),busyBase),low,low)}),'repair'),'unknown','an unreadable hour is never skipped');
+ // A busy hour still decides on its own against the prior week.
+ const busy=evaluate({hour:turns(50,9,0),week:busyBase,rateLonger:rateLong(cb(turns(400,400,0),busyBase),low,low)});
+ assert.equal(state(busy,'repair'),'ok');assert.equal(verdict(busy,'repair').window,'1h');
+ assert.deepEqual(verdict(busy,'repair').figures,{window:'1h',ratePercent:18,weekMeanPercent:10,multiple:2,turnsLastHour:50,turnsPriorWeek:1000});
+});
+test('repair and fallback: a baseline below minTurns is unknown, not ok, on every window',()=>{
+ const thin=turns(19,0,0);
+ for(const [w,input] of [
+  ['1h',{hour:turns(50,0,0),week:thin}],
+  ['24h',{hour:quietHour,rateLonger:rateLong(cb(turns(40,0,0),thin),null,null)}],
+  ['7d',{hour:quietHour,rateLonger:rateLong(cb(turns(5),busyBase),cb(turns(40,0,0),thin),null)}],
+  ['28d',{hour:quietHour,rateLonger:rateLong(cb(turns(5),busyBase),cb(turns(5),busyBase),cb(turns(40,0,0),thin))}],
+ ]){
+  const r=evaluate(input);
+  for(const s of ['repair','fallback']){assert.equal(state(r,s),'unknown',w+' '+s);assert.equal(verdict(r,s).window,w);}
+ }
+ const r=evaluate({hour:quietHour,rateLonger:rateLong(cb(turns(40,0,0),thin),null,null)});
+ assert.deepEqual(verdict(r,'repair').figures,{window:'24h',turnsLast24Hours:40,minTurns:20,turnsPrior7Days:19});
+});
+test('repair and fallback: 2x the baseline and at least minRatePercent breaches on each window; a zero mean with one repair does not',()=>{
+ const zero=turns(1000,0,0),low=cb(turns(5),busyBase);
+ const ws=['24h','7d','28d'];
+ // The windows before w are below minTurns, w has the turns; the ones after it are never read.
+ const on=(w,c,b)=>({hour:quietHour,rateLonger:Object.fromEntries(ws.map((k,i)=>[k,i<ws.indexOf(w)?low:k===w?cb(c,b):null]))});
+ for(const w of ws){
+  assert.equal(state(evaluate(on(w,turns(100,20,0),busyBase)),'repair'),'breach',w+' 20% vs 10%');
+  assert.equal(state(evaluate(on(w,turns(100,19,0),busyBase)),'repair'),'ok',w+' 19% vs 10%');
+ }
+ for(const w of ['24h','7d','28d']){
+  assert.equal(state(evaluate(on(w,turns(100,0,4),busyBase)),'fallback'),'ok',w+' 4% is below the 5% floor');
+  assert.equal(state(evaluate(on(w,turns(100,0,5),busyBase)),'fallback'),'breach',w+' 5% vs 2%');
+  assert.equal(state(evaluate(on(w,turns(100,1,0),zero)),'repair'),'ok',w+' a zero mean: one repair is 1%, below the floor');
+  assert.equal(state(evaluate(on(w,turns(100,5,0),zero)),'repair'),'breach',w+' a zero mean: 5% breaches');
+ }
+});
+test('repair and fallback: every window query uses the same TURN condition as HOUR_SQL, over the issue\'s hours',()=>{
+ assert.deepEqual(RATE_WINDOWS,['1h','24h','7d','28d']);
+ const where=q=>q.match(/WHERE (.*?) AND timestamp/)[1];
+ const select=q=>q.match(/^SELECT (.*) FROM/)[1];
+ assert.equal(select(RATE_WINDOW_SQL['24h']),select(WEEK_SQL),'same aggregates as the hourly baseline');
+ for(const [k,h,b] of [['24h',24,168],['7d',168,672],['28d',672,2016]]){
+  for(const q of [RATE_WINDOW_SQL[k],RATE_BASELINE_SQL[k]]){assert.equal(where(q),where(HOUR_SQL),'same TURN condition '+k);assert.equal(select(q),select(WEEK_SQL));}
+  assert.match(RATE_WINDOW_SQL[k],new RegExp(`AND timestamp > NOW\\(\\) - INTERVAL '${h}' HOUR FORMAT JSON$`));
+  assert.match(RATE_BASELINE_SQL[k],new RegExp(`AND timestamp > NOW\\(\\) - INTERVAL '${h+b}' HOUR AND timestamp <= NOW\\(\\) - INTERVAL '${h}' HOUR FORMAT JSON$`));
+ }
+});
+test('the docs carry the repair and fallback window SQL with the same TURN condition as the code',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const docs=(await readFile(new URL('../docs/GATEWAY.md',import.meta.url),'utf8')).replace(/\s+/g,' ');
+ const flat=q=>q.replace(/ FORMAT JSON$/,'').replace(/\s+/g,' ');
+ assert.ok(docs.includes(flat(RATE_WINDOW_SQL['24h']).replace("'24' HOUR","'<W>' HOUR")),'window');
+ assert.ok(docs.includes(flat(RATE_BASELINE_SQL['24h']).replace("'192' HOUR","'<W + B>' HOUR").replace("<= NOW() - INTERVAL '24' HOUR","<= NOW() - INTERVAL '<W>' HOUR")),'baseline');
+});
+test('repair: a 7-day breach opens with its window, rate, mean and both counts, then comments once a day; a quiet hour does not close it',async()=>{
+ const low=cb(turns(5),busyBase);
+ const env=await alertEnv(),w=world({hour:quietHour,rateLonger:rateLong(low,cb(turns(40,12,0),busyBase),cb(turns(100,12,0),busyBase))});
+ assert.deepEqual((await run(env,w)).done,['repair:opened']);
+ const [issue]=w.issues;
+ assert.equal(issue.title,'Assistant alert: repair');
+ for(const re of [/window: 7d/,/ratePercent: 30/,/baselineMeanPercent: 10/,/turnsLast7Days: 40/,/turnsPrior28Days: 1000/])assert.match(issue.body,re);
+ assert.ok(!/blob[0-9]|double[0-9]/.test(issue.body),'aggregates only');
+ const done=[];
+ for(let h=1;h<=48;h++){w.now=NOW+h*3600e3;done.push(...(await run(env,w)).done);}
+ assert.deepEqual(done,['repair:commented','repair:commented'],'one comment per day, not 48');
+ assert.match(issue.comments[0],/Still breached[\s\S]*window: 7d/);
+ // Every window below the minimum: unknown, the incident stays open.
+ w.now+=3600e3;w.rateLonger=rateLong(low,low,low);
+ assert.deepEqual((await run(env,w)).done,[]);assert.equal(issue.state,'open');
+ // A baseline too thin to judge: unknown, still open.
+ w.now+=3600e3;w.rateLonger=rateLong(cb(turns(40,0,0),turns(3)),low,low);
+ assert.deepEqual((await run(env,w)).done,[]);assert.equal(issue.state,'open');
+ // A 24-hour window with enough healthy turns and a full baseline decides and closes it.
+ w.now+=3600e3;w.rateLonger=rateLong(cb(turns(40,4,0),busyBase),low,low);
+ assert.deepEqual((await run(env,w)).done,['repair:closed']);
+ assert.match(issue.comments.at(-1),/Healthy again[\s\S]*window: 24h/);
+});
+test('an unreadable repair/fallback window leaves them unknown when the hour is quiet, and other signals working',async()=>{
+ const w=world({hour:quietHour,issues:[{number:4,state:'open',title:'Assistant alert: repair',labels:LABELS,comments:[]}]});
+ const orig=w.fetch,longQ=new Set([...Object.values(RATE_WINDOW_SQL),...Object.values(RATE_BASELINE_SQL)]);
+ w.fetch=async(url,init)=>longQ.has(init?.body)?new Response('x',{status:500}):orig(url,init);
+ const logs=[],r=await run(await alertEnv({spentUsd:8.5}),w,logs);
+ assert.deepEqual(r.done,['budget:opened']);assert.equal(state(r.results,'repair'),'unknown');assert.equal(state(r.results,'fallback'),'unknown');
+ assert.equal(state(r.results,'blind'),'ok','one failed query group is not blind');
+ assert.ok(logs.some(l=>l.includes('rate_window_metrics_unreadable')));
 });
