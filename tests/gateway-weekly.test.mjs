@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runWeeklyReport,previousWeek,isoWeek,queries,reportBody,TITLE,LABEL} from '../gateway/src/weekly.js';
-import {callLedger} from '../gateway/src/gateway.js';
+import {callLedger,SETTINGS_KEY} from '../gateway/src/gateway.js';
 import {localGateway} from '../gateway/src/local.mjs';
 import worker from '../gateway/src/worker.js';
 
@@ -17,6 +17,7 @@ const normal={
  routes:[{family:'account',name:'signin',requests:12,server_errors:0},{family:'plaid',name:'cards',requests:6,server_errors:1},{family:'webpush',name:'subscribe',requests:2,server_errors:0}],
  versions:[{version:V1,requests:30},{version:V2,requests:10}],
  cumulative:[{turns:45}],monthTurns:[{turns:8}],
+ mailsWeek:[{mails:12}],mailsMonth:[{mails:30}],
 };
 
 function world(rows=normal,{issues=[]}={}){
@@ -197,4 +198,28 @@ test('the purge line holds only numbers and fixed table names',async()=>{
  // A week without purge points says so in numbers.
  const w2=world({...normal,purge:[]});w2.now=NOW;await run(await env(),w2);
  assert.match(w2.issues[0].comments[0],/Purge of expired account rows: 0 runs, rows deleted sessions 0, email_codes 0, passkey_challenges 0, auth_limits 0; 0 runs with a failed table, 0 runs at the per-table cap/);
+});
+
+// --- Sign-in code mails (#860).
+test('the mail line: mails last week and month to date against the included quota, numbers only',async()=>{
+ const q=queries(previousWeek(NOW),NOW);
+ assert.match(q.mailsWeek,/SUM\(_sample_interval \* double3\) AS mails .*blob1 = 'account' AND timestamp >= toDateTime\('2026-11-23 00:00:00'\) AND timestamp < toDateTime\('2026-11-30 00:00:00'\)/);
+ assert.match(q.mailsMonth,/blob1 = 'account' AND timestamp >= toDateTime\('2026-12-01 00:00:00'\) AND timestamp < toDateTime\('2026-12-02 10:07:00'\)/);
+ const e=await env(),w=world();
+ await run(e,w);
+ const body=w.issues[0].comments[0],line=body.split('\n').find(l=>l.startsWith('Sign-in code mails:'));
+ assert.equal(line,'Sign-in code mails: 12 last week, 30 month to date 2026-12 of 3000 included (1%)');
+ assert.match(line.replace(/Sign-in code mails|last week|month to date|of|included/g,''),/^[\d.:,%() -]*$/);
+ // A string or negative count becomes 0.
+ const e2=await env();
+ const w2=world({...normal,mailsWeek:[{mails:'synthetic.user@example.test'}],mailsMonth:[{mails:-4}]});
+ await run(e2,w2);
+ const body2=w2.issues[0].comments[0];
+ assert.match(body2,/Sign-in code mails: 0 last week, 0 month to date 2026-12 of 3000 included \(0%\)/);
+ assert.ok(!/synthetic|@/.test(body2));
+});
+test('the mail line follows the included quota of KV settings.alerts',async()=>{
+ const e=await env();await e.INVITES.put(SETTINGS_KEY,JSON.stringify({alerts:{mailMonthlyIncluded:10000}}));
+ const w=world();await run(e,w);
+ assert.match(w.issues[0].comments[0],/Sign-in code mails: 12 last week, 30 month to date 2026-12 of 10000 included \(0\.3%\)/);
 });

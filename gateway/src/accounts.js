@@ -150,8 +150,12 @@ const MAIL={
  reset:c=>({subject:'Your Cardybara password reset code',text:`Your Cardybara password reset code is ${c}. It expires in 10 minutes. If you did not ask for it, ignore this email; your password is unchanged.`}),
  exists:()=>({subject:'Your Cardybara account',text:'Someone tried to create a Cardybara account with this email, which already has one. If it was you, sign in, or use "Forgot password". Otherwise ignore this email.'}),
 };
-/** Sends one mail. A failure is mail_failed; neither the address nor the code is ever logged or returned. */
-async function mail(env,to,kind,value){
+/**
+ * Sends one mail. A failure is mail_failed; neither the address nor the code is ever logged or returned. Each attempt,
+ * sent or failed, is counted in audit.mailsSent (a number only) for the account data point's `mails_sent` (#860).
+ */
+async function mail(env,to,kind,value,audit){
+ if(audit)audit.mailsSent=(audit.mailsSent||0)+1;
  try{await env.EMAIL.send({to,from:env.ACCOUNT_EMAIL_FROM,...MAIL[kind](value)});}
  catch{fail('mail_failed');}
 }
@@ -193,12 +197,12 @@ async function passwordMatches(user,value){
 // --- Handlers. Each gets {env, body, token, now (ms)} and returns {status, body}.
 
 /** POST /v2/account/signup {email,password}: always 202 code_sent, whether or not the email has an account. */
-export async function signUp({env,body:b,now:ms}){
+export async function signUp({env,body:b,now:ms,audit}){
  body(b,['email','password']);
  const email=normalEmail(b.email),pw=password(b.password),now=sec(ms);
  await countSend(env,email,now);
  const user=await userByEmail(env,email);
- if(user?.verified){await mail(env,email,'exists');return {status:202,body:{status:'code_sent'}};}
+ if(user?.verified){await mail(env,email,'exists',undefined,audit);return {status:202,body:{status:'code_sent'}};}
  let id=user?.id;
  if(!id){
   id='u_'+b64u(randomBytes(16));
@@ -206,7 +210,7 @@ export async function signUp({env,body:b,now:ms}){
  }
  // An unverified sign-up may be started again: the latest password and code win.
  await setPassword(env,id,pw);
- await mail(env,email,'verify',await issueCode(env,email,'verify',id,now));
+ await mail(env,email,'verify',await issueCode(env,email,'verify',id,now),audit);
  return {status:202,body:{status:'code_sent'}};
 }
 
@@ -264,12 +268,12 @@ export async function renewSession({env,token,now:ms,audit}){
 }
 
 /** POST /v2/account/password/forgot {email}: always 202; a code is mailed only if the account exists. */
-export async function forgotPassword({env,body:b,now:ms}){
+export async function forgotPassword({env,body:b,now:ms,audit}){
  body(b,['email']);
  const email=normalEmail(b.email),now=sec(ms);
  await countSend(env,email,now);
  const user=await userByEmail(env,email);
- if(user)await mail(env,email,'reset',await issueCode(env,email,'reset',user.id,now));
+ if(user)await mail(env,email,'reset',await issueCode(env,email,'reset',user.id,now),audit);
  return {status:202,body:{status:'code_sent'}};
 }
 
