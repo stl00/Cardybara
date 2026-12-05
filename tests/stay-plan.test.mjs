@@ -173,3 +173,29 @@ test('payCash keeps plan_stay under the message limit on a wallet of the whole c
   assert.ok(JSON.stringify(r).length<MAX_MESSAGE_CHARS,'plan_stay with payCash on the catalogue wallet: '+JSON.stringify(r).length);
  }
 });
+
+// #810: as for choose_card and plan_flight, a point value the user did not state is dropped before plan_stay runs, before the
+// call enters history, and before the extension is handed the call. Synthetic values.
+// The answer text is not under test: a grounding repair gets the last answer again.
+const script=steps=>{let n=0;const requests=[];return {requests,request:async p=>{requests.push(structuredClone(p));const step=steps[Math.min(n++,steps.length-1)];assert.ok(typeof step==='string'||n===1,'unexpected model call');return {message:typeof step==='string'?{role:'assistant',content:step}:{role:'assistant',content:'',tool_calls:step}};}};};
+const callArgs=messages=>messages.flatMap(x=>x.tool_calls||[]).map(c=>JSON.parse(c.function.arguments));
+const stayArgs={programme:'Marriott',nights:3,pointsPerNight:30000,cashRatePerNight:400,cashRateCurrency:'USD',pointValues:{MR:2}};
+test('plan_stay drops a point value the user did not state, and keeps one they did',async()=>{
+ const m=script([[call(stayArgs)],'万豪住 3 晚，按默认市场估值比较，可在设置里改。']);
+ const r=await runAgentTurn({history:[],question:'万豪 3 晚每晚 30000 分，现金每晚 400 美元，用积分划算吗？',context:ctx,request:m.request});
+ const tool=JSON.parse(m.requests[1].messages.find(x=>x.role==='tool').content);
+ const mr=tool.valuation.programmes.find(v=>v.programmeId==='amex-mr-us');
+ assert.ok(['user','default'].includes(mr.basis),'an invented value is never basis stated: '+mr.basis);
+ assert.ok(tool.cashComparison.rows.every(x=>x.pointValue?.basis!=='stated'));
+ assert.deepEqual(callArgs(r.messages).map(a=>a.pointValues),[undefined],'an invented value never enters history');
+ const s=script([[call(stayArgs)],'按你说的每点 2 美分比较。']);
+ const said=await runAgentTurn({history:[],question:'万豪 3 晚每晚 30000 分，现金每晚 400 美元，MR 一点值 2 美分，用积分划算吗？',context:ctx,request:s.request});
+ const kept=JSON.parse(s.requests[1].messages.find(x=>x.role==='tool').content);
+ assert.deepEqual(kept.valuation.programmes.find(v=>v.programmeId==='amex-mr-us').basis,'stated');
+ assert.deepEqual(callArgs(said.messages).map(a=>a.pointValues),[{MR:2}],'a stated value stays in the call');
+ // The cloud path hands the extension the filtered call.
+ const remote=await runAgentTurn({history:[],question:'万豪 3 晚每晚 30000 分，现金每晚 400 美元，用积分划算吗？',context:ctx,request:script([[call(stayArgs)]]).request,remoteTools:new Set(['plan_stay'])});
+ const handed=JSON.parse(remote.pending.calls[0].function.arguments);
+ assert.equal(handed.pointValues,undefined);assert.equal(handed.programme,'Marriott');
+ assert.deepEqual(callArgs(remote.pending.rounds.map(x=>x.message??x)).map(a=>a.pointValues),[undefined]);
+});
