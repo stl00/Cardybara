@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {queryCreditLedger} from '../src/creditQuery.js';
+import {queryCreditLedger,ledgerRow} from '../src/creditQuery.js';
 import {runWalletTool,agentTools} from '../src/walletAgent.js';
-import {renderCreditAnswers} from '../src/creditAnswer.js';
+import {renderCreditAnswers,renderLedgerAnswer} from '../src/creditAnswer.js';
 import {benefitProfiles} from '../src/benefitRules.js';
+import {creditLedger} from '../src/creditLedger.js';
+import {walletLedgerSummary} from '../src/walletLedger.js';
 // Synthetic Sapphire Reserve (fee date Aug 1) read on 2026-11-20 through the assistant's credit tool. Totals match
 // tests/credit-ledger.test.mjs: card year used 300 + 10 + 10, not captured 115; the calendar year adds the first-half
 // dining credit, which is not marked here, so 150 sits in not captured (545 + 150 = 695) instead of used.
@@ -41,4 +43,56 @@ test('the tool takes yearBasis, rejects a bad basis, and the code-written answer
  assert.match(run({yearBasis:'calendar-year'},'我的 credit 今年返还了多少？')[1],/未记录（周期已结束但没有标记，不代表用过）: USD 695/);
  assert.match(run({yearBasis:'calendar-year'},'我的 credit 今年返還了多少？')[1],/未記錄（週期已結束但沒有標記，不代表用過）: USD 695/);
  assert.throws(()=>queryCreditLedger({basis:'fiscal'},{cards:[csr],events,day}),/invalid_ledger_basis/);
+});
+// #807: credits used under a card's earlier product (#806), end to end through the assistant's tool and the real
+// ledger. Synthetic Chase card (fee date Aug 1) that was a Sapphire Reserve and is now a Sapphire Preferred, read on
+// 2026-11-20, card year 2026-08-01..2027-07-31. Hand-computed (same marks as tests/credit-ledger-product-change.test.mjs):
+// earlier product (Reserve) Peloton Sep 10 + Lyft Oct partial 4 + Lyft Sep partial with no amount at its limit 10 +
+// Global Entry 120 (used 2026-09-15) = 144 over 4 uses; Dining H1 2026 started before the window, so it is out.
+// Current product (Preferred) DoorDash Sep 10 + hotel credit 100 = 110. Used 110 + 144 = 254; net of the 95 fee 159.
+const CSR='chase-us-sapphire-reserve',CSP='chase-us-chase-sapphire-preferred-credit-card';
+const changed={id:'chg',name:'Changed Card',bank:'Chase',region:'US',currency:'USD',feeDate:{month:8,day:1},productId:CSP};
+const pRule=(product,id)=>benefitProfiles.find(p=>p.productId===product).benefits.find(b=>b.knowledgeRuleId===`rule.${product}.${id}`);
+const pMark=(product,id,start,end,status,amount)=>{const b=pRule(product,id);return {id:`p${product}${id}${start}`,key:JSON.stringify(['chg',b.knowledgeRuleId,start,end]),status,revisionId:b.revisionId,at:'2026-11-10T00:00:00.000Z',...(amount!=null?{usage:{amount,limit:b.amount}}:{})};};
+const ge=pRule(CSR,'global-entry');
+const changedCurrent=[pMark(CSP,'doordash-promo','2026-09-01','2026-09-30','used'),pMark(CSP,'hotel-credit','2026-08-01','2027-07-31','used')];
+const changedEvents=[...changedCurrent,
+ pMark(CSR,'peloton','2026-09-01','2026-09-30','used'),pMark(CSR,'lyft','2026-10-01','2026-10-31','partial',4),
+ pMark(CSR,'lyft','2026-09-01','2026-09-30','partial'),pMark(CSR,'dining','2026-01-01','2026-06-30','used'),
+ {id:'pge',key:JSON.stringify(['chg',ge.knowledgeRuleId,'four-year']),status:'used',usedOn:'2026-09-15',revisionId:ge.revisionId,at:'2026-11-10T00:00:00.000Z'}];
+test('a product change: the answer total equals the hand-computed wallet ledger total and names the earlier credits',()=>{
+ const r=runWalletTool({id:'t',function:{name:'query_credits',arguments:JSON.stringify({yearBasis:'card-year'})}},{cards:[changed],events:changedEvents,day});
+ const row=get(r,'Changed Card');
+ assert.equal(row.returned.used,254);assert.equal(row.netOfFee.used,159);
+ assert.deepEqual(row.earlierProduct,{used:144,count:4,underEarlierCardType:true,credits:[
+  {title:ge.title,cycle:'rolling-four-years',used:120},
+  {title:pRule(CSR,'lyft').title,cycle:'calendar-month',used:14},
+  {title:pRule(CSR,'peloton').title,cycle:'calendar-month',used:10}]});
+ // Same total as the wallet ledger card, and the earlier credits add nothing to what is still available.
+ const wallet=walletLedgerSummary([changed],changedEvents,day);
+ assert.equal(row.returned.used,wallet.rows[0].used);assert.equal(row.returned.notCaptured,wallet.rows[0].notCaptured);assert.equal(row.returned.available,wallet.rows[0].available);
+ const only=get(queryCreditLedger({basis:'card-year'},{cards:[changed],events:changedCurrent,day}),'Changed Card');
+ assert.equal(only.returned.used,110);assert.equal('earlierProduct' in only,false);
+ assert.deepEqual({...row.returned,used:only.returned.used},only.returned,'only used changes');
+ assert.equal(row.returned.used,row.credits.reduce((a,c)=>a+c.used,0)+row.earlierProduct.used,'reconciles with the credits listed');
+ const en=renderCreditAnswers([r],'How much did my credits return this card year?');
+ assert.match(en,/marked used: USD 254/);
+ assert.match(en,new RegExp(`includes USD 144 used under an earlier card type \\(this card no longer has these credits\\): ${ge.title}, ${pRule(CSR,'lyft').title}, ${pRule(CSR,'peloton').title}$`,'m'));
+ assert.match(renderCreditAnswers([r],'我的 credit 今年返还了多少？'),/其中 USD 144 是换卡前在原卡种下标记已用的/);
+ assert.match(renderCreditAnswers([r],'我的 credit 今年返還了多少？'),/其中 USD 144 是換卡前在原卡種下標記已用的/);
+ // Calendar 2026 also takes in Dining H1 150: earlier 294, used 110 + 294 = 404.
+ const cal=get(queryCreditLedger({basis:'calendar-year'},{cards:[changed],events:changedEvents,day}),'Changed Card');
+ assert.equal(cal.earlierProduct.used,294);assert.equal(cal.earlierProduct.count,5);assert.equal(cal.returned.used,404);
+});
+test('without a product change the ledger answer is exactly what it was',()=>{
+ const plain=creditLedger([csr],events,day,{basis:'card-year'})[0];
+ assert.equal('earlierProduct' in plain,false);
+ assert.equal('earlierProduct' in ledgerRow({card:'Plain'},{...plain,earlierProduct:{used:0,count:0,credits:[]}}),false);
+ for(const basis of ['card-year','calendar-year']){
+  const r=queryCreditLedger({basis},{cards:[csr],events,day});
+  assert.equal(r.cards.some(c=>'earlierProduct' in c),false);
+  assert.doesNotMatch(renderLedgerAnswer(r,'How much did my credits return?'),/earlier card type/);
+ }
+ assert.match(queryCreditLedger({basis:'card-year'},{cards:[csr],events,day}).meaning.earlierProduct,/never as credits still available/);
+ assert.match(agentTools.find(t=>t.function.name==='query_credits').function.parameters.properties.yearBasis.description,/earlierProduct/);
 });
