@@ -10,6 +10,7 @@
 import {readConfig,withSettings,callLedger,SETTINGS_KEY} from './gateway.js';
 import {PURGE_PER_TABLE,PURGED_TABLES} from './purge.js';
 import {commitLabel} from './release.js';
+import {countItems,itemsCountable} from './plaid.js';
 
 export const DEFAULT_THRESHOLDS={
  // Month-to-date spend as a percentage of the monthly budget.
@@ -37,19 +38,23 @@ export const DEFAULT_THRESHOLDS={
  // mailMonthlyIncluded, the mails a month that Workers Paid includes for Email Sending (docs/GATEWAY.md "Price and limits").
  mailMonthlyPercent:80,
  mailMonthlyIncluded:3000,
+ // Plaid slots (#861): Items held (plaid_items rows, every status) reach plaidSlotsPercent of plaidItemLimit, the Items
+ // the Plaid plan allows (20 on the trial, PLAID_PLAN.md; raise it here when the plan changes).
+ plaidSlotsPercent:80,
+ plaidItemLimit:20,
 };
-export const SIGNALS=['budget','errors','repair','fallback','silence','push','accounts','purge','mail','blind'];
+export const SIGNALS=['budget','errors','repair','fallback','silence','push','accounts','purge','mail','plaid_slots','blind'];
 export const LABELS=['agent-incident','P1'];
 export const DOCS_URL='https://github.com/stl00/Cardybara/blob/main/docs/GATEWAY.md#alerts-and-switches';
 const TITLE='Assistant alert: ';
-const MEANING={budget:'monthly budget used',errors:'error rate, last hour (or 24 hours or 7 days when the hour is too quiet)',repair:'repair rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',fallback:'fallback rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',silence:'no turns recorded, last 3 hours',push:'push sender stalled, last hour',accounts:'server errors on account, Plaid and web push subscription routes, last hour (or 24 hours or 7 days when the hour is too quiet)',purge:'hourly purge of expired account rows failing (last 3 hours) or falling behind (last 24 hours)',mail:'sign-in code mails sent this month (UTC) vs the included monthly Email Sending quota',blind:'alert check could not read its sources'};
+const MEANING={budget:'monthly budget used',errors:'error rate, last hour (or 24 hours or 7 days when the hour is too quiet)',repair:'repair rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',fallback:'fallback rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',silence:'no turns recorded, last 3 hours',push:'push sender stalled, last hour',accounts:'server errors on account, Plaid and web push subscription routes, last hour (or 24 hours or 7 days when the hour is too quiet)',purge:'hourly purge of expired account rows failing (last 3 hours) or falling behind (last 24 hours)',mail:'sign-in code mails sent this month (UTC) vs the included monthly Email Sending quota',plaid_slots:'Plaid Items held vs the plan\'s Item limit (a lower bound: the trial may also count removed Items), or a plaid_limit refusal in the last 24 hours',blind:'alert check could not read its sources'};
 
 /** Defaults with each valid number of settings.alerts applied; an invalid one is ignored and named in `invalid`. */
 export function readThresholds(settings){
  const t={...DEFAULT_THRESHOLDS},invalid=[],given=settings&&typeof settings==='object'&&settings.alerts&&typeof settings.alerts==='object'&&!Array.isArray(settings.alerts)?settings.alerts:{};
  for(const key of Object.keys(DEFAULT_THRESHOLDS)){
   if(!(key in given))continue;
-  const v=given[key],max=key==='minTurns'||key==='minHourlyTurns'||key==='mailMonthlyIncluded'?100000:100;
+  const v=given[key],max=key==='minTurns'||key==='minHourlyTurns'||key==='mailMonthlyIncluded'||key==='plaidItemLimit'?100000:100;
   if(typeof v==='number'&&Number.isFinite(v)&&v>0&&v<=max&&(key!=='minTurns'||Number.isInteger(v)))t[key]=v;else invalid.push(key);
  }
  return {thresholds:t,invalid};
@@ -113,6 +118,10 @@ export function monthOf(now){
 }
 export const mailSql=now=>`SELECT SUM(_sample_interval * double3) AS mails FROM cardybara_agent_metrics WHERE blob1 = 'account' AND timestamp >= ${at(monthOf(now).start)} FORMAT JSON`;
 
+// Plaid slots (#861): Plaid route points (blob1 = 'plaid') carry the error code in blob3; `plaid_limit` is the 429 that
+// POST /v2/plaid/link answers when the plan's Items are used up.
+export const PLAID_LIMIT_SQL="SELECT SUM(_sample_interval) AS refusals FROM cardybara_agent_metrics WHERE blob1 = 'plaid' AND blob3 = 'plaid_limit' AND timestamp > NOW() - INTERVAL '24' HOUR FORMAT JSON";
+
 async function sqlRows(env,fetch,query){
  const r=await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CF_ACCOUNT_ID)}/analytics_engine/sql`,{method:'POST',headers:{Authorization:'Bearer '+env.ANALYTICS_SQL_TOKEN},body:query});
  if(!r.ok){await r.body?.cancel().catch(()=>{});throw Error('sql_failed');}
@@ -145,6 +154,12 @@ async function mailMonthSql(env,fetch,now){
  return {mails:Number.isFinite(x)&&x>=0?x:null,month:monthOf(now).month};
 }
 
+// No plaid points in the window is 0 refusals, not unknown: most days nobody links a card.
+async function plaidLimitSql(env,fetch){
+ const x=Number((await sqlRow(env,fetch,PLAID_LIMIT_SQL)).refusals);
+ return Number.isFinite(x)&&x>=0?x:0;
+}
+
 async function accountsWindowSql(env,fetch,query,routesQuery){
  const num=v=>{const x=Number(v);return Number.isFinite(x)&&x>=0?x:0;};
  const [h,rows]=await Promise.all([sqlRow(env,fetch,query),sqlRows(env,fetch,routesQuery)]);
@@ -174,8 +189,10 @@ async function errorsLongerSql(env,fetch){
  * rateLonger is {'24h','7d','28d'} of {current,baseline} results (or null) for `repair` and `fallback` (#823).
  * purge is {recent:{runs,failedRuns}, day:{runs,capped:{table:runs}}} (or null) for the purge of expired rows (#844).
  * mail is {mails, month} (or null; mails null when the row is missing) for the month-to-date sign-in code mails (#860).
+ * plaid is {items, refusals} (or null) for the Plaid slots (#861): items is countItems' result or null (no DB, no Plaid
+ * keys, or unreadable), refusals the plaid_limit answers of the last 24 hours or null when unreadable.
  */
-export function evaluate({hour,week,spend,recent,push,pushRecent,accounts,errorsLonger,accountsLonger,rateLonger,purge,mail},t=DEFAULT_THRESHOLDS){
+export function evaluate({hour,week,spend,recent,push,pushRecent,accounts,errorsLonger,accountsLonger,rateLonger,purge,mail,plaid},t=DEFAULT_THRESHOLDS){
  const out=[];
  if(spend&&spend.budgetMicros>0){
   const pct=100*spend.micros/spend.budgetMicros;
@@ -186,6 +203,7 @@ export function evaluate({hour,week,spend,recent,push,pushRecent,accounts,errors
  out.push(accountRoutes(accounts,accountsLonger,t));
  out.push(purgeRuns(purge));
  out.push(mailQuota(mail,t));
+ out.push(plaidSlots(plaid,t));
  out.push(errorRate(hour,errorsLonger,t));
  for(const [signal,key] of [['repair','repaired'],['fallback','fallbacks']])out.push(relativeRate(signal,key,hour,week,rateLonger,t));
  return out;
@@ -285,6 +303,20 @@ function mailQuota(mail,t){
  const pct=100*mail.mails/t.mailMonthlyIncluded;
  return {signal:'mail',state:pct>=t.mailMonthlyPercent?'breach':'ok',figures:{month:mail.month,mailsMonthToDate:round(mail.mails),usedPercent:round(pct),...figures}};
 }
+// plaid_slots (#861): breach when the Items held reach plaidSlotsPercent of plaidItemLimit, or when any plaid_limit
+// refusal was recorded in the last 24 hours. No count (no DB, no Plaid keys, unreadable) is unknown; so is a count under
+// the threshold whose refusals could not be read. Figures are counts and fixed status names only.
+const ITEM_STATUSES=['ok','login_required','pending_disconnect','error','revoked'];
+export const itemsByStatus=items=>ITEM_STATUSES.map(s=>`${s} ${items.byStatus[s]||0}`).concat(items.other?[`other ${items.other}`]:[]).join(', ');
+function plaidSlots(plaid,t){
+ const refusals=plaid&&typeof plaid.refusals==='number'?plaid.refusals:null,items=plaid?.items;
+ const figures={itemLimit:t.plaidItemLimit,thresholdPercent:t.plaidSlotsPercent,plaidLimitRefusalsLast24Hours:refusals==null?'unreadable':round(refusals)};
+ if(!items)return {signal:'plaid_slots',state:'unknown',figures};
+ const pct=100*items.held/t.plaidItemLimit;
+ const all={itemsHeld:items.held,usedPercent:round(pct),...figures,itemsByStatus:itemsByStatus(items)};
+ if(pct>=t.plaidSlotsPercent||refusals>0)return {signal:'plaid_slots',state:'breach',figures:all};
+ return {signal:'plaid_slots',state:refusals==null?'unknown':'ok',figures:all};
+}
 const round=v=>Math.round(v*100)/100;
 
 // --- Blind (#822). The start of the current blind streak, an ISO time, in the KV binding under this key. It is written
@@ -375,7 +407,7 @@ export async function runAlerts(env,{fetch=(...a)=>globalThis.fetch(...a),now=Da
   for(const key of invalid)say({ignored:'alerts.'+key});
   const config=await withSettings(base,env);
   const blind=[];
-  let spend=null,hour=null,week=null,recent=null,push=null,pushRecent=null,accounts=null,accountsLonger=null,errorsLonger=null,rateLonger=null,purge=null,mail=null;
+  let spend=null,hour=null,week=null,recent=null,push=null,pushRecent=null,accounts=null,accountsLonger=null,errorsLonger=null,rateLonger=null,purge=null,mail=null,plaidRefusals=null,plaidItems=null;
   try{
    const month=new Date(now()).toISOString().slice(0,7);
    const {micros}=await callLedger(env,'month',{month});
@@ -391,14 +423,18 @@ export async function runAlerts(env,{fetch=(...a)=>globalThis.fetch(...a),now=Da
    try{accountsLonger=await accountsLongerSql(env,fetch);}catch{say('accounts_window_metrics_unreadable');failed.push(1);accountsLonger=null;}
    try{purge=await purgeSql(env,fetch);}catch{say('purge_metrics_unreadable');failed.push(1);purge=null;}
    try{mail=await mailMonthSql(env,fetch,now());}catch{say('mail_metrics_unreadable');failed.push(1);mail=null;}
-   // Every metrics query failing (all eight groups) is blind; one failed query among readable ones is not.
-   if(failed.length===8)blind.push('metrics_unreadable');
+   try{plaidRefusals=await plaidLimitSql(env,fetch);}catch{say('plaid_limit_metrics_unreadable');failed.push(1);plaidRefusals=null;}
+   // Every metrics query failing (all nine groups) is blind; one failed query among readable ones is not.
+   if(failed.length===9)blind.push('metrics_unreadable');
   }else{
    say('sql_token_missing');
    if(!env.ANALYTICS_SQL_TOKEN)blind.push('sql_token_missing');
    if(!env.CF_ACCOUNT_ID)blind.push('account_id_missing');
   }
-  const results=evaluate({hour,week,spend,recent,push,pushRecent,accounts,accountsLonger,errorsLonger,rateLonger,purge,mail},thresholds);
+  // Plaid slots (#861): one aggregate count from D1, never a Plaid API call. Without a DB or Plaid keys it stays unknown.
+  if(itemsCountable(env)){try{plaidItems=await countItems(env);}catch{say('plaid_items_unreadable');plaidItems=null;}}
+  const plaid={items:plaidItems,refusals:plaidRefusals};
+  const results=evaluate({hour,week,spend,recent,push,pushRecent,accounts,accountsLonger,errorsLonger,rateLonger,purge,mail,plaid},thresholds);
   results.push(await blindVerdict(blind,{kv:env.INVITES,now:now(),thresholds,say}));
   const done=await applyIncidents(results,{gh:github(env,fetch),version:env.CF_VERSION_METADATA,at:new Date(now()).toISOString()});
   say({states:Object.fromEntries(results.map(r=>[r.signal,r.state])),done});

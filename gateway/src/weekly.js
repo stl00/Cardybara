@@ -3,7 +3,8 @@
 // (label `infra`, opened when none is open) with the previous ISO week's aggregates: agent turns, error, repair and
 // fallback rates, the top error codes, model calls per turn, month-to-date spend from the UsageLedger, push sender
 // counts, account/Plaid/web push requests and 5xx per fixed route name, purge runs of expired account rows (#844), sign-in code mails
-// sent in the week and month to date against the included monthly quota (#860), Worker version ids, the running version and its commit tag (#854), and the cumulative agent
+// sent in the week and month to date against the included monthly quota (#860), Plaid Items held against the plan's
+// Item limit by status and plaid_limit refusals in the week (#861), Worker version ids, the running version and its commit tag (#854), and the cumulative agent
 // turns since 2026-11-17 (with a one-time line when they cross 50, the trigger for the target re-read in #715).
 //
 // The comment carries the week key (`<!-- weekly-report:2026-W48 -->`); a run that finds it among the issue's latest
@@ -12,7 +13,8 @@
 // ^[0-9a-f]{7,40}(-dirty)?$ reach the body:
 // never a client id, question, answer, card or address. docs/GATEWAY.md ("Weekly report") describes it.
 import {readConfig,withSettings,callLedger,SETTINGS_KEY} from './gateway.js';
-import {readThresholds} from './alerts.js';
+import {readThresholds,itemsByStatus} from './alerts.js';
+import {countItems,itemsCountable} from './plaid.js';
 import {ROUTE_NAMES} from './metrics.js';
 import {PURGED_TABLES} from './purge.js';
 import {describeVersion} from './release.js';
@@ -63,6 +65,8 @@ export function queries(week,now){
   // Sign-in code mails (#860): double3 = mails_sent of account points, in the week and from the start of the month.
   mailsWeek:`SELECT SUM(_sample_interval * double3) AS mails FROM cardybara_agent_metrics WHERE blob1 = 'account' AND ${w} FORMAT JSON`,
   mailsMonth:`SELECT SUM(_sample_interval * double3) AS mails FROM cardybara_agent_metrics WHERE blob1 = 'account' AND ${between(monthStart,now)} FORMAT JSON`,
+  // Plaid slots (#861): the 429 plaid_limit answers of POST /v2/plaid/link (Plaid points, blob3 the error code).
+  plaidLimit:`SELECT SUM(_sample_interval) AS refusals FROM cardybara_agent_metrics WHERE blob1 = 'plaid' AND blob3 = 'plaid_limit' AND ${w} FORMAT JSON`,
  };
 }
 
@@ -96,6 +100,7 @@ export async function readFigures(env,fetch,week,now){
   versions:rows.versions.map(r=>r.version).filter(v=>typeof v==='string'&&VERSION.test(v)),
   cumulative:num(one('cumulative').turns),monthTurns:num(one('monthTurns').turns),
   mails:{week:num(one('mailsWeek').mails),month:num(one('mailsMonth').mails)},
+  plaidLimit:num(one('plaidLimit').refusals),
  };
 }
 
@@ -106,9 +111,10 @@ const usd=micros=>'$'+(micros/1e6).toFixed(2);
  * The comment for one week. f: readFigures' result; spend: {micros, budgetMicros, month} (budgetMicros 0 when unset).
  * running: CF_VERSION_METADATA ({id, tag}) of the Worker that runs the report; describeVersion filters both.
  * Only numbers and the strings readFigures already filtered reach it. mailIncluded: the included mails a month (the
- * alert threshold mailMonthlyIncluded, #860).
+ * alert threshold mailMonthlyIncluded, #860). f.plaidItems: countItems' result read when the report runs, or null (no DB,
+ * no Plaid keys, unreadable); plaidItemLimit: the alert threshold of the same name (#861).
  */
-export function reportBody(week,f,spend,running,mailIncluded=3000){
+export function reportBody(week,f,spend,running,mailIncluded=3000,plaidItemLimit=20){
  const lines=[marker(week.key),`## Week ${week.key} (${new Date(week.start).toISOString().slice(0,10)} to ${new Date(week.end-DAY).toISOString().slice(0,10)}, UTC)`,''];
  lines.push(`Agent turns: ${n(f.turns)}`);
  lines.push(`- error rate: ${pct(f.errors,f.turns)} (${n(f.errors)})`);
@@ -124,6 +130,8 @@ export function reportBody(week,f,spend,running,mailIncluded=3000){
  lines.push('',`Purge of expired account rows: ${n(pg.runs)} runs, rows deleted ${PURGED_TABLES.map(t=>`${t} ${n(pg.rows[t]||0)}`).join(', ')}; ${n(pg.failedRuns)} runs with a failed table, ${n(pg.cappedRuns)} runs at the per-table cap`);
  const ml=f.mails||{week:0,month:0};
  lines.push('',`Sign-in code mails: ${n(ml.week)} last week, ${n(ml.month)} month to date ${spend.month} of ${n(mailIncluded)} included (${n(100*ml.month/mailIncluded)}%)`);
+ const pi=f.plaidItems,refusals=`${n(f.plaidLimit||0)} plaid_limit refusals last week`;
+ lines.push('',pi?`Plaid Items: ${n(pi.held)} held of ${n(plaidItemLimit)} limit (${n(100*pi.held/plaidItemLimit)}%), by status ${itemsByStatus(pi)}; ${refusals}`:`Plaid Items: n/a (no DB or Plaid keys, or the count failed); ${refusals}`);
  lines.push('','Account, Plaid and web push routes (requests / 5xx):');
  if(f.routes.length)for(const r of f.routes)lines.push(`- ${r.route}: ${n(r.requests)} / ${n(r.serverErrors)}`);else lines.push('- no requests');
  lines.push('',`Worker versions seen: ${f.versions.length?f.versions.join(', '):'none'}`);
@@ -180,9 +188,12 @@ export async function runWeeklyReport(env,{fetch=(...a)=>globalThis.fetch(...a),
    if(!Number.isFinite(micros))throw Error('ledger');
    spend={micros,budgetMicros:config.monthlyBudgetMicros>0?config.monthlyBudgetMicros:0,month,monthTurns:figures.monthTurns};
   }catch{say('ledger_unreadable');return {skipped:'ledger_unreadable'};}
+  // Plaid Items held now (#861): one aggregate count from D1, never a Plaid API call; a failure only blanks that line.
+  figures.plaidItems=null;
+  if(itemsCountable(env)){try{figures.plaidItems=await countItems(env);}catch{say('plaid_items_unreadable');}}
   let settings=null;try{settings=await env.INVITES.get(SETTINGS_KEY,{type:'json'});}catch{}
-  const target=issue||await gh.create();
-  await gh.comment(target.number,reportBody(week,figures,spend,env.CF_VERSION_METADATA,readThresholds(settings).thresholds.mailMonthlyIncluded));
+  const target=issue||await gh.create(),{thresholds}=readThresholds(settings);
+  await gh.comment(target.number,reportBody(week,figures,spend,env.CF_VERSION_METADATA,thresholds.mailMonthlyIncluded,thresholds.plaidItemLimit));
   say({posted:week.key});
   return {posted:week.key};
  }catch(e){say({failed:String(e?.message||'error').slice(0,40)});return {failed:true};}
