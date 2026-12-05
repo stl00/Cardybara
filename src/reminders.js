@@ -41,11 +41,24 @@ export function billBadgeCount(cards,marks,settings,asOf){
  if(!settings?.enabled||!settings.bills)return 0;
  return new Set(billReminders(cards,marks,settings,asOf).map(r=>r.cardId??r.id)).size;
 }
-/** Status never comes from a guess: an unconfirmed credit still reminds, a used, skipped or dismissed one does not. */
+/** Half-year and longer cycles that can lapse a whole year's value; they also remind a month out. */
+export const EARLY_CREDIT_CYCLES=new Set(['calendar-half-year','calendar-year','account-anniversary','fee-month-year']);
+export const EARLY_CREDIT_DAYS=30;
+/**
+ * Status never comes from a guess: an unconfirmed credit still reminds, a used, skipped or dismissed one does not.
+ * A long-cycle credit also gets one earlier reminder (its own id, so it fires once per cycle) while it is more than
+ * creditDays and at most EARLY_CREDIT_DAYS away; the creditDays reminder follows as usual.
+ */
 export function creditReminders(cards,events,settings,asOf){
- return activeTasks(creditTasks(cards,asOf),events).filter(task=>!['used','skipped'].includes(taskStatus(task,events,asOf))).map(task=>({task,days:Math.round((Date.parse(task.period.end+'T00:00:00Z')-Date.parse(asOf+'T00:00:00Z'))/DAY_MS)})).filter(r=>r.days<=settings.creditDays).map(({task,days})=>({
-  id:`credit:${task.key}`,kind:'credit',title:task.title,...(task.original?{original:task.original}:{}),cardId:task.cardId,name:cards.find(c=>c.id===task.cardId)?.name||'',days,
- }));
+ const out=[];
+ for(const task of activeTasks(creditTasks(cards,asOf),events)){
+  if(['used','skipped'].includes(taskStatus(task,events,asOf)))continue;
+  const days=Math.round((Date.parse(task.period.end+'T00:00:00Z')-Date.parse(asOf+'T00:00:00Z'))/DAY_MS);
+  const early=days>settings.creditDays&&days<=EARLY_CREDIT_DAYS&&EARLY_CREDIT_CYCLES.has(task.cycle);
+  if(days>settings.creditDays&&!early)continue;
+  out.push({id:`${early?'credit-early':'credit'}:${task.key}`,kind:'credit',title:task.title,...(task.original?{original:task.original}:{}),cardId:task.cardId,name:cards.find(c=>c.id===task.cardId)?.name||'',days});
+ }
+ return out;
 }
 /**
  * A four-year credit marked used with a date reminds once, on the day it can be used again (used date + 4 years).
