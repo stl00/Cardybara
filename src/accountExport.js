@@ -3,7 +3,7 @@
 // channels (the web app and the extension page), so no platform API is needed.
 
 const pad=n=>String(n).padStart(2,'0');
-/** `cardybara-account-export-2026-01-31.json`, from the local date. */
+/** The account export file name, ending in the local date (year-month-day) and `.json`. */
 export const accountExportFileName=(d=new Date())=>`cardybara-account-export-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
 
 /** Saves `value` as pretty-printed JSON under `name` through a temporary download link. */

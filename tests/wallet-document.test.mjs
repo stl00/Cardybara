@@ -96,7 +96,7 @@ const NOT_STORAGE=new Set([
  // secrets: only model-client.js may name them, and they never enter a document
  'cardybara-model-key','cardybara-dev-own-key',
  // files, notification and alarm ids, DOM ids, build scope, hosts, report kinds
- 'cardybara-snapshot','cardybara-credit-reminders','cardybara-extension-standalone','cardybara-extension-records','cardybara-test','cardybara-reminder',
+ 'cardybara-snapshot','cardybara-account-export','cardybara-credit-reminders','cardybara-extension-standalone','cardybara-extension-records','cardybara-test','cardybara-reminder',
  'cardybara-bank-guide','cardybara-scope','cardybara-gateway','cardybara-app','cardybara-problem-report','cardybara-sync-change','cardybara-sync-status','cardybara.svg','cardybara.workers','cardybara.dev',
 ]);
 const walk=d=>readdirSync(d).flatMap(n=>{const p=join(d,n);return statSync(p).isDirectory()?walk(p):/\.(js|jsx|mjs)$/.test(n)?[p]:[]});
