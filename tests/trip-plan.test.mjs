@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {runAgentTurn} from './helpers/agent-target.mjs';
+import {runAgentTurn,AGENT_TARGET} from './helpers/agent-target.mjs';
 import {SYSTEM} from '../src/chatProtocol.js';
 import {planResults} from '../src/creditClaims.js';
 import {renderCreditAnswers} from '../src/creditAnswer.js';
@@ -136,8 +136,8 @@ test('a scripted whole trip that pays the hotel with points runs in one round wi
  assert.equal(trip.budget.rows.find(x=>x.status==='computed').shortfall.enough,false);
  assert.deepEqual(r.trace.filter(x=>['grounding','repair','fallback'].includes(x.type)).map(x=>[x.type,x.passed]),[['grounding',true]],'every number comes from the trip plan');
  assert.equal(r.memory.trip?.start,trip.flight.dates.start,'the trip dates are remembered');
- // The same round through the old route needs five calls, which the cap refuses.
+ // The same round through the old route needs five calls, which the cap refuses (the hosted path reports it as a failed turn).
 
  const five=[call('plan_flight',{airline:'Delta'},'a'),call('plan_stay',{programme:'Marriott',nights:5},'b'),call('query_credits',{use:'hotel'},'c'),call('find_protections',{},'d'),call('find_benefits',{query:'trip delay'},'e')];
- await assert.rejects(runAgentTurn({history:[],question,context,request:async()=>({message:{role:'assistant',content:'',tool_calls:five}})}),/tool_limit/);
+ await assert.rejects(runAgentTurn({history:[],question,context,request:async()=>({message:{role:'assistant',content:'',tool_calls:five}})}),AGENT_TARGET==='cloud'?/model_failed|tool_limit/:/tool_limit/);
 });
