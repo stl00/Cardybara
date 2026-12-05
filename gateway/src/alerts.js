@@ -8,6 +8,7 @@
 // comments and closes it. Issue bodies hold aggregates only: never a client id, a question or a per-turn number.
 // docs/GATEWAY.md ("Alerts and switches") describes the signals and the flow.
 import {readConfig,withSettings,callLedger,SETTINGS_KEY} from './gateway.js';
+import {PURGE_PER_TABLE,PURGED_TABLES} from './purge.js';
 
 export const DEFAULT_THRESHOLDS={
  // Month-to-date spend as a percentage of the monthly budget.
@@ -32,11 +33,11 @@ export const DEFAULT_THRESHOLDS={
  // id, every metrics query failing, or the UsageLedger unreadable). Below it the state is unknown.
  blindHours:6,
 };
-export const SIGNALS=['budget','errors','repair','fallback','silence','push','accounts','blind'];
+export const SIGNALS=['budget','errors','repair','fallback','silence','push','accounts','purge','blind'];
 export const LABELS=['agent-incident','P1'];
 export const DOCS_URL='https://github.com/stl00/Cardybara/blob/main/docs/GATEWAY.md#alerts-and-switches';
 const TITLE='Assistant alert: ';
-const MEANING={budget:'monthly budget used',errors:'error rate, last hour (or 24 hours or 7 days when the hour is too quiet)',repair:'repair rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',fallback:'fallback rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',silence:'no turns recorded, last 3 hours',push:'push sender stalled, last hour',accounts:'server errors on account, Plaid and web push subscription routes, last hour (or 24 hours or 7 days when the hour is too quiet)',blind:'alert check could not read its sources'};
+const MEANING={budget:'monthly budget used',errors:'error rate, last hour (or 24 hours or 7 days when the hour is too quiet)',repair:'repair rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',fallback:'fallback rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',silence:'no turns recorded, last 3 hours',push:'push sender stalled, last hour',accounts:'server errors on account, Plaid and web push subscription routes, last hour (or 24 hours or 7 days when the hour is too quiet)',purge:'hourly purge of expired account rows failing (last 3 hours) or falling behind (last 24 hours)',blind:'alert check could not read its sources'};
 
 /** Defaults with each valid number of settings.alerts applied; an invalid one is ignored and named in `invalid`. */
 export function readThresholds(settings){
@@ -90,6 +91,13 @@ const PUSH="blob1 = 'push'";
 export const PUSH_SQL=`SELECT SUM(_sample_interval) AS runs, SUM(_sample_interval * IF(double2 = 0 AND double4 > 0, 1, 0)) AS stuck, MIN(double7) AS min_age FROM cardybara_agent_metrics WHERE ${PUSH} AND timestamp > NOW() - INTERVAL '1' HOUR FORMAT JSON`;
 export const PUSH_RECENT_SQL=`SELECT SUM(_sample_interval) AS runs FROM cardybara_agent_metrics WHERE ${PUSH} AND timestamp > NOW() - INTERVAL '3' HOUR FORMAT JSON`;
 
+// Purge runs (#844): one point per hourly purge of expired account rows, blob1 = 'purge'. double1..double4 are the rows
+// deleted from each table of PURGED_TABLES (in that order), double5 the tables whose statement failed. A table that
+// deleted PURGE_PER_TABLE rows hit the cap: its backlog did not fit in that run.
+const PURGE="blob1 = 'purge'";
+export const PURGE_FAILED_SQL=`SELECT SUM(_sample_interval) AS runs, SUM(_sample_interval * IF(double5 > 0, 1, 0)) AS failed_runs FROM cardybara_agent_metrics WHERE ${PURGE} AND timestamp > NOW() - INTERVAL '3' HOUR FORMAT JSON`;
+export const PURGE_CAPPED_SQL=`SELECT SUM(_sample_interval) AS runs, ${PURGED_TABLES.map((t,i)=>`SUM(_sample_interval * IF(double${i+1} >= ${PURGE_PER_TABLE}, 1, 0)) AS capped_${t}`).join(', ')} FROM cardybara_agent_metrics WHERE ${PURGE} AND timestamp > NOW() - INTERVAL '24' HOUR FORMAT JSON`;
+
 async function sqlRows(env,fetch,query){
  const r=await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CF_ACCOUNT_ID)}/analytics_engine/sql`,{method:'POST',headers:{Authorization:'Bearer '+env.ANALYTICS_SQL_TOKEN},body:query});
  if(!r.ok){await r.body?.cancel().catch(()=>{});throw Error('sql_failed');}
@@ -108,6 +116,12 @@ async function pushSql(env,fetch){
  const [h,r]=await Promise.all([sqlRow(env,fetch,PUSH_SQL),sqlRow(env,fetch,PUSH_RECENT_SQL)]);
  const age=h.min_age==null||h.min_age===''?null:num(h.min_age);
  return {push:{runs:num(h.runs),stuck:num(h.stuck),minAge:age},pushRecent:{runs:num(r.runs)}};
+}
+
+async function purgeSql(env,fetch){
+ const num=v=>{const x=Number(v);return Number.isFinite(x)&&x>=0?x:0;};
+ const [r3,r24]=await Promise.all([sqlRow(env,fetch,PURGE_FAILED_SQL),sqlRow(env,fetch,PURGE_CAPPED_SQL)]);
+ return {recent:{runs:num(r3.runs),failedRuns:num(r3.failed_runs)},day:{runs:num(r24.runs),capped:Object.fromEntries(PURGED_TABLES.map(t=>[t,num(r24['capped_'+t])]))}};
 }
 
 async function accountsWindowSql(env,fetch,query,routesQuery){
@@ -137,8 +151,9 @@ async function errorsLongerSql(env,fetch){
  * spend is {micros,budgetMicros} or null. errorsLonger/accountsLonger are {'24h','7d'} results (or null) for the
  * fallback windows of `errors` and `accounts` (#773); a verdict decided on one carries `window` ('1h'|'24h'|'7d').
  * rateLonger is {'24h','7d','28d'} of {current,baseline} results (or null) for `repair` and `fallback` (#823).
+ * purge is {recent:{runs,failedRuns}, day:{runs,capped:{table:runs}}} (or null) for the purge of expired rows (#844).
  */
-export function evaluate({hour,week,spend,recent,push,pushRecent,accounts,errorsLonger,accountsLonger,rateLonger},t=DEFAULT_THRESHOLDS){
+export function evaluate({hour,week,spend,recent,push,pushRecent,accounts,errorsLonger,accountsLonger,rateLonger,purge},t=DEFAULT_THRESHOLDS){
  const out=[];
  if(spend&&spend.budgetMicros>0){
   const pct=100*spend.micros/spend.budgetMicros;
@@ -147,6 +162,7 @@ export function evaluate({hour,week,spend,recent,push,pushRecent,accounts,errors
  out.push(silence(recent,week,t));
  out.push(pushSender(push,pushRecent,t));
  out.push(accountRoutes(accounts,accountsLonger,t));
+ out.push(purgeRuns(purge));
  out.push(errorRate(hour,errorsLonger,t));
  for(const [signal,key] of [['repair','repaired'],['fallback','fallbacks']])out.push(relativeRate(signal,key,hour,week,rateLonger,t));
  return out;
@@ -225,6 +241,18 @@ function accountRoutes(accounts,longer,t){
  const figures={window,serverErrorPercent:round(pct),thresholdPercent:t.accountErrorPercent,['requests'+n]:row.requests,['serverErrors'+n]:row.serverErrors};
  if(row.routes&&row.routes.length)figures.routesWithServerErrors=row.routes.map(r=>r.route+'='+r.serverErrors).join(', ');
  return {signal:'accounts',state:pct>=t.accountErrorPercent?'breach':'ok',window,figures};
+}
+// purge: breach when every purge run of the last 3 hours had a failed table, or when one table hit the per-run cap in
+// every run of the last 24 hours. No purge point in the last 24 hours (before the deploy, or the trigger stopped) or an
+// unreadable source is unknown; so is a healthy day without a run in the last 3 hours.
+function purgeRuns(purge){
+ if(!purge||!purge.day||purge.day.runs<=0)return {signal:'purge',state:'unknown',figures:{runsLast3Hours:purge?.recent?purge.recent.runs:null,runsLast24Hours:purge?.day?purge.day.runs:null}};
+ const {recent,day}=purge;
+ const capped=PURGED_TABLES.filter(t=>day.capped[t]>=day.runs);
+ const failing=recent.runs>0&&recent.failedRuns>=recent.runs;
+ const figures={runsLast3Hours:recent.runs,runsWithFailedTablesLast3Hours:recent.failedRuns,runsLast24Hours:day.runs,tablesCappedInEveryRunLast24Hours:capped.length?capped.join(', '):'none',perTableCap:PURGE_PER_TABLE};
+ if(failing||capped.length)return {signal:'purge',state:'breach',figures};
+ return {signal:'purge',state:recent.runs>0?'ok':'unknown',figures};
 }
 const round=v=>Math.round(v*100)/100;
 
@@ -313,7 +341,7 @@ export async function runAlerts(env,{fetch=(...a)=>globalThis.fetch(...a),now=Da
   for(const key of invalid)say({ignored:'alerts.'+key});
   const config=await withSettings(base,env);
   const blind=[];
-  let spend=null,hour=null,week=null,recent=null,push=null,pushRecent=null,accounts=null,accountsLonger=null,errorsLonger=null,rateLonger=null;
+  let spend=null,hour=null,week=null,recent=null,push=null,pushRecent=null,accounts=null,accountsLonger=null,errorsLonger=null,rateLonger=null,purge=null;
   try{
    const month=new Date(now()).toISOString().slice(0,7);
    const {micros}=await callLedger(env,'month',{month});
@@ -327,14 +355,15 @@ export async function runAlerts(env,{fetch=(...a)=>globalThis.fetch(...a),now=Da
    try{({push,pushRecent}=await pushSql(env,fetch));}catch{say('push_metrics_unreadable');failed.push(1);push=pushRecent=null;}
    try{accounts=await accountsWindowSql(env,fetch,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL);}catch{say('accounts_metrics_unreadable');failed.push(1);accounts=null;}
    try{accountsLonger=await accountsLongerSql(env,fetch);}catch{say('accounts_window_metrics_unreadable');failed.push(1);accountsLonger=null;}
-   // Every metrics query failing is blind; one failed query among readable ones is not.
-   if(failed.length===6)blind.push('metrics_unreadable');
+   try{purge=await purgeSql(env,fetch);}catch{say('purge_metrics_unreadable');failed.push(1);purge=null;}
+   // Every metrics query failing (all seven groups) is blind; one failed query among readable ones is not.
+   if(failed.length===7)blind.push('metrics_unreadable');
   }else{
    say('sql_token_missing');
    if(!env.ANALYTICS_SQL_TOKEN)blind.push('sql_token_missing');
    if(!env.CF_ACCOUNT_ID)blind.push('account_id_missing');
   }
-  const results=evaluate({hour,week,spend,recent,push,pushRecent,accounts,accountsLonger,errorsLonger,rateLonger},thresholds);
+  const results=evaluate({hour,week,spend,recent,push,pushRecent,accounts,accountsLonger,errorsLonger,rateLonger,purge},thresholds);
   results.push(await blindVerdict(blind,{kv:env.INVITES,now:now(),thresholds,say}));
   const done=await applyIncidents(results,{gh:github(env,fetch),version:env.CF_VERSION_METADATA?.id,at:new Date(now()).toISOString()});
   say({states:Object.fromEntries(results.map(r=>[r.signal,r.state])),done});

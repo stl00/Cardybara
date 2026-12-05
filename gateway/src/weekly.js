@@ -2,7 +2,7 @@
 // trigger or Worker of its own. Once per ISO week it comments on the one open issue titled `Assistant weekly report`
 // (label `infra`, opened when none is open) with the previous ISO week's aggregates: agent turns, error, repair and
 // fallback rates, the top error codes, model calls per turn, month-to-date spend from the UsageLedger, push sender
-// counts, account/Plaid/web push requests and 5xx per fixed route name, Worker version ids, and the cumulative agent
+// counts, account/Plaid/web push requests and 5xx per fixed route name, purge runs of expired account rows (#844), Worker version ids, and the cumulative agent
 // turns since 2026-11-17 (with a one-time line when they cross 50, the trigger for the target re-read in #715).
 //
 // The comment carries the week key (`<!-- weekly-report:2026-W48 -->`); a run that finds it among the issue's latest
@@ -11,6 +11,7 @@
 // never a client id, question, answer, card or address. docs/GATEWAY.md ("Weekly report") describes it.
 import {readConfig,withSettings,callLedger} from './gateway.js';
 import {ROUTE_NAMES} from './metrics.js';
+import {PURGED_TABLES} from './purge.js';
 
 export const TITLE='Assistant weekly report';
 export const LABEL='infra';
@@ -49,6 +50,8 @@ export function queries(week,now){
   modelCalls:`SELECT SUM(_sample_interval * double2) AS model_calls FROM cardybara_agent_metrics WHERE blob1 = 'agent' AND ${w} FORMAT JSON`,
   errorCodes:`SELECT blob6 AS code, SUM(_sample_interval) AS count FROM cardybara_agent_metrics WHERE ${TURN} AND blob6 != '' AND ${w} GROUP BY code ORDER BY count DESC LIMIT 20 FORMAT JSON`,
   push:`SELECT SUM(_sample_interval) AS runs, SUM(_sample_interval * double2) AS sent, SUM(_sample_interval * double4) AS failed, SUM(_sample_interval * double5) AS expired FROM cardybara_agent_metrics WHERE blob1 = 'push' AND ${w} FORMAT JSON`,
+  // Purge runs (#844): double1..double4 rows deleted per table of PURGED_TABLES, double5 failed tables, double6 capped tables.
+  purge:`SELECT SUM(_sample_interval) AS runs, ${PURGED_TABLES.map((t,i)=>`SUM(_sample_interval * double${i+1}) AS ${t}`).join(', ')}, SUM(_sample_interval * IF(double5 > 0, 1, 0)) AS failed_runs, SUM(_sample_interval * IF(double6 > 0, 1, 0)) AS capped_runs FROM cardybara_agent_metrics WHERE blob1 = 'purge' AND ${w} FORMAT JSON`,
   routes:`SELECT blob1 AS family, blob2 AS name, SUM(_sample_interval) AS requests, SUM(_sample_interval * IF(double1 >= 500, 1, 0)) AS server_errors FROM cardybara_agent_metrics WHERE ${ROUTES} AND ${w} GROUP BY family, name ORDER BY family, name LIMIT 100 FORMAT JSON`,
   versions:`SELECT blob2 AS version, SUM(_sample_interval) AS requests FROM cardybara_agent_metrics WHERE blob1 IN ('agent', 'chat') AND ${w} GROUP BY version ORDER BY requests DESC LIMIT 20 FORMAT JSON`,
   cumulative:`SELECT SUM(_sample_interval) AS turns FROM cardybara_agent_metrics WHERE ${TURN} AND ${between(Date.parse(SINCE+'T00:00:00Z'),week.end)} FORMAT JSON`,
@@ -76,11 +79,12 @@ export async function readFigures(env,fetch,week,now){
  const allowed=new Set(Object.entries(ROUTE_NAMES).flatMap(([f,names])=>names.map(n=>f+'/'+n)));
  const routes=new Map();
  for(const r of rows.routes){const k=r.family+'/'+r.name;if(!allowed.has(k))continue;const e=routes.get(k)||{requests:0,serverErrors:0};e.requests+=num(r.requests);e.serverErrors+=num(r.server_errors);routes.set(k,e);}
- const p=one('push');
+ const p=one('push'),g=one('purge');
  return {
   turns:num(t.turns),errors:num(t.errors),repaired:num(t.repaired),fallbacks:num(t.fallbacks),modelCalls:num(one('modelCalls').model_calls),
   errorCodes:[...codes].sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1)).slice(0,5).map(([code,count])=>({code,count})),
   push:{runs:num(p.runs),sent:num(p.sent),failed:num(p.failed),expired:num(p.expired)},
+  purge:{runs:num(g.runs),rows:Object.fromEntries(PURGED_TABLES.map(t=>[t,num(g[t])])),failedRuns:num(g.failed_runs),cappedRuns:num(g.capped_runs)},
   routes:[...routes].sort(([a],[b])=>a<b?-1:1).map(([route,v])=>({route,...v})),
   versions:rows.versions.map(r=>r.version).filter(v=>typeof v==='string'&&VERSION.test(v)),
   cumulative:num(one('cumulative').turns),monthTurns:num(one('monthTurns').turns),
@@ -106,6 +110,8 @@ export function reportBody(week,f,spend){
  const perTurn=spend.monthTurns>0?`, ${usd(spend.micros/spend.monthTurns)} per turn over ${n(spend.monthTurns)} month-to-date turns`:', per turn n/a (no month-to-date turns)';
  lines.push('',`Spend (UsageLedger, month to date ${spend.month}): ${usd(spend.micros)} of ${spend.budgetMicros>0?usd(spend.budgetMicros):'no'} budget${perTurn}`);
  lines.push('',`Push sender: ${n(f.push.runs)} runs, ${n(f.push.sent)} sent, ${n(f.push.failed)} failed, ${n(f.push.expired)} expired`);
+ const pg=f.purge||{runs:0,rows:{},failedRuns:0,cappedRuns:0};
+ lines.push('',`Purge of expired account rows: ${n(pg.runs)} runs, rows deleted ${PURGED_TABLES.map(t=>`${t} ${n(pg.rows[t]||0)}`).join(', ')}; ${n(pg.failedRuns)} runs with a failed table, ${n(pg.cappedRuns)} runs at the per-table cap`);
  lines.push('','Account, Plaid and web push routes (requests / 5xx):');
  if(f.routes.length)for(const r of f.routes)lines.push(`- ${r.route}: ${n(r.requests)} / ${n(r.serverErrors)}`);else lines.push('- no requests');
  lines.push('',`Worker versions seen: ${f.versions.length?f.versions.join(', '):'none'}`);

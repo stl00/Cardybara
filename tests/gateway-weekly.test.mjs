@@ -13,6 +13,7 @@ const normal={
  turns:[{turns:40,errors:2,repaired:4,fallbacks:1}],modelCalls:[{model_calls:72}],
  errorCodes:[{code:'provider_timeout',count:1},{code:'provider_error',count:1}],
  push:[{runs:672,sent:5,failed:1,expired:0}],
+ purge:[{runs:168,sessions:41,email_codes:7,passkey_challenges:3,auth_limits:12,failed_runs:2,capped_runs:1}],
  routes:[{family:'account',name:'signin',requests:12,server_errors:0},{family:'plaid',name:'cards',requests:6,server_errors:1},{family:'webpush',name:'subscribe',requests:2,server_errors:0}],
  versions:[{version:V1,requests:30},{version:V2,requests:10}],
  cumulative:[{turns:45}],monthTurns:[{turns:8}],
@@ -80,6 +81,7 @@ test('a normal week: one comment on a new infra issue, with aggregates only',asy
  assert.match(body,/- provider_error: 1\n- provider_timeout: 1/);
  assert.match(body,/\$0\.50 of \$10\.00 budget, \$0\.06 per turn over 8 month-to-date turns/);
  assert.match(body,/672 runs, 5 sent, 1 failed, 0 expired/);
+ assert.match(body,/Purge of expired account rows: 168 runs, rows deleted sessions 41, email_codes 7, passkey_challenges 3, auth_limits 12; 2 runs with a failed table, 1 runs at the per-table cap/);
  assert.match(body,/- account\/signin: 12 \/ 0\n- plaid\/cards: 6 \/ 1\n- webpush\/subscribe: 2 \/ 0/);
  assert.match(body,new RegExp(`Worker versions seen: ${V1}, ${V2}`));
  assert.match(body,/Cumulative agent turns since 2026-11-17: 45/);
@@ -178,4 +180,19 @@ test('the hourly Cron Trigger runs the weekly report; the push trigger does not'
   const b=[];await worker.scheduled({cron:'7 * * * *'},e,{waitUntil:p=>b.push(p)});await Promise.all(b);
   assert.ok(seen.some(u=>u.includes('labels=infra')),'the weekly report looked for its issue');
  }finally{globalThis.fetch=original;}
+});
+
+test('the purge line holds only numbers and fixed table names',async()=>{
+ const q=queries(previousWeek(NOW),NOW);
+ assert.match(q.purge,/blob1 = 'purge'/);assert.match(q.purge,/_sample_interval \* double1\) AS sessions/);
+ // Anything a row could carry besides numbers is dropped: a string, a negative or a missing count becomes 0.
+ const e=await env(),w=world({...normal,purge:[{runs:'24',sessions:'synthetic.user@example.test',email_codes:-3,passkey_challenges:null,auth_limits:2.5,failed_runs:0,capped_runs:0,extra:'u_synthetic_0001'}]});
+ await run(e,w);
+ const body=w.issues[0].comments[0],line=body.split('\n').find(l=>l.startsWith('Purge of expired account rows:'));
+ assert.equal(line,'Purge of expired account rows: 24 runs, rows deleted sessions 0, email_codes 0, passkey_challenges 0, auth_limits 2.5; 0 runs with a failed table, 0 runs at the per-table cap');
+ assert.match(line.replace(/sessions|email_codes|passkey_challenges|auth_limits|Purge of expired account rows|runs with a failed table|runs at the per-table cap|rows deleted|runs/g,''),/^[\d.:,; ]*$/);
+ assert.ok(!/synthetic|u_synthetic/.test(body));
+ // A week without purge points says so in numbers.
+ const w2=world({...normal,purge:[]});w2.now=NOW;await run(await env(),w2);
+ assert.match(w2.issues[0].comments[0],/Purge of expired account rows: 0 runs, rows deleted sessions 0, email_codes 0, passkey_challenges 0, auth_limits 0; 0 runs with a failed table, 0 runs at the per-table cap/);
 });

@@ -2,9 +2,12 @@
 // challenges are otherwise deleted only when the same row is touched again, and sign-in / code-send counters only on a
 // later successful sign-in, so an abandoned device or an unfinished sign-up would leave its rows forever.
 // Runs on the hourly Cron Trigger (worker.js). It deletes only rows that can no longer have any effect, at most
-// PURGE_PER_TABLE rows per table per run, and logs only counts per table: never an email, user id, key or token.
+// PURGE_PER_TABLE rows per table per run, and logs only counts per table: never an email, user id, key or token. Each run
+// that is not skipped also writes one `purge` Analytics Engine point (metrics.js, #844): rows per table, failed tables and
+// tables that hit the cap, which the alert check (`purge` signal) and the weekly report read.
 // It never touches users, wallets, passkeys, push or Plaid data; unverified or inactive accounts are an owner decision.
 import {SIGNIN_WINDOW_SECONDS,LOCK_SECONDS} from './accounts.js';
+import {writePurgeMetrics} from './metrics.js';
 
 // Upper bound per table per run, so one run stays well inside D1's included reads and writes.
 export const PURGE_PER_TABLE=500;
@@ -35,5 +38,6 @@ export async function purgeExpired(env,{now=Date.now,log=l=>console.log(l),perTa
   }catch{counts[table]='failed';}
  }
  log(JSON.stringify({purge:counts}));
+ writePurgeMetrics(env,counts,perTable);
  return counts;
 }

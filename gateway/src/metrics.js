@@ -107,3 +107,28 @@ export function writePushMetrics(env,counts,devices,oldestAgeSeconds){
   dataset.writeDataPoint(pushPoint(counts,devices,oldestAgeSeconds));
  }catch{}
 }
+
+/**
+ * Doubles of a `purge` data point (#844; route `purge` is the only blob): one point per hourly purge run that was not
+ * skipped (gateway/src/purge.js). The first four are the rows deleted per table, in the order of PURGED_TABLES; then the
+ * number of tables whose statement failed, and the number of tables that hit the per-run cap (backlog).
+ */
+export const PURGE_DOUBLES=['sessions','email_codes','passkey_challenges','auth_limits','failed','capped'];
+const PURGE_TABLE_DOUBLES=PURGE_DOUBLES.slice(0,4);
+
+/** The data point for one purge run: counts only, never an email, user id, token or row content. A failed table counts 0 rows. */
+export function purgePoint(counts,cap){
+ const c=counts||{},rows=PURGE_TABLE_DOUBLES.map(t=>count(c[t]));
+ const failed=PURGE_TABLE_DOUBLES.filter(t=>c[t]==='failed').length;
+ const capped=cap>0?rows.filter(n=>n>=cap).length:0;
+ return {indexes:['purge'],blobs:['purge'],doubles:[...rows,failed,capped]};
+}
+
+/** Writes the purge point. Never throws and never waits: a missing or throwing binding costs nothing. */
+export function writePurgeMetrics(env,counts,cap){
+ try{
+  const dataset=env?.AGENT_METRICS;
+  if(!dataset||typeof dataset.writeDataPoint!=='function')return;
+  dataset.writeDataPoint(purgePoint(counts,cap));
+ }catch{}
+}
