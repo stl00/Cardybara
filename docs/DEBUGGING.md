@@ -60,7 +60,7 @@ CARDYBARA_ALL_BANKS=1 npm run build:dev-extension
 
 **2. 读取，然后逐卡核对**
 
-自己登录 Citi，打开卡片总览，点插件弹窗里的“现在读取”（第一次也可以在钱包“管理银行”里点 Citi US 的“连接银行”）。读完后，在钱包里逐张打开 Citi 卡，跟 Citi 页面上同一张卡对比下面这些字段：
+自己登录 Citi，打开卡片总览，点插件弹窗里的“现在读取”。第一次也可以在钱包“银行连接”页点 Citi 卡片上的“连接银行”，钱包里这家银行显示为 Citi。读完后，在钱包里逐张打开 Citi 卡，跟 Citi 页面上同一张卡对比下面这些字段：
 
 | Citi 页面 | 钱包里看哪里 |
 | --- | --- |
@@ -80,7 +80,7 @@ CARDYBARA_ALL_BANKS=1 npm run build:dev-extension
 
 最好选一张页面上写着无需付款或 AutoPay 的 Citi 卡，在它的页面上读取：
 
-- **读取不完整时**（部分失败、失败，或某张卡缺账单字段）：钱包“管理银行”里 Citi US 旁边会出现“生成问题报告”。看完整份 JSON 后自己点“保存报告”。同一次读取的页面结构也会自动写进 `.debug/plugin-diagnostics/latest.json`。
+- **读取不完整时**（部分失败、失败，或某张卡缺账单字段）：钱包“银行连接”页的 Citi 卡片上会出现“生成问题报告”。看完整份 JSON 后自己点“保存报告”。同一次读取的页面结构也会自动写进 `.debug/plugin-diagnostics/latest.json`。
 - **读取完整时**不会出现这个按钮，说明钱包已经认出了那句无需付款的写法，这本身就是确认。如果仍然想要页面结构：在“本地真实采集”的专用 Chrome 里打开同一页，运行 `npm run diagnose:bank`，报告写到 `.debug/structure/`。如果 Citi 拒绝了专用 Chrome，就不要用这条路，只用文字描述那句写法（不带金额）。
 - **报告应该是什么样：** 标签、通用词和月份名原样保留，例如 `No payment is required`、`AutoPay is on`、`Statement closing Dec ##, ####`；数字一律是 `#`，卡名、人名等词表外的词是 `[word]`。和通用词同名的卡名可能留下，发出前自己再看一遍。
 - 这份报告（或文字描述）就足够在后续 PR 里写一个合成 fixture，不需要真实金额。报告只在本机 `.debug/` 里，不进 Git，也不贴进 issue。
