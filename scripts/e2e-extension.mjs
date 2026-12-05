@@ -717,7 +717,7 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
    await until('the overview to name the card again',async()=>(await pageText('wallet')).includes(hideName));
    note('PASS: a hidden card is left out of the overview and the assistant, and comes back when unhidden');
   }
-  if(citi)await readCiti({cdp,evaluate,attach,until,pageText,state,bank,note,StepError});
+  if(citi)await readCiti({cdp,evaluate,attach,until,pageText,state,bank,note,StepError,words});
   if(cards)await manageCards({cdp,evaluate,sessions,until,words,pageText,feeDate:cardFeeDate,query:cardQuery});
   return {ok:true};
  }catch(error){
@@ -825,20 +825,31 @@ async function anniversaryProduct(){
 }
 // The beta package offers only the banks in release.json ("banks": Chase and Amex US), and its worker refuses to
 // connect any other. For --citi the extracted copy's bank list gets Citi US added, the one change; manifest, host
-// permissions and code are the package's own. Once release.json offers Citi US this does nothing.
+// permissions and code are the package's own. The wallet bundle carries the same list (scripts/build-scope.mjs,
+// next to its "cardybara-scope:" marker), so it gets the same addition there; without it the wallet's connections
+// page would leave the Citi US connection out (stl00/Cardybara#827). Once release.json offers Citi US this does nothing.
 export async function offerCiti(dir){
  const file=join(dir,'build-scope.js'),text=await readFile(file,'utf8');
  const m=/BUILD_BANKS=(null|\[[^\]]*\]);/.exec(text);
  if(!m)throw Error('build-scope.js has no bank list');
  const banks=JSON.parse(m[1]);
  if(banks===null||banks.includes('Citi US')){note('the package already offers Citi US');return;}
- await writeFile(file,text.replace(m[0],`BUILD_BANKS=${JSON.stringify([...banks,'Citi US'])};`));
- note('the package offers',banks.join(', '),'only: Citi US added to its bank list in the extracted copy (not run on the shipped scope)');
+ const offered=JSON.stringify([...banks,'Citi US']);
+ await writeFile(file,text.replace(m[0],`BUILD_BANKS=${offered};`));
+ // The minifier may quote the names with ", ' or ` (it writes [`Chase`,`Amex US`]).
+ const marker='cardybara-scope:'+banks.join(','),lists=['"',"'",'`'].map(q=>[banks,[...banks,'Citi US']].map(l=>`[${l.map(b=>q+b+q).join(',')}]`));
+ let wallet=0;
+ for(const name of (await readdir(dir,{recursive:true})).filter(n=>n.endsWith('.js')&&n!=='build-scope.js')){
+  const f=join(dir,name),t=await readFile(f,'utf8');
+  if(!t.includes(marker)||!lists.some(([l])=>t.includes(l)))continue;
+  await writeFile(f,lists.reduce((t,[l,o])=>t.split(l).join(o),t));wallet++;
+ }
+ note('the package offers',banks.join(', '),`only: Citi US added to its bank list in the extracted copy${wallet?' and its wallet bundle':' (no wallet bundle carries the list)'} (not run on the shipped scope)`);
 }
 // --citi: Citi US on the packaged extension (stl00/Cardybara#486). The sign-in page is on www.citi.com and the cards
 // are on online.citi.com, both served by the synthetic Citi page. After the Chase main path the user connects Citi US,
 // signs in on the synthetic page, and both cards must be found by their account details links and read back.
-async function readCiti({cdp,evaluate,attach,until,pageText,state,bank,note,StepError}){
+async function readCiti({cdp,evaluate,attach,until,pageText,state,bank,note,StepError,words}){
  const fail=m=>{throw new StepError('Citi US: '+m);};
  // The manifest the browser loaded, not only the file: both Citi hosts must be granted to the installed extension.
  const hosts=await evaluate('worker','chrome.runtime.getManifest().host_permissions');
@@ -861,7 +872,7 @@ async function readCiti({cdp,evaluate,attach,until,pageText,state,bank,note,Step
  const cards=(done.discoveredCards||[]).filter(c=>c.bank==='Citi US'),byTail=Object.fromEntries(cards.map(c=>[c.tail,c]));
  const agent=(done.agentRecords||[]).filter(i=>i.bank==='Citi US');
  const value=(tail,key)=>agent.find(i=>i.cardId===byTail[tail]?.id&&i.kind==='card'&&i.key===key)?.value;
- const due=tail=>agent.find(i=>i.cardId===byTail[tail]?.id&&i.kind==='billing'&&i.key==='due')?.date;
+ const billing=(tail,key)=>agent.find(i=>i.cardId===byTail[tail]?.id&&i.kind==='billing'&&i.key===key)?.date;
  const problems=[],expect=(label,got,want)=>{if(JSON.stringify(got)!==JSON.stringify(want))problems.push(`${label}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`);};
  expect('job status',job.status,'updated');
  expect('cards found by their details links',Object.keys(byTail).sort(),['2345','6789']);
@@ -870,8 +881,10 @@ async function readCiti({cdp,evaluate,attach,until,pageText,state,bank,note,Step
  expect('6789 name starts',byTail['6789']?.name?.startsWith('Dingo Car'),true);
  for(const [tail,want,day] of [['2345',{balance:1234.56,available:8765.44,creditLimit:10000,statement:321,minimum:35},'2030-12-19'],['6789',{balance:-7.2,available:4932.11,creditLimit:5000,statement:0,minimum:0},'2030-12-20']]){
   for(const [key,v] of Object.entries(want))expect(`${tail} ${key}`,value(tail,key),v);
-  expect(`${tail} due date`,due(tail),day);
+  expect(`${tail} due date`,billing(tail,'due'),day);
  }
+ // The page prints "Statement closing <date>" for each card (stl00/Cardybara#788); a build that drops it must fail.
+ for(const [tail,day] of [['2345','2030-11-25'],['6789','2030-11-26']])expect(`${tail} statementDate`,billing(tail,'statementDate'),day);
  // The 6789 card owes nothing: its minimum is the zero the page printed. Rewards are not read for Citi US.
  expect('reward section',job.sections?.reward?.status,'not_collected');
  if(agent.some(i=>i.kind==='reward'))problems.push('no rewards may be recorded for Citi US, got '+JSON.stringify(agent.filter(i=>i.kind==='reward')));
@@ -879,7 +892,35 @@ async function readCiti({cdp,evaluate,attach,until,pageText,state,bank,note,Step
  await evaluate('wallet','location.hash="wallet"');
  await until('the Citi US balance on the wallet page',async()=>(await pageText('wallet')).includes('1,234.56'));
  if(!bank.requests.some(r=>r.startsWith('online.citi.com/')))fail('the synthetic Citi page on online.citi.com was never contacted');
- note('PASS: packaged extension connects Citi US, signs in on the synthetic page and reads both cards back (balance, statement, minimum, due date; no rewards)');
+ // The 2345 card's details show the statement date row (账单日 · <read date>) with the date the page printed,
+ // in whichever of the three languages the wallet is in (stl00/Cardybara#827).
+ await until('the Citi card 2345',()=>evaluate('wallet',`(()=>{const el=[...document.querySelectorAll('.wallet-card')].find(c=>c.innerText.includes('2345'));if(!el)return false;el.click();return true;})()`));
+ await until('the data source section of the 2345 card details',()=>evaluate('wallet',`(()=>{const d=[...document.querySelectorAll('.ant-drawer-open')].find(d=>d.innerText.includes('2345'));const s=d?.querySelector('.card-section-source');if(!s)return false;if(s.classList.contains('ant-collapse-item-active'))return !!s.querySelector('.ant-collapse-body .ant-descriptions-item');s.querySelector('.ant-collapse-header').click();return false;})()`));
+ const rows=await evaluate('wallet',`[...document.querySelectorAll('.ant-drawer-open .card-section-source .ant-descriptions-item')].map(i=>({label:i.querySelector('.ant-descriptions-item-label')?.innerText.trim()||'',value:i.querySelector('.ant-descriptions-item-content')?.innerText.trim()||''}))`);
+ const row=citiStatementRow(rows,JSON.parse(words('账单日')).map(w=>w+' · '));
+ if(!row)fail('the 2345 card details show no statement date row: '+JSON.stringify(rows.map(r=>r.label)));
+ if(row.value!=='2030-11-25')fail(`the 2345 statement date row shows ${JSON.stringify(row.value)}, expected "2030-11-25"`);
+ note('the 2345 card details show the statement date row');
+ // The Citi connection shows rewards as not collected in this version, for the bank and for each card, rather
+ // than leaving them out or showing them as read (stl00/Cardybara#17).
+ await evaluate('wallet','location.hash="connections"');
+ const tags=await until('the Citi US connection',()=>evaluate('wallet',`(()=>{const c=[...document.querySelectorAll('.account-connection')].find(c=>c.querySelector('.ant-card-head')?.textContent.includes('Citi'));if(!c||!c.querySelector('.bank-card-coverage'))return null;const text=s=>[...c.querySelectorAll(s)].map(t=>t.innerText.trim());return {bank:text('.bank-section-progress .ant-tag'),cards:text('.bank-card-coverage .ant-tag')};})()`));
+ const rewardProblem=citiRewardsProblem(tags,{reward:JSON.parse(words('积分')),notCollected:JSON.parse(words('此版本不采集'))});
+ if(rewardProblem)fail(rewardProblem);
+ note('the Citi US connection shows rewards as not collected in this version');
+ note('PASS: packaged extension connects Citi US, signs in on the synthetic page and reads both cards back (balance, statement, statement date, minimum, due date; rewards not collected), shown on the card details and the connection');
+}
+// The statement date row among a card's readings: its label starts with "账单日 · " in one of the languages.
+export const citiStatementRow=(rows,labels)=>rows.find(r=>labels.some(l=>r.label.startsWith(l)))||null;
+// The Citi connection's reward tags: the bank's reward section and each of its two cards must say "not collected
+// in this version"; a reward tag that is missing, read (✓) or waiting is a problem. Returns the problem or null.
+export function citiRewardsProblem({bank=[],cards=[]},{reward,notCollected}){
+ const rewardTags=list=>list.filter(t=>reward.some(r=>t.startsWith(r)));
+ const notRead=t=>notCollected.some(n=>t.includes(n))&&!t.includes('✓');
+ const own=rewardTags(bank),each=rewardTags(cards);
+ if(own.length!==1||!notRead(own[0]))return 'the Citi US connection does not show its rewards as not collected: '+JSON.stringify(bank);
+ if(each.length!==2||!each.every(notRead))return 'the Citi US cards do not both show rewards as not collected: '+JSON.stringify(cards);
+ return null;
 }
 async function manageCards({cdp,evaluate,sessions,until,words,pageText,feeDate,query}){
  const [{anniversaryPeriod},{walletDay}]=await Promise.all([import('../src/feeDate.js'),import('../src/personalBenefits.js')]);
@@ -1060,9 +1101,22 @@ export const BROKEN_CARDS={
  'a fee date that does not exist':[/timed out waiting for the manual card to be stored/,{cardFeeDate:{month:2,day:30}}],
  'a product search that matches nothing':[/timed out waiting for the product tile for /,{cardQuery:'zz no such card zz'}],
 };
-// With --citi: the package has no host permission for the page the cards are on, or a card's data is
-// never read; the check must notice instead of passing on a package that cannot read Citi.
+// The packaged reader with its Citi "Statement closing <date>" rule made to match nothing, as if it were dropped.
+export const CITI_CLOSING_RULE='/^statement closing (.+)$/i';
+export async function dropCitiClosing(dir){
+ const hits=[];
+ for(const name of (await readdir(dir,{recursive:true})).filter(n=>n.endsWith('.js'))){
+  const file=join(dir,name),text=await readFile(file,'utf8');
+  if(text.includes(CITI_CLOSING_RULE))hits.push([file,text]);
+ }
+ if(hits.length!==1)throw Error(`expected the Citi statement closing rule in one packaged file, found ${hits.length}`);
+ const [file,text]=hits[0];
+ await writeFile(file,text.split(CITI_CLOSING_RULE).join('/^statement closing dropped by the negative control (.+)$/i'));
+}
+// With --citi: the package has no host permission for the page the cards are on, or its reader drops the
+// statement closing date; the check must notice instead of passing on a package that cannot read Citi.
 export const BROKEN_CITI={
+ 'a reader that drops the Citi statement closing date':[/Citi US: read-back mismatch:\n {2}2345 statementDate: expected "2030-11-25", got undefined\n {2}6789 statementDate: expected "2030-11-26", got undefined\nrecords:/,{mutate:dropCitiClosing}],
  'no online.citi.com host permission':[/Citi US: no host permission for https:\/\/online\.citi\.com/,{mutate:async dir=>{const p=join(dir,'manifest.json'),m=JSON.parse(await readFile(p,'utf8'));m.host_permissions=m.host_permissions.filter(h=>!h.includes('online.citi.com'));await writeFile(p,JSON.stringify(m));}}],
 };
 // With --upgrade-from: the records are lost during the upgrade, or the tested package never replaces the
