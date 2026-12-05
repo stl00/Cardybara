@@ -48,9 +48,9 @@ export function renderCreditAnswer(result,question){
  return lines.join('\n');
 }
 const LEDGER={
- 'zh-CN':{card:'卡年',calendar:'日历年',head:'{0}内 Credit 返还（来自你自己的标记）',available:'可用',used:'已标记已用',notCaptured:'未记录（周期已结束但没有标记，不代表用过）',open:'周期未结束',unused:'标记未用',skipped:'本期不用',fee:'公布年费',needsFee:'请先在卡片上设置年费日，卡年无法确定',none:'没有可统计的卡。'},
- 'zh-TW':{card:'卡年',calendar:'日曆年',head:'{0}內 Credit 返還（來自你自己的標記）',available:'可用',used:'已標記已用',notCaptured:'未記錄（週期已結束但沒有標記，不代表用過）',open:'週期未結束',unused:'標記未用',skipped:'本期不用',fee:'公布年費',needsFee:'請先在卡片上設定年費日，卡年無法確定',none:'沒有可統計的卡。'},
- en:{card:'card year',calendar:'calendar year',head:'Credits returned in the {0} (from your own marks)',available:'available',used:'marked used',notCaptured:'not captured (cycle ended with no mark; not the same as used)',open:'cycle still open',unused:'marked unused',skipped:'skipped',fee:'published annual fee',needsFee:'set the annual fee date on the card; its card year is unknown',none:'No cards to total.'}
+ 'zh-CN':{card:'卡年',calendar:'日历年',head:'{0}内 Credit 返还（来自你自己的标记）',available:'可用',used:'已标记已用',notCaptured:'未记录（周期已结束但没有标记，不代表用过）',open:'周期未结束',unused:'标记未用',skipped:'本期不用',fee:'公布年费',needsFee:'请先在卡片上设置年费日，卡年无法确定',earlier:'其中 {0} 是换卡前在原卡种下标记已用的（这些 Credit 现在的卡已经没有）',none:'没有可统计的卡。'},
+ 'zh-TW':{card:'卡年',calendar:'日曆年',head:'{0}內 Credit 返還（來自你自己的標記）',available:'可用',used:'已標記已用',notCaptured:'未記錄（週期已結束但沒有標記，不代表用過）',open:'週期未結束',unused:'標記未用',skipped:'本期不用',fee:'公布年費',needsFee:'請先在卡片上設定年費日，卡年無法確定',earlier:'其中 {0} 是換卡前在原卡種下標記已用的（這些 Credit 現在的卡已經沒有）',none:'沒有可統計的卡。'},
+ en:{card:'card year',calendar:'calendar year',head:'Credits returned in the {0} (from your own marks)',available:'available',used:'marked used',notCaptured:'not captured (cycle ended with no mark; not the same as used)',open:'cycle still open',unused:'marked unused',skipped:'skipped',fee:'published annual fee',needsFee:'set the annual fee date on the card; its card year is unknown',earlier:'includes {0} used under an earlier card type (this card no longer has these credits)',none:'No cards to total.'}
 };
 /** The code-written answer for a ledger result: only totals the tool returned, with "not captured" kept apart from "used". */
 export function renderLedgerAnswer(result,question){
@@ -59,6 +59,7 @@ export function renderLedgerAnswer(result,question){
   if(!c.returned){lines.push('',`- ${c.card}: ${w.needsFee}`);continue;}
   const r=c.returned,cur=c.currency||'';
   lines.push('',`- ${c.card} (${c.period.start} – ${c.period.end})`,`  ${w.used}: ${cur} ${r.used} / ${w.available}: ${cur} ${r.available}`,`  ${w.notCaptured}: ${cur} ${r.notCaptured}`);
+  if(c.earlierProduct?.count){const e=c.earlierProduct,names=[...new Set(e.credits.map(x=>x.title))].join(', ');lines.push(`  ${w.earlier.replace('{0}',`${cur} ${e.used}`)}${names?`: ${names}`:''}`);}
   if(r.open)lines.push(`  ${w.open}: ${cur} ${r.open}`);
   if(r.unused)lines.push(`  ${w.unused}: ${cur} ${r.unused}`);
   if(r.skipped)lines.push(`  ${w.skipped}: ${cur} ${r.skipped}`);
