@@ -6,7 +6,7 @@ import {mkdir,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import vm from 'node:vm';
-import {BROKEN_CITI,CITI_HOSTS,citiRewardsProblem,citiStatementRow,dropCitiClosing,offerCiti} from '../scripts/e2e-extension.mjs';
+import {BROKEN_CITI,CITI_HOSTS,changeCitiRecord,citiCapturedAt,citiKept,citiRewardsProblem,citiStatementRow,citiValues,dropCitiClosing,offerCiti} from '../scripts/e2e-extension.mjs';
 import {translations} from '../src/i18n/index.js';
 
 const scope = banks => `export const BUILD_BANKS=${JSON.stringify(banks)};\nexport const BUILD_SCOPE="cardybara-scope:x";\n`;
@@ -49,6 +49,8 @@ test('both Citi hosts are served the synthetic Citi page, and www hands the sign
   const page = await readFile(new URL('./fixtures/synthetic-citi.html', import.meta.url), 'utf8');
   assert.match(page, /https:\/\/online\.citi\.com\/US\/ag\/dashboard\/summary\?synthetic-signed-in=1/);
   assert.match(page, /q\.get\('synthetic-signed-in'\)==='1'/);
+  // stl00/Cardybara#866: the handover is used once and taken off the address, so a reload after the session ends signs out.
+  assert.match(page, /q\.delete\('synthetic-signed-in'\);history\.replaceState\(/);
 });
 
 // stl00/Cardybara#827: the statement date and the not-collected rewards on the wallet page, in any of the three languages.
@@ -97,4 +99,56 @@ test('the negative control drops the Citi statement closing date from the packag
   } finally { await rm(dir, {recursive: true, force: true}); }
   assert.match('Citi US: read-back mismatch:\n  2345 statementDate: expected "2030-11-25", got undefined\n  6789 statementDate: expected "2030-11-26", got undefined\nrecords: []', BROKEN_CITI['a reader that drops the Citi statement closing date'][0]);
   assert.ok(BROKEN_CITI['no online.citi.com host permission'], 'the host permission control is kept');
+});
+
+// stl00/Cardybara#866: a second Citi refresh after the session lapses keeps the records while it waits, and reads the same values again.
+const e2eState = () => ({
+  discoveredCards: [{id: 'c1', bank: 'Citi US', tail: '2345', name: 'Wallaby Traveler Card'}, {id: 'c2', bank: 'Citi US', tail: '6789', name: 'Dingo Card'}, {id: 'x1', bank: 'Chase', tail: '1234', name: 'Synthetic'}],
+  agentRecords: [
+    {bank: 'Citi US', cardId: 'c1', kind: 'card', key: 'balance', value: 12.34, capturedAt: '2030-11-01T00:00:00Z'},
+    {bank: 'Citi US', cardId: 'c1', kind: 'billing', key: 'statementDate', date: '2030-11-25', capturedAt: '2030-11-01T00:00:00Z'},
+    {bank: 'Citi US', cardId: 'c2', kind: 'billing', key: 'due', date: '2030-12-20', capturedAt: '2030-11-01T00:00:02Z'},
+    {bank: 'Chase', cardId: 'x1', kind: 'card', key: 'balance', value: 5, capturedAt: '2030-11-02T00:00:00Z'},
+  ],
+  records: {Chase: {x1: {balance: {value: 5, capturedAt: '2030-11-02T00:00:00Z'}}}},
+});
+
+test('the kept Citi snapshot notices a changed or dropped Citi record, a dropped card and a changed Chase record', () => {
+  const kept = citiKept(e2eState());
+  assert.equal(citiKept(e2eState()), kept);
+  const changes = {
+    'a changed card field': s => { s.agentRecords[0].value = 12.35; },
+    'a dropped statementDate': s => { s.agentRecords.splice(1, 1); },
+    'a changed due date': s => { s.agentRecords[2].date = '2030-12-21'; },
+    'a dropped Citi card': s => { s.discoveredCards.splice(1, 1); },
+    'a changed Chase record': s => { s.records.Chase.x1.balance.value = 6; },
+  };
+  for (const [name, change] of Object.entries(changes)) {
+    const s = e2eState(); change(s);
+    assert.notEqual(citiKept(s), kept, name);
+  }
+  const run = e2eState(); run.run = {id: 'r2', jobs: [{bank: 'Citi US', status: 'needs_login'}]};
+  assert.equal(citiKept(run), kept, 'the waiting run itself is not part of the kept records');
+});
+
+test('a second read gives the same values when only the capture times move', () => {
+  const first = e2eState(), again = e2eState();
+  for (const r of again.agentRecords) r.capturedAt = '2030-11-03T00:00:00Z';
+  again.agentRecords.reverse();
+  assert.equal(citiValues(again), citiValues(first));
+  assert.ok(citiCapturedAt(again) > citiCapturedAt(first));
+  assert.equal(citiCapturedAt(first), Date.parse('2030-11-01T00:00:02Z'), 'Chase capture times are left out');
+  assert.equal(citiCapturedAt({}), 0);
+  again.agentRecords.find(r => r.key === 'due').date = '2030-12-21';
+  assert.notEqual(citiValues(again), citiValues(first));
+});
+
+test('the negative control changes one stored Citi card value, and runs on its own in the worker', () => {
+  const s = e2eState(), kept = citiKept(s);
+  const changed = vm.runInNewContext(`(${changeCitiRecord})(s)`, {s: structuredClone(s)});
+  assert.notEqual(citiKept(changed), kept);
+  assert.equal(changed.agentRecords.find(r => r.bank === 'Citi US' && r.key === 'balance').value, 13.34);
+  assert.equal(citiKept({...changed, agentRecords: s.agentRecords}), kept, 'nothing else is changed');
+  assert.throws(() => changeCitiRecord({agentRecords: []}), /no Citi card record/);
+  assert.match('Citi US: records changed while waiting for a sign-in after the session expired:\n  before {}\n  after  {}', BROKEN_CITI['a Citi record changed while waiting for a sign-in'][0]);
 });
