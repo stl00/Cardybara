@@ -67,6 +67,7 @@ test('the reported week is the previous ISO week, keyed by ISO year and week',()
 
 test('a normal week: one comment on a new infra issue, with aggregates only',async()=>{
  const e=await env({spentUsd:0.5}),w=world(),logs=[];
+ e.CF_VERSION_METADATA={id:V1,tag:'0123456789ab'};// #854
  assert.deepEqual(await run(e,w,logs),{posted:'2026-W48'});
  assert.equal(w.issues.length,1);
  const [issue]=w.issues;
@@ -84,6 +85,7 @@ test('a normal week: one comment on a new infra issue, with aggregates only',asy
  assert.match(body,/Purge of expired account rows: 168 runs, rows deleted sessions 41, email_codes 7, passkey_challenges 3, auth_limits 12; 2 runs with a failed table, 1 runs at the per-table cap/);
  assert.match(body,/- account\/signin: 12 \/ 0\n- plaid\/cards: 6 \/ 1\n- webpush\/subscribe: 2 \/ 0/);
  assert.match(body,new RegExp(`Worker versions seen: ${V1}, ${V2}`));
+ assert.match(body,new RegExp(`Running version: ${V1} \\(commit 0123456789ab\\)`));
  assert.match(body,/Cumulative agent turns since 2026-11-17: 45/);
  assert.ok(!/threshold/.test(body),'45 is below 50');
  assert.ok(!/t01|synthetic-/.test(w.posts.join('')+logs.join('')),'no code id, token or account id');

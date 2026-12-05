@@ -2,16 +2,18 @@
 // trigger or Worker of its own. Once per ISO week it comments on the one open issue titled `Assistant weekly report`
 // (label `infra`, opened when none is open) with the previous ISO week's aggregates: agent turns, error, repair and
 // fallback rates, the top error codes, model calls per turn, month-to-date spend from the UsageLedger, push sender
-// counts, account/Plaid/web push requests and 5xx per fixed route name, purge runs of expired account rows (#844), Worker version ids, and the cumulative agent
+// counts, account/Plaid/web push requests and 5xx per fixed route name, purge runs of expired account rows (#844), Worker version ids, the running version and its commit tag (#854), and the cumulative agent
 // turns since 2026-11-17 (with a one-time line when they cross 50, the trigger for the target re-read in #715).
 //
 // The comment carries the week key (`<!-- weekly-report:2026-W48 -->`); a run that finds it among the issue's latest
 // comments does nothing. A missing token or an unreadable source is logged and nothing is posted; the next hourly run
-// tries again. Only numbers, fixed route names, error codes matching ^[a-z_]{1,40}$ and version ids reach the body:
+// tries again. Only numbers, fixed route names, error codes matching ^[a-z_]{1,40}$, version ids and commit tags matching
+// ^[0-9a-f]{7,40}(-dirty)?$ reach the body:
 // never a client id, question, answer, card or address. docs/GATEWAY.md ("Weekly report") describes it.
 import {readConfig,withSettings,callLedger} from './gateway.js';
 import {ROUTE_NAMES} from './metrics.js';
 import {PURGED_TABLES} from './purge.js';
+import {describeVersion} from './release.js';
 
 export const TITLE='Assistant weekly report';
 export const LABEL='infra';
@@ -96,9 +98,10 @@ const pct=(part,whole)=>whole>0?n(100*part/whole)+'%':'n/a (no turns)';
 const usd=micros=>'$'+(micros/1e6).toFixed(2);
 /**
  * The comment for one week. f: readFigures' result; spend: {micros, budgetMicros, month} (budgetMicros 0 when unset).
+ * running: CF_VERSION_METADATA ({id, tag}) of the Worker that runs the report; describeVersion filters both.
  * Only numbers and the strings readFigures already filtered reach it.
  */
-export function reportBody(week,f,spend){
+export function reportBody(week,f,spend,running){
  const lines=[marker(week.key),`## Week ${week.key} (${new Date(week.start).toISOString().slice(0,10)} to ${new Date(week.end-DAY).toISOString().slice(0,10)}, UTC)`,''];
  lines.push(`Agent turns: ${n(f.turns)}`);
  lines.push(`- error rate: ${pct(f.errors,f.turns)} (${n(f.errors)})`);
@@ -115,6 +118,7 @@ export function reportBody(week,f,spend){
  lines.push('','Account, Plaid and web push routes (requests / 5xx):');
  if(f.routes.length)for(const r of f.routes)lines.push(`- ${r.route}: ${n(r.requests)} / ${n(r.serverErrors)}`);else lines.push('- no requests');
  lines.push('',`Worker versions seen: ${f.versions.length?f.versions.join(', '):'none'}`);
+ lines.push(`Running version: ${describeVersion(running)}`);
  lines.push('',`Cumulative agent turns since ${SINCE}: ${n(f.cumulative)}`);
  if(f.cumulative>=THRESHOLD&&f.cumulative-f.turns<THRESHOLD)lines.push(`${THRESHOLD}-turn threshold for the target re-read (#715) reached`);
  lines.push('',`Aggregates only, counts weighted by _sample_interval. What each line means: ${DOCS_URL}`);
@@ -168,7 +172,7 @@ export async function runWeeklyReport(env,{fetch=(...a)=>globalThis.fetch(...a),
    spend={micros,budgetMicros:config.monthlyBudgetMicros>0?config.monthlyBudgetMicros:0,month,monthTurns:figures.monthTurns};
   }catch{say('ledger_unreadable');return {skipped:'ledger_unreadable'};}
   const target=issue||await gh.create();
-  await gh.comment(target.number,reportBody(week,figures,spend));
+  await gh.comment(target.number,reportBody(week,figures,spend,env.CF_VERSION_METADATA));
   say({posted:week.key});
   return {posted:week.key};
  }catch(e){say({failed:String(e?.message||'error').slice(0,40)});return {failed:true};}

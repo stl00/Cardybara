@@ -3,6 +3,10 @@
 // nothing here runs in CI on pull requests, and every step names the Worker version it acts on.
 //
 //   node scripts/gateway-release.mjs upload                          new version at 0% traffic; prints its version id
+//                                                                    tagged with the checked-out commit (see `tag`)
+//   node scripts/gateway-release.mjs tag                             prints the Worker version tag of the checked-out tree:
+//                                                                    12-hex commit id, plus -dirty with uncommitted changes
+//                                                                    (#854; read only, no network)
 //   node scripts/gateway-release.mjs eval <version> [--out=dir] [--baseline=report.json]
 //                                                                    live eval through POST /v1/chat pinned to that version
 //                                                                    (no credential; costs model spend)
@@ -22,10 +26,25 @@ import {isVersionId} from '../evals/hosted-turn.mjs';
 
 const root=resolve(fileURLToPath(new URL('..',import.meta.url)));
 const WRANGLER=['--yes','wrangler@4.150.0'],CONFIG=resolve(root,'gateway/wrangler.jsonc');
+// Cloudflare's limit on a version tag (`workers/tag` annotation, the same value as wrangler's --tag): 100 bytes, per the
+// Workers scripts API schema (checked 2026-12-05). A tag here is at most 18 characters.
+export const TAG_MAX_BYTES=100;
+/** The Worker version tag of a commit: its first 12 hex digits, plus `-dirty` when the tree has uncommitted changes. */
+export function versionTag(commit,dirty){
+ const c=String(commit||'').trim().toLowerCase();
+ if(!/^[0-9a-f]{12,64}$/.test(c))throw Error(`not a commit id: ${c?'"'+c+'"':'nothing'}`);
+ const tag=c.slice(0,12)+(dirty?'-dirty':'');
+ if(Buffer.byteLength(tag)>TAG_MAX_BYTES)throw Error('tag over the Cloudflare limit');
+ return tag;
+}
+/** The tag of the checked-out tree. `git(args)` returns stdout and is replaced in tests. */
+export function treeTag({git=a=>{const r=spawnSync('git',a,{cwd:root,encoding:'utf8'});if(r.status)throw Error('git '+a[0]+' failed: '+(r.stderr||'').trim());return r.stdout;}}={}){
+ return versionTag(git(['rev-parse','HEAD']),git(['status','--porcelain']).trim()!=='');
+}
 const need=(v,what)=>{if(!isVersionId(v))throw Error(`${what} must be an explicit Worker version id, got ${v?'"'+v+'"':'nothing'}`);return v;};
 
 /** What a command will run, as [description, program, args] steps. Throws on a missing or malformed version id or percent. */
-export function plan(argv){
+export function plan(argv,{tag=treeTag}={}){
  const args=[...argv],take=flag=>{const i=args.findIndex(a=>a===flag||a.startsWith(flag+'='));if(i<0)return undefined;const a=args[i];if(a.includes('=')){args.splice(i,1);return a.slice(flag.length+1);}const v=args[i+1];args.splice(i,2);return v;};
  const dryRun=!!args.includes('--dry-run');if(dryRun)args.splice(args.indexOf('--dry-run'),1);
  const stable=take('--stable'),out=take('--out'),baseline=take('--baseline'),[cmd,version,percent,...extra]=args;
@@ -33,7 +52,8 @@ export function plan(argv){
  const wrangler=(...a)=>['npx',[...WRANGLER,...a,'--config',CONFIG]];
  if(cmd==='upload'){
   if(version)throw Error('upload makes a new version; it takes no version id');
-  return {dryRun,steps:[{say:'Upload a new Worker version without sending it traffic (0%)',run:wrangler('versions','upload')}]};
+  const t=tag();
+  return {dryRun,steps:[{say:`Upload a new Worker version tagged ${t} without sending it traffic (0%)`,run:wrangler('versions','upload','--tag',t)}]};
  }
  if(cmd==='eval'){
   need(version,'eval needs a version: it');
@@ -52,7 +72,7 @@ export function plan(argv){
   need(version,'rollback needs the version to return to: it');
   return {dryRun,steps:[{say:`Send 100% of traffic back to ${version}`,run:wrangler('versions','deploy',`${version}@100%`,'--yes')}]};
  }
- throw Error('usage: gateway-release.mjs upload | eval <version> | ramp <version> <percent> --stable <version> | rollback <version> | compare <version> --stable <version>  [--dry-run]');
+ throw Error('usage: gateway-release.mjs upload | tag | eval <version> | ramp <version> <percent> --stable <version> | rollback <version> | compare <version> --stable <version>  [--dry-run]');
 }
 
 const COMPARE_USAGE='usage: gateway-release.mjs compare <new-version> --stable <version> [--metrics=file.json] [--min-turns=N] [--min-rate-percent=P] [--rate-multiple=M]';
@@ -135,6 +155,6 @@ export function run(p,{exec=(program,a)=>spawnSync(program,a,{cwd:root,stdio:'in
 }
 
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
- try{if(process.argv[2]==='compare')compare(process.argv.slice(2));else run(plan(process.argv.slice(2)));}
+ try{if(process.argv[2]==='compare')compare(process.argv.slice(2));else if(process.argv[2]==='tag'&&process.argv.length===3)console.log(treeTag());else run(plan(process.argv.slice(2)));}
  catch(e){console.error(e.message);process.exitCode=e.exitCode||2;}
 }

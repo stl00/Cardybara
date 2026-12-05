@@ -9,6 +9,7 @@
 // docs/GATEWAY.md ("Alerts and switches") describes the signals and the flow.
 import {readConfig,withSettings,callLedger,SETTINGS_KEY} from './gateway.js';
 import {PURGE_PER_TABLE,PURGED_TABLES} from './purge.js';
+import {commitLabel} from './release.js';
 
 export const DEFAULT_THRESHOLDS={
  // Month-to-date spend as a percentage of the monthly budget.
@@ -294,8 +295,11 @@ function github(env,fetch){
 }
 
 const figures=f=>Object.entries(f).map(([k,v])=>`- ${k}: ${v}`).join('\n');
+// version: CF_VERSION_METADATA ({id, tag}); a bare id string is read as an untagged version. The id comes from
+// Cloudflare and is printed as before; the tag is shown only when it has the commit shape (release.js).
 export function incidentBody(result,version,at){
- return `Signal: ${MEANING[result.signal]}\nChecked: ${at}\nWorker version: ${version||'unknown'}\n\n${figures(result.figures)}\n\nAggregates only. What the signal means and how to act: ${DOCS_URL}`;
+ const v=typeof version==='string'?{id:version}:version||{};
+ return `Signal: ${MEANING[result.signal]}\nChecked: ${at}\nWorker version: ${v.id||'unknown'} (${commitLabel(v.tag)})\n\n${figures(result.figures)}\n\nAggregates only. What the signal means and how to act: ${DOCS_URL}`;
 }
 const titleOf=signal=>TITLE+signal;
 
@@ -365,7 +369,7 @@ export async function runAlerts(env,{fetch=(...a)=>globalThis.fetch(...a),now=Da
   }
   const results=evaluate({hour,week,spend,recent,push,pushRecent,accounts,accountsLonger,errorsLonger,rateLonger,purge},thresholds);
   results.push(await blindVerdict(blind,{kv:env.INVITES,now:now(),thresholds,say}));
-  const done=await applyIncidents(results,{gh:github(env,fetch),version:env.CF_VERSION_METADATA?.id,at:new Date(now()).toISOString()});
+  const done=await applyIncidents(results,{gh:github(env,fetch),version:env.CF_VERSION_METADATA,at:new Date(now()).toISOString()});
   say({states:Object.fromEntries(results.map(r=>[r.signal,r.state])),done});
   return {results,done};
  }catch(e){say({failed:String(e?.message||'error').slice(0,40)});return {failed:true};}
