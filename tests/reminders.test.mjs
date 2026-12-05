@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {DEFAULT_SETTINGS,billReminders,creditReminders,normalizeSettings,pendingNotifications,pruneSent,readSent,readSettings,REMINDER_SETTINGS_KEY} from '../src/reminders.js';
+import {DEFAULT_SETTINGS,billReminders,buildSchedule,creditReminders,normalizeSettings,pendingNotifications,pruneSent,readSent,readSettings,REMINDER_SETTINGS_KEY} from '../src/reminders.js';
 import {paymentItem,withPaymentMark} from '../src/paymentStates.js';
-import {creditTasks} from '../src/personalBenefits.js';
+import {creditTasks,dismissKey} from '../src/personalBenefits.js';
 import {translations as i18nCatalog} from '../src/i18n/index.js';
 const asOf='2026-11-04',read='2026-11-03T15:00:00Z';
 const card=(id,fields={})=>({id,bank:'Chase',name:'Synthetic '+id,currency:'USD',updated:'2026-11-03',fieldDates:Object.fromEntries(Object.keys(fields).map(k=>[k,read])),...fields});
@@ -59,6 +59,44 @@ test('credits remind while unconfirmed or partly used, not once used or skipped'
  const has=events=>creditReminders(fixture,events,on,asOfEnd).some(r=>r.id===`credit:${monthly.key}`);
  assert.equal(has([]),true);assert.equal(has([event('partial')]),true);assert.equal(has([event('used')]),false);assert.equal(has([event('skipped')]),false);
  assert.ok(creditReminders(fixture,[],on,'2026-11-05').every(r=>r.days<=3));
+});
+test('a half-year or longer credit also reminds a month out, once per cycle; monthly credits do not',()=>{
+ // Synthetic fixture cards and made-up marks only.
+ const yearly=creditTasks(fixture,'2026-12-01').find(t=>t.cycle==='calendar-year'),monthly=creditTasks(fixture,'2026-12-01').find(t=>t.cycle==='calendar-month');
+ assert.equal(yearly.period.end,'2026-12-31');
+ const ids=(day,events=[],cards=fixture)=>creditReminders(cards,events,on,day).map(r=>r.id);
+ assert.ok(!ids('2026-11-30').includes(`credit-early:${yearly.key}`),'31 days out is too early');
+ assert.ok(ids('2026-12-01').includes(`credit-early:${yearly.key}`),'30 days before Dec 31');
+ assert.ok(!ids('2026-12-01').includes(`credit:${yearly.key}`));
+ assert.ok(ids('2026-12-28').includes(`credit:${yearly.key}`),'the creditDays reminder still follows');
+ assert.ok(!ids('2026-12-28').includes(`credit-early:${yearly.key}`),'not both at once');
+ assert.ok(!creditReminders(fixture,[],on,'2026-12-01').some(r=>r.id===`credit-early:${monthly.key}`),'monthly credits get no early reminder');
+ const event=status=>({id:status,key:yearly.key,status,revisionId:yearly.revisionId,at:'2026-11-20T00:00:00.000Z'});
+ assert.ok(ids('2026-12-01',[event('partial')]).includes(`credit-early:${yearly.key}`));
+ for(const status of ['used','skipped'])assert.ok(!ids('2026-12-01',[event(status)]).some(id=>id.endsWith(yearly.key)),status);
+ const dismissed=[{schema:1,id:'d1',key:dismissKey(yearly.cardId,yearly.ruleId),status:'dismissed',at:'2026-11-20T00:00:00.000Z',revisionId:null}];
+ assert.ok(!ids('2026-12-01',dismissed).some(id=>id.endsWith(yearly.key)),'dismissed');
+});
+test('a card-year credit reminds a month before its card year ends',()=>{
+ const cards=fixture.map(c=>({...c,feeDate:{month:3,day:15}})),task=creditTasks(cards,'2026-12-01').find(t=>t.cycle==='account-anniversary'||t.cycle==='fee-month-year');
+ assert.ok(task,'the fixture has a card-year credit');
+ const end=task.period.end,day=n=>new Date(Date.parse(end+'T00:00:00Z')-n*864e5).toISOString().slice(0,10);
+ const at=d=>creditReminders(cards,[],on,d).map(r=>r.id);
+ assert.ok(!at(day(31)).includes(`credit-early:${task.key}`));
+ assert.ok(at(day(30)).includes(`credit-early:${task.key}`));
+ assert.ok(at(day(on.creditDays)).includes(`credit:${task.key}`));
+});
+test('the worker schedule carries the early reminder once, and the page does not repeat it once sent',()=>{
+ const yearly=creditTasks(fixture,'2026-12-01').find(t=>t.cycle==='calendar-year'),early=`credit-early:${yearly.key}`;
+ const plan=buildSchedule({cards:fixture,marks:[],events:[],settings:on,sent:[],asOf:'2026-11-20',phrases:{}});
+ const rows=plan.entries.filter(e=>e.id===early);
+ assert.equal(rows.length,1);assert.equal(rows[0].firstDay,'2026-12-01');assert.equal(rows[0].targetDay,'2026-12-31');assert.equal(rows[0].group,'credits');
+ assert.equal(plan.entries.filter(e=>e.id===`credit:${yearly.key}`).length,1,'the creditDays entry is separate');
+ const args={cards:fixture,marks:[],events:[],settings:on,asOf:'2026-12-01'};
+ assert.ok(pendingNotifications({...args,sent:[]}).some(n=>n.ids.includes(early)));
+ assert.ok(!pendingNotifications({...args,sent:[{id:early,day:'2026-12-01'}]}).some(n=>n.ids.includes(early)));
+ assert.ok(!buildSchedule({...args,sent:[{id:early,day:'2026-12-01'}],phrases:{}}).entries.some(e=>e.id===early));
+ assert.ok(!buildSchedule({...args,settings:{...on,credits:false},sent:[],phrases:{}}).entries.some(e=>e.id===early),'credits off turns it off');
 });
 test('choosing only one kind leaves the other silent',()=>{
  const c=card('a',{due:'2026-11-05'});assert.deepEqual(run([c],{settings:{...on,bills:false}}),[]);
