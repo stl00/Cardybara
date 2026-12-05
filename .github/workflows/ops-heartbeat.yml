@@ -1,0 +1,65 @@
+name: Gateway cron heartbeat
+# Outside heartbeat for the gateway's hourly Cron Trigger (stl00/Cardybara#845). Every alert is raised by that trigger,
+# so if it stops nothing is raised; this job opens `Assistant alert: heartbeat` when the newest weekly report comment
+# (its only regular GitHub write) is more than 9 days old, and closes it when a fresh one appears. Silent until the
+# first weekly report is posted. Built-in GITHUB_TOKEN only: no secret, no dependency install, no spend.
+# docs/GATEWAY.md ("Heartbeat") says what to check when it fires.
+# A pull request that changes this workflow or the script runs the read-only `dry-run` job instead: it reads the same
+# issues and logs the decision but cannot write (issues: read, --dry-run, and the script itself refuses to write on a
+# pull_request event). GitHub only dispatches workflows already on the default branch, so this is how a branch shows a
+# green run before merge.
+on:
+  schedule:
+    - cron: '41 9 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/ops-heartbeat.yml
+      - scripts/ops-heartbeat.mjs
+permissions:
+  contents: read
+jobs:
+  heartbeat:
+    name: Check the weekly report heartbeat
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: ops-heartbeat
+      cancel-in-progress: false
+    permissions:
+      # contents: read only to check out this public repository; issues: write is the only write.
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - name: Check the newest weekly report comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: node scripts/ops-heartbeat.mjs
+  dry-run:
+    name: Check the weekly report heartbeat (dry run, read-only)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - name: Log the decision without writing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: node scripts/ops-heartbeat.mjs --dry-run
