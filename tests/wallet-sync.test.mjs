@@ -9,6 +9,7 @@ import {newWalletCard} from '../src/walletRegistry.js';
 import {cardProducts} from '../src/productCatalog.js';
 import {validateCostEvent} from '../src/costTracking.js';
 import {assertWalletBody} from './helpers/account-body.mjs';
+import {withPlaidLink,savePlaidLinks,readPlaidLinks,matchPlaidCards,plaidCardsToAdd} from '../src/plaidCards.js';
 import {SYNC_STATE_KEY,ACCOUNT_SESSION_KEY,CHANGE_EVENTS,createAccountTransport,createWalletSync,startWalletSync,mergeWalletDocuments,readSyncState,setSyncOn,stableJson} from '../src/walletSync.js';
 
 const GATEWAY='https://gateway.example.test';
@@ -253,4 +254,61 @@ test('the sync boundary check is live: a PUT body with a stray section or a cred
  await assert.rejects(put({walletCards:{cards:[]},bankSnapshot:{}}),/leaves the wallet document/);
  await assert.rejects(put({walletCards:{cards:[{id:'a',cookie:'x'}]}}),/leaves the wallet document/);
  assert.equal((await put({walletCards:{cards:[]}})).status,200);
+});
+
+// Manual Plaid links (#803). A synthetic replacement card: the wallet card was entered with its old last four, Plaid
+// reports the new ones, so issuer and last four cannot pair them and only the user's manual link does.
+const replacementPlaid={itemId:'item_synthetic',accountId:'acc_synthetic',persistentAccountId:'persist-synthetic-1',institution:'Chase',name:'Synthetic Replacement',mask:'2468',currency:'USD',balance:12.34,readAt:1_700_000_000};
+const plaidView=d=>{
+ const cards=d.json('cardybara-wallet-cards-v1',[]),links=readPlaidLinks(d.storage);
+ const pairs=matchPlaidCards(cards,[replacementPlaid],links);
+ return {pairs:pairs.map(([id])=>id),toAdd:plaidCardsToAdd({walletCards:cards,plaidCards:[replacementPlaid],pairs}).length};
+};
+
+test('a manual Plaid link made on A pairs the same cards on a fresh device B, and nothing is added there (#803)',async()=>{
+ const server=fakeServer(),A=device(server),B=device(server);
+ A.set('cardybara-wallet-cards-v1',[newWalletCard({bank:'Chase',name:'Synthetic Old Digits',tail:'1357'},'card-1')]);
+ savePlaidLinks(A.storage,withPlaidLink([],replacementPlaid,'card-1'),null);
+ assert.deepEqual(plaidView(A),{pairs:['card-1'],toAdd:0});
+ assert.equal(await A.engine.sync(),'synced');
+ // What went up holds the link as the Plaid card's key and the wallet card's id, and nothing else from Plaid.
+ const sent=server.requests.filter(r=>r.method==='PUT').at(-1).body.document;
+ assert.deepEqual(sent.plaidLinks,{schema:1,links:[{key:'p:persist-synthetic-1',cardId:'card-1'}]});
+ for(const v of ['acc_synthetic','item_synthetic','12.34','2468'])assert.ok(!JSON.stringify(sent).includes(v),v);
+ // B: fresh, signs in and pulls.
+ assert.equal(await B.engine.sync(),'synced');
+ assert.deepEqual(readPlaidLinks(B.storage),[{key:'p:persist-synthetic-1',cardId:'card-1'}]);
+ assert.deepEqual(plaidView(B),{pairs:['card-1'],toAdd:0},'B pairs the Plaid card with the linked card and adds no duplicate');
+});
+
+test('an unlink on A reaches B: B no longer pairs the cards (#803)',async()=>{
+ const server=fakeServer(),A=device(server),B=device(server);
+ A.set('cardybara-wallet-cards-v1',[newWalletCard({bank:'Chase',name:'Synthetic Old Digits',tail:'1357'},'card-1')]);
+ savePlaidLinks(A.storage,withPlaidLink([],replacementPlaid,'card-1'),null);
+ await A.engine.sync();await B.engine.sync();
+ assert.deepEqual(plaidView(B).pairs,['card-1']);
+ // B changes something else meanwhile; A unlinks.
+ B.set('cardybara-favorites',['card-1']);B.engine.changed();
+ savePlaidLinks(A.storage,withPlaidLink(readPlaidLinks(A.storage),replacementPlaid,null),null);A.engine.changed();
+ assert.equal(await A.engine.sync(true),'synced');
+ assert.equal(await B.engine.sync(true),'synced');
+ assert.equal(await A.engine.sync(true),'synced');
+ for(const d of [A,B]){
+  assert.deepEqual(readPlaidLinks(d.storage),[]);
+  assert.deepEqual(plaidView(d).pairs,[]);
+  assert.deepEqual(d.json('cardybara-favorites',[]),['card-1'],'B\'s own change is kept');
+ }
+ assert.deepEqual(server.document.plaidLinks.links,[]);
+});
+
+test('merging Plaid links: a removed card takes its link with it, a folded card\'s link follows the kept card (#803)',()=>{
+ const doc=(cards,links,removed=[])=>({formatVersion:WALLET_FORMAT_VERSION,walletCards:{cards,removed},plaidLinks:{schema:1,links}});
+ const one=manual('Synthetic One','1111','card-1'),two=manual('Synthetic Two','2222','card-2'),twoB=manual('Synthetic Two (B)','2222','card-b2');
+ const gone=mergeWalletDocuments({base:null,local:doc([one],[{key:'p:x',cardId:'card-2'}],[{id:'card-2',bank,tail:'2222'}]),remote:doc([one,two],[{key:'p:x',cardId:'card-2'}]),localNewer:true});
+ assert.deepEqual(gone.plaidLinks.links,[]);
+ const folded=mergeWalletDocuments({base:null,local:doc([one,two],[]),remote:doc([one,twoB],[{key:'p:y',cardId:'card-b2'}]),localNewer:true});
+ assert.deepEqual(folded.plaidLinks.links,[{key:'p:y',cardId:'card-2'}]);
+ // Two devices linked different Plaid cards to one wallet card: one link per wallet card survives.
+ const both=mergeWalletDocuments({base:null,local:doc([one],[{key:'p:a',cardId:'card-1'}]),remote:doc([one],[{key:'p:b',cardId:'card-1'}]),localNewer:true});
+ assert.equal(both.plaidLinks.links.length,1);
 });

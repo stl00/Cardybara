@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {issuerOf,plaidWalletCard,plaidCardsToAdd,matchPlaidCards} from '../src/plaidCards.js';
 import {newWalletCard,mergeWalletCards,WALLET_CARDS_KEY,WALLET_REMOVED_KEY} from '../src/walletRegistry.js';
 import {matchCardProduct} from '../src/productCatalog.js';
-import {migrateWalletDocument} from '../src/walletDocument.js';
+import {migrateWalletDocument,WALLET_FORMAT_VERSION} from '../src/walletDocument.js';
 import {migrateLegacyWalletStorage} from '../src/legacyStorage.js';
 
 const plaid=(extra={})=>({itemId:'item_b',accountId:'acc_b',persistentAccountId:'pers_b',institution:'Barclays - Cards',name:'Synthetic Card',officialName:'Barclays JetBlue Plus Card',mask:'4321',currency:'USD',...extra});
@@ -36,7 +36,7 @@ test('a version 2 document migrates its generic Barclays cards, removals and sna
  const removed={id:'g3',bank:'Barclays - Cards',tail:'9999'};
  const old={formatVersion:2,cards:[generic()],walletCards:{cards:[generic()],removed:[removed]}};
  const doc=migrateWalletDocument(old);
- assert.equal(doc.formatVersion,4);
+ assert.equal(doc.formatVersion,WALLET_FORMAT_VERSION);
  assert.deepEqual(doc.cards,[moved]);assert.deepEqual(doc.walletCards.cards,[moved]);
  assert.deepEqual(doc.walletCards.removed,[{...removed,bank:'Barclays'}]);
  assert.equal(old.walletCards.cards[0].genericBank,true,'the input is not changed');

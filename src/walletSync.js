@@ -14,6 +14,8 @@
 //  - benefit and cost events: a union by id;
 //  - reminder settings: field by field, the newer side on a tie;
 //  - bank readings (#416): per card and field, the later reading wins (src/bankReadings.js);
+//  - manual Plaid links (#803): by Plaid card key, the newer side on a tie, so an unlink on one device is honoured on
+//    all; a link to a removed card goes with it and one to a folded card follows it;
 //  - favourites: a set; bank snapshot rows: as one unit, the newer side on a tie.
 // "Newer side" is this device's last local change time against the server copy's `updatedAt`.
 //
@@ -21,12 +23,14 @@
 // Sync is off unless the user turned it on and is signed in. Off, nothing here touches the network or adds a listener.
 import {WALLET_FORMAT_VERSION,migrateWalletDocument} from './walletDocument.js';
 import {mergeBankReadings} from './bankReadings.js';
+// plaidCards.js reaches this module back through plaidClient.js, so only its hoisted functions are used here.
+import {normalizePlaidLinks} from './plaidCards.js';
 
 export const SYNC_STATE_KEY='cardybara-sync-v1';
 export const ACCOUNT_SESSION_KEY='cardybara-account-session-v1';
 export const PUSH_DEBOUNCE_MS=5000,CHECK_INTERVAL_MS=30000,MAX_ROUNDS=4;
 // Events the wallet's modules dispatch after writing their store.
-export const CHANGE_EVENTS=['cardybara-card-edits-change','cardybara-card-products-change','cardybara-payment-marks-change','cardybara-point-values-change','cardybara-reminder-settings-change','cardybara-personal-change','cardybara-cost-change','cardybara-bank-live-change'];
+export const CHANGE_EVENTS=['cardybara-card-edits-change','cardybara-card-products-change','cardybara-payment-marks-change','cardybara-point-values-change','cardybara-reminder-settings-change','cardybara-personal-change','cardybara-cost-change','cardybara-bank-live-change','cardybara-plaid-links-change'];
 
 const plain=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 /** JSON with object keys sorted, so two equal documents compare equal whatever order their keys were written in. */
@@ -80,7 +84,7 @@ function mergeKeyed(base,local,remote,keyOf,resolve){
 const later=(a,b)=>Date.parse(b.at)>Date.parse(a.at)?b:a;
 const unionPairs=(local,remote)=>{const m=new Map();for(const p of [...(remote||[]),...(local||[])])m.set(p.manualId+'\n'+p.bankId,p);return [...m.values()];};
 const union=(local,remote)=>{const m=new Map();for(const e of [...(remote||[]),...(local||[])])m.set(e.id,e);return [...m.values()];};
-const SECTIONS=new Set(['formatVersion','walletCards','cardEdits','cardProducts','paymentMarks','pointValues','reminderSettings','favorites','personalBenefits','costLedger','bankReadings','cardMerges']);
+const SECTIONS=new Set(['formatVersion','walletCards','cardEdits','cardProducts','paymentMarks','pointValues','reminderSettings','favorites','personalBenefits','costLedger','bankReadings','cardMerges','plaidLinks']);
 const snapshotOf=doc=>Object.fromEntries(Object.entries(doc).filter(([k])=>!SECTIONS.has(k)));
 
 /**
@@ -126,6 +130,7 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
  const marks=mergeKeyed(...sec('paymentMarks','marks'),m=>m.key,later);
  const values=mergeKeyed(...sec('pointValues','values'),v=>v.id,later);
  const favorites=[...new Set(mergeKeyed(B.favorites,local.favorites||[],remote.favorites||[],x=>x,newer).map(moveId))];
+ const links=normalizePlaidLinks(follow(mergeKeyed(...sec('plaidLinks','links'),l=>l.key,newer)).filter(l=>!gone.has(l.cardId)));
  const settings=mergeFields(B.reminderSettings,local.reminderSettings||{},remote.reminderSettings||{},localNewer);
 
  let snapshot=pick3(base?snapshotOf(base):undefined,snapshotOf(local),snapshotOf(remote));
@@ -141,6 +146,7 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
   pointValues:{...remote.pointValues,...local.pointValues,values},
   reminderSettings:settings,
   favorites,
+  plaidLinks:{schema:1,links},
   cardMerges:{schema:1,declined:unionPairs(local.cardMerges?.declined,remote.cardMerges?.declined)},
   personalBenefits:{schema:1,events:union(local.personalBenefits?.events,remote.personalBenefits?.events)},
   costLedger:{schema:1,events:union(local.costLedger?.events,remote.costLedger?.events)},
