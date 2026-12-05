@@ -1,5 +1,5 @@
 // #568: the wallet-wide credit summary on the Credits page at 375x812, in real headless Chrome (dist/web, loopback only,
-// synthetic wallet: a made-up Platinum and Reserve with fee dates, one HKD-booked card and one card without a fee date).
+// synthetic wallet: a made-up Platinum and Reserve with fee dates, one HKD-booked card and one card without a fee date, counted on the calendar year since #833).
 // Nothing sticks out of the viewport. The totals are covered in tests/wallet-ledger.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,6 +40,8 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
       assert.ok(text.includes('US$') && text.includes('HK$'), `${lang}: both currencies appear`);
       assert.equal((await c.evaluate(`document.querySelectorAll('.wallet-ledger-totals > div').length`)), 2, `${lang}: one total per currency`);
       assert.ok(text.toLowerCase().includes(HINT[lang].toLowerCase()), `${lang}: the undated card shows the fee-date hint`);
+      const bare = await c.evaluate(`document.querySelectorAll('.wallet-ledger-row')[3]?.innerText||''`);
+      assert.ok(bare.includes('US$'), `${lang}: the undated card has calendar-year figures (#833)`);
       const a = await c.audit();
       assert.ok(a.scrollWidth <= PHONE.width, `${lang}: no horizontal scroll`);
       assert.deepEqual(a.overflow, [], `${lang}: nothing outside the viewport`);
