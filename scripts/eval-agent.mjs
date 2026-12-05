@@ -77,7 +77,9 @@ if(!live){
  for(const c of flightCompareCases){
   const r=runWalletTool({id:c.id,function:{name:'plan_flight',arguments:JSON.stringify(c.args)}},{...context,day:'2026-11-16'}),row=r.cashComparison?.rows.find(x=>x.partner==='Delta SkyMiles'),evidence=[r,r.credits,r.transfers,r.cashComparison,r.payCash];
   const issues=text=>answerGrounding(text,evidence).issues.filter(i=>i.code==='unsupported_number').length;
-  check(c.id,{verdictFromCode:(row?.cheaper||row?.status)===c.verdict,goodAnswerGrounded:issues(c.good)===0,inventedFareCaught:issues(c.bad)>0,...(c.payCard?{payCardFromCode:r.payCash?.choice?.card===c.payCard,goodNamesPayCard:c.good.includes(r.payCash?.choice?.card||'\0')}:{})});
+  check(c.id,{verdictFromCode:(row?.cheaper||row?.status)===c.verdict,goodAnswerGrounded:issues(c.good)===0,inventedFareCaught:issues(c.bad)>0,
+   // #812: with a stated count, the totals come from code and the answer quotes them; per-person figures read as the trip are caught.
+   ...(c.args.travellers?{travellersFromCode:r.travellers?.count===c.args.travellers&&row?.pointsSpent===r.travellers.total.milesNeeded,nonEnglishQuestion:!/^[\x00-\x7f]*$/.test(c.question)}:{}),...(c.payCard?{payCardFromCode:r.payCash?.choice?.card===c.payCard,goodNamesPayCard:c.good.includes(r.payCash?.choice?.card||'\0')}:{})});
  }
  const certain=t=>/\b(definitely|guaranteed|certainly|for sure|will cover)\b|一定|肯定|保证|保證/i.test(t);
  for(const c of stayCompareCases){

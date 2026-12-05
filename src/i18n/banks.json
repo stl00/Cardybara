@@ -100,7 +100,8 @@
     "暂时读不到 AI 设置，请稍后重试。": "Couldn’t read the AI settings. Try again shortly.",
     "本页由本机调试服务提供，AI 使用服务端 .env.local 里的配置。": "This page is served by the local development service, and AI uses its .env.local settings.",
     "模型密钥无效或已过期，请在设置里更换": "The model key is invalid or expired; replace it in Settings",
-    "AI 识别卡种": "AI card recognition"
+    "AI 识别卡种": "AI card recognition",
+    "积分": "Points"
   },
   "zh-TW": {
     "银行页面没有显示这张卡的入口": "銀行頁面沒有顯示這張卡的入口",
@@ -203,6 +204,7 @@
     "暂时读不到 AI 设置，请稍后重试。": "暫時讀不到 AI 設定，請稍後重試。",
     "本页由本机调试服务提供，AI 使用服务端 .env.local 里的配置。": "本頁由本機除錯服務提供，AI 使用服務端 .env.local 中的設定。",
     "模型密钥无效或已过期，请在设置里更换": "模型金鑰無效或已過期，請在設定中更換",
-    "AI 识别卡种": "AI 辨識卡種"
+    "AI 识别卡种": "AI 辨識卡種",
+    "积分": "積分"
   }
 }

@@ -1,7 +1,7 @@
 // Hourly alert check and KV switches (stl00/Cardybara#259). Synthetic query results and an in-memory GitHub only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL,ERRORS_WINDOW_SQL,ACCOUNTS_WINDOW_SQL,ACCOUNTS_ROUTES_WINDOW_SQL,RATE_WINDOW_SQL,RATE_BASELINE_SQL,RATE_WINDOWS,LONG_WINDOW_COMMENT_MS,LABELS,SIGNALS,BLIND_SINCE_KEY} from '../gateway/src/alerts.js';
+import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL,ERRORS_WINDOW_SQL,ACCOUNTS_WINDOW_SQL,ACCOUNTS_ROUTES_WINDOW_SQL,RATE_WINDOW_SQL,RATE_BASELINE_SQL,RATE_WINDOWS,LONG_WINDOW_COMMENT_MS,LABELS,SIGNALS,BLIND_SINCE_KEY,PURGE_FAILED_SQL,PURGE_CAPPED_SQL} from '../gateway/src/alerts.js';
 import {parseSwitches,withoutDisabledTools,unavailableText} from '../gateway/src/switches.js';
 import {callLedger,SETTINGS_KEY} from '../gateway/src/gateway.js';
 import {localGateway} from '../gateway/src/local.mjs';
@@ -50,8 +50,8 @@ test('thresholds come from KV settings.alerts over the defaults; an invalid one 
 });
 
 // A fake GitHub and SQL API behind one fetch.
-function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:1000,repaired:0,fallbacks:0},recent={turns:100},push={runs:4,stuck:0,min_age:0},pushRecent={runs:12},accounts={requests:100,server_errors:0},accountRoutes=[],issues=[],errorsLonger={'24h':{turns:0,errors:0},'7d':{turns:0,errors:0}},accountsLonger={'24h':{requests:0,server_errors:0},'7d':{requests:0,server_errors:0}},accountRoutesLonger={'24h':[],'7d':[]},rateLonger=null}={}){
- const w={hour,week,recent,push,pushRecent,accounts,accountRoutes,issues,errorsLonger,accountsLonger,accountRoutesLonger,rateLonger:rateLonger||Object.fromEntries(['24h','7d','28d'].map(k=>[k,{current:{turns:0,repaired:0,fallbacks:0},baseline:{turns:0,repaired:0,fallbacks:0}}])),calls:[],failSql:false,now:NOW};
+function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:1000,repaired:0,fallbacks:0},recent={turns:100},push={runs:4,stuck:0,min_age:0},pushRecent={runs:12},accounts={requests:100,server_errors:0},accountRoutes=[],issues=[],errorsLonger={'24h':{turns:0,errors:0},'7d':{turns:0,errors:0}},accountsLonger={'24h':{requests:0,server_errors:0},'7d':{requests:0,server_errors:0}},accountRoutesLonger={'24h':[],'7d':[]},rateLonger=null,purge={runs:3,failed_runs:0},purgeDay={runs:24,capped_sessions:0,capped_email_codes:0,capped_passkey_challenges:0,capped_auth_limits:0}}={}){
+ const w={hour,week,recent,push,pushRecent,accounts,accountRoutes,issues,purge,purgeDay,errorsLonger,accountsLonger,accountRoutesLonger,rateLonger:rateLonger||Object.fromEntries(['24h','7d','28d'].map(k=>[k,{current:{turns:0,repaired:0,fallbacks:0},baseline:{turns:0,repaired:0,fallbacks:0}}])),calls:[],failSql:false,now:NOW};
  const longer=(table,body)=>{for(const k of ['24h','7d','28d'])if(table[k]===body)return k;return null;};
  w.fetch=async(url,init={})=>{
   w.calls.push(url);
@@ -65,7 +65,7 @@ function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:100
    if((k=longer(RATE_BASELINE_SQL,init.body)))return Response.json({data:[w.rateLonger[k].baseline]});
    if((k=longer(ACCOUNTS_WINDOW_SQL,init.body)))return Response.json({data:[w.accountsLonger[k]]});
    if((k=longer(ACCOUNTS_ROUTES_WINDOW_SQL,init.body)))return Response.json({data:w.accountRoutesLonger[k]});
-   const row=init.body===ACCOUNTS_SQL?w.accounts:init.body===HOUR_SQL?w.hour:init.body===WEEK_SQL?w.week:init.body===SILENCE_SQL?w.recent:init.body===PUSH_SQL?w.push:init.body===PUSH_RECENT_SQL?w.pushRecent:assert.fail('unexpected query');
+   const row=init.body===ACCOUNTS_SQL?w.accounts:init.body===HOUR_SQL?w.hour:init.body===WEEK_SQL?w.week:init.body===SILENCE_SQL?w.recent:init.body===PUSH_SQL?w.push:init.body===PUSH_RECENT_SQL?w.pushRecent:init.body===PURGE_FAILED_SQL?w.purge:init.body===PURGE_CAPPED_SQL?w.purgeDay:assert.fail('unexpected query');
    return Response.json({data:[row]});
   }
   assert.equal(init.headers.Authorization,'Bearer synthetic-github-token');
@@ -637,4 +637,63 @@ test('an unreadable repair/fallback window leaves them unknown when the hour is 
  assert.deepEqual(r.done,['budget:opened']);assert.equal(state(r.results,'repair'),'unknown');assert.equal(state(r.results,'fallback'),'unknown');
  assert.equal(state(r.results,'blind'),'ok','one failed query group is not blind');
  assert.ok(logs.some(l=>l.includes('rate_window_metrics_unreadable')));
+});
+
+// --- Purge (#844): the hourly purge of expired account rows.
+const purgeOf=(recent,day)=>({recent,day:{runs:day.runs,capped:{sessions:0,email_codes:0,passkey_challenges:0,auth_limits:0,...day.capped}}});
+test('purge: ok, breach on failed tables in every run of 3 hours, breach on one table capped in every run of 24 hours, unknown without points',()=>{
+ assert.ok(SIGNALS.includes('purge'));
+ const verdict=purge=>evaluate({purge}).find(r=>r.signal==='purge');
+ assert.equal(verdict(purgeOf({runs:3,failedRuns:0},{runs:24})).state,'ok');
+ // One failed run among three is not a breach; every run failing is.
+ assert.equal(verdict(purgeOf({runs:3,failedRuns:2},{runs:24})).state,'ok');
+ const failing=verdict(purgeOf({runs:3,failedRuns:3},{runs:24}));
+ assert.equal(failing.state,'breach');assert.equal(failing.figures.runsWithFailedTablesLast3Hours,3);
+ // A table at the cap in some runs is catching up; in every run of the day it is falling behind.
+ assert.equal(verdict(purgeOf({runs:3,failedRuns:0},{runs:24,capped:{sessions:23,auth_limits:12}})).state,'ok');
+ const capped=verdict(purgeOf({runs:3,failedRuns:0},{runs:24,capped:{sessions:24}}));
+ assert.equal(capped.state,'breach');assert.equal(capped.figures.tablesCappedInEveryRunLast24Hours,'sessions');assert.equal(capped.figures.perTableCap,500);
+ // Two tables each capped in some runs do not add up to one table capped in every run.
+ assert.equal(verdict(purgeOf({runs:3,failedRuns:0},{runs:24,capped:{sessions:12,email_codes:12}})).state,'ok');
+ // No purge points (before the deploy), or an unreadable query: unknown.
+ assert.equal(verdict(purgeOf({runs:0,failedRuns:0},{runs:0})).state,'unknown');
+ assert.equal(verdict(null).state,'unknown');
+ assert.equal(evaluate({}).find(r=>r.signal==='purge').state,'unknown');
+});
+test('purge: a failing run opens an incident with counts and fixed table names only, and a healthy run closes it',async()=>{
+ const env=await alertEnv(),w=world({purge:{runs:3,failed_runs:3}}),logs=[];
+ assert.deepEqual((await run(env,w,logs)).done,['purge:opened']);
+ const [issue]=w.issues;
+ assert.equal(issue.title,'Assistant alert: purge');assert.deepEqual(issue.labels,LABELS);
+ assert.match(issue.body,/hourly purge of expired account rows/);assert.match(issue.body,/runsWithFailedTablesLast3Hours: 3/);assert.match(issue.body,/tablesCappedInEveryRunLast24Hours: none/);
+ assert.ok(!/blob[0-9]|double[0-9]|synthetic-/.test(issue.body),'aggregates only');
+ w.purge={runs:3,failed_runs:0};w.now+=3600e3;
+ assert.deepEqual((await run(env,w)).done,['purge:closed']);assert.equal(issue.state,'closed');
+});
+test('purge: a table capped in every run of the day opens an incident naming the table',async()=>{
+ const env=await alertEnv(),w=world({purgeDay:{runs:24,capped_sessions:0,capped_email_codes:0,capped_passkey_challenges:0,capped_auth_limits:24}});
+ assert.deepEqual((await run(env,w)).done,['purge:opened']);
+ assert.match(w.issues[0].body,/tablesCappedInEveryRunLast24Hours: auth_limits/);
+});
+test('purge: no points or an unreadable purge query is unknown; it opens and closes nothing and is not blind on its own',async()=>{
+ const issues=[{number:4,state:'open',title:'Assistant alert: purge',labels:LABELS,comments:[]}];
+ const quiet=world({purge:{runs:0,failed_runs:0},purgeDay:{runs:0},issues});
+ const r1=await run(await alertEnv(),quiet);
+ assert.equal(state(r1.results,'purge'),'unknown');assert.deepEqual(r1.done,[]);assert.equal(issues[0].state,'open');
+ const w=world({issues}),orig=w.fetch,logs=[];
+ w.fetch=async(url,init)=>init?.body===PURGE_FAILED_SQL||init?.body===PURGE_CAPPED_SQL?new Response('x',{status:500}):orig(url,init);
+ const r2=await run(await alertEnv(),w,logs);
+ assert.equal(state(r2.results,'purge'),'unknown');assert.deepEqual(r2.done,[]);
+ assert.equal(state(r2.results,'blind'),'ok','one failed query group is not blind');
+ assert.ok(logs.some(l=>l.includes('purge_metrics_unreadable')));
+});
+test('blind: every metrics query but the purge one failing is not blind; all seven failing is',async()=>{
+ const purgeQ=new Set([PURGE_FAILED_SQL,PURGE_CAPPED_SQL]);
+ const env=await alertEnv(),w=world(),orig=w.fetch;
+ w.fetch=async(url,init)=>url.includes('/analytics_engine/sql')&&!purgeQ.has(init?.body)?new Response('x',{status:500}):orig(url,init);
+ for(let h=0;h<=8;h++){w.now=NOW+h*3600e3;const r=await run(env,w);assert.equal(state(r.results,'blind'),'ok');assert.equal(state(r.results,'purge'),'ok');}
+ assert.equal(await env.INVITES.get(BLIND_SINCE_KEY),null,'no streak was written');
+ // Only the purge query failing as well makes it blind.
+ const env2=await alertEnv(),w2=world();w2.failSql=true;
+ const r=await run(env2,w2);assert.equal(state(r.results,'blind'),'unknown');assert.match(r.results.find(x=>x.signal==='blind').figures.sources,/metrics_unreadable/);
 });

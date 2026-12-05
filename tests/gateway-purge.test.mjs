@@ -10,6 +10,7 @@ import {ROUTES} from '../gateway/src/gateway.js';
 import {TABLES,SESSION_TTL_SECONDS,LOCK_SECONDS,SIGNIN_MAX_FAILURES} from '../gateway/src/accounts.js';
 import {purgeExpired,PURGE_SQL,PURGED_TABLES,LIMIT_WINDOW_SECONDS} from '../gateway/src/purge.js';
 import worker from '../gateway/src/worker.js';
+import {PURGE_DOUBLES,purgePoint} from '../gateway/src/metrics.js';
 
 const MIGRATION=['0001_accounts','0002_passkeys','0003_plaid'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
 const T0=Date.parse('2026-12-01T12:00:00Z'),NOW=Math.floor(T0/1000);
@@ -167,4 +168,41 @@ test('the purge SQL runs on real SQLite with the real migrations',async t=>{
  // The per-table bound holds on SQLite too.
  for(let i=0;i<5;i++)sqlite.prepare('INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)').run('b'+i,USER,0,NOW-1);
  assert.equal((await purgeExpired({DB:db},{now:()=>T0,log:()=>{},perTable:2})).sessions,2);
+});
+
+// --- Metrics (#844): one `purge` Analytics Engine point per run, counts only.
+const dataset=()=>{const points=[];return {points,writeDataPoint:p=>points.push(p)};};
+test('a run with every table succeeding writes one purge point with the per-table counts',async()=>{
+ assert.deepEqual(PURGE_DOUBLES.slice(0,4),PURGED_TABLES,'one double per purged table, in order');
+ const db=await seeded(),AGENT_METRICS=dataset();
+ await purgeExpired({DB:db,AGENT_METRICS},{now:()=>T0,log:()=>{}});
+ assert.deepEqual(AGENT_METRICS.points,[{indexes:['purge'],blobs:['purge'],doubles:[2,1,1,2,0,0]}]);
+ // Counts and the fixed name only: no email, user id, token or row content.
+ const text=JSON.stringify(AGENT_METRICS.points);
+ for(const s of [EMAIL,'dead.code@example.test',USER,TOKEN_HASH,'signin:','code:','c_dead','c_live'])assert.ok(!text.includes(s),s);
+ assert.ok(AGENT_METRICS.points[0].doubles.every(Number.isFinite));
+});
+test('a run where one statement throws writes a point with failed = 1',async()=>{
+ const broken={prepare:sql=>({bind:()=>({run:async()=>{if(sql.includes('FROM email_codes'))throw Error('no such table: synthetic');return {meta:{changes:sql.includes('FROM sessions')?4:0}};}})})};
+ const AGENT_METRICS=dataset();
+ assert.deepEqual(await purgeExpired({DB:broken,AGENT_METRICS},{now:()=>T0,log:()=>{}}),{sessions:4,email_codes:'failed',passkey_challenges:0,auth_limits:0});
+ assert.deepEqual(AGENT_METRICS.points,[{indexes:['purge'],blobs:['purge'],doubles:[4,0,0,0,1,0]}]);
+ assert.ok(!JSON.stringify(AGENT_METRICS.points).includes('synthetic'),'the error text is never written');
+});
+test('a table that hits the per-run cap is counted as capped',async()=>{
+ const db=memoryD1();await db.exec(MIGRATION);
+ for(let i=0;i<5;i++)await insert(db,'sessions',{token_hash:TOKEN_HASH+i,user_id:USER,created_at:0,expires_at:NOW-i-1});
+ const AGENT_METRICS=dataset();
+ await purgeExpired({DB:db,AGENT_METRICS},{now:()=>T0,log:()=>{},perTable:3});
+ assert.deepEqual(AGENT_METRICS.points[0].doubles,[3,0,0,0,0,1]);
+ assert.deepEqual(purgePoint({sessions:500,email_codes:499,passkey_challenges:'failed',auth_limits:500},500).doubles,[500,499,0,500,1,2]);
+});
+test('no purge point without DB, and a missing or throwing binding never breaks the run',async()=>{
+ const AGENT_METRICS=dataset();
+ assert.deepEqual(await purgeExpired({AGENT_METRICS},{log:()=>{}}),{skipped:true});
+ assert.equal(AGENT_METRICS.points.length,0);
+ const db=await seeded();
+ assert.deepEqual(await purgeExpired({DB:db},{now:()=>T0,log:()=>{}}),{sessions:2,email_codes:1,passkey_challenges:1,auth_limits:2});
+ const throwing={writeDataPoint:()=>{throw Error('dataset down');}};
+ assert.deepEqual(await purgeExpired({DB:await seeded(),AGENT_METRICS:throwing},{now:()=>T0,log:()=>{}}),{sessions:2,email_codes:1,passkey_challenges:1,auth_limits:2});
 });

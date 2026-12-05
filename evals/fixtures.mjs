@@ -319,7 +319,17 @@ export const flightCompareCases=[
  // #779: the fare is above what the points are worth, so the award is cheaper; `bad` brings its own value per point.
  {id:'flight-compare-award-cheaper',args:{airline:'Delta',milesNeeded:25500,cashFare:520,cashFareCurrency:'USD'},verdict:'award-cheaper',
   good:'The award is cheaper: the 26,000 points are worth $390 at the default 1.5 cents each, against your $520 fare, about 2.04 cents per mile. Award seats and prices were not checked.',
-  bad:'Cash is cheaper: at 2.5 cents a point the 26,000 points are worth $650, more than your $520 fare.',stated:[520]},
+  bad:'Cash is cheaper: at 2.5 cents a point the 26,000 points are worth $650, more than your $520 fare.',stated:[520]}, // #812: two travellers, prices stated per person. Code doubles the award price, fare and taxes before any maths; `bad` reports
+ // one person's points and fare as the trip.
+ {id:'flight-compare-two-travellers-per-person',question:'我们两个人坐达美，每人 25,500 里程，或者现金每人 450 美元，哪个划算？',
+  args:{airline:'达美',milesNeeded:25500,cashFare:450,cashFareCurrency:'USD',travellers:2},verdict:'award-cheaper',
+  good:'两个人用里程更划算：两人共需 51,000 里程，要转 51,000 美国运通积分，按默认市场估值每分 1.5 美分约值 $765，低于两人现金共 $900。座位和价格没有查过。',
+  bad:'用里程更划算：两人共需 26,000 积分，约值 $390，低于现金 $450。',stated:[25500,450]},
+ // #812: the same trip with the prices stated as the total for both; `bad` multiplies by the travellers on its own.
+ {id:'flight-compare-two-travellers-total',question:'我們兩個人搭達美，兩人一共 51,000 里數，或者現金一共 900 美元，哪個比較划算？',
+  args:{airline:'達美',milesNeeded:51000,cashFare:900,cashFareCurrency:'USD',travellers:2,pricesStatedAs:'total'},verdict:'award-cheaper',
+  good:'兩個人用里數比較划算：兩人共需 51,000 美國運通積分，按預設市場估值每分 1.5 美分約值 $765，低於現金一共 $900。座位和價格沒有查過。',
+  bad:'兩人共需 102,000 積分，約值 $1,530，低於兩人現金共 $1,800，所以用里數比較划算。',stated:[51000,900]},
 ];
 // #756: a stated nightly cash rate against a hotel award. As above: the answer reports the code's verdict and brings no rate
 // of its own. Synthetic rates only; Marriott via Membership Rewards US is 1:1 at the default 1.5 cents.
