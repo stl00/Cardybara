@@ -49,12 +49,13 @@ test('saveJsonFile clicks a download link holding the pretty JSON and frees the 
  const urls={createObjectURL:b=>{blobs.push(b);return 'blob:synthetic';},revokeObjectURL:u=>revoked.push(u)};
  const body={children:[],appendChild(e){this.children.push(e);}};
  const doc={body,createElement:()=>{const a={click(){clicked.push({href:a.href,download:a.download});},remove(){body.children.splice(body.children.indexOf(a),1);}};return a;}};
- saveJsonFile('x.json',BODY,{doc,urls});
+ saveJsonFile('x.json',BODY,{doc,urls,revokeMs:200});
  assert.deepEqual(clicked,[{href:'blob:synthetic',download:'x.json'}]);
  assert.equal(body.children.length,0);
  assert.deepEqual(JSON.parse(await blobs[0].text()),BODY);
  assert.equal(blobs[0].type,'application/json');
- await new Promise(r=>setTimeout(r,1100));
+ assert.deepEqual(revoked,[],'not revoked while the download may still be starting');
+ await new Promise(r=>setTimeout(r,300));
  assert.deepEqual(revoked,['blob:synthetic']);
 });
 

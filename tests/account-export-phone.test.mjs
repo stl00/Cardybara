@@ -91,9 +91,21 @@ function checker(c, lang, prefix, log) {
   };
 }
 
-async function exportFlow(c, srv, lang, downloads) {
+// Chrome's own download events (Browser.downloadWillBegin / Browser.downloadProgress), by guid. The file is read only once Chrome
+// reports it `completed`: before that it can still be a partial `.crdownload` (or not on disk yet) under full-suite load.
+function downloadWatcher() {
+  const seen = new Map();
+  const onEvent = m => {
+    if (m.method === 'Browser.downloadWillBegin') seen.set(m.params.guid, {...seen.get(m.params.guid), name: m.params.suggestedFilename});
+    else if (m.method === 'Browser.downloadProgress') seen.set(m.params.guid, {...seen.get(m.params.guid), state: m.params.state, filePath: m.params.filePath});
+  };
+  return {seen, onEvent};
+}
+
+async function exportFlow(c, srv, lang, downloads, watcher) {
   const w = TEXT[lang], log = [], check = checker(c, lang, 'account-export', log);
-  await c.page('Page.setDownloadBehavior', {behavior: 'allow', downloadPath: downloads});
+  // The browser-level call (Page.setDownloadBehavior is deprecated) with events on, so the test can wait for `completed`.
+  await c.page('Browser.setDownloadBehavior', {behavior: 'allow', downloadPath: downloads, eventsEnabled: true});
   await c.goto('/#account');
   await c.until(`document.querySelector('${A} input[type=email]')`, 'the sign-in form');
   assert.equal(await c.evaluate(`!!document.querySelector('.account-export-button')`), false, `${lang}: signed out, no download action`);
@@ -113,12 +125,19 @@ async function exportFlow(c, srv, lang, downloads) {
   await check('signed-in');
   const before = await c.evaluate(`window.__bodies.length`);
   await c.tap(`${A} .account-export-button`, w.download);
-  let file = null;
-  for (let i = 0; i < 80 && !file; i++) { await c.pause(100); file = readdirSync(downloads).find(f => f.endsWith('.json')) || null; }
-  assert.ok(file, `${lang}: a file was downloaded`);
+  // Up to 60 s for Chrome to finish the download (a loaded CI machine is slow), then the finished file must be on disk with no
+  // partial `.crdownload` left beside it.
+  const done = () => [...watcher.seen.values()].find(d => d.state === 'completed' || d.state === 'canceled');
+  for (let i = 0; i < 600 && !done(); i++) await c.pause(100);
+  const finished = done();
+  assert.equal(finished?.state, 'completed', `${lang}: a file was downloaded (download events: ${JSON.stringify([...watcher.seen.values()])})`);
+  const files = readdirSync(downloads);
+  assert.deepEqual(files.filter(f => f.endsWith('.crdownload')), [], `${lang}: no partial download left`);
+  const file = files.find(f => f.endsWith('.json')) || null;
+  assert.ok(file, `${lang}: a file was downloaded (${files.join(', ')})`);
+  assert.equal(file, finished.name, `${lang}: the file on disk is the one Chrome finished`);
   assert.match(file, /^cardybara-account-export-\d{4}-\d{2}-\d{2}\.json$/, `${lang}: date-only file name`);
   assert.ok(!file.includes('@') && !file.includes('synthetic'), `${lang}: no email in the file name`);
-  await c.pause(300);
   const text = readFileSync(join(downloads, file), 'utf8'), out = JSON.parse(text);
   assert.equal(out.account.email, EMAIL, `${lang}: the export names the account email`);
   const doc = JSON.stringify(out.wallet?.document || {});
@@ -134,9 +153,10 @@ async function exportFlow(c, srv, lang, downloads) {
 for (const lang of ['zh-CN', 'en-US']) {
   test(`account export at 375 px (${lang}): hidden signed out, signed in it downloads what the server holds`, {timeout: 180000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
     const srv = await startServer();
-    const downloads = mkdtempSync(join(tmpdir(), 'cardybara-export-'));
+    const downloads = mkdtempSync(join(tmpdir(), 'cardybara-export-')), watcher = downloadWatcher();
     try {
-      const log = await withPhone(c => exportFlow(c, srv, lang, downloads), {origin: srv.origin, init: seed(lang, CARDS)});
+      // withPhone kills its Chrome and removes its profile in its own finally; this test removes the download folder.
+      const log = await withPhone(c => exportFlow(c, srv, lang, downloads, watcher), {origin: srv.origin, init: seed(lang, CARDS), onEvent: watcher.onEvent});
       assert.equal(log.length, 3);
     } finally { srv.server.closeAllConnections?.(); srv.server.close(); rmSync(downloads, {recursive: true, force: true}); }
   });
