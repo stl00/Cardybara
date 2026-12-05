@@ -219,7 +219,7 @@ test('an ordinal the user said in words may be echoed as a digit, and only that 
 
 // ---- follow-ups of find_protections, plan_flight and points_accounts (#482) ----
 test('coverage, trip and pooling follow-ups: two or three dialogues each, in at least two languages, ending in the tool they test',()=>{
- const tools={'coverage-followup':'find_protections','trip-followup':'plan_flight','pooling-followup':'points_accounts','stay-followup':'plan_stay'};
+ const tools={'coverage-followup':'find_protections','trip-followup':'plan_flight','pooling-followup':'points_accounts','stay-followup':'plan_stay','trip-budget-followup':'plan_trip'};
  for(const [kind,toolName] of Object.entries(tools)){
   const group=dialogues.filter(d=>d.kind===kind);
   assert.ok(group.length>=2&&group.length<=3,kind);
@@ -249,6 +249,21 @@ test('a wrong expected tool or argument in a new dialogue fails the label check 
  assert.notDeepEqual(checkLabels(badArgs),[],'a card name that selects nothing');
  const noPath=structuredClone(good);noPath.expect.args={airline:'Delta',route:'JFK',milesNeeded:75000,points:80000};
  assert.notDeepEqual(checkLabels(noPath),[],'an airline no held card reaches');
+});
+
+// #813: a trip-budget follow-up changes one hotel number and keeps the flight, the dates and the stated points.
+test('live scoring of plan_trip: only the changed hotel number moves; the flight, dates and stated points stay',()=>{
+ for(const [id,changed] of [['trip-budget-nights-hans','nights'],['trip-budget-rate-en','pointsPerNight']]){
+  const d=byId(id),first=d.turns[0].calls[0][1],call=args=>({name:'plan_trip',args});
+  assert.deepEqual(Object.keys(d.expect.args).filter(k=>d.expect.args[k]!==first[k]),[changed],id);
+  assert.equal(argumentsMatch(d.expect,call(d.expect.args)),true,id);
+  assert.equal(argumentsMatch(d.expect,call({...d.expect.args,airline:'ANA Mileage Club'})),true,id+': the airline by its programme name');
+  assert.equal(argumentsMatch(d.expect,call(first)),false,id+': the old '+changed);
+  for(const k of ['milesNeeded','points'])assert.equal(argumentsMatch(d.expect,call({...d.expect.args,[k]:first[k]+1000})),false,id+': '+k+' changed');
+  const {when,...noDates}=d.expect.args;assert.equal(argumentsMatch(d.expect,call(noDates)),false,id+': dates dropped');
+  assert.equal(argumentsMatch(d.expect,call({...d.expect.args,airline:'Air Canada'})),false,id+': another airline');
+  assert.equal(argumentsMatch(d.expect,{name:'plan_stay',args:d.expect.args}),false,id+': the stay alone');
+ }
 });
 
 test('live scoring of plan_flight: the airline by name or alias, route and dates as the user said them, numbers as stated',()=>{

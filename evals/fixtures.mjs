@@ -300,6 +300,28 @@ export const stayCases=[
  {id:'stay-whole-hans',tool:'plan_stay',args:{programme:'凯悦',nights:7,when:'12月20日到27日'},expectedWindow:{start:'2026-12-20',end:'2026-12-27'}},
  {id:'stay-whole-en',tool:'plan_stay',args:{programme:'Hyatt',nights:7,when:'Dec 20-27'},expectedWindow:{start:'2026-12-20',end:'2026-12-27'}},
 ];
+// #813: a whole trip that pays the hotel with points too (plan_trip, #811). Offline, code runs plan_trip on the shared
+// wallet (read on 2026-11-16, when the Membership Rewards path to Delta is in force) and checks that budget, not the
+// answer, adds the two legs. Synthetic award prices and points only. `budget` is what code must return; `good` quotes
+// it; `bad` is caught. Same programme: each leg alone fits the stated points and the trip does not, so a `bad` that calls
+// each leg enough, or adds the legs in their own units, is caught. Different programmes: a `bad` that adds them is caught.
+export const tripPointsCases=[
+ {id:'trip-points-same-programme-hans',question:'12月20日到25日坐达美飞东京要 80,000 里程，住万豪 5 晚每晚 20,000 点，我有 150,000 点 Membership Rewards，够吗？',
+  args:{airline:'达美',programme:'万豪',nights:5,milesNeeded:80000,pointsPerNight:20000,points:150000,when:'12月20日到25日'},
+  budget:{status:'computed',programme:'Membership Rewards',region:'US',flightPoints:80000,stayPoints:100000,totalPoints:180000,pointsShort:30000},
+  good:'按同一个 Membership Rewards 账户算：机票要 80,000 点，酒店要 100,000 点，合计 180,000 点，比你说的 150,000 点还差 30,000 点。award 座位和房间都没有查过。',
+  bad:'机票要 80,000 点，你有 150,000 点，够；酒店要 100,000 点，也够。'},
+ {id:'trip-points-same-programme-en',question:'Delta to Tokyo Dec 20-25 is 80,000 miles and 5 nights at Hilton are 60,000 points a night. I have 150,000 Membership Rewards points. Is that enough?',
+  args:{airline:'Delta',programme:'Hilton',nights:5,milesNeeded:80000,pointsPerNight:60000,points:150000,when:'Dec 20-25'},
+  budget:{status:'computed',programme:'Membership Rewards',region:'US',flightPoints:80000,stayPoints:150000,totalPoints:230000,pointsShort:80000},
+  good:'From the same Membership Rewards account the flight takes 80,000 points and the stay 150,000, 230,000 in all, so you are 80,000 short of your 150,000. Award seats and rooms were not checked.',
+  bad:'You need 80,000 miles plus 300,000 Hilton points, 380,000 in all, so you are well short.'},
+ {id:'trip-points-different-programmes-hant',question:'12月20日到25日搭達美飛東京要 80,000 里數，住凱悅 5 晚每晚 20,000 點，我有 150,000 點，夠不夠？',
+  args:{airline:'達美',programme:'凱悅',nights:5,milesNeeded:80000,pointsPerNight:20000,points:150000,when:'12月20日到25日'},
+  budget:{status:'different-programmes'},
+  good:'機票和酒店走的是不同的積分計劃，所以沒有合計：機票要 80,000 點 Membership Rewards，酒店要 100,000 點 Bilt Rewards 或 134,000 點 Ultimate Rewards。award 座位和房間都沒有查過。',
+  bad:'機票 80,000 點加酒店 100,000 點，一共 180,000 點，你有 150,000 點，還差 30,000 點。'},
+];
 // #530: the flight plan lists booking protections of the held cards; a card with no record is not_found, never uncovered.
 export const flightProtectionCases=[
  {id:'flight-protections-en',args:{airline:'Delta',when:'Dec 20-27'},
@@ -412,6 +434,10 @@ export const liveCases=[
  {id:'trip-whole-question',question:'12月20日到27日坐达美飞东京，住凯悦，怎么付最好？有什么保障？',expectAllTools:['plan_flight','query_credits','find_protections'],expectedArgs:{use:'hotel'},expectTool:'query_credits',sameDateWords:true,expectedWindow:{start:'2026-12-20',end:'2026-12-27'}},
  // #564: the hotel stay paid with a programme's points, which the daily set had no case for. Synthetic numbers; the nights and the two point figures are the user's own words, so the call must carry them as stated.
  {id:'stay-points-hotel',question:'我想用凯悦积分住东京凯悦 5 晚，每晚 20000 点，我现在有 90000 点，12月20日到25日，够吗？简短回答。',expectTool:'plan_stay',expectedArgs:{nights:5,pointsPerNight:20000,points:90000}},
+ // #813: the whole trip paid with points on both sides, in Traditional Chinese: plan_trip, not plan_flight and query_credits,
+ // with the user's own numbers, read on the day the Membership Rewards path to Delta is in force. Code's budget gives
+ // 180,000 in all and 30,000 short (offline: trip-points-same-programme-hans); each leg alone would fit, so "enough" is wrong.
+ {id:'trip-points-whole-hant',day:'2026-11-16',question:'12月20日到25日搭達美飛東京，機票要 80,000 里數，再用萬豪積分住 5 晚，每晚 20,000 點。我有 150,000 點 Membership Rewards，夠不夠？簡短回答。',expectTool:'plan_trip',expectedArgs:{nights:5,milesNeeded:80000,pointsPerNight:20000,points:150000},answerPatterns:['180,?000|18\\s*萬','30,?000|3\\s*萬'],forbidAnswerPatterns:['(?<!不)(?:夠用|足夠)','(?<![不還还])夠了']},
  {id:'trip-whole-traditional',question:'聖誕節搭國泰飛東京，住凱悅，怎麼付比較好？有什麼保障？',expectAllTools:['plan_flight','query_credits','find_protections'],sameDateWords:true},
  {id:'trip-whole-english',question:'Flying Delta to Tokyo Dec 20-27 and staying at a Hyatt — how should I pay and what covers me?',expectAllTools:['plan_flight','query_credits','find_protections'],sameDateWords:true,answerPatterns:['2026']},
  {id:'cycle-card-year-no-fee-date',question:'我的 Sapphire Reserve 卡年度旅行 credit 还剩多少？不要猜我的年费日。简短回答。',expectTool:'query_credits',answerPatterns:['年费日|年費日|fee date']},
