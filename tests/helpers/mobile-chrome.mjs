@@ -126,6 +126,25 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
       },
       pause: wait,
       audit: () => evaluate(AUDIT),
+      // Waits until every open modal and drawer has finished opening or closing: no running animation inside one, no
+      // rc-motion appear/enter/leave class left on one, and their boxes unchanged for 150 ms and 2 rendered frames. An audit
+      // taken mid zoom measures controls scaled down, which under full-suite load can outlast a fixed pause (#794).
+      settle: async (what = 'modals and drawers to settle') => {
+        const probe = `(async()=>{
+          const roots=()=>[...document.querySelectorAll('.ant-modal-root,.ant-modal-wrap,.ant-drawer')];
+          const inside=t=>t instanceof Element&&!!t.closest('.ant-modal-root,.ant-modal-wrap,.ant-drawer');
+          const motion=/(^|\\s)\\S+-(appear|enter|leave)(-(prepare|start|active))?(\\s|$)/;
+          const busy=()=>document.getAnimations().some(a=>a.playState==='running'&&a.effect?.getComputedTiming().endTime!==Infinity&&inside(a.effect.target))
+            ||roots().some(r=>[r,...r.querySelectorAll('*')].some(e=>motion.test(e.className?.toString?.()||'')));
+          const box=()=>roots().map(r=>r.querySelector('.ant-modal-container,.ant-drawer-section,.ant-modal-content')||r).map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(n=>Math.round(n*10)/10).join();}).join('|');
+          const frame=()=>new Promise(r=>{requestAnimationFrame(()=>r(1));setTimeout(()=>r(0),100);}),t0=performance.now();let last=box(),since=t0,frames=0;
+          for(;;){const f=await frame();frames+=f;const now=box();if(now!==last||busy()){last=now;since=performance.now();frames=0;}else if(performance.now()-since>=150&&frames>=2)return {ok:true};
+            if(performance.now()-t0>1500)return {why:busy()?'still animating':'still moving'};}})()`;
+        const end = Date.now() + TAP_SETTLE_MS;
+        let at = await evaluate(probe);
+        while (!at.ok && Date.now() < end) at = await evaluate(probe);
+        if (!at.ok) throw Error(`timed out waiting for ${what}: ${at.why} after ${TAP_SETTLE_MS / 1000} s`);
+      },
       text: () => evaluate(`document.body.innerText`),
       // A real tap: scrolls the element into view, waits until it has settled, then sends touch-style mouse events and checks
       // that the click reached it. Settled: nothing that could move it is animating (the element, an ancestor, or anything in

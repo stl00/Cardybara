@@ -79,14 +79,17 @@ const walletNames = c => c.evaluate(`JSON.parse(localStorage.getItem(${JSON.stri
 
 function checker(c, lang, prefix, log) {
   return async step => {
+    // The fixed pause lets the page react; settle then waits out any modal or drawer animation, so a modal is measured
+    // open, not mid zoom (under full-suite load its animation can outlast the pause, #794).
     await c.pause(450);
+    await c.settle(`${lang} ${step}`);
     const a = await c.audit();
     if (shots) { mkdirSync(shots, {recursive: true}); await c.shot(join(shots, `${prefix}-${lang}-${String(log.length + 1).padStart(2, '0')}-${step}.png`)); }
     log.push(step);
     assert.equal(a.vw, PHONE.width, `${lang} ${step}: phone width`);
     assert.ok(a.scrollWidth <= PHONE.width && a.bodyScrollWidth <= PHONE.width, `${lang} ${step}: horizontal scroll (${a.scrollWidth}px)`);
-    assert.deepEqual(a.overflow, [], `${lang} ${step}: elements outside the viewport`);
-    assert.deepEqual(a.small, [], `${lang} ${step}: controls under 44 px`);
+    assert.deepEqual(a.overflow, [], `${lang} ${step}: elements outside the viewport: ${a.overflow.join('; ')}`);
+    assert.deepEqual(a.small, [], `${lang} ${step}: controls under 44 px: ${a.small.join('; ')}`);
     for (const m of a.modals) assert.ok(m.l >= 0 && m.r <= PHONE.width && m.t >= 0 && m.b <= PHONE.height + 1, `${lang} ${step}: ${m.cls} is outside the screen`);
   };
 }
