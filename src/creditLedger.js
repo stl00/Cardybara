@@ -31,7 +31,8 @@ export function cyclesInWindow(rule,window,feeDate){
  }
  return out;
 }
-function cycleRow(card,rule,period,events,asOf){
+// partialAtLimit: a partly-used mark with no amount counts the cycle's public limit (earlier-product credits, #806).
+function cycleRow(card,rule,period,events,asOf,{partialAtLimit=false}={}){
  const key=JSON.stringify([card.id,rule.knowledgeRuleId,period.start,period.end]);
  const per=rule.monthlyAmounts?.[Number(period.start.slice(5,7))-1]??rule.amount;
  if(!Number.isFinite(per)||per<=0)return null;
@@ -42,7 +43,7 @@ function cycleRow(card,rule,period,events,asOf){
  if(status==='skipped')b.skipped=limit;
  else if(status==='used'||status==='partial'){
   const amount=mark.usage?.amount,known=Number.isFinite(amount)&&amount>=0;
-  if(known||status==='used'){const u=cents(Math.min(known?amount:limit,limit));b.used=u;if(limit>u)b[ended?'unused':'open']+=cents(limit-u);}
+  if(known||status==='used'||partialAtLimit){const u=cents(Math.min(known?amount:limit,limit));b.used=u;if(limit>u)b[ended?'unused':'open']+=cents(limit-u);}
   else rest(limit); // partly used with no amount written down: nothing is known to be used
  }
  else if(status==='unused')b[ended?'unused':'open']=limit;
@@ -69,8 +70,8 @@ const knownRule=id=>{
 };
 const inTerms=(b,day)=>(!b.validFrom||b.validFrom<=day)&&(!b.validThrough||b.validThrough>=day);
 /**
- * Credits the user marked used (or partly used, with an amount) under this card's earlier product, after a product
- * change or another card type chosen for the same card (#806). Only rule ids that are not on the current profile but
+ * Credits the user marked used or partly used under this card's earlier product, after a product change or another
+ * card type chosen for the same card (#806). A partly-used mark counts its recorded amount, else the cycle's public limit. Only rule ids that are not on the current profile but
  * are still in the knowledge data; the same window rule as current credits; dismissed credits stay out. Null when
  * there is nothing, so a card without a product change gets exactly the entry it always did.
  */
@@ -89,7 +90,7 @@ function earlierProductLine(card,profile,events,window,feeDate,asOf,dismissed){
   let used=0,count=0;
   if(CYCLES.has(b.period)){
    for(const p of cyclesInWindow(b,window,feeDate).filter(p=>(!b.validFrom||b.validFrom<=p.end)&&(!b.validThrough||b.validThrough>=p.start))){
-    const row=cycleRow(card,b,p,events,asOf);
+    const row=cycleRow(card,b,p,events,asOf,{partialAtLimit:true});
     if(row&&row.used>0&&(row.status==='used'||row.status==='partial')){used=cents(used+row.used);count++;}
    }
   }else{
