@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {decide,newestReport,check,MARKER,WEEKLY_TITLE,WEEKLY_LABEL,TITLE,LABELS,DOCS_URL,MAX_DAYS} from '../scripts/ops-heartbeat.mjs';
+import {decide,newestReport,check,isDryRun,MARKER,WEEKLY_TITLE,WEEKLY_LABEL,TITLE,LABELS,DOCS_URL,MAX_DAYS} from '../scripts/ops-heartbeat.mjs';
 import {TITLE as WEEKLY_SOURCE_TITLE,LABEL as WEEKLY_SOURCE_LABEL,reportBody,previousWeek} from '../gateway/src/weekly.js';
 import {LABELS as ALERT_LABELS} from '../gateway/src/alerts.js';
 
@@ -99,13 +99,49 @@ test('check: a fresh report closes the open incident; dry run writes nothing', (
  assert.deepEqual(g.writes().map(a=>a.slice(0,3)),[['issue','close','11']]);
 });
 
+test('isDryRun: the flag, or any pull_request event whatever the flags', ()=>{
+ assert.equal(isDryRun({argv:['node','s','--dry-run'],env:{}}),true);
+ assert.equal(isDryRun({argv:['node','s'],env:{GITHUB_EVENT_NAME:'pull_request'}}),true);
+ assert.equal(isDryRun({argv:['node','s'],env:{GITHUB_EVENT_NAME:'schedule'}}),false);
+ assert.equal(isDryRun({argv:['node','s'],env:{GITHUB_EVENT_NAME:'workflow_dispatch'}}),false);
+});
+
+test('script run as a pull_request event without --dry-run makes no write', ()=>{
+ // The CLI path: check() with the guard's answer; a stale report would otherwise open an incident.
+ const g=fakeGh({weekly:[{number:5,title:WEEKLY_TITLE}],comments:{5:[report(12)]}});
+ const d=check({repo:'o/r',now:NOW,run:g.run,log:()=>{},dryRun:isDryRun({argv:['node','s'],env:{GITHUB_EVENT_NAME:'pull_request'}})});
+ assert.equal(d.action,'open');
+ assert.deepEqual(g.writes(),[]);
+});
+
+/** The YAML block of one job, from its key to the next job key (two-space indent) or the end. */
+function job(y,name){
+ const m=y.match(new RegExp('\\n  '+name+':\\n([\\s\\S]*?)(?=\\n  [a-z][a-z-]*:\\n|$)'));
+ assert.ok(m,'job '+name);
+ return m[1];
+}
+
 test('workflow: daily schedule and workflow_dispatch, GITHUB_TOKEN with issues: write and no other write', ()=>{
  const y=readFileSync(new URL('../.github/workflows/ops-heartbeat.yml',import.meta.url),'utf8');
  assert.match(y,/schedule:\s*\n\s*- cron: '[^']+'/);
  assert.match(y,/workflow_dispatch:/);
  assert.match(y,/issues: write/);
+ assert.equal(y.match(/^\s+issues: write$/gm).length,1,'only one job may write issues');
  assert.doesNotMatch(y.replace(/issues: write/g,''),/: write/);
  assert.doesNotMatch(y,/secrets\./);
  assert.match(y,/node scripts\/ops-heartbeat\.mjs/);
  assert.doesNotMatch(y,/npm (ci|install)/);
+});
+
+test('workflow: a pull_request touching the heartbeat runs only the read-only dry-run job', ()=>{
+ const y=readFileSync(new URL('../.github/workflows/ops-heartbeat.yml',import.meta.url),'utf8');
+ assert.match(y,/pull_request:\s*\n\s*paths:\s*\n\s*- \.github\/workflows\/ops-heartbeat\.yml\s*\n\s*- scripts\/ops-heartbeat\.mjs/);
+ assert.doesNotMatch(y,/pull_request_target/);
+ const write=job(y,'heartbeat'),dry=job(y,'dry-run');
+ assert.match(write,/if: github\.event_name != 'pull_request'/);
+ assert.match(write,/issues: write/);
+ assert.match(dry,/if: github\.event_name == 'pull_request'/);
+ assert.match(dry,/issues: read/);
+ assert.doesNotMatch(dry,/: write/);
+ assert.match(dry,/node scripts\/ops-heartbeat\.mjs --dry-run/);
 });

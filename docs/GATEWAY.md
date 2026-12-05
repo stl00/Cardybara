@@ -365,6 +365,8 @@ It watches the weekly report: the newest comment carrying `<!-- weekly-report:<I
 
 When it fires: in the Cloudflare dashboard check the gateway Worker's Cron Triggers (`7 * * * *` and `*/15 * * * *` should be listed; redeploy from `gateway/wrangler.jsonc` if they are gone) and their past events; check that the Worker's `GITHUB_TOKEN` secret is still set and the fine-grained token has not expired or lost Issues: write (set it again with `scripts/gateway-set-alert-secrets.sh`); then read the Worker logs (`wrangler tail` or Workers Logs) for the hourly run's `alerts` and weekly-report lines (`github_token_missing`, `sql_token_missing`, `metrics_unreadable`, `ledger_unreadable` mean the run happened but could not post). GitHub disables scheduled workflows in a repository with no activity for 60 days; re-enable this one from the Actions tab if so.
 
+A pull request that changes the workflow or `scripts/ops-heartbeat.mjs` runs a separate `dry-run` job instead (`issues: read`, `--dry-run`): it reads the same issues and logs the decision (`heartbeat: none (never_posted)` until the first weekly report) but writes nothing. The script also forces a dry run on any `pull_request` event, whatever the flags. This is the branch's green run before merge, since GitHub only dispatches workflows that are already on the default branch.
+
 ### KV switches
 
 Stored in the KV key `settings` beside the caps, read on each request through a 30-second cache (a change takes up to about a minute in KV plus 30 seconds here):

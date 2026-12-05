@@ -8,7 +8,8 @@
 //   - newest older than MAX_DAYS: opens `Assistant alert: heartbeat` (labels agent-incident and P1, the title scheme
 //     of alerts.js), or comments on the open one at most once a day.
 // The body holds only dates, the week key and the docs link. Uses the workflow's GITHUB_TOKEN through `gh`; no key,
-// no spend. --dry-run prints the decision and changes nothing.
+// no spend. --dry-run prints the decision and changes nothing; on a `pull_request` event (GITHUB_EVENT_NAME) the script
+// always runs as a dry run, whatever the flags, so a pull request can never open, comment on or close an issue.
 //
 // TITLE and the marker are copied from gateway/src/weekly.js instead of imported: importing it pulls in the whole
 // gateway (and `jose`), which would make this daily job need `npm ci`. tests/ops-heartbeat.test.mjs holds the copies
@@ -60,6 +61,11 @@ export function decide({comments=[],open=null,now=Date.now()}){
  return {action:'comment',reason:'stale',report,body:'Still no weekly report.\n\n'+incidentBody(report,now)};
 }
 
+/** A dry run when asked, and always on a pull_request event. */
+export function isDryRun({argv=process.argv,env=process.env}={}){
+ return argv.includes('--dry-run')||env.GITHUB_EVENT_NAME==='pull_request';
+}
+
 const gh=args=>execFileSync('gh',args,{encoding:'utf8'});
 const json=s=>JSON.parse(s||'[]');
 
@@ -89,5 +95,5 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
  const arg=n=>(process.argv.find(a=>a.startsWith('--'+n+'='))||'').split('=')[1];
  const repo=arg('repo')||process.env.REPO;
  if(!repo){console.error('need --repo=owner/name or REPO');process.exit(2);}
- check({repo,dryRun:process.argv.includes('--dry-run')});
+ check({repo,dryRun:isDryRun()});
 }
