@@ -2,7 +2,9 @@ name: Gateway cron heartbeat
 # Outside heartbeat for the gateway's hourly Cron Trigger (stl00/Cardybara#845). Every alert is raised by that trigger,
 # so if it stops nothing is raised; this job opens `Assistant alert: heartbeat` when the newest weekly report comment
 # (its only regular GitHub write) is more than 9 days old, and closes it when a fresh one appears. Silent until the
-# first weekly report is posted. Built-in GITHUB_TOKEN only: no secret, no dependency install, no spend.
+# first weekly report is posted. The same run opens `Assistant alert: undeployed` (#855) when main has gateway changes
+# merged at least 7 days before that report that the running Worker (its `Running version` commit) does not include,
+# and closes it once a report shows a commit that includes them. Built-in GITHUB_TOKEN only: no secret, no dependency install, no spend.
 # docs/GATEWAY.md ("Heartbeat") says what to check when it fires.
 # A pull request that changes this workflow or the script runs the read-only `dry-run` job instead: it reads the same
 # issues and logs the decision but cannot write (issues: read, --dry-run, and the script itself refuses to write on a
@@ -38,7 +40,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
-      - name: Check the newest weekly report comment
+      - name: Check the newest weekly report comment and undeployed gateway changes
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

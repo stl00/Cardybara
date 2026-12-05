@@ -14,6 +14,9 @@
 // TITLE and the marker are copied from gateway/src/weekly.js instead of imported: importing it pulls in the whole
 // gateway (and `jose`), which would make this daily job need `npm ci`. tests/ops-heartbeat.test.mjs holds the copies
 // equal to weekly.js.
+//
+// The same run also raises `Assistant alert: undeployed` (#855) when `main` holds gateway changes that the running Worker
+// does not: see decideUndeployed below and docs/GATEWAY.md ("Heartbeat").
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
@@ -28,12 +31,12 @@ export const MAX_DAYS=9;
 export const COMMENT_EVERY_MS=23*3600*1000;
 const DAY=86400000;
 
-/** The newest weekly-report comment among `comments` ([{body, created_at}]): {week, at} or null. */
+/** The newest weekly-report comment among `comments` ([{body, created_at}]): {week, at, body} or null. */
 export function newestReport(comments=[]){
  let best=null;
  for(const c of comments){
   const m=typeof c?.body==='string'?c.body.match(MARKER):null,at=Date.parse(c?.created_at||'');
-  if(m&&Number.isFinite(at)&&(!best||at>best.at))best={week:m[1],at};
+  if(m&&Number.isFinite(at)&&(!best||at>best.at))best={week:m[1],at,body:c.body};
  }
  return best;
 }
@@ -78,10 +81,14 @@ export function readComments({repo,run=gh}){
  return comments;
 }
 
-export function check({repo,dryRun=false,now=Date.now(),run=gh,log=console.log}){
- const comments=readComments({repo,run});
- const open=json(run(['issue','list','--repo',repo,'--state','open','--label',LABELS[0],'--limit','100','--json','number,title,updatedAt']))
-  .filter(i=>i.title===TITLE).map(i=>({number:i.number,updated_at:i.updatedAt}))[0]||null;
+/** The open incident titled `title` ({number, updated_at}) or null. */
+function openIncident({repo,run,title}){
+ return json(run(['issue','list','--repo',repo,'--state','open','--label',LABELS[0],'--limit','100','--json','number,title,updatedAt']))
+  .filter(i=>i.title===title).map(i=>({number:i.number,updated_at:i.updatedAt}))[0]||null;
+}
+
+export function check({repo,dryRun=false,now=Date.now(),run=gh,log=console.log,comments=readComments({repo,run})}){
+ const open=openIncident({repo,run,title:TITLE});
  const d=decide({comments,open,now});
  log('heartbeat: '+d.action+' ('+d.reason+(d.report?', newest week '+d.report.week+' on '+day(d.report.at):'')+')'+(dryRun?' [dry run]':''));
  if(dryRun)return d;
@@ -91,9 +98,129 @@ export function check({repo,dryRun=false,now=Date.now(),run=gh,log=console.log})
  return d;
 }
 
+// --- Undeployed gateway changes (#855) ---------------------------------------------------------------------------------
+// The weekly report names the commit the running Worker was built from (`Running version: <id> (commit <sha>)`, #854,
+// gateway/src/release.js). Commits on `main` after it that change a file the gateway bundle includes are not live. One
+// merged at least UNDEPLOYED_DAYS before that report was posted opens `Assistant alert: undeployed`; measuring from the
+// report, not from today, means a deploy made after the report cannot raise a false alarm. No report, an `untagged`
+// report, or a commit not found on `main` (404, or a branch commit `main` does not contain): log and do nothing.
+export const UNDEPLOYED_TITLE='Assistant alert: undeployed';
+export const UNDEPLOYED_DAYS=7;
+const BRANCH='main';
+// A `-dirty` tag was built from that commit plus uncommitted changes; its commit is used, so later commits still count.
+export const RUNNING=/^Running version: \S+ \((?:commit ([0-9a-f]{7,40})(?:-dirty)?|untagged)\)$/m;
+// Files the gateway bundle includes: everything under gateway/ (sources, wrangler.jsonc, migrations) plus these modules
+// that scripts/build-gateway.mjs pulls in from src/ and extension-next/. tests/ops-heartbeat.test.mjs builds the bundle
+// and holds this list equal to its inputs, so a UI-only change never counts and a new shared module cannot be missed.
+export const GATEWAY_DIR='gateway/';
+export const GATEWAY_FILES=[
+ 'extension-next/bank-adapters.js','extension-next/build-scope.js','extension-next/providers.js',
+ 'src/actionClaims.js','src/agentContext.js','src/agentSession.js','src/answerGrounding.js',
+ 'src/benefitAnswerJudge.js','src/benefitRules.js','src/benefitSearch.js','src/benefitVocabulary.js',
+ 'src/cardDecision.js','src/cardName.js','src/chatProtocol.js','src/cloudProtocol.js','src/conversationState.js',
+ 'src/couponKnowledge.js','src/creditAnswer.js','src/creditApplicability.js','src/creditCategories.js',
+ 'src/creditClaims.js','src/creditLedger.js','src/creditQuery.js','src/data/card-product-aliases.json',
+ 'src/data/card-product-names.json','src/data/card-products.json','src/data/credit-categories.json',
+ 'src/data/earning-categories.json','src/data/knowledge/entities.json','src/data/knowledge/fixed-redemptions.json',
+ 'src/data/knowledge/manifest.json','src/data/knowledge/points-pooling.json','src/data/knowledge/rules.json',
+ 'src/data/knowledge/sources.json','src/data/knowledge/taxonomy.json','src/data/point-valuations.json',
+ 'src/decisionAnswer.js','src/feeDate.js','src/fixedRedemptions.js','src/heldCards.js','src/i18n/about.json',
+ 'src/i18n/account.json','src/i18n/app.json','src/i18n/assistant.json','src/i18n/banks.json','src/i18n/benefits.json',
+ 'src/i18n/cards.json','src/i18n/common.json','src/i18n/extension.json','src/i18n/index.js',
+ 'src/i18n/knowledge-rules.json','src/i18n/knowledge.json','src/i18n/onboarding.json','src/i18n/payments.json',
+ 'src/i18n/plaid.json','src/i18n/purchase.json','src/i18n/rewards.json','src/i18n/web.json','src/knowledge.js',
+ 'src/manualBanks.js','src/namedProduct.js','src/personalBenefits.js','src/pointValues.js','src/pointsPooling.js',
+ 'src/productCatalog.js','src/redemptionOptions.js','src/rewardAccounts.js','src/transferRoutes.js',
+ 'src/tripDates.js','src/walletAgent.js','src/walletRegistry.js','src/walletSummary.js',
+];
+const FILE_SET=new Set(GATEWAY_FILES);
+export const isGatewayFile=f=>typeof f==='string'&&(f.startsWith(GATEWAY_DIR)||FILE_SET.has(f));
+const MAX_LISTED=20;
+
+/** The deployed commit a report body names: {commit} or {reason: 'untagged'|'no_running_version'}. */
+export function deployedCommit(body=''){
+ const m=String(body).match(RUNNING);
+ if(!m)return {reason:'no_running_version'};
+ return m[1]?{commit:m[1]}:{reason:'untagged'};
+}
+
+/** A squash merge's PR number from its subject line (`... (#123)`), or null. Nothing else of the message is kept. */
+export function prNumber(message=''){
+ const m=String(message).split('\n')[0].match(/\(#(\d{1,7})\)\s*$/);
+ return m?Number(m[1]):null;
+}
+
+const short=sha=>String(sha).slice(0,12);
+function undeployedBody(report,commit,stale){
+ const lines=[`The weekly report of week ${report.week} (posted ${day(report.at)}) shows the gateway running commit ${short(commit)}. These commits on ${BRANCH} change files the gateway bundle includes, were merged at least ${UNDEPLOYED_DAYS} days before that report, and are not in it:`,''];
+ for(const c of stale.slice(0,MAX_LISTED))lines.push(`- ${short(c.sha)}${c.pr?` (#${c.pr})`:''}, merged ${day(c.at)}`);
+ if(stale.length>MAX_LISTED)lines.push(`- and ${stale.length-MAX_LISTED} more`);
+ lines.push('',`Deploy the gateway, or comment here why a change is held back. What to do: ${DOCS_URL}`);
+ return lines.join('\n');
+}
+
+/**
+ * Pure decision for the undeployed signal. report: newestReport's result or null. comparison: null when the deployed
+ * commit is not found, else {status, commits: [{sha, at, message, files}]} for the commits on main after it (files only
+ * needed for those before the cutoff). open: the open undeployed incident or null.
+ * Returns {action: 'none'|'open'|'comment'|'close', reason, commit?, stale?, body?}.
+ */
+export function decideUndeployed({report,comparison,open=null,now=Date.now()}){
+ if(!report)return {action:'none',reason:'never_posted'};
+ const {commit,reason}=deployedCommit(report.body);
+ if(!commit)return {action:'none',reason};
+ if(!comparison||!['ahead','identical'].includes(comparison.status))return {action:'none',reason:'commit_not_on_main',commit};
+ const cutoff=report.at-UNDEPLOYED_DAYS*DAY;
+ const stale=(comparison.commits||[]).filter(c=>Number.isFinite(c.at)&&c.at<=cutoff&&(c.files||[]).some(isGatewayFile))
+  .map(c=>({sha:c.sha,at:c.at,pr:prNumber(c.message)}));
+ if(!stale.length)return open?{action:'close',reason:'deployed',commit,stale,body:`Healthy again: the weekly report of week ${report.week} (posted ${day(report.at)}) shows the gateway running commit ${short(commit)}, which includes every gateway change merged at least ${UNDEPLOYED_DAYS} days before it; checked on ${day(now)}. ${DOCS_URL}`}:{action:'none',reason:'deployed',commit,stale};
+ const body=undeployedBody(report,commit,stale);
+ if(!open)return {action:'open',reason:'undeployed',commit,stale,body};
+ const updated=Date.parse(open.updated_at||'');
+ if(Number.isFinite(updated)&&now-updated<COMMENT_EVERY_MS)return {action:'none',reason:'undeployed_commented_today',commit,stale};
+ return {action:'comment',reason:'undeployed',commit,stale,body:'Still undeployed.\n\n'+body};
+}
+
+/**
+ * Commits on main after `commit` ({status, commits}) or null when GitHub does not know the commit. Changed files are read
+ * only for commits merged on or before `cutoff` (the only ones that can raise the alert).
+ */
+export function readComparison({repo,commit,cutoff,run=gh}){
+ let pages;
+ try{pages=json(run(['api','--paginate','--slurp','repos/'+repo+'/compare/'+commit+'...'+BRANCH+'?per_page=100']));}
+ catch{return null;}
+ if(!Array.isArray(pages)||!pages.length)return null;
+ const status=pages[0]?.status,commits=[];
+ for(const p of pages)for(const c of p?.commits||[]){
+  const at=Date.parse(c?.commit?.committer?.date||'');
+  const entry={sha:c.sha,at,message:c?.commit?.message||''};
+  if(Number.isFinite(at)&&at<=cutoff){
+   entry.files=json(run(['api','--paginate','--slurp','repos/'+repo+'/commits/'+c.sha])).flatMap(x=>x?.files||[]).map(f=>f.filename);
+  }
+  commits.push(entry);
+ }
+ return {status,commits};
+}
+
+export function checkUndeployed({repo,dryRun=false,now=Date.now(),run=gh,log=console.log,comments=readComments({repo,run})}){
+ const report=newestReport(comments);
+ const {commit}=deployedCommit(report?.body);
+ const comparison=report&&commit?readComparison({repo,commit,cutoff:report.at-UNDEPLOYED_DAYS*DAY,run}):null;
+ const open=openIncident({repo,run,title:UNDEPLOYED_TITLE});
+ const d=decideUndeployed({report,comparison,open,now});
+ log('undeployed: '+d.action+' ('+d.reason+(d.commit?', running commit '+short(d.commit):'')+(report?', week '+report.week:'')+(d.stale?.length?', '+d.stale.length+' stale gateway commit(s): '+d.stale.map(c=>short(c.sha)).join(' '):'')+')'+(dryRun?' [dry run]':''));
+ if(dryRun)return d;
+ if(d.action==='open')run(['issue','create','--repo',repo,'--title',UNDEPLOYED_TITLE,'--label',LABELS[0],'--label',LABELS[1],'--body',d.body]);
+ else if(d.action==='comment')run(['issue','comment',String(open.number),'--repo',repo,'--body',d.body]);
+ else if(d.action==='close')run(['issue','close',String(open.number),'--repo',repo,'--reason','completed','--comment',d.body]);
+ return d;
+}
+
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const arg=n=>(process.argv.find(a=>a.startsWith('--'+n+'='))||'').split('=')[1];
  const repo=arg('repo')||process.env.REPO;
  if(!repo){console.error('need --repo=owner/name or REPO');process.exit(2);}
- check({repo,dryRun:isDryRun()});
+ const dryRun=isDryRun(),comments=readComments({repo});
+ check({repo,dryRun,comments});
+ checkUndeployed({repo,dryRun,comments});
 }
