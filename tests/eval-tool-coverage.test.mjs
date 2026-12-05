@@ -14,6 +14,8 @@ const LEVELS = ['offline', 'live', 'multiturn'];
 const EXEMPTIONS = [
   ...LEVELS.map(level => ({tool: 'list_cards', level, issue: 'by design', since: '2026-11-17',
     reason: 'Reads the wallet for the model before other tools; no user question is answered by it alone, so no case can expect it.'})),
+  ...LEVELS.map(level => ({tool: 'plan_trip', level, issue: 813, since: '2026-12-05',
+    reason: 'New in #811; its offline, live and multi-turn eval cases are the follow-up child #813. Unit and scripted-loop tests cover it meanwhile.'})),
 ];
 
 const registry = agentTools.map(t => t.function.name);

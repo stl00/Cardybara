@@ -65,7 +65,7 @@ export async function runAgentTurn({history,question,context,request,memory={},o
   if(round===4||message.tool_calls.length>4)throw Error('tool_limit');
   // The model can't introduce a point value: one the user didn't say is dropped before the tool runs, and before the call enters history.
   message={...message,tool_calls:message.tool_calls.map(call=>{
-   if(!['choose_card','plan_flight','plan_stay'].includes(call.function.name))return call;
+   if(!['choose_card','plan_flight','plan_stay','plan_trip'].includes(call.function.name))return call;
    const raw=JSON.parse(call.function.arguments||'{}');if(!raw.pointValues)return call;
    const kept=statedPointValues(raw.pointValues,question,state.lastPurchase?.pointValues),{pointValues,...rest}=raw;
    return {...call,function:{...call.function,arguments:JSON.stringify(kept?{...rest,pointValues:kept}:rest)}};
@@ -88,6 +88,8 @@ export async function runAgentTurn({history,question,context,request,memory={},o
    evidence.push(result,args);
    // A flight plan's credits and transfer rows are checked exactly as query_credits and convert_points results are.
    if(!tooLarge&&call.function.name==='plan_stay')evidence.push(result.credits,result.transfers,result.protections,...(result.cashComparison?[result.cashComparison]:[]));
+   // #811: a trip plan's two halves are checked as their own plans are; its budget is evidence for the sum and shortfall.
+   if(!tooLarge&&call.function.name==='plan_trip')evidence.push(result.flight,result.flight.credits,result.flight.transfers,result.stay,result.stay.credits,result.stay.transfers,result.budget);
    if(!tooLarge&&call.function.name==='plan_flight')evidence.push(result.credits,result.transfers,result.protections,...(result.cashComparison?[result.cashComparison]:[]));
    if(tooLarge){trace.push({type:'tool',name:call.function.name,ms:Date.now()-start,resultChars:fullChars,tooLarge:true});onProgress({phase:'tool',name:call.function.name,tools:[...tools]});messages.push({role:'tool',tool_call_id:call.id,content:JSON.stringify(result)});continue;}
    // Each tool result updates the state through the reducers; the trace records what changed, channel by channel.

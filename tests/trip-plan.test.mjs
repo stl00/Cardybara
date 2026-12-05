@@ -100,3 +100,44 @@ test('a whole-trip answer that drops the hotel credits fails the credit coverage
  assert.equal(first.passed,false);assert.ok(first.codes.includes('plan_item_omitted'),'hotel credits returned by query_credits must be covered');
  assert.equal(r.trace.find(x=>x.type==='repair').passed,true);
 });
+
+// #811: when the hotel is paid with points too, plan_trip replaces plan_flight + query_credits, so the round with
+// find_protections (and find_benefits, by the protection rule) stays within runAgentTurn's 4-call cap.
+test('the system prompt routes a whole trip that pays the hotel with points to plan_trip',()=>{
+ assert.match(SYSTEM,/pays the hotel with the points of a named hotel programme, call plan_trip once instead of plan_flight and query_credits/);
+ assert.match(SYSTEM,/Never add the flight and stay points yourself/);
+ assert.match(SYSTEM,/A stay paid in cash keeps the route above/);
+});
+
+test('a scripted whole trip that pays the hotel with points runs in one round within the 4-call cap',async()=>{
+ const question='Flying Delta Dec 20-25, the award is 80,000 miles; then 5 nights at a Marriott, 20,000 points a night. I have 150,000 points. Enough? What covers me?';
+ const calls=[
+  call('plan_trip',{airline:'Delta',route:'to Tokyo',when:'Dec 20-25',destination:'JP',milesNeeded:80000,programme:'Marriott',nights:5,pointsPerNight:20000,points:150000,region:'US'},'trip'),
+  call('find_protections',{},'cover'),
+  call('find_benefits',{query:'trip delay'},'benefits'),
+ ];
+ const compose=([trip,cover])=>{
+  const mr=trip.budget.rows.find(r=>r.status==='computed');
+  return [`Dates ${trip.flight.dates.start} to ${trip.flight.dates.end} (assumed year). Award seats, rooms and award prices could not be checked.`,
+   `${mr.programme}: the flight needs ${n(mr.flightPoints)} points and the stay ${n(mr.stayPoints)}, ${n(mr.totalPoints)} in all, so you are ${n(mr.shortfall.pointsShort)} short.`,
+   renderCreditAnswers(planResults([trip.flight.credits,trip.stay.credits]),question,{}),
+   'Cover: '+cover.cards.filter(c=>c.status==='found').map(c=>c.name).join('; ')+'. Each card\'s guide to benefits controls; this is not insurance advice. A card with no record is not found, not uncovered.'].join('\n\n');
+ };
+ let step=0;const requests=[];
+ const request=async payload=>{requests.push(payload);step++;
+  if(step===1)return {message:{role:'assistant',content:'',tool_calls:calls}};
+  return {message:{role:'assistant',content:compose(toolResults(payload.messages))}};};
+ const r=await runAgentTurn({history:[],question,context,request});
+ assert.deepEqual(r.tools,['plan_trip','find_protections','find_benefits']);
+ assert.ok(r.tools.length<=4,'within the per-round cap');
+ assert.equal(requests.length,2,'one tool round and one answer');
+ const [trip]=toolResults(r.messages);
+ assert.equal(trip.budget.status,'computed');
+ assert.equal(trip.budget.rows.find(x=>x.status==='computed').shortfall.enough,false);
+ assert.deepEqual(r.trace.filter(x=>['grounding','repair','fallback'].includes(x.type)).map(x=>[x.type,x.passed]),[['grounding',true]],'every number comes from the trip plan');
+ assert.equal(r.memory.trip?.start,trip.flight.dates.start,'the trip dates are remembered');
+ // The same round through the old route needs five calls, which the cap refuses.
+
+ const five=[call('plan_flight',{airline:'Delta'},'a'),call('plan_stay',{programme:'Marriott',nights:5},'b'),call('query_credits',{use:'hotel'},'c'),call('find_protections',{},'d'),call('find_benefits',{query:'trip delay'},'e')];
+ await assert.rejects(runAgentTurn({history:[],question,context,request:async()=>({message:{role:'assistant',content:'',tool_calls:five}})}),/tool_limit/);
+});
