@@ -1,4 +1,4 @@
-import {profileForCard,benefitPeriod} from './benefitRules.js';
+import {profileForCard,benefitPeriod,benefitProfiles} from './benefitRules.js';
 import {dismissKey,dismissedKeys,ONE_OFF_PERIODS,taskMark,offCycleStatus,latestOf} from './personalBenefits.js';
 import {anniversaryPeriod,cleanFeeDate} from './feeDate.js';
 // Per-card credit ledger. A pure function of cards, the user's own marks and a day: no clock, no storage, so the
@@ -31,7 +31,8 @@ export function cyclesInWindow(rule,window,feeDate){
  }
  return out;
 }
-function cycleRow(card,rule,period,events,asOf){
+// partialAtLimit: a partly-used mark with no amount counts the cycle's public limit (earlier-product credits, #806).
+function cycleRow(card,rule,period,events,asOf,{partialAtLimit=false}={}){
  const key=JSON.stringify([card.id,rule.knowledgeRuleId,period.start,period.end]);
  const per=rule.monthlyAmounts?.[Number(period.start.slice(5,7))-1]??rule.amount;
  if(!Number.isFinite(per)||per<=0)return null;
@@ -42,7 +43,7 @@ function cycleRow(card,rule,period,events,asOf){
  if(status==='skipped')b.skipped=limit;
  else if(status==='used'||status==='partial'){
   const amount=mark.usage?.amount,known=Number.isFinite(amount)&&amount>=0;
-  if(known||status==='used'){const u=cents(Math.min(known?amount:limit,limit));b.used=u;if(limit>u)b[ended?'unused':'open']+=cents(limit-u);}
+  if(known||status==='used'||partialAtLimit){const u=cents(Math.min(known?amount:limit,limit));b.used=u;if(limit>u)b[ended?'unused':'open']+=cents(limit-u);}
   else rest(limit); // partly used with no amount written down: nothing is known to be used
  }
  else if(status==='unused')b[ended?'unused':'open']=limit;
@@ -61,6 +62,46 @@ export function offCycleUsedDay(rule,card,events){
  const day=kind==='four-year'?mark.usedOn:String(mark.at||'').slice(0,10);
  return /^\d{4}-\d{2}-\d{2}$/.test(day||'')?{kind,day}:null;
 }
+// Every credit rule in the knowledge data by id, so marks made under a card's earlier product can still be read (#806).
+let rulesById=null;
+const knownRule=id=>{
+ if(!rulesById){rulesById=new Map();for(const p of benefitProfiles)for(const b of p.benefits||[])if(!rulesById.has(b.knowledgeRuleId))rulesById.set(b.knowledgeRuleId,b);}
+ return rulesById.get(id)||null;
+};
+const inTerms=(b,day)=>(!b.validFrom||b.validFrom<=day)&&(!b.validThrough||b.validThrough>=day);
+/**
+ * Credits the user marked used or partly used under this card's earlier product, after a product change or another
+ * card type chosen for the same card (#806). A partly-used mark counts its recorded amount, else the cycle's public limit. Only rule ids that are not on the current profile but
+ * are still in the knowledge data; the same window rule as current credits; dismissed credits stay out. Null when
+ * there is nothing, so a card without a product change gets exactly the entry it always did.
+ */
+function earlierProductLine(card,profile,events,window,feeDate,asOf,dismissed){
+ if(!window)return null;
+ const current=new Set((profile.benefits||[]).map(b=>b.knowledgeRuleId)),ids=new Set();
+ for(const e of events||[]){
+  let key;try{key=JSON.parse(e.key);}catch{continue;}
+  if(!Array.isArray(key)||key[0]!==card.id||typeof key[1]!=='string'||(key.length!==3&&key.length!==4))continue;
+  if(!current.has(key[1]))ids.add(key[1]);
+ }
+ const line={used:0,count:0,credits:[]};
+ for(const id of [...ids].sort()){
+  const b=knownRule(id);
+  if(!b||!['credit','promo'].includes(b.category)||b.applicability||dismissed.has(dismissKey(card.id,id)))continue;
+  let used=0,count=0;
+  if(CYCLES.has(b.period)){
+   for(const p of cyclesInWindow(b,window,feeDate).filter(p=>(!b.validFrom||b.validFrom<=p.end)&&(!b.validThrough||b.validThrough>=p.start))){
+    const row=cycleRow(card,b,p,events,asOf,{partialAtLimit:true});
+    if(row&&row.used>0&&(row.status==='used'||row.status==='partial')){used=cents(used+row.used);count++;}
+   }
+  }else{
+   const day=offCycleUsedDay(b,card,events),limit=b.quantity?b.amount*b.quantity:b.amount;
+   if(day&&day.day>=window.start&&day.day<=window.end&&Number.isFinite(limit)&&limit>0&&inTerms(b,day.day)){used=cents(limit);count=1;}
+  }
+  if(!count)continue;
+  line.credits.push({ruleId:id,title:b.title,cycle:b.period,count,used});line.used=cents(line.used+used);line.count+=count;
+ }
+ return line.count?line:null;
+}
 const sum=(into,row)=>{for(const k of Object.keys(ZERO()))into[k]=cents(into[k]+row[k]);return into;};
 /**
  * @param {object[]} cards wallet cards (id, name, bank, region, currency, feeDate)
@@ -69,6 +110,9 @@ const sum=(into,row)=>{for(const k of Object.keys(ZERO()))into[k]=cents(into[k]+
  * @param {{basis?:'card-year'|'calendar-year',previous?:boolean}} options previous: the period before the current one. Its cycles have all ended, so nothing in it is open
  * @returns one entry per card with a known credit profile: amounts in the card's currency (available = used +
  * unused + skipped + notCaptured + open), the published annual fee, and a note when the basis cannot be worked out.
+ * A card whose product changed may also carry `earlierProduct` ({used,count,credits:[{ruleId,title,cycle,count,used}]}):
+ * credits marked used under the earlier product inside the window. They are added to `used` and `netOfFee.used` only,
+ * so for such a card available = used - earlierProduct.used + unused + skipped + notCaptured + open.
  */
 export function creditLedger(cards,events,asOf,{basis='card-year',previous=false}={}){
  if(!LEDGER_BASES.includes(basis))throw Error('invalid_ledger_basis');
@@ -99,6 +143,8 @@ export function creditLedger(cards,events,asOf,{basis='card-year',previous=false
    entry.credits.push(credit);sum(totals,credit);
   }
   if(basis==='card-year'&&!window){if(previous&&feeDate)entry.beforeCard=true;else entry.needsFeeDate=true;}
+  const earlier=earlierProductLine(card,profile,events,window,feeDate,asOf,dismissed);
+  if(earlier){totals.used=cents(totals.used+earlier.used);entry.earlierProduct=earlier;}
   Object.assign(entry,totals);
   entry.netOfFee={used:fee==null?null:cents(entry.used-fee),available:fee==null?null:cents(entry.available-fee)};
   out.push(entry);
