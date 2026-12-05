@@ -1,9 +1,13 @@
 // Outside heartbeat for the gateway's hourly cron (#845). Pure decision plus an in-memory `gh`; no network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {decide,newestReport,check,isDryRun,MARKER,WEEKLY_TITLE,WEEKLY_LABEL,TITLE,LABELS,DOCS_URL,MAX_DAYS} from '../scripts/ops-heartbeat.mjs';
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {decide,newestReport,check,isDryRun,MARKER,WEEKLY_TITLE,WEEKLY_LABEL,TITLE,LABELS,DOCS_URL,MAX_DAYS,
+ decideUndeployed,checkUndeployed,deployedCommit,prNumber,isGatewayFile,GATEWAY_DIR,GATEWAY_FILES,UNDEPLOYED_TITLE,UNDEPLOYED_DAYS} from '../scripts/ops-heartbeat.mjs';
 import {TITLE as WEEKLY_SOURCE_TITLE,LABEL as WEEKLY_SOURCE_LABEL,reportBody,previousWeek} from '../gateway/src/weekly.js';
+import {buildGateway} from '../scripts/build-gateway.mjs';
 import {LABELS as ALERT_LABELS} from '../gateway/src/alerts.js';
 
 const DAY=86400000;
@@ -144,4 +148,141 @@ test('workflow: a pull_request touching the heartbeat runs only the read-only dr
  assert.match(dry,/issues: read/);
  assert.doesNotMatch(dry,/: write/);
  assert.match(dry,/node scripts\/ops-heartbeat\.mjs --dry-run/);
+});
+
+// --- Undeployed gateway changes (#855) ---
+
+const EMPTY_FIGURES={turns:0,errors:0,repaired:0,fallbacks:0,errorCodes:[],modelCalls:0,push:{runs:0,sent:0,failed:0,expired:0},routes:[],versions:[],cumulative:0,monthTurns:0};
+const EMPTY_SPEND={micros:0,budgetMicros:0,month:'2026-12',monthTurns:0};
+const DEPLOYED='0123456789ab';
+/** A real weekly report body (gateway/src/weekly.js) posted daysAgo, running a Worker with the given version tag. */
+const tagged=(daysAgo,tag=DEPLOYED,week='2026-W48')=>({body:reportBody({...previousWeek(NOW),key:week},EMPTY_FIGURES,EMPTY_SPEND,{id:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',...(tag?{tag}:{})}),created_at:new Date(NOW-daysAgo*DAY).toISOString()});
+const commitAt=(sha,daysAgo,files,subject='Change something (#900)')=>({sha,at:NOW-daysAgo*DAY,message:subject+'\n\nDetails that never reach an issue.',files});
+const undeployed=(comments,comparison,open=null)=>decideUndeployed({report:newestReport(comments),comparison,open,now:NOW});
+
+test('the bundle path list equals the gateway bundle inputs (a UI-only change never counts, a new shared module is never missed)', async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'cardybara-heartbeat-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const {metafile}=await buildGateway(join(dir,'worker.js'));
+ const inputs=Object.keys(metafile.inputs).filter(f=>!f.startsWith('node_modules/'));
+ assert.deepEqual(inputs.filter(f=>!f.startsWith(GATEWAY_DIR)).sort(),[...GATEWAY_FILES].sort(),
+  'update GATEWAY_FILES in scripts/ops-heartbeat.mjs to the non-gateway/ inputs of scripts/build-gateway.mjs');
+ assert.ok(inputs.every(isGatewayFile));
+ assert.equal(isGatewayFile('src/App.jsx'),false);
+ assert.equal(isGatewayFile('src/data/logos.json'),false);
+ assert.equal(isGatewayFile('gateway/wrangler.jsonc'),true);
+});
+
+test('deployedCommit reads the running commit from a real report body; untagged and old reports have none', ()=>{
+ assert.deepEqual(deployedCommit(tagged(1).body),{commit:DEPLOYED});
+ assert.deepEqual(deployedCommit(tagged(1,DEPLOYED+'-dirty').body),{commit:DEPLOYED});
+ assert.deepEqual(deployedCommit(tagged(1,null).body),{reason:'untagged'});
+ assert.deepEqual(deployedCommit(tagged(1,'not a tag').body),{reason:'untagged'});
+ assert.deepEqual(deployedCommit(report(1).body),{reason:'no_running_version'});
+ assert.equal(prNumber('Fix the thing (#851)\n\nbody (#2)'),851);
+ assert.equal(prNumber('Direct push'),null);
+});
+
+test('undeployed: up to date (nothing on main after the deployed commit, or only recent changes) does nothing', ()=>{
+ assert.deepEqual(undeployed([tagged(2)],{status:'identical',commits:[]}).action,'none');
+ const d=undeployed([tagged(2)],{status:'ahead',commits:[commitAt('c1',3,['gateway/src/worker.js'])]});
+ assert.equal(d.action,'none','merged 1 day before the report: inside the 7-day window');
+ assert.equal(d.reason,'deployed');
+});
+
+test('undeployed: a gateway commit merged 7+ days before the report opens one incident with ids, PR numbers, dates and the link only', ()=>{
+ const comparison={status:'ahead',commits:[commitAt('a1b2c3d4e5f6a7b8',12,['src/walletAgent.js','src/App.jsx'],'Teach the agent (#846)'),commitAt('bbbbbbbbbbbbcccc',11,['src/App.jsx'])]};
+ const d=undeployed([tagged(3)],comparison);
+ assert.equal(d.action,'open');
+ assert.deepEqual(d.stale.map(c=>[c.sha,c.pr]),[['a1b2c3d4e5f6a7b8',846]]);
+ assert.ok(d.body.includes('a1b2c3d4e5f6')&&d.body.includes('#846')&&d.body.includes('2026-11-23')&&d.body.includes(DEPLOYED)&&d.body.includes(DOCS_URL));
+ assert.doesNotMatch(d.body,/Teach the agent|Details/,'no commit message text');
+ assert.doesNotMatch(d.body,/bbbbbbbbbbbb/,'the UI-only commit is not listed');
+ assert.doesNotMatch(d.body,/<!-- weekly-report:/);
+ // Nothing but those values and fixed prose remains.
+ const rest=d.body.replace(DOCS_URL,'').replace('a1b2c3d4e5f6','').replace('#846','').replace('2026-11-23','').replace(DEPLOYED,'').replace('2026-W48','').replace('2026-12-02','').replace(String(UNDEPLOYED_DAYS),'');
+ assert.doesNotMatch(rest,/\d/);
+});
+
+test('undeployed: a UI-only commit, however old, is ignored', ()=>{
+ const d=undeployed([tagged(3)],{status:'ahead',commits:[commitAt('u1',30,['src/App.jsx','src/data/logos.json','docs/GATEWAY.md'])]});
+ assert.equal(d.action,'none');
+});
+
+test('undeployed: measured from the report, not today; a commit merged after the cutoff is ignored', ()=>{
+ // Report posted 3 days ago; commit merged 9 days ago = 6 days before the report: under 7, ignored.
+ assert.equal(undeployed([tagged(3)],{status:'ahead',commits:[commitAt('c1',9,['gateway/src/agent.js'])]}).action,'none');
+ // Exactly 7 days before the report counts.
+ assert.equal(undeployed([tagged(3)],{status:'ahead',commits:[commitAt('c1',10,['gateway/src/agent.js'])]}).action,'open');
+});
+
+test('undeployed: no report, an untagged report, an old report without the line, or a commit not on main is silent', ()=>{
+ const old={status:'ahead',commits:[commitAt('c1',30,['gateway/src/agent.js'])]};
+ const open={number:7,updated_at:new Date(NOW-3*DAY).toISOString()};
+ for(const [comments,comparison,reason] of [[[],old,'never_posted'],[[tagged(1,null)],old,'untagged'],[[report(1)],old,'no_running_version'],[[tagged(1)],null,'commit_not_on_main'],[[tagged(1)],{...old,status:'diverged'},'commit_not_on_main']]){
+  assert.deepEqual([undeployed(comments,comparison).action,undeployed(comments,comparison,open).action,undeployed(comments,comparison).reason],['none','none',reason]);
+ }
+});
+
+test('undeployed: open and updated today gets no comment; updated yesterday gets one; recovery closes it', ()=>{
+ const stale={status:'ahead',commits:[commitAt('c1',30,['gateway/src/agent.js'])]};
+ assert.equal(undeployed([tagged(3)],stale,{number:7,updated_at:new Date(NOW-3600*1000).toISOString()}).action,'none');
+ const c=undeployed([tagged(3)],stale,{number:7,updated_at:new Date(NOW-DAY).toISOString()});
+ assert.equal(c.action,'comment');
+ assert.match(c.body,/^Still undeployed\./);
+ // The next report shows a newer commit that includes them.
+ const closed=undeployed([tagged(10),tagged(1,'fedcba987654','2026-W49')],{status:'identical',commits:[]},{number:7,updated_at:new Date(NOW-DAY).toISOString()});
+ assert.equal(closed.action,'close');
+ assert.match(closed.body,/^Healthy again: .*fedcba987654/);
+});
+
+function fakeRepo({comments=[],compare=null,files={},incidents=[]}){
+ const calls=[];
+ const run=args=>{
+  calls.push(args);
+  const s=args.join(' ');
+  if(args[0]==='issue'&&args[1]==='list'&&s.includes('--label '+WEEKLY_LABEL))return JSON.stringify([{number:5,title:WEEKLY_TITLE}]);
+  if(args[0]==='issue'&&args[1]==='list')return JSON.stringify(incidents);
+  if(args[0]==='api'&&s.includes('/issues/5/comments'))return JSON.stringify([comments]);
+  if(args[0]==='api'&&s.includes('/compare/')){if(!compare)throw Error('gh: Not Found (HTTP 404)');return JSON.stringify([compare]);}
+  if(args[0]==='api'&&s.includes('/commits/')){const sha=s.match(/commits\/(\w+)/)[1];return JSON.stringify([{files:(files[sha]||[]).map(filename=>({filename}))}]);}
+  return '';
+ };
+ return {run,calls,writes:()=>calls.filter(a=>a[0]==='issue'&&a[1]!=='list')};
+}
+const ghCommit=(sha,daysAgo,subject='Change (#901)')=>({sha,commit:{message:subject,committer:{date:new Date(NOW-daysAgo*DAY).toISOString()}}});
+
+test('checkUndeployed: a stale gateway commit opens the incident; files are read only for commits before the cutoff', ()=>{
+ const g=fakeRepo({comments:[tagged(2)],compare:{status:'ahead',commits:[ghCommit('old1',20),ghCommit('new1',4)]},files:{old1:['gateway/src/alerts.js']}});
+ const d=checkUndeployed({repo:'o/r',now:NOW,run:g.run,log:()=>{}});
+ assert.equal(d.action,'open');
+ assert.ok(g.calls.some(a=>a.join(' ').includes('repos/o/r/compare/'+DEPLOYED+'...main')));
+ assert.equal(g.calls.filter(a=>a.join(' ').includes('/commits/new1')).length,0);
+ const [w]=g.writes();
+ assert.deepEqual(w.slice(0,6),['issue','create','--repo','o/r','--title',UNDEPLOYED_TITLE]);
+ assert.ok(w.includes('agent-incident')&&w.includes('P1'));
+});
+
+test('checkUndeployed: a deployed commit GitHub does not know is silent; dry run and pull_request never write', ()=>{
+ const missing=fakeRepo({comments:[tagged(2)],compare:null,incidents:[{number:7,title:UNDEPLOYED_TITLE,updatedAt:'2026-11-01T00:00:00Z'}]});
+ assert.equal(checkUndeployed({repo:'o/r',now:NOW,run:missing.run,log:()=>{}}).reason,'commit_not_on_main');
+ assert.deepEqual(missing.writes(),[]);
+ const state={comments:[tagged(2)],compare:{status:'ahead',commits:[ghCommit('old1',20)]},files:{old1:['gateway/src/alerts.js']}};
+ const logs=[];
+ const dry=fakeRepo(state);
+ assert.equal(checkUndeployed({repo:'o/r',now:NOW,run:dry.run,log:l=>logs.push(l),dryRun:isDryRun({argv:['node','s'],env:{GITHUB_EVENT_NAME:'pull_request'}})}).action,'open');
+ assert.deepEqual(dry.writes(),[]);
+ assert.match(logs[0],/^undeployed: open \(undeployed, running commit 0123456789ab, week 2026-W48, 1 stale gateway commit\(s\): old1\) \[dry run\]$/);
+});
+
+test('checkUndeployed: recovery closes the open incident with Healthy again', ()=>{
+ const g=fakeRepo({comments:[tagged(2,'fedcba987654')],compare:{status:'identical',commits:[]},incidents:[{number:7,title:UNDEPLOYED_TITLE,updatedAt:'2026-12-01T00:00:00Z'},{number:9,title:TITLE,updatedAt:'2026-12-01T00:00:00Z'}]});
+ assert.equal(checkUndeployed({repo:'o/r',now:NOW,run:g.run,log:()=>{}}).action,'close');
+ const [w]=g.writes();
+ assert.deepEqual(w.slice(0,3),['issue','close','7']);
+ assert.match(w[w.indexOf('--comment')+1],/^Healthy again/);
+});
+
+test('workflow: the CLI runs both checks on the same comments', ()=>{
+ const src=readFileSync(new URL('../scripts/ops-heartbeat.mjs',import.meta.url),'utf8');
+ assert.match(src,/check\(\{repo,dryRun,comments\}\);\s*\n\s*checkUndeployed\(\{repo,dryRun,comments\}\);/);
 });
