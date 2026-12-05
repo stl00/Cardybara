@@ -11,6 +11,7 @@ import {findChrome, SANDBOX_SAFE_ARGS} from '../../scripts/dev-collector/chrome-
 export {WEB_DIR};
 export const PHONE = {width: 375, height: 812};
 const wait = ms => new Promise(r => setTimeout(r, ms));
+const TAP_SETTLE_MS = 20000;
 
 function cdpPipe(child) {
   let next = 0, buffer = Buffer.alloc(0), gone = null;
@@ -142,18 +143,24 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
           const box=()=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(n=>Math.round(n*10)/10).join()};
           const moves=t=>t instanceof Element&&(t.contains(e)||!!t.closest('.ant-modal-root,.ant-modal-wrap,.ant-drawer'));
           const busy=()=>document.getAnimations().some(a=>a.playState==='running'&&a.effect?.getComputedTiming().endTime!==Infinity&&moves(a.effect.target));
-          const frame=()=>new Promise(r=>requestAnimationFrame(r)),t0=performance.now();let last=box(),since=t0;
-          while(performance.now()-since<150){await frame();const now=box();if(now!==last||busy()){last=now;since=performance.now();}if(performance.now()-t0>1500)return {why:'still moving'};}
+          // A frame, or 100 ms if the busy machine renders none: a starved compositor must neither hang this (the CDP call
+          // then times out after 30 s) nor count as movement. Quiet for 150 ms is checked before the 1.5 s cap, so one slow
+          // frame is not reported as moving (#794).
+          const frame=()=>new Promise(r=>{requestAnimationFrame(()=>r());setTimeout(r,100);}),t0=performance.now();let last=box(),since=t0;
+          for(;;){await frame();const now=box();if(now!==last||busy()){last=now;since=performance.now();}else if(performance.now()-since>=150)break;
+            if(performance.now()-t0>1500)return {why:'still moving',what:document.getAnimations().filter(a=>a.playState==='running'&&moves(a.effect?.target)).map(a=>a.animationName||a.transitionProperty).join()||'its box changed'};}
           // A finger can only tap what is on screen and on top there.
           const r=e.getBoundingClientRect(),x=r.left+r.width*${fx},y=r.top+r.height*${fy};
           if(x<0||y<0||x>innerWidth||y>innerHeight)return {why:'off screen at '+Math.round(x)+','+Math.round(y)};
           const top=document.elementFromPoint(x,y);if(!top||!e.contains(top))return {why:'covered by '+(top?(top.className?.toString?.()||top.tagName).replace(/css-\\S+/g,'').trim().slice(0,50):'nothing')};
           window.__tapTarget=e;return {x,y,ok:true}})()`;
         // One deadline for finding the element and for it to settle; a miss after the press is reported, never retried.
-        const end = Date.now() + 8000;
+        // 20 s, not 8: what counts as settled is unchanged, but under full-suite load (load average 100+) the page can
+        // take longer than 8 s of wall time to get through a drawer's animation (#794).
+        const end = Date.now() + TAP_SETTLE_MS;
         let at = await evaluate(find);
         while (!at.ok && Date.now() < end) { await wait(50); at = await evaluate(find); }
-        if (!at.ok) throw Error(`cannot tap ${name}: ${at.why} after 8 s`);
+        if (!at.ok) throw Error(`cannot tap ${name}: ${at.why}${at.what ? ' (' + at.what + ')' : ''} after ${TAP_SETTLE_MS / 1000} s`);
         await evaluate(`(()=>{window.__tapHit='no click';const e=window.__tapTarget;addEventListener('click',ev=>{window.__tapHit=e.contains(ev.target)?'':'the click went to '+(ev.target.className?.toString?.()||ev.target.tagName).replace(/css-\\S+/g,'').trim().slice(0,60);},{capture:true,once:true});})()`);
         for (const type of ['mousePressed', 'mouseReleased']) await page('Input.dispatchMouseEvent', {type, x: at.x, y: at.y, button: 'left', clickCount: 1});
         // A tap that navigates leaves a new document without the mark: the click was delivered, so that is not a miss.
