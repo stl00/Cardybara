@@ -328,6 +328,18 @@ Only numbers, fixed route names, codes of that shape and version ids reach the c
 
 Without `GITHUB_TOKEN`, `ANALYTICS_SQL_TOKEN` or `CF_ACCOUNT_ID` it logs `github_token_missing` or `sql_token_missing` and does nothing; if any query or the ledger cannot be read it logs `metrics_unreadable` or `ledger_unreadable` and posts nothing, and the next hourly run tries again. It uses the alert check's tokens; Issues: write is enough. Takes effect after the gateway is deployed.
 
+### Heartbeat
+
+Every signal above, `blind` included, is raised by the hourly Cron Trigger itself. If the trigger stops running at all (a deploy that drops `triggers.crons` from `gateway/wrangler.jsonc`, the Worker failing to start its `scheduled` handler, a revoked or expired `GITHUB_TOKEN` on the Worker), nothing is raised, because the thing that raises alerts is the thing that stopped. So the heartbeat lives outside the Worker: a GitHub Actions workflow (`.github/workflows/ops-heartbeat.yml`, #845) runs daily (and by hand with `workflow_dispatch`) with only the built-in `GITHUB_TOKEN` (`issues: write`) and `scripts/ops-heartbeat.mjs`.
+
+It watches the weekly report: the newest comment carrying `<!-- weekly-report:<ISO week> -->` on any issue titled `Assistant weekly report` (open or closed), the trigger's only regular write to GitHub.
+
+- No weekly report comment ever posted: it does nothing. The heartbeat arms itself with the first weekly report, after the alert tokens are set.
+- Newest comment at most 9 days old: nothing to do; an open heartbeat incident gets a "Healthy again" comment and is closed.
+- Older than 9 days: it opens `Assistant alert: heartbeat` (labels `agent-incident` and `P1`, as the incident flow), or comments on the open one at most once a day (not while it was updated less than 23 hours ago). The body holds only the dates, the week key and a link here.
+
+When it fires: in the Cloudflare dashboard check the gateway Worker's Cron Triggers (`7 * * * *` and `*/15 * * * *` should be listed; redeploy from `gateway/wrangler.jsonc` if they are gone) and their past events; check that the Worker's `GITHUB_TOKEN` secret is still set and the fine-grained token has not expired or lost Issues: write (set it again with `scripts/gateway-set-alert-secrets.sh`); then read the Worker logs (`wrangler tail` or Workers Logs) for the hourly run's `alerts` and weekly-report lines (`github_token_missing`, `sql_token_missing`, `metrics_unreadable`, `ledger_unreadable` mean the run happened but could not post). GitHub disables scheduled workflows in a repository with no activity for 60 days; re-enable this one from the Actions tab if so.
+
 ### KV switches
 
 Stored in the KV key `settings` beside the caps, read on each request through a 30-second cache (a change takes up to about a minute in KV plus 30 seconds here):
