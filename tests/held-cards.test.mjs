@@ -119,6 +119,7 @@ const CALLS={
  find_protections:[{},{type:'rental-car'},{cardName:HIDDEN.name}],
  plan_flight:[{airline:'Delta'},{airline:'United',milesNeeded:30000,points:20000}],
  plan_stay:[{programme:'Hyatt',nights:3},{programme:'Marriott',nights:2,pointsPerNight:30000,points:40000,when:'Dec 20-27'}],
+ plan_trip:[{airline:'Delta',programme:'Marriott',nights:2},{airline:'United',programme:'Hyatt',nights:3,milesNeeded:30000,pointsPerNight:20000,points:50000,when:'Dec 20-27'},{airline:'Delta',programme:'Hyatt',nights:2,cardName:HIDDEN.name}],
  points_accounts:[{},{programme:'Membership Rewards'},{cardName:HIDDEN.name}],
  list_cards:[{}],
 };

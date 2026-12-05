@@ -83,7 +83,7 @@ test('a catalogue name with digits is not sent, and is restored from the product
 });
 
 test('wallet tools are exactly the tools that read the user\'s wallet; the rest are public knowledge',()=>{
- assert.deepEqual([...WALLET_TOOLS].sort(),['choose_card','plan_flight','plan_stay','query_credits']);
+ assert.deepEqual([...WALLET_TOOLS].sort(),['choose_card','plan_flight','plan_stay','plan_trip','query_credits']);
  for(const name of WALLET_TOOLS)assert.ok(agentTools.some(t=>t.function.name===name));
 });
 
