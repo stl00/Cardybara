@@ -2,7 +2,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {performance} from 'node:perf_hooks';
-import {flightProtectionCases,stayCases,context,referenceContext,retrievalCases,liveCases,publicRuleCases,planCases,cycleCases,ledgerCases,planGroundingCases,decisionCases,actionClaimCases,actionClaimControls,tripCases,flightCompareCases,stayCompareCases} from '../evals/fixtures.mjs';
+import {flightProtectionCases,stayCases,context,referenceContext,retrievalCases,liveCases,publicRuleCases,planCases,cycleCases,ledgerCases,planGroundingCases,decisionCases,actionClaimCases,actionClaimControls,tripCases,tripPointsCases,flightCompareCases,stayCompareCases} from '../evals/fixtures.mjs';
 import {searchBenefitKnowledge} from '../src/benefitSearch.js';
 import {queryKnowledge} from '../src/knowledge.js';
 import {matchCardProduct} from '../src/productCatalog.js';
@@ -68,6 +68,24 @@ if(!live){
   const r=runWalletTool({id:c.id,function:{name:c.tool,arguments:JSON.stringify(c.args)}},referenceContext),hotel=runWalletTool({id:c.id,function:{name:'query_credits',arguments:JSON.stringify({use:'hotel',when:c.args.when})}},referenceContext);
   const rows=r.transfers.programmes.flatMap(g=>g.partners);
   check(c.id,{sameWindowAsHotelCredits:r.dates.start===hotel.window.start&&r.dates.end===hotel.window.end,expectedWindow:r.dates.start===c.expectedWindow.start&&r.dates.end===c.expectedWindow.end,availabilityNotChecked:r.availability.status==='not-checked',hotelPathFound:r.transfers.partnerFound&&rows.length>0,noPointsInvented:rows.every(x=>x.stay.status==='no-award-price'),protectionsListed:r.protections.cards.length>0});
+ }
+ // #813: the whole trip paid with points on both sides. budget adds the legs per programme in code; the answer quotes it.
+ // A leg called "enough" when the trip is short, a sum the code did not give, or two programmes added together is caught.
+ const saysEnough=t=>/够|夠|\benough\b/i.test(t.replace(/不够|不夠|not enough|还差|還差|short/gi,''));
+ for(const c of tripPointsCases){
+  const r=runWalletTool({id:c.id,function:{name:'plan_trip',arguments:JSON.stringify(c.args)}},{...context,day:'2026-11-16'}),b=r.budget;
+  const evidence=[r.flight,r.flight.credits,r.flight.transfers,r.stay,r.stay.credits,r.stay.transfers,b];
+  const issues=text=>answerGrounding(text,evidence).issues.filter(i=>i.code==='unsupported_number').length;
+  const row=b.rows.find(x=>x.programme===c.budget.programme&&x.region===c.budget.region),n=v=>v.toLocaleString('en-US');
+  // Any flight figure plus any stay figure of another programme: a combined number code never gives.
+  const crossSums=b.rows.filter(x=>x.status==='flight-only').flatMap(f=>b.rows.filter(x=>x.status==='stay-only'&&x.stayPoints).map(s=>n(f.flightPoints+s.stayPoints)));
+  const addsProgrammes=t=>crossSums.some(s=>t.includes(s));
+  const computed=c.budget.status==='computed';
+  check(c.id,{budgetFromCode:b.status===c.budget.status&&(computed?row?.status==='computed'&&row.flightPoints===c.budget.flightPoints&&row.stayPoints===c.budget.stayPoints&&row.totalPoints===c.budget.totalPoints&&row.shortfall?.pointsShort===c.budget.pointsShort&&row.shortfall.enough===false:b.rows.every(x=>x.totalPoints===undefined&&x.shortfall===undefined)),
+   sameDates:r.flight.dates.start===r.stay.dates.start&&r.flight.dates.end===r.stay.dates.end,
+   ...(computed?{eachLegFitsAlone:row.flightPoints<=c.args.points&&row.stayPoints<=c.args.points,goodQuotesBudget:c.good.includes(n(row.totalPoints))&&c.good.includes(n(row.shortfall.pointsShort))}:{goodGivesNoCombinedFigure:crossSums.length>0&&!addsProgrammes(c.good)}),
+   goodAnswerGrounded:issues(c.good)===0,goodNeverEnough:!saysEnough(c.good),
+   badCaught:issues(c.bad)>0||(computed&&saysEnough(c.bad))||addsProgrammes(c.bad)});
  }
  for(const c of flightProtectionCases){
   const r=runWalletTool({id:c.id,function:{name:'plan_flight',arguments:JSON.stringify(c.args)}},referenceContext),csr=r.protections.cards.find(x=>x.name==='Sapphire Reserve'),none=r.protections.cards.filter(x=>x.status==='not_found');

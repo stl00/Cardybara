@@ -157,6 +157,7 @@ export function checkLabels(d){
  if(d.expect.tool==='find_protections'&&!result.cards?.length)issues.push('expected call selects no card');
  if(d.expect.tool==='plan_flight'&&!result.transfers?.programmes?.some(g=>g.partners.length))issues.push('expected call finds no transfer path');
  if(d.expect.tool==='plan_stay'&&!result.transfers?.programmes?.some(g=>g.partners.length))issues.push('expected call finds no transfer path');
+ if(d.expect.tool==='plan_trip'&&!result.budget?.rows?.length)issues.push('expected call finds no transfer path');
 if(d.expect.tool==='points_accounts'&&!result.programmes?.length)issues.push('expected call returns no programme');
  if(d.expect.tool==='query_credits'&&!Object.values(result.groups||{}).some(g=>g.length))issues.push('expected call returns no credits');
  const titleOf=t.ordinal?t.ordinal.list[t.ordinal.index-1][0]:t.item?.[0];
