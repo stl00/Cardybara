@@ -27,12 +27,15 @@ export const DEFAULT_THRESHOLDS={
  // accountMinRequests requests in that hour (below it the state is unknown). 4xx answers (wrong code, wrong password) never count.
  accountErrorPercent:5,
  accountMinRequests:20,
+ // Blind (#822): hours in a row that the check had GITHUB_TOKEN but could not read its sources (no SQL token or account
+ // id, every metrics query failing, or the UsageLedger unreadable). Below it the state is unknown.
+ blindHours:6,
 };
-export const SIGNALS=['budget','errors','repair','fallback','silence','push','accounts'];
+export const SIGNALS=['budget','errors','repair','fallback','silence','push','accounts','blind'];
 export const LABELS=['agent-incident','P1'];
 export const DOCS_URL='https://github.com/stl00/Cardybara/blob/main/docs/GATEWAY.md#alerts-and-switches';
 const TITLE='Assistant alert: ';
-const MEANING={budget:'monthly budget used',errors:'error rate, last hour (or 24 hours or 7 days when the hour is too quiet)',repair:'repair rate vs 7-day mean',fallback:'fallback rate vs 7-day mean',silence:'no turns recorded, last 3 hours',push:'push sender stalled, last hour',accounts:'server errors on account, Plaid and web push subscription routes, last hour (or 24 hours or 7 days when the hour is too quiet)'};
+const MEANING={budget:'monthly budget used',errors:'error rate, last hour (or 24 hours or 7 days when the hour is too quiet)',repair:'repair rate vs 7-day mean',fallback:'fallback rate vs 7-day mean',silence:'no turns recorded, last 3 hours',push:'push sender stalled, last hour',accounts:'server errors on account, Plaid and web push subscription routes, last hour (or 24 hours or 7 days when the hour is too quiet)',blind:'alert check could not read its sources'};
 
 /** Defaults with each valid number of settings.alerts applied; an invalid one is ignored and named in `invalid`. */
 export function readThresholds(settings){
@@ -190,6 +193,27 @@ function accountRoutes(accounts,longer,t){
 }
 const round=v=>Math.round(v*100)/100;
 
+// --- Blind (#822). The start of the current blind streak, an ISO time, in the KV binding under this key. It is written
+// when a streak starts and deleted when it ends, never every hour.
+export const BLIND_SINCE_KEY='alerts:blind-since';
+/**
+ * The `blind` verdict. reasons: source names this run could not read (empty when it read them); kv: the INVITES binding.
+ * A breach needs the streak to have lasted blindHours; a shorter one is unknown. A KV failure leaves it unknown.
+ */
+export async function blindVerdict(reasons,{kv,now,thresholds=DEFAULT_THRESHOLDS,say=()=>{}}){
+ try{
+  const stored=await kv.get(BLIND_SINCE_KEY),since=Date.parse(stored||'');
+  if(!reasons.length){
+   if(stored!=null)await kv.delete(BLIND_SINCE_KEY);
+   return {signal:'blind',state:'ok',figures:{sources:'readable'}};
+  }
+  let start=since;
+  if(!Number.isFinite(start)||start>now){start=now;await kv.put(BLIND_SINCE_KEY,new Date(now).toISOString());}
+  const hours=(now-start)/3600e3,figures={sources:reasons.join(', '),blindHours:round(hours),thresholdHours:thresholds.blindHours};
+  return {signal:'blind',state:hours>=thresholds.blindHours?'breach':'unknown',figures};
+ }catch{say('blind_state_unreadable');return {signal:'blind',state:'unknown',figures:{}};}
+}
+
 // --- GitHub. Fine-grained token, issues write on this repository only (GITHUB_TOKEN, a Worker secret).
 function github(env,fetch){
  const repo=/^[\w.-]+\/[\w.-]+$/.test(env.GITHUB_REPO||'')?env.GITHUB_REPO:'stl00/Cardybara';
@@ -226,7 +250,9 @@ export async function applyIncidents(results,{gh,version,at}){
  for(const r of results){
   const existing=open.find(i=>!i.pull_request&&i.title===titleOf(r.signal));
   if(r.state==='breach'){
-   if(existing&&r.window&&r.window!=='1h'&&recentlyUpdated(existing,at))continue;
+   // `blind` comments at most once a day too (#822): a dead token would otherwise post 24 comments a day.
+   const daily=r.signal==='blind'||(r.window&&r.window!=='1h');
+   if(existing&&daily&&recentlyUpdated(existing,at))continue;
    if(existing){await gh.comment(existing.number,'Still breached.\n\n'+incidentBody(r,version,at));done.push(r.signal+':commented');}
    else{await gh.create(titleOf(r.signal),incidentBody(r,version,at));done.push(r.signal+':opened');}
   }else if(r.state==='ok'&&existing){
@@ -251,20 +277,29 @@ export async function runAlerts(env,{fetch=(...a)=>globalThis.fetch(...a),now=Da
   const {thresholds,invalid}=readThresholds(settings);
   for(const key of invalid)say({ignored:'alerts.'+key});
   const config=await withSettings(base,env);
+  const blind=[];
   let spend=null,hour=null,week=null,recent=null,push=null,pushRecent=null,accounts=null,accountsLonger=null,errorsLonger=null;
   try{
    const month=new Date(now()).toISOString().slice(0,7);
    const {micros}=await callLedger(env,'month',{month});
    if(Number.isFinite(micros)&&config.monthlyBudgetMicros>0)spend={micros,budgetMicros:config.monthlyBudgetMicros};
-  }catch{say('ledger_unreadable');}
+  }catch{say('ledger_unreadable');blind.push('ledger_unreadable');}
   if(env.ANALYTICS_SQL_TOKEN&&env.CF_ACCOUNT_ID){
-   try{[hour,week,recent]=await Promise.all([sql(env,fetch,HOUR_SQL),sql(env,fetch,WEEK_SQL),sql(env,fetch,SILENCE_SQL)]);}catch{say('metrics_unreadable');hour=week=recent=null;}
-   try{errorsLonger=await errorsLongerSql(env,fetch);}catch{say('errors_window_metrics_unreadable');errorsLonger=null;}
-   try{({push,pushRecent}=await pushSql(env,fetch));}catch{say('push_metrics_unreadable');push=pushRecent=null;}
-   try{accounts=await accountsWindowSql(env,fetch,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL);}catch{say('accounts_metrics_unreadable');accounts=null;}
-   try{accountsLonger=await accountsLongerSql(env,fetch);}catch{say('accounts_window_metrics_unreadable');accountsLonger=null;}
-  }else say('sql_token_missing');
+   const failed=[];
+   try{[hour,week,recent]=await Promise.all([sql(env,fetch,HOUR_SQL),sql(env,fetch,WEEK_SQL),sql(env,fetch,SILENCE_SQL)]);}catch{say('metrics_unreadable');failed.push(1);hour=week=recent=null;}
+   try{errorsLonger=await errorsLongerSql(env,fetch);}catch{say('errors_window_metrics_unreadable');failed.push(1);errorsLonger=null;}
+   try{({push,pushRecent}=await pushSql(env,fetch));}catch{say('push_metrics_unreadable');failed.push(1);push=pushRecent=null;}
+   try{accounts=await accountsWindowSql(env,fetch,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL);}catch{say('accounts_metrics_unreadable');failed.push(1);accounts=null;}
+   try{accountsLonger=await accountsLongerSql(env,fetch);}catch{say('accounts_window_metrics_unreadable');failed.push(1);accountsLonger=null;}
+   // Every metrics query failing is blind; one failed query among readable ones is not.
+   if(failed.length===5)blind.push('metrics_unreadable');
+  }else{
+   say('sql_token_missing');
+   if(!env.ANALYTICS_SQL_TOKEN)blind.push('sql_token_missing');
+   if(!env.CF_ACCOUNT_ID)blind.push('account_id_missing');
+  }
   const results=evaluate({hour,week,spend,recent,push,pushRecent,accounts,accountsLonger,errorsLonger},thresholds);
+  results.push(await blindVerdict(blind,{kv:env.INVITES,now:now(),thresholds,say}));
   const done=await applyIncidents(results,{gh:github(env,fetch),version:env.CF_VERSION_METADATA?.id,at:new Date(now()).toISOString()});
   say({states:Object.fromEntries(results.map(r=>[r.signal,r.state])),done});
   return {results,done};
