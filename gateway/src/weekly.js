@@ -4,18 +4,18 @@
 // fallback rates, the top error codes, model calls per turn, month-to-date spend from the UsageLedger, push sender
 // counts, account/Plaid/web push requests and 5xx per fixed route name, purge runs of expired account rows (#844), sign-in code mails
 // sent in the week and month to date against the included monthly quota (#860), Plaid Items held against the plan's
-// Item limit by status and plaid_limit refusals in the week (#861), Worker version ids, the running version and its commit tag (#854), and the cumulative agent
+// Item limit by status and plaid_limit refusals in the week (#861), agent turns per client channel and build (#881), Worker version ids, the running version and its commit tag (#854), and the cumulative agent
 // turns since 2026-11-17 (with a one-time line when they cross 50, the trigger for the target re-read in #715).
 //
 // The comment carries the week key (`<!-- weekly-report:2026-W48 -->`); a run that finds it among the issue's latest
 // comments does nothing. A missing token or an unreadable source is logged and nothing is posted; the next hourly run
 // tries again. Only numbers, fixed route names, error codes matching ^[a-z_]{1,40}$, version ids and commit tags matching
-// ^[0-9a-f]{7,40}(-dirty)?$ reach the body:
+// ^[0-9a-f]{7,40}(-dirty)?$, client channels (extension, web, other) and client builds of metrics.js CLIENT_BUILD reach the body:
 // never a client id, question, answer, card or address. docs/GATEWAY.md ("Weekly report") describes it.
 import {readConfig,withSettings,callLedger,SETTINGS_KEY} from './gateway.js';
 import {readThresholds,itemsByStatus} from './alerts.js';
 import {countItems,itemsCountable} from './plaid.js';
-import {ROUTE_NAMES} from './metrics.js';
+import {ROUTE_NAMES,CLIENT_CHANNELS,CLIENT_BUILD} from './metrics.js';
 import {PURGED_TABLES} from './purge.js';
 import {describeVersion} from './release.js';
 
@@ -60,6 +60,9 @@ export function queries(week,now){
   purge:`SELECT SUM(_sample_interval) AS runs, ${PURGED_TABLES.map((t,i)=>`SUM(_sample_interval * double${i+1}) AS ${t}`).join(', ')}, SUM(_sample_interval * IF(double5 > 0, 1, 0)) AS failed_runs, SUM(_sample_interval * IF(double6 > 0, 1, 0)) AS capped_runs FROM cardybara_agent_metrics WHERE blob1 = 'purge' AND ${w} FORMAT JSON`,
   routes:`SELECT blob1 AS family, blob2 AS name, SUM(_sample_interval) AS requests, SUM(_sample_interval * IF(double1 >= 500, 1, 0)) AS server_errors FROM cardybara_agent_metrics WHERE ${ROUTES} AND ${w} GROUP BY family, name ORDER BY family, name LIMIT 100 FORMAT JSON`,
   versions:`SELECT blob2 AS version, SUM(_sample_interval) AS requests FROM cardybara_agent_metrics WHERE blob1 IN ('agent', 'chat') AND ${w} GROUP BY version ORDER BY requests DESC LIMIT 20 FORMAT JSON`,
+  // Agent turns per client channel (blob8) and build (blob9, #881). Points from before #881 have neither: their channel
+  // reads as `other` and their build as `unknown`.
+  clients:`SELECT blob8 AS channel, blob9 AS build, SUM(_sample_interval) AS turns FROM cardybara_agent_metrics WHERE ${TURN} AND ${w} GROUP BY channel, build ORDER BY turns DESC LIMIT 200 FORMAT JSON`,
   cumulative:`SELECT SUM(_sample_interval) AS turns FROM cardybara_agent_metrics WHERE ${TURN} AND ${between(Date.parse(SINCE+'T00:00:00Z'),week.end)} FORMAT JSON`,
   monthTurns:`SELECT SUM(_sample_interval) AS turns FROM cardybara_agent_metrics WHERE ${TURN} AND ${between(monthStart,now)} FORMAT JSON`,
   // Sign-in code mails (#860): double3 = mails_sent of account points, in the week and from the start of the month.
@@ -71,6 +74,28 @@ export function queries(week,now){
 }
 
 const num=v=>{const x=Number(v);return Number.isFinite(x)&&x>=0?x:0;};
+export const TOP_BUILDS=5;
+/**
+ * Turns per channel: the TOP_BUILDS most frequent builds, then the rest as `other` and the unrecognised as `unknown`.
+ * Only a fixed channel word and a build of the CLIENT_BUILD shape survive; anything else counts as other / unknown.
+ */
+export function clientMix(rows){
+ const per=new Map();
+ for(const r of rows||[]){
+  const channel=CLIENT_CHANNELS.includes(r?.channel)?r.channel:'other';
+  const build=typeof r?.build==='string'&&r.build!=='unknown'&&CLIENT_BUILD.test(r.build)?r.build:'unknown';
+  const m=per.get(channel)||new Map();m.set(build,(m.get(build)||0)+num(r?.turns));per.set(channel,m);
+ }
+ return CLIENT_CHANNELS.filter(c=>per.has(c)).map(channel=>{
+  const m=per.get(channel),unknown=m.get('unknown')||0;
+  const known=[...m].filter(([b])=>b!=='unknown').sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1));
+  const builds=known.slice(0,TOP_BUILDS).map(([build,turns])=>({build,turns}));
+  const other=known.slice(TOP_BUILDS).reduce((t,[,n])=>t+n,0);
+  if(other>0)builds.push({build:'other',turns:other});
+  if(unknown>0)builds.push({build:'unknown',turns:unknown});
+  return {channel,builds};
+ }).filter(c=>c.builds.some(b=>b.turns>0));
+}
 async function sqlRows(env,fetch,query){
  const r=await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CF_ACCOUNT_ID)}/analytics_engine/sql`,{method:'POST',headers:{Authorization:'Bearer '+env.ANALYTICS_SQL_TOKEN},body:query});
  if(!r.ok){await r.body?.cancel().catch(()=>{});throw Error('sql_failed');}
@@ -101,11 +126,14 @@ export async function readFigures(env,fetch,week,now){
   cumulative:num(one('cumulative').turns),monthTurns:num(one('monthTurns').turns),
   mails:{week:num(one('mailsWeek').mails),month:num(one('mailsMonth').mails)},
   plaidLimit:num(one('plaidLimit').refusals),
+  clients:clientMix(rows.clients),
  };
 }
 
 const n=v=>String(Math.round(v*100)/100);
 const pct=(part,whole)=>whole>0?n(100*part/whole)+'%':'n/a (no turns)';
+/** `Clients: extension 0.9.3 12, unknown 4; web 1b73d31 9` (#881). */
+export const clientsLine=clients=>'Clients: '+(clients?.length?clients.map(c=>c.channel+' '+c.builds.map(b=>b.build+' '+n(b.turns)).join(', ')).join('; '):'none');
 const usd=micros=>'$'+(micros/1e6).toFixed(2);
 /**
  * The comment for one week. f: readFigures' result; spend: {micros, budgetMicros, month} (budgetMicros 0 when unset).
@@ -134,6 +162,7 @@ export function reportBody(week,f,spend,running,mailIncluded=3000,plaidItemLimit
  lines.push('',pi?`Plaid Items: ${n(pi.held)} held of ${n(plaidItemLimit)} limit (${n(100*pi.held/plaidItemLimit)}%), by status ${itemsByStatus(pi)}; ${refusals}`:`Plaid Items: n/a (no DB or Plaid keys, or the count failed); ${refusals}`);
  lines.push('','Account, Plaid and web push routes (requests / 5xx):');
  if(f.routes.length)for(const r of f.routes)lines.push(`- ${r.route}: ${n(r.requests)} / ${n(r.serverErrors)}`);else lines.push('- no requests');
+ lines.push('',clientsLine(f.clients));
  lines.push('',`Worker versions seen: ${f.versions.length?f.versions.join(', '):'none'}`);
  lines.push(`Running version: ${describeVersion(running)}`);
  lines.push('',`Cumulative agent turns since ${SINCE}: ${n(f.cumulative)}`);

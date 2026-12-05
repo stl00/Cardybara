@@ -125,6 +125,8 @@ Besides the log line, the Worker writes one Workers Analytics Engine data point 
 | `blob5` `model` | model name sent to the provider |
 | `blob6` `error` | error code, empty when none |
 | `blob7` `tool_counts` | `name:count,…` of tools the turn ran (names only); a `tool_request` lists the wallet calls it asked for |
+| `blob8` `client_channel` | where the request came from, one fixed word (#881): `extension` (any `chrome-extension://` origin), `web` (an origin listed in `ALLOWED_ORIGINS`) or `other` (anything else, including refused origins). Never the origin itself or an extension id. Empty on points written before #881 |
+| `blob9` `client_build` | the build the client named (#881): the extension's `release.json` label (packaged manifest `version_name`) or the web build's short commit, sent as the `build` query parameter of `/v1/chat` and `/v1/chat/completions` (`extension-next/model-client.js`). Written only when it matches `^[0-9][0-9A-Za-z.-]{0,31}$` or `^[0-9a-f]{7,12}$`; anything else, or nothing (every build released before #881), is `unknown`. A malformed build is never refused. Empty on points written before #881 |
 | `double1` `status` | HTTP status |
 | `double2` `model_calls` | model calls made by this request |
 | `double3` `rounds_replayed` | tool rounds of an earlier request replayed in this one |
@@ -138,6 +140,16 @@ Besides the log line, the Worker writes one Workers Analytics Engine data point 
 | `double12` `answered` | 1 when an answer was sent |
 | `double13` `public_tool_calls` | public-knowledge tool calls in an answered turn |
 | `double14` `wallet_results` | wallet tool results the extension sent with this request |
+
+The build travels as a query parameter, not a header or body field, so clients and gateways of either age keep working: a gateway from before #881 ignores it, while a new header would fail its CORS preflight (`Access-Control-Allow-Headers` stays `Authorization, Content-Type`) and a new field its strict `/v1/chat` body check. Example, agent turns per channel and build over the last 14 days:
+
+```sql
+SELECT blob8 AS channel, blob9 AS build, SUM(_sample_interval) AS turns
+FROM cardybara_agent_metrics
+WHERE blob1 = 'agent' AND double11 = 0 AND (double12 = 1 OR blob6 != '')
+  AND timestamp > NOW() - INTERVAL '14' DAY
+GROUP BY channel, build ORDER BY turns DESC
+```
 
 Account routes (#571). Each request to an account route (`/v2/account/...`: sign-up, code, sign-in, sign-out, password reset and change, wallet sync, export, delete, passkeys) writes one point with `blob1` = `account`. Its positions are its own, shorter than the agent table; agent queries filter on `blob1 = 'agent'` and are unchanged, and the unfiltered per-route queries below now name `agent` and `chat`. Refused requests (wrong origin, bad body, rate limit) are written too; a path that is no account route is not (the Plaid routes have their own point, below).
 
@@ -359,11 +371,12 @@ A comment holds, for Monday 00:00 to the next Monday 00:00 UTC, every count weig
 - sign-in code mails (#860): `mails_sent` of the account points summed over the week and from the start of the month to the time of the run, against the included monthly quota (`mailMonthlyIncluded` of KV `settings.alerts`, default 3000) and as a percentage of it: `Sign-in code mails: <week> last week, <month> month to date <YYYY-MM> of <included> included (<percent>%)`, numbers only;
 - Plaid Items (#861): Items held now (rows of `plaid_items`, counted when the report runs) against `plaidItemLimit` of KV `settings.alerts` (default 20), the counts per status, and the `plaid_limit` refusals of the week (Plaid points with `blob3` = `plaid_limit`): `Plaid Items: <held> held of <limit> limit (<percent>%), by status ok <n>, login_required <n>, pending_disconnect <n>, error <n>, revoked <n>; <n> plaid_limit refusals last week`, numbers and fixed status names only; without the `DB` binding or the Plaid secrets, or when the count fails, `Plaid Items: n/a (no DB or Plaid keys, or the count failed); <n> plaid_limit refusals last week`. The held count is a lower bound (the trial may also count removed Items);
 - requests and 5xx per account, Plaid and web push route, by the fixed route names of `ROUTE_NAMES` in `gateway/src/metrics.js` (any other name is dropped);
+- client channels and builds (#881): agent turns of the week per `client_channel` and `client_build`, the five most frequent builds per channel, then the rest as `other` and the unrecognised as `unknown`, e.g. `Clients: extension 0.9.3 12, 0.9.2 3, unknown 4; web 1b73d31 9` (`Clients: none` without turns). Only the three channel words and builds of the `client_build` shape reach the line; points from before #881 count as channel `other`, build `unknown`;
 - the Worker version ids (`blob2` of `agent` and `chat` points) seen in the week;
 - `Running version: <id> (commit <sha>)`: the version id and commit tag (`CF_VERSION_METADATA`, see Deploy) of the Worker that posts the comment, at the time of the run; `untagged` when the version has no tag or its tag does not match `^[0-9a-f]{7,40}(-dirty)?$` (such a tag never reaches the comment), `unknown` for an id not shaped like a version id;
 - cumulative agent turns since 2026-11-17 to the end of the week, and, the first week it reaches 50 (the turns before the week were under 50), the line `50-turn threshold for the target re-read (#715) reached`. Analytics Engine keeps 90 days, so from mid-February 2027 the cumulative count only covers the last 90 days.
 
-Only numbers, fixed route and table names, codes of that shape, version ids and commit tags of that shape reach the comment: never a client id, question, answer, card, address or other free text. The queries are `queries()` in `gateway/src/weekly.js`, with the week as `timestamp >= toDateTime('<Monday> 00:00:00') AND timestamp < toDateTime('<next Monday> 00:00:00')`.
+Only numbers, fixed route and table names, codes of that shape, version ids, commit tags and client builds of that shape and the three client channel words reach the comment: never a client id, question, answer, card, address or other free text. The queries are `queries()` in `gateway/src/weekly.js`, with the week as `timestamp >= toDateTime('<Monday> 00:00:00') AND timestamp < toDateTime('<next Monday> 00:00:00')`.
 
 Without `GITHUB_TOKEN`, `ANALYTICS_SQL_TOKEN` or `CF_ACCOUNT_ID` it logs `github_token_missing` or `sql_token_missing` and does nothing; if any query or the ledger cannot be read it logs `metrics_unreadable` or `ledger_unreadable` and posts nothing, and the next hourly run tries again. It uses the alert check's tokens; Issues: write is enough. Takes effect after the gateway is deployed.
 
@@ -441,6 +454,8 @@ Then `node scripts/gateway-release.mjs compare <new-version> --stable <current-v
 - `ramp`: otherwise. Go to the next `ramp` step.
 
 The defaults are those of `DEFAULT_THRESHOLDS` in `gateway/src/alerts.js` (a test keeps them equal); override them with `--min-turns`, `--min-rate-percent` and `--rate-multiple`. A malformed version id, a version missing from the data or a malformed file is an error, never a `ramp`. The repair rate is shown but does not decide. Also roll back when the hosted eval has a case that passed on the stable version and fails now. `scripts/live-eval.mjs --target=hosted --dry-run` runs the hosted transport against an in-process gateway with a canned provider (no network, no code) and is covered by `tests/gateway-release.test.mjs`.
+
+Before a tool schema change that older extension builds reject (`invalid_arguments`, e.g. #846, #851, #880), or before clearing a `disabledTools` switch set for one, read the turns per channel and build (the query under Metrics, or the weekly report's `Clients:` line): while builds older than the change still send a real share of turns, keep the switch on or hold the change. `unknown` is every build from before #881.
 
 Owner steps: run the first real staged release. (The `CARDYBARA_EVAL_INVITE` secret is no longer read and can be deleted.)
 
