@@ -205,3 +205,37 @@ test('older names no readable issuer page names, or only part of a name, stay un
  for(const n of ['Ritz-Carlton Rewards','Marriott Rewards Premier','Freedom'])assert.equal(id('Chase','US',n),'unknown',n);
  for(const n of ['Premier Rewards Gold Card','Hilton Honors Ascend','Starwood Preferred Guest'])assert.equal(us(n),'unknown',n);
 });
+
+// #925: older Wells Fargo and Barclays US names, matched only as far as the issuers' public pages (read 2026-12-06, signed out) support.
+// No page read says an existing account was renamed or converted, so nothing is an alias; each name an issuer page gives is its own product with no rules.
+const OWN_925={
+ 'wells-fargo-us-cash-wise-world-elite-mastercard':['Wells Fargo','Wells Fargo Cash Wise','Cash Wise World Elite Mastercard'],
+ 'wells-fargo-us-platinum-mastercard':['Wells Fargo','Wells Fargo Platinum','Wells Fargo Platinum Mastercard®'],
+ 'barclays-us-barclaycard-arrival-plus-mastercard':['Barclays','Barclaycard Arrival Plus','Barclaycard Arrival Plus Mastercard'],
+ 'barclays-us-uber-visa-card':['Barclays','Uber Visa','Uber Visa Card'],
+};
+test('older Wells Fargo and Barclays US names an issuer page names get their own product with no rules (#925)',()=>{
+ const overrides=json('../src/data/card-product-overrides.json'),ruleText=JSON.stringify(json('../src/data/knowledge/rules.json'));
+ for(const [pid,[bank,...names]] of Object.entries(OWN_925)){
+  for(const n of names)assert.equal(id(bank,'US',n),pid,n);
+  const p=cardProducts.find(x=>x.id===pid);assert.ok(p,pid);
+  assert.equal(p.bank,bank);assert.equal(p.region,'US');assert.equal(p.verification,'issuer-listed',pid);
+  assert.match(p.checkedAt,/^\d{4}-\d{2}-\d{2}$/,pid);assert.match(p.sourceUrl,/^https:\/\/www\.(wellsfargo|barclaycardus)\.com\//,pid);
+  assert.deepEqual(p.rewardPrograms,[],`${pid}: no issuer page read names a programme`);
+  assert.ok(!p.art&&!p.transferProgrammeId,`${pid}: nothing copied from the current card`);
+  assert.ok(!ruleText.includes(`"${pid}"`),`${pid}: no earning or benefit rules`);
+  const o=overrides.find(x=>x.id===pid);assert.ok(o,`${pid}: in card-product-overrides.json`);
+  for(const k of ['bank','region','name','aliases','sourceUrl','checkedAt','verification'])assert.deepEqual(o[k],p[k],`${pid}.${k} override`);
+ }
+});
+test('current products keep their own match; older names no readable issuer page names stay unknown (#925)',()=>{
+ assert.equal(id('Wells Fargo','US','Wells Fargo Active Cash Card'),'wells-fargo-us-active-cash-card');
+ assert.equal(id('Wells Fargo','US','Wells Fargo Reflect Card'),'wells-fargo-us-reflect-card');
+ for(const n of ['Propel American Express','Wells Fargo Propel American Express Card'])assert.equal(id('Wells Fargo','US',n),'unknown',n);
+ // The page read says only "Mastercard", with no World Elite wording, and no issuer page says the two are one product: the World Elite form stays unknown.
+ for(const n of ['Barclaycard Arrival Plus World Elite Mastercard','Barclays Arrival Plus World Elite Mastercard'])assert.equal(id('Barclays','US',n),'unknown',n);
+ // The only Cash Wise page read names a World Elite Mastercard; no page names a Visa version, and a network the card states differently is never matched.
+ for(const n of ['Cash Wise Visa','Wells Fargo Cash Wise Visa'])assert.equal(id('Wells Fargo','US',n),'unknown',n);
+ for(const n of ['Cash Rewards Visa Signature','Bank of America Cash Rewards Visa Signature'])assert.equal(id('BOA','US',n),'unknown',n);
+ for(const n of ['Altitude Reserve Visa Infinite','U.S. Bank Altitude Reserve Visa Infinite Card','FlexPerks Gold','Visa Platinum','U.S. Bank Visa Platinum Card'])assert.equal(id('U.S. Bank','US',n),'unknown',n);
+});

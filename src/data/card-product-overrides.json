@@ -3377,5 +3377,80 @@
     "checkedAt": "2026-12-06",
     "verification": "issuer-listed",
     "art": null
+  },
+  {
+    "id": "wells-fargo-us-cash-wise-world-elite-mastercard",
+    "bank": "Wells Fargo",
+    "region": "US",
+    "name": "Wells Fargo Cash Wise World Elite Mastercard",
+    "aliases": [
+      "Wells Fargo Cash Wise World Elite Mastercard",
+      "Wells Fargo Cash Wise World Elite Mastercard®",
+      "Cash Wise World Elite Mastercard",
+      "Wells Fargo Cash Wise"
+    ],
+    "currencies": [],
+    "rewardPrograms": [],
+    "sourceUrl": "https://www.wellsfargo.com/credit-cards/documents/",
+    "checkedAt": "2026-12-06",
+    "verification": "issuer-listed",
+    "art": null,
+    "exactNetwork": true,
+    "collection": "not-supported"
+  },
+  {
+    "id": "wells-fargo-us-platinum-mastercard",
+    "bank": "Wells Fargo",
+    "region": "US",
+    "name": "Wells Fargo Platinum Mastercard",
+    "aliases": [
+      "Wells Fargo Platinum Mastercard",
+      "Wells Fargo Platinum Mastercard®",
+      "Wells Fargo Platinum"
+    ],
+    "currencies": [],
+    "rewardPrograms": [],
+    "sourceUrl": "https://www.wellsfargo.com/credit-cards/documents/",
+    "checkedAt": "2026-12-06",
+    "verification": "issuer-listed",
+    "art": null,
+    "collection": "not-supported"
+  },
+  {
+    "id": "barclays-us-barclaycard-arrival-plus-mastercard",
+    "bank": "Barclays",
+    "region": "US",
+    "name": "Barclaycard Arrival Plus Mastercard",
+    "aliases": [
+      "Barclaycard Arrival Plus Mastercard",
+      "Barclaycard Arrival Plus Mastercard®",
+      "Barclaycard Arrival Plus",
+      "Arrival Plus Mastercard"
+    ],
+    "currencies": [],
+    "rewardPrograms": [],
+    "sourceUrl": "https://www.barclaycardus.com/apply/Landing.action?campaignId=2504&cellNumber=2",
+    "checkedAt": "2026-12-06",
+    "verification": "issuer-listed",
+    "art": null,
+    "exactNetwork": true,
+    "collection": "not-supported"
+  },
+  {
+    "id": "barclays-us-uber-visa-card",
+    "bank": "Barclays",
+    "region": "US",
+    "name": "Uber Visa Card",
+    "aliases": [
+      "Uber Visa Card",
+      "Uber Visa"
+    ],
+    "currencies": [],
+    "rewardPrograms": [],
+    "sourceUrl": "https://www.barclaycardus.com/apply/action/handleFile?id=ubrFaqForwardUrl",
+    "checkedAt": "2026-12-06",
+    "verification": "issuer-listed",
+    "art": null,
+    "collection": "not-supported"
   }
 ]
