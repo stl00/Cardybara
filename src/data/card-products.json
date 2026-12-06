@@ -5084,6 +5084,12 @@
         "checkedAt": "2026-12-05",
         "terms": "unverified",
         "convertedFrom": "webp"
+      },
+      "accountSite": {
+        "host": "citiretailservices.citibankonline.com",
+        "sourceUrl": "https://www.citi.com/credit-cards/citi-home-depot-consumer-credit-card",
+        "checkedAt": "2026-12-06",
+        "quote": "Already have a card? Sign on to manage your account"
       }
     },
     {
@@ -5101,7 +5107,13 @@
       "rewardPrograms": [],
       "sourceUrl": "https://www.citi.com/credit-cards/home-depot-pro-xtra-credit-card",
       "checkedAt": "2026-11-18",
-      "verification": "issuer-listed"
+      "verification": "issuer-listed",
+      "accountSite": {
+        "host": "www.retailservicescommercial.citi.com",
+        "sourceUrl": "https://www.citi.com/credit-cards/home-depot-pro-xtra-credit-card",
+        "checkedAt": "2026-12-06",
+        "quote": "Already have a card? Sign on to manage your account"
+      }
     },
     {
       "id": "citi-us-tsc-credit-cards",
@@ -5164,7 +5176,13 @@
       "rewardPrograms": [],
       "sourceUrl": "https://www.citi.com/credit-cards/dillards-credit-cards",
       "checkedAt": "2026-11-18",
-      "verification": "issuer-listed"
+      "verification": "issuer-listed",
+      "accountSite": {
+        "host": "dillards.accountonline.com",
+        "sourceUrl": "https://www.citi.com/credit-cards/dillards-credit-cards",
+        "checkedAt": "2026-12-06",
+        "quote": "Manage Your Account Online at dillards.accountonline.com"
+      }
     },
     {
       "id": "citi-us-wayfair-credit-cards",
@@ -5180,7 +5198,13 @@
       "rewardPrograms": [],
       "sourceUrl": "https://www.citi.com/credit-cards/wayfair-credit-cards",
       "checkedAt": "2026-11-18",
-      "verification": "issuer-listed"
+      "verification": "issuer-listed",
+      "accountSite": {
+        "host": "www.wayfair.accountonline.com",
+        "sourceUrl": "https://www.citi.com/credit-cards/wayfair-credit-cards",
+        "checkedAt": "2026-12-06",
+        "quote": "Manage Your Account Online at wayfair.accountonline.com"
+      }
     },
     {
       "id": "citi-us-goodyear-credit-card",
