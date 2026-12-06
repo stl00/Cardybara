@@ -102,8 +102,10 @@ export function check({repo,dryRun=false,now=Date.now(),run=gh,log=console.log,c
 // The weekly report names the commit the running Worker was built from (`Running version: <id> (commit <sha>)`, #854,
 // gateway/src/release.js). Commits on `main` after it that change a file the gateway bundle includes are not live. One
 // merged at least UNDEPLOYED_DAYS before that report was posted opens `Assistant alert: undeployed`; measuring from the
-// report, not from today, means a deploy made after the report cannot raise a false alarm. No report, an `untagged`
-// report, or a commit not found on `main` (404, or a branch commit `main` does not contain): log and do nothing.
+// report, not from today, means a deploy made after the report cannot raise a false alarm. When no report gives a usable
+// commit (none posted, `untagged`, or from before #854), the public GET /v1/version of the gateway (#962, #963) gives it
+// instead, with today as the reference date. A report that names a commit always wins. Anything else (404 from an older
+// Worker, network error, `commit: null`, a commit not found on `main`): log the reason and do nothing.
 export const UNDEPLOYED_TITLE='Assistant alert: undeployed';
 export const UNDEPLOYED_DAYS=7;
 const BRANCH='main';
@@ -150,9 +152,34 @@ export function prNumber(message=''){
  return m?Number(m[1]):null;
 }
 
+export const GATEWAY_ORIGIN='https://cardybara-gateway.cardybara.workers.dev';
+export const VERSION_TIMEOUT_MS=5000;
+const SHA=/^[0-9a-f]{7,40}$/;
+
+/** True when the newest report gives no usable commit, so /v1/version is worth asking. */
+export function needsVersion(comments=[]){
+ const report=newestReport(comments);
+ return !report||!deployedCommit(report.body).commit;
+}
+
+/**
+ * One unauthenticated GET of `<origin>/v1/version` (no retry, short timeout). Returns {commit} or {reason:
+ * 'version_unavailable'|'untagged'}; never throws.
+ */
+export async function readVersion({origin=GATEWAY_ORIGIN,fetchImpl=globalThis.fetch,timeoutMs=VERSION_TIMEOUT_MS}={}){
+ try{
+  const r=await fetchImpl(String(origin).replace(/\/+$/,'')+'/v1/version',{method:'GET',headers:{accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(timeoutMs)});
+  if(!r.ok)return {reason:'version_unavailable'};
+  const c=(await r.json())?.commit;
+  if(c===null||c===undefined)return {reason:'untagged'};
+  return typeof c==='string'&&SHA.test(c)?{commit:c}:{reason:'version_unavailable'};
+ }catch{return {reason:'version_unavailable'};}
+}
+
 const short=sha=>String(sha).slice(0,12);
-function undeployedBody(report,commit,stale){
- const lines=[`The weekly report of week ${report.week} (posted ${day(report.at)}) shows the gateway running commit ${short(commit)}. These commits on ${BRANCH} change files the gateway bundle includes, were merged at least ${UNDEPLOYED_DAYS} days before that report, and are not in it:`,''];
+/** `src`: the report ({week, at}) or {fromVersion: true, at}. */
+function undeployedBody(src,commit,stale){
+ const lines=[`${src.fromVersion?`The gateway's /v1/version (checked ${day(src.at)}, no weekly report gave the commit) shows it running commit ${short(commit)}. These commits on ${BRANCH} change files the gateway bundle includes, were merged at least ${UNDEPLOYED_DAYS} days before this check, and are not in it:`:`The weekly report of week ${src.week} (posted ${day(src.at)}) shows the gateway running commit ${short(commit)}. These commits on ${BRANCH} change files the gateway bundle includes, were merged at least ${UNDEPLOYED_DAYS} days before that report, and are not in it:`}`,''];
  for(const c of stale.slice(0,MAX_LISTED))lines.push(`- ${short(c.sha)}${c.pr?` (#${c.pr})`:''}, merged ${day(c.at)}`);
  if(stale.length>MAX_LISTED)lines.push(`- and ${stale.length-MAX_LISTED} more`);
  lines.push('',`Deploy the gateway, or comment here why a change is held back. What to do: ${DOCS_URL}`);
@@ -165,16 +192,20 @@ function undeployedBody(report,commit,stale){
  * needed for those before the cutoff). open: the open undeployed incident or null.
  * Returns {action: 'none'|'open'|'comment'|'close', reason, commit?, stale?, body?}.
  */
-export function decideUndeployed({report,comparison,open=null,now=Date.now()}){
- if(!report)return {action:'none',reason:'never_posted'};
- const {commit,reason}=deployedCommit(report.body);
+export function decideUndeployed({report,comparison,open=null,now=Date.now(),version}){
+ let {commit,reason}=report?deployedCommit(report.body):{reason:'never_posted'};
+ let src=report;
+ if(!commit&&version){
+  if(!version.commit)return {action:'none',reason:version.reason||'version_unavailable'};
+  commit=version.commit;src={fromVersion:true,at:now};
+ }
  if(!commit)return {action:'none',reason};
  if(!comparison||!['ahead','identical'].includes(comparison.status))return {action:'none',reason:'commit_not_on_main',commit};
- const cutoff=report.at-UNDEPLOYED_DAYS*DAY;
+ const cutoff=src.at-UNDEPLOYED_DAYS*DAY;
  const stale=(comparison.commits||[]).filter(c=>Number.isFinite(c.at)&&c.at<=cutoff&&(c.files||[]).some(isGatewayFile))
   .map(c=>({sha:c.sha,at:c.at,pr:prNumber(c.message)}));
- if(!stale.length)return open?{action:'close',reason:'deployed',commit,stale,body:`Healthy again: the weekly report of week ${report.week} (posted ${day(report.at)}) shows the gateway running commit ${short(commit)}, which includes every gateway change merged at least ${UNDEPLOYED_DAYS} days before it; checked on ${day(now)}. ${DOCS_URL}`}:{action:'none',reason:'deployed',commit,stale};
- const body=undeployedBody(report,commit,stale);
+ if(!stale.length)return open?{action:'close',reason:'deployed',commit,stale,body:`Healthy again: ${src.fromVersion?`the gateway's /v1/version shows it running commit ${short(commit)}`:`the weekly report of week ${src.week} (posted ${day(src.at)}) shows the gateway running commit ${short(commit)}`}, which includes every gateway change merged at least ${UNDEPLOYED_DAYS} days before ${src.fromVersion?'this check':'it'}; checked on ${day(now)}. ${DOCS_URL}`}:{action:'none',reason:'deployed',commit,stale};
+ const body=undeployedBody(src,commit,stale);
  if(!open)return {action:'open',reason:'undeployed',commit,stale,body};
  const updated=Date.parse(open.updated_at||'');
  if(Number.isFinite(updated)&&now-updated<COMMENT_EVERY_MS)return {action:'none',reason:'undeployed_commented_today',commit,stale};
@@ -202,13 +233,16 @@ export function readComparison({repo,commit,cutoff,run=gh}){
  return {status,commits};
 }
 
-export function checkUndeployed({repo,dryRun=false,now=Date.now(),run=gh,log=console.log,comments=readComments({repo,run})}){
+/** `version`: readVersion's result, only read when needsVersion(comments); ignored when a report gives the commit. */
+export function checkUndeployed({repo,dryRun=false,now=Date.now(),run=gh,log=console.log,comments=readComments({repo,run}),version}){
  const report=newestReport(comments);
- const {commit}=deployedCommit(report?.body);
- const comparison=report&&commit?readComparison({repo,commit,cutoff:report.at-UNDEPLOYED_DAYS*DAY,run}):null;
+ let {commit}=deployedCommit(report?.body),at=report?.at;
+ if(!commit&&version?.commit){commit=version.commit;at=now;}
+ const comparison=commit?readComparison({repo,commit,cutoff:at-UNDEPLOYED_DAYS*DAY,run}):null;
  const open=openIncident({repo,run,title:UNDEPLOYED_TITLE});
- const d=decideUndeployed({report,comparison,open,now});
- log('undeployed: '+d.action+' ('+d.reason+(d.commit?', running commit '+short(d.commit):'')+(report?', week '+report.week:'')+(d.stale?.length?', '+d.stale.length+' stale gateway commit(s): '+d.stale.map(c=>short(c.sha)).join(' '):'')+')'+(dryRun?' [dry run]':''));
+ const d=decideUndeployed({report,comparison,open,now,version});
+ const fromVersion=!deployedCommit(report?.body).commit&&!!version?.commit;
+ log('undeployed: '+d.action+' ('+d.reason+(d.commit?', running commit '+short(d.commit):'')+(fromVersion?', from /v1/version':report?', week '+report.week:'')+(d.stale?.length?', '+d.stale.length+' stale gateway commit(s): '+d.stale.map(c=>short(c.sha)).join(' '):'')+')'+(dryRun?' [dry run]':''));
  if(dryRun)return d;
  if(d.action==='open')run(['issue','create','--repo',repo,'--title',UNDEPLOYED_TITLE,'--label',LABELS[0],'--label',LABELS[1],'--body',d.body]);
  else if(d.action==='comment')run(['issue','comment',String(open.number),'--repo',repo,'--body',d.body]);
@@ -221,6 +255,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
  const repo=arg('repo')||process.env.REPO;
  if(!repo){console.error('need --repo=owner/name or REPO');process.exit(2);}
  const dryRun=isDryRun(),comments=readComments({repo});
+ const version=needsVersion(comments)?await readVersion({origin:process.env.GATEWAY_ORIGIN||GATEWAY_ORIGIN}):undefined;
  check({repo,dryRun,comments});
- checkUndeployed({repo,dryRun,comments});
+ checkUndeployed({repo,dryRun,comments,version});
 }
