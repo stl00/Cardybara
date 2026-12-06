@@ -106,7 +106,11 @@
     "未在真实账户上验证": "Not verified on a real account",
     "另有脱敏样本和合成页面测试": "Also tested on redacted samples and synthetic pages",
     "只在合成页面上检查：脱敏样本、Chrome 页面测试和安装包 E2E": "Checked on synthetic pages only: redacted samples, Chrome page tests and packaged-extension E2E",
-    "只用脱敏样本测试": "Tested on redacted samples only"
+    "只用脱敏样本测试": "Tested on redacted samples only",
+    "{0} 连接不读取这张卡：发卡行页面说它在 {1} 管理。账单字段仍可手动填写，已通过 Plaid 绑定的卡也可由 Plaid 提供。": "The {0} connection does not read this card: its issuer page says it is managed on {1}. Billing fields can still be entered by hand, or come from Plaid where the card is linked.",
+    "以下卡片不在此连接的读取范围，不算读取失败": "These cards are outside what this connection reads, so they are not failed reads",
+    "发卡行页面说这张卡在 {0} 管理，{1} 连接不读取。": "The issuer's page says this card is managed on {0}; the {1} connection does not read it.",
+    "不在此连接读取范围": "Outside this connection"
   },
   "zh-TW": {
     "银行页面没有显示这张卡的入口": "銀行頁面沒有顯示這張卡的入口",
@@ -215,6 +219,10 @@
     "未在真实账户上验证": "未在真實帳戶上驗證",
     "另有脱敏样本和合成页面测试": "另有脫敏樣本和合成頁面測試",
     "只在合成页面上检查：脱敏样本、Chrome 页面测试和安装包 E2E": "只在合成頁面上檢查：脫敏樣本、Chrome 頁面測試和安裝包 E2E",
-    "只用脱敏样本测试": "只用脫敏樣本測試"
+    "只用脱敏样本测试": "只用脫敏樣本測試",
+    "{0} 连接不读取这张卡：发卡行页面说它在 {1} 管理。账单字段仍可手动填写，已通过 Plaid 绑定的卡也可由 Plaid 提供。": "{0} 連線不讀取這張卡：發卡行頁面說它在 {1} 管理。帳單欄位仍可手動填寫，已透過 Plaid 綁定的卡也可由 Plaid 提供。",
+    "以下卡片不在此连接的读取范围，不算读取失败": "以下卡片不在此連線的讀取範圍，不算讀取失敗",
+    "发卡行页面说这张卡在 {0} 管理，{1} 连接不读取。": "發卡行頁面說這張卡在 {0} 管理，{1} 連線不讀取。",
+    "不在此连接读取范围": "不在此連線讀取範圍"
   }
 }

@@ -17,6 +17,7 @@ import {isHiddenCard} from './heldCards.js';
 import {productDisplayName} from './cardName.js';
 import {bankLink} from './bankAppLinks.js';
 import {validReading} from './live.js';
+import OffSiteNote from './OffSiteNote.jsx';
 const {Text,Paragraph}=Typography;
 
 // The one thing about this bill that cannot wait (#682: one tag).
@@ -99,6 +100,7 @@ export default function CardDetail({card,cards,urls,hidden=false,amount,fieldDat
  return <>
   {isNew&&<PlaidAddedBanner ask={askType} onKeep={onAnswered}/>}
   {isHiddenCard(card)&&<Alert style={{marginBottom:12}} type="info" showIcon title={t('这张卡已隐藏')} description={t('银行刷新照常读取这张卡，但总览、积分、福利、提醒和用卡助手都当作你没有持有它。')}/>}
+  <OffSiteNote card={card}/>
   <CardArt card={card} large/>
   <Flex wrap justify="center" align="center" gap={8} className="card-identity-line">
    <BankIdentity bank={card.bank} flag={false} size={20}/><RegionLabel region={card.region}/><Text type="secondary">{card.tail?`•••• ${card.tail}`:t('尾号待识别')}</Text>
