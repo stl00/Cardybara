@@ -21,7 +21,9 @@ test('Plaid names with a network or tier suffix match their product',()=>{
 
 // Catalogue names whose core after the network step is a tier word that other products of the bank also contain, or too
 // short to name anything: these stay unresolved rather than being picked.
-const UNRESOLVED=new Set(['amex-us-us-american-express-gold-card','amex-us-us-the-platinum-card','capital-one-us-platinum-credit-card','us-bank-us-secured-visa-card','us-bank-us-h-d-visa-signature-card']);
+const UNRESOLVED=new Set(['amex-us-us-american-express-gold-card','amex-us-us-the-platinum-card','capital-one-us-platinum-credit-card','us-bank-us-secured-visa-card','us-bank-us-h-d-visa-signature-card',
+ // #906: "Citi Premier" plus a network leaves the tier word "premier", which Citi Strata Premier also contains.
+ 'citi-us-citi-premier-card']);
 test('every US catalogue name with a network suffix appended still matches its own product',()=>{
  const us=cardProducts.filter(p=>p.region==='US');let matched=0;const left=new Set();
  for(const p of us)for(const suffix of [' Visa Signature',' World Elite Mastercard']){
