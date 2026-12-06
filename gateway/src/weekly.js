@@ -60,6 +60,7 @@ const between=(start,end)=>`timestamp >= ${at(start)} AND timestamp < ${at(end)}
 const TURN="blob1 = 'agent' AND double11 = 0 AND (double12 = 1 OR blob6 != '')";
 const ROUTES="blob1 IN ('account', 'plaid', 'webpush')";
 const latencySql=w=>`SELECT SUM(_sample_interval) AS turns, quantileWeighted(0.5, double7, _sample_interval) AS p50, quantileWeighted(0.95, double7, _sample_interval) AS p95 FROM cardybara_agent_metrics WHERE ${TURN} AND ${w} FORMAT JSON`;
+const tokensSql=w=>`SELECT blob5 AS model, SUM(_sample_interval * double5) AS input, SUM(_sample_interval * double6) AS output FROM cardybara_agent_metrics WHERE blob1 = 'agent' AND ${w} GROUP BY model ORDER BY input DESC LIMIT 50 FORMAT JSON`;
 /** The SQL of one report, every count weighted by _sample_interval. */
 export function queries(week,now){
  const w=between(week.start,week.end),month=new Date(now),monthStart=Date.UTC(month.getUTCFullYear(),month.getUTCMonth(),1);
@@ -78,6 +79,11 @@ export function queries(week,now){
   // Tool use (#902): the distinct tool_counts blobs (blob7) of the week's turns with the turns that wrote each. Read apart
   // from the strict queries (readToolRows): a failure only turns the line into n/a.
   tools:`SELECT blob7 AS tool_counts, SUM(_sample_interval) AS turns FROM cardybara_agent_metrics WHERE ${TURN} AND blob7 != '' AND ${w} GROUP BY tool_counts ORDER BY turns DESC LIMIT 1000 FORMAT JSON`,
+  // Tokens per model (#938): prompt (double5) and completion (double6) tokens of every agent request of the week and of
+  // the week before, tool-request rounds included (every request is spend), divided by turns in code. Read apart from the
+  // strict queries (readTokenRows): a failure only turns the line into n/a.
+  tokens:tokensSql(w),
+  tokensPrev:tokensSql(between(week.start-7*DAY,week.start)),
   clients:`SELECT blob8 AS channel, blob9 AS build, SUM(_sample_interval) AS turns FROM cardybara_agent_metrics WHERE ${TURN} AND ${w} GROUP BY channel, build ORDER BY turns DESC LIMIT 200 FORMAT JSON`,
   cumulative:`SELECT SUM(_sample_interval) AS turns FROM cardybara_agent_metrics WHERE ${TURN} AND ${between(Date.parse(SINCE+'T00:00:00Z'),week.end)} FORMAT JSON`,
   monthTurns:`SELECT SUM(_sample_interval) AS turns FROM cardybara_agent_metrics WHERE ${TURN} AND ${between(monthStart,now)} FORMAT JSON`,
@@ -157,6 +163,27 @@ export async function readToolRows(env,fetch,week,now){
  try{return await sqlRows(env,fetch,queries(week,now).tools);}catch{return null;}
 }
 
+/**
+ * Token sums of one week (#938): rows of {model, input, output} to [{model, input, output}] sorted by model name. Only
+ * names in `models` (ALLOWED_MODELS) are kept; any other value of blob5 folds into one `other` row, so free text never
+ * reaches the report.
+ */
+export function tokenUsage(rows,models){
+ const known=new Set(models||[]),per=new Map();
+ for(const r of rows||[]){
+  const key=typeof r?.model==='string'&&known.has(r.model)?r.model:'other',e=per.get(key)||{input:0,output:0};
+  e.input+=num(r?.input);e.output+=num(r?.output);per.set(key,e);
+ }
+ return [...per].map(([model,e])=>({model,...e})).filter(e=>e.input>0||e.output>0).sort((a,b)=>a.model==='other'?1:b.model==='other'?-1:a.model<b.model?-1:1);
+}
+/** Both weeks' token sums, or null when either query fails (the report still posts, the line reads n/a). */
+export async function readTokenRows(env,fetch,week,now,models){
+ try{
+  const q=queries(week,now),[a,b]=await Promise.all([sqlRows(env,fetch,q.tokens),sqlRows(env,fetch,q.tokensPrev)]);
+  return {week:tokenUsage(a,models),before:tokenUsage(b,models)};
+ }catch{return null;}
+}
+
 export const REFUSAL_CODES=5;
 const REFUSAL_FAMILIES=Object.keys(ROUTE_NAMES);
 /**
@@ -182,7 +209,7 @@ export async function readRefusalRows(env,fetch,week,now){
 
 /** Reads the week's figures; throws when any query fails, so a partial report is never posted. */
 export async function readFigures(env,fetch,week,now){
- const {tools:_tools,refusals:_refusals,...strict}=queries(week,now),rows=Object.fromEntries(await Promise.all(Object.entries(strict).map(async([k,v])=>[k,await sqlRows(env,fetch,v)])));
+ const {tools:_tools,refusals:_refusals,tokens:_tokens,tokensPrev:_tokensPrev,...strict}=queries(week,now),rows=Object.fromEntries(await Promise.all(Object.entries(strict).map(async([k,v])=>[k,await sqlRows(env,fetch,v)])));
  const one=k=>rows[k][0]||{};
  const t=one('turns');
  // Only codes of the fixed shape reach the body; anything else is counted as `other`.
@@ -244,6 +271,17 @@ const latencyPart=(l,minTurns)=>l&&l.turns>=minTurns?`p50 ${ms(l.p50)}, p95 ${ms
  * thresholds of the hourly `latency` alert by their settings.alerts names (#901), so the line and the alert read alike.
  */
 export const latencyLine=(latency,minTurns=20,floorMs=15000,ratio=1.5)=>`Agent latency: ${latencyPart(latency?.week,minTurns)}; week before ${latencyPart(latency?.before,minTurns)}; alert latency at p95 >= ${ms(floorMs)} (latencyP95FloorMs) and >= ${n(ratio)}x baseline p95 (latencyP95Ratio), minTurns ${n(minTurns)}`;
+const tokenPart=(usage,turns,minTurns)=>{
+ if(!(turns>=minTurns))return `n/a (${n(turns||0)} turns, under ${n(minTurns)})`;
+ const per=v=>String(Math.round(v/turns));
+ return (usage.length?usage.map(u=>`${u.model} ${per(u.input)} / ${per(u.output)}`).join(', '):'none')+` over ${n(turns)} turns`;
+};
+/**
+ * `Tokens per turn (in / out): deepseek-flash 5200 / 310 over 14 turns; week before 4800 / 300 over 9 turns` (#938).
+ * usage: {week, before} of tokenUsage, null when the query failed (`n/a`); turns: this week's and the week before's turns;
+ * n/a below minTurns turns. Only numbers, ALLOWED_MODELS names and `other` reach it.
+ */
+export const tokensLine=(usage,turns,minTurns=20)=>'Tokens per turn (in / out): '+(!usage?'n/a':`${tokenPart(usage.week,turns?.week,minTurns)}; week before ${tokenPart(usage.before,turns?.before,minTurns)}`);
 const usd=micros=>'$'+(micros/1e6).toFixed(2);
 /**
  * The comment for one week. f: readFigures' result; spend: {micros, budgetMicros, month} (budgetMicros 0 when unset).
@@ -251,7 +289,7 @@ const usd=micros=>'$'+(micros/1e6).toFixed(2);
  * Only numbers and the strings readFigures already filtered reach it. mailIncluded: the included mails a month (the
  * alert threshold mailMonthlyIncluded, #860). f.plaidItems: countItems' result read when the report runs, or null (no DB,
  * no Plaid keys, unreadable); plaidItemLimit: the alert threshold of the same name (#861). f.switches: parseSwitches'
- * result or null (KV unreadable), f.tools: currentTools() when a tool is disabled; minTurns: the alert threshold below which latency is n/a (#882);
+ * result or null (KV unreadable), f.tokenUsage: readTokenRows' result or null; f.tools: currentTools() when a tool is disabled; minTurns: the alert threshold below which latency is n/a (#882);
  * latencyAlert: {floorMs, ratio}, the latency alert's latencyP95FloorMs and latencyP95Ratio (#901).
  */
 export function reportBody(week,f,spend,running,mailIncluded=3000,plaidItemLimit=20,minTurns=20,latencyAlert={floorMs:15000,ratio:1.5}){
@@ -277,6 +315,7 @@ export function reportBody(week,f,spend,running,mailIncluded=3000,plaidItemLimit
  if(f.routes.length)for(const r of f.routes)lines.push(`- ${r.route}: ${n(r.requests)} / ${n(r.serverErrors)}`);else lines.push('- no requests');
  lines.push('',clientsLine(f.clients));
  if('refusals' in f)lines.push('',refusalsLine(f.refusals));
+ if('tokenUsage' in f)lines.push('',tokensLine(f.tokenUsage,{week:f.turns,before:f.latency?.before?.turns},minTurns));
  if('toolUsage' in f)lines.push('',toolsLine(f.toolUsage));
  if('switches' in f)lines.push('',switchesLine(f.switches,f.tools));
  lines.push('',`Worker versions seen: ${f.versions.length?f.versions.join(', '):'none'}`);
@@ -348,6 +387,8 @@ export async function runWeeklyReport(env,{fetch=(...a)=>globalThis.fetch(...a),
    const disabled=figures.switches&&!figures.switches.invalid.includes('disabledTools')?figures.switches.switches.disabledTools:[];
    figures.toolUsage=toolUsage(toolRows,figures.tools||await currentTools(),disabled);
   }catch{say('tools_unreadable');}}
+  // Tokens per turn (#938): read apart too; a failure only blanks its line.
+  figures.tokenUsage=await readTokenRows(env,fetch,week,t,readConfig(env).models);
   // Refusal codes (#915): read apart too; a failure only blanks its line.
   const refusalRows=await readRefusalRows(env,fetch,week,t);
   figures.refusals=refusalRows?refusalUsage(refusalRows):null;
