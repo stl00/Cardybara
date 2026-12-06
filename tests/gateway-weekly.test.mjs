@@ -1,7 +1,7 @@
 // Weekly assistant operations digest (#774). Canned SQL rows and an in-memory GitHub only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {runWeeklyReport,previousWeek,isoWeek,queries,reportBody,toolUsage,TITLE,LABEL} from '../gateway/src/weekly.js';
+import {runWeeklyReport,previousWeek,isoWeek,queries,reportBody,toolUsage,refusalUsage,TITLE,LABEL} from '../gateway/src/weekly.js';
 import {callLedger,SETTINGS_KEY} from '../gateway/src/gateway.js';
 import {localGateway,memoryD1} from '../gateway/src/local.mjs';
 import {readFileSync} from 'node:fs';
@@ -359,4 +359,45 @@ test('the tools line: none without tool turns, n/a when its query fails and the 
  const names=Array.from({length:15},(_,i)=>'t'+i),many=toolUsage([{tool_counts:names.map(x=>x+':1').join(','),turns:1}],names);
  assert.equal(many.length,12);
  assert.deepEqual(toolUsage([{tool_counts:'plan_trip:x,plan_trip:0',turns:2},{tool_counts:'plan_trip:1',turns:'bad'}],['plan_trip']),[]);
+});
+
+// --- Refusal codes per route family (#915).
+const REFUSALS='Refusals (account / plaid / webpush): ';
+test('the refusals line: codes per family sorted by count, none for a quiet family',async()=>{
+ const q=queries(previousWeek(NOW),NOW);
+ assert.match(q.refusals,/SELECT blob1 AS family, blob3 AS code, SUM\(_sample_interval\) AS count .*blob1 IN \('account', 'plaid', 'webpush'\) AND double1 >= 400 AND double1 < 500 AND blob3 != '' AND timestamp >= toDateTime\('2026-11-23 00:00:00'\) AND timestamp < toDateTime\('2026-11-30 00:00:00'\) GROUP BY family, code/);
+ const rows={...normal,refusals:[
+  {family:'account',code:'account_locked',count:2},{family:'account',code:'invalid_credentials',count:12},{family:'account',code:'stale_revision',count:4},
+  {family:'plaid',code:'link_expired',count:1},
+ ]};
+ assert.equal(lineOf((await postedWith(undefined,rows)).body,'Refusals'),REFUSALS+'account invalid_credentials 12, stale_revision 4, account_locked 2; plaid link_expired 1; webpush none');
+});
+test('the refusals line: no refusals at all reads none per family',async()=>{
+ assert.equal(lineOf((await postedWith(undefined)).body,'Refusals'),REFUSALS+'account none; plaid none; webpush none');
+});
+test('the refusals line: top 5 per family, the rest and the gateway own other fold into other',()=>{
+ const codes=['bad_request','not_found','rate_limited','code_invalid','code_expired','weak_password','unauthorized'];
+ const rows=codes.map((code,i)=>({family:'account',code,count:10-i})).concat([{family:'account',code:'other',count:3}]);
+ const [a]=refusalUsage(rows);
+ assert.deepEqual(a.codes.map(c=>c.code),codes.slice(0,5));
+ // weak_password 5 + unauthorized 4 + other 3.
+ assert.equal(a.other,12);
+});
+test('the refusals line: an unknown code or family never reaches the body',async()=>{
+ const rows={...normal,refusals:[
+  {family:'plaid',code:'link_expired',count:2},{family:'plaid',code:'synthetic.user@example.test',count:5},{family:'plaid',code:'ITEM_LOGIN_REQUIRED',count:1},
+  {family:'agent',code:'rate_limited',count:9},{family:'webpush',code:'push_daily_limit',count:'bad'},{family:'webpush',code:'push_capacity',count:-4},
+ ]};
+ const {body}=await postedWith(undefined,rows);
+ assert.equal(lineOf(body,'Refusals'),REFUSALS+'account none; plaid link_expired 2, other 6; webpush none');
+ assert.ok(!/synthetic|@|ITEM_LOGIN/.test(body));
+ assert.match(lineOf(body,'Refusals').replace(/Refusals|account|plaid|webpush|none|other|\/|[a-z]+_[a-z_]+/g,''),/^[\d.:,;() ]*$/);
+});
+test('a failed refusals query only blanks its line',async()=>{
+ const e=await env(),w=world(),logs=[];
+ const base=w.fetch;w.fetch=async(url,init={})=>url.includes('/analytics_engine/sql')&&init.body.includes('GROUP BY family, code')?new Response('x',{status:500}):base(url,init);
+ assert.deepEqual(await run(e,w,logs),{posted:'2026-W48'});
+ const body=w.issues[0].comments[0];
+ assert.equal(lineOf(body,'Refusals'),REFUSALS+'n/a');
+ assert.match(body,/Agent turns: 40/);assert.match(body,/Tool calls/);
 });
