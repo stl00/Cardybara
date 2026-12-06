@@ -105,3 +105,65 @@ test('after "stop reminding" the assistant still reports the months the user mar
  assert.equal(before.returned.used,30);assert.equal(after.returned.used,30);
  assert.equal(after.returned.used,creditLedger([csr],dismissed,day,{basis:'calendar-year'})[0].used);
 });
+// #893: the previous card year or calendar year. Synthetic Sapphire Reserve (fee date Aug 1) with marks: travel 300 for the
+// card year 2025-08-01..2026-07-31 used, Lyft Dec 2025 used 10, Lyft Mar 2026 partly used 4 of 10, Lyft Sep 2026 used 10.
+// Read in January 2027 (the year-end question). Hand-computed:
+// previous card year 2025-08-01..2026-07-31: available travel 300 + 2026 hotel 250 + Lyft 12x10 + The Edit 500 + dining 2x150
+// + DoorDash 12x20 + StubHub 2x150 + Peloton 12x10 = 2130; used 300 + 10 + 4 = 314; unused 6 (rest of the partial March);
+// nothing open (every cycle starting in it has ended by 2027-01-15); not captured 2130 - 320 = 1810.
+// previous calendar year read on 2026-11-20 is 2025: travel 300 (cycle starts 2025-08-01) + Lyft 120 + dining 300 + DoorDash
+// 240 + StubHub 300 + Peloton 120 = 1380, used 300 + 10 = 310, nothing open, not captured 1070; the Sep 2026 mark stays out.
+const prevMark=(id,start,end,status,amount)=>({...mark(id,start,end,status),id:'p'+id+start,...(amount!=null?{usage:{amount,limit:10,currency:'USD'}}:{})});
+const prevEvents=[prevMark('travel','2025-08-01','2026-07-31','used'),prevMark('lyft','2025-12-01','2025-12-31','used'),prevMark('lyft','2026-03-01','2026-03-31','partial',4),prevMark('lyft','2026-09-01','2026-09-30','used')];
+const january='2027-01-15';
+test('previous card year and previous calendar year match the ledger and the hand-computed totals',()=>{
+ const cy=get(queryCreditLedger({basis:'card-year',yearPeriod:'previous'},{cards:[csr],events:prevEvents,day:january}),'Sapphire Reserve');
+ assert.deepEqual(cy.period,{start:'2025-08-01',end:'2026-07-31'});assert.equal(cy.yearPeriod,'previous');
+ assert.deepEqual(cy.returned,{available:2130,used:314,unused:6,skipped:0,notCaptured:1810,open:0});
+ const l=creditLedger([csr],prevEvents,january,{basis:'card-year',previous:true})[0];
+ assert.deepEqual(cy.returned,{available:l.available,used:l.used,unused:l.unused,skipped:l.skipped,notCaptured:l.notCaptured,open:l.open});
+ assert.ok(cy.credits.every(c=>c.open===0),'no cycle of the previous card year is open in January');
+ const cal=queryCreditLedger({basis:'calendar-year',yearPeriod:'previous'},{cards:[csr],events:prevEvents,day});
+ const row=get(cal,'Sapphire Reserve');
+ assert.deepEqual(row.period,{start:'2025-01-01',end:'2025-12-31'});
+ assert.deepEqual(row.returned,{available:1380,used:310,unused:0,skipped:0,notCaptured:1070,open:0});
+ assert.deepEqual(row.returned.used,creditLedger([csr],prevEvents,day,{basis:'calendar-year',previous:true})[0].used);
+ assert.equal(cal.yearPeriod,'previous');assert.match(cal.meaning.yearPeriod,/previous is the one before it/);
+});
+test('the tool passes yearPeriod through; omitted or current reads exactly what it did before',()=>{
+ const run=args=>runWalletTool({id:'t',function:{name:'query_credits',arguments:JSON.stringify(args)}},{cards:[csr],events,day});
+ for(const basis of ['card-year','calendar-year']){
+  const before=run({yearBasis:basis}),current=run({yearBasis:basis,yearPeriod:'current'});
+  assert.deepEqual(current,before);assert.equal(before.yearPeriod,'current');
+  assert.deepEqual(get(before,'Sapphire Reserve').returned,get(queryCreditLedger({basis},{cards:[csr],events,day}),'Sapphire Reserve').returned);
+ }
+ assert.deepEqual(get(run({yearBasis:'card-year',yearPeriod:'previous'}),'Sapphire Reserve').period,{start:'2025-08-01',end:'2026-07-31'});
+ const def=agentTools.find(t=>t.function.name==='query_credits').function.parameters.properties.yearPeriod;
+ assert.deepEqual(def.enum,['current','previous']);assert.match(def.description,/Only with yearBasis/);assert.match(def.description,/never compute dates/);
+ assert.throws(()=>run({yearPeriod:'previous'}),/invalid_arguments/,'yearPeriod without yearBasis');
+ assert.throws(()=>run({yearBasis:'card-year',yearPeriod:'last'}),/invalid_arguments/);
+ assert.throws(()=>queryCreditLedger({basis:'card-year',yearPeriod:'last'},{cards:[csr],events,day}),/invalid_ledger_period/);
+});
+test('a previous card year before the card was opened, or without a fee date, has no totals',()=>{
+ const young={...csr,feeDate:{month:8,day:1,year:2026}};
+ const b=get(queryCreditLedger({basis:'card-year',yearPeriod:'previous'},{cards:[young],events:prevEvents,day}),'Sapphire Reserve');
+ assert.equal(b.beforeCard,true);assert.equal(b.returned,null);assert.equal(b.period,null);assert.match(b.nextStep,/before this card was opened/);assert.match(b.nextStep,/do not answer with zeros/);
+ assert.equal('credits' in b,false);
+ const n=get(queryCreditLedger({basis:'card-year',yearPeriod:'previous'},{cards:[csrNoDate],events:prevEvents,day}),'Sapphire Reserve');
+ assert.equal(n.needsFeeDate,true);assert.equal(n.returned,null);assert.match(n.nextStep,/set it on the card/);
+ // The current card year of the young card still answers.
+ assert.ok(get(queryCreditLedger({basis:'card-year'},{cards:[young],events:prevEvents,day}),'Sapphire Reserve').returned.available>0);
+});
+test('the code-written answer names the previous period and its dates in three languages',()=>{
+ const r=queryCreditLedger({basis:'card-year',yearPeriod:'previous'},{cards:[csr],events:prevEvents,day:january});
+ const hans=renderLedgerAnswer(r,'我的 Sapphire Reserve 上一个卡年 credit 返还了多少？');
+ assert.match(hans,/^上一个卡年内 Credit 返还/);assert.match(hans,/2025-08-01 – 2026-07-31/);assert.match(hans,/已标记已用: USD 314/);assert.doesNotMatch(hans,/周期未结束/);
+ const cal=queryCreditLedger({basis:'calendar-year',yearPeriod:'previous'},{cards:[csr],events:prevEvents,day});
+ assert.match(renderLedgerAnswer(cal,'我的 credit 去年返還了多少？'),/^上一個日曆年內 Credit 返還[\s\S]*2025-01-01 – 2025-12-31/);
+ assert.match(renderLedgerAnswer(cal,'How much did my credits return last year?'),/^Credits returned in the previous calendar year[\s\S]*marked used: USD 310/);
+ const young=queryCreditLedger({basis:'card-year',yearPeriod:'previous'},{cards:[{...csr,feeDate:{month:8,day:1,year:2026}}],events:[],day});
+ const en=renderLedgerAnswer(young,'How much did my credits return in the previous card year?');
+ assert.match(en,/began before this card was opened/);assert.doesNotMatch(en,/USD 0/);
+ // The current period keeps its old heading.
+ assert.match(renderLedgerAnswer(queryCreditLedger({basis:'card-year'},{cards:[csr],events,day}),'How much?'),/^Credits returned in the card year/);
+});
