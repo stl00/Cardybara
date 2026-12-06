@@ -3395,6 +3395,7 @@
     "checkedAt": "2026-12-06",
     "verification": "issuer-listed",
     "art": null,
+    "exactNetwork": true,
     "collection": "not-supported"
   },
   {
@@ -3432,6 +3433,7 @@
     "checkedAt": "2026-12-06",
     "verification": "issuer-listed",
     "art": null,
+    "exactNetwork": true,
     "collection": "not-supported"
   },
   {

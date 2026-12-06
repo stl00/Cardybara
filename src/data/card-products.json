@@ -6342,7 +6342,8 @@
       "checkedAt": "2026-12-06",
       "verification": "issuer-listed",
       "art": null,
-      "collection": "not-supported"
+      "exactNetwork": true,
+    "collection": "not-supported"
     },
     {
       "id": "wells-fargo-us-platinum-mastercard",
@@ -6379,7 +6380,8 @@
       "checkedAt": "2026-12-06",
       "verification": "issuer-listed",
       "art": null,
-      "collection": "not-supported"
+      "exactNetwork": true,
+    "collection": "not-supported"
     },
     {
       "id": "barclays-us-uber-visa-card",

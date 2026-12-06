@@ -69,10 +69,10 @@ export function matchCardProduct(card,products=cardProducts){
  if(!matches.length&&bare&&card.genericBank!==true){
   const cores=p=>[p.name,...p.aliases].map(a=>productCore(a,card.bank,true)).filter(Boolean);
   loose=true;matches=scoped.filter(p=>cores(p).includes(bare));
-  // A network the card's name states and a name of the product states differently ("Visa" against "World Elite Mastercard",
-  // "World Elite Mastercard" against "Mastercard") is a different card: never a match (#925).
-  const phrase=v=>{const m=String(v||'').toLowerCase().match(NETWORK);return m?m[0].replace(/\s+/g,' '):'';},asked=phrase(name);
-  if(asked)matches=matches.filter(p=>[p.name,...p.aliases].every(a=>{const q=phrase(a);return !q||q===asked||productCore(a,card.bank,true)!==bare;}));
+  // A product the issuer's page names with one network phrase and nothing else (`exactNetwork`, #925) is never reached by a card
+  // name that states another ("Cash Wise Visa" for a World Elite Mastercard, "World Elite Mastercard" for a plain Mastercard).
+  const phrase=v=>{const m=String(v||'').toLowerCase().match(NETWORK);return m?m[0].replace(/\s+/g,' '):'';},asked=phrase(name),all=[...String(name).toLowerCase().matchAll(NETWORK)].map(m=>m[0].replace(/\s+/g,' '));
+  if(asked)matches=matches.filter(p=>!p.exactNetwork||all.includes(phrase(p.name)));
   // A product's own word ("Autograph") picks the product of that exact name, not "Autograph Journey"; a tier word left alone
   // ("Platinum Visa") still also offers every product that contains it, so it is never picked over them.
   if(matches.length&&TIER.has(bare))matches=[...matches,...scoped.filter(p=>!matches.includes(p)&&cores(p).some(c=>c.includes(bare)))];
