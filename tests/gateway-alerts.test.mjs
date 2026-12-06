@@ -1,7 +1,7 @@
 // Hourly alert check and KV switches (stl00/Cardybara#259). Synthetic query results and an in-memory GitHub only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL,ERRORS_WINDOW_SQL,ACCOUNTS_WINDOW_SQL,ACCOUNTS_ROUTES_WINDOW_SQL,RATE_WINDOW_SQL,RATE_BASELINE_SQL,RATE_WINDOWS,LONG_WINDOW_COMMENT_MS,LABELS,SIGNALS,BLIND_SINCE_KEY,PURGE_FAILED_SQL,PURGE_CAPPED_SQL,mailSql,monthOf,PLAID_LIMIT_SQL,LATENCY_SQL,LATENCY_BASELINE_SQL,LATENCY_WINDOWS} from '../gateway/src/alerts.js';
+import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL,ERRORS_WINDOW_SQL,ACCOUNTS_WINDOW_SQL,ACCOUNTS_ROUTES_WINDOW_SQL,RATE_WINDOW_SQL,RATE_BASELINE_SQL,RATE_WINDOWS,LONG_WINDOW_COMMENT_MS,LABELS,SIGNALS,BLIND_SINCE_KEY,PURGE_FAILED_SQL,PURGE_CAPPED_SQL,mailSql,monthOf,PLAID_LIMIT_SQL,ABUSE_SQL,ABUSE_CODES,LATENCY_SQL,LATENCY_BASELINE_SQL,LATENCY_WINDOWS} from '../gateway/src/alerts.js';
 import {parseSwitches,withoutDisabledTools,unavailableText} from '../gateway/src/switches.js';
 import {callLedger,SETTINGS_KEY} from '../gateway/src/gateway.js';
 import {localGateway} from '../gateway/src/local.mjs';
@@ -53,14 +53,15 @@ test('thresholds come from KV settings.alerts over the defaults; an invalid one 
 });
 
 // A fake GitHub and SQL API behind one fetch.
-function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:1000,repaired:0,fallbacks:0},recent={turns:100},push={runs:4,stuck:0,min_age:0},pushRecent={runs:12},accounts={requests:100,server_errors:0},accountRoutes=[],issues=[],errorsLonger={'24h':{turns:0,errors:0},'7d':{turns:0,errors:0}},accountsLonger={'24h':{requests:0,server_errors:0},'7d':{requests:0,server_errors:0}},accountRoutesLonger={'24h':[],'7d':[]},rateLonger=null,purge={runs:3,failed_runs:0},purgeDay={runs:24,capped_sessions:0,capped_email_codes:0,capped_passkey_challenges:0,capped_auth_limits:0},mail={mails:100},plaidLimit={refusals:0},latency=null}={}){
- const w={hour,week,recent,push,pushRecent,accounts,accountRoutes,issues,purge,purgeDay,mail,plaidLimit,errorsLonger,accountsLonger,accountRoutesLonger,rateLonger:rateLonger||Object.fromEntries(['24h','7d','28d'].map(k=>[k,{current:{turns:0,repaired:0,fallbacks:0},baseline:{turns:0,repaired:0,fallbacks:0}}])),latency:latency||Object.fromEntries(['1h','24h','7d'].map(k=>[k,{current:{turns:0,p95:null},baseline:{turns:0,p95:null}}])),calls:[],failSql:false,now:NOW};
+function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:1000,repaired:0,fallbacks:0},recent={turns:100},push={runs:4,stuck:0,min_age:0},pushRecent={runs:12},accounts={requests:100,server_errors:0},accountRoutes=[],issues=[],errorsLonger={'24h':{turns:0,errors:0},'7d':{turns:0,errors:0}},accountsLonger={'24h':{requests:0,server_errors:0},'7d':{requests:0,server_errors:0}},accountRoutesLonger={'24h':[],'7d':[]},rateLonger=null,purge={runs:3,failed_runs:0},purgeDay={runs:24,capped_sessions:0,capped_email_codes:0,capped_passkey_challenges:0,capped_auth_limits:0},mail={mails:100},plaidLimit={refusals:0},latency=null,abuseRows=[]}={}){
+ const w={abuseRows,hour,week,recent,push,pushRecent,accounts,accountRoutes,issues,purge,purgeDay,mail,plaidLimit,errorsLonger,accountsLonger,accountRoutesLonger,rateLonger:rateLonger||Object.fromEntries(['24h','7d','28d'].map(k=>[k,{current:{turns:0,repaired:0,fallbacks:0},baseline:{turns:0,repaired:0,fallbacks:0}}])),latency:latency||Object.fromEntries(['1h','24h','7d'].map(k=>[k,{current:{turns:0,p95:null},baseline:{turns:0,p95:null}}])),calls:[],failSql:false,now:NOW};
  const longer=(table,body)=>{for(const k of ['1h','24h','7d','28d'])if(table[k]===body)return k;return null;};
  w.fetch=async(url,init={})=>{
   w.calls.push(url);
   if(url.includes('/analytics_engine/sql')){
    if(w.failSql)return new Response('x',{status:500});
    assert.equal(init.headers.Authorization,'Bearer synthetic-sql-token');
+   if(init.body===ABUSE_SQL)return Response.json({data:w.abuseRows});
    if(init.body===ACCOUNTS_ROUTES_SQL)return Response.json({data:w.accountRoutes});
    let k;
    if((k=longer(ERRORS_WINDOW_SQL,init.body)))return Response.json({data:[w.errorsLonger[k]]});
@@ -946,4 +947,67 @@ test('latency: an unreadable latency query is unknown, logged, and one failed gr
  const w3=world();w3.failSql=true;
  const r3=await run(await alertEnv(),w3);
  assert.equal(state(r3.results,'latency'),'unknown');assert.match(r3.results.find(x=>x.signal==='blind').figures.sources,/metrics_unreadable/);
+});
+
+// --- Abuse (#916): refusal codes of the last hour that point at guessing, flooding or forged webhooks.
+const abuseRows=(codes={},webhook=0)=>[...Object.entries(codes).map(([code,n])=>({family:'account',code,n})),...(webhook?[{family:'plaid',code:'webhook_invalid',n:webhook}]:[])];
+const abuseRun=async(rows,{settings}={})=>{const env=await alertEnv({settings}),w=world({abuseRows:rows}),logs=[],r=await run(env,w,logs);return {env,w,logs,r,v:r.results.find(x=>x.signal==='abuse')};};
+test('abuse: below the threshold ok, at it breach, one webhook_invalid alone breach, no rows ok',async()=>{
+ assert.ok(SIGNALS.includes('abuse'));assert.equal(DEFAULT_THRESHOLDS.abuseHourly,50);
+ assert.match(ABUSE_SQL,/blob1 = 'account' AND blob3 IN \('invalid_credentials', 'code_invalid', 'account_locked', 'too_many_codes', 'rate_limited'\)/);
+ assert.match(ABUSE_SQL,/blob1 = 'plaid' AND blob3 = 'webhook_invalid'/);
+ assert.match(ABUSE_SQL,/SUM\(_sample_interval\)/);assert.match(ABUSE_SQL,/INTERVAL '1' HOUR/);
+ const under=(await abuseRun(abuseRows({invalid_credentials:30,code_invalid:19}))).v;
+ assert.equal(under.state,'ok');assert.equal(under.figures.accountRefusalsLastHour,49);
+ const at=(await abuseRun(abuseRows({invalid_credentials:30,code_invalid:10,rate_limited:10}))).v;
+ assert.equal(at.state,'breach');assert.equal(at.figures.accountRefusalsLastHour,50);assert.equal(at.figures.rate_limited,10);
+ assert.equal((await abuseRun(abuseRows({},1))).v.state,'breach');
+ assert.equal((await abuseRun([])).v.state,'ok');
+ // Other codes and families never count.
+ assert.equal((await abuseRun([{family:'account',code:'weak_password',n:500},{family:'plaid',code:'invalid_credentials',n:500},{family:'webpush',code:'webhook_invalid',n:5}])).v.state,'ok');
+});
+test('abuse: a breach opens one incident whose body holds only numbers and fixed ACCOUNT_ERRORS codes',async()=>{
+ const {ACCOUNT_ERRORS}=await import('../gateway/src/metrics.js');
+ const {w,r}=await abuseRun(abuseRows({invalid_credentials:40,account_locked:12},2));
+ assert.deepEqual(r.done,['abuse:opened']);
+ const body=w.issues[0].body,lines=body.split('\n').filter(l=>l.startsWith('- '));
+ for(const l of lines){
+  const m=l.match(/^- ([A-Za-z_]+): (\d+(?:\.\d+)?)$/);assert.ok(m,'numbers only: '+l);
+  assert.ok(['accountRefusalsLastHour','thresholdPerHour'].includes(m[1])||ACCOUNT_ERRORS.includes(m[1]),'fixed name: '+m[1]);
+ }
+ for(const c of [...ABUSE_CODES,'webhook_invalid'])assert.ok(lines.some(l=>l.startsWith('- '+c+': ')),c);
+ assert.match(body,/invalid_credentials: 40/);assert.match(body,/webhook_invalid: 2/);assert.match(body,/thresholdPerHour: 50/);
+ assert.match(body,/Signal: sign-in and code refusals/);
+});
+test('abuse: a row with a free-text code or family is dropped, never printed',async()=>{
+ const {w,v}=await abuseRun([{family:'account',code:'user@example.test',n:99},{family:'account',code:'invalid_credentials',n:'3'}]);
+ assert.equal(v.state,'ok');assert.equal(v.figures.accountRefusalsLastHour,3);assert.deepEqual(w.issues,[]);
+});
+test('abuse: an unreadable query is unknown and counts toward blind with the others',async()=>{
+ assert.equal(evaluate({}).find(r=>r.signal==='abuse').state,'unknown');
+ const env=await alertEnv(),w=world(),logs=[],orig=w.fetch;
+ w.fetch=async(url,init={})=>init.body===ABUSE_SQL?new Response('x',{status:500}):orig(url,init);
+ const r=await run(env,w,logs);
+ assert.equal(state(r.results,'abuse'),'unknown');assert.ok(logs.some(l=>l.includes('abuse_metrics_unreadable')));
+ assert.equal(state(r.results,'errors'),'ok','one failed query among readable ones is not blind');
+ // Every metrics query failing (eleven groups) is blind.
+ const env2=await alertEnv(),w2=world();w2.failSql=true;const logs2=[];
+ const r2=await run(env2,w2,logs2);
+ assert.ok(logs2.some(l=>l.includes('abuse_metrics_unreadable')));
+ assert.equal(await env2.INVITES.get(BLIND_SINCE_KEY)!==null,true,'all eleven groups failing starts a blind streak');
+});
+test('abuse: abuseHourly is settable in KV; an invalid value is ignored and named in invalid',async()=>{
+ const {thresholds,invalid}=readThresholds({alerts:{abuseHourly:200}});assert.deepEqual(invalid,[]);assert.equal(thresholds.abuseHourly,200);
+ assert.equal(evaluate({abuse:{codes:{invalid_credentials:150},webhook:0}},thresholds).find(r=>r.signal==='abuse').state,'ok');
+ assert.equal(evaluate({abuse:{codes:{invalid_credentials:200},webhook:0}},thresholds).find(r=>r.signal==='abuse').state,'breach');
+ for(const bad of [0,-5,'50',null,Infinity,1e7]){
+  const r=readThresholds({alerts:{abuseHourly:bad}});assert.deepEqual(r.invalid,['abuseHourly']);assert.equal(r.thresholds.abuseHourly,50);
+ }
+ const {w,v,logs}=await abuseRun(abuseRows({invalid_credentials:60}),{settings:{alerts:{abuseHourly:'many'}}});
+ assert.equal(v.state,'breach','the default 50 applies');assert.ok(logs.some(l=>l.includes('alerts.abuseHourly')));assert.equal(w.issues.length,1);
+});
+test('abuse: docs/GATEWAY.md has the abuse row and the blind row lists the new query group',async()=>{
+ const docs=readFileSync(new URL('../docs/GATEWAY.md',import.meta.url),'utf8').replace(/\s+/g,' ');
+ assert.match(docs,/\| `abuse` \| .*abuseHourly.*webhook_invalid.*\| .*unknown/);
+ assert.match(docs,/`metrics_unreadable`: .*latency and abuse queries, all eleven groups/);
 });
