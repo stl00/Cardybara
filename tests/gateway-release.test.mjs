@@ -126,6 +126,63 @@ test('compare makes no network request and the CLI works end to end',()=>{
 
 test('compare defaults are the alert defaults of gateway/src/alerts.js',()=>{
  const src=fs.readFileSync(path.join(root,'gateway/src/alerts.js'),'utf8');
- for(const k of Object.keys(DEFAULT_THRESHOLDS))assert.equal(Number(src.match(new RegExp('\\b'+k+':(\\d+)'))?.[1]),DEFAULT_THRESHOLDS[k],k);
+ for(const k of Object.keys(DEFAULT_THRESHOLDS))assert.equal(Number(src.match(new RegExp('\\b'+k+':([\\d.]+)'))?.[1]),DEFAULT_THRESHOLDS[k],k);
  assert.deepEqual(parseCompare(['compare',V2,'--stable',V1]).thresholds,DEFAULT_THRESHOLDS);
+ assert.deepEqual([DEFAULT_THRESHOLDS.latencyP95FloorMs,DEFAULT_THRESHOLDS.latencyP95Ratio],[15000,1.5]);
+});
+
+// --- p95 latency and tokens per turn (#939): synthetic numbers only
+const rowX=(version,turns,p95,pt,ct)=>({version,turns,errors:0,repaired:0,fallbacks:0,...(p95===undefined?{}:{p95_ms:p95}),...(pt===undefined?{}:{prompt_tokens:pt,completion_tokens:ct})});
+
+test('compare rolls back on a p95 regression above the floor and the ratio, as the latency alert does',()=>{
+ const r=run2([rowX(V1,100,8000),rowX(V2,100,16000)]);
+ assert.equal(r.verdict,'rollback');assert.match(r.reason,/p95/);assert.equal(r.new.p95Ms,16000);
+ assert.equal(run2([rowX(V1,100,8000),rowX(V2,100,14000)]).verdict,'ramp');// slower, under the 15000 ms floor
+ assert.equal(run2([rowX(V1,100,20000),rowX(V2,100,29000)]).verdict,'ramp');// above the floor, under 1.5x
+ assert.equal(run2([rowX(V1,100,20000),rowX(V2,100,30000)]).verdict,'rollback');// exactly 1.5x
+ assert.equal(run2([rowX(V1,100,8000),rowX(V2,100,14000)],['--latency-p95-floor-ms=10000']).verdict,'rollback');
+ assert.equal(run2([rowX(V1,100,20000),rowX(V2,100,29000)],['--latency-p95-ratio','1.4']).verdict,'rollback');
+ assert.equal(run2([rowX(V1,10,8000),rowX(V2,100,60000)]).verdict,'hold');// too few turns still holds
+ assert.throws(()=>parseCompare(['compare',V2,'--stable',V1,'--latency-p95-ratio=0']),/latency-p95-ratio/);
+});
+
+test('compare prints tokens per turn and only lets them decide with --max-token-ratio',()=>{
+ const rows=[rowX(V1,100,1000,100000,20000),rowX(V2,200,1000,400000,50000)];// in 1000 vs 2000, out 200 vs 250
+ const r=run2(rows);
+ assert.equal(r.verdict,'ramp');assert.equal(r.new.inputTokensPerTurn,2000);assert.equal(r.stable.outputTokensPerTurn,200);
+ assert.match(r.lines.join('\n'),/tokens\/turn in 2000 out 250/);
+ const t=run2(rows,['--max-token-ratio=2']);assert.equal(t.verdict,'rollback');assert.match(t.reason,/input tokens/);
+ assert.equal(run2(rows,['--max-token-ratio=2.5']).verdict,'ramp');
+ assert.equal(run2([rowX(V1,100,1000,100000,20000),rowX(V2,100,1000,100000,60000)],['--max-token-ratio=3']).verdict,'rollback');// output
+ assert.equal(run2([rowX(V1,10,1000,1,1),rowX(V2,100,1000,900000,900000)],['--max-token-ratio=2']).verdict,'hold');
+ assert.throws(()=>parseCompare(['compare',V2,'--stable',V1,'--max-token-ratio=0']),/max-token-ratio/);
+ assert.throws(()=>parseCompare(['compare',V2,'--stable',V1,'--max-token-ratio=x']),/max-token-ratio/);
+});
+
+test('compare with an old-format file gives the same verdict as before and prints n/a',()=>{
+ const r=run2([row(V1,1000,10),row(V2,100,10)],['--max-token-ratio=1.1']);
+ assert.equal(r.verdict,'rollback');assert.match(r.reason,/error/);
+ const ok=run2([row(V1,1000,10),row(V2,200,2)],['--max-token-ratio=1.1']);
+ assert.equal(ok.verdict,'ramp');assert.doesNotMatch(ok.reason,/p95/);assert.equal(ok.new.p95Ms,null);
+ assert.match(ok.lines[0],/p95 n\/a  tokens\/turn in n\/a out n\/a/);
+ assert.equal(run2([row(V1,100),rowX(V2,100,60000)]).verdict,'ramp');// p95 on one side only never decides
+ assert.equal(run2([rowX(V1,100,1000,0,0),rowX(V2,100,1000,500,500)],['--max-token-ratio=2']).verdict,'ramp');// stable zero: no ratio
+});
+
+test('compare rejects malformed p95 and token values like malformed counts',()=>{
+ const go=rows=>()=>run2(rows);
+ assert.throws(go([rowX(V1,100,1000),rowX(V2,100,'x')]),/invalid p95_ms/);
+ assert.throws(go([rowX(V1,100,-5),rowX(V2,100,1000)]),/invalid p95_ms/);
+ assert.throws(go([rowX(V1,100,1000,'x',1),rowX(V2,100,1000)]),/invalid prompt_tokens/);
+ assert.throws(go([rowX(V1,100,1000,1,-1),rowX(V2,100,1000)]),/invalid completion_tokens/);
+ assert.throws(go([{...rowX(V1,100),p95_ms:''},rowX(V2,100)]),/invalid p95_ms/);
+});
+
+test('compare merges a turns file and a tokens file by version',()=>{
+ const files={'a.json':{data:[rowX(V1,100,5000),rowX(V2,100,6000)]},'b.json':{data:[{version:V1,prompt_tokens:100000,completion_tokens:10000},{version:V2,prompt_tokens:300000,completion_tokens:10000}]}};
+ const lines=[];
+ const r=compare(['compare',V2,'--stable',V1,'--metrics=a.json','--metrics','b.json','--max-token-ratio=2'],{readFile:p=>JSON.stringify(files[p]),log:l=>lines.push(l)});
+ assert.equal(r.verdict,'rollback');assert.equal(r.new.inputTokensPerTurn,3000);assert.equal(r.new.p95Ms,6000);
+ assert.throws(()=>compare(['compare',V2,'--stable',V1,'--metrics=a.json','--metrics=a.json'],{readFile:p=>JSON.stringify(files[p]),log:()=>{}}),/twice/);
+ assert.throws(()=>compare(['compare',V2,'--stable',V1,'--metrics=b.json'],{readFile:p=>JSON.stringify(files[p]),log:()=>{}}),/missing or invalid count/);
 });
