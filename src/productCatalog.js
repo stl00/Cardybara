@@ -19,15 +19,21 @@ const BANK_ISSUER={
  'Wells Fargo':/\b(?:(?:from|by)\s+)?wells\s+fargo\b/giu,
  'Bilt':/\b(?:(?:from|by)\s+)?bilt\b/giu,
 };
-function coreText(value,bank){
- const text=String(value||'').replace(/[®™℠]/g,' ').normalize('NFKC').replace(/\(\s*\.{3}\s*\d{4,5}\s*\)/g,' ').replace(/[•*]{2,}\s*\d{4,5}/g,' ').toLowerCase().replace(/(?<=[\p{L}\p{N}])\+/gu,' plus');
+// Card networks and their tiers that Plaid names often add and catalogue names often leave out (#837). Set aside only in the
+// last loose step, on both sides; product words such as "Select", "Plus" or "One" are not network phrases and stay.
+const NETWORK=/\b(?:world\s+elite\s+mastercard|world\s+mastercard|mastercard|visa(?:\s+(?:signature|infinite|platinum))?)\b/giu;
+// Tier and generic words that several products share: left alone after the network step, they are never picked.
+const TIER=new Set(['platinum','gold','silver','signature','infinite','world','elite','preferred','premier','rewards','cash','classic','select','secured','student','business','travel','plus','one','reserve','prestige','premium']);
+function coreText(value,bank,network=false){
+ let text=String(value||'').replace(/[®™℠]/g,' ').normalize('NFKC').replace(/\(\s*\.{3}\s*\d{4,5}\s*\)/g,' ').replace(/[•*]{2,}\s*\d{4,5}/g,' ').toLowerCase().replace(/(?<=[\p{L}\p{N}])\+/gu,' plus');
+ if(network)text=text.replace(NETWORK,' ');
  const own=Object.hasOwn(BANK_ISSUER,bank)?BANK_ISSUER[bank]:null;
  return (own?text.replace(own,' '):text).replace(ISSUER,' ').replace(/\s+/g,' ').trim().replace(FILLER,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 }
 // Without its own bank's name a name can leave too little ("Discover it"): then the bank's name stays in, as before #800.
-const words=(value,bank)=>{const own=coreText(value,bank);return own.replace(/\s+/g,'').length>=3?own:coreText(value);};
+const words=(value,bank,network=false)=>{const own=coreText(value,bank,network);return own.replace(/\s+/g,'').length>=3?own:coreText(value,undefined,network);};
 /** A name's product words: issuer (the card's own `bank` too, when given), "the" and "card" set aside; '' when too short. */
-export function productCore(value,bank){const core=words(value,bank).replace(/\s+/g,'');return core.length>=3?core:'';}
+export function productCore(value,bank,network=false){const core=words(value,bank,network).replace(/\s+/g,'');return core.length>=3?core:'';}
 // A single English word such as "platinum" or "gold" names a tier that several products share.
 const bareWord=(value,bank)=>/^[a-z0-9]+$/.test(words(value,bank));
 import {cleanPageName} from './cardName.js';
@@ -56,6 +62,16 @@ export function matchCardProduct(card,products=cardProducts){
   const cores=p=>[p.name,...p.aliases].map(a=>productCore(a,card.bank)).filter(Boolean);
   loose=true;matches=scoped.filter(p=>cores(p).includes(core));
   if(matches.length&&bareWord(name,card.bank))matches=[...matches,...scoped.filter(p=>!matches.includes(p)&&cores(p).some(c=>c.includes(core)))];
+ }
+ // Still nothing: the same once network and tier phrases ("Visa Signature", "World Elite Mastercard") are set aside on both
+ // sides (#837). The same rules hold: a tie or a bare word shared with other products stays unresolved.
+ const bare=productCore(name,card.bank,true);
+ if(!matches.length&&bare&&card.genericBank!==true){
+  const cores=p=>[p.name,...p.aliases].map(a=>productCore(a,card.bank,true)).filter(Boolean);
+  loose=true;matches=scoped.filter(p=>cores(p).includes(bare));
+  // A product's own word ("Autograph") picks the product of that exact name, not "Autograph Journey"; a tier word left alone
+  // ("Platinum Visa") still also offers every product that contains it, so it is never picked over them.
+  if(matches.length&&TIER.has(bare))matches=[...matches,...scoped.filter(p=>!matches.includes(p)&&cores(p).some(c=>c.includes(bare)))];
  }
  // A loose tie is still "not recognised"; its candidates only help the user choose.
  return {status:matches.length===1?'matched':matches.length&&!loose?'ambiguous':'unknown',...(matches.length===1?{product:matches[0]}:{}),candidates:matches.map(p=>p.id)};
