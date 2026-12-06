@@ -232,8 +232,10 @@ test('current products keep their own match; older names no readable issuer page
  assert.equal(id('Wells Fargo','US','Wells Fargo Active Cash Card'),'wells-fargo-us-active-cash-card');
  assert.equal(id('Wells Fargo','US','Wells Fargo Reflect Card'),'wells-fargo-us-reflect-card');
  for(const n of ['Propel American Express','Wells Fargo Propel American Express Card'])assert.equal(id('Wells Fargo','US',n),'unknown',n);
- // The matcher ignores network words (a non-ambiguous loose match), so the World Elite form reaches the page-named Arrival Plus product.
- for(const n of ['Barclaycard Arrival Plus World Elite Mastercard','Barclays Arrival Plus World Elite Mastercard'])assert.equal(id('Barclays','US',n),'barclays-us-barclaycard-arrival-plus-mastercard',n);
+ // The page read says only "Mastercard", with no World Elite wording, and no issuer page says the two are one product: the World Elite form stays unknown.
+ for(const n of ['Barclaycard Arrival Plus World Elite Mastercard','Barclays Arrival Plus World Elite Mastercard'])assert.equal(id('Barclays','US',n),'unknown',n);
+ // The only Cash Wise page read names a World Elite Mastercard; no page names a Visa version, and a network the card states differently is never matched.
+ for(const n of ['Cash Wise Visa','Wells Fargo Cash Wise Visa'])assert.equal(id('Wells Fargo','US',n),'unknown',n);
  for(const n of ['Cash Rewards Visa Signature','Bank of America Cash Rewards Visa Signature'])assert.equal(id('BOA','US',n),'unknown',n);
  for(const n of ['Altitude Reserve Visa Infinite','U.S. Bank Altitude Reserve Visa Infinite Card','FlexPerks Gold','Visa Platinum','U.S. Bank Visa Platinum Card'])assert.equal(id('U.S. Bank','US',n),'unknown',n);
 });
