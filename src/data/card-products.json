@@ -3432,9 +3432,7 @@
         "Citi Strata Card",
         "Citi Strata",
         "Citi Strata® Card",
-        "Citi Strata Credit Card",
-        "Citi Rewards+",
-        "Citi Rewards+® Card"
+        "Citi Strata Credit Card"
       ],
       "currencies": [],
       "rewardPrograms": [
@@ -5080,6 +5078,103 @@
       "sourceUrl": "https://www.citi.com/credit-cards/goodyear-credit-cards",
       "checkedAt": "2026-11-18",
       "verification": "issuer-listed"
+    },
+    {
+      "id": "citi-us-citi-rewards-plus-card",
+      "bank": "Citi US",
+      "region": "US",
+      "name": "Citi Rewards+ Card",
+      "aliases": [
+        "Citi Rewards+ Card",
+        "Citi Rewards+",
+        "Citi Rewards+® Card",
+        "Citi Rewards Plus",
+        "Rewards+"
+      ],
+      "currencies": [],
+      "rewardPrograms": [
+        "Citi ThankYou Points"
+      ],
+      "sourceUrl": "https://www.citigroup.com/global/news/press-release/2019/citi-introduces-new-no-annual-fee-citi-rewards-sm-card-accelerating-points-earning-potential-on-everyday-purchases",
+      "checkedAt": "2026-12-05",
+      "verification": "issuer-listed",
+      "art": null,
+      "rewardSource": {
+        "url": "https://www.citigroup.com/global/news/press-release/2019/citi-introduces-new-no-annual-fee-citi-rewards-sm-card-accelerating-points-earning-potential-on-everyday-purchases",
+        "checkedAt": "2026-12-05"
+      }
+    },
+    {
+      "id": "citi-us-citi-premier-card",
+      "bank": "Citi US",
+      "region": "US",
+      "name": "Citi Premier Card",
+      "aliases": [
+        "Citi Premier Card",
+        "Citi Premier",
+        "Citi Premier® Card",
+        "Citi Premier Credit Card"
+      ],
+      "currencies": [],
+      "rewardPrograms": [
+        "Citi ThankYou Points"
+      ],
+      "sourceUrl": "https://www.citigroup.com/global/news/press-release/2024/citi-enhances-the-citi-premier-card-with-new-benefits-to-make-travel-adventures-more-rewarding",
+      "checkedAt": "2026-12-05",
+      "verification": "issuer-listed",
+      "art": null,
+      "rewardSource": {
+        "url": "https://www.citigroup.com/global/news/press-release/2024/citi-enhances-the-citi-premier-card-with-new-benefits-to-make-travel-adventures-more-rewarding",
+        "checkedAt": "2026-12-05"
+      }
+    },
+    {
+      "id": "citi-us-citi-prestige-card",
+      "bank": "Citi US",
+      "region": "US",
+      "name": "Citi Prestige Card",
+      "aliases": [
+        "Citi Prestige Card",
+        "Citi Prestige",
+        "Citi Prestige® Card",
+        "Citi Prestige Credit Card"
+      ],
+      "currencies": [],
+      "rewardPrograms": [
+        "Citi ThankYou Points"
+      ],
+      "sourceUrl": "https://www.cardbenefits.citi.com/-/media/CPP/Files/LegalDocs/TermsAndConditions/PID90_128_Prestige_CRE371_TandC_0126_tagged.pdf",
+      "checkedAt": "2026-12-05",
+      "verification": "issuer-listed",
+      "art": null,
+      "rewardSource": {
+        "url": "https://www.cardbenefits.citi.com/-/media/CPP/Files/LegalDocs/TermsAndConditions/PID90_128_Prestige_CRE371_TandC_0126_tagged.pdf",
+        "checkedAt": "2026-12-05"
+      }
+    },
+    {
+      "id": "citi-us-citi-thankyou-preferred-card",
+      "bank": "Citi US",
+      "region": "US",
+      "name": "Citi ThankYou Preferred Card",
+      "aliases": [
+        "Citi ThankYou Preferred Card",
+        "Citi ThankYou Preferred",
+        "Citi ThankYou® Preferred Card",
+        "ThankYou Preferred"
+      ],
+      "currencies": [],
+      "rewardPrograms": [
+        "Citi ThankYou Points"
+      ],
+      "sourceUrl": "https://online.citi.com/JRS/forms/Additional_Info_TY_Pref_final.pdf",
+      "checkedAt": "2026-12-05",
+      "verification": "issuer-listed",
+      "art": null,
+      "rewardSource": {
+        "url": "https://online.citi.com/JRS/forms/Additional_Info_TY_Pref_final.pdf",
+        "checkedAt": "2026-12-05"
+      }
     },
     {
       "id": "us-bank-us-h-d-visa-signature-card",
