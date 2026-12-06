@@ -73,6 +73,12 @@ export function matchCardProduct(card,products=cardProducts){
   // ("Platinum Visa") still also offers every product that contains it, so it is never picked over them.
   if(matches.length&&TIER.has(bare))matches=[...matches,...scoped.filter(p=>!matches.includes(p)&&cores(p).some(c=>c.includes(bare)))];
  }
+ // A card of an issuer the wallet does not know (genericBank, no chosen type) whose own bank gives nothing: an exact name or
+ // alias of any product of its region (#838). Only exact names cross banks; several are offered and never picked.
+ if(!matches.length&&card.genericBank===true&&!card.productId){
+  const found=products.filter(p=>p.region===card.region&&[p.name,...p.aliases].some(a=>normalizeProductName(a)===key));
+  if(found.length)return {status:found.length===1?'matched':'ambiguous',...(found.length===1?{product:found[0]}:{}),candidates:found.map(p=>p.id)};
+ }
  // A loose tie is still "not recognised"; its candidates only help the user choose.
  return {status:matches.length===1?'matched':matches.length&&!loose?'ambiguous':'unknown',...(matches.length===1?{product:matches[0]}:{}),candidates:matches.map(p=>p.id)};
 }
