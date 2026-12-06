@@ -1,7 +1,7 @@
 // Weekly assistant operations digest (#774). Canned SQL rows and an in-memory GitHub only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {runWeeklyReport,previousWeek,isoWeek,queries,reportBody,TITLE,LABEL} from '../gateway/src/weekly.js';
+import {runWeeklyReport,previousWeek,isoWeek,queries,reportBody,toolUsage,TITLE,LABEL} from '../gateway/src/weekly.js';
 import {callLedger,SETTINGS_KEY} from '../gateway/src/gateway.js';
 import {localGateway,memoryD1} from '../gateway/src/local.mjs';
 import {readFileSync} from 'node:fs';
@@ -332,4 +332,31 @@ test('privacy: with switches and latency the body holds only numbers, fixed name
  assert.equal(sw,'Switches: assistantOff on, forceModel deepseek-flash, disabledTools plan_trip, old_tool_0882 (not a current tool) (see KV switches: https://github.com/stl00/Cardybara/blob/main/docs/GATEWAY.md#kv-switches; clear with `node scripts/gateway-settings.mjs clear-switch <name>`)');
  assert.match(lat.replace(/Agent latency|week before|alert latency at|baseline|latencyP95FloorMs|latencyP95Ratio|minTurns|p50|p95|ms|over|turns|n\/a|under|and|x/g,''),/^[\d.:,;()>= ]*$/);
  assert.ok(!/synthetic|@/.test(body));
+});
+
+// --- Tool use per assistant tool (#902).
+test('the tools line: calls and turns add up across rows, an unknown name becomes other, a disabled tool is marked',async()=>{
+ const q=queries(previousWeek(NOW),NOW);
+ assert.match(q.tools,/SELECT blob7 AS tool_counts, SUM\(_sample_interval\) AS turns .*blob1 = 'agent' AND double11 = 0 .*blob7 != '' AND timestamp >= toDateTime\('2026-11-23 00:00:00'\) AND timestamp < toDateTime\('2026-11-30 00:00:00'\) GROUP BY tool_counts/);
+ const rows={...normal,tools:[
+  {tool_counts:'find_benefits:2,plan_trip:1',turns:4},
+  {tool_counts:'find_benefits:3',turns:2},
+  {tool_counts:'plan_trip:2,old_tool_0902:5,synthetic_free_text:1',turns:1},
+ ]};
+ const line=lineOf((await postedWith({disabledTools:['plan_trip']},rows)).body,'Tool calls');
+ // find_benefits: 4 turns*2 + 2*3 = 14 calls over 6 turns; plan_trip: 4*1 + 1*2 = 6 over 5; other: 1*(5+1) = 6 over 1 turn.
+ assert.equal(line,'Tool calls (turns / calls): find_benefits 6 / 14, other 1 / 6, plan_trip 5 / 6 (disabled)');
+ assert.ok(!/old_tool_0902|synthetic_free_text/.test(line));
+});
+test('the tools line: none without tool turns, n/a when its query fails and the rest still posts, at most 12 rows',async()=>{
+ assert.equal(lineOf((await postedWith(undefined)).body,'Tool calls'),'Tool calls (turns / calls): none');
+ const e=await env(),w=world(),logs=[];
+ const base=w.fetch;w.fetch=async(url,init={})=>url.includes('/analytics_engine/sql')&&init.body.includes('GROUP BY tool_counts')?new Response('x',{status:500}):base(url,init);
+ assert.deepEqual(await run(e,w,logs),{posted:'2026-W48'});
+ const body=w.issues[0].comments[0];
+ assert.equal(lineOf(body,'Tool calls'),'Tool calls (turns / calls): n/a');
+ assert.match(body,/Agent turns: 40/);assert.match(body,/Sign-in code mails:/);
+ const names=Array.from({length:15},(_,i)=>'t'+i),many=toolUsage([{tool_counts:names.map(x=>x+':1').join(','),turns:1}],names);
+ assert.equal(many.length,12);
+ assert.deepEqual(toolUsage([{tool_counts:'plan_trip:x,plan_trip:0',turns:2},{tool_counts:'plan_trip:1',turns:'bad'}],['plan_trip']),[]);
 });
