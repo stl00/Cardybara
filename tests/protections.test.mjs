@@ -347,3 +347,12 @@ test('a wallet holding One Key and Princess Cruises gets their recorded protecti
  for(const id of ['wells-fargo-us-choice-privileges-mastercard','wells-fargo-us-choice-privileges-select-mastercard','barclays-us-holland-america-line-rewards-visa-card','barclays-us-priceline-vip-rewards-visa-card'])assert.equal(queryKnowledge({productId:id,category:'protection'}).count,0,id);
  assert.ok(queryKnowledge({kind:'benefit',category:'protection'}).rules.filter(r=>['wells-fargo-us-one-key-card','barclays-us-princess-cruises-rewards-visa-card'].includes(r.productIds[0])).every(r=>r.evidence.checkedAt==='2026-12-06'&&r.evidence.verification==='official-summary'&&r.evidence.fullTermsReviewed===false));
 });
+
+// #954: Capital One US pages read signed out on 2026-12-06 named no protection, so a held card stays not_found, never "no coverage".
+test('a wallet holding a Capital One T-Mobile Visa gets not_found because its public page names no protection (#954)',()=>{
+ const ctx={cards:[{id:'tmo',name:'T-Mobile Visa Card',bank:'Capital One',region:'US',currency:'USD'}],events:[],day:'2026-12-06',language:'en'};
+ const result=runWalletTool(call('find_protections',{}),ctx);
+ assert.equal(result.cards[0].status,'not_found');assert.deepEqual(result.cards[0].coverageTypes,[]);
+ assert.equal(result.totalMatches,0);assert.ok(result.notFoundNote);
+ assert.equal(queryKnowledge({productId:'capital-one-us-t-mobile-visa-card',category:'protection'}).count,0);
+});
