@@ -16,6 +16,8 @@
 
 import {PLAID_CHANGE_EVENT} from './plaidClient.js';
 import {genericBankName,BARCLAYS_US} from './manualBanks.js';
+import {matchCardProduct} from './productCatalog.js';
+import {cleanPageName} from './cardName.js';
 
 // Issuer from the institution name: the US issuers the catalogue knows. Anything else matches none of them. The names that
 // are also common words are matched only at the start.
@@ -109,10 +111,28 @@ export function matchPlaidCards(walletCards,plaidCards,links=[]){
  return pairs;
 }
 
-/** Plaid's account name without long digit runs (newWalletCard refuses anything that could be a card number), or ''. */
+const cleanName=n=>typeof n==='string'?n.replace(/(?:\d[ -]?){5,}/g,'').replace(/\s+/g,' ').trim():'';
+const usableName=n=>!!n&&n.length<=100&&!/[<>\u0000-\u001f]/.test(n);
+/**
+ * Plaid's account name without long digit runs (newWalletCard refuses anything that could be a card number), or ''.
+ * Plaid gives two names (`name`, `officialName`); the order is the issuer's usual one, except that when exactly one of the
+ * two is a catalogue match for the card's bank (matchCardProduct, as today) that one is used (#923). Both matching, or
+ * neither, keeps the usual order.
+ */
 export function plaidAccountName(p){
- return (NAME_FIRST.has(issuerOf(p?.institution))?[p?.name,p?.officialName]:[p?.officialName,p?.name]).map(n=>typeof n==='string'?n.replace(/(?:\d[ -]?){5,}/g,'').replace(/\s+/g,' ').trim():'').find(n=>n&&n.length<=100&&!/[<>\u0000-\u001f]/.test(n))||'';
+ const issuer=issuerOf(p?.institution),usual=(NAME_FIRST.has(issuer)?[p?.name,p?.officialName]:[p?.officialName,p?.name]).map(cleanName).filter(usableName);
+ if(usual.length>1&&usual[0]!==usual[1]){
+  const bank=issuer||genericBankName(p?.institution);
+  if(bank){
+   const hit=n=>matchCardProduct({bank,region:'US',name:cleanPageName(n)||n,...(issuer?{}:{genericBank:true})}).status==='matched';
+   const [a,b]=usual.map(hit);
+   if(a!==b)return a?usual[0]:usual[1];
+  }
+ }
+ return usual[0]||'';
 }
+/** Both of Plaid's cleaned names: a wallet card still carrying either one was named by Plaid, not by the user. */
+export const plaidNames=p=>[p?.name,p?.officialName].map(cleanName).filter(usableName);
 
 /**
  * The new manual wallet card for an unmatched Plaid card ({bank,name,tail} for newWalletCard, with genericBank for an
@@ -177,7 +197,9 @@ export function applyPlaid(wallet,plaidCards,{links=[],pairs}={}){
   const p=byId.get(card.id);
   if(!p||!Number.isFinite(p.readAt))return card;
   const readAt=new Date(p.readAt*1000).toISOString();
-  const next={...card,fieldDates:{...card.fieldDates},fieldSources:{...card.fieldSources},plaid:{itemId:p.itemId,accountId:p.accountId,accountName:plaidAccountName(p),aprs:p.aprs||[],statementDate:p.statementDate,isOverdue:p.isOverdue}};
+  // A card added under Plaid's other name (#923) and never renamed by the user takes the chosen name, so it reads like a new one.
+  const accountName=plaidAccountName(p),renamed=card.identitySource!=='bank-page'&&!card.userSet?.includes('name')&&accountName&&card.name!==accountName&&plaidNames(p).includes(card.name);
+  const next={...card,...(renamed?{name:accountName}:{}),fieldDates:{...card.fieldDates},fieldSources:{...card.fieldSources},plaid:{itemId:p.itemId,accountId:p.accountId,accountName,aprs:p.aprs||[],statementDate:p.statementDate,isOverdue:p.isOverdue}};
   for(const [k,from] of FIELDS){
    const v=p[from];
    if(v==null)continue;
