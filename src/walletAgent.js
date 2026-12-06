@@ -2,7 +2,7 @@ import {searchBenefitKnowledge} from './benefitSearch.js';
 import {heldCards} from './heldCards.js';
 import {chooseCard,pointValueFor,PURCHASE_CATEGORIES,PURCHASE_CHANNELS,POINT_VALUE_NAMES} from './cardDecision.js';
 import {matchCardProduct} from './productCatalog.js';
-import {knowledgeSources,queryKnowledge,knowledgeEntities,ruleText,COVERAGE_TYPES} from './knowledge.js';
+import {knowledgeSources,queryKnowledge,knowledgeEntities,ruleText,COVERAGE_TYPES,protectionChecks} from './knowledge.js';
 import {queryCredits,queryCreditLedger,CREDIT_USES,LEDGER_BASIS_CHOICES,LEDGER_PERIOD_CHOICES} from './creditQuery.js';
 import {transferOptions,pointsToReach,transferProgrammes,partnerMatches} from './transferRoutes.js';
 import {valuationFor,resolvePointValue} from './pointValues.js';
@@ -68,13 +68,19 @@ function foreignFeeRecords(selected,{day,language}){
  const cards=selected.map(c=>{const id=matchCardProduct(c).product?.id,rule=rows.find(r=>r.productIds.includes(id));return rule?{name:c.name,region:c.region,status:'recorded',rate:rule.terms.rate,rule:publicRule(rule,[c],language)}:{name:c.name,region:c.region,status:'no-record'};});
  return {cards,note:'Each held card\'s published foreign transaction fee in percent of the purchase (rate 0 means the issuer states none). no-record means it is not recorded: say unknown, never that the card has none. Published terms, not what was charged.'};
 }
+// #956: what a not_found card's issuer page check said, from the shipped protectionChecks data: outcome and date only, no URL.
+// A product with no entry was never read. The date is null for never-read.
+const checkedOf=id=>{const e=protectionChecks[id];return e?{outcome:e.outcome,date:e.checked||null}:{outcome:'never-read',date:null};};
+const CHECKED_NOTE='Each not_found card carries checked {outcome,date}. names-none: say the issuer\'s public product page, read on that date, lists no protection, and the card\'s guide to benefits controls and may still list coverage. names-only-unrecordable or not-readable-signed-out: say the page was read on that date but this kind of protection or page could not be recorded here, so no record is held. never-read: say no record is held and this card\'s page has not been checked. Do not state or imply that a not_found card lacks protection.';
+// Compact for long notFound lists: "outcome date" -> positions in that list. A position in no group was never read.
+const checkedByPosition=list=>{const g={};list.forEach((c,i)=>{if(c.checked.outcome!=='never-read')(g[c.checked.outcome+' '+c.checked.date]||=[]).push(i);});return g;};
 // Per held card: its sourced protection records, or not_found. Unknown basis or payment stays not-stated, never "no".
 function protectionRecords(selected,{type,types,day,language}){
  const products=new Set(selected.map(c=>matchCardProduct(c).product?.id).filter(Boolean)),wanted=t=>type?t===type:types?types.includes(t):true;
  const rows=queryKnowledge({kind:'benefit',category:'protection',asOf:day}).rules.filter(r=>r.productIds.some(id=>products.has(id))&&wanted(r.terms.coverage?.type));
  const view=r=>{const c=r.terms.coverage||{},rule=publicRule(r,selected,language);return {...rule,coverageType:c.type||null,basis:c.basis||'not-stated',...(c.basisScope?{basisScope:c.basisScope}:{}),requiresCardPayment:c.requiresCardPayment===true?true:'not-stated',exclusions:c.exclusions?.length?c.exclusions:'none-stated'};};
  const rules=rows.map(view);
- const cards=selected.map(c=>{const id=matchCardProduct(c).product?.id,own=rules.filter((r,i)=>rows[i].productIds.includes(id));return {name:c.name,region:c.region,status:own.length?'found':'not_found',coverageTypes:[...new Set(own.map(r=>r.coverageType))],own};});
+ const cards=selected.map(c=>{const id=matchCardProduct(c).product?.id,own=rules.filter((r,i)=>rows[i].productIds.includes(id));return {name:c.name,region:c.region,status:own.length?'found':'not_found',...(own.length?{}:{checked:checkedOf(id)}),coverageTypes:[...new Set(own.map(r=>r.coverageType))],own};});
  return {rules,cards:cards.map(({own,...c})=>c),byCard:cards};
 }
 // #184: a travel booking also shows which compared card lists trip protections. Facts beside the choice, never scored:
@@ -88,8 +94,8 @@ export function withBookingProtections(result,{cards,day,language}){
  if(!compared.length)return result;
  const found=protectionRecords(compared,{types,day,language});
  return {...result,bookingProtections:{scored:false,coverageTypes:types,
-  note:'Separate facts, not part of the ranking: no cash value is given to insurance. Name them after the choice, say the card\'s guide to benefits controls and this is not insurance advice. Coverage usually requires paying with the card where requiresCardPayment is true. A card marked not_found has no record held, which is not proof it has no coverage; never call it uncovered.',
-  cards:found.byCard.map(c=>({name:c.name,region:c.region,status:c.status,coverage:c.own.map(r=>({type:r.coverageType,title:r.title,basis:r.basis,requiresCardPayment:r.requiresCardPayment,sources:r.sources}))}))}};
+  note:'Separate facts, not part of the ranking: no cash value is given to insurance. Name them after the choice, say the card\'s guide to benefits controls and this is not insurance advice. Coverage usually requires paying with the card where requiresCardPayment is true. A card marked not_found has no record held, which is not proof it has no coverage; never call it uncovered. '+CHECKED_NOTE,
+  cards:found.byCard.map(c=>({name:c.name,region:c.region,status:c.status,...(c.checked?{checked:c.checked}:{}),coverage:c.own.map(r=>({type:r.coverageType,title:r.title,basis:r.basis,requiresCardPayment:r.requiresCardPayment,sources:r.sources}))}))}};
 }
 // #193: what a point of each programme on the path is worth, the user's own value first, else the default market valuation.
 const REGION_CURRENCY={US:'USD',HK:'HKD',CA:'CAD'};
@@ -210,12 +216,12 @@ function payCashProtections(choice,category,{cards,day,language}){
  const found=protectionRecords(cards,{types,day,language}),own=found.byCard.find(c=>c.name===chosen.name&&c.region===chosen.region)||found.byCard[cards.indexOf(chosen)];
  const ownTypes=own.coverageTypes;
  const others=found.byCard.filter(c=>c!==own&&c.status==='found').map(c=>({name:c.name,region:c.region,needsThisCard:[...new Set(c.own.filter(r=>r.requiresCardPayment===true&&!ownTypes.includes(r.coverageType)).map(r=>r.coverageType))]})).filter(c=>c.needsThisCard.length);
- const notFound=found.byCard.filter(c=>c!==own&&c.status==='not_found').map(cardLabel);
+ const notFoundCards=found.byCard.filter(c=>c!==own&&c.status==='not_found'),notFound=notFoundCards.map(cardLabel);
  return {scored:false,coverageTypes:types,
-  note:'Separate facts, not part of the cash choice: no cash value is given to insurance, and the choice and the cash comparison are unchanged. chosen is what the card paid with lists itself (status not_found means no record is held, never that it has no coverage). otherCards lists, per other held card, the protection types it lists only when that card is the one paid with, which paying with the chosen card would not meet. After the cash choice name this trade-off, say the card\'s guide to benefits controls the terms and this is not insurance advice. Never call the chosen card covered for a type it does not list.',
-  chosen:{name:chosen.name,region:chosen.region,status:own.status,types:ownTypes},
+  note:'Separate facts, not part of the cash choice: no cash value is given to insurance, and the choice and the cash comparison are unchanged. chosen is what the card paid with lists itself (status not_found means no record is held, never that it has no coverage). otherCards lists, per other held card, the protection types it lists only when that card is the one paid with, which paying with the chosen card would not meet. After the cash choice name this trade-off, say the card\'s guide to benefits controls the terms and this is not insurance advice. Never call the chosen card covered for a type it does not list. '+CHECKED_NOTE+' notFoundChecked groups the notFound positions by "outcome date"; a notFound card in no group was never read.',
+  chosen:{name:chosen.name,region:chosen.region,status:own.status,...(own.checked?{checked:own.checked}:{}),types:ownTypes},
   ...(others.length?{otherCards:others.slice(0,PAY_CASH_OTHER_CARDS),...(others.length>PAY_CASH_OTHER_CARDS?{otherCardsOmitted:others.length-PAY_CASH_OTHER_CARDS}:{})}:{}),
-  ...(notFound.length?{notFound:notFound.slice(0,PAY_CASH_OTHER_CARDS),...(notFound.length>PAY_CASH_OTHER_CARDS?{notFoundOmitted:notFound.length-PAY_CASH_OTHER_CARDS}:{})}:{})};
+  ...(notFound.length?{notFound:notFound.slice(0,PAY_CASH_OTHER_CARDS),notFoundChecked:checkedByPosition(notFoundCards.slice(0,PAY_CASH_OTHER_CARDS)),...(notFound.length>PAY_CASH_OTHER_CARDS?{notFoundOmitted:notFound.length-PAY_CASH_OTHER_CARDS}:{})}:{})};
 }
 function payCashCard({category,amount,currency,nights,country,args,note},{cards,events,day,pointValues,marketDefaults,language}){
  const r=chooseCard({category,amount,currency,...(nights!=null?{nights}:{}),...(country?{country}:{}),...(args.pointValues?{pointValues:args.pointValues}:{})},{cards,events,day,pointValues,marketDefaults});
@@ -243,7 +249,7 @@ const cardLabel=c=>c.name+(c.region?' ('+c.region+')':'');
 function stayProtectionCards(cover){
  const listed=cover.byCard.filter(c=>c.status!=='not_found'),notFound=cover.byCard.filter(c=>c.status==='not_found');
  return {cards:listed.map(c=>({name:c.name,region:c.region,status:c.status,coverage:c.own.map(r=>({type:r.coverageType,title:r.title,basis:r.basis,requiresCardPayment:r.requiresCardPayment,sources:r.sources}))})),
-  ...(notFound.length?{notFound:notFound.map(cardLabel)}:{})};
+  ...(notFound.length?{notFound:notFound.map(cardLabel),notFoundChecked:checkedByPosition(notFound)}:{})};
 }
 export function stayRows(programmes,{nights,pointsPerNight,points}){
  const total=pointsPerNight!=null?pointsPerNight*nights:null;
@@ -376,7 +382,7 @@ function runTool(call,ctx,sink){
    valuation,
    ...(fa.cashFare!=null?{cashComparison:flightCashComparison({args:fa,programmes,valuation,credits})}:{}),
    ...(fa.cashFare!=null&&fa.cashFareCurrency!=null?{payCash:flightPayCash({args:fa,cards:selected,events,day,pointValues,marketDefaults,language})}:{}),
-   protections:{scored:false,coverageTypes:BOOKING_PROTECTIONS.flight,note:'Separate facts, never part of the transfer, credit or cash comparison. The card\'s guide to benefits controls; this is not insurance advice. A card marked not_found has no record held, which is not proof it has no coverage.',cards:cover.byCard.map(c=>({name:c.name,region:c.region,status:c.status,coverage:c.own.map(r=>({type:r.coverageType,title:r.title,basis:r.basis,requiresCardPayment:r.requiresCardPayment,sources:r.sources}))}))}};
+   protections:{scored:false,coverageTypes:BOOKING_PROTECTIONS.flight,note:'Separate facts, never part of the transfer, credit or cash comparison. The card\'s guide to benefits controls; this is not insurance advice. A card marked not_found has no record held, which is not proof it has no coverage. '+CHECKED_NOTE,cards:cover.byCard.map(c=>({name:c.name,region:c.region,status:c.status,...(c.checked?{checked:c.checked}:{}),coverage:c.own.map(r=>({type:r.coverageType,title:r.title,basis:r.basis,requiresCardPayment:r.requiresCardPayment,sources:r.sources}))}))}};
  }
  if(name==='plan_stay'){
   // #480: same rules as plan_flight. Transfer path and maths from verified rules, hotel credits from query_credits, booking
@@ -404,7 +410,7 @@ function runTool(call,ctx,sink){
     ...(sa.pointsPerNight==null?{pointsNote:'No award price per night was stated, so no points needed or shortfall can be worked out.'}:shared?{pointsNote:'The stated points were compared with each programme separately; ask which programme holds them. Never add programmes together.'}:{})},
    credits,
    ...(statedRate?{valuation,cashComparison:stayCashComparison({args:sa,programmes,valuation,credits}),payCash:stayPayCash({args:sa,cards:selected,events,day,pointValues,marketDefaults,language})}:{}),
-   protections:{scored:false,coverageTypes:BOOKING_PROTECTIONS.hotel,note:'Separate facts. The card\'s guide to benefits controls; this is not insurance advice. Cards in notFound have no record held (status not_found), which is not proof they have no coverage: call them not found, never uncovered.',...stayProtectionCards(cover)}};
+   protections:{scored:false,coverageTypes:BOOKING_PROTECTIONS.hotel,note:'Separate facts. The card\'s guide to benefits controls; this is not insurance advice. Cards in notFound have no record held (status not_found), which is not proof they have no coverage: call them not found, never uncovered. '+CHECKED_NOTE+' notFoundChecked groups the notFound positions by "outcome date"; a notFound card in no group was never read.',...stayProtectionCards(cover)}};
  }
  if(name==='plan_trip'){
   // #811: one points budget across the flight and the stay. Each half is the plan_flight / plan_stay result itself, run
@@ -427,7 +433,7 @@ function runTool(call,ctx,sink){
   return {kind:'protections',coverage:'Public summaries of protection benefits. The card\'s guide to benefits controls; this is not insurance advice. A missing record means no record is held, not that the card has no coverage.',asOf:day,scope:{type:args.type||null,region:args.region||null,cardName:args.cardName||null},matchedCards:selected.map(c=>c.name),
    cards:found.cards,
    totalMatches:rules.length,truncated:rules.length>24,rules:rules.slice(0,24),
-   ...(found.cards.some(c=>c.status==='not_found')?{notFoundNote:'For cards marked not_found, say no protection record is held for them and that their guide to benefits may still list coverage. Never say they have no coverage.'}:{})};
+   ...(found.cards.some(c=>c.status==='not_found')?{notFoundNote:'For cards marked not_found, say no protection record is held for them and that their guide to benefits may still list coverage. Never say they have no coverage. '+CHECKED_NOTE}:{})};
  }
  if(name==='query_credits'){
   if(args.yearBasis)return {...queryCreditLedger({basis:args.yearBasis,yearPeriod:args.yearPeriod||'current'},{cards:selectedCards(cards,args),events,day}),scope:{region:args.region||null,cardName:args.cardName||null}};

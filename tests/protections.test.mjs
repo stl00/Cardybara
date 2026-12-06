@@ -347,3 +347,34 @@ test('a wallet holding One Key and Princess Cruises gets their recorded protecti
  for(const id of ['wells-fargo-us-choice-privileges-mastercard','wells-fargo-us-choice-privileges-select-mastercard','barclays-us-holland-america-line-rewards-visa-card','barclays-us-priceline-vip-rewards-visa-card'])assert.equal(queryKnowledge({productId:id,category:'protection'}).count,0,id);
  assert.ok(queryKnowledge({kind:'benefit',category:'protection'}).rules.filter(r=>['wells-fargo-us-one-key-card','barclays-us-princess-cruises-rewards-visa-card'].includes(r.productIds[0])).every(r=>r.evidence.checkedAt==='2026-12-06'&&r.evidence.verification==='official-summary'&&r.evidence.fullTermsReviewed===false));
 });
+
+// #956: a not_found card says whether its issuer page was read and what it named; a found card carries no `checked`.
+import {cardProducts} from '../src/productCatalog.js';
+import {protectionChecks} from '../src/knowledge.js';
+const heldProduct=id=>{const p=cardProducts.find(x=>x.id===id);return {id:'syn-'+id,productId:p.id,name:p.name,bank:p.bank,region:p.region,currency:'USD'};};
+const NAMES_NONE='citi-us-citi-strata-card',NEVER_READ='chase-us-slate-credit-card',UNRECORDABLE='wells-fargo-us-choice-privileges-mastercard',NO_ENTRY='amex-us-us-blue-cash-everyday',FOUND='chase-us-sapphire-reserve';
+const syntheticWallet=ids=>({cards:ids.map(heldProduct),events:[],day:'2026-12-06',language:'en'});
+const checkedFor=(result,id)=>result.cards.find(c=>c.name===heldProduct(id).name);
+test('a not_found card carries what its issuer page check found: names-none, never-read, and no entry treated as never-read',()=>{
+ assert.equal(protectionChecks[NAMES_NONE].outcome,'names-none');assert.equal(protectionChecks[NEVER_READ].outcome,'never-read');assert.equal(protectionChecks[NO_ENTRY],undefined);
+ const result=runWalletTool(call('find_protections',{type:'trip-delay'}),syntheticWallet([NAMES_NONE,NEVER_READ,NO_ENTRY,UNRECORDABLE,FOUND]));
+ const none=checkedFor(result,NAMES_NONE),never=checkedFor(result,NEVER_READ),missing=checkedFor(result,NO_ENTRY),only=checkedFor(result,UNRECORDABLE),found=checkedFor(result,FOUND);
+ for(const c of [none,never,missing,only])assert.equal(c.status,'not_found');
+ assert.deepEqual(none.checked,{outcome:'names-none',date:protectionChecks[NAMES_NONE].checked});assert.match(none.checked.date,/^20\d\d-\d\d-\d\d$/);
+ assert.deepEqual(never.checked,{outcome:'never-read',date:null});
+ assert.deepEqual(missing.checked,{outcome:'never-read',date:null});
+ assert.equal(only.checked.outcome,'names-only-unrecordable');
+ assert.equal(found.status,'found');assert.equal('checked' in found,false);
+ // Outcome and date only: no URL or reference reaches the model.
+ assert.deepEqual(Object.keys(none.checked).sort(),['date','outcome']);
+ assert.match(result.notFoundNote,/read on that date/);assert.match(result.notFoundNote,/page has not been checked/);assert.match(result.notFoundNote,/Do not state or imply/);
+});
+test('a flight plan and a stay plan carry checked for their not_found cards, and the found cards are unchanged',()=>{
+ const ctx=syntheticWallet([NAMES_NONE,NEVER_READ,FOUND]);
+ const flight=runWalletTool(call('plan_flight',{airline:'Delta',route:'JFK to LAX'}),ctx);
+ const byName=n=>flight.protections.cards.find(c=>c.name===heldProduct(n).name);
+ assert.equal(byName(NAMES_NONE).checked.outcome,'names-none');assert.equal(byName(NEVER_READ).checked.outcome,'never-read');assert.equal('checked' in byName(FOUND),false);
+ assert.match(flight.protections.note,/never-read/);
+ const stay=runWalletTool(call('plan_stay',{programme:'Hyatt',nights:3}),ctx);
+ assert.ok(stay.protections);{const names=stay.protections.notFound,at=n=>names.indexOf(heldProduct(n).name+' (US)'),g=stay.protections.notFoundChecked,key='names-none '+protectionChecks[NAMES_NONE].checked;assert.ok(g[key].includes(at(NAMES_NONE)));assert.ok(at(NEVER_READ)>=0&&!Object.values(g).some(l=>l.includes(at(NEVER_READ))));}
+});
