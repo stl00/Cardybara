@@ -55,7 +55,7 @@ if(!live){
  }
  for(const c of ledgerCases){
   const cards=referenceContext.cards.map(card=>c.feeDates?.[card.productId]?{...card,feeDate:c.feeDates[card.productId]}:card);
-  const result=runWalletTool({id:c.id,function:{name:'query_credits',arguments:JSON.stringify(c.args)}},{...referenceContext,cards,events:c.events||[]});
+  const result=runWalletTool({id:c.id,function:{name:'query_credits',arguments:JSON.stringify(c.args)}},{...referenceContext,cards,events:c.events||[],...(c.day?{day:c.day}:{})});
   check(c.id,{expected:c.check(result),answerInLanguage:c.answer.test(renderCreditAnswers([result],c.question)),totalsAddUp:result.cards.every(x=>!x.returned||Math.round((x.returned.used+x.returned.unused+x.returned.skipped+x.returned.notCaptured+x.returned.open)*100)===Math.round(x.returned.available*100))});
  }
  for(const c of tripCases){

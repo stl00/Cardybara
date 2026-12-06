@@ -167,6 +167,7 @@ export function queryCredits({use,when,destination,reuseRememberedDates},{cards,
 }
 
 export const LEDGER_BASIS_CHOICES=LEDGER_BASES;
+export const LEDGER_PERIOD_CHOICES=['current','previous'];
 /**
  * One card's ledger row for the tool. Credits the user marked used under the card's earlier product (#806, after a
  * product change or a different card type chosen for the same card) are already inside the ledger's used total; they
@@ -187,23 +188,28 @@ export function ledgerRow(base,l){
  * How much a card's credits returned in the card year or the calendar year (#288), from the per-card ledger. Amounts are
  * the user's own marks: a past cycle with no mark is notCaptured (the wallet does not know), never used. A card year
  * without a fee date has no totals at all, so zeros cannot pass for "nothing returned".
+ * yearPeriod 'previous' (#893) reads the card year or calendar year before the current one; its dates come from code.
+ * A previous card year that started before the card was opened (the year on its fee date) has no ledger (beforeCard).
  */
-export function queryCreditLedger({basis},{cards,events=[],day}){
+export function queryCreditLedger({basis,yearPeriod='current'},{cards,events=[],day}){
  if(!isRealDate(day))throw TypeError('queryCreditLedger needs the wallet day');
  if(!LEDGER_BASES.includes(basis))throw TypeError('invalid_ledger_basis');
- const ledgers=creditLedger(cards,events,day,{basis}),byId=new Map(ledgers.map(l=>[l.cardId,l]));
+ if(!LEDGER_PERIOD_CHOICES.includes(yearPeriod))throw TypeError('invalid_ledger_period');
+ const previous=yearPeriod==='previous';
+ const ledgers=creditLedger(cards,events,day,{basis,previous}),byId=new Map(ledgers.map(l=>[l.cardId,l]));
  const rows=[];
  for(const card of cards){
   const l=byId.get(card.id);if(!l)continue;
-  const base={card:card.name,cardRegion:card.region,currency:l.currency,basis};
+  const base={card:card.name,cardRegion:card.region,currency:l.currency,basis,yearPeriod};
   if(l.needsFeeDate&&basis==='card-year'){rows.push({...base,needsFeeDate:true,period:null,returned:null,nextStep:'The card has no annual fee date, so its card year is unknown. Ask the user to set it on the card; do not guess the card year or answer with the calendar year instead.'});continue;}
+  if(l.beforeCard){rows.push({...base,beforeCard:true,period:null,returned:null,nextStep:'The previous card year started before this card was opened (the year on its annual fee date), so there is nothing to total for it. Say so plainly; do not answer with zeros or with another year.'});continue;}
   rows.push(ledgerRow(base,l));
  }
  const listed=new Set(rows.map(r=>r.card));
  return {
-  tool:'query_credits',mode:'ledger',today:day,basis,cards:rows,totalCards:rows.length,
+  tool:'query_credits',mode:'ledger',today:day,basis,yearPeriod,cards:rows,totalCards:rows.length,
   unmatchedCards:cards.filter(c=>!listed.has(c.name)).map(c=>c.name),
-  meaning:{used:'Marked used by the user (the marked amount for a partial mark).',notCaptured:'The cycle has ended and the user made no mark. The wallet does not know whether it was used. Never call it used, and never call it missed.',unused:'The user marked it unused, or marked only part of it used, and the cycle has ended.',skipped:'The user chose not to use it that cycle.',open:'The cycle has not ended yet.',available:'Published per-cycle limits summed over every cycle that starts in the period (a monthly credit counts 12).',earlierProduct:'Credits the user marked used under an earlier card type of this card, before a product change. Already included in returned.used and netOfFee; not in available, unused, notCaptured or open. Name them as part of what was captured, never as credits still available on the card.'},
+  meaning:{used:'Marked used by the user (the marked amount for a partial mark).',notCaptured:'The cycle has ended and the user made no mark. The wallet does not know whether it was used. Never call it used, and never call it missed.',unused:'The user marked it unused, or marked only part of it used, and the cycle has ended.',skipped:'The user chose not to use it that cycle.',open:'The cycle has not ended yet.',beforeCard:'The previous card year started before the card was opened; there is no ledger for it, not zero.',yearPeriod:'current is the card year or calendar year containing today; previous is the one before it. Each card\'s period gives its dates.',available:'Published per-cycle limits summed over every cycle that starts in the period (a monthly credit counts 12).',earlierProduct:'Credits the user marked used under an earlier card type of this card, before a product change. Already included in returned.used and netOfFee; not in available, unused, notCaptured or open. Name them as part of what was captured, never as credits still available on the card.'},
   coverage:'Amounts come only from the user\'s manual marks; banks are not read for benefit use. Published limits are not remaining balances. Credits dismissed by the user and one-off or ongoing benefits are not counted. netOfFee is used (or available) minus the published annual fee, not the fee actually charged.'
  };
 }
