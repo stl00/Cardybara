@@ -41,11 +41,29 @@ export function buildReport({build,version,bank,job,records,structure,diagnostic
  const run={status:job?.status||null,phase:job?.phase||null,readError:job?.readError?clean(job.readError):null,received:job?.received??null,pages:job?.pages??null,rejected:job?.rejected??null,
   rejectReasons:Object.fromEntries(Object.entries(job?.rejectReasons||{}).map(([k,v])=>[k,typeof v==='number'?v:null])),sections,
   diagnostic:diagnostic?{adapterBuild:diagnostic.adapterBuild||null,language:diagnostic.language||null,locale:diagnostic.locale||null,cards:diagnostic.cards??null,fieldCount:diagnostic.fieldCount??null}:null};
- const page=structure?.report?{lang:tagLike(structure.report.lang),path:ident(structure.report.path),hashShape:ident(structure.report.hashShape),title:clean(structure.report.title||''),
-  rows:(structure.report.rows||[]).slice(0,1500).map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,['text','aria'].includes(k)?clean(v):k==='id'?ident(v):k==='tag'||k==='role'?code(v):typeof v==='string'?tagLike(v):typeof v==='boolean'?v:null])))}:null;
- return {schema:1,kind:'cardybara-problem-report',createdAt,extension:{version:version||null,build:build||null},bank,region:REGION[bank]||null,
-  run:shapeOnly(run),cards:cardFields(records),structure:page?{capturedAt:structure.capturedAt||null,...page}:null,
+ const page=structure?.report?pageShape(structure.report):null;
+ // Card pages a reading opened (#890): each keyed by run position only, rows bounded like the first page's.
+ const cards=(Array.isArray(structure?.cards)?structure.cards:[]).filter(p=>p?.report&&Array.isArray(p.report.rows)&&/^card-\d{1,3}$/.test(p.card)).slice(-MAX_CARD_PAGES)
+  .map(p=>({card:p.card,capturedAt:/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(p.capturedAt)?p.capturedAt:null,...pageShape(p.report,MAX_CARD_ROWS)}));
+ const report={schema:1,kind:'cardybara-problem-report',createdAt,extension:{version:version||null,build:build||null},bank,region:REGION[bank]||null,
+  run:shapeOnly(run),cards:cardFields(records),structure:page||cards.length?{capturedAt:structure.capturedAt||null,...(page||{}),...(cards.length?{cards}:{})}:null,
   privacy:'Amounts, card numbers, names, dates and free text are replaced by placeholders: # for each digit, [word] or [字] for other words. Only generic label words remain.'};
+ // The whole report stays within the size cap: the oldest card pages go first, the first page stays.
+ while(report.structure?.cards?.length&&JSON.stringify(report).length>REPORT_MAX_CHARS){report.structure.cards.shift();if(!report.structure.cards.length)delete report.structure.cards;}
+ return report;
+}
+const pageShape=(r,max=1500)=>({lang:tagLike(r.lang),path:ident(r.path),hashShape:ident(r.hashShape),title:clean(r.title||''),
+ rows:(r.rows||[]).slice(0,max).map(row=>Object.fromEntries(Object.entries(row).map(([k,v])=>[k,['text','aria'].includes(k)?clean(v):k==='id'?ident(v):k==='tag'||k==='role'?code(v):typeof v==='string'?tagLike(v):typeof v==='boolean'?v:null])))});
+
+// Card detail pages a bank's reading opens, kept besides the first page (#890): Citi US and BOA show billing only
+// there. A page is keyed by the card's position in the run (card-1, card-2, ...), never by tail or name, and the
+// list is bounded: at most MAX_CARD_PAGES pages of MAX_CARD_ROWS rows, oldest dropped first. `fresh` starts a run.
+export const CARD_PAGE_BANKS=['Citi US','BOA'];
+export const MAX_CARD_PAGES=6,MAX_CARD_ROWS=300,REPORT_MAX_CHARS=400000;
+export function keepCardPage(entry,{position,capturedAt,report},fresh=false){
+ if(!Number.isInteger(position)||position<1||position>999||!report||!Array.isArray(report.rows))return entry||null;
+ const page={card:'card-'+position,capturedAt:capturedAt||null,report:{...report,rows:report.rows.slice(0,MAX_CARD_ROWS)}};
+ return {...(entry||{}),cards:[...(fresh?[]:Array.isArray(entry?.cards)?entry.cards:[]),page].slice(-MAX_CARD_PAGES)};
 }
 
 // One way to gather a report, for the popup and the wallet page. Outside the extension (no chrome.storage) the
@@ -61,9 +79,11 @@ export async function collectReport(job,state,api=globalThis.chrome){
 
 // Replay a report's page structure as synthetic text a reader can parse, for a failing fixture.
 // Each # becomes a digit from a counter so amounts differ; date shapes become 12 Dec 2030, which reads the same day-first or month-first.
-export function replayText(report){
+// With `card` ('card-2'), the page kept for that card in the run instead of the first page.
+export function replayText(report,card=null){
  let n=0;const digit=()=>String((n++%9)+1);
  const value=s=>s.replace(/(?<![#\d])#{1,2}\/#{1,2}\/#{4}(?![#\d])/g,'12/12/2030').replace(/(?<![#\d])#{4}-#{2}-#{2}(?![#\d])/g,'2030-12-12')
   .replace(/(?<![#\d,.])####(?![#\d,.])/g,'0000').replace(/#/g,digit).replace(/\[word\]/g,'Word').replace(/\[字\]/g,'字').replace(/\[x\]/g,'x');
- return (report?.structure?.rows||[]).flatMap(r=>[r.aria,r.text].filter(Boolean)).map(value).join('\n');
+ const rows=card?(report?.structure?.cards||[]).filter(p=>p.card===card).flatMap(p=>p.rows||[]):report?.structure?.rows||[];
+ return rows.flatMap(r=>[r.aria,r.text].filter(Boolean)).map(value).join('\n');
 }
