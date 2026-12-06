@@ -1,7 +1,7 @@
 // Hourly alert check and KV switches (stl00/Cardybara#259). Synthetic query results and an in-memory GitHub only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL,ERRORS_WINDOW_SQL,ACCOUNTS_WINDOW_SQL,ACCOUNTS_ROUTES_WINDOW_SQL,RATE_WINDOW_SQL,RATE_BASELINE_SQL,RATE_WINDOWS,LONG_WINDOW_COMMENT_MS,LABELS,SIGNALS,BLIND_SINCE_KEY,PURGE_FAILED_SQL,PURGE_CAPPED_SQL,mailSql,monthOf,PLAID_LIMIT_SQL} from '../gateway/src/alerts.js';
+import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL,ERRORS_WINDOW_SQL,ACCOUNTS_WINDOW_SQL,ACCOUNTS_ROUTES_WINDOW_SQL,RATE_WINDOW_SQL,RATE_BASELINE_SQL,RATE_WINDOWS,LONG_WINDOW_COMMENT_MS,LABELS,SIGNALS,BLIND_SINCE_KEY,PURGE_FAILED_SQL,PURGE_CAPPED_SQL,mailSql,monthOf,PLAID_LIMIT_SQL,LATENCY_SQL,LATENCY_BASELINE_SQL,LATENCY_WINDOWS} from '../gateway/src/alerts.js';
 import {parseSwitches,withoutDisabledTools,unavailableText} from '../gateway/src/switches.js';
 import {callLedger,SETTINGS_KEY} from '../gateway/src/gateway.js';
 import {localGateway} from '../gateway/src/local.mjs';
@@ -53,9 +53,9 @@ test('thresholds come from KV settings.alerts over the defaults; an invalid one 
 });
 
 // A fake GitHub and SQL API behind one fetch.
-function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:1000,repaired:0,fallbacks:0},recent={turns:100},push={runs:4,stuck:0,min_age:0},pushRecent={runs:12},accounts={requests:100,server_errors:0},accountRoutes=[],issues=[],errorsLonger={'24h':{turns:0,errors:0},'7d':{turns:0,errors:0}},accountsLonger={'24h':{requests:0,server_errors:0},'7d':{requests:0,server_errors:0}},accountRoutesLonger={'24h':[],'7d':[]},rateLonger=null,purge={runs:3,failed_runs:0},purgeDay={runs:24,capped_sessions:0,capped_email_codes:0,capped_passkey_challenges:0,capped_auth_limits:0},mail={mails:100},plaidLimit={refusals:0}}={}){
- const w={hour,week,recent,push,pushRecent,accounts,accountRoutes,issues,purge,purgeDay,mail,plaidLimit,errorsLonger,accountsLonger,accountRoutesLonger,rateLonger:rateLonger||Object.fromEntries(['24h','7d','28d'].map(k=>[k,{current:{turns:0,repaired:0,fallbacks:0},baseline:{turns:0,repaired:0,fallbacks:0}}])),calls:[],failSql:false,now:NOW};
- const longer=(table,body)=>{for(const k of ['24h','7d','28d'])if(table[k]===body)return k;return null;};
+function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:1000,repaired:0,fallbacks:0},recent={turns:100},push={runs:4,stuck:0,min_age:0},pushRecent={runs:12},accounts={requests:100,server_errors:0},accountRoutes=[],issues=[],errorsLonger={'24h':{turns:0,errors:0},'7d':{turns:0,errors:0}},accountsLonger={'24h':{requests:0,server_errors:0},'7d':{requests:0,server_errors:0}},accountRoutesLonger={'24h':[],'7d':[]},rateLonger=null,purge={runs:3,failed_runs:0},purgeDay={runs:24,capped_sessions:0,capped_email_codes:0,capped_passkey_challenges:0,capped_auth_limits:0},mail={mails:100},plaidLimit={refusals:0},latency=null}={}){
+ const w={hour,week,recent,push,pushRecent,accounts,accountRoutes,issues,purge,purgeDay,mail,plaidLimit,errorsLonger,accountsLonger,accountRoutesLonger,rateLonger:rateLonger||Object.fromEntries(['24h','7d','28d'].map(k=>[k,{current:{turns:0,repaired:0,fallbacks:0},baseline:{turns:0,repaired:0,fallbacks:0}}])),latency:latency||Object.fromEntries(['1h','24h','7d'].map(k=>[k,{current:{turns:0,p95:null},baseline:{turns:0,p95:null}}])),calls:[],failSql:false,now:NOW};
+ const longer=(table,body)=>{for(const k of ['1h','24h','7d','28d'])if(table[k]===body)return k;return null;};
  w.fetch=async(url,init={})=>{
   w.calls.push(url);
   if(url.includes('/analytics_engine/sql')){
@@ -66,6 +66,8 @@ function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:100
    if((k=longer(ERRORS_WINDOW_SQL,init.body)))return Response.json({data:[w.errorsLonger[k]]});
    if((k=longer(RATE_WINDOW_SQL,init.body)))return Response.json({data:[w.rateLonger[k].current]});
    if((k=longer(RATE_BASELINE_SQL,init.body)))return Response.json({data:[w.rateLonger[k].baseline]});
+   if((k=longer(LATENCY_SQL,init.body)))return Response.json({data:[w.latency[k].current]});
+   if((k=longer(LATENCY_BASELINE_SQL,init.body)))return Response.json({data:[w.latency[k].baseline]});
    if((k=longer(ACCOUNTS_WINDOW_SQL,init.body)))return Response.json({data:[w.accountsLonger[k]]});
    if((k=longer(ACCOUNTS_ROUTES_WINDOW_SQL,init.body)))return Response.json({data:w.accountRoutesLonger[k]});
    const row=init.body===ACCOUNTS_SQL?w.accounts:init.body===HOUR_SQL?w.hour:init.body===WEEK_SQL?w.week:init.body===SILENCE_SQL?w.recent:init.body===PUSH_SQL?w.push:init.body===PUSH_RECENT_SQL?w.pushRecent:init.body===PURGE_FAILED_SQL?w.purge:init.body===PURGE_CAPPED_SQL?w.purgeDay:init.body===mailSql(w.now)?w.mail:init.body===PLAID_LIMIT_SQL?w.plaidLimit:assert.fail('unexpected query');
@@ -853,4 +855,95 @@ test('plaid_slots: an unreadable refusal query is logged and is one failed group
  const r=await run(env,w,logs);
  assert.equal(state(r.results,'plaid_slots'),'unknown');assert.equal(state(r.results,'blind'),'ok');
  assert.ok(logs.some(l=>l.includes('plaid_limit_metrics_unreadable')));
+});
+
+// --- Latency (#901): p95 of duration_ms against the p95 of its baseline, with the quiet-hour windows of repair/fallback.
+const lat=(turns,p95)=>({turns,p95});
+const latWorld=(rows={})=>Object.fromEntries(LATENCY_WINDOWS.map(k=>[k,rows[k]===undefined?{current:lat(5,1000),baseline:lat(500,4000)}:rows[k]]));
+const latVerdict=(latency,t)=>evaluate({latency},t).find(r=>r.signal==='latency');
+test('latency: defaults, signal and thresholds from KV settings.alerts',()=>{
+ assert.ok(SIGNALS.includes('latency'));
+ assert.deepEqual(LATENCY_WINDOWS,['1h','24h','7d']);
+ assert.equal(DEFAULT_THRESHOLDS.latencyP95FloorMs,15000);assert.equal(DEFAULT_THRESHOLDS.latencyP95Ratio,1.5);assert.equal(DEFAULT_THRESHOLDS.minTurns,20);
+ const {thresholds,invalid}=readThresholds({alerts:{latencyP95FloorMs:120000,latencyP95Ratio:2}});
+ assert.equal(thresholds.latencyP95FloorMs,120000);assert.equal(thresholds.latencyP95Ratio,2);assert.deepEqual(invalid,[]);
+ assert.deepEqual(readThresholds({alerts:{latencyP95FloorMs:600001,latencyP95Ratio:-1}}).invalid.sort(),['latencyP95FloorMs','latencyP95Ratio']);
+});
+test('latency: a slow busy hour breaches; above the floor but within the ratio, or within the ratio but below the floor, stays ok',()=>{
+ const slow=latVerdict(latWorld({'1h':{current:lat(40,24000),baseline:lat(800,8000)}}));
+ assert.equal(slow.state,'breach');assert.equal(slow.window,'1h');
+ assert.deepEqual(slow.figures,{window:'1h',p95Ms:24000,baselineP95Ms:8000,floorMs:15000,ratio:1.5,turnsLastHour:40,turnsPriorWeek:800});
+ // Baseline-normal: slow in absolute terms, but the baseline was as slow.
+ assert.equal(latVerdict(latWorld({'1h':{current:lat(40,24000),baseline:lat(800,20000)}})).state,'ok');
+ // Three times the baseline but still a quick answer: the floor keeps it ok.
+ assert.equal(latVerdict(latWorld({'1h':{current:lat(40,12000),baseline:lat(800,4000)}})).state,'ok');
+ // Exactly at both thresholds breaches.
+ assert.equal(latVerdict(latWorld({'1h':{current:lat(20,15000),baseline:lat(20,10000)}})).state,'breach');
+ // Thresholds from settings apply.
+ assert.equal(latVerdict(latWorld({'1h':{current:lat(40,24000),baseline:lat(800,8000)}}),{...DEFAULT_THRESHOLDS,latencyP95Ratio:4}).state,'ok');
+});
+test('latency: a quiet hour is judged on 24 hours, then 7 days, with the window named',()=>{
+ const day=latVerdict(latWorld({'24h':{current:lat(30,30000),baseline:lat(200,9000)}}));
+ assert.equal(day.state,'breach');assert.equal(day.window,'24h');
+ assert.deepEqual(day.figures,{window:'24h',p95Ms:30000,baselineP95Ms:9000,floorMs:15000,ratio:1.5,turnsLast24Hours:30,turnsPrior7Days:200});
+ const week=latVerdict(latWorld({'24h':{current:lat(8,90000),baseline:lat(200,9000)},'7d':{current:lat(60,18000),baseline:lat(300,6000)}}));
+ assert.equal(week.state,'breach');assert.equal(week.figures.turnsLast7Days,60);assert.equal(week.figures.turnsPrior28Days,300);
+ // A busy hour decides on its own, even when a longer window would breach.
+ assert.equal(latVerdict(latWorld({'1h':{current:lat(25,5000),baseline:lat(500,4000)},'24h':{current:lat(300,90000),baseline:lat(500,4000)}})).window,'1h');
+});
+test('latency: too few turns in every window, or in the chosen baseline, or no p95, is unknown, never ok',()=>{
+ const none=latVerdict(latWorld({'24h':{current:lat(19,90000),baseline:lat(500,1000)},'7d':{current:lat(19,90000),baseline:lat(500,1000)}}));
+ assert.equal(none.state,'unknown');assert.deepEqual(none.figures,{turnsLastHour:5,minTurns:20,turnsLast24Hours:19,turnsLast7Days:19});
+ const thinBase=latVerdict(latWorld({'1h':{current:lat(40,90000),baseline:lat(19,1000)}}));
+ assert.equal(thinBase.state,'unknown');assert.equal(thinBase.window,'1h');assert.equal(thinBase.figures.turnsPriorWeek,19);
+ assert.equal(latVerdict(latWorld({'1h':{current:lat(40,null),baseline:lat(500,1000)}})).state,'unknown','no p95');
+ assert.equal(latVerdict(null).state,'unknown','unreadable');
+ assert.equal(latVerdict(latWorld({'1h':null})).state,'unknown','an unreadable hour is never skipped');
+});
+test('latency: every window query is the TURN condition of HOUR_SQL with a weighted p95 of double7, over the issue\'s hours',()=>{
+ const where=q=>q.match(/WHERE (.*?) AND timestamp/)[1];
+ for(const [k,h,b] of [['1h',1,168],['24h',24,168],['7d',168,672]]){
+  for(const q of [LATENCY_SQL[k],LATENCY_BASELINE_SQL[k]]){assert.equal(where(q),where(HOUR_SQL),'same TURN condition '+k);assert.match(q,/^SELECT SUM\(_sample_interval\) AS turns, quantileWeighted\(0\.95, double7, _sample_interval\) AS p95 FROM cardybara_agent_metrics /);}
+  assert.match(LATENCY_SQL[k],new RegExp(`AND timestamp > NOW\\(\\) - INTERVAL '${h}' HOUR FORMAT JSON$`));
+  assert.match(LATENCY_BASELINE_SQL[k],new RegExp(`AND timestamp > NOW\\(\\) - INTERVAL '${h+b}' HOUR AND timestamp <= NOW\\(\\) - INTERVAL '${h}' HOUR FORMAT JSON$`));
+ }
+ // The hourly baseline is the same 7 days before the hour as WEEK_SQL.
+ assert.equal(LATENCY_BASELINE_SQL['1h'].match(/timestamp > .*$/)[0],WEEK_SQL.match(/timestamp > .*$/)[0]);
+});
+test('latency: the docs carry the window SQL and the thresholds',async()=>{
+ const docs=readFileSync(new URL('../docs/GATEWAY.md',import.meta.url),'utf8').replace(/\s+/g,' ');
+ const flat=q=>q.replace(/ FORMAT JSON$/,'').replace(/\s+/g,' ');
+ assert.ok(docs.includes(flat(LATENCY_SQL['24h']).replace("'24' HOUR","'<W>' HOUR")),'window');
+ assert.ok(docs.includes(flat(LATENCY_BASELINE_SQL['24h']).replace("'192' HOUR","'<W + B>' HOUR").replace("<= NOW() - INTERVAL '24' HOUR","<= NOW() - INTERVAL '<W>' HOUR")),'baseline');
+ for(const k of Object.keys(DEFAULT_THRESHOLDS))assert.ok(docs.includes(`"${k}":${DEFAULT_THRESHOLDS[k]}`),'settings.alerts example names '+k);
+});
+test('latency: a 24-hour breach opens an aggregates-only incident, comments once a day, and a quiet hour does not close it',async()=>{
+ const env=await alertEnv(),w=world({latency:latWorld({'24h':{current:lat(30,30000),baseline:lat(200,9000)}})});
+ const r=await run(env,w);
+ assert.deepEqual(r.done,['latency:opened']);
+ const [issue]=w.issues;
+ assert.equal(issue.title,'Assistant alert: latency');
+ assert.match(issue.body,/window: 24h/);assert.match(issue.body,/p95Ms: 30000/);assert.match(issue.body,/baselineP95Ms: 9000/);assert.match(issue.body,/turnsLast24Hours: 30/);
+ assert.ok(!/blob[0-9]|double[0-9]|synthetic/.test(issue.body),'aggregates only');
+ w.now+=3600e3;assert.deepEqual((await run(env,w)).done,[],'a 24-hour window comments at most once a day');
+ w.now+=LONG_WINDOW_COMMENT_MS;assert.deepEqual((await run(env,w)).done,['latency:commented']);
+ w.now+=3600e3;w.latency=latWorld({'24h':{current:lat(3,30000),baseline:lat(200,9000)},'7d':{current:lat(10,1000),baseline:lat(200,1000)}});
+ assert.deepEqual((await run(env,w)).done,[],'unknown neither closes nor comments');assert.equal(issue.state,'open');
+ w.now+=3600e3;w.latency=latWorld({'1h':{current:lat(40,5000),baseline:lat(500,4000)}});
+ assert.deepEqual((await run(env,w)).done,['latency:closed']);assert.match(issue.comments.at(-1),/Healthy again/);
+});
+test('latency: an unreadable latency query is unknown, logged, and one failed group, not blind; every query failing is blind',async()=>{
+ const issues=[{number:9,state:'open',title:'Assistant alert: latency',labels:LABELS,comments:[]}];
+ const w=world({issues}),orig=w.fetch,logs=[],latQ=new Set([...Object.values(LATENCY_SQL),...Object.values(LATENCY_BASELINE_SQL)]);
+ w.fetch=async(url,init)=>latQ.has(init?.body)?new Response('x',{status:500}):orig(url,init);
+ const r=await run(await alertEnv(),w,logs);
+ assert.equal(state(r.results,'latency'),'unknown');assert.equal(state(r.results,'blind'),'ok');assert.deepEqual(r.done,[]);assert.equal(issues[0].state,'open');
+ assert.ok(logs.some(l=>l.includes('latency_metrics_unreadable')));
+ // Only the latency group readable is not blind; all ten groups failing is.
+ const w2=world(),orig2=w2.fetch;
+ w2.fetch=async(url,init)=>url.includes('/analytics_engine/sql')&&!latQ.has(init?.body)?new Response('x',{status:500}):orig2(url,init);
+ assert.equal(state((await run(await alertEnv(),w2)).results,'blind'),'ok');
+ const w3=world();w3.failSql=true;
+ const r3=await run(await alertEnv(),w3);
+ assert.equal(state(r3.results,'latency'),'unknown');assert.match(r3.results.find(x=>x.signal==='blind').figures.sources,/metrics_unreadable/);
 });

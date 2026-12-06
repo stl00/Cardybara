@@ -306,15 +306,18 @@ test('the latency line: p50 and p95 of duration_ms for the week and the week bef
  assert.match(q.latencyPrev,/timestamp >= toDateTime\('2026-11-16 00:00:00'\) AND timestamp < toDateTime\('2026-11-23 00:00:00'\)/);
  const rows={...normal,latency:[{turns:40,p50:1234.4,p95:5678.9}],latencyPrev:[{turns:25,p50:1100,p95:4000}]};
  const above=lineOf((await postedWith(undefined,rows)).body,'Agent latency:');
- assert.equal(above,'Agent latency: p50 1234 ms, p95 5679 ms over 40 turns; week before p50 1100 ms, p95 4000 ms over 25 turns');
+ assert.equal(above,'Agent latency: p50 1234 ms, p95 5679 ms over 40 turns; week before p50 1100 ms, p95 4000 ms over 25 turns; alert latency at p95 >= 15000 ms (latencyP95FloorMs) and >= 1.5x baseline p95 (latencyP95Ratio), minTurns 20');
  const below=lineOf((await postedWith(undefined,{...rows,latency:[{turns:19,p50:900,p95:2000}],latencyPrev:[]})).body,'Agent latency:');
- assert.equal(below,'Agent latency: n/a (19 turns, under 20); week before n/a (0 turns, under 20)');
+ assert.equal(below,'Agent latency: n/a (19 turns, under 20); week before n/a (0 turns, under 20); alert latency at p95 >= 15000 ms (latencyP95FloorMs) and >= 1.5x baseline p95 (latencyP95Ratio), minTurns 20');
  // minTurns follows KV settings.alerts, as the alert check.
  const lowered=lineOf((await postedWith({alerts:{minTurns:10}},{...rows,latency:[{turns:19,p50:900,p95:2000}]})).body,'Agent latency:');
  assert.match(lowered,/^Agent latency: p50 900 ms, p95 2000 ms over 19 turns; week before p50 1100 ms/);
  // A string or negative figure becomes 0, never text.
  const odd=lineOf((await postedWith(undefined,{...rows,latency:[{turns:30,p50:'synthetic text',p95:-5}]})).body,'Agent latency:');
  assert.match(odd,/^Agent latency: p50 0 ms, p95 0 ms over 30 turns/);
+ // The alert thresholds (#901) follow KV settings.alerts by the same names as the hourly latency alert.
+ const tuned=lineOf((await postedWith({alerts:{minTurns:10,latencyP95FloorMs:9000,latencyP95Ratio:2}},rows)).body,'Agent latency:');
+ assert.match(tuned,/; alert latency at p95 >= 9000 ms \(latencyP95FloorMs\) and >= 2x baseline p95 \(latencyP95Ratio\), minTurns 10$/);
 });
 test('an unreadable latency query posts nothing, as any other query',async()=>{
  const e=await env(),w=world(),logs=[];
@@ -327,6 +330,6 @@ test('privacy: with switches and latency the body holds only numbers, fixed name
  const sw=lineOf(body,'Switches:'),lat=lineOf(body,'Agent latency:');
  // Only key names, on/off, a model of ALLOWED_MODELS, tool names of the switch rule and the fixed pointer.
  assert.equal(sw,'Switches: assistantOff on, forceModel deepseek-flash, disabledTools plan_trip, old_tool_0882 (not a current tool) (see KV switches: https://github.com/stl00/Cardybara/blob/main/docs/GATEWAY.md#kv-switches; clear with `node scripts/gateway-settings.mjs clear-switch <name>`)');
- assert.match(lat.replace(/Agent latency|week before|p50|p95|ms|over|turns|n\/a|under/g,''),/^[\d.:,;() ]*$/);
+ assert.match(lat.replace(/Agent latency|week before|alert latency at|baseline|latencyP95FloorMs|latencyP95Ratio|minTurns|p50|p95|ms|over|turns|n\/a|under|and|x/g,''),/^[\d.:,;()>= ]*$/);
  assert.ok(!/synthetic|@/.test(body));
 });
