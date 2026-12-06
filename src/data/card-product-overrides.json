@@ -3230,6 +3230,12 @@
       "checkedAt": "2026-12-05",
       "terms": "unverified",
       "convertedFrom": "webp"
+    },
+    "accountSite": {
+      "host": "citiretailservices.citibankonline.com",
+      "sourceUrl": "https://www.citi.com/credit-cards/citi-home-depot-consumer-credit-card",
+      "checkedAt": "2026-12-06",
+      "quote": "Already have a card? Sign on to manage your account"
     }
   },
   {
@@ -3243,6 +3249,33 @@
       "checkedAt": "2026-12-05",
       "terms": "unverified",
       "convertedFrom": "webp"
+    }
+  },
+  {
+    "id": "citi-us-pro-xtra-credit-card",
+    "accountSite": {
+      "host": "www.retailservicescommercial.citi.com",
+      "sourceUrl": "https://www.citi.com/credit-cards/home-depot-pro-xtra-credit-card",
+      "checkedAt": "2026-12-06",
+      "quote": "Already have a card? Sign on to manage your account"
+    }
+  },
+  {
+    "id": "citi-us-wayfair-credit-cards",
+    "accountSite": {
+      "host": "www.wayfair.accountonline.com",
+      "sourceUrl": "https://www.citi.com/credit-cards/wayfair-credit-cards",
+      "checkedAt": "2026-12-06",
+      "quote": "Manage Your Account Online at wayfair.accountonline.com"
+    }
+  },
+  {
+    "id": "citi-us-dillards-credit-cards",
+    "accountSite": {
+      "host": "dillards.accountonline.com",
+      "sourceUrl": "https://www.citi.com/credit-cards/dillards-credit-cards",
+      "checkedAt": "2026-12-06",
+      "quote": "Manage Your Account Online at dillards.accountonline.com"
     }
   }
 ]
