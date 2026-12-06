@@ -1,6 +1,7 @@
 import {profileForCard,benefitPeriod,benefitProfiles} from './benefitRules.js';
 import {dismissKey,dismissedKeys,ONE_OFF_PERIODS,taskMark,offCycleStatus,latestOf} from './personalBenefits.js';
 import {anniversaryPeriod,cleanFeeDate} from './feeDate.js';
+import {ruleRevisions,knowledgeManifest} from './knowledge.js';
 // Per-card credit ledger. A pure function of cards, the user's own marks and a day: no clock, no storage, so the
 // wallet page and the assistant read the same numbers. Amounts are the published per-cycle limits; "used" is only
 // what the user marked. A cycle that ended with no mark is "not captured": the wallet does not know, and never
@@ -32,6 +33,29 @@ export function cyclesInWindow(rule,window,feeDate){
  return out;
 }
 // partialAtLimit: a partly-used mark with no amount counts the cycle's public limit (earlier-product credits, #806).
+/**
+ * The cycles of one credit inside the window, each with the terms of the rule revision in force on the cycle's start day
+ * (#892). The profile carries only the revision chosen for the knowledge day, so a revision with a later effectiveFrom
+ * would otherwise hide the rule's earlier cycles. A cycle starting before the rule's first revision is kept when it
+ * overlaps that revision's span, as before. Returns [{period,rule}], or null when the rule has no revision records.
+ */
+export function revisionCycles(b,window,feeDate,knownAt,records=ruleRevisions(b.knowledgeRuleId)){
+ const revs=records.filter(r=>r.status==='published'&&r.evidence.checkedAt<=knownAt);
+ if(!revs.length)return null;
+ const view=r=>{const {effectiveFrom:f,effectiveThrough:t}=r.validity,x={...b,...r.terms,revisionId:r.revisionId};delete x.validFrom;delete x.validThrough;if(f)x.validFrom=f;if(t)x.validThrough=t;return x;};
+ const views=revs.map(view);
+ const inForce=day=>{let best=null;for(const v of views)if((!v.validFrom||v.validFrom<=day)&&(!v.validThrough||v.validThrough>=day)&&(!best||revs.find(r=>r.revisionId===v.revisionId).revision>revs.find(r=>r.revisionId===best.revisionId).revision))best=v;return best;};
+ // No revision in force on a day before the rule starts: the earliest later-starting one owns it.
+ const owner=day=>inForce(day)||views.filter(v=>v.validFrom&&v.validFrom>day).sort((x,y)=>x.validFrom<y.validFrom?-1:1)[0]||null;
+ const out=[];
+ for(const v of views){
+  for(const p of cyclesInWindow(v,window,feeDate)){
+   if(owner(p.start)!==v||(v.validFrom&&v.validFrom>p.end)||(v.validThrough&&v.validThrough<p.start))continue;
+   out.push({period:p,rule:v});
+  }
+ }
+ return out.sort((x,y)=>x.period.start<y.period.start?-1:1);
+}
 function cycleRow(card,rule,period,events,asOf,{partialAtLimit=false}={}){
  const key=JSON.stringify([card.id,rule.knowledgeRuleId,period.start,period.end]);
  const per=rule.monthlyAmounts?.[Number(period.start.slice(5,7))-1]??rule.amount;
@@ -108,7 +132,7 @@ const sum=(into,row)=>{for(const k of Object.keys(ZERO()))into[k]=cents(into[k]+
  * @param {object[]} cards wallet cards (id, name, bank, region, currency, feeDate)
  * @param {object[]} events the user's credit marks
  * @param {string} asOf wallet day, YYYY-MM-DD
- * @param {{basis?:'card-year'|'calendar-year',previous?:boolean}} options previous: the period before the current one. Its cycles have all ended, so nothing in it is open
+ * @param {{basis?:'card-year'|'calendar-year',previous?:boolean,knowledgeAsOf?:string}} options knowledgeAsOf: resolve the knowledge profile at this day instead of the shipped manifest day. previous: the period before the current one. Its cycles have all ended, so nothing in it is open
  * @returns one entry per card with a known credit profile: amounts in the card's currency (available = used +
  * unused + skipped + notCaptured + open), the published annual fee, and a note when the basis cannot be worked out.
  * A card whose product changed may also carry `earlierProduct` ({used,count,credits:[{ruleId,title,cycle,count,used}]}):
@@ -120,11 +144,11 @@ const sum=(into,row)=>{for(const k of Object.keys(ZERO()))into[k]=cents(into[k]+
  * are left out, and the credit carries `dismissed: true`. A dismissed four-year / one-off credit still counts in `offCycle`
  * for the window it was used in. A dismissed credit with nothing used in the window leaves the entry as if it did not exist.
  */
-export function creditLedger(cards,events,asOf,{basis='card-year',previous=false}={}){
+export function creditLedger(cards,events,asOf,{basis='card-year',previous=false,knowledgeAsOf}={}){
  if(!LEDGER_BASES.includes(basis))throw Error('invalid_ledger_basis');
  const dismissed=dismissedKeys(events),out=[];
  for(const card of cards||[]){
-  const profile=profileForCard(card);if(!profile)continue;
+  const profile=profileForCard(card,{asOf:knowledgeAsOf});if(!profile)continue;
   const feeDate=cleanFeeDate(card.feeDate)?card.feeDate:null,window=ledgerWindow(basis,feeDate,asOf,{previous});
   const fee=profile.fees?.currency===card.currency||!card.currency?profile.fees?.primaryAnnual??null:null;
   const entry={cardId:card.id,basis,previous,currency:card.currency||profile.fees?.currency,period:window,annualFee:fee,...ZERO(),credits:[],needsFeeDate:false,beforeCard:false,excluded:{cardYearCredits:0,oneOffOrOngoing:0},offCycle:{available:0,used:0,count:0,credits:[]}};
@@ -143,8 +167,8 @@ export function creditLedger(cards,events,asOf,{basis='card-year',previous=false
    }
    if(FEE_DATE_PERIODS.has(b.period)&&!feeDate&&basis==='calendar-year'){if(isDismissed)continue;entry.excluded.cardYearCredits++;entry.needsFeeDate=true;continue;}
    if(!window)continue;
-   const cycles=cyclesInWindow(b,window,feeDate).filter(p=>(!b.validFrom||b.validFrom<=p.end)&&(!b.validThrough||b.validThrough>=p.start));
-   const rows=cycles.map(p=>cycleRow(card,b,p,events,asOf)).filter(r=>r&&(!isDismissed||r.used>0&&(r.status==='used'||r.status==='partial')));
+   const cycles=revisionCycles(b,window,feeDate,knowledgeAsOf||knowledgeManifest.asOf)||cyclesInWindow(b,window,feeDate).filter(p=>(!b.validFrom||b.validFrom<=p.end)&&(!b.validThrough||b.validThrough>=p.start)).map(p=>({period:p,rule:b}));
+   const rows=cycles.map(c=>cycleRow(card,c.rule,c.period,events,asOf)).filter(r=>r&&(!isDismissed||r.used>0&&(r.status==='used'||r.status==='partial')));
    if(!rows.length)continue;
    const credit={ruleId:b.knowledgeRuleId,title:b.title,cycle:b.period,cycles:rows.length,...rows.reduce(sum,ZERO()),...(isDismissed?{dismissed:true}:{})};
    entry.credits.push(credit);sum(totals,credit);
