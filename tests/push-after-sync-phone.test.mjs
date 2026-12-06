@@ -250,3 +250,67 @@ test('phone: a device record the gateway forgot is back after the app is reopene
     }, {origin: srv.origin, init: init(seed)});
   } finally { srv.server.closeAllConnections?.(); srv.server.close(); }
 });
+
+// #948: the Web Push line on the reminder card says what the phone's fire times cover: the bills it held at its last sync.
+// Page expression: the line's text, and the time of the last sync as the page formats it (the same options as the card).
+const SCOPE = `(()=>{const e=document.querySelector('.reminder-settings .reminder-push-scope');const s=JSON.parse(localStorage.getItem('cardybara-sync-v1')||'{}');
+return {line:e?e.innerText:null,syncedAt:s.syncedAt??null,when:s.syncedAt==null?null:new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(s.syncedAt))}})()`;
+
+test('phone: the Web Push line names the time of the last sync, moves with the next sync, and is absent with push off', {timeout: 240000, skip}, async () => {
+  const srv = await startServer();
+  try {
+    const a = await nodeDevice(srv.fetchFn);
+    a.set(WALLET_CARDS_KEY, CARDS);
+    a.set(REMINDER_SETTINGS_KEY, SETTINGS);
+    await a.syncOnce();
+
+    const b = await nodeDevice(srv.fetchFn);
+    const base = {'cardybara-language': 'zh-CN', [GUIDE_KEY]: '1', [REMINDER_SETTINGS_KEY]: JSON.stringify(SETTINGS)};
+    for (const k of b.storage.keys()) base[k] = b.storage.getItem(k);
+    const puts = () => srv.pushes.filter(p => p.method === 'PUT');
+
+    // Push on: the line carries the time of B's last sync.
+    const seedOn = {...base, [PUSH_STATE_KEY]: JSON.stringify({device: 'F'.repeat(22), subscribed: true, sent: null})};
+    await withPhone(async c => {
+      await c.goto('/#settings');
+      await c.until(`document.querySelector('.reminder-settings .reminder-push-scope')`, 'the Web Push line');
+      await c.until(`JSON.parse(localStorage.getItem('cardybara-sync-v1')||'{}').syncedAt`, 'the first sync', 20000);
+      await c.until(`(${SCOPE}).line&&(${SCOPE}).line.includes((${SCOPE}).when)`, 'the line names the last sync time');
+      const first = await c.evaluate(SCOPE);
+      assert.match(first.line, /同步/);
+      assert.match(first.line, /其他设备/);
+
+      // A reads a new due date and syncs; B pulls. The line's time follows B's new sync and the next PUT carries the fire time.
+      const before = puts().length;
+      await new Promise(r => setTimeout(r, 1100));
+      a.set(LIVE_KEY, {Chase: mergeBankResult(undefined, {bank: 'Chase', status: 'updated', attemptedAt: new Date(NOW).toISOString(), patches: [
+        {id: 'bank-1', capturedAt: new Date(NOW).toISOString(), fields: {due: DUE, statement: 100}}]})});
+      await a.syncOnce();
+      await c.evaluate(`dispatchEvent(new Event('online'))`);
+      await c.until(`(${SCOPE}).syncedAt>${first.syncedAt}`, 'a newer sync time', 20000);
+      await c.until(`(${SCOPE}).line.includes((${SCOPE}).when)`, 'the line shows the newer time');
+      for (let i = 0; i < 600 && puts().length <= before; i++) await c.pause(100);
+      assert.ok(puts().length > before, 'a new PUT /v1/push after the sync');
+      assert.ok(puts().at(-1).body.times.some(t => t.kind === 'payment'), 'the new due date has a fire time');
+      assert.deepEqual(c.errors, []);
+    }, {origin: srv.origin, init: init(seedOn)});
+
+    // Signed out (no session, sync off): the line says the reminders cover this device's bills only.
+    const seedOut = {...seedOn};
+    for (const k of Object.keys(seedOut)) if (/account|sync/i.test(k)) delete seedOut[k];
+    await withPhone(async c => {
+      await c.goto('/#settings');
+      await c.until(`document.querySelector('.reminder-settings .reminder-push-scope')`, 'the Web Push line');
+      const line = (await c.evaluate(SCOPE)).line;
+      assert.match(line, /只覆盖这台设备/);
+      assert.ok(!/同步/.test(line), line);
+    }, {origin: srv.origin, init: init(seedOut)});
+
+    // Negative control: push off shows no such line.
+    await withPhone(async c => {
+      await c.goto('/#settings');
+      await c.until(`document.querySelector('.reminder-settings button[role=switch]')`, 'the reminder card');
+      assert.equal((await c.evaluate(SCOPE)).line, null);
+    }, {origin: srv.origin, init: init(base)});
+  } finally { srv.server.closeAllConnections?.(); srv.server.close(); }
+});
