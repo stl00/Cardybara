@@ -10,6 +10,8 @@ import {PAYMENT_MARKS_KEY} from './paymentStates.js';
 import {PUSH_GENERIC_KEY,PUSH_RENEW_KEY,REMINDER_SCHEDULE_KEY} from './pushMirror.js';
 import {reminderText} from '../extension-next/reminder-core.js';
 import platform from './platform';
+import {ACCOUNT_CHANGE_EVENT,SYNC_CHANGE_EVENT,SYNC_STATUS_EVENT,readAccount,syncIsOn} from './accountClient.js';
+import {readSyncState} from './walletSync.js';
 const {Text}=Typography;
 const CHECK_MS=30*60000,CHANGE='cardybara-reminder-settings-change';
 const supported=()=>typeof Notification!=='undefined';
@@ -87,6 +89,11 @@ export function ReminderRunner({cards}){
 }
 /** What the switch does on this channel; it sits behind the ⓘ of the card title. */
 export const reminderHelp=()=>worker()?t('默认关闭。开启时 Chrome 会请求通知权限，关闭后不再提醒。钱包页面关闭时也会提醒，但 Chrome 需要在运行；Chrome 没运行时到点的提醒，下次启动后补发，已经过时的不再发。提醒按你上次打开钱包时的数据，安排接下来 {0} 天：在银行付款后，到钱包标记已处理才会停止。',[SCHEDULE_DAYS]):platform.kind==='web'?t('默认关闭。开启时浏览器会请求通知权限，关闭后不再提醒。只在打开着钱包页面时检查；页面关闭时不会提醒。福利可以另外用福利页的日历提醒，账单目前没有这个备用方式。'):t('默认关闭。开启时 Chrome 会请求通知权限，关闭后不再提醒。只在 Chrome 中打开着钱包页面时检查；页面关闭时不会提醒。福利可以另外用福利页的日历提醒，账单目前没有这个备用方式。');
+// #948: the time of this device's last finished sync while it is signed in with sync on; null when there is none to name.
+function readSyncAt(){
+ try{if(typeof localStorage==='undefined'||!readAccount(localStorage)||!syncIsOn(localStorage))return null;const at=readSyncState(localStorage).syncedAt;return Number.isFinite(at)?at:null;}catch{return null}
+}
+const syncWhen=at=>new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(at));
 // One switch (#679): it asks for permission and, where Web Push is ready, turns on reminders for a closed wallet too.
 export default function ReminderSettings({pushApi}={}){
  useI18n();const {message:toast}=App.useApp();
@@ -96,6 +103,9 @@ export default function ReminderSettings({pushApi}={}){
  const update=patch=>{const next=normalizeSettings({...settings,...patch});try{saveSettings(next);setSettings(next)}catch{toast.error(t('保存失败，刚才的设置没有生效。'))}};
  const push=pushApi??platform.notifications.push,support=push?.support()??'unsupported',[pushOn,setPushOn]=useState(()=>!!push?.active());
  // A lost subscription that could not be renewed turns push off from the runner (#768): follow it, never show "on".
+ // #948: the phone's fire times cover the bills it held at its last sync; follow sign-in, sync switch and sync finishing.
+ const [syncAt,setSyncAt]=useState(readSyncAt);
+ useEffect(()=>{const read=()=>setSyncAt(readSyncAt());const ev=[SYNC_STATUS_EVENT,SYNC_CHANGE_EVENT,ACCOUNT_CHANGE_EVENT];for(const e of ev)window.addEventListener(e,read);return()=>{for(const e of ev)window.removeEventListener(e,read);};},[]);
  const [pushLost,setPushLost]=useState(()=>!!push?.lost?.());
  useEffect(()=>{const read=()=>{setPushOn(!!push?.active());setPushLost(!!push?.lost?.());};window.addEventListener(PUSH_CHANGE_EVENT,read);return()=>window.removeEventListener(PUSH_CHANGE_EVENT,read);},[push]);
  const turnOnPush=async()=>{
@@ -115,13 +125,14 @@ export default function ReminderSettings({pushApi}={}){
  };
  const lead=()=>LEAD_DAYS.map(days=>({value:days,label:t('提前 {0} 天',[days])}));
  const lost=settings.enabled&&supported()&&Notification.permission!=='granted';
- const help=<>{reminderHelp()}{support==='ready'&&<><br/>{t('只把提醒的时间发给 Cardybara 服务器，不含卡名、尾号、金额；提醒的文字由本机生成。')}</>}<br/>{t('已处理、银行显示无需付款、未读取的账单不会提醒；自动还款已开启且读数较新的账单也不会提醒。只有月日、没有年份的还款日同样不会提醒，因为无法判断离现在多远。')}</>;
+ const help=<>{reminderHelp()}{support==='ready'&&<><br/>{t('只把提醒的时间发给 Cardybara 服务器，不含卡名、尾号、金额；提醒的文字由本机生成。')}</>}<br/>{pushOn&&<>{t('iPhone 不允许后台静默唤醒，所以其他设备新读到的还款日，要等这个 App 打开一次才会进入这台设备的提醒。')}<br/></>}{t('已处理、银行显示无需付款、未读取的账单不会提醒；自动还款已开启且读数较新的账单也不会提醒。只有月日、没有年份的还款日同样不会提醒，因为无法判断离现在多远。')}</>;
  return <Card className="reminder-settings" title={<span className="settings-title">{t('账单和福利提醒')}<InfoTip title={help}/></span>} style={{marginBottom:20}}>
   {support!=='install'&&<><label className="account-sync-switch"><Switch aria-label={t('开启提醒')} checked={settings.enabled} loading={busy} disabled={!supported()} onChange={toggle}/><Text strong>{t('开启浏览器通知')}</Text></label>
   </>}
   {support==='install'&&<Alert type="info" showIcon title={t('在 iPhone 或 iPad 上，要先把 Cardybara 添加到主屏幕（iOS 16.4 或更高），才能收到钱包关闭时的提醒。')} description={<>{t('在 Safari 点“分享”，选“添加到主屏幕”，再从主屏幕图标打开钱包，回到这里开启。')}<br/>{t('主屏幕上的 App 和 Safari 是两个独立的浏览器，数据不共用，需要在主屏幕 App 里重新登录。')}</>} style={{marginBottom:12}}/>}
   {support==='ready'&&settings.enabled&&!pushOn&&<div style={{marginBottom:12}}><Button className="wrap-button" loading={busy} onClick={turnOnPush}>{t('开启钱包关闭时的提醒')}</Button></div>}
   {pushOn&&<Flex align="center" gap={12} wrap style={{margin:'8px 0 12px'}}><Text>{t('钱包关闭时也会提醒（Web Push）。')}</Text><Button size="small" loading={busy} onClick={turnOffPush}>{t('关闭后台提醒')}</Button></Flex>}
+  {pushOn&&<Text type="secondary" className="reminder-push-scope" style={{display:'block',margin:'0 0 12px'}}>{syncAt!=null?t('后台提醒按这台设备 {0} 同步时的账单；之后在其他设备读到的账单，打开一次这个 App 后才会提醒。',[syncWhen(syncAt)]):t('后台提醒只覆盖这台设备上的账单。')}</Text>}
   {pushLost&&!pushOn&&settings.enabled&&support==='ready'&&<Alert type="warning" showIcon title={t('这台设备的推送订阅已失效，钱包关闭时暂时不会提醒。点下面的按钮重新开启。')} style={{marginBottom:12}}/>}
   {pushFailed&&<Alert type="warning" showIcon title={t('钱包关闭时的提醒没有开启成功，请稍后再试。')} style={{marginBottom:12}}/>}
   {!supported()&&support!=='install'&&<Alert type="info" showIcon title={t('这个浏览器不支持通知。')} style={{marginBottom:12}}/>}

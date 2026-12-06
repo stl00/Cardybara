@@ -1,5 +1,8 @@
 {
   "en-US": {
+    "后台提醒按这台设备 {0} 同步时的账单；之后在其他设备读到的账单，打开一次这个 App 后才会提醒。": "Background reminders cover the bills this device had at its last sync, {0}; a bill read later on another device is reminded after you open this app once.",
+    "后台提醒只覆盖这台设备上的账单。": "Background reminders cover only the bills on this device.",
+    "iPhone 不允许后台静默唤醒，所以其他设备新读到的还款日，要等这个 App 打开一次才会进入这台设备的提醒。": "iPhone does not allow silent background wake-ups, so a due date newly read on another device only joins this device's reminders after this app is opened once.",
     "还款日已过 {0} 天": "{0} days past due date",
     "账单提醒": "Bill reminder",
     "福利提醒": "Benefit reminder",
@@ -71,6 +74,9 @@
     "这台设备的推送订阅已失效，钱包关闭时暂时不会提醒。点下面的按钮重新开启。": "This device's push subscription has expired, so reminders won't arrive while the wallet is closed. Use the button below to turn them on again."
   },
   "zh-TW": {
+    "后台提醒按这台设备 {0} 同步时的账单；之后在其他设备读到的账单，打开一次这个 App 后才会提醒。": "背景提醒依這台裝置 {0} 同步時的帳單；之後在其他裝置讀到的帳單，開啟一次這個 App 後才會提醒。",
+    "后台提醒只覆盖这台设备上的账单。": "背景提醒只涵蓋這台裝置上的帳單。",
+    "iPhone 不允许后台静默唤醒，所以其他设备新读到的还款日，要等这个 App 打开一次才会进入这台设备的提醒。": "iPhone 不允許背景靜默喚醒，所以其他裝置新讀到的還款日，要等這個 App 開啟一次才會進入這台裝置的提醒。",
     "还款日已过 {0} 天": "還款日已過 {0} 天",
     "账单提醒": "帳單提醒",
     "福利提醒": "福利提醒",
