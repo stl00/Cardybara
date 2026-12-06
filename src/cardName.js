@@ -53,6 +53,14 @@ export function presentCard(card,language){
  // Not read from a bank page (a manual or Plaid-added card): its name is kept, except that a card type the user chose
  // replaces a name that names no product (#580 follow-up: Plaid calls many cards just "CREDIT CARD").
  if(card.identitySource!=='bank-page'){
+  // A manual card paired with Plaid whose name is still Plaid's own and not the user's: Plaid's name is page evidence,
+  // so a recognised card shows its catalogue name and Plaid's words stay in pageName (#839).
+  const plaidName=card.plaid?.accountName;
+  if(plaidName&&card.name===plaidName&&!card.userSet?.includes('name')){
+   const {productId:_chosen,...rest}=card;
+   const m=matchCardProduct({...rest,name:cleanPageName(card.name)||card.name});
+   if(m.status==='matched')return {...card,pageName:card.pageName??card.name,productId:m.product.id,name:productDisplayName(m.product.id,language)};
+  }
   if(!card.productChosen||card.userSet?.includes('name')||!genericCardName(card))return card;
   const named=productDisplayName(card.productId,language);
   return named?{...card,pageName:card.pageName??card.name,name:named}:card;
