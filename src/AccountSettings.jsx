@@ -8,6 +8,7 @@ import {accountExportFileName,saveJsonFile} from './accountExport.js';
 import InfoTip from './InfoTip.jsx';
 import RightOutlined from '@ant-design/icons/es/icons/RightOutlined';
 import {readSyncState} from './walletSync.js';
+import UseOnPhone from './UseOnPhone.jsx';
 import {ACCOUNT_CHANGE_EVENT,SYNC_CHANGE_EVENT,SYNC_STATUS_EVENT,createAccountClient,emailLooksValid,passwordLongEnough,PASSWORD_MIN,readAccount,setSync,syncIsOn} from './accountClient.js';
 const {Paragraph,Text}=Typography;
 
@@ -218,5 +219,6 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
  </div>;
  return <Card className="account-settings" style={{marginBottom:20}} title={<span className="settings-title">{t('账号与同步')}{!account&&<InfoTip title={t('可选。不登录也能完整使用钱包，数据只在这个浏览器里。登录后同步默认开启，钱包副本会存到服务器，在你的其他设备上使用；可随时关闭。')}/>}</span>}>
   {body}
+  <UseOnPhone account={account} on={on}/>
  </Card>;
 }
