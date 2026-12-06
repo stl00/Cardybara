@@ -1,6 +1,7 @@
 // #816: "Already use Cardybara on another device? Sign in" on the empty web wallet. The condition is pure; the line renders
 // through react-dom/server; the wiring in main.jsx and the guide is checked from source. The phone flow (sign in, sync
 // pulls the cards) is tests/sign-in-elsewhere-phone.test.mjs. Synthetic data only.
+import './helpers/pin-language.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';

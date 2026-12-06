@@ -3223,19 +3223,19 @@
       "ref": null
     },
     "capital-one-us-quicksilver-secured-rewards-credit-card": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#954"
     },
     "capital-one-us-platinum-secured-credit-card": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#954"
     },
     "capital-one-us-t-mobile-visa-card": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#954"
     },
     "capital-one-us-rei-co-op-mastercard": {
       "outcome": "never-read",
@@ -3253,9 +3253,9 @@
       "ref": null
     },
     "capital-one-us-kohl-s-rewards-visa-card": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#954"
     },
     "capital-one-us-pottery-barn-key-rewards-visa-card": {
       "outcome": "never-read",
@@ -3288,9 +3288,9 @@
       "ref": null
     },
     "capital-one-us-bass-pro-shops-and-cabela-s-club-business-card": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#954"
     },
     "barclays-us-holland-america-line-rewards-visa-card": {
       "outcome": "names-none",

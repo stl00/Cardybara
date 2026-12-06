@@ -31,6 +31,7 @@ export const SEPARATE = {
   'tests/push-after-sync-phone.test.mjs': 'test:web',
   'tests/web-update.test.mjs': 'test:web',
   'tests/sign-in-elsewhere-phone.test.mjs': 'test:web',
+  'tests/first-launch-language-phone.test.mjs': 'test:web',
   // Agent model plumbing and multi-turn evals run with the agent evals.
   'tests/model-client.test.mjs': 'check:agent',
   'tests/agent-scripted-model.test.mjs': 'check:agent',

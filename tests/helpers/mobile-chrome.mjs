@@ -81,9 +81,11 @@ export const AUDIT = `(()=>{
 // `origin`: an already running server (a Vite dev server for the collector flows) instead of serving `dir`.
 // `args`: extra Chrome flags (a host rule that points a name at a loopback stub). `onEvent`: receives every protocol event.
 // `viewport` and `mobile`: another screen than the phone (the density check's desktop extension screens, #751).
+// `language`: what navigator.languages reports (#942: with nothing saved the wallet follows it; headless Chrome would say en-US, so the
+// default pins zh-CN, which is what the tests written before that assumed).
 // `extension`: an unpacked extension directory to install instead of serving `dir`; the origin is then its
 // chrome-extension:// origin, and `goto('/#page')` opens its wallet page, index.html#page.
-export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external = '', args = [], onEvent, viewport = PHONE, mobile = true, extension = ''} = {}) {
+export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external = '', args = [], onEvent, viewport = PHONE, mobile = true, extension = '', language = 'zh-CN'} = {}) {
   const work = await mkdtemp(join(tmpdir(), 'cardybara-phone-'));
   let server, child;
   try {
@@ -106,6 +108,7 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
     await page('Emulation.setDeviceMetricsOverride', {...viewport, deviceScaleFactor: mobile ? 2 : 1, mobile});
     await page('Emulation.setEmulatedMedia', {features: [{name: 'prefers-color-scheme', value: 'light'}]});
     await page('Page.addScriptToEvaluateOnNewDocument', {source: `window.__taps=[];for(const k of ['mousedown','mouseup','click'])addEventListener(k,e=>window.__taps.push(k+'@'+Math.round(performance.now())+':'+(e.target.className?.toString?.()||e.target.tagName).replace(/css-\\S+/g,'').slice(0,50)),true);`});
+    await page('Page.addScriptToEvaluateOnNewDocument', {source: `{const l=${JSON.stringify(language)};Object.defineProperty(Navigator.prototype,'languages',{get:()=>Object.freeze([l]),configurable:true});Object.defineProperty(Navigator.prototype,'language',{get:()=>l,configurable:true});}`});
     if (init) await page('Page.addScriptToEvaluateOnNewDocument', {source: init});
     const evaluate = async expression => {
       const r = await page('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});

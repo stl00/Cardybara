@@ -127,6 +127,8 @@ export async function run({shot, dir = WEB_DIR} = {}) {
     await page('Runtime.enable');
     await page('Log.enable');
     await page('Emulation.setDeviceMetricsOverride', {width: 375, height: 812, deviceScaleFactor: 2, mobile: true});
+    // #942: with nothing saved the wallet follows navigator.languages; pin zh-CN, which this check was written against.
+    await page('Page.addScriptToEvaluateOnNewDocument', {source: `{const l='zh-CN';Object.defineProperty(Navigator.prototype,'languages',{get:()=>Object.freeze([l]),configurable:true});Object.defineProperty(Navigator.prototype,'language',{get:()=>l,configurable:true});}`});
     await page('Page.addScriptToEvaluateOnNewDocument', {source: `window.__cspViolations=[];document.addEventListener('securitypolicyviolation',e=>window.__cspViolations.push(e.violatedDirective+' '+e.blockedURI));`});
     const evaluate = async expression => (await page('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true})).result.value;
 

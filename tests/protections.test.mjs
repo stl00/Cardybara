@@ -377,4 +377,12 @@ test('a flight plan and a stay plan carry checked for their not_found cards, and
  assert.match(flight.protections.note,/never-read/);
  const stay=runWalletTool(call('plan_stay',{programme:'Hyatt',nights:3}),ctx);
  assert.ok(stay.protections);{const names=stay.protections.notFound,at=n=>names.indexOf(heldProduct(n).name+' (US)'),g=stay.protections.notFoundChecked,key='names-none '+protectionChecks[NAMES_NONE].checked;assert.ok(g[key].includes(at(NAMES_NONE)));assert.ok(at(NEVER_READ)>=0&&!Object.values(g).some(l=>l.includes(at(NEVER_READ))));}
+
+// #954: Capital One US pages read signed out on 2026-12-06 named no protection, so a held card stays not_found, never "no coverage".
+test('a wallet holding a Capital One T-Mobile Visa gets not_found because its public page names no protection (#954)',()=>{
+ const ctx={cards:[{id:'tmo',name:'T-Mobile Visa Card',bank:'Capital One',region:'US',currency:'USD'}],events:[],day:'2026-12-06',language:'en'};
+ const result=runWalletTool(call('find_protections',{}),ctx);
+ assert.equal(result.cards[0].status,'not_found');assert.deepEqual(result.cards[0].coverageTypes,[]);
+ assert.equal(result.totalMatches,0);assert.ok(result.notFoundNote);
+ assert.equal(queryKnowledge({productId:'capital-one-us-t-mobile-visa-card',category:'protection'}).count,0);
 });
