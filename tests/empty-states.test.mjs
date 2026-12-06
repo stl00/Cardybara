@@ -1,6 +1,7 @@
 // #740: empty states are one line and one action. The web wallet page with no cards shows exactly one empty state (the
 // welcome, with its explanation behind an ⓘ), and the web Rewards page with no points never asks for a bank refresh the
 // web build cannot do. Static markup; the 375 px counts are in scripts/density-check.mjs (overview-empty, wallet-empty).
+import './helpers/pin-language.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
