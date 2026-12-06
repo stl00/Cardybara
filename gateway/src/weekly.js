@@ -2,7 +2,7 @@
 // trigger or Worker of its own. Once per ISO week it comments on the one open issue titled `Assistant weekly report`
 // (label `infra`, opened when none is open) with the previous ISO week's aggregates: agent turns, error, repair and
 // fallback rates, the top error codes, model calls per turn, month-to-date spend from the UsageLedger, push sender
-// counts, account/Plaid/web push requests and 5xx per fixed route name, purge runs of expired account rows (#844), sign-in code mails
+// counts, account/Plaid/web push requests and 5xx per fixed route name, their 4xx refusal codes per family (#915), purge runs of expired account rows (#844), sign-in code mails
 // sent in the week and month to date against the included monthly quota (#860), Plaid Items held against the plan's
 // Item limit by status and plaid_limit refusals in the week (#861), agent turns per client channel and build (#881), the KV switches at the time of the run and agent answer latency p50/p95 for
 // the week and the week before (#882), calls per assistant tool (#902), Worker version ids, the running version and its commit tag (#854), and the cumulative agent
@@ -17,7 +17,7 @@
 import {readConfig,withSettings,callLedger,SETTINGS_KEY} from './gateway.js';
 import {readThresholds,itemsByStatus} from './alerts.js';
 import {countItems,itemsCountable} from './plaid.js';
-import {ROUTE_NAMES,CLIENT_CHANNELS,CLIENT_BUILD} from './metrics.js';
+import {ROUTE_NAMES,CLIENT_CHANNELS,CLIENT_BUILD,ACCOUNT_ERRORS} from './metrics.js';
 import {PURGED_TABLES} from './purge.js';
 import {describeVersion} from './release.js';
 import {parseSwitches} from './switches.js';
@@ -88,6 +88,9 @@ export function queries(week,now){
   // by _sample_interval.
   latency:latencySql(between(week.start,week.end)),
   latencyPrev:latencySql(between(week.start-7*DAY,week.start)),
+  // Refusals (#915): 4xx answers of the account, Plaid and web push points with an error code (blob3), per family. Read
+  // apart from the strict queries (readRefusalRows): a failure only turns the line into n/a.
+  refusals:`SELECT blob1 AS family, blob3 AS code, SUM(_sample_interval) AS count FROM cardybara_agent_metrics WHERE ${ROUTES} AND double1 >= 400 AND double1 < 500 AND blob3 != '' AND ${w} GROUP BY family, code ORDER BY count DESC LIMIT 200 FORMAT JSON`,
   // Plaid slots (#861): the 429 plaid_limit answers of POST /v2/plaid/link (Plaid points, blob3 the error code).
   plaidLimit:`SELECT SUM(_sample_interval) AS refusals FROM cardybara_agent_metrics WHERE blob1 = 'plaid' AND blob3 = 'plaid_limit' AND ${w} FORMAT JSON`,
  };
@@ -154,9 +157,32 @@ export async function readToolRows(env,fetch,week,now){
  try{return await sqlRows(env,fetch,queries(week,now).tools);}catch{return null;}
 }
 
+export const REFUSAL_CODES=5;
+const REFUSAL_FAMILIES=Object.keys(ROUTE_NAMES);
+/**
+ * Refusal codes of the week (#915): rows of {family, code, count} to [{family, codes:[{code, count}], other}] for the three
+ * families, in ROUTE_NAMES order. Per family the REFUSAL_CODES most frequent codes of ACCOUNT_ERRORS (count desc, then name);
+ * the rest, the codes the gateway itself wrote as `other` and any code not in ACCOUNT_ERRORS fold into `other`.
+ */
+export function refusalUsage(rows){
+ const per=new Map(REFUSAL_FAMILIES.map(f=>[f,{codes:new Map(),other:0}]));
+ for(const r of rows||[]){
+  const e=per.get(r?.family);if(!e)continue;
+  const c=num(r.count);if(c<=0)continue;
+  if(typeof r.code==='string'&&r.code!=='other'&&ACCOUNT_ERRORS.includes(r.code))e.codes.set(r.code,(e.codes.get(r.code)||0)+c);else e.other+=c;
+ }
+ return REFUSAL_FAMILIES.map(family=>{
+  const {codes,other}=per.get(family),sorted=[...codes].sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1));
+  return {family,codes:sorted.slice(0,REFUSAL_CODES).map(([code,count])=>({code,count})),other:other+sorted.slice(REFUSAL_CODES).reduce((t,[,x])=>t+x,0)};
+ });
+}
+export async function readRefusalRows(env,fetch,week,now){
+ try{return await sqlRows(env,fetch,queries(week,now).refusals);}catch{return null;}
+}
+
 /** Reads the week's figures; throws when any query fails, so a partial report is never posted. */
 export async function readFigures(env,fetch,week,now){
- const {tools:_tools,...strict}=queries(week,now),rows=Object.fromEntries(await Promise.all(Object.entries(strict).map(async([k,v])=>[k,await sqlRows(env,fetch,v)])));
+ const {tools:_tools,refusals:_refusals,...strict}=queries(week,now),rows=Object.fromEntries(await Promise.all(Object.entries(strict).map(async([k,v])=>[k,await sqlRows(env,fetch,v)])));
  const one=k=>rows[k][0]||{};
  const t=one('turns');
  // Only codes of the fixed shape reach the body; anything else is counted as `other`.
@@ -207,6 +233,10 @@ export function switchesLine(parsed,tools){
  * result, null when the query failed (`n/a`), empty for `none`. Only current tool names and `other` reach it.
  */
 export const toolsLine=usage=>'Tool calls (turns / calls): '+(!usage?'n/a':usage.length?usage.map(u=>`${u.tool} ${n(u.turns)} / ${n(u.calls)}${u.disabled?' (disabled)':''}`).join(', '):'none');
+export const refusalsLine=usage=>'Refusals (account / plaid / webpush): '+(!usage?'n/a':usage.map(u=>{
+ const parts=[...u.codes.map(c=>`${c.code} ${n(c.count)}`),...(u.other>0?[`other ${n(u.other)}`]:[])];
+ return u.family+' '+(parts.length?parts.join(', '):'none');
+}).join('; '));
 const ms=v=>String(Math.round(v))+' ms';
 const latencyPart=(l,minTurns)=>l&&l.turns>=minTurns?`p50 ${ms(l.p50)}, p95 ${ms(l.p95)} over ${n(l.turns)} turns`:`n/a (${n(l?.turns||0)} turns, under ${n(minTurns)})`;
 /**
@@ -246,6 +276,7 @@ export function reportBody(week,f,spend,running,mailIncluded=3000,plaidItemLimit
  lines.push('','Account, Plaid and web push routes (requests / 5xx):');
  if(f.routes.length)for(const r of f.routes)lines.push(`- ${r.route}: ${n(r.requests)} / ${n(r.serverErrors)}`);else lines.push('- no requests');
  lines.push('',clientsLine(f.clients));
+ if('refusals' in f)lines.push('',refusalsLine(f.refusals));
  if('toolUsage' in f)lines.push('',toolsLine(f.toolUsage));
  if('switches' in f)lines.push('',switchesLine(f.switches,f.tools));
  lines.push('',`Worker versions seen: ${f.versions.length?f.versions.join(', '):'none'}`);
@@ -317,6 +348,9 @@ export async function runWeeklyReport(env,{fetch=(...a)=>globalThis.fetch(...a),
    const disabled=figures.switches&&!figures.switches.invalid.includes('disabledTools')?figures.switches.switches.disabledTools:[];
    figures.toolUsage=toolUsage(toolRows,figures.tools||await currentTools(),disabled);
   }catch{say('tools_unreadable');}}
+  // Refusal codes (#915): read apart too; a failure only blanks its line.
+  const refusalRows=await readRefusalRows(env,fetch,week,t);
+  figures.refusals=refusalRows?refusalUsage(refusalRows):null;
   const target=issue||await gh.create(),{thresholds}=readThresholds(settings);
   await gh.comment(target.number,reportBody(week,figures,spend,env.CF_VERSION_METADATA,thresholds.mailMonthlyIncluded,thresholds.plaidItemLimit,thresholds.minTurns,{floorMs:thresholds.latencyP95FloorMs,ratio:thresholds.latencyP95Ratio}));
   say({posted:week.key});
