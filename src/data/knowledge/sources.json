@@ -3265,7 +3265,7 @@
     "id": "card-barclays-us-princess-cruises-rewards-visa-card",
     "url": "https://cards.barclaycardus.com/banking/credit-card/princess/child/princess_cruises_rewards_visa_card/",
     "title": "Barclays · Princess Cruises Rewards Visa Card 官方申请页",
-    "checkedAt": "2026-12-03",
+    "checkedAt": "2026-12-06",
     "authority": "official"
   },
   {
@@ -3308,6 +3308,13 @@
     "url": "https://www.americanexpress.com/en-us/account/get-started/deltareservebusiness/explore-benefits",
     "title": "Amex · Delta SkyMiles Reserve Business 官方福利页（保障条款）",
     "checkedAt": "2026-12-05",
+    "authority": "official"
+  },
+  {
+    "id": "ftf-wells-fargo-us-one-key-benefits",
+    "url": "https://www.wellsfargo.com/credit-cards/documents/one-key-benefits/",
+    "title": "Wells Fargo · One Key Mastercard 保障指南（Guide to Benefits）",
+    "checkedAt": "2026-12-06",
     "authority": "official"
   }
 ]

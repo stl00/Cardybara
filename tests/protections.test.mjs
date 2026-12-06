@@ -232,7 +232,7 @@ test('a wallet holding Autograph Journey and Bilt Obsidian gets their recorded p
  const n=id=>queryKnowledge({productId:id,category:'protection'}).count;
  assert.equal(n('bilt-us-bilt-blue-card'),2);assert.equal(n('bilt-us-bilt-palladium-card'),7);
  for(const id of ['boa-us-atmos-rewards-summit-visa-infinite','boa-us-atmos-rewards-ascent-visa-signature','boa-us-bank-of-america-unlimited-cash-rewards','boa-us-customized-cash-rewards-visa-signature','us-bank-us-altitude-go-visa-signature-card','us-bank-us-cash-plus-visa-signature-card','discover-us-discover-it-cash-back-credit-card'])assert.equal(n(id),0,id);
- assert.ok(queryKnowledge({kind:'benefit',category:'protection'}).rules.filter(r=>/wells-fargo|bilt/.test(r.productIds[0])).every(r=>r.evidence.verification==='official-summary'&&r.evidence.checkedAt===(BATCH_18.includes(r.productIds[0])?'2026-11-25':BATCH_15.includes(r.productIds[0])?'2026-11-24':'2026-11-16')));
+ assert.ok(queryKnowledge({kind:'benefit',category:'protection'}).rules.filter(r=>/wells-fargo|bilt/.test(r.productIds[0])).every(r=>r.evidence.verification==='official-summary'&&r.evidence.checkedAt===(r.productIds[0]==='wells-fargo-us-one-key-card'?'2026-12-06':BATCH_18.includes(r.productIds[0])?'2026-11-25':BATCH_15.includes(r.productIds[0])?'2026-11-24':'2026-11-16')));
 });
 
 // #326: Schwab and Morgan Stanley Platinum public terms pages name seven protections each; cards whose pages show no text stay unknown.
@@ -330,4 +330,20 @@ test('a wallet holding BofA cards added after #344 gets only the protection thei
  const rental=queryKnowledge({productId:'boa-us-bank-of-america-premium-rewards-credit-card',category:'protection'}).rules.find(r=>r.terms.coverage.type==='rental-car');
  assert.equal(rental.terms.coverage.basis,null);
  assert.ok(queryKnowledge({productId:'boa-us-bank-of-america-premium-rewards-credit-card',category:'protection'}).rules.every(r=>r.evidence.checkedAt==='2026-12-02'&&r.evidence.verification==='official-summary'&&r.evidence.fullTermsReviewed===false&&r.terms.amount===null));
+});
+
+// #930: One Key gained a rental rule from its public Guide to Benefits, Princess Cruises from its application page; the other four stay not_found.
+test('a wallet holding One Key and Princess Cruises gets their recorded protections; Choice Privileges, Holland America and Priceline stay not_found (#930)',()=>{
+ const held=[{id:'ok',name:'Wells Fargo One Key Card',bank:'Wells Fargo',region:'US',currency:'USD'},{id:'pr',name:'Princess Cruises Rewards Visa Card',bank:'Barclays',region:'US',currency:'USD'},{id:'cp',name:'Wells Fargo Choice Privileges Mastercard',bank:'Wells Fargo',region:'US',currency:'USD'}];
+ const ctx={cards:held,events:[],day:'2026-12-06',language:'en'};
+ const all=runWalletTool(call('find_protections',{}),ctx);
+ const card=n=>all.cards.find(c=>c.name===n);
+ assert.deepEqual([...card(held[0].name).coverageTypes],['rental-car']);
+ assert.deepEqual([...card(held[1].name).coverageTypes].sort(),['baggage-delay','rental-car','trip-cancellation']);
+ assert.equal(card(held[2].name).status,'not_found');
+ assert.ok(all.rules.every(r=>r.sources.length&&r.sources.every(s=>/^https:\/\/(www\.wellsfargo\.com|cards\.barclaycardus\.com)\//.test(s.url))));
+ const rental=queryKnowledge({productId:'wells-fargo-us-one-key-card',category:'protection'}).rules[0];
+ assert.equal(rental.terms.coverage.basis,'primary');assert.equal(rental.terms.coverage.requiresCardPayment,true);
+ for(const id of ['wells-fargo-us-choice-privileges-mastercard','wells-fargo-us-choice-privileges-select-mastercard','barclays-us-holland-america-line-rewards-visa-card','barclays-us-priceline-vip-rewards-visa-card'])assert.equal(queryKnowledge({productId:id,category:'protection'}).count,0,id);
+ assert.ok(queryKnowledge({kind:'benefit',category:'protection'}).rules.filter(r=>['wells-fargo-us-one-key-card','barclays-us-princess-cruises-rewards-visa-card'].includes(r.productIds[0])).every(r=>r.evidence.checkedAt==='2026-12-06'&&r.evidence.verification==='official-summary'&&r.evidence.fullTermsReviewed===false));
 });
