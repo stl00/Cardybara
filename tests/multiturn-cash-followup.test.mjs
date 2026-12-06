@@ -15,7 +15,7 @@ test('cash-followup: at least six dialogues over flights and stays, in every lan
  assert.ok(group.length>=6,String(group.length));
  for(const lang of ['zh-Hans','zh-Hant','en'])assert.ok(group.some(d=>d.lang===lang),lang);
  for(const tool of ['plan_flight','plan_stay'])assert.ok(group.filter(d=>d.expect.tool===tool).length>=2,tool);
- assert.ok(dialogues.length<=80,'the golden set stays within its size bound');
+ assert.ok(dialogues.length<=90,'the golden set stays within its size bound (raised from 80 for #873; the weekly live run is capped in USD, not by count)');
 });
 
 test('cash-followup: each expect keeps every earlier detail and sets the new amount with its currency',()=>{

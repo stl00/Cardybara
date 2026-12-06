@@ -71,13 +71,13 @@ for(const d of rescore?[]:selected){
  const calls=[];let step=0;
  const finalRequest=dryRun
   // The dry run answers like a perfect model: the expected call, then a plain answer.
-  ?async()=>({message:step++?{role:'assistant',content:'(dry run)'}:{role:'assistant',content:'',tool_calls:[{id:'dry',type:'function',function:{name:d.expect.tool,arguments:JSON.stringify(d.expect.args)}}]}})
+  ?async()=>({message:step++||d.expect.ask?{role:'assistant',content:d.expect.ask?'(dry run)?':'(dry run)'}:{role:'assistant',content:'',tool_calls:[{id:'dry',type:'function',function:{name:d.expect.tool,arguments:JSON.stringify(d.expect.args)}}]}})
   // A call that reports no usage, or fails after it may have been billed, is charged its worst case.
   :async(payload,signal)=>{let metered=false;try{const message=await chatAgent(env,payload,fetch,signal,{onUsage:x=>{metered=true;spend.record(x);}});if(!metered)spend.unmetered();return {message};}catch(error){if(!metered)spend.unmetered();throw error;}};
  const start=Date.now();
  try{
   const {finalResult}=await replay(d,{finalRequest:async(p,s)=>{const r=await finalRequest(p,s);calls.push(...toolCallsOf(r.message));return r;}});
-  const checks=scoreLive(d,calls,!!finalResult?.answer?.trim());
+  const checks=scoreLive(d,calls,!!finalResult?.answer?.trim(),finalResult?.answer);
   report.cases.push({id:d.id,lang:d.lang,kind:d.kind,passed:passedLive(checks),checks,asked:!calls.length,ms:Date.now()-start,calls});
  }catch(error){
   // Every later request would meet the same refusal, and none of it says anything about the assistant (#713).

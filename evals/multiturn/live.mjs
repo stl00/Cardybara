@@ -34,11 +34,19 @@ export function argumentsMatch(expect,call){
   if(k==='programme'&&expect.tool==='points_accounts')return call.args.programme===v;
   if(k==='programme')return typeof call.args.programme==='string'&&call.args.programme.trim().length>0&&programmesReached(call.args.programme).includes(targetProgramme(v));
   return call.args[k]===v;
- });
+ })&&sameBasis(expect,call);
 }
+// #873: with a count, the basis of the stated prices is part of the trip: an omitted basis is the tool's default
+// (per traveller, per room), so a call that says "total" where the user gave a per-person price fails, and the reverse.
+const BASES=[['travellers','pricesStatedAs','per-traveller',['plan_flight','plan_trip']],['rooms','pricesStatedAs','per-room',['plan_stay']],['rooms','roomPricesStatedAs','per-room',['plan_trip']]];
+const sameBasis=(expect,call)=>BASES.every(([count,basis,fallback,tools])=>!tools.includes(expect.tool)||expect.args[count]==null||(call.args[basis]||fallback)===(expect.args[basis]||fallback));
 /** The reference itself: some call names the referred card and nothing else. null when the referent is not a card. */
 export const resolvesCard=(d,calls)=>d.target.card?calls.some(c=>{if(!c.args?.cardName)return false;const got=selectCards(c.args);return got.length===1&&got[0].productId===d.target.card;}):null;
-export const scoreLive=(d,calls,completed)=>({completed,expectedTool:calls.some(c=>c.name===d.expect.tool),expectedArguments:calls.some(c=>argumentsMatch(d.expect,c)),referentResolved:resolvesCard(d,calls)});
+/** expect.ask (#873): the right turn asks before calling that tool, so any call to it fails, and an answer, when given, must be a question. */
+const asked=(d,calls,answer)=>!calls.some(c=>c.name===d.expect.ask)&&(answer==null||/[?？]/.test(answer));
+export const scoreLive=(d,calls,completed,answer)=>d.expect.ask
+ ?{completed,expectedTool:asked(d,calls,answer),expectedArguments:asked(d,calls,answer),referentResolved:resolvesCard(d,calls)}
+ :{completed,expectedTool:calls.some(c=>c.name===d.expect.tool),expectedArguments:calls.some(c=>argumentsMatch(d.expect,c)),referentResolved:resolvesCard(d,calls)};
 export const passedLive=checks=>checks.completed&&checks.expectedTool&&checks.expectedArguments;
 
 // List prices per million tokens at the higher (peak) rate. https://api-docs.deepseek.com/quick_start/pricing, read 2026-11-09.
