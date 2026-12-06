@@ -172,8 +172,11 @@ export function switchesLine(parsed,tools){
 }
 const ms=v=>String(Math.round(v))+' ms';
 const latencyPart=(l,minTurns)=>l&&l.turns>=minTurns?`p50 ${ms(l.p50)}, p95 ${ms(l.p95)} over ${n(l.turns)} turns`:`n/a (${n(l?.turns||0)} turns, under ${n(minTurns)})`;
-/** `Agent latency: p50 1200 ms, p95 4800 ms over 40 turns; week before ...` (#882), n/a below minTurns turns. */
-export const latencyLine=(latency,minTurns=20)=>`Agent latency: ${latencyPart(latency?.week,minTurns)}; week before ${latencyPart(latency?.before,minTurns)}`;
+/**
+ * `Agent latency: p50 1200 ms, p95 4800 ms over 40 turns; week before ...` (#882), n/a below minTurns turns, then the
+ * thresholds of the hourly `latency` alert by their settings.alerts names (#901), so the line and the alert read alike.
+ */
+export const latencyLine=(latency,minTurns=20,floorMs=15000,ratio=1.5)=>`Agent latency: ${latencyPart(latency?.week,minTurns)}; week before ${latencyPart(latency?.before,minTurns)}; alert latency at p95 >= ${ms(floorMs)} (latencyP95FloorMs) and >= ${n(ratio)}x baseline p95 (latencyP95Ratio), minTurns ${n(minTurns)}`;
 const usd=micros=>'$'+(micros/1e6).toFixed(2);
 /**
  * The comment for one week. f: readFigures' result; spend: {micros, budgetMicros, month} (budgetMicros 0 when unset).
@@ -181,16 +184,17 @@ const usd=micros=>'$'+(micros/1e6).toFixed(2);
  * Only numbers and the strings readFigures already filtered reach it. mailIncluded: the included mails a month (the
  * alert threshold mailMonthlyIncluded, #860). f.plaidItems: countItems' result read when the report runs, or null (no DB,
  * no Plaid keys, unreadable); plaidItemLimit: the alert threshold of the same name (#861). f.switches: parseSwitches'
- * result or null (KV unreadable), f.tools: currentTools() when a tool is disabled; minTurns: the alert threshold below which latency is n/a (#882).
+ * result or null (KV unreadable), f.tools: currentTools() when a tool is disabled; minTurns: the alert threshold below which latency is n/a (#882);
+ * latencyAlert: {floorMs, ratio}, the latency alert's latencyP95FloorMs and latencyP95Ratio (#901).
  */
-export function reportBody(week,f,spend,running,mailIncluded=3000,plaidItemLimit=20,minTurns=20){
+export function reportBody(week,f,spend,running,mailIncluded=3000,plaidItemLimit=20,minTurns=20,latencyAlert={floorMs:15000,ratio:1.5}){
  const lines=[marker(week.key),`## Week ${week.key} (${new Date(week.start).toISOString().slice(0,10)} to ${new Date(week.end-DAY).toISOString().slice(0,10)}, UTC)`,''];
  lines.push(`Agent turns: ${n(f.turns)}`);
  lines.push(`- error rate: ${pct(f.errors,f.turns)} (${n(f.errors)})`);
  lines.push(`- repair rate: ${pct(f.repaired,f.turns)} (${n(f.repaired)})`);
  lines.push(`- fallback rate: ${pct(f.fallbacks,f.turns)} (${n(f.fallbacks)})`);
  lines.push(`- model calls per turn: ${f.turns>0?n(f.modelCalls/f.turns):'n/a (no turns)'}`);
- lines.push('',latencyLine(f.latency,minTurns));
+ lines.push('',latencyLine(f.latency,minTurns,latencyAlert.floorMs,latencyAlert.ratio));
  lines.push('','Top error codes:');
  if(f.errorCodes.length)for(const e of f.errorCodes)lines.push(`- ${e.code}: ${n(e.count)}`);else lines.push('- none');
  const perTurn=spend.monthTurns>0?`, ${usd(spend.micros/spend.monthTurns)} per turn over ${n(spend.monthTurns)} month-to-date turns`:', per turn n/a (no month-to-date turns)';
@@ -269,7 +273,7 @@ export async function runWeeklyReport(env,{fetch=(...a)=>globalThis.fetch(...a),
   figures.switches=kvFailed?null:parseSwitches(settings,readConfig(env).models);
   if(figures.switches?.switches.disabledTools.length)figures.tools=await currentTools();
   const target=issue||await gh.create(),{thresholds}=readThresholds(settings);
-  await gh.comment(target.number,reportBody(week,figures,spend,env.CF_VERSION_METADATA,thresholds.mailMonthlyIncluded,thresholds.plaidItemLimit,thresholds.minTurns));
+  await gh.comment(target.number,reportBody(week,figures,spend,env.CF_VERSION_METADATA,thresholds.mailMonthlyIncluded,thresholds.plaidItemLimit,thresholds.minTurns,{floorMs:thresholds.latencyP95FloorMs,ratio:thresholds.latencyP95Ratio}));
   say({posted:week.key});
   return {posted:week.key};
  }catch(e){say({failed:String(e?.message||'error').slice(0,40)});return {failed:true};}
