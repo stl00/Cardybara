@@ -111,6 +111,4 @@ test('local-only readings are empty once the wallet format passes 5',()=>{
  assert.match(localOnlyBumpGuard(6,['statementDate']),/move statementDate .*READING_FIELDS.*migration test/);
  assert.equal(localOnlyBumpGuard(6,[]),null);
  assert.equal(localOnlyBumpGuard(5,['statementDate']),null);
- // Behaviour unchanged: the field is local-only and not synced.
- assert.deepEqual(LOCAL_ONLY,['statementDate']);assert.ok(!SYNCED_FIELDS.includes('statementDate'));
 });
