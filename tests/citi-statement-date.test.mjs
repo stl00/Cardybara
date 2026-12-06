@@ -70,7 +70,7 @@ test('a read statement date reaches the card with its read date, and stays on th
  assert.equal(shown.statementDate,'2030-11-25');assert.equal(shown.fieldDates.statementDate,AT);
  assert.equal(applyLive({cards:[card],connections:[]},{'Citi US':{patches:[{id:'citi-1',capturedAt:AT,fields:{statementDate:'soon'}}]}}).cards[0].statementDate,undefined);
 
- // Not in the synced readings: a wallet format 4 build would drop it on merge (see live.js LOCAL_ONLY_READINGS).
+ // Not in the synced readings: a wallet format 5 build would drop it on merge (see live.js LOCAL_ONLY_READINGS).
  assert.ok(!READING_FIELDS.includes('statementDate'));
  const section=readingsFromLive(live);
  assert.ok(!JSON.stringify(section).includes('statementDate'));
@@ -98,4 +98,19 @@ test('card detail shows the statement date with its read date, and nothing new w
  const without={...withDate,statementDate:undefined};
  for(const lang of ['zh-CN','en-US','zh-TW'])assert.ok(!/账单日|Statement date|帳單日/.test(mod.exports.render(without,lang)),lang);
  assert.ok(!mod.exports.render({...withDate,statementDate:'Nov 25'}).includes('账单日'),'a malformed value is not shown');
+});
+
+// #920: local-only readings must join the synced readings with the next wallet format bump (#852 missed it).
+import {LOCAL_ONLY_READINGS as LOCAL_ONLY} from '../src/live.js';
+import {WALLET_FORMAT_VERSION} from '../src/walletDocument.js';
+import {READING_FIELDS as SYNCED_FIELDS} from '../src/bankReadings.js';
+export const localOnlyBumpGuard=(version,localOnly)=>version>5&&localOnly.length>0
+ ?`wallet format ${version}: move ${localOnly.join(', ')} from LOCAL_ONLY_READINGS into READING_FIELDS with this bump, and update the migration test`:null;
+test('local-only readings are empty once the wallet format passes 5',()=>{
+ assert.equal(localOnlyBumpGuard(WALLET_FORMAT_VERSION,LOCAL_ONLY),null);
+ assert.match(localOnlyBumpGuard(6,['statementDate']),/move statementDate .*READING_FIELDS.*migration test/);
+ assert.equal(localOnlyBumpGuard(6,[]),null);
+ assert.equal(localOnlyBumpGuard(5,['statementDate']),null);
+ // Behaviour unchanged: the field is local-only and not synced.
+ assert.deepEqual(LOCAL_ONLY,['statementDate']);assert.ok(!SYNCED_FIELDS.includes('statementDate'));
 });
