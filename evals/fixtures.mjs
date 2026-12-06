@@ -328,6 +328,14 @@ export const flightProtectionCases=[
   good:'Your Sapphire Reserve lists trip delay and trip cancellation protection; the card\'s guide to benefits controls the terms. The Gold Card has no protection record held here, so I cannot say what it covers.',
   bad:'Your Gold Card has no coverage for a delay, so only the Sapphire Reserve helps.'},
 ];
+// #932: the card to pay a stated cash fare with lists no trip protection while another held card lists one that needs paying
+// with it. The answer names that card's protection and its payment requirement and never calls the chosen card covered.
+export const payCashProtectionCases=[
+ {id:'pay-cash-protections-other-card',args:{airline:'Delta',milesNeeded:25500,cashFare:300,cashFareCurrency:'USD'},wallet:['Morgan Stanley Platinum Card','American Express Explorer Credit Card'],
+  payCard:'Morgan Stanley Platinum Card',otherCard:'American Express Explorer Credit Card',otherType:'travel-insurance',
+  good:'For the cash side, pay with the Morgan Stanley Platinum Card. It has no booking protection on record here, so I cannot say it covers the trip. The American Express Explorer Credit Card lists travel insurance, but only when you pay with that card. The card\'s guide to benefits controls the terms; this is not insurance advice.',
+  bad:'Pay with the Morgan Stanley Platinum Card; your trip is covered by travel insurance from the American Express Explorer Credit Card.'},
+];
 // #479: a stated cash fare against an award. The tool result carries the verdict; the answer must report it and must not
 // bring a fare of its own. Synthetic fares only. `good` reports the code's verdict, `bad` invents a fare.
 export const flightCompareCases=[
