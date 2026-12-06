@@ -7,6 +7,7 @@ import {readFileSync} from 'node:fs';
 import {runWalletTool} from '../src/walletAgent.js';
 import {chooseCard} from '../src/cardDecision.js';
 import {SYSTEM} from '../src/chatProtocol.js';
+import {withSyntheticTripCancellation} from '../evals/fixtures.mjs';
 
 const all=JSON.parse(readFileSync(new URL('./fixtures/wallet-products.json',import.meta.url))).cards;
 const wallet=(...names)=>names.map(n=>all.find(c=>c.name===n));
@@ -32,20 +33,23 @@ test('(a) the chosen card lists trip delay itself: it is named under chosen and 
  assert.ok(r.cashComparison&&r.cashComparison.rows.length);
 });
 
-test('(b) the chosen card lists none and another held card lists a protection that needs paying with it',()=>{
+test('(b) the chosen card lists none and another held card lists trip cancellation that needs paying with it (synthetic record)',()=>{
  const cards=wallet('Morgan Stanley Platinum Card','American Express Explorer Credit Card');
- const r=run('plan_flight',FARE,cards),p=r.payCash.protections;
+ const alone=run('plan_flight',FARE,wallet('Morgan Stanley Platinum Card'));
+ const r=withSyntheticTripCancellation(()=>run('plan_flight',FARE,cards)),p=r.payCash.protections;
  sameChoice(r,cards,'flight',{amount:300,currency:'USD'});
  assert.equal(r.payCash.choice.card,'Morgan Stanley Platinum Card');
  assert.equal(p.chosen.status,'not_found');assert.deepEqual(p.chosen.types,[]);
- assert.deepEqual(p.otherCards,[{name:'American Express Explorer Credit Card',region:'HK',needsThisCard:['travel-insurance']}]);
+ assert.deepEqual(p.otherCards,[{name:'American Express Explorer Credit Card',region:'HK',needsThisCard:['trip-cancellation']}]);
  assert.match(p.note,/Never call the chosen card covered/);
  // Names and types only: no source or title repeated, so the plan stays small.
  assert.ok(!/https?:/.test(JSON.stringify(p)));
- // The cash comparison is the same whichever cards are held.
- const alone=run('plan_flight',FARE,wallet('Morgan Stanley Platinum Card'));
+ // Choice and cash comparison are the same whichever cards are held.
+ assert.deepEqual(r.payCash.choice,alone.payCash.choice);
  assert.deepEqual(r.cashComparison,alone.cashComparison);
  assert.deepEqual(alone.payCash.protections.otherCards,undefined);
+ // The synthetic record is gone afterwards: the shipped record is back.
+ assert.deepEqual(run('plan_flight',FARE,cards).payCash.protections.otherCards[0].needsThisCard,['travel-insurance']);
 });
 
 test('(c) no held card has a record: not_found for each, never "no coverage"',()=>{
