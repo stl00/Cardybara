@@ -1,6 +1,7 @@
 import {PROVIDERS,FIELDS} from '../extension-next/providers.js';
 import {applyAgentRecords} from './agentData.js';
 import {TEXT_READING_FIELDS,validReading} from './live.js';
+import {setAsideOffSite} from './offSiteCard.js';
 const statuses=['queued','opening','navigating','capturing','updated','partial','no_data','needs_login','needs_confirmation','load_error','ambiguous','interrupted','cancelled','timeout','navigation_changed','tab_closed','cleared','disconnected'];
 // The due date, autopay and no-payment status are kept as billing records, not as amounts; they join the live store too,
 // so account sync carries them (#721). Only the value, its read time and whether rules or the model read it: never the evidence.
@@ -35,7 +36,7 @@ export function collectorSnapshot(s,cards){
    }
    if(Object.keys(values).length)patches.push({id,fields:values,fieldCapturedAt:dates,fieldSources:sources,capturedAt:Object.values(dates).sort().at(-1)});
   }
-  const job=s.run?.jobs.find(j=>j.bank===bank);live[bank]={patches,tabId:Number.isInteger(job?.tabId)?job.tabId:undefined,status:job?.status||'partial',receivedCount:job?.received??patches.length,attemptedAt:job?.finishedAt?new Date(job.finishedAt).toISOString():patches.map(p=>p.capturedAt).sort().at(-1)};
+  const job=s.run?.jobs.find(j=>j.bank===bank),settled=job&&setAsideOffSite(job,cards,Object.keys(records)).job;live[bank]={patches,tabId:Number.isInteger(job?.tabId)?job.tabId:undefined,status:settled?.status||'partial',receivedCount:job?.received??patches.length,attemptedAt:job?.finishedAt?new Date(job.finishedAt).toISOString():patches.map(p=>p.capturedAt).sort().at(-1)};
  }
  addBilling(live,s,cards);
  for(const job of s.run?.jobs||[])if(!live[job.bank])live[job.bank]={patches:[],tabId:Number.isInteger(job.tabId)?job.tabId:undefined,receivedCount:0,status:job.status,attemptedAt:job.finishedAt?new Date(job.finishedAt).toISOString():undefined};
