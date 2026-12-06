@@ -182,6 +182,8 @@ export function ledgerRow(base,l){
   netOfFee:l.netOfFee,
   credits:l.credits.map(c=>({title:c.title,cycle:c.cycle,cycles:c.cycles,available:c.available,used:c.used,unused:c.unused,skipped:c.skipped,notCaptured:c.notCaptured,open:c.open})),
   ...earlier,
+  // Four-year and one-off credits used in the period (#341): a separate line on the wallet's ledger card, not part of returned.
+  ...(l.offCycle?.count>0?{offCycle:{used:l.offCycle.used,count:l.offCycle.count,credits:l.offCycle.credits.map(c=>({title:c.title,kind:c.kind,usedOn:c.usedOn}))}}:{}),
   ...(l.needsFeeDate?{needsFeeDate:true,cardYearCreditsLeftOut:l.excluded.cardYearCredits,nextStep:'Credits tied to the card year are left out of these totals because the card has no annual fee date. Ask the user to set it on the card.'}:{})};
 }
 /**
@@ -191,6 +193,23 @@ export function ledgerRow(base,l){
  * yearPeriod 'previous' (#893) reads the card year or calendar year before the current one; its dates come from code.
  * A previous card year that started before the card was opened (the year on its fee date) has no ledger (beforeCard).
  */
+const cents=n=>Math.round(n*100)/100;
+/**
+ * Wallet-wide totals per currency over the cards in the answer, same rule as walletLedgerSummary (src/walletLedger.js) for
+ * the requested basis: a card joins only when it has figures (a card year with no fee date has none, and a calendar year
+ * with no fee date and no calendar-cycle credit has none), and currencies are never added together. Four-year and one-off
+ * credits are summed on their own (offCycleUsed), never inside used.
+ */
+function ledgerWalletTotals(ledgers){
+ const by=new Map();
+ for(const l of ledgers){
+  if(l.beforeCard||l.needsFeeDate&&(l.basis==='card-year'||!l.credits.length))continue;
+  const t=by.get(l.currency)||{currency:l.currency,available:0,used:0,notCaptured:0,offCycleUsed:0,cards:0};
+  t.available=cents(t.available+l.available);t.used=cents(t.used+l.used);t.notCaptured=cents(t.notCaptured+l.notCaptured);t.offCycleUsed=cents(t.offCycleUsed+(l.offCycle?.used||0));t.cards++;
+  by.set(l.currency,t);
+ }
+ return [...by.values()];
+}
 export function queryCreditLedger({basis,yearPeriod='current'},{cards,events=[],day}){
  if(!isRealDate(day))throw TypeError('queryCreditLedger needs the wallet day');
  if(!LEDGER_BASES.includes(basis))throw TypeError('invalid_ledger_basis');
@@ -207,9 +226,9 @@ export function queryCreditLedger({basis,yearPeriod='current'},{cards,events=[],
  }
  const listed=new Set(rows.map(r=>r.card));
  return {
-  tool:'query_credits',mode:'ledger',today:day,basis,yearPeriod,cards:rows,totalCards:rows.length,
+  tool:'query_credits',mode:'ledger',today:day,basis,yearPeriod,cards:rows,totalCards:rows.length,walletTotals:ledgerWalletTotals(ledgers),
   unmatchedCards:cards.filter(c=>!listed.has(c.name)).map(c=>c.name),
-  meaning:{used:'Marked used by the user (the marked amount for a partial mark).',notCaptured:'The cycle has ended and the user made no mark. The wallet does not know whether it was used. Never call it used, and never call it missed.',unused:'The user marked it unused, or marked only part of it used, and the cycle has ended.',skipped:'The user chose not to use it that cycle.',open:'The cycle has not ended yet.',beforeCard:'The previous card year started before the card was opened; there is no ledger for it, not zero.',yearPeriod:'current is the card year or calendar year containing today; previous is the one before it. Each card\'s period gives its dates.',available:'Published per-cycle limits summed over every cycle that starts in the period (a monthly credit counts 12).',earlierProduct:'Credits the user marked used under an earlier card type of this card, before a product change. Already included in returned.used and netOfFee; not in available, unused, notCaptured or open. Name them as part of what was captured, never as credits still available on the card.'},
-  coverage:'Amounts come only from the user\'s manual marks; banks are not read for benefit use. Published limits are not remaining balances. Credits dismissed by the user and one-off or ongoing benefits are not counted. netOfFee is used (or available) minus the published annual fee, not the fee actually charged.'
+  meaning:{walletTotals:'Code-computed totals per currency over the cards listed (available, used, notCaptured, cards counted, offCycleUsed). Report them as given; never add them to each other, never add currencies, and do no maths. A card with no figures (no fee date for a card year) is not in them.',offCycle:'Four-year and one-off credits the user marked used inside the period, at their public limit. A separate line, the same as in the wallet ledger: not part of returned.used or available, so add nothing from it to those. Name them as additionally used in the period.',used:'Marked used by the user (the marked amount for a partial mark).',notCaptured:'The cycle has ended and the user made no mark. The wallet does not know whether it was used. Never call it used, and never call it missed.',unused:'The user marked it unused, or marked only part of it used, and the cycle has ended.',skipped:'The user chose not to use it that cycle.',open:'The cycle has not ended yet.',beforeCard:'The previous card year started before the card was opened; there is no ledger for it, not zero.',yearPeriod:'current is the card year or calendar year containing today; previous is the one before it. Each card\'s period gives its dates.',available:'Published per-cycle limits summed over every cycle that starts in the period (a monthly credit counts 12).',earlierProduct:'Credits the user marked used under an earlier card type of this card, before a product change. Already included in returned.used and netOfFee; not in available, unused, notCaptured or open. Name them as part of what was captured, never as credits still available on the card.'},
+  coverage:'Amounts come only from the user\'s manual marks; banks are not read for benefit use. Published limits are not remaining balances. A dismissed credit counts only the cycles the user marked used. Four-year and one-off credits count only in the period they were marked used (offCycle, a separate line); ongoing benefits and credits whose cycle is not stated are not counted. netOfFee is used (or available) minus the published annual fee, not the fee actually charged.'
  };
 }
