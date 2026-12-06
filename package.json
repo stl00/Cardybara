@@ -34,7 +34,7 @@
     "build:connector-lab": "node scripts/build-connector-lab.mjs",
     "init:local": "node scripts/init-local.mjs",
     "check:chase": "node --test tests/chase-connector.test.mjs tests/card-navigation.test.mjs tests/refresh.test.mjs tests/bank-fixtures.test.mjs",
-    "check:citi": "node --test tests/citi-cut-names.test.mjs tests/citi-mark.test.mjs tests/citi-statement-date.test.mjs tests/e2e-citi.test.mjs tests/e2e-citi-guide.test.mjs tests/bank-fixtures.test.mjs tests/card-navigation.test.mjs tests/refresh.test.mjs tests/structure-report-vocabulary.test.mjs tests/thankyou-transfers.test.mjs",
+    "check:citi": "node --test tests/citi-account-site.test.mjs tests/citi-cut-names.test.mjs tests/citi-mark.test.mjs tests/citi-statement-date.test.mjs tests/e2e-citi.test.mjs tests/e2e-citi-guide.test.mjs tests/bank-fixtures.test.mjs tests/card-navigation.test.mjs tests/refresh.test.mjs tests/structure-report-vocabulary.test.mjs tests/thankyou-transfers.test.mjs",
     "check:coupons": "node --test tests/coupon-knowledge.test.mjs && node scripts/audit-coupons.mjs",
     "check:release-source": "python3 scripts/audit-release.py",
     "build:web": "vite build --mode web",
