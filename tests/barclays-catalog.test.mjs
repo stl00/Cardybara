@@ -14,7 +14,7 @@ const rules=productId=>queryKnowledge({productId,asOf:'2026-12-03'}).rules;
 const find=(slug,key)=>rules(`barclays-us-${slug}`).find(r=>r.id===`rule.barclays-us-${slug}.${key}`);
 
 test('every Barclays name and alias matches only its own product',()=>{
- assert.equal(barclays.length,37);
+ assert.equal(barclays.length,39);
  for(const p of barclays)for(const name of [p.name,...p.aliases]){const m=match(name);assert.equal(m.status,'matched',name);assert.equal(m.product.id,p.id,name);}
 });
 
@@ -43,7 +43,7 @@ test('published fees and rates are kept; what the pages did not state stays unkn
  assert.equal(find('gm-rewards-mastercard','foreign-transaction-fee').terms.rate,3);
  assert.equal(find('gap-encore-mastercard','foreign-transaction-fee'),undefined,'not stated is not zero');
  for(const p of barclays.filter(p=>!rules(p.id).length))assert.equal(p.verification,'issuer-listed',p.id);
- assert.equal(barclays.filter(p=>!rules(p.id).length).length,6,'cards known by name only carry no facts');
+ assert.equal(barclays.filter(p=>!rules(p.id).length).length,8,'cards known by name only carry no facts');
 });
 
 // #743: a Barclays card known by name only needs a dated reason (what was looked for, what was found).

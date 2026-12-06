@@ -654,6 +654,26 @@
     {
       "id": "barclays-us-priceline-vip-rewards-visa-card",
       "name": "Priceline VIP Rewards Visa Card"
+    },
+    {
+      "id": "wells-fargo-us-cash-wise-world-elite-mastercard",
+      "name": "Wells Fargo Cash Wise World Elite Mastercard",
+      "skip": "#925（2026-12-06 查）：wellsfargo.com/credit-cards/documents/ 只列出本卡的协议、奖励条款和福利指南链接，没有产品页正文；没写改名、转换或停止新申请。年费、赚取和福利仍未知，不用 0 或猜测填空。"
+    },
+    {
+      "id": "wells-fargo-us-platinum-mastercard",
+      "name": "Wells Fargo Platinum Mastercard",
+      "skip": "#925（2026-12-06 查）：wellsfargo.com/credit-cards/documents/ 只列出本卡的协议和福利指南链接，没有产品页正文；没写改名、转换或停止新申请。年费、赚取和福利仍未知，不用 0 或猜测填空。"
+    },
+    {
+      "id": "barclays-us-barclaycard-arrival-plus-mastercard",
+      "name": "Barclaycard Arrival Plus Mastercard",
+      "skip": "#925（2026-12-06 查）：Barclays 申请页 campaignId=2504 只称本卡为 Barclaycard Arrival Plus Mastercard 并写 this offer has expired，没有产品条款；福利指南 PDF 读不出卡名。年费、赚取和福利仍未知，不用 0 或猜测填空。"
+    },
+    {
+      "id": "barclays-us-uber-visa-card",
+      "name": "Uber Visa Card",
+      "skip": "#925（2026-12-06 查）：Barclays 的 Uber Visa Card FAQ 页（handleFile?id=ubrFaqForwardUrl）只读到标题，正文没有条款，也没写改名、转换或停办。年费、赚取和福利仍未知，不用 0 或猜测填空。"
     }
   ]
 }

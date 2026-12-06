@@ -22,6 +22,8 @@ const UNKNOWN=new Set([
  // #924 (2026-12-06): the pages read name the older Chase and Amex US cards, not their fees.
  ...ids('chase-us-','marriott-rewards-premier-plus-credit-card chase-freedom-credit-card'),...ids('amex-us-us-','simplycash-plus-card starwood-preferred-guest-luxury-card'),
  ...cardProducts.filter(p=>p.bank==='Discover').map(p=>p.id),
+ // #925 (2026-12-06): the pages read name the older Wells Fargo and Barclays US cards, not their fees.
+ ...ids('wells-fargo-us-','cash-wise-world-elite-mastercard platinum-mastercard'),...ids('barclays-us-','barclaycard-arrival-plus-mastercard uber-visa-card'),
  // Barclays (2026-11-27): Gap Inc. and View pages state no fee; the name-only cards had no product page read.
  ...ids('barclays-us-','gap-encore-mastercard old-navy-encore-mastercard banana-republic-encore-mastercard athleta-encore-mastercard barclays-view-mastercard aadvantage-aviator-red-world-elite-mastercard aadvantage-aviator-world-elite-business-mastercard hawaiian-airlines-world-elite-mastercard hawaiian-airlines-world-elite-business-mastercard frontier-airlines-business-mastercard holland-america-line-rewards-visa-card princess-cruises-rewards-visa-card priceline-rewards-visa-card priceline-vip-rewards-visa-card'),
  ...cardProducts.filter(p=>p.bank==='U.S. Bank'&&!p.id.includes('altitude-connect')).map(p=>p.id),
