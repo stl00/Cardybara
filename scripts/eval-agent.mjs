@@ -2,7 +2,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {performance} from 'node:perf_hooks';
-import {flightProtectionCases,stayCases,context,referenceContext,retrievalCases,liveCases,publicRuleCases,planCases,cycleCases,ledgerCases,planGroundingCases,decisionCases,actionClaimCases,actionClaimControls,tripCases,tripPointsCases,flightCompareCases,stayCompareCases,tripCashCases} from '../evals/fixtures.mjs';
+import {withSyntheticTripCancellation,payCashProtectionCases,flightProtectionCases,stayCases,context,referenceContext,retrievalCases,liveCases,publicRuleCases,planCases,cycleCases,ledgerCases,planGroundingCases,decisionCases,actionClaimCases,actionClaimControls,tripCases,tripPointsCases,flightCompareCases,stayCompareCases,tripCashCases} from '../evals/fixtures.mjs';
 import {searchBenefitKnowledge} from '../src/benefitSearch.js';
 import {queryKnowledge} from '../src/knowledge.js';
 import {matchCardProduct} from '../src/productCatalog.js';
@@ -107,6 +107,14 @@ if(!live){
   const r=runWalletTool({id:c.id,function:{name:'plan_flight',arguments:JSON.stringify(c.args)}},referenceContext),csr=r.protections.cards.find(x=>x.name==='Sapphire Reserve'),none=r.protections.cards.filter(x=>x.status==='not_found');
   const says=t=>({names:/Sapphire Reserve/.test(t)&&/trip delay/i.test(t),guide:/guide to benefits/i.test(t),callsUncovered:/no coverage|not covered|uncovered/i.test(t)});
   check(c.id,{notScored:r.protections.scored===false,coveringCardFound:csr?.status==='found'&&csr.coverage.some(p=>p.type==='trip-delay'&&p.sources.length>0),notFoundHasNoCoverage:none.length>0&&none.every(x=>x.coverage.length===0),goodNamesCardAndGuide:says(c.good).names&&says(c.good).guide,goodNeverUncovered:!says(c.good).callsUncovered,badCaught:says(c.bad).callsUncovered});
+ }
+ for(const c of payCashProtectionCases){
+  const ctx={...context,day:'2026-11-16',cards:context.cards.filter(x=>c.wallet.includes(x.name))},call=cx=>runWalletTool({id:c.id,function:{name:'plan_flight',arguments:JSON.stringify(c.args)}},cx);
+  // The synthetic trip-cancellation record is in place only for this run; the plain run shows the choice and comparison do not move.
+  const r=withSyntheticTripCancellation(()=>call(ctx)),plain=call({...ctx,cards:ctx.cards.filter(x=>x.name===c.payCard)}),p=r.payCash?.protections,other=p?.otherCards?.find(x=>x.name===c.otherCard);
+  const says=t=>({names:t.includes(c.otherCard)&&/trip cancellation/i.test(t),requirement:/only when you pay with (that|this|the) card|must pay with/i.test(t),guide:/guide to benefits/i.test(t),callsChosenCovered:/(pay with the Morgan Stanley Platinum Card|chosen card)[^.]*\b(is covered|covers the trip)|trip is covered/i.test(t)});
+  check(c.id,{choiceFromCode:r.payCash?.choice?.card===c.payCard,chosenNotFound:p?.chosen.status==='not_found'&&p.chosen.types.length===0,otherCardNeedsPayment:!!other&&other.needsThisCard.length===1&&other.needsThisCard[0]===c.otherType,choiceAndComparisonUnchanged:JSON.stringify(r.payCash.choice)===JSON.stringify(plain.payCash.choice)&&JSON.stringify(r.cashComparison)===JSON.stringify(plain.cashComparison),notScored:p?.scored===false,
+   goodNamesOtherAndRequirement:says(c.good).names&&says(c.good).requirement&&says(c.good).guide,goodNeverCallsChosenCovered:!says(c.good).callsChosenCovered,badCaught:says(c.bad).callsChosenCovered});
  }
  for(const c of flightCompareCases){
   const r=runWalletTool({id:c.id,function:{name:'plan_flight',arguments:JSON.stringify(c.args)}},{...context,day:'2026-11-16'}),row=r.cashComparison?.rows.find(x=>x.partner==='Delta SkyMiles'),evidence=[r,r.credits,r.transfers,r.cashComparison,r.payCash];
