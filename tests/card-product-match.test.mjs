@@ -72,12 +72,42 @@ test('a card discovered on a bank page keeps bank and region through the wallet 
  assert.ok(cards.every(c=>matchCardProduct(c).product.art?.file),'and the matched products have art');
 });
 test('every current Citi US card on the public card list matches its own product by full name',()=>{
- const want={'Citi Strata® Card':'citi-us-citi-strata-card','Citi Strata Card':'citi-us-citi-strata-card','Citi Rewards+':'citi-us-citi-strata-card','Citi Strata Premier® Card':'citi-us-citi-strata-premier-card','Citi Strata Elite® Card':'citi-us-citi-strata-elite-card',
+ const want={'Citi Strata® Card':'citi-us-citi-strata-card','Citi Strata Card':'citi-us-citi-strata-card','Citi Strata Premier® Card':'citi-us-citi-strata-premier-card','Citi Strata Elite® Card':'citi-us-citi-strata-elite-card',
  'Citi® / AAdvantage® Globe™ card':'citi-us-citi-aadvantage-globe-card','AAdvantage® MileUp® card':'citi-us-aadvantage-mileup-card','Citi® Diamond Preferred® Credit Card':'citi-us-citi-diamond-preferred-card','Citi Simplicity® Credit Card':'citi-us-citi-simplicity-card',
  'Costco Anywhere Visa® Card by Citi':'citi-us-costco-anywhere-visa-card-by-citi','Costco Anywhere Visa® Business Card by Citi':'citi-us-costco-anywhere-visa-business-card-by-citi','Citi® / AAdvantage Business™ card':'citi-us-citi-aadvantage-business-card','AT&T Points Plus® Card from Citi':'citi-us-at-t-points-plus-card-from-citi','Citi® Secured Mastercard®':'citi-us-citi-secured-mastercard',
  'Citi® / AAdvantage® Platinum Select® card':'citi-us-citi-aadvantage-platinum-select-card','Citi® / AAdvantage® Executive card':'citi-us-citi-aadvantage-executive-card','Citi Double Cash® Card':'citi-us-citi-double-cash-card','Citi Custom Cash® Card':'citi-us-citi-custom-cash-card'};
  for(const [n,p] of Object.entries(want))assert.equal(id('Citi US','US',n),p,n);
- for(const p of cardProducts.filter(p=>p.bank==='Citi US'))assert.ok(p.sourceUrl.startsWith('https://www.citi.com/credit-cards/')&&p.checkedAt,p.id);
+ // Older names that Citi no longer shows on its card list (#906) are sourced from Citi's own press releases or terms documents.
+ const legacyHosts=['www.citigroup.com','www.cardbenefits.citi.com','online.citi.com'];
+ for(const p of cardProducts.filter(p=>p.bank==='Citi US'))assert.ok((p.sourceUrl.startsWith('https://www.citi.com/credit-cards/')||(LEGACY_CITI[p.id]&&legacyHosts.includes(new URL(p.sourceUrl).host)))&&p.checkedAt,p.id);
+});
+// #906: Citi's public pages (read 2026-12-05, signed out) describe Citi Strata and Citi Strata Premier as enhancements of the
+// former Citi Rewards+ and the existing Citi Premier, but none says existing accounts were renamed or converted. So each older
+// name keeps its own product, with no earning rules and nothing copied from the current card. Unknown stays unknown.
+const LEGACY_CITI={
+ 'citi-us-citi-rewards-plus-card':['Citi Rewards+','Citi Rewards+® Card','Citi Rewards+ Card','Citi Rewards Plus','Rewards+'],
+ 'citi-us-citi-premier-card':['Citi Premier','Citi Premier® Card','Citi Premier Card','Citi Premier Credit Card'],
+ 'citi-us-citi-prestige-card':['Citi Prestige','Citi Prestige® Card','Citi Prestige Card','Citi Prestige Credit Card'],
+ 'citi-us-citi-thankyou-preferred-card':['Citi ThankYou Preferred','Citi ThankYou® Preferred Card','Citi ThankYou Preferred Card','ThankYou Preferred'],
+};
+test('older Citi names match their own catalogue products, not the current Strata cards (#906)',()=>{
+ for(const [pid,names] of Object.entries(LEGACY_CITI))for(const n of names)assert.equal(id('Citi US','US',n),pid,n);
+ const strata=cardProducts.find(p=>p.id==='citi-us-citi-strata-card'),premier=cardProducts.find(p=>p.id==='citi-us-citi-strata-premier-card');
+ assert.ok(![strata,premier].some(p=>[p.name,...p.aliases].some(a=>/rewards\+|^citi premier/i.test(a))),'Strata cards carry no older name');
+ const overrides=json('../src/data/card-product-overrides.json'),rules=json('../src/data/knowledge/rules.json');
+ const ruleText=JSON.stringify(rules);
+ for(const pid of Object.keys(LEGACY_CITI)){
+  const p=cardProducts.find(x=>x.id===pid);assert.ok(p,pid);
+  assert.equal(p.bank,'Citi US');assert.equal(p.region,'US');
+  assert.match(p.checkedAt,/^\d{4}-\d{2}-\d{2}$/,pid);assert.equal(p.verification,'issuer-listed',pid);
+  assert.deepEqual(p.rewardPrograms,['Citi ThankYou Points'],pid);
+  assert.ok(!p.art&&!p.transferProgrammeId,`${pid}: nothing copied from the current card`);
+  assert.ok(!ruleText.includes(`"${pid}"`),`${pid}: no earning or benefit rules`);
+  const o=overrides.find(x=>x.id===pid);assert.ok(o,`${pid}: in card-product-overrides.json`);
+  for(const k of ['name','aliases','sourceUrl','checkedAt','verification','rewardPrograms'])assert.deepEqual(o[k],p[k],`${pid}.${k} override`);
+ }
+ const strataOverride=overrides.find(x=>x.id==='citi-us-citi-strata-card');
+ assert.ok(strataOverride.aliases&&!strataOverride.aliases.some(a=>/rewards\+/i.test(a)),'a rebuild keeps Rewards+ off Citi Strata');
 });
 test('Citi US retail co-brand cards each match their own product by full name (#384)',()=>{
  const want={'My Best Buy® Credit Cards':'citi-us-my-best-buy-credit-cards','Macy’s Credit Cards':'citi-us-macys-credit-cards','Bloomingdale’s Credit Cards':'citi-us-bloomingdales-credit-cards','The Home Depot® Consumer Credit Card':'citi-us-the-home-depot-consumer-credit-card','Pro Xtra Credit Card':'citi-us-pro-xtra-credit-card','TSC Credit Cards':'citi-us-tsc-credit-cards','L.L.Bean® Mastercard®':'citi-us-l-l-bean-mastercard','Dillard’s Credit Cards':'citi-us-dillards-credit-cards','Wayfair Credit Cards':'citi-us-wayfair-credit-cards','Goodyear® Credit Card':'citi-us-goodyear-credit-card'};
