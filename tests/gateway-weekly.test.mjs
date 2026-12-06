@@ -261,3 +261,72 @@ test('the Plaid line: Items held against the limit, by status, and plaid_limit r
  const w4=world();assert.deepEqual(await run(e4,w4,logs),{posted:'2026-W48'});
  assert.match(w4.issues[0].comments[0],/Plaid Items: n\/a/);assert.ok(logs.some(l=>l.includes('plaid_items_unreadable')));
 });
+
+// --- KV switches and agent latency (#882).
+const lineOf=(body,start)=>body.split('\n').find(l=>l.startsWith(start));
+async function postedWith(settings,rows=normal){
+ const e=await env();if(settings!==undefined)await e.INVITES.put(SETTINGS_KEY,JSON.stringify(settings));
+ const w=world(rows),logs=[];assert.deepEqual(await run(e,w,logs),{posted:'2026-W48'});
+ return {body:w.issues[0].comments[0],logs};
+}
+test('the switches line: no switches, then each switch on',async()=>{
+ const none=lineOf((await postedWith(undefined)).body,'Switches:');
+ assert.equal(none,'Switches: assistantOff off, forceModel none, disabledTools none');
+ assert.ok(!none.includes('clear-switch'),'no pointer when nothing is held');
+ const off=lineOf((await postedWith({assistantOff:true})).body,'Switches:');
+ assert.match(off,/^Switches: assistantOff on, forceModel none, disabledTools none \(see KV switches: https:\/\/github\.com\/stl00\/Cardybara\/blob\/main\/docs\/GATEWAY\.md#kv-switches; clear with `node scripts\/gateway-settings\.mjs clear-switch <name>`\)$/);
+ const model=lineOf((await postedWith({forceModel:'deepseek-flash'})).body,'Switches:');
+ assert.equal(model,'Switches: assistantOff off, forceModel deepseek-flash, disabledTools none','a forced model alone needs no pointer');
+ const tools=lineOf((await postedWith({disabledTools:['plan_trip','find_benefits']})).body,'Switches:');
+ assert.match(tools,/^Switches: assistantOff off, forceModel none, disabledTools plan_trip, find_benefits \(see KV switches: .*clear-switch <name>`\)$/);
+ assert.ok(!tools.includes('not a current tool'));
+});
+test('the switches line: a stale tool name is marked, an invalid switch shows only its key',async()=>{
+ const stale=lineOf((await postedWith({disabledTools:['plan_trip','old_tool_0882']})).body,'Switches:');
+ assert.match(stale,/disabledTools plan_trip, old_tool_0882 \(not a current tool\) \(see KV switches/);
+ const secret='synthetic.user@example.test card 0000';
+ const {body,logs}=await postedWith({assistantOff:'yes',forceModel:'synthetic-model-not-allowed',disabledTools:['plan_trip',secret]});
+ assert.equal(lineOf(body,'Switches:'),'Switches: assistantOff invalid, forceModel invalid, disabledTools invalid');
+ assert.ok(!/synthetic|example\.test|0000|yes/.test(body+logs.join('')),'never an ignored value');
+});
+test('an unreadable KV only blanks the switches line',async()=>{
+ const e=await env(),w=world(),logs=[];
+ const kv=e.INVITES,get=kv.get.bind(kv);
+ // withSettings (spend) reads KV first and keeps going on failure; the switches read is the second call.
+ let calls=0;kv.get=async(...a)=>{if(a[0]===SETTINGS_KEY&&++calls>=2)throw Error('kv down');return get(...a);};
+ assert.deepEqual(await run(e,w,logs),{posted:'2026-W48'});
+ const body=w.issues[0].comments[0];
+ assert.equal(lineOf(body,'Switches:'),'Switches: n/a');
+ assert.ok(logs.some(l=>l.includes('switches_unreadable')));
+ assert.match(body,/Agent turns: 40/);assert.match(body,/Sign-in code mails:/);
+});
+test('the latency line: p50 and p95 of duration_ms for the week and the week before, n/a below minTurns',async()=>{
+ const q=queries(previousWeek(NOW),NOW);
+ assert.match(q.latency,/quantileWeighted\(0\.5, double7, _sample_interval\) AS p50, quantileWeighted\(0\.95, double7, _sample_interval\) AS p95 .*blob1 = 'agent' AND double11 = 0 .*timestamp >= toDateTime\('2026-11-23 00:00:00'\) AND timestamp < toDateTime\('2026-11-30 00:00:00'\)/);
+ assert.match(q.latencyPrev,/timestamp >= toDateTime\('2026-11-16 00:00:00'\) AND timestamp < toDateTime\('2026-11-23 00:00:00'\)/);
+ const rows={...normal,latency:[{turns:40,p50:1234.4,p95:5678.9}],latencyPrev:[{turns:25,p50:1100,p95:4000}]};
+ const above=lineOf((await postedWith(undefined,rows)).body,'Agent latency:');
+ assert.equal(above,'Agent latency: p50 1234 ms, p95 5679 ms over 40 turns; week before p50 1100 ms, p95 4000 ms over 25 turns');
+ const below=lineOf((await postedWith(undefined,{...rows,latency:[{turns:19,p50:900,p95:2000}],latencyPrev:[]})).body,'Agent latency:');
+ assert.equal(below,'Agent latency: n/a (19 turns, under 20); week before n/a (0 turns, under 20)');
+ // minTurns follows KV settings.alerts, as the alert check.
+ const lowered=lineOf((await postedWith({alerts:{minTurns:10}},{...rows,latency:[{turns:19,p50:900,p95:2000}]})).body,'Agent latency:');
+ assert.match(lowered,/^Agent latency: p50 900 ms, p95 2000 ms over 19 turns; week before p50 1100 ms/);
+ // A string or negative figure becomes 0, never text.
+ const odd=lineOf((await postedWith(undefined,{...rows,latency:[{turns:30,p50:'synthetic text',p95:-5}]})).body,'Agent latency:');
+ assert.match(odd,/^Agent latency: p50 0 ms, p95 0 ms over 30 turns/);
+});
+test('an unreadable latency query posts nothing, as any other query',async()=>{
+ const e=await env(),w=world(),logs=[];
+ const base=w.fetch;w.fetch=async(url,init={})=>url.includes('/analytics_engine/sql')&&init.body.includes('quantileWeighted')?new Response('x',{status:500}):base(url,init);
+ assert.deepEqual(await run(e,w,logs),{skipped:'metrics_unreadable'});
+ assert.equal(w.posts.length,0);assert.ok(logs.some(l=>l.includes('metrics_unreadable')));
+});
+test('privacy: with switches and latency the body holds only numbers, fixed names, codes and version ids',async()=>{
+ const {body}=await postedWith({assistantOff:true,forceModel:'deepseek-flash',disabledTools:['plan_trip','old_tool_0882']},{...normal,latency:[{turns:40,p50:1000,p95:3000}],latencyPrev:[{turns:30,p50:900,p95:2500}]});
+ const sw=lineOf(body,'Switches:'),lat=lineOf(body,'Agent latency:');
+ // Only key names, on/off, a model of ALLOWED_MODELS, tool names of the switch rule and the fixed pointer.
+ assert.equal(sw,'Switches: assistantOff on, forceModel deepseek-flash, disabledTools plan_trip, old_tool_0882 (not a current tool) (see KV switches: https://github.com/stl00/Cardybara/blob/main/docs/GATEWAY.md#kv-switches; clear with `node scripts/gateway-settings.mjs clear-switch <name>`)');
+ assert.match(lat.replace(/Agent latency|week before|p50|p95|ms|over|turns|n\/a|under/g,''),/^[\d.:,;() ]*$/);
+ assert.ok(!/synthetic|@/.test(body));
+});
