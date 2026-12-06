@@ -89,7 +89,12 @@
     "主屏幕上的 App 和 Safari 是两个独立的浏览器，数据不共用，需要在主屏幕 App 里重新登录。": "The Home Screen app and Safari are separate browsers and do not share data. Sign in again inside the Home Screen app.",
     "下载服务器上保存的数据": "Download what the server holds",
     "文件里有你的钱包副本，请妥善保管，不要分享。": "The file contains your wallet copy. Keep it private and do not share it.",
-    "已下载服务器上保存的数据。": "Downloaded what the server holds."
+    "已下载服务器上保存的数据。": "Downloaded what the server holds.",
+    "在手机上使用": "Use on your phone",
+    "手机上打开钱包的二维码": "QR code to open the wallet on your phone",
+    "用 iPhone 相机扫码，在 Safari 打开，点“分享”选“添加到主屏幕”，再用同一个账号登录。": "Scan with the iPhone camera, open it in Safari, tap Share, choose Add to Home Screen, then sign in with the same account.",
+    "先在这里登录，卡片和读数才会同步到手机。": "Sign in here first, so your cards and readings sync to the phone.",
+    "同步已关闭，手机上的钱包一开始是空的。在上面打开同步后再来。": "Sync is off, so the wallet on your phone will start empty. Turn sync on above first."
   },
   "zh-TW": {
     "你的钱包会在你登录的设备间同步。银行密码永远不会上传。": "你的錢包會在你登入的裝置間同步。銀行密碼永遠不會上傳。",
@@ -181,6 +186,11 @@
     "主屏幕上的 App 和 Safari 是两个独立的浏览器，数据不共用，需要在主屏幕 App 里重新登录。": "主畫面上的 App 和 Safari 是兩個獨立的瀏覽器，資料不共用，需要在主畫面 App 裡重新登入。",
     "下载服务器上保存的数据": "下載伺服器上保存的資料",
     "文件里有你的钱包副本，请妥善保管，不要分享。": "檔案裡有你的錢包副本，請妥善保管，不要分享。",
-    "已下载服务器上保存的数据。": "已下載伺服器上保存的資料。"
+    "已下载服务器上保存的数据。": "已下載伺服器上保存的資料。",
+    "在手机上使用": "在手機上使用",
+    "手机上打开钱包的二维码": "在手機上開啟錢包的二維碼",
+    "用 iPhone 相机扫码，在 Safari 打开，点“分享”选“添加到主屏幕”，再用同一个账号登录。": "用 iPhone 相機掃碼，在 Safari 開啟，點「分享」選「加入主畫面」，再用同一個帳號登入。",
+    "先在这里登录，卡片和读数才会同步到手机。": "先在這裡登入，卡片和讀數才會同步到手機。",
+    "同步已关闭，手机上的钱包一开始是空的。在上面打开同步后再来。": "同步已關閉，手機上的錢包一開始是空的。先在上面開啟同步。"
   }
 }
