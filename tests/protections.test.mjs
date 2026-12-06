@@ -386,3 +386,4 @@ test('a wallet holding a Capital One T-Mobile Visa gets not_found because its pu
  assert.equal(result.totalMatches,0);assert.ok(result.notFoundNote);
  assert.equal(queryKnowledge({productId:'capital-one-us-t-mobile-visa-card',category:'protection'}).count,0);
 });
+});
