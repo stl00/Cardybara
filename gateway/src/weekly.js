@@ -4,13 +4,15 @@
 // fallback rates, the top error codes, model calls per turn, month-to-date spend from the UsageLedger, push sender
 // counts, account/Plaid/web push requests and 5xx per fixed route name, purge runs of expired account rows (#844), sign-in code mails
 // sent in the week and month to date against the included monthly quota (#860), Plaid Items held against the plan's
-// Item limit by status and plaid_limit refusals in the week (#861), agent turns per client channel and build (#881), Worker version ids, the running version and its commit tag (#854), and the cumulative agent
+// Item limit by status and plaid_limit refusals in the week (#861), agent turns per client channel and build (#881), the KV switches at the time of the run and agent answer latency p50/p95 for
+// the week and the week before (#882), Worker version ids, the running version and its commit tag (#854), and the cumulative agent
 // turns since 2026-11-17 (with a one-time line when they cross 50, the trigger for the target re-read in #715).
 //
 // The comment carries the week key (`<!-- weekly-report:2026-W48 -->`); a run that finds it among the issue's latest
 // comments does nothing. A missing token or an unreadable source is logged and nothing is posted; the next hourly run
 // tries again. Only numbers, fixed route names, error codes matching ^[a-z_]{1,40}$, version ids and commit tags matching
-// ^[0-9a-f]{7,40}(-dirty)?$, client channels (extension, web, other) and client builds of metrics.js CLIENT_BUILD reach the body:
+// ^[0-9a-f]{7,40}(-dirty)?$, client channels (extension, web, other), client builds of metrics.js CLIENT_BUILD, switch key
+// names, tool names of the switch rule and model names in ALLOWED_MODELS (an invalid switch shows as `invalid`) reach the body:
 // never a client id, question, answer, card or address. docs/GATEWAY.md ("Weekly report") describes it.
 import {readConfig,withSettings,callLedger,SETTINGS_KEY} from './gateway.js';
 import {readThresholds,itemsByStatus} from './alerts.js';
@@ -18,12 +20,22 @@ import {countItems,itemsCountable} from './plaid.js';
 import {ROUTE_NAMES,CLIENT_CHANNELS,CLIENT_BUILD} from './metrics.js';
 import {PURGED_TABLES} from './purge.js';
 import {describeVersion} from './release.js';
+import {parseSwitches} from './switches.js';
 
 export const TITLE='Assistant weekly report';
 export const LABEL='infra';
 export const SINCE='2026-11-17';
 export const THRESHOLD=50;
 export const DOCS_URL='https://github.com/stl00/Cardybara/blob/main/docs/GATEWAY.md#weekly-report';
+export const SWITCHES_DOCS_URL='https://github.com/stl00/Cardybara/blob/main/docs/GATEWAY.md#kv-switches';
+/**
+ * Every tool the agent knows now, wallet and public: a disabled name outside it is stale (#882). Loaded with a dynamic
+ * import, only when the report runs: the agent's modules must never load at Worker startup (tests/gateway-startup).
+ */
+export async function currentTools(){
+ const {agentTools}=await import('../../src/walletAgent.js');
+ return agentTools.map(t=>t.function.name);
+}
 const DAY=86400000;
 const CODE=/^[a-z_]{1,40}$/,VERSION=/^[0-9a-f][0-9a-f-]{7,39}$/;
 
@@ -47,6 +59,7 @@ const between=(start,end)=>`timestamp >= ${at(start)} AND timestamp < ${at(end)}
 // A turn, as in the alert check: an agent request that ended with an answer or an error code.
 const TURN="blob1 = 'agent' AND double11 = 0 AND (double12 = 1 OR blob6 != '')";
 const ROUTES="blob1 IN ('account', 'plaid', 'webpush')";
+const latencySql=w=>`SELECT SUM(_sample_interval) AS turns, quantileWeighted(0.5, double7, _sample_interval) AS p50, quantileWeighted(0.95, double7, _sample_interval) AS p95 FROM cardybara_agent_metrics WHERE ${TURN} AND ${w} FORMAT JSON`;
 /** The SQL of one report, every count weighted by _sample_interval. */
 export function queries(week,now){
  const w=between(week.start,week.end),month=new Date(now),monthStart=Date.UTC(month.getUTCFullYear(),month.getUTCMonth(),1);
@@ -68,12 +81,17 @@ export function queries(week,now){
   // Sign-in code mails (#860): double3 = mails_sent of account points, in the week and from the start of the month.
   mailsWeek:`SELECT SUM(_sample_interval * double3) AS mails FROM cardybara_agent_metrics WHERE blob1 = 'account' AND ${w} FORMAT JSON`,
   mailsMonth:`SELECT SUM(_sample_interval * double3) AS mails FROM cardybara_agent_metrics WHERE blob1 = 'account' AND ${between(monthStart,now)} FORMAT JSON`,
+  // Agent answer latency (#882): duration_ms (double7) of the week's turns and of the week before, quantiles weighted
+  // by _sample_interval.
+  latency:latencySql(between(week.start,week.end)),
+  latencyPrev:latencySql(between(week.start-7*DAY,week.start)),
   // Plaid slots (#861): the 429 plaid_limit answers of POST /v2/plaid/link (Plaid points, blob3 the error code).
   plaidLimit:`SELECT SUM(_sample_interval) AS refusals FROM cardybara_agent_metrics WHERE blob1 = 'plaid' AND blob3 = 'plaid_limit' AND ${w} FORMAT JSON`,
  };
 }
 
 const num=v=>{const x=Number(v);return Number.isFinite(x)&&x>=0?x:0;};
+const latencyOf=r=>({turns:num(r.turns),p50:num(r.p50),p95:num(r.p95)});
 export const TOP_BUILDS=5;
 /**
  * Turns per channel: the TOP_BUILDS most frequent builds, then the rest as `other` and the unrecognised as `unknown`.
@@ -127,6 +145,7 @@ export async function readFigures(env,fetch,week,now){
   mails:{week:num(one('mailsWeek').mails),month:num(one('mailsMonth').mails)},
   plaidLimit:num(one('plaidLimit').refusals),
   clients:clientMix(rows.clients),
+  latency:{week:latencyOf(one('latency')),before:latencyOf(one('latencyPrev'))},
  };
 }
 
@@ -134,21 +153,44 @@ const n=v=>String(Math.round(v*100)/100);
 const pct=(part,whole)=>whole>0?n(100*part/whole)+'%':'n/a (no turns)';
 /** `Clients: extension 0.9.3 12, unknown 4; web 1b73d31 9` (#881). */
 export const clientsLine=clients=>'Clients: '+(clients?.length?clients.map(c=>c.channel+' '+c.builds.map(b=>b.build+' '+n(b.turns)).join(', ')).join('; '):'none');
+/**
+ * `Switches: assistantOff off, forceModel none, disabledTools none` (#882). switches: parseSwitches' result for the KV
+ * settings read by the run, or null when KV could not be read. Only key names, on/off, tool names of the switch rule and
+ * models in ALLOWED_MODELS reach it (parseSwitches drops anything else, shown as `invalid`, never its value).
+ */
+export function switchesLine(parsed,tools){
+ if(!parsed)return 'Switches: n/a';
+ const {switches:s,invalid}=parsed,bad=new Set(invalid),known=tools&&new Set(tools);
+ const tool=name=>!known||known.has(name)?name:name+' (not a current tool)';
+ const parts=[
+  'assistantOff '+(bad.has('assistantOff')?'invalid':s.assistantOff?'on':'off'),
+  'forceModel '+(bad.has('forceModel')?'invalid':s.forceModel||'none'),
+  'disabledTools '+(bad.has('disabledTools')?'invalid':s.disabledTools.length?s.disabledTools.map(tool).join(', '):'none'),
+ ];
+ const pointer=s.assistantOff||s.disabledTools.length?` (see KV switches: ${SWITCHES_DOCS_URL}; clear with \`node scripts/gateway-settings.mjs clear-switch <name>\`)`:'';
+ return 'Switches: '+parts.join(', ')+pointer;
+}
+const ms=v=>String(Math.round(v))+' ms';
+const latencyPart=(l,minTurns)=>l&&l.turns>=minTurns?`p50 ${ms(l.p50)}, p95 ${ms(l.p95)} over ${n(l.turns)} turns`:`n/a (${n(l?.turns||0)} turns, under ${n(minTurns)})`;
+/** `Agent latency: p50 1200 ms, p95 4800 ms over 40 turns; week before ...` (#882), n/a below minTurns turns. */
+export const latencyLine=(latency,minTurns=20)=>`Agent latency: ${latencyPart(latency?.week,minTurns)}; week before ${latencyPart(latency?.before,minTurns)}`;
 const usd=micros=>'$'+(micros/1e6).toFixed(2);
 /**
  * The comment for one week. f: readFigures' result; spend: {micros, budgetMicros, month} (budgetMicros 0 when unset).
  * running: CF_VERSION_METADATA ({id, tag}) of the Worker that runs the report; describeVersion filters both.
  * Only numbers and the strings readFigures already filtered reach it. mailIncluded: the included mails a month (the
  * alert threshold mailMonthlyIncluded, #860). f.plaidItems: countItems' result read when the report runs, or null (no DB,
- * no Plaid keys, unreadable); plaidItemLimit: the alert threshold of the same name (#861).
+ * no Plaid keys, unreadable); plaidItemLimit: the alert threshold of the same name (#861). f.switches: parseSwitches'
+ * result or null (KV unreadable), f.tools: currentTools() when a tool is disabled; minTurns: the alert threshold below which latency is n/a (#882).
  */
-export function reportBody(week,f,spend,running,mailIncluded=3000,plaidItemLimit=20){
+export function reportBody(week,f,spend,running,mailIncluded=3000,plaidItemLimit=20,minTurns=20){
  const lines=[marker(week.key),`## Week ${week.key} (${new Date(week.start).toISOString().slice(0,10)} to ${new Date(week.end-DAY).toISOString().slice(0,10)}, UTC)`,''];
  lines.push(`Agent turns: ${n(f.turns)}`);
  lines.push(`- error rate: ${pct(f.errors,f.turns)} (${n(f.errors)})`);
  lines.push(`- repair rate: ${pct(f.repaired,f.turns)} (${n(f.repaired)})`);
  lines.push(`- fallback rate: ${pct(f.fallbacks,f.turns)} (${n(f.fallbacks)})`);
  lines.push(`- model calls per turn: ${f.turns>0?n(f.modelCalls/f.turns):'n/a (no turns)'}`);
+ lines.push('',latencyLine(f.latency,minTurns));
  lines.push('','Top error codes:');
  if(f.errorCodes.length)for(const e of f.errorCodes)lines.push(`- ${e.code}: ${n(e.count)}`);else lines.push('- none');
  const perTurn=spend.monthTurns>0?`, ${usd(spend.micros/spend.monthTurns)} per turn over ${n(spend.monthTurns)} month-to-date turns`:', per turn n/a (no month-to-date turns)';
@@ -163,6 +205,7 @@ export function reportBody(week,f,spend,running,mailIncluded=3000,plaidItemLimit
  lines.push('','Account, Plaid and web push routes (requests / 5xx):');
  if(f.routes.length)for(const r of f.routes)lines.push(`- ${r.route}: ${n(r.requests)} / ${n(r.serverErrors)}`);else lines.push('- no requests');
  lines.push('',clientsLine(f.clients));
+ if('switches' in f)lines.push('',switchesLine(f.switches,f.tools));
  lines.push('',`Worker versions seen: ${f.versions.length?f.versions.join(', '):'none'}`);
  lines.push(`Running version: ${describeVersion(running)}`);
  lines.push('',`Cumulative agent turns since ${SINCE}: ${n(f.cumulative)}`);
@@ -220,9 +263,13 @@ export async function runWeeklyReport(env,{fetch=(...a)=>globalThis.fetch(...a),
   // Plaid Items held now (#861): one aggregate count from D1, never a Plaid API call; a failure only blanks that line.
   figures.plaidItems=null;
   if(itemsCountable(env)){try{figures.plaidItems=await countItems(env);}catch{say('plaid_items_unreadable');}}
-  let settings=null;try{settings=await env.INVITES.get(SETTINGS_KEY,{type:'json'});}catch{}
+  // KV settings now: the alert thresholds and the switches (#882), parsed as a request would (parseSwitches against
+  // ALLOWED_MODELS). A KV failure only blanks the switches line.
+  let settings=null,kvFailed=false;try{settings=await env.INVITES.get(SETTINGS_KEY,{type:'json'});}catch{kvFailed=true;say('switches_unreadable');}
+  figures.switches=kvFailed?null:parseSwitches(settings,readConfig(env).models);
+  if(figures.switches?.switches.disabledTools.length)figures.tools=await currentTools();
   const target=issue||await gh.create(),{thresholds}=readThresholds(settings);
-  await gh.comment(target.number,reportBody(week,figures,spend,env.CF_VERSION_METADATA,thresholds.mailMonthlyIncluded,thresholds.plaidItemLimit));
+  await gh.comment(target.number,reportBody(week,figures,spend,env.CF_VERSION_METADATA,thresholds.mailMonthlyIncluded,thresholds.plaidItemLimit,thresholds.minTurns));
   say({posted:week.key});
   return {posted:week.key};
  }catch(e){say({failed:String(e?.message||'error').slice(0,40)});return {failed:true};}
