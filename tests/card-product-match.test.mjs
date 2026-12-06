@@ -162,3 +162,46 @@ test('the remaining Wells Fargo public cards match by full name and short name (
  assert.equal(seen.size,full.length,'each card reaches its own product');
  assert.equal(matchCardProduct({bank:'Wells Fargo',region:'US',name:'Autograph Journey'}).product?.id,'wells-fargo-us-autograph-journey-visa-card','the existing card is not taken by Autograph');
 });
+
+// #924: older Chase and Amex US names, matched only as far as the issuers' public pages (read 2026-12-06, signed out) support.
+// Renamed per an issuer page: alias of the current product. Named by an issuer page but not renamed: own product, no rules.
+// Named by no readable issuer page: left out, so it stays unknown.
+test('older Chase names that Chase says were renamed reach the current product (#924)',()=>{
+ const want={
+  'chase-us-prime-visa':['Amazon Prime Rewards Visa Signature','Amazon Prime Rewards Visa Signature Card','Amazon Prime Rewards Visa® Signature Card'],
+  'chase-us-amazon-visa':['Amazon Rewards Visa Signature','Amazon Rewards Visa Signature Card'],
+  'chase-us-ihg-premier':['IHG Rewards Club Premier','IHG Rewards Club Premier Mastercard','IHG® Rewards Club Premier Mastercard','IHG Rewards Premier Mastercard'],
+ };
+ for(const [pid,names] of Object.entries(want))for(const n of names)assert.equal(id('Chase','US',n),pid,n);
+});
+const OWN_924={
+ 'chase-us-marriott-rewards-premier-plus-credit-card':['Chase','Marriott Rewards Premier Plus','Marriott Rewards® Premier Plus Credit Card'],
+ 'chase-us-chase-freedom-credit-card':['Chase','Chase Freedom','Chase Freedom® Credit Card'],
+ 'amex-us-us-simplycash-plus-card':['Amex US','SimplyCash Plus','SimplyCash® Plus Card'],
+ 'amex-us-us-starwood-preferred-guest-luxury-card':['Amex US','Starwood Preferred Guest® American Express Luxury Card','Starwood Preferred Guest Luxury Card'],
+};
+test('older Chase and Amex US names an issuer page names get their own product with no rules (#924)',()=>{
+ const overrides=json('../src/data/card-product-overrides.json'),ruleText=JSON.stringify(json('../src/data/knowledge/rules.json'));
+ for(const [pid,[bank,...names]] of Object.entries(OWN_924)){
+  for(const n of names)assert.equal(id(bank,'US',n),pid,n);
+  const p=cardProducts.find(x=>x.id===pid);assert.ok(p,pid);
+  assert.equal(p.bank,bank);assert.equal(p.region,'US');assert.equal(p.verification,'issuer-listed',pid);
+  assert.match(p.checkedAt,/^\d{4}-\d{2}-\d{2}$/,pid);assert.match(p.sourceUrl,/^https:\/\/(www\.americanexpress|media\.chase|creditcards\.chase)\.com\//,pid);
+  assert.deepEqual(p.rewardPrograms,[],`${pid}: no issuer page read names a programme`);
+  assert.ok(!p.art&&!p.transferProgrammeId,`${pid}: nothing copied from the current card`);
+  assert.ok(!ruleText.includes(`"${pid}"`),`${pid}: no earning or benefit rules`);
+  const o=overrides.find(x=>x.id===pid);assert.ok(o,`${pid}: in card-product-overrides.json`);
+  for(const k of ['bank','region','name','aliases','sourceUrl','checkedAt','verification'])assert.deepEqual(o[k],p[k],`${pid}.${k} override`);
+ }
+});
+test('renamed Chase aliases are also in the overrides, so a rebuild keeps them (#924)',()=>{
+ const overrides=json('../src/data/card-product-overrides.json');
+ for(const pid of ['chase-us-prime-visa','chase-us-amazon-visa','chase-us-ihg-premier']){
+  const o=overrides.find(x=>x.id===pid),p=cardProducts.find(x=>x.id===pid);
+  assert.ok(o&&o.sourceUrl&&o.checkedAt&&o.verification,pid);assert.deepEqual(o.aliases,p.aliases,pid);
+ }
+});
+test('older names no readable issuer page names, or only part of a name, stay unknown (#924)',()=>{
+ for(const n of ['Ritz-Carlton Rewards','Marriott Rewards Premier','Freedom'])assert.equal(id('Chase','US',n),'unknown',n);
+ for(const n of ['Premier Rewards Gold Card','Hilton Honors Ascend','Starwood Preferred Guest'])assert.equal(us(n),'unknown',n);
+});
