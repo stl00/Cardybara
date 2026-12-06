@@ -16,3 +16,14 @@ export function describeVersion(meta){
  const id=typeof meta?.id==='string'&&ID.test(meta.id)?meta.id:'unknown';
  return `${id} (${commitLabel(meta?.tag)})`;
 }
+
+/**
+ * The public identity of the running version (GET /v1/version, #962): {commit, versionId, uploadedAt}, each null when
+ * missing or of another shape, so no free text set at upload time is echoed. `timestamp` is the field Cloudflare's
+ * version metadata binding documents for when the version was created; it is shown as ISO 8601.
+ */
+export function versionInfo(meta){
+ const id=typeof meta?.id==='string'&&ID.test(meta.id)?meta.id:null;
+ const ms=typeof meta?.timestamp==='string'&&meta.timestamp.length<=64?Date.parse(meta.timestamp):NaN;
+ return {commit:commitOf(meta?.tag),versionId:id,uploadedAt:Number.isFinite(ms)&&Math.abs(ms)<=8.64e15?new Date(ms).toISOString():null};
+}
