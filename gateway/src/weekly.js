@@ -5,7 +5,7 @@
 // counts, account/Plaid/web push requests and 5xx per fixed route name, purge runs of expired account rows (#844), sign-in code mails
 // sent in the week and month to date against the included monthly quota (#860), Plaid Items held against the plan's
 // Item limit by status and plaid_limit refusals in the week (#861), agent turns per client channel and build (#881), the KV switches at the time of the run and agent answer latency p50/p95 for
-// the week and the week before (#882), Worker version ids, the running version and its commit tag (#854), and the cumulative agent
+// the week and the week before (#882), calls per assistant tool (#902), Worker version ids, the running version and its commit tag (#854), and the cumulative agent
 // turns since 2026-11-17 (with a one-time line when they cross 50, the trigger for the target re-read in #715).
 //
 // The comment carries the week key (`<!-- weekly-report:2026-W48 -->`); a run that finds it among the issue's latest
@@ -75,6 +75,9 @@ export function queries(week,now){
   versions:`SELECT blob2 AS version, SUM(_sample_interval) AS requests FROM cardybara_agent_metrics WHERE blob1 IN ('agent', 'chat') AND ${w} GROUP BY version ORDER BY requests DESC LIMIT 20 FORMAT JSON`,
   // Agent turns per client channel (blob8) and build (blob9, #881). Points from before #881 have neither: their channel
   // reads as `other` and their build as `unknown`.
+  // Tool use (#902): the distinct tool_counts blobs (blob7) of the week's turns with the turns that wrote each. Read apart
+  // from the strict queries (readToolRows): a failure only turns the line into n/a.
+  tools:`SELECT blob7 AS tool_counts, SUM(_sample_interval) AS turns FROM cardybara_agent_metrics WHERE ${TURN} AND blob7 != '' AND ${w} GROUP BY tool_counts ORDER BY turns DESC LIMIT 1000 FORMAT JSON`,
   clients:`SELECT blob8 AS channel, blob9 AS build, SUM(_sample_interval) AS turns FROM cardybara_agent_metrics WHERE ${TURN} AND ${w} GROUP BY channel, build ORDER BY turns DESC LIMIT 200 FORMAT JSON`,
   cumulative:`SELECT SUM(_sample_interval) AS turns FROM cardybara_agent_metrics WHERE ${TURN} AND ${between(Date.parse(SINCE+'T00:00:00Z'),week.end)} FORMAT JSON`,
   monthTurns:`SELECT SUM(_sample_interval) AS turns FROM cardybara_agent_metrics WHERE ${TURN} AND ${between(monthStart,now)} FORMAT JSON`,
@@ -122,9 +125,38 @@ async function sqlRows(env,fetch,query){
  return data;
 }
 
+export const TOOL_ROWS=12;
+/**
+ * Tool use of the week (#902): rows of {tool_counts: 'name:count,...', turns} to [{tool, turns, calls, disabled}], by calls.
+ * turns = weighted turns that ran the tool, calls = its count summed over those turns weighted the same. Only names in
+ * `tools` (currentTools()) are kept; any other name (or a malformed pair) folds into one `other` row, so free text never
+ * reaches the report. disabled: the names of KV disabledTools, marked on their rows. At most TOOL_ROWS rows.
+ */
+export function toolUsage(rows,tools,disabled=[]){
+ const known=new Set(tools||[]),off=new Set(disabled),per=new Map();
+ for(const r of rows||[]){
+  const w=num(r?.turns);
+  if(!(w>0)||typeof r?.tool_counts!=='string')continue;
+  const seen=new Set();
+  for(const pair of r.tool_counts.split(',')){
+   const [name,count]=pair.split(':'),c=/^\d{1,6}$/.test(count||'')?Number(count):0;
+   if(!c)continue;
+   const key=known.has(name)?name:'other',e=per.get(key)||{turns:0,calls:0};
+   e.calls+=w*c;if(!seen.has(key)){seen.add(key);e.turns+=w;}
+   per.set(key,e);
+  }
+ }
+ return [...per].map(([tool,e])=>({tool,turns:e.turns,calls:e.calls,disabled:off.has(tool)}))
+  .sort((a,b)=>b.calls-a.calls||(a.tool<b.tool?-1:1)).slice(0,TOOL_ROWS);
+}
+/** The tool_counts rows of the week, or null when the query fails (the report still posts, the line reads n/a). */
+export async function readToolRows(env,fetch,week,now){
+ try{return await sqlRows(env,fetch,queries(week,now).tools);}catch{return null;}
+}
+
 /** Reads the week's figures; throws when any query fails, so a partial report is never posted. */
 export async function readFigures(env,fetch,week,now){
- const q=queries(week,now),rows=Object.fromEntries(await Promise.all(Object.entries(q).map(async([k,v])=>[k,await sqlRows(env,fetch,v)])));
+ const {tools:_tools,...strict}=queries(week,now),rows=Object.fromEntries(await Promise.all(Object.entries(strict).map(async([k,v])=>[k,await sqlRows(env,fetch,v)])));
  const one=k=>rows[k][0]||{};
  const t=one('turns');
  // Only codes of the fixed shape reach the body; anything else is counted as `other`.
@@ -170,6 +202,11 @@ export function switchesLine(parsed,tools){
  const pointer=s.assistantOff||s.disabledTools.length?` (see KV switches: ${SWITCHES_DOCS_URL}; clear with \`node scripts/gateway-settings.mjs clear-switch <name>\`)`:'';
  return 'Switches: '+parts.join(', ')+pointer;
 }
+/**
+ * `Tool calls (turns / calls): plan_trip 3 / 3, find_benefits 12 / 15 (disabled), other 1 / 2` (#902). usage: toolUsage's
+ * result, null when the query failed (`n/a`), empty for `none`. Only current tool names and `other` reach it.
+ */
+export const toolsLine=usage=>'Tool calls (turns / calls): '+(!usage?'n/a':usage.length?usage.map(u=>`${u.tool} ${n(u.turns)} / ${n(u.calls)}${u.disabled?' (disabled)':''}`).join(', '):'none');
 const ms=v=>String(Math.round(v))+' ms';
 const latencyPart=(l,minTurns)=>l&&l.turns>=minTurns?`p50 ${ms(l.p50)}, p95 ${ms(l.p95)} over ${n(l.turns)} turns`:`n/a (${n(l?.turns||0)} turns, under ${n(minTurns)})`;
 /**
@@ -209,6 +246,7 @@ export function reportBody(week,f,spend,running,mailIncluded=3000,plaidItemLimit
  lines.push('','Account, Plaid and web push routes (requests / 5xx):');
  if(f.routes.length)for(const r of f.routes)lines.push(`- ${r.route}: ${n(r.requests)} / ${n(r.serverErrors)}`);else lines.push('- no requests');
  lines.push('',clientsLine(f.clients));
+ if('toolUsage' in f)lines.push('',toolsLine(f.toolUsage));
  if('switches' in f)lines.push('',switchesLine(f.switches,f.tools));
  lines.push('',`Worker versions seen: ${f.versions.length?f.versions.join(', '):'none'}`);
  lines.push(`Running version: ${describeVersion(running)}`);
@@ -272,6 +310,13 @@ export async function runWeeklyReport(env,{fetch=(...a)=>globalThis.fetch(...a),
   let settings=null,kvFailed=false;try{settings=await env.INVITES.get(SETTINGS_KEY,{type:'json'});}catch{kvFailed=true;say('switches_unreadable');}
   figures.switches=kvFailed?null:parseSwitches(settings,readConfig(env).models);
   if(figures.switches?.switches.disabledTools.length)figures.tools=await currentTools();
+  // Tool use (#902): the tool_counts query is read apart, so a failure (or an unreadable tool list) only blanks its line.
+  const toolRows=await readToolRows(env,fetch,week,t);
+  figures.toolUsage=null;
+  if(toolRows){try{
+   const disabled=figures.switches&&!figures.switches.invalid.includes('disabledTools')?figures.switches.switches.disabledTools:[];
+   figures.toolUsage=toolUsage(toolRows,figures.tools||await currentTools(),disabled);
+  }catch{say('tools_unreadable');}}
   const target=issue||await gh.create(),{thresholds}=readThresholds(settings);
   await gh.comment(target.number,reportBody(week,figures,spend,env.CF_VERSION_METADATA,thresholds.mailMonthlyIncluded,thresholds.plaidItemLimit,thresholds.minTurns,{floorMs:thresholds.latencyP95FloorMs,ratio:thresholds.latencyP95Ratio}));
   say({posted:week.key});
