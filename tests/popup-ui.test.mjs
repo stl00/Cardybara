@@ -49,3 +49,42 @@ test('popup markup holds no hard-coded copy and loads no framework',()=>{
  // The packagers rewrite this exact link.
  assert.ok(readFileSync(new URL('../extension-next/popup.html',import.meta.url),'utf8').includes('href="index.html#overview"'));
 });
+
+// #970: the popup names and marks banks the way the wallet does (the wallet's table is read from src/Identity.jsx).
+const walletBundle=async()=>{
+ const root=new URL('..',import.meta.url).pathname;
+ const {build}=await import('esbuild'),{createRequire}=await import('node:module');
+ const {outputFiles:[out]}=await build({stdin:{contents:`import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';import {BankMark,bankName} from './src/Identity.jsx';import {activateLanguage} from './src/i18n-core';
+export const name=(bank,lang)=>{activateLanguage(lang);return bankName(bank);};
+export const mark=bank=>renderToStaticMarkup(React.createElement(BankMark,{bank}));`,resolveDir:root,loader:'jsx'},bundle:true,write:false,format:'cjs',platform:'node',jsx:'automatic',loader:{'.css':'empty','.png':'empty','.svg':'empty'},logLevel:'silent',external:['react','react-dom','react-dom/server']});
+ const module={exports:{}};new Function('module','exports','require',out.text)(module,module.exports,createRequire(new URL('../package.json',import.meta.url)));
+ return module.exports;
+};
+const stubDoc=()=>({createElement:tag=>({tag,children:[],classList:{add(){}},setAttribute(){},append(...c){this.children.push(...c);},replaceChildren(){this.children=[];}})});
+
+test('Citi US has the wallet name in every language in the popup',async()=>{
+ const wallet=await walletBundle();
+ for(const lang of LANGUAGES){
+  assert.equal(bankName('Citi US',lang),wallet.name('Citi US',lang),lang);
+  assert.notEqual(bankName('Citi US',lang),'Citi US',lang);
+ }
+});
+
+test('Citi US shows its image in the popup, not the initial',async()=>{
+ const {bankMark}=await import('../extension-next/popup-i18n.js');
+ const box=bankMark('Citi US',stubDoc());
+ assert.equal(box.children.length,1);assert.equal(box.children[0].tag,'img');assert.equal(box.children[0].src,'brand/banks/citi.png');
+ assert.ok(!box.textContent);
+});
+
+test('every bank with a wallet mark and a provider has a popup mark',async()=>{
+ const {PROVIDERS}=await import('../extension-next/providers.js'),{bankMark}=await import('../extension-next/popup-i18n.js');
+ const source=readFileSync(new URL('../src/Identity.jsx',import.meta.url),'utf8');
+ const wallet=Object.fromEntries([...source.matchAll(/^ ['"]?([^'":\n]+?)['"]?:\['([^']+)'/gm)].map(m=>[m[1],m[2]]));
+ assert.ok(wallet['Citi US'],'parsed the wallet table');
+ for(const bank of Object.keys(PROVIDERS)){
+  if(!wallet[bank])continue;
+  const box=bankMark(bank,stubDoc());
+  assert.equal(box.children[0]?.src,'brand/banks/'+wallet[bank],bank+' popup mark differs from the wallet');
+ }
+});
