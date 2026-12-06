@@ -466,7 +466,8 @@ Between each `ramp`, wait for traffic, run this query over the window since the 
 SELECT blob2 AS version, SUM(_sample_interval) AS turns,
   SUM(_sample_interval * IF(blob6 != '', 1, 0)) AS errors,
   SUM(_sample_interval * double8) AS repaired,
-  SUM(_sample_interval * double9) AS fallbacks
+  SUM(_sample_interval * double9) AS fallbacks,
+  quantileWeighted(0.95, double7, _sample_interval) AS p95_ms
 FROM cardybara_agent_metrics
 WHERE blob1 = 'agent' AND double11 = 0 AND (double12 = 1 OR blob6 != '')
   AND timestamp > NOW() - INTERVAL '2' HOUR
@@ -474,13 +475,28 @@ WHERE blob1 = 'agent' AND double11 = 0 AND (double12 = 1 OR blob6 != '')
 GROUP BY version FORMAT JSON
 ```
 
+Tokens are summed over every agent request of the version, not only the turns (a request that ends a turn is one of them, but a tool round is a request too), so they are a second query, saved to a second file (#939):
+
+```sql
+SELECT blob2 AS version, SUM(_sample_interval * double5) AS prompt_tokens,
+  SUM(_sample_interval * double6) AS completion_tokens
+FROM cardybara_agent_metrics
+WHERE blob1 = 'agent' AND timestamp > NOW() - INTERVAL '2' HOUR
+  AND blob2 IN ('<new-version>', '<stable-version>')
+GROUP BY version FORMAT JSON
+```
+
+Pass both files: `--metrics=turns.json --metrics=tokens.json` (rows are merged by version; a column given twice for one version is an error). One merged file works too, and so does the first query alone: `p95_ms`, `prompt_tokens` and `completion_tokens` are optional.
+
 Then `node scripts/gateway-release.mjs compare <new-version> --stable <current-version> --metrics=result.json` (or the JSON on stdin). It holds no token and makes no network call. It prints turns, error, repair and fallback rates per version and one verdict:
 
 - `hold`: either version has fewer than `minTurns` (20) turns. Wait for more traffic and run the query again.
 - `rollback`: the new version's error rate, or its fallback rate, is at least `minRatePercent` (5%) and at least `rateMultiple` (2) times the stable version's. Run `rollback <current-version>`.
+- `rollback` also when the new version's `p95_ms` is at least `latencyP95FloorMs` (15000) and at least `latencyP95Ratio` (1.5) times the stable version's: the rule and names of the hourly `latency` alert, so a slow version is caught during the 10% and 50% steps and not only after it has all the traffic.
+- Tokens per turn (`prompt_tokens` and `completion_tokens` divided by `turns`, input and output) are printed for both versions. They never decide unless you pass `--max-token-ratio=R`: then a new version whose input or output tokens per turn are at least `R` times the stable version's is a `rollback` (whether a token increase should stop a ramp is the owner's call, so there is no default). A stable version with zero tokens has no ratio.
 - `ramp`: otherwise. Go to the next `ramp` step.
 
-The defaults are those of `DEFAULT_THRESHOLDS` in `gateway/src/alerts.js` (a test keeps them equal); override them with `--min-turns`, `--min-rate-percent` and `--rate-multiple`. A malformed version id, a version missing from the data or a malformed file is an error, never a `ramp`. The repair rate is shown but does not decide. Also roll back when the hosted eval has a case that passed on the stable version and fails now. `scripts/live-eval.mjs --target=hosted --dry-run` runs the hosted transport against an in-process gateway with a canned provider (no network, no code) and is covered by `tests/gateway-release.test.mjs`.
+The defaults are those of `DEFAULT_THRESHOLDS` in `gateway/src/alerts.js` (a test keeps them equal); override them with `--min-turns`, `--min-rate-percent`, `--rate-multiple`, `--latency-p95-floor-ms` and `--latency-p95-ratio`. A result file without the p95 or token columns (from before #939) still works: those figures print `n/a` and never decide. A malformed p95 or token value is an error, like a malformed count. A malformed version id, a version missing from the data or a malformed file is an error, never a `ramp`. The repair rate is shown but does not decide. Also roll back when the hosted eval has a case that passed on the stable version and fails now. `scripts/live-eval.mjs --target=hosted --dry-run` runs the hosted transport against an in-process gateway with a canned provider (no network, no code) and is covered by `tests/gateway-release.test.mjs`.
 
 Before a tool schema change that older extension builds reject (`invalid_arguments`, e.g. #846, #851, #880), or before clearing a `disabledTools` switch set for one, read the turns per channel and build (the query under Metrics, or the weekly report's `Clients:` line): while builds older than the change still send a real share of turns, keep the switch on or hold the change. `unknown` is every build from before #881.
 
