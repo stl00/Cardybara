@@ -1,5 +1,6 @@
 // #403: the web wallet's first-launch guide. The decisions are pure (src/webFirstLaunch.js); the screens render through
 // react-dom/server; the wiring in main.jsx is checked from source. The real screens at 375 px are captured in the PR.
+import './helpers/pin-language.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';

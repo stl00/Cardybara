@@ -295,8 +295,11 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
 
   // Open the wallet page the toolbar button opens.
   const walletUrl=`chrome-extension://${id}/index.html`;
-  const {targetId:walletTarget}=await cdp.send('Target.createTarget',{url:walletUrl});
+  // #942: with no saved language the wallet follows navigator.languages (headless Chrome says en-US); this run was written against zh-CN.
+  const {targetId:walletTarget}=await cdp.send('Target.createTarget',{url:'about:blank'});
   await attach('wallet',walletTarget);
+  await cdp.send('Page.addScriptToEvaluateOnNewDocument',{source:`{const l='zh-CN';Object.defineProperty(Navigator.prototype,'languages',{get:()=>Object.freeze([l]),configurable:true});Object.defineProperty(Navigator.prototype,'language',{get:()=>l,configurable:true});}`},sessions.wallet);
+  await cdp.send('Page.navigate',{url:walletUrl},sessions.wallet);
   // A worker that throws can still show up briefly as a target; it must answer the wallet.
   await until('the service worker to answer the wallet',()=>evaluate('wallet',`chrome.tabs.getCurrent().then(t=>chrome.runtime.sendMessage({type:'hello',requestId:'e2e-hello',ownerTabId:t.id})).then(r=>!!r?.ok,()=>false)`));
   const {translations}=await import('../src/i18n/index.js');
