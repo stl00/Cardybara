@@ -234,3 +234,41 @@ test('plan_stay takes rooms only as a whole number, and pricesStatedAs only with
   assert.throws(()=>validateToolCall(call({programme:'Hyatt',nights:2,...bad})),/invalid_arguments/,JSON.stringify(bad));
  assert.doesNotThrow(()=>validateToolCall(call({programme:'Hyatt',nights:2,rooms:2,pricesStatedAs:'total'})));
 });
+
+// #899: a stay abroad paid in cash is ranked net of each card's foreign transaction fee, as choose_card does for a purchase abroad.
+const FEE_CARD={id:'t-fee',productId:'chase-us-ink-business-cash-credit-card',name:'Ink Business Cash',bank:'Chase',region:'US',currency:'USD'};
+const FREE_CARD={id:'t-free',productId:'chase-us-chase-freedom-flex-credit-card',name:'Freedom Flex',bank:'Chase',region:'US',currency:'USD'};
+const feeCtx=order=>({cards:order,events:[],day:'2026-11-26'});
+const abroad=(extra,c)=>runWalletTool(call({programme:'Hyatt',nights:3,cashRatePerNight:300,cashRateCurrency:'EUR',...extra}),c);
+test('plan_stay destination abroad puts foreignFee on the payCash rows and ranks net of it; without it today\'s result stays',()=>{
+ for(const order of [[FEE_CARD,FREE_CARD],[FREE_CARD,FEE_CARD]]){
+  const c=feeCtx(order),withDest=abroad({destination:'MX'},c),without=abroad({},c);
+  const cc=chooseCard({category:'hotel',amount:900,currency:'EUR',nights:3,country:'MX'},c);
+  assert.deepEqual(withDest.payCash.choice,cc.choice);assert.deepEqual(withDest.payCash.rows,cc.rows.slice(0,STAY_PAY_CASH_ROWS));
+  assert.equal(withDest.payCash.choice.card,FREE_CARD.name);
+  assert.equal(withDest.payCash.rows.find(r=>r.card===FEE_CARD.name).foreignFee.rate,3);
+  assert.ok(!withDest.payCash.purchase.assumptions?.includes('country-assumed-domestic-for-each-card')&&withDest.payCash.purchase.country==='MX');
+  assert.deepEqual(without.payCash,runWalletTool(call({programme:'Hyatt',nights:3,cashRatePerNight:300,cashRateCurrency:'EUR'}),c).payCash);
+  assert.equal(without.payCash.purchase.country,null);
+ }
+});
+test('a stay in the card currency abroad with a destination is no longer assumed domestic',()=>{
+ const c=feeCtx([FEE_CARD,FREE_CARD]);
+ const r=abroad({destination:'MX',cashRateCurrency:'USD'},c),base=abroad({cashRateCurrency:'USD'},c);
+ assert.equal(r.payCash.purchase.country,'MX');assert.equal(base.payCash.purchase.country,null);
+ assert.equal(r.payCash.rows.find(x=>x.card===FEE_CARD.name).foreignFee.applies,'unconfirmed');
+ assert.equal(base.payCash.rows.find(x=>x.card===FEE_CARD.name).foreignFee,undefined);
+});
+test('plan_trip forwards destination to the stay payCash; the flight payCash is unchanged',()=>{
+ const c=feeCtx([FEE_CARD,FREE_CARD]);
+ const trip=extra=>runWalletTool({id:'t1',type:'function',function:{name:'plan_trip',arguments:JSON.stringify({airline:'Delta',route:'JFK to CUN',programme:'Hyatt',nights:3,cashRatePerNight:300,cashRateCurrency:'EUR',cashFare:500,cashFareCurrency:'EUR',...extra})}},c);
+ const withDest=trip({destination:'MX'}),without=trip({});
+ assert.equal(withDest.stay.payCash.rows.find(r=>r.card===FEE_CARD.name).foreignFee.rate,3);
+ assert.equal(withDest.stay.payCash.choice.card,FREE_CARD.name);
+ assert.equal(without.stay.payCash.purchase.country,null);
+ assert.deepEqual(withDest.flight.payCash,without.flight.payCash);
+});
+test('plan_stay destination must be two capital letters',()=>{
+ for(const bad of ['usa','mx','M','MEX','M1',5,''])assert.throws(()=>validateToolCall(call({programme:'Hyatt',nights:2,destination:bad})),/invalid_arguments/);
+ assert.equal(validateToolCall(call({programme:'Hyatt',nights:2,destination:'MX'})).name,'plan_stay');
+});
