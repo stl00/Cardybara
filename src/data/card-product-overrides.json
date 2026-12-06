@@ -1206,13 +1206,26 @@
     "id": "chase-us-prime-visa",
     "sourceUrl": "https://creditcards.chase.com/cash-back-credit-cards/amazon-prime-rewards",
     "checkedAt": "2026-11-11",
-    "verification": "issuer-listed"
+    "verification": "issuer-listed",
+    "aliases": [
+      "Prime Visa",
+      "Amazon Prime Rewards Visa Signature Card",
+      "Amazon Prime Rewards Visa Signature",
+      "Amazon Prime Rewards Visa® Signature Card",
+      "Amazon Prime Rewards"
+    ]
   },
   {
     "id": "chase-us-amazon-visa",
     "sourceUrl": "https://creditcards.chase.com/cash-back-credit-cards/amazon-rewards",
     "checkedAt": "2026-11-11",
-    "verification": "issuer-listed"
+    "verification": "issuer-listed",
+    "aliases": [
+      "Amazon Visa",
+      "Amazon Rewards Visa Signature Card",
+      "Amazon Rewards Visa Signature",
+      "Amazon Rewards Visa® Signature Card"
+    ]
   },
   {
     "id": "chase-us-marriott-bonvoy-bold-credit-card",
@@ -3277,5 +3290,92 @@
       "checkedAt": "2026-12-06",
       "quote": "Manage Your Account Online at dillards.accountonline.com"
     }
+  },
+  {
+    "id": "chase-us-ihg-premier",
+    "sourceUrl": "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier",
+    "checkedAt": "2026-10-27",
+    "verification": "issuer-listed",
+    "aliases": [
+      "IHG Premier",
+      "IHG One Rewards Premier Credit Card",
+      "IHG One Rewards Premier",
+      "IHG Rewards Club Premier Mastercard",
+      "IHG Rewards Club Premier",
+      "IHG® Rewards Club Premier Mastercard",
+      "IHG Rewards Premier Mastercard",
+      "IHG Rewards Premier"
+    ]
+  },
+  {
+    "id": "chase-us-marriott-rewards-premier-plus-credit-card",
+    "bank": "Chase",
+    "region": "US",
+    "name": "Marriott Rewards Premier Plus Credit Card",
+    "aliases": [
+      "Marriott Rewards Premier Plus Credit Card",
+      "Marriott Rewards Premier Plus",
+      "Marriott Rewards® Premier Plus Credit Card",
+      "Marriott Rewards Premier Plus Card"
+    ],
+    "currencies": [],
+    "rewardPrograms": [],
+    "sourceUrl": "https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/boundless",
+    "checkedAt": "2026-12-06",
+    "verification": "issuer-listed",
+    "art": null
+  },
+  {
+    "id": "chase-us-chase-freedom-credit-card",
+    "bank": "Chase",
+    "region": "US",
+    "name": "Chase Freedom Credit Card",
+    "aliases": [
+      "Chase Freedom Credit Card",
+      "Chase Freedom",
+      "Chase Freedom® Credit Card",
+      "Chase Freedom Card"
+    ],
+    "currencies": [],
+    "rewardPrograms": [],
+    "sourceUrl": "https://media.chase.com/news/chase-freedom-2026-q3-categories",
+    "checkedAt": "2026-12-06",
+    "verification": "issuer-listed",
+    "art": null
+  },
+  {
+    "id": "amex-us-us-simplycash-plus-card",
+    "bank": "Amex US",
+    "region": "US",
+    "name": "SimplyCash Plus Card",
+    "aliases": [
+      "SimplyCash Plus Card",
+      "SimplyCash® Plus Card",
+      "SimplyCash Plus",
+      "SimplyCash® Plus"
+    ],
+    "currencies": [],
+    "rewardPrograms": [],
+    "sourceUrl": "https://www.americanexpress.com/content/dam/amex/us/staticassets/pdf/cardmember-agreements/simply-cash-plus-card/SimplyCashPlusBusiness_03-31-2019.pdf",
+    "checkedAt": "2026-12-06",
+    "verification": "issuer-listed",
+    "art": null
+  },
+  {
+    "id": "amex-us-us-starwood-preferred-guest-luxury-card",
+    "bank": "Amex US",
+    "region": "US",
+    "name": "Starwood Preferred Guest American Express Luxury Card",
+    "aliases": [
+      "Starwood Preferred Guest American Express Luxury Card",
+      "Starwood Preferred Guest® American Express Luxury Card",
+      "Starwood Preferred Guest Luxury Card"
+    ],
+    "currencies": [],
+    "rewardPrograms": [],
+    "sourceUrl": "https://www.americanexpress.com/us/credit-cards/card-application/apply/member/terms/starwood-preferred-guest-luxury-card/36182-11-0/",
+    "checkedAt": "2026-12-06",
+    "verification": "issuer-listed",
+    "art": null
   }
 ]
