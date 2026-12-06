@@ -42,19 +42,27 @@ export const DEFAULT_THRESHOLDS={
  // the Plaid plan allows (20 on the trial, PLAID_PLAN.md; raise it here when the plan changes).
  plaidSlotsPercent:80,
  plaidItemLimit:20,
+ // Latency (#901): p95 of duration_ms over the turns of the last hour (or 24 hours or 7 days when the hour is quiet)
+ // breaches when it is at least latencyP95FloorMs and at least latencyP95Ratio times the p95 of the baseline before it,
+ // with at least minTurns turns in both. The ratio is the p95 ceiling scripts/assistant-baseline.mjs proposes (1.5 times
+ // observed); the floor keeps a fast baseline (4 s to 6 s) from becoming an incident while the answer is still quick.
+ latencyP95FloorMs:15000,
+ latencyP95Ratio:1.5,
 };
-export const SIGNALS=['budget','errors','repair','fallback','silence','push','accounts','purge','mail','plaid_slots','blind'];
+// Upper bounds of settings.alerts values; any other key is at most 100.
+const THRESHOLD_MAX={minTurns:100000,minHourlyTurns:100000,mailMonthlyIncluded:100000,plaidItemLimit:100000,latencyP95FloorMs:600000};
+export const SIGNALS=['budget','errors','repair','fallback','latency','silence','push','accounts','purge','mail','plaid_slots','blind'];
 export const LABELS=['agent-incident','P1'];
 export const DOCS_URL='https://github.com/stl00/Cardybara/blob/main/docs/GATEWAY.md#alerts-and-switches';
 const TITLE='Assistant alert: ';
-const MEANING={budget:'monthly budget used',errors:'error rate, last hour (or 24 hours or 7 days when the hour is too quiet)',repair:'repair rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',fallback:'fallback rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',silence:'no turns recorded, last 3 hours',push:'push sender stalled, last hour',accounts:'server errors on account, Plaid and web push subscription routes, last hour (or 24 hours or 7 days when the hour is too quiet)',purge:'hourly purge of expired account rows failing (last 3 hours) or falling behind (last 24 hours)',mail:'sign-in code mails sent this month (UTC) vs the included monthly Email Sending quota',plaid_slots:'Plaid Items held vs the plan\'s Item limit (a lower bound: the trial may also count removed Items), or a plaid_limit refusal in the last 24 hours',blind:'alert check could not read its sources'};
+const MEANING={budget:'monthly budget used',errors:'error rate, last hour (or 24 hours or 7 days when the hour is too quiet)',repair:'repair rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',fallback:'fallback rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',latency:'p95 answer duration vs the p95 of its baseline, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days when the hour is too quiet)',silence:'no turns recorded, last 3 hours',push:'push sender stalled, last hour',accounts:'server errors on account, Plaid and web push subscription routes, last hour (or 24 hours or 7 days when the hour is too quiet)',purge:'hourly purge of expired account rows failing (last 3 hours) or falling behind (last 24 hours)',mail:'sign-in code mails sent this month (UTC) vs the included monthly Email Sending quota',plaid_slots:'Plaid Items held vs the plan\'s Item limit (a lower bound: the trial may also count removed Items), or a plaid_limit refusal in the last 24 hours',blind:'alert check could not read its sources'};
 
 /** Defaults with each valid number of settings.alerts applied; an invalid one is ignored and named in `invalid`. */
 export function readThresholds(settings){
  const t={...DEFAULT_THRESHOLDS},invalid=[],given=settings&&typeof settings==='object'&&settings.alerts&&typeof settings.alerts==='object'&&!Array.isArray(settings.alerts)?settings.alerts:{};
  for(const key of Object.keys(DEFAULT_THRESHOLDS)){
   if(!(key in given))continue;
-  const v=given[key],max=key==='minTurns'||key==='minHourlyTurns'||key==='mailMonthlyIncluded'||key==='plaidItemLimit'?100000:100;
+  const v=given[key],max=THRESHOLD_MAX[key]||100;
   if(typeof v==='number'&&Number.isFinite(v)&&v>0&&v<=max&&(key!=='minTurns'||Number.isInteger(v)))t[key]=v;else invalid.push(key);
  }
  return {thresholds:t,invalid};
@@ -81,6 +89,14 @@ const RATE_WINDOW_HOURS={'24h':[24,168],'7d':[168,672],'28d':[672,2016]};
 const rateSqlFor=(from,to)=>`SELECT SUM(_sample_interval) AS turns, SUM(_sample_interval * double8) AS repaired, SUM(_sample_interval * double9) AS fallbacks FROM cardybara_agent_metrics WHERE ${TURN} AND timestamp > NOW() - INTERVAL '${from}' HOUR${to?` AND timestamp <= NOW() - INTERVAL '${to}' HOUR`:''} FORMAT JSON`;
 export const RATE_WINDOW_SQL=Object.fromEntries(Object.entries(RATE_WINDOW_HOURS).map(([w,[h]])=>[w,rateSqlFor(h)]));
 export const RATE_BASELINE_SQL=Object.fromEntries(Object.entries(RATE_WINDOW_HOURS).map(([w,[h,b]])=>[w,rateSqlFor(h+b,h)]));
+// Latency (#901): p95 of duration_ms (double7) over the same turns, quantiles weighted by _sample_interval as in the
+// weekly report (#882). The last hour is judged against the 7 days before it, the last 24 hours against the 7 days before
+// them, the last 7 days against the 28 days before; the first window with at least minTurns turns decides.
+export const LATENCY_WINDOWS=['1h','24h','7d'];
+const LATENCY_WINDOW_HOURS={'1h':[1,168],'24h':[24,168],'7d':[168,672]};
+const latencySqlFor=(from,to)=>`SELECT SUM(_sample_interval) AS turns, quantileWeighted(0.95, double7, _sample_interval) AS p95 FROM cardybara_agent_metrics WHERE ${TURN} AND timestamp > NOW() - INTERVAL '${from}' HOUR${to?` AND timestamp <= NOW() - INTERVAL '${to}' HOUR`:''} FORMAT JSON`;
+export const LATENCY_SQL=Object.fromEntries(Object.entries(LATENCY_WINDOW_HOURS).map(([w,[h]])=>[w,latencySqlFor(h)]));
+export const LATENCY_BASELINE_SQL=Object.fromEntries(Object.entries(LATENCY_WINDOW_HOURS).map(([w,[h,b]])=>[w,latencySqlFor(h+b,h)]));
 export const SILENCE_SQL=`SELECT SUM(_sample_interval) AS turns FROM cardybara_agent_metrics WHERE ${TURN} AND timestamp > NOW() - INTERVAL '3' HOUR FORMAT JSON`;
 
 // Push sender runs (#569): one point per run that was not skipped, blob1 = 'push'. double2 = sent, double4 = failed,
@@ -176,6 +192,12 @@ async function rateLongerSql(env,fetch){
  const rows=await Promise.all(ws.flatMap(w=>[sql(env,fetch,RATE_WINDOW_SQL[w]),sql(env,fetch,RATE_BASELINE_SQL[w])]));
  return Object.fromEntries(ws.map((w,i)=>[w,{current:rows[2*i],baseline:rows[2*i+1]}]));
 }
+// A missing or empty p95 is null, which latencyRegression reads as unknown.
+async function latencySql(env,fetch){
+ const one=async q=>{const row=await sqlRow(env,fetch,q),t=Number(row.turns),p=row.p95==null||row.p95===''?NaN:Number(row.p95);return {turns:Number.isFinite(t)&&t>=0?t:0,p95:Number.isFinite(p)&&p>=0?p:null};};
+ const rows=await Promise.all(LATENCY_WINDOWS.flatMap(w=>[one(LATENCY_SQL[w]),one(LATENCY_BASELINE_SQL[w])]));
+ return Object.fromEntries(LATENCY_WINDOWS.map((w,i)=>[w,{current:rows[2*i],baseline:rows[2*i+1]}]));
+}
 async function errorsLongerSql(env,fetch){
  const [day,week]=await Promise.all(['24h','7d'].map(w=>sql(env,fetch,ERRORS_WINDOW_SQL[w])));
  return {'24h':day,'7d':week};
@@ -191,8 +213,9 @@ async function errorsLongerSql(env,fetch){
  * mail is {mails, month} (or null; mails null when the row is missing) for the month-to-date sign-in code mails (#860).
  * plaid is {items, refusals} (or null) for the Plaid slots (#861): items is countItems' result or null (no DB, no Plaid
  * keys, or unreadable), refusals the plaid_limit answers of the last 24 hours or null when unreadable.
+ * latency is {'1h','24h','7d'} of {current,baseline} rows {turns, p95} (p95 in ms or null), or null when unreadable (#901).
  */
-export function evaluate({hour,week,spend,recent,push,pushRecent,accounts,errorsLonger,accountsLonger,rateLonger,purge,mail,plaid},t=DEFAULT_THRESHOLDS){
+export function evaluate({hour,week,spend,recent,push,pushRecent,accounts,errorsLonger,accountsLonger,rateLonger,purge,mail,plaid,latency},t=DEFAULT_THRESHOLDS){
  const out=[];
  if(spend&&spend.budgetMicros>0){
   const pct=100*spend.micros/spend.budgetMicros;
@@ -206,6 +229,7 @@ export function evaluate({hour,week,spend,recent,push,pushRecent,accounts,errors
  out.push(plaidSlots(plaid,t));
  out.push(errorRate(hour,errorsLonger,t));
  for(const [signal,key] of [['repair','repaired'],['fallback','fallbacks']])out.push(relativeRate(signal,key,hour,week,rateLonger,t));
+ out.push(latencyRegression(latency,t));
  return out;
 }
 // Count names per window, so an incident body says which window decided and how many turns or requests it had.
@@ -234,6 +258,25 @@ function relativeRate(signal,key,hour,week,longer,t){
  const breach=rate>=t.minRatePercent&&rate>=t.rateMultiple*mean;
  const meanKey=window==='1h'?'weekMeanPercent':'baselineMeanPercent';
  return {signal,state:breach?'breach':'ok',window,figures:{window,ratePercent:round(rate),[meanKey]:round(mean),multiple:t.rateMultiple,[turnsKey]:current.turns,[priorKey]:baseline.turns}};
+}
+// latency (#901): the p95 duration over the first of the last hour, 24 hours and 7 days with at least minTurns turns,
+// against the p95 of that window's baseline, which needs minTurns turns too. Breach needs both the floor and the ratio.
+function latencyRegression(latency,t){
+ let window=null;
+ for(const w of LATENCY_WINDOWS){const row=latency?.[w];if(!row||!row.current)break;if(row.current.turns>=t.minTurns){window=w;break;}}
+ if(!window){
+  const figures={turnsLastHour:latency?.['1h']?.current?latency['1h'].current.turns:null,minTurns:t.minTurns};
+  for(const w of ['24h','7d'])if(latency?.[w]?.current)figures['turns'+IN_WINDOW[w]]=latency[w].current.turns;
+  return {signal:'latency',state:'unknown',figures};
+ }
+ const {current,baseline}=latency[window],turnsKey='turns'+IN_WINDOW[window],priorKey='turns'+PRIOR[window];
+ if(!baseline||baseline.turns<t.minTurns||current.p95==null||baseline.p95==null){
+  const figures={window,[turnsKey]:current.turns,minTurns:t.minTurns};
+  if(baseline)figures[priorKey]=baseline.turns;
+  return {signal:'latency',state:'unknown',window,figures};
+ }
+ const breach=current.p95>=t.latencyP95FloorMs&&current.p95>=t.latencyP95Ratio*baseline.p95;
+ return {signal:'latency',state:breach?'breach':'ok',window,figures:{window,p95Ms:Math.round(current.p95),baselineP95Ms:Math.round(baseline.p95),floorMs:t.latencyP95FloorMs,ratio:t.latencyP95Ratio,[turnsKey]:current.turns,[priorKey]:baseline.turns}};
 }
 // The first of the last hour, 24 hours and 7 days whose `count` reaches `min`, or null when none does (or one is unreadable).
 function pickWindow(hour,longer,count,min){
@@ -407,7 +450,7 @@ export async function runAlerts(env,{fetch=(...a)=>globalThis.fetch(...a),now=Da
   for(const key of invalid)say({ignored:'alerts.'+key});
   const config=await withSettings(base,env);
   const blind=[];
-  let spend=null,hour=null,week=null,recent=null,push=null,pushRecent=null,accounts=null,accountsLonger=null,errorsLonger=null,rateLonger=null,purge=null,mail=null,plaidRefusals=null,plaidItems=null;
+  let spend=null,hour=null,week=null,recent=null,push=null,pushRecent=null,accounts=null,accountsLonger=null,errorsLonger=null,rateLonger=null,purge=null,mail=null,plaidRefusals=null,plaidItems=null,latency=null;
   try{
    const month=new Date(now()).toISOString().slice(0,7);
    const {micros}=await callLedger(env,'month',{month});
@@ -424,8 +467,9 @@ export async function runAlerts(env,{fetch=(...a)=>globalThis.fetch(...a),now=Da
    try{purge=await purgeSql(env,fetch);}catch{say('purge_metrics_unreadable');failed.push(1);purge=null;}
    try{mail=await mailMonthSql(env,fetch,now());}catch{say('mail_metrics_unreadable');failed.push(1);mail=null;}
    try{plaidRefusals=await plaidLimitSql(env,fetch);}catch{say('plaid_limit_metrics_unreadable');failed.push(1);plaidRefusals=null;}
-   // Every metrics query failing (all nine groups) is blind; one failed query among readable ones is not.
-   if(failed.length===9)blind.push('metrics_unreadable');
+   try{latency=await latencySql(env,fetch);}catch{say('latency_metrics_unreadable');failed.push(1);latency=null;}
+   // Every metrics query failing (all ten groups) is blind; one failed query among readable ones is not.
+   if(failed.length===10)blind.push('metrics_unreadable');
   }else{
    say('sql_token_missing');
    if(!env.ANALYTICS_SQL_TOKEN)blind.push('sql_token_missing');
@@ -434,7 +478,7 @@ export async function runAlerts(env,{fetch=(...a)=>globalThis.fetch(...a),now=Da
   // Plaid slots (#861): one aggregate count from D1, never a Plaid API call. Without a DB or Plaid keys it stays unknown.
   if(itemsCountable(env)){try{plaidItems=await countItems(env);}catch{say('plaid_items_unreadable');plaidItems=null;}}
   const plaid={items:plaidItems,refusals:plaidRefusals};
-  const results=evaluate({hour,week,spend,recent,push,pushRecent,accounts,accountsLonger,errorsLonger,rateLonger,purge,mail,plaid},thresholds);
+  const results=evaluate({hour,week,spend,recent,push,pushRecent,accounts,accountsLonger,errorsLonger,rateLonger,purge,mail,plaid,latency},thresholds);
   results.push(await blindVerdict(blind,{kv:env.INVITES,now:now(),thresholds,say}));
   const done=await applyIncidents(results,{gh:github(env,fetch),version:env.CF_VERSION_METADATA,at:new Date(now()).toISOString()});
   say({states:Object.fromEntries(results.map(r=>[r.signal,r.state])),done});
