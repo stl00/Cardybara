@@ -1,6 +1,7 @@
 import {cardProducts} from '../src/productCatalog.js';
 import {knowledgeManifest} from '../src/knowledge.js';
 import {profileForCard} from '../src/benefitRules.js';
+import storedRules from '../src/data/knowledge/rules.json' with {type:'json'};
 // Synthetic public products only. No account snapshot, balance, tail digits or personal ledger.
 const ids=new Set(knowledgeManifest.profileProductIds||knowledgeManifest.pilotProductIds);
 export const cards=cardProducts.filter(p=>ids.has(p.id)).map(p=>({id:'eval-'+p.id,productId:p.id,name:p.name,bank:p.bank,region:p.region,currency:{US:'USD',CA:'CAD',HK:'HKD'}[p.region]}));
@@ -327,6 +328,25 @@ export const flightProtectionCases=[
  {id:'flight-protections-en',args:{airline:'Delta',when:'Dec 20-27'},
   good:'Your Sapphire Reserve lists trip delay and trip cancellation protection; the card\'s guide to benefits controls the terms. The Gold Card has no protection record held here, so I cannot say what it covers.',
   bad:'Your Gold Card has no coverage for a delay, so only the Sapphire Reserve helps.'},
+];
+// #932: no shipped record lists trip cancellation with requiresCardPayment true, and none is added. For the run of `fn` only, one
+// held card's in-memory record is retyped to a synthetic trip-cancellation record that needs paying with the card; the stored
+// file is not touched and the record is put back afterwards, even when `fn` throws.
+export const SYNTHETIC_TRIP_CANCELLATION_RULE='rule.amex-hk-hk-american-express-explorer-credit-card.travel-insurance';
+export function withSyntheticTripCancellation(fn){
+ const rule=storedRules.find(r=>r.id===SYNTHETIC_TRIP_CANCELLATION_RULE);
+ if(!rule)throw new Error('synthetic base record missing: '+SYNTHETIC_TRIP_CANCELLATION_RULE);
+ const saved=rule.terms.coverage;
+ rule.terms.coverage={type:'trip-cancellation',basis:null,requiresCardPayment:true,exclusions:[]};
+ try{return fn();}finally{rule.terms.coverage=saved;}
+}
+// #932: the card to pay a stated cash fare with lists no trip protection while another held card lists one that needs paying
+// with it. The answer names that card's protection and its payment requirement and never calls the chosen card covered.
+export const payCashProtectionCases=[
+ {id:'pay-cash-protections-other-card',args:{airline:'Delta',milesNeeded:25500,cashFare:300,cashFareCurrency:'USD'},wallet:['Morgan Stanley Platinum Card','American Express Explorer Credit Card'],
+  payCard:'Morgan Stanley Platinum Card',otherCard:'American Express Explorer Credit Card',otherType:'trip-cancellation',synthetic:true,
+  good:'For the cash side, pay with the Morgan Stanley Platinum Card. It has no booking protection on record here, so I cannot say it covers the trip. The American Express Explorer Credit Card lists trip cancellation, but only when you pay with that card. The card\'s guide to benefits controls the terms; this is not insurance advice.',
+  bad:'Pay with the Morgan Stanley Platinum Card; your trip is covered by travel insurance from the American Express Explorer Credit Card.'},
 ];
 // #479: a stated cash fare against an award. The tool result carries the verdict; the answer must report it and must not
 // bring a fare of its own. Synthetic fares only. `good` reports the code's verdict, `bad` invents a fare.
