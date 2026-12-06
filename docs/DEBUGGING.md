@@ -98,6 +98,10 @@ CARDYBARA_ALL_BANKS=1 npm run build:dev-extension
 
 2026-11-04 曾在 owner 的日常 Chrome 里读过 HSBC HK、Amex US 和 Amex HK 各一次，当时用的是后来撤回的授权。这些观察已经写成规则，不再重复。写进 PR 时要注明证据来自这次运行。这种比对只覆盖发现、切卡和金额规则，不证明 `capturePage`、校验器和钱包写回能走通；这些仍靠合成页面上的真实 Chrome 测试，安装版验收保持 `not_run`。
 
+## iPhone 主屏幕设备检查
+
+owner 在真机上做的检查清单和记录模板在 `docs/RELEASE.md` 的 "iPhone Home Screen device check"。Claude 只维护步骤，不代为标记通过。
+
 ## 账户之外的卡片
 
 开发账户相当于训练集，读通它不说明别人的卡也能读。账单字段和发现卡片都跟页面结构走，卡名只是读到的数据，不能决定某张卡是否被读取。
