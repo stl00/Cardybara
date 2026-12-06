@@ -4,8 +4,8 @@
 // no-payment statement (#721), each with when it was read. Nothing else leaves the live store: no tab ids, no page text,
 // no evidence, no cookies, no bank credentials. Anything not on the allow-list below, or not in its field's format, is
 // dropped on the way out and again on the way in.
-// Builds that know only the amounts drop the other fields when they merge, so wallet format 4 keeps them from writing
-// (walletDocument.js).
+// Builds that know only the amounts drop the other fields when they merge, so wallet format 5 (format 4 until #852) keeps
+// them from writing (walletDocument.js).
 import {LIVE_KEY,LOCAL_ONLY_READINGS,TEXT_READING_FIELDS,validReading} from './live.js';
 
 export const READINGS_SCHEMA=1;
