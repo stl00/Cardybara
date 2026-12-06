@@ -3444,6 +3444,16 @@
       "rewardSource": {
         "url": "https://www.citi.com/credit-cards/citi-strata-credit-card",
         "checkedAt": "2026-11-16"
+      },
+      "art": {
+        "file": "catalog-cd2740fadf3bbf3c.png",
+        "verification": "issuer-asset",
+        "sourceUrl": "https://aemapi.citi.com/content/dam/cfs/uspb/usmkt/cards/en/static/images/citi-strata-credit-card/citi-strata-credit-card_306x192.webp",
+        "pageUrl": "https://www.citi.com/credit-cards/citi-strata-credit-card",
+        "foundIn": "schema.org CreditCard image",
+        "checkedAt": "2026-12-05",
+        "terms": "unverified",
+        "convertedFrom": "webp"
       }
     },
     {
@@ -3468,6 +3478,16 @@
       "rewardSource": {
         "url": "https://www.citi.com/credit-cards/citi-aadvantage-globe-mastercard",
         "checkedAt": "2026-11-16"
+      },
+      "art": {
+        "file": "catalog-82060bcedaf1f3a2.png",
+        "verification": "issuer-asset",
+        "sourceUrl": "https://aemapi.citi.com/content/dam/cfs/uspb/usmkt/cards/en/static/images/citi-aadvantage-globe-mastercard/citi-aadvantage-globe-mastercard_306x192.webp",
+        "pageUrl": "https://www.citi.com/credit-cards/citi-aadvantage-globe-mastercard",
+        "foundIn": "schema.org CreditCard image",
+        "checkedAt": "2026-12-05",
+        "terms": "unverified",
+        "convertedFrom": "webp"
       }
     },
     {
@@ -3493,6 +3513,16 @@
       "rewardSource": {
         "url": "https://www.citi.com/credit-cards/aadvantage-mile-up-credit-card",
         "checkedAt": "2026-11-16"
+      },
+      "art": {
+        "file": "catalog-b8c72d3ec3f2b679.png",
+        "verification": "issuer-asset",
+        "sourceUrl": "https://aemapi.citi.com/content/dam/cfs/uspb/usmkt/cards/en/static/images/aadvantage-mile-up-credit-card/aadvantage-mile-up-credit-card_306x192.webp",
+        "pageUrl": "https://www.citi.com/credit-cards/aadvantage-mile-up-credit-card",
+        "foundIn": "schema.org CreditCard image",
+        "checkedAt": "2026-12-05",
+        "terms": "unverified",
+        "convertedFrom": "webp"
       }
     },
     {
@@ -3511,7 +3541,17 @@
       "rewardPrograms": [],
       "sourceUrl": "https://www.citi.com/credit-cards/citi-diamond-preferred-credit-card",
       "checkedAt": "2026-11-24",
-      "verification": "issuer-listed"
+      "verification": "issuer-listed",
+      "art": {
+        "file": "catalog-c2cc79d1b35f57ce.png",
+        "verification": "issuer-asset",
+        "sourceUrl": "https://aemapi.citi.com/content/dam/cfs/uspb/usmkt/cards/en/static/images/citi-diamond-preferred-credit-card/citi-diamond-preferred-credit-card_306x192.webp",
+        "pageUrl": "https://www.citi.com/credit-cards/citi-diamond-preferred-credit-card",
+        "foundIn": "schema.org CreditCard image",
+        "checkedAt": "2026-12-05",
+        "terms": "unverified",
+        "convertedFrom": "webp"
+      }
     },
     {
       "id": "citi-us-citi-simplicity-card",
@@ -3528,7 +3568,17 @@
       "rewardPrograms": [],
       "sourceUrl": "https://www.citi.com/credit-cards/citi-simplicity-credit-card",
       "checkedAt": "2026-11-24",
-      "verification": "issuer-listed"
+      "verification": "issuer-listed",
+      "art": {
+        "file": "catalog-508b18fa12e85642.png",
+        "verification": "issuer-asset",
+        "sourceUrl": "https://aemapi.citi.com/content/dam/cfs/uspb/usmkt/cards/en/static/images/citi-simplicity-credit-card/citi-simplicity-credit-card_306x192.webp",
+        "pageUrl": "https://www.citi.com/credit-cards/citi-simplicity-credit-card",
+        "foundIn": "schema.org CreditCard image",
+        "checkedAt": "2026-12-05",
+        "terms": "unverified",
+        "convertedFrom": "webp"
+      }
     },
     {
       "id": "citi-us-costco-anywhere-visa-card-by-citi",
@@ -3546,7 +3596,17 @@
       "rewardPrograms": [],
       "sourceUrl": "https://www.citi.com/credit-cards/costco-anywhere-visa-card",
       "checkedAt": "2026-11-24",
-      "verification": "issuer-listed"
+      "verification": "issuer-listed",
+      "art": {
+        "file": "catalog-676698a001fea3ad.png",
+        "verification": "issuer-asset",
+        "sourceUrl": "https://aemapi.citi.com/content/dam/cfs/uspb/usmkt/cards/en/static/images/citi-costco-anywhere-visa-credit-card/citi-costco-anywhere-visa-credit-card_306x192.webp",
+        "pageUrl": "https://www.citi.com/credit-cards/costco-anywhere-visa-card",
+        "foundIn": "schema.org CreditCard image",
+        "checkedAt": "2026-12-05",
+        "terms": "unverified",
+        "convertedFrom": "webp"
+      }
     },
     {
       "id": "citi-us-citi-aadvantage-business-card",
@@ -3570,6 +3630,16 @@
       "rewardSource": {
         "url": "https://www.citi.com/credit-cards/citi-aadvantage-business-credit-card",
         "checkedAt": "2026-11-16"
+      },
+      "art": {
+        "file": "catalog-7b56f98f30b9c83c.png",
+        "verification": "issuer-asset",
+        "sourceUrl": "https://aemapi.citi.com/content/dam/cfs/uspb/usmkt/cards/en/static/images/citi-aadvantage-business-credit-card/AA-Business.webp",
+        "pageUrl": "https://www.citi.com/credit-cards/citi-aadvantage-business-credit-card",
+        "foundIn": "schema.org CreditCard image",
+        "checkedAt": "2026-12-05",
+        "terms": "unverified",
+        "convertedFrom": "webp"
       }
     },
     {
@@ -3587,7 +3657,17 @@
       "rewardPrograms": [],
       "sourceUrl": "https://www.citi.com/credit-cards/costco-anywhere-visa-business-card",
       "checkedAt": "2026-11-24",
-      "verification": "issuer-listed"
+      "verification": "issuer-listed",
+      "art": {
+        "file": "catalog-d77905604f86f3aa.png",
+        "verification": "issuer-asset",
+        "sourceUrl": "https://aemapi.citi.com/content/dam/cfs/uspb/usmkt/cards/en/static/images/citi-costco-anywhere-visa-business-credit-card/citi-costco-anywhere-visa-business-credit-card_306x192.webp",
+        "pageUrl": "https://www.citi.com/credit-cards/costco-anywhere-visa-business-card",
+        "foundIn": "schema.org CreditCard image",
+        "checkedAt": "2026-12-05",
+        "terms": "unverified",
+        "convertedFrom": "webp"
+      }
     },
     {
       "id": "citi-us-at-t-points-plus-card-from-citi",
@@ -3611,6 +3691,16 @@
       "rewardSource": {
         "url": "https://www.citi.com/credit-cards/citi-att-pointsplus-credit-card",
         "checkedAt": "2026-11-16"
+      },
+      "art": {
+        "file": "catalog-3918f387114a2293.png",
+        "verification": "issuer-asset",
+        "sourceUrl": "https://aemapi.citi.com/content/dam/cfs/uspb/usmkt/cards/en/static/images/citi-att-pointsplus-credit-card/citi-att-pointsplus-credit-card_306x192.webp",
+        "pageUrl": "https://www.citi.com/credit-cards/citi-att-pointsplus-credit-card",
+        "foundIn": "schema.org CreditCard image",
+        "checkedAt": "2026-12-05",
+        "terms": "unverified",
+        "convertedFrom": "webp"
       }
     },
     {
@@ -3628,7 +3718,17 @@
       "rewardPrograms": [],
       "sourceUrl": "https://www.citi.com/credit-cards/citi-secured-credit-card",
       "checkedAt": "2026-11-16",
-      "verification": "issuer-listed"
+      "verification": "issuer-listed",
+      "art": {
+        "file": "catalog-2cac1c7ca457f111.png",
+        "verification": "issuer-asset",
+        "sourceUrl": "https://aemapi.citi.com/content/dam/cfs/uspb/usmkt/cards/en/static/images/citi-secured-credit-card/citi-secured-credit-card_306x192.webp",
+        "pageUrl": "https://www.citi.com/credit-cards/citi-secured-credit-card",
+        "foundIn": "schema.org CreditCard image",
+        "checkedAt": "2026-12-05",
+        "terms": "unverified",
+        "convertedFrom": "webp"
+      }
     },
     {
       "id": "boa-us-bank-of-america-travel-rewards-credit-card",
@@ -4974,7 +5074,17 @@
       "rewardPrograms": [],
       "sourceUrl": "https://www.citi.com/credit-cards/citi-home-depot-consumer-credit-card",
       "checkedAt": "2026-11-18",
-      "verification": "issuer-listed"
+      "verification": "issuer-listed",
+      "art": {
+        "file": "catalog-b6458573ce8cee75.png",
+        "verification": "issuer-asset",
+        "sourceUrl": "https://aemapi.citi.com/content/dam/cfs/uspb/usmkt/cards/en/static/images/citi-home-depot-consumer-credit-card/citi-home-depot-consumer-credit-card_306x192.webp",
+        "pageUrl": "https://www.citi.com/credit-cards/citi-home-depot-consumer-credit-card",
+        "foundIn": "schema.org CreditCard image",
+        "checkedAt": "2026-12-05",
+        "terms": "unverified",
+        "convertedFrom": "webp"
+      }
     },
     {
       "id": "citi-us-pro-xtra-credit-card",
@@ -5026,7 +5136,17 @@
       "rewardPrograms": [],
       "sourceUrl": "https://www.citi.com/credit-cards/citi-llbean-credit-card",
       "checkedAt": "2026-11-18",
-      "verification": "issuer-listed"
+      "verification": "issuer-listed",
+      "art": {
+        "file": "catalog-420e7e36e25a3d95.png",
+        "verification": "issuer-asset",
+        "sourceUrl": "https://aemapi.citi.com/content/dam/cfs/uspb/usmkt/cards/en/static/images/citi-llbean-credit-card/citi-llbean-credit-card_306x192.webp",
+        "pageUrl": "https://www.citi.com/credit-cards/citi-llbean-credit-card",
+        "foundIn": "schema.org CreditCard image",
+        "checkedAt": "2026-12-05",
+        "terms": "unverified",
+        "convertedFrom": "webp"
+      }
     },
     {
       "id": "citi-us-dillards-credit-cards",
