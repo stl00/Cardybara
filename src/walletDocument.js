@@ -8,6 +8,7 @@ import {REMINDER_SETTINGS_KEY,readSettings,normalizeSettings} from './reminders.
 import {MERGE_DECLINED_KEY,MERGE_STATE_KEY,readDeclined,mergeDeclinedPairs} from './cardMergeFlow.js';
 import {validateCostBackup} from './costStore.js';
 import {LIVE_KEY} from './live.js';
+import {FORBIDDEN_KEYS} from '../gateway/src/walletSchema.js';
 import {readBankReadings,storeBankReadings,mergeBankReadings,cleanReadings,emptyReadings} from './bankReadings.js';
 import {REWARD_READINGS_KEY,readRewardReadings,storeRewardReadings,cleanRewardReadings,emptyRewardReadings} from './rewardReadings.js';
 // plaidCards.js reaches this module back through plaidClient.js and walletSync.js, so nothing of it is read at load time.
@@ -105,6 +106,31 @@ export const isNewerWalletDocument=raw=>plain(raw)&&Number.isInteger(raw.formatV
 const sectionKeys=new Set([...SECTIONS,'formatVersion']);
 const snapshotOf=doc=>Object.fromEntries(Object.entries(doc).filter(([k])=>!sectionKeys.has(k)));
 const hasSnapshot=doc=>Array.isArray(doc.cards);
+
+// Collected page content never stays in the stored import or leaves the device (#1012). A backup written by the
+// extension carries it on its rows; the file itself is the user's and is not changed.
+const URL_VALUE=/^\s*[a-z][a-z0-9+.-]*:\/\//i;
+function withoutPageContent(value,inSources=false){
+ if(Array.isArray(value))return value.map(v=>withoutPageContent(v,inSources));
+ if(!plain(value))return value;
+ const out={};
+ for(const [k,v] of Object.entries(value)){
+  const key=k.toLowerCase();
+  if(FORBIDDEN_KEYS.includes(key))continue;
+  // `fieldSources` says how a field was read; the bank page address it was read from stays out.
+  if(inSources&&(key==='page'||key==='url'||(typeof v==='string'&&URL_VALUE.test(v))))continue;
+  out[k]=withoutPageContent(v,inSources||key==='fieldsources');
+ }
+ return out;
+}
+/** Snapshot rows without page content. An offer's `summary` is the quoted page text (agentData.js), so it goes too. Idempotent. */
+export function cleanSnapshot(rows){
+ const out=withoutPageContent(rows);
+ if(Array.isArray(out.offers))out.offers=out.offers.map(o=>{if(!plain(o))return o;const {summary,...rest}=o;return rest;});
+ return out;
+}
+// The server takes no single value at the top level (a backup's `asOf` is one; the page derives it from the cards).
+const uploadRows=rows=>Object.fromEntries(Object.entries(cleanSnapshot(snapshotOf(rows))).filter(([,v])=>v!==null&&typeof v==='object'));
 /** Structure only; the caller may pass `knownCard` to apply the app's own bank and region lists. */
 export function validateSnapshot(snap,{knownCard=()=>true}={}){
  for(const k of ['cards','rewards','transactions','offers','benefits','connections'])if(!Array.isArray(snap[k]))throw Error('invalid_snapshot');
@@ -121,12 +147,15 @@ const parse=(storage,key,fallback)=>{try{const v=JSON.parse(storage.getItem(key)
 /**
  * The wallet as a document, built from this device's stores. `snapshot` is the bank snapshot the page shows;
  * without it the stored imported snapshot is used, and without either the document has no snapshot rows.
+ * Without `snapshot` this is the document sync uploads, so it carries no page content; with it (a backup file) the
+ * rows are as given.
  */
 export async function readWalletDocument({storage,readBenefitEvents,readCostEvents,snapshot}){
  const rows=snapshot??parse(storage,IMPORT_KEY,null);
  const stored=parse(storage,FAVORITES_KEY,[]);
- return {
-  ...(plain(rows)?snapshotOf(rows):{}),
+ const upload=snapshot===undefined;
+ const doc={
+  ...(plain(rows)?(upload?uploadRows(rows):snapshotOf(rows)):{}),
   formatVersion:WALLET_FORMAT_VERSION,
   walletCards:{cards:parse(storage,WALLET_CARDS_KEY,[]),removed:parse(storage,WALLET_REMOVED_KEY,[])},
   cardEdits:{schema:1,edits:readCardEdits(storage)},
@@ -142,6 +171,15 @@ export async function readWalletDocument({storage,readBenefitEvents,readCostEven
   plaidLinks:{schema:1,links:readPlaidLinks(storage)},
   rewardReadings:readRewardReadings(storage),
  };
+ return upload?withoutPageContent(doc):doc;
+}
+
+/** Start-up: an import stored by an older build still has page content on its rows. Writes only when something changes. */
+export function cleanStoredImport(storage){
+ const rows=parse(storage,IMPORT_KEY,null);
+ if(!plain(rows))return;
+ const clean=JSON.stringify(cleanSnapshot(rows));
+ if(clean!==JSON.stringify(rows))storage.setItem(IMPORT_KEY,clean);
 }
 
 /**
@@ -151,7 +189,7 @@ export async function readWalletDocument({storage,readBenefitEvents,readCostEven
  */
 export async function writeWalletDocument(raw,{storage,importBenefitEvents,importCostEvents,knownCard}){
  const doc=migrateWalletDocument(raw);
- const snap=hasSnapshot(doc)?snapshotOf(doc):null;
+ const snap=hasSnapshot(doc)?cleanSnapshot(snapshotOf(doc)):null;
  if(snap)validateSnapshot(snap,{knownCard});
  validateRegistry(doc.walletCards);
  if(!stringList(doc.favorites,MAX_FAVORITES))throw Error('invalid_favorites');
@@ -191,7 +229,7 @@ export async function writeWalletDocument(raw,{storage,importBenefitEvents,impor
  */
 export async function replaceWalletDocument(raw,{storage,importBenefitEvents,importCostEvents,knownCard}){
  const doc=migrateWalletDocument(raw);
- const snap=hasSnapshot(doc)?snapshotOf(doc):null;
+ const snap=hasSnapshot(doc)?cleanSnapshot(snapshotOf(doc)):null;
  if(snap)validateSnapshot(snap,{knownCard});
  validateRegistry(doc.walletCards);
  mergeWalletCards({cards:[],connections:[]},doc.walletCards.cards);

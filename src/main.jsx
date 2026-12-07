@@ -69,7 +69,7 @@ import CardNameTitle from './CardNameTitle.jsx';
 import {presentCard,productDisplayName} from './cardName.js';
 import PaymentAssistant,{UnjudgedBills,loadPaymentMarks,savePaymentMarks} from './PaymentAssistant.jsx';
 import ReminderSettings,{ReminderRunner} from './ReminderSettings.jsx';
-import {readWalletDocument,writeWalletDocument,replaceWalletDocument,isNewerWalletDocument,walletImportErrorKey} from './walletDocument.js';
+import {readWalletDocument,writeWalletDocument,replaceWalletDocument,isNewerWalletDocument,walletImportErrorKey,cleanStoredImport} from './walletDocument.js';
 import {startWalletSync,readSyncState,readSessionToken} from './walletSync.js';
 import {GATEWAY_ORIGIN,gatewayConfigured} from '../extension-next/model-client.js';
 import AccountSettings from './AccountSettings.jsx';
@@ -110,6 +110,7 @@ const plaidArrival=()=>typeof location!=='undefined'&&isPlaidAddedHash(location.
 const newLanding=()=>platform.plaid&&gatewayConfigured&&typeof localStorage!=='undefined'&&readAccount(localStorage)?startLanding(readPlaidCache(localStorage).cards):null;
 
 try{migrateLegacyWalletStorage(window.localStorage);}catch{}
+try{cleanStoredImport(window.localStorage);}catch{}
 // Reading bank pages exists only where the platform can (the extension and the dev server); the web wallet is manual entry only.
 const collects=!!platform.collection;
 if(typeof document!=='undefined')platform.collection?.start();
