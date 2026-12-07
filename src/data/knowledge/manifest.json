@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.2.0",
-  "snapshotId": "cardybara-public-knowledge-2026-12-06.wf-barclays-protections-1",
+  "snapshotId": "cardybara-public-knowledge-2026-12-06.bofa-protections-2",
   "asOf": "2026-12-06",
   "locale": "zh-CN",
   "files": [
@@ -2918,11 +2918,6 @@
       "checked": "2026-11-16",
       "ref": "#329"
     },
-    "boa-us-atmos-rewards-summit-visa-infinite": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
-    },
     "boa-us-customized-cash-rewards-visa-signature": {
       "outcome": "names-none",
       "checked": "2026-11-16",
@@ -3188,24 +3183,24 @@
       "ref": "#945"
     },
     "boa-us-royal-one-visa-signature": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#955"
     },
     "boa-us-royal-one-plus-visa-signature": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#955"
     },
     "boa-us-susan-g-komen-customized-cash-rewards-credit-card": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#955"
     },
     "boa-us-norwegian-cruise-line-world-mastercard": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#955"
     },
     "citi-us-at-t-points-plus-card-from-citi": {
       "outcome": "names-none",

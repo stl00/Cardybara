@@ -231,7 +231,7 @@ test('a wallet holding Autograph Journey and Bilt Obsidian gets their recorded p
  assert.deepEqual(rental.rules.map(r=>r.basis).sort(),['not-stated','secondary']);
  const n=id=>queryKnowledge({productId:id,category:'protection'}).count;
  assert.equal(n('bilt-us-bilt-blue-card'),2);assert.equal(n('bilt-us-bilt-palladium-card'),7);
- for(const id of ['boa-us-atmos-rewards-summit-visa-infinite','boa-us-atmos-rewards-ascent-visa-signature','boa-us-bank-of-america-unlimited-cash-rewards','boa-us-customized-cash-rewards-visa-signature','us-bank-us-altitude-go-visa-signature-card','us-bank-us-cash-plus-visa-signature-card','discover-us-discover-it-cash-back-credit-card'])assert.equal(n(id),0,id);
+ for(const id of ['boa-us-atmos-rewards-ascent-visa-signature','boa-us-bank-of-america-unlimited-cash-rewards','boa-us-customized-cash-rewards-visa-signature','us-bank-us-altitude-go-visa-signature-card','us-bank-us-cash-plus-visa-signature-card','discover-us-discover-it-cash-back-credit-card'])assert.equal(n(id),0,id);
  assert.ok(queryKnowledge({kind:'benefit',category:'protection'}).rules.filter(r=>/wells-fargo|bilt/.test(r.productIds[0])).every(r=>r.evidence.verification==='official-summary'&&r.evidence.checkedAt===(r.productIds[0]==='wells-fargo-us-one-key-card'?'2026-12-06':BATCH_18.includes(r.productIds[0])?'2026-11-25':BATCH_15.includes(r.productIds[0])?'2026-11-24':'2026-11-16')));
 });
 
@@ -386,4 +386,19 @@ test('a wallet holding a Capital One T-Mobile Visa gets not_found because its pu
  assert.equal(result.totalMatches,0);assert.ok(result.notFoundNote);
  assert.equal(queryKnowledge({productId:'capital-one-us-t-mobile-visa-card',category:'protection'}).count,0);
 });
+});
+
+// #955: BofA Atmos Rewards Summit's public page names travel protections; Royal One's page, read the same day, names none.
+test('a wallet holding Atmos Rewards Summit and Royal One gets Summit protections and Royal One stays not_found (#955)',()=>{
+ const held=[{id:'sum',name:'Atmos Rewards Summit Visa Infinite',bank:'BOA',region:'US',currency:'USD'},{id:'ro',name:'Royal One Visa Signature',bank:'BOA',region:'US',currency:'USD'}];
+ const result=runWalletTool(call('find_protections',{}),{cards:held,events:[],day:'2026-12-06',language:'en'});
+ const card=n=>result.cards.find(c=>c.name===n);
+ assert.deepEqual([...card(held[0].name).coverageTypes].sort(),['baggage-delay','emergency-evacuation','lost-luggage','roadside','trip-cancellation','trip-delay']);
+ assert.equal(card(held[1].name).status,'not_found');assert.deepEqual(card(held[1].name).coverageTypes,[]);assert.ok(result.notFoundNote);
+ assert.ok(result.rules.every(r=>r.sources.length&&r.sources.every(s=>s.url.startsWith('https://www.bankofamerica.com/'))));
+ const rules=queryKnowledge({productId:'boa-us-atmos-rewards-summit-visa-infinite',category:'protection'}).rules;
+ assert.ok(rules.every(r=>r.evidence.checkedAt==='2026-12-06'&&r.evidence.verification==='official-summary'&&r.evidence.fullTermsReviewed===false&&r.terms.amount===null));
+ // Car rental perks on that page are amenities, not insurance, so no rental rule is recorded.
+ assert.ok(!rules.some(r=>r.terms.coverage.type==='rental-car'));
+ for(const id of ['boa-us-royal-one-visa-signature','boa-us-royal-one-plus-visa-signature','boa-us-susan-g-komen-customized-cash-rewards-credit-card','boa-us-norwegian-cruise-line-world-mastercard','chase-us-ihg-one-rewards-premier-select-credit-card'])assert.equal(queryKnowledge({productId:id,category:'protection'}).count,0,id);
 });

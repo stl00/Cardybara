@@ -160923,5 +160923,509 @@
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.boa-us-atmos-rewards-summit-visa-infinite.protection-trip-cancellation",
+    "revision": 1,
+    "revisionId": "rule.boa-us-atmos-rewards-summit-visa-infinite.protection-trip-cancellation@2026-12-06.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "boa-us-atmos-rewards-summit-visa-infinite"
+    ],
+    "market": {
+      "issuer": "BOA",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "行程取消与中断保障",
+      "summary": "产品页列出行程取消与中断（cancellations and interruptions）保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。",
+      "howToUse": [
+        "产品页列出行程取消与中断（cancellations and interruptions）保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Trip Cancellation and Interruption",
+      "summary": "The product page lists trip cancellations and interruptions. It names the benefit without limits or conditions.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "ftf-boa-us-atmos-rewards-summit-visa-infinite",
+          "text": "Travel Insurance protections to assist with trip delays, cancellations and interruptions,"
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "trip-cancellation",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "产品页列出行程取消与中断（cancellations and interruptions）保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "ftf-boa-us-atmos-rewards-summit-visa-infinite"
+      ],
+      "checkedAt": "2026-12-06",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-06",
+      "reviewAfter": "2027-03-06",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.boa-us-atmos-rewards-summit-visa-infinite.protection-trip-delay",
+    "revision": 1,
+    "revisionId": "rule.boa-us-atmos-rewards-summit-visa-infinite.protection-trip-delay@2026-12-06.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "boa-us-atmos-rewards-summit-visa-infinite"
+    ],
+    "market": {
+      "issuer": "BOA",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "旅行延误保障",
+      "summary": "产品页列出旅行延误（trip delays）保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。",
+      "howToUse": [
+        "产品页列出旅行延误（trip delays）保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Trip Delay",
+      "summary": "The product page lists trip delays. It names the benefit without limits or conditions.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "ftf-boa-us-atmos-rewards-summit-visa-infinite",
+          "text": "Travel Insurance protections to assist with trip delays, cancellations and interruptions,"
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "trip-delay",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "产品页列出旅行延误（trip delays）保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "ftf-boa-us-atmos-rewards-summit-visa-infinite"
+      ],
+      "checkedAt": "2026-12-06",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-06",
+      "reviewAfter": "2027-03-06",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.boa-us-atmos-rewards-summit-visa-infinite.protection-baggage-delay",
+    "revision": 1,
+    "revisionId": "rule.boa-us-atmos-rewards-summit-visa-infinite.protection-baggage-delay@2026-12-06.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "boa-us-atmos-rewards-summit-visa-infinite"
+    ],
+    "market": {
+      "issuer": "BOA",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "行李延误保障",
+      "summary": "产品页列出行李延误（baggage delay）保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。",
+      "howToUse": [
+        "产品页列出行李延误（baggage delay）保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Baggage Delay",
+      "summary": "The product page lists baggage delay. It names the benefit without limits or conditions.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "ftf-boa-us-atmos-rewards-summit-visa-infinite",
+          "text": "baggage delay, lost luggage reimbursement, roadside assistance, and emergency evacuation and transportation."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "baggage-delay",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "产品页列出行李延误（baggage delay）保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "ftf-boa-us-atmos-rewards-summit-visa-infinite"
+      ],
+      "checkedAt": "2026-12-06",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-06",
+      "reviewAfter": "2027-03-06",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.boa-us-atmos-rewards-summit-visa-infinite.protection-lost-luggage",
+    "revision": 1,
+    "revisionId": "rule.boa-us-atmos-rewards-summit-visa-infinite.protection-lost-luggage@2026-12-06.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "boa-us-atmos-rewards-summit-visa-infinite"
+    ],
+    "market": {
+      "issuer": "BOA",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "行李遗失保障",
+      "summary": "产品页列出行李遗失（lost luggage）保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。",
+      "howToUse": [
+        "产品页列出行李遗失（lost luggage）保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Lost Luggage",
+      "summary": "The product page lists lost luggage. It names the benefit without limits or conditions.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "ftf-boa-us-atmos-rewards-summit-visa-infinite",
+          "text": "baggage delay, lost luggage reimbursement, roadside assistance, and emergency evacuation and transportation."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "lost-luggage",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "产品页列出行李遗失（lost luggage）保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "ftf-boa-us-atmos-rewards-summit-visa-infinite"
+      ],
+      "checkedAt": "2026-12-06",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-06",
+      "reviewAfter": "2027-03-06",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.boa-us-atmos-rewards-summit-visa-infinite.protection-roadside",
+    "revision": 1,
+    "revisionId": "rule.boa-us-atmos-rewards-summit-visa-infinite.protection-roadside@2026-12-06.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "boa-us-atmos-rewards-summit-visa-infinite"
+    ],
+    "market": {
+      "issuer": "BOA",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "ground-transport"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "道路救援",
+      "summary": "产品页列出道路救援（roadside assistance）。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。",
+      "howToUse": [
+        "产品页列出道路救援（roadside assistance）。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Roadside Assistance",
+      "summary": "The product page lists roadside assistance. It names the benefit without limits or conditions.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "ftf-boa-us-atmos-rewards-summit-visa-infinite",
+          "text": "baggage delay, lost luggage reimbursement, roadside assistance, and emergency evacuation and transportation."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "roadside",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "产品页列出道路救援（roadside assistance）。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "ftf-boa-us-atmos-rewards-summit-visa-infinite"
+      ],
+      "checkedAt": "2026-12-06",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-06",
+      "reviewAfter": "2027-03-06",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.boa-us-atmos-rewards-summit-visa-infinite.protection-emergency-evacuation",
+    "revision": 1,
+    "revisionId": "rule.boa-us-atmos-rewards-summit-visa-infinite.protection-emergency-evacuation@2026-12-06.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "boa-us-atmos-rewards-summit-visa-infinite"
+    ],
+    "market": {
+      "issuer": "BOA",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "紧急撤离与转运",
+      "summary": "产品页列出紧急撤离与转运（emergency evacuation and transportation）。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。",
+      "howToUse": [
+        "产品页列出紧急撤离与转运（emergency evacuation and transportation）。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Emergency Evacuation and Transportation",
+      "summary": "The product page lists emergency evacuation and transportation. It names the benefit without limits or conditions.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "ftf-boa-us-atmos-rewards-summit-visa-infinite",
+          "text": "baggage delay, lost luggage reimbursement, roadside assistance, and emergency evacuation and transportation."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "emergency-evacuation",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "产品页列出紧急撤离与转运（emergency evacuation and transportation）。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "ftf-boa-us-atmos-rewards-summit-visa-infinite"
+      ],
+      "checkedAt": "2026-12-06",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-06",
+      "reviewAfter": "2027-03-06",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
   }
 ]
