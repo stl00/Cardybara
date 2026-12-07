@@ -125,7 +125,7 @@ export default function ReminderSettings({pushApi}={}){
  };
  const lead=()=>LEAD_DAYS.map(days=>({value:days,label:t('提前 {0} 天',[days])}));
  const lost=settings.enabled&&supported()&&Notification.permission!=='granted';
- const help=<>{reminderHelp()}{support==='ready'&&<><br/>{t('只把提醒的时间发给 Cardybara 服务器，不含卡名、尾号、金额；提醒的文字由本机生成。')}</>}<br/>{pushOn&&<>{t('iPhone 不允许后台静默唤醒，所以其他设备新读到的还款日，要等这个 App 打开一次才会进入这台设备的提醒。')}<br/></>}{t('已处理、银行显示无需付款、未读取的账单不会提醒；自动还款已开启且读数较新的账单也不会提醒。只有月日、没有年份的还款日同样不会提醒，因为无法判断离现在多远。')}</>;
+ const help=<>{reminderHelp()}{support==='ready'&&<><br/>{t('只把提醒的时间发给 Cardybara 服务器，不含卡名、尾号、金额；提醒的文字由本机生成。')}</>}<br/>{pushOn&&<>{t('iPhone 不允许后台静默唤醒，所以其他设备新读到的还款日，要等这个 App 打开一次才会进入这台设备的提醒。')}<br/></>}{t('已处理、银行显示无需付款、未读取的账单不会提醒；自动还款已开启且读数较新的账单也不会提醒。只有月日、没有年份的还款日会按读取日期推断年份，照常提醒。')}</>;
  return <Card className="reminder-settings" title={<span className="settings-title">{t('账单和福利提醒')}<InfoTip title={help}/></span>} style={{marginBottom:20}}>
   {support!=='install'&&<><label className="account-sync-switch"><Switch aria-label={t('开启提醒')} checked={settings.enabled} loading={busy} disabled={!supported()} onChange={toggle}/><Text strong>{t('开启浏览器通知')}</Text></label>
   </>}
