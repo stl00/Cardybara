@@ -6,13 +6,15 @@ import {creditLedger} from './creditLedger.js';
 // A card without a fee date and without any calendar-cycle credit keeps null figures (never zeros) and joins no total.
 // Totals are kept per currency; amounts of different currencies are never added together.
 const cents=n=>Math.round(n*100)/100;
-const figures=l=>({period:l.period,available:l.available,used:l.used,notCaptured:l.notCaptured});
-const NONE={period:null,available:null,used:null,notCaptured:null};
+// offCycleUsed (#950): four-year and one-off credits marked used inside the same window, kept apart from used and available
+// exactly as the per-card ledger and the assistant's walletTotals do (src/creditQuery.js).
+const figures=l=>({period:l.period,available:l.available,used:l.used,notCaptured:l.notCaptured,offCycleUsed:l.offCycle?.used||0});
+const NONE={period:null,available:null,used:null,notCaptured:null,offCycleUsed:null};
 /**
  * @param {object[]} cards held (non-hidden) wallet cards
  * @param {object[]} events the user's credit marks
  * @param {string} asOf wallet day, YYYY-MM-DD
- * @returns {{rows:{cardId:string,currency:string,basis:'card-year'|'calendar-year',needsFeeDate:boolean,cardYearCreditsLeftOut:number,period:object|null,available:number|null,used:number|null,notCaptured:number|null}[],totals:{currency:string,available:number,used:number,notCaptured:number,cards:number}[]}}
+ * @returns {{rows:{cardId:string,currency:string,basis:'card-year'|'calendar-year',needsFeeDate:boolean,cardYearCreditsLeftOut:number,period:object|null,available:number|null,used:number|null,notCaptured:number|null,offCycleUsed:number|null}[],totals:{currency:string,available:number,used:number,notCaptured:number,offCycleUsed:number,cards:number}[]}}
  */
 export function walletLedgerSummary(cards,events,asOf){
  const cardYear=creditLedger(cards,events,asOf,{basis:'card-year'});
@@ -26,8 +28,8 @@ export function walletLedgerSummary(cards,events,asOf){
  const byCurrency=new Map();
  for(const r of rows){
   if(r.available==null)continue;
-  const t=byCurrency.get(r.currency)||{currency:r.currency,available:0,used:0,notCaptured:0,cards:0};
-  t.available=cents(t.available+r.available);t.used=cents(t.used+r.used);t.notCaptured=cents(t.notCaptured+r.notCaptured);t.cards++;
+  const t=byCurrency.get(r.currency)||{currency:r.currency,available:0,used:0,notCaptured:0,offCycleUsed:0,cards:0};
+  t.available=cents(t.available+r.available);t.used=cents(t.used+r.used);t.notCaptured=cents(t.notCaptured+r.notCaptured);t.offCycleUsed=cents(t.offCycleUsed+r.offCycleUsed);t.cards++;
   byCurrency.set(r.currency,t);
  }
  return {rows,totals:[...byCurrency.values()]};
