@@ -3,7 +3,8 @@
 // trigger (gateway/src/alerts.js), so if it stops running nothing is raised. Its only regular write to GitHub is the
 // weekly report comment (gateway/src/weekly.js, #774), so the daily `ops-heartbeat.yml` workflow reads the newest
 // `<!-- weekly-report:YYYY-Www -->` comment and:
-//   - never posted: does nothing (the owner has not set the alert tokens yet; the heartbeat is not armed);
+//   - never posted: does nothing, unless GET /v1/version shows a tagged Worker uploaded more than MAX_DAYS ago whose commit
+//     includes the weekly report code (WEEKLY_COMMIT): then it opens the same incident with reason `never_posted` (#964);
 //   - newest at most MAX_DAYS old: does nothing, and comments on and closes an open heartbeat incident;
 //   - newest older than MAX_DAYS: opens `Assistant alert: heartbeat` (labels agent-incident and P1, the title scheme
 //     of alerts.js), or comments on the open one at most once a day.
@@ -27,6 +28,9 @@ export const TITLE='Assistant alert: heartbeat';
 export const LABELS=['agent-incident','P1'];
 export const DOCS_URL='https://github.com/stl00/Cardybara/blob/main/docs/GATEWAY.md#heartbeat';
 export const MAX_DAYS=9;
+// The merge commit of PR #821 (issue #774), which added the weekly report. A Worker whose commit has it as an ancestor
+// can post a report, so being older than MAX_DAYS with none posted is an incident.
+export const WEEKLY_COMMIT='dd6fea88d4ac6f6a27d74d301f6d700e1e93fcf3';
 // At most one comment a day; 23 hours, as alerts.js, so the drift of a daily schedule cannot skip a day.
 export const COMMENT_EVERY_MS=23*3600*1000;
 const DAY=86400000;
@@ -42,6 +46,9 @@ export function newestReport(comments=[]){
 }
 
 const day=ms=>new Date(ms).toISOString().slice(0,10);
+export function neverPostedBody(version,now){
+ return `The gateway Worker (commit ${String(version.commit).slice(0,12)}, uploaded ${day(Date.parse(version.uploadedAt))}) has been running more than ${MAX_DAYS} days with the weekly report code, as of this check on ${day(now)}, and no weekly report comment exists. Likely cause: the alert tokens are not set (run scripts/gateway-set-alert-secrets.sh, see docs/GATEWAY.md) or the cron is not running. This is an owner/ops step, not a code fix. What to check: ${DOCS_URL}`;
+}
 export function incidentBody(report,now){
  return `The newest weekly report comment (week ${report.week}) was posted on ${day(report.at)}, more than ${MAX_DAYS} days before this check on ${day(now)}. The gateway's hourly Cron Trigger may have stopped, and with it every alert. What to check: ${DOCS_URL}`;
 }
@@ -51,11 +58,23 @@ export function healthyBody(report,now){
 
 /**
  * Pure decision. comments: the weekly-report issues' comments; open: the open heartbeat incident ({number,
- * updated_at}) or null. Returns {action: 'none'|'open'|'comment'|'close', reason, report?, body?}.
+ * updated_at}) or null. version: readVersion's result (only used when no report exists); includesWeekly: true when the
+ * version's commit has WEEKLY_COMMIT as an ancestor. Returns {action: 'none'|'open'|'comment'|'close', reason, report?, body?}.
  */
-export function decide({comments=[],open=null,now=Date.now()}){
+export function neverPostedDue({version,includesWeekly,now=Date.now()}){
+ const up=Date.parse(version?.uploadedAt||'');
+ return !!version?.commit&&Number.isFinite(up)&&(now-up)/DAY>MAX_DAYS&&includesWeekly===true;
+}
+export function decide({comments=[],open=null,now=Date.now(),version,includesWeekly}){
  const report=newestReport(comments);
- if(!report)return {action:'none',reason:'never_posted'};
+ if(!report){
+  if(!neverPostedDue({version,includesWeekly,now}))return open?{action:'none',reason:'never_posted_not_due'}:{action:'none',reason:'never_posted'};
+  const body=neverPostedBody(version,now);
+  if(!open)return {action:'open',reason:'never_posted',body};
+  const updated=Date.parse(open.updated_at||'');
+  if(Number.isFinite(updated)&&now-updated<COMMENT_EVERY_MS)return {action:'none',reason:'never_posted_commented_today'};
+  return {action:'comment',reason:'never_posted',body:'Still no weekly report.\n\n'+body};
+ }
  const ageDays=(now-report.at)/DAY;
  if(ageDays<=MAX_DAYS)return open?{action:'close',reason:'fresh',report,body:healthyBody(report,now)}:{action:'none',reason:'fresh',report};
  if(!open)return {action:'open',reason:'stale',report,body:incidentBody(report,now)};
@@ -87,9 +106,19 @@ function openIncident({repo,run,title}){
   .filter(i=>i.title===title).map(i=>({number:i.number,updated_at:i.updatedAt}))[0]||null;
 }
 
-export function check({repo,dryRun=false,now=Date.now(),run=gh,log=console.log,comments=readComments({repo,run})}){
+/** True when WEEKLY_COMMIT is an ancestor of (or equal to) `commit`, by the compare API; false on any failure. */
+export function includesWeeklyCode({repo,commit,run=gh}){
+ try{
+  const r=JSON.parse(run(['api','repos/'+repo+'/compare/'+WEEKLY_COMMIT+'...'+commit+'?per_page=1'])||'{}');
+  return ['ahead','identical'].includes(r?.status);
+ }catch{return false;}
+}
+
+export function check({repo,dryRun=false,now=Date.now(),run=gh,log=console.log,comments=readComments({repo,run}),version}){
  const open=openIncident({repo,run,title:TITLE});
- const d=decide({comments,open,now});
+ let includesWeekly;
+ if(!newestReport(comments)&&version?.commit&&neverPostedDue({version,includesWeekly:true,now}))includesWeekly=includesWeeklyCode({repo,commit:version.commit,run});
+ const d=decide({comments,open,now,version,includesWeekly});
  log('heartbeat: '+d.action+' ('+d.reason+(d.report?', newest week '+d.report.week+' on '+day(d.report.at):'')+')'+(dryRun?' [dry run]':''));
  if(dryRun)return d;
  if(d.action==='open')run(['issue','create','--repo',repo,'--title',TITLE,'--label',LABELS[0],'--label',LABELS[1],'--body',d.body]);
@@ -163,16 +192,17 @@ export function needsVersion(comments=[]){
 }
 
 /**
- * One unauthenticated GET of `<origin>/v1/version` (no retry, short timeout). Returns {commit} or {reason:
+ * One unauthenticated GET of `<origin>/v1/version` (no retry, short timeout). Returns {commit, uploadedAt?} or {reason:
  * 'version_unavailable'|'untagged'}; never throws.
  */
 export async function readVersion({origin=GATEWAY_ORIGIN,fetchImpl=globalThis.fetch,timeoutMs=VERSION_TIMEOUT_MS}={}){
  try{
   const r=await fetchImpl(String(origin).replace(/\/+$/,'')+'/v1/version',{method:'GET',headers:{accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(timeoutMs)});
   if(!r.ok)return {reason:'version_unavailable'};
-  const c=(await r.json())?.commit;
+  const j=await r.json(),c=j?.commit;
   if(c===null||c===undefined)return {reason:'untagged'};
-  return typeof c==='string'&&SHA.test(c)?{commit:c}:{reason:'version_unavailable'};
+  if(typeof c!=='string'||!SHA.test(c))return {reason:'version_unavailable'};
+  return Number.isFinite(Date.parse(j?.uploadedAt))?{commit:c,uploadedAt:j.uploadedAt}:{commit:c};
  }catch{return {reason:'version_unavailable'};}
 }
 
@@ -256,6 +286,6 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
  if(!repo){console.error('need --repo=owner/name or REPO');process.exit(2);}
  const dryRun=isDryRun(),comments=readComments({repo});
  const version=needsVersion(comments)?await readVersion({origin:process.env.GATEWAY_ORIGIN||GATEWAY_ORIGIN}):undefined;
- check({repo,dryRun,comments});
+ check({repo,dryRun,comments,version});
  checkUndeployed({repo,dryRun,comments,version});
 }
