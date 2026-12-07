@@ -161427,5 +161427,89 @@
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.capital-one-us-savor-rewards-for-students.protection-extended-warranty",
+    "revision": 1,
+    "revisionId": "rule.capital-one-us-savor-rewards-for-students.protection-extended-warranty@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "capital-one-us-savor-rewards-for-students"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Capital One"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "延长保修",
+      "summary": "产品页称符合资格的商品用该卡购买可获额外保修。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。",
+      "howToUse": [
+        "产品页称符合资格的商品用该卡购买可获额外保修。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Extended Warranty",
+      "summary": "The product page says eligible items bought with the card get additional warranty protection. It states no limit.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-capital-one-us-savor-rewards-for-students",
+          "text": "You'll get additional warranty protection at no charge on eligible items that are purchased with your credit card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "extended-warranty",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "产品页称符合资格的商品用该卡购买可获额外保修。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-capital-one-us-savor-rewards-for-students"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
   }
 ]
