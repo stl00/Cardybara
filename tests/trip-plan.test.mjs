@@ -109,6 +109,24 @@ test('the system prompt routes a whole trip that pays the hotel with points to p
  assert.match(SYSTEM,/A stay paid in cash keeps the route above/);
 });
 
+// #957: #887 and #936 put the cash-per-leg and payCash.protections sentences between the plan_trip rule and "A stay paid
+// in cash keeps the route above", so "the route above" read as plan_trip / payCash and a cash-hotel whole trip that asks how
+// to pay and what covers it ("住凯悦，怎么付最好？有什么保障？", live case trip-whole-question) stopped calling query_credits
+// and find_protections. The cash-stay rule stays right after the plan_trip rule, names its tools, and the per-leg cash
+// sentence is scoped to a plan_trip call.
+test('a whole trip with the hotel paid in cash keeps plan_flight + query_credits, stated next to the plan_trip rule',()=>{
+ const anchor=SYSTEM.indexOf('Never add the flight and stay points yourself. A stay paid in cash keeps the route above');
+ assert.ok(anchor>0,'the cash-stay rule follows the plan_trip rule directly');
+ const rule=SYSTEM.slice(anchor,SYSTEM.indexOf('. In a plan_trip call',anchor));
+ assert.match(rule,/plan_flight, query_credits with use hotel and find_protections/);
+ assert.match(rule,/never plan_trip or plan_stay/);
+ assert.equal(SYSTEM.split('A stay paid in cash keeps the route above').length,2,'said once, where "the route above" is the whole-trip route');
+ const cash=SYSTEM.indexOf('when the user also states a cash fare or a nightly cash rate for a leg');
+ assert.ok(cash>anchor,'cash per leg is said after the cash-stay rule, inside a plan_trip call');
+ assert.ok(SYSTEM.indexOf('payCash.protections')>anchor);
+ assert.doesNotMatch(SYSTEM,/When the user states a cash fare or a nightly cash rate for a leg, pass it to plan_trip/);
+});
+
 test('a scripted whole trip that pays the hotel with points runs in one round within the 4-call cap',async()=>{
  const question='Flying Delta Dec 20-25, the award is 80,000 miles; then 5 nights at a Marriott, 20,000 points a night. I have 150,000 points. Enough? What covers me?';
  const calls=[
