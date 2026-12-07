@@ -12,6 +12,7 @@ import ProductPickerPanel,{ChosenProduct} from './ProductPickerPanel.jsx';
 import {FeeDateInput,feeDateRule} from './CardEditor.jsx';
 import usePlaidLink from './usePlaidLink.js';
 import InfoTip from './InfoTip.jsx';
+import {useBackLayer} from './backLayer.js';
 import {runtimeKind} from './runtime.js';
 import {gatewayConfigured} from '../extension-next/model-client.js';
 import {ACCOUNT_CHANGE_EVENT,OPEN_ACCOUNT_EVENT,readAccount} from './accountClient.js';
@@ -34,6 +35,7 @@ export function AddWalletCard({onAdd,onImport,plaidGateway=null,headless=false,s
  const typedBank=Form.useWatch('bank',form),chosenBank=product?product.bank:typedBank;
  const start=()=>{lastField.current=null;setError('');setChoice(undefined);setOtherBank(undefined);setOpen(true);setPicking(true);};
  const close=()=>{setOpen(false);setPicking(false);};
+ useBackLayer(open&&choice!==undefined,close);
  // The first-launch guide's "Add a card" button opens the form through a headless instance.
  useEffect(()=>{if(startSignal)start();},[startSignal]);
  // Runs when the dialog's open animation (or the catalogue's close animation) ends. By then antd has also moved focus (the

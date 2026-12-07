@@ -1,4 +1,5 @@
 import React,{useEffect,useState} from 'react';
+import {useBackLayer} from './backLayer.js';
 import {Alert,App,Button,Descriptions,Flex,Form,Input,Modal,Select,Space,Tag,Typography} from 'antd';
 import NumberInput from './NumberInput.jsx';
 import {t,useI18n} from './i18n';
@@ -82,6 +83,7 @@ export function CardEditSection({card,cards,onSave,onManualEdit,openFeeDate=fals
   }catch(e){message.error(t(e.message==='duplicate_card'?'这家银行的同一尾号卡片已经在钱包里。':'保存失败，刚才的设置没有生效。'));}finally{setBusy(false)}
  };
  const [billOpen,setBillOpen]=useState(false),[billForm]=Form.useForm(),mb=card.manualBill||{};
+ useBackLayer(open,()=>setOpen(false));useBackLayer(billOpen,()=>setBillOpen(false));
  const openBill=()=>{billForm.setFieldsValue({statement:card.statement??null,minimum:card.minimum??null,due:/^\d{4}-\d{2}-\d{2}$/.test(card.due||'')?card.due:''});setBillOpen(true);};
  // Everything left empty is cleared: unknown stays unknown, never zero. The entry time is stamped on what remains.
  const submitBill=async()=>{
