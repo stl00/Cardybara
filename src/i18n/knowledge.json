@@ -1348,7 +1348,15 @@
     "该条目仅为官网摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。": "This is a summary of the official page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it.",
     "产品页列出行程取消与中断（Trip Cancellation and Trip Interruption）保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。": "The product page lists trip cancellation and trip interruption coverage. It names the benefit without limits or conditions.",
     "产品页列出行李延误赔偿（Baggage Delay Reimbursement）。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。": "The product page lists baggage delay reimbursement. It names the benefit without limits or conditions.",
-    "产品页列出租车碰撞损失险（Auto Rental Collision Damage Waiver）；页面未写明属于主要还是次要保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。": "The product page lists the Auto Rental Collision Damage Waiver. It does not say whether the coverage is primary or secondary."
+    "产品页列出租车碰撞损失险（Auto Rental Collision Damage Waiver）；页面未写明属于主要还是次要保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。": "The product page lists the Auto Rental Collision Damage Waiver. It does not say whether the coverage is primary or secondary.",
+    "行李延误保险": "Baggage Delay Insurance",
+    "产品页写明：行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天；须使用本卡才享有。": "The product page states up to $100 a day for up to 3 days for essential purchases when baggage is delayed over 6 hours, available when you use the card.",
+    "行李遗失赔偿": "Lost Luggage Reimbursement",
+    "产品页写明：承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民为每件行李最高2,000美元、每次行程全部承保旅客合计最高10,000美元；须使用本卡才享有。": "The product page states up to $3,000 per covered traveler for checked or carry-on baggage lost, damaged or stolen on a covered trip; New York residents are limited to $2,000 per bag and $10,000 per trip for all covered travelers. Available when you use the card.",
+    "购物保障": "Purchase Protection",
+    "产品页写明：符合条件的新购物品自购买日起120天内（纽约居民90天）损坏或被盗可获保障，每件最高500美元；须使用本卡才享有。": "The product page states that eligible new purchases are covered against damage or theft for 120 days from purchase (90 days for New York residents), up to $500 per item. Available when you use the card.",
+    "行程取消与中断保险": "Trip Cancellation and Interruption Insurance",
+    "产品页写明：行程因疾病、恶劣天气等承保原因取消或缩短时，预付且不可退款的旅行费用每位承保旅客最高报销5,000美元、每次行程最高10,000美元；须使用本卡才享有。": "The product page states up to $5,000 per covered traveler and $10,000 per trip for pre-paid, non-refundable travel expenses when a trip is canceled or cut short by sickness, severe weather or other covered situations. Available when you use the card."
   },
   "zh-TW": {
     "直订航班": "直訂航班",
@@ -2699,6 +2707,14 @@
     "该条目仅为官网摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。": "該條目僅為官網摘要；核對完整保障指南、承保方、除外責任和所需證明後再判斷。",
     "产品页列出行程取消与中断（Trip Cancellation and Trip Interruption）保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。": "產品頁列出行程取消與中斷（Trip Cancellation and Trip Interruption）保障。官網產品頁僅列出名稱，金額上限、除外責任和理賠條件須查完整保障指南。",
     "产品页列出行李延误赔偿（Baggage Delay Reimbursement）。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。": "產品頁列出行李延誤賠償（Baggage Delay Reimbursement）。官網產品頁僅列出名稱，金額上限、除外責任和理賠條件須查完整保障指南。",
-    "产品页列出租车碰撞损失险（Auto Rental Collision Damage Waiver）；页面未写明属于主要还是次要保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。": "產品頁列出租車碰撞損失險（Auto Rental Collision Damage Waiver）；頁面未寫明屬於主要還是次要保障。官網產品頁僅列出名稱，金額上限、除外責任和理賠條件須查完整保障指南。"
+    "产品页列出租车碰撞损失险（Auto Rental Collision Damage Waiver）；页面未写明属于主要还是次要保障。官网产品页仅列出名称，金额上限、除外责任和理赔条件须查完整保障指南。": "產品頁列出租車碰撞損失險（Auto Rental Collision Damage Waiver）；頁面未寫明屬於主要還是次要保障。官網產品頁僅列出名稱，金額上限、除外責任和理賠條件須查完整保障指南。",
+    "行李延误保险": "行李延誤保險",
+    "产品页写明：行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天；须使用本卡才享有。": "產品頁寫明：行李延誤超過6小時，報銷必需品開支，每天最高100美元，最多3天；須使用本卡才享有。",
+    "行李遗失赔偿": "行李遺失賠償",
+    "产品页写明：承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民为每件行李最高2,000美元、每次行程全部承保旅客合计最高10,000美元；须使用本卡才享有。": "產品頁寫明：承保行程中托運或隨身行李遺失、損壞或被盜，每位承保旅客最高3,000美元；紐約居民為每件行李最高2,000美元、每次行程全部承保旅客合計最高10,000美元；須使用本卡才享有。",
+    "购物保障": "購物保障",
+    "产品页写明：符合条件的新购物品自购买日起120天内（纽约居民90天）损坏或被盗可获保障，每件最高500美元；须使用本卡才享有。": "產品頁寫明：符合條件的新購物品自購買日起120天內（紐約居民90天）損壞或被盜可獲保障，每件最高500美元；須使用本卡才享有。",
+    "行程取消与中断保险": "行程取消與中斷保險",
+    "产品页写明：行程因疾病、恶劣天气等承保原因取消或缩短时，预付且不可退款的旅行费用每位承保旅客最高报销5,000美元、每次行程最高10,000美元；须使用本卡才享有。": "產品頁寫明：行程因疾病、惡劣天氣等承保原因取消或縮短時，預付且不可退款的旅行費用每位承保旅客最高報銷5,000美元、每次行程最高10,000美元；須使用本卡才享有。"
   }
 }
