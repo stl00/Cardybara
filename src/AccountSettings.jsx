@@ -3,13 +3,13 @@ import {Alert,App,Button,Card,Flex,Input,Modal,Segmented,Switch,Typography} from
 import {t,useI18n} from './i18n';
 import platform from './platform';
 import {CapybaraMark} from './NavIcon.jsx';
-import {syncLine} from './syncStatus.js';
+import {syncLine,canSyncNow,latestSyncStatus} from './syncStatus.js';
 import {accountExportFileName,saveJsonFile} from './accountExport.js';
 import InfoTip from './InfoTip.jsx';
 import RightOutlined from '@ant-design/icons/es/icons/RightOutlined';
 import {readSyncState} from './walletSync.js';
 import UseOnPhone from './UseOnPhone.jsx';
-import {ACCOUNT_CHANGE_EVENT,SYNC_CHANGE_EVENT,SYNC_STATUS_EVENT,createAccountClient,emailLooksValid,passwordLongEnough,PASSWORD_MIN,readAccount,setSync,syncIsOn} from './accountClient.js';
+import {ACCOUNT_CHANGE_EVENT,SYNC_CHANGE_EVENT,SYNC_NOW_EVENT,SYNC_STATUS_EVENT,createAccountClient,emailLooksValid,passwordLongEnough,PASSWORD_MIN,readAccount,setSync,syncIsOn} from './accountClient.js';
 const {Paragraph,Text}=Typography;
 
 // Account and sync (stl00/Cardybara#415, epic #410): signed out is the default and the wallet works without any of this.
@@ -65,7 +65,7 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
  const client=useMemo(()=>createAccountClient({gateway,storage:store(),mirror:platform.account?.mirror,webSignIn:platform.account?.passkeySignIn}),[gateway]);
  const [account,setAccount]=useState(()=>readAccount(store()));
  const [on,setOn]=useState(()=>syncIsOn(store()));
- const [status,setStatus]=useState(null);
+ const [status,setStatus]=useState(latestSyncStatus);
  const [syncedAt,setSyncedAt]=useState(()=>readSyncState(store()).syncedAt??null);
  const [mode,setMode]=useState('signin');
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[code,setCode]=useState('');
@@ -148,6 +148,9 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
  const codeInput=<Input {...field} maxLength={6} inputMode="numeric" autoComplete="one-time-code" aria-label={t('6 位验证码')} placeholder={t('6 位验证码')} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,''))}/>;
  const link=(label,m)=><Button type="link" style={{padding:'0 4px',minHeight:44}} onClick={()=>go(m)}>{label}</Button>;
 
+ // The Home Screen app has no reload button (#977). Shown or absent, never disabled (#682).
+ const syncNow=account&&canSyncNow(syncLine({on,status,syncedAt}))&&<Button type="link" size="small" className="account-sync-now" style={{padding:0,minHeight:44,minWidth:44}} onClick={()=>window.dispatchEvent(new Event(SYNC_NOW_EVENT))}>{t('立即同步')}</Button>;
+
  let body;
  if(row){
   const line=account&&(on?lineText(syncLine({on,status,syncedAt})):t('同步已关闭'));
@@ -157,12 +160,16 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
      <span className="settings-row-sub">{account?<><span className="account-email">{account.email||t('（邮箱未记录）')}</span> · <span className={'account-sync-status'+(!on||status==='error'||status==='signed_out'?' is-warning':'')}>{line}</span></>:t('账号与同步')}</span></span>
     <RightOutlined aria-hidden="true"/>
    </button>
+   {syncNow&&<div className="account-row-actions">{syncNow}</div>}
   </Card>;
  }
  if(account&&sheet){
   body=<Flex vertical gap={12} className="account-sheet-signed-in">
    <div><Text type="secondary">{t('已登录')}</Text><div className="account-email"><Text strong>{maskEmail(account.email)||t('（邮箱未记录）')}</Text></div></div>
-   <Text className="account-sync-status" type={on&&(status==='error'||status==='signed_out')?'danger':'secondary'}>{on?lineText(syncLine({on,status,syncedAt})):t('同步已关闭')}</Text>
+   <Flex align="center" justify="space-between" gap={8} wrap>
+    <Text className="account-sync-status" type={on&&(status==='error'||status==='signed_out')?'danger':'secondary'}>{on?lineText(syncLine({on,status,syncedAt})):t('同步已关闭')}</Text>
+    {syncNow}
+   </Flex>
    <Button onClick={onSettings} className="account-open-settings">{t('账号设置')}</Button>
   </Flex>;
  }else if(account){

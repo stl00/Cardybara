@@ -73,6 +73,7 @@ import {startWalletSync,readSyncState,readSessionToken} from './walletSync.js';
 import {GATEWAY_ORIGIN,gatewayConfigured} from '../extension-next/model-client.js';
 import AccountSettings from './AccountSettings.jsx';
 import AccountEntry from './AccountEntry.jsx';
+import {noteSyncStatus} from './syncStatus.js';
 import HomeScreenBanner from './HomeScreenBanner.jsx';
 import PlaidCards from './PlaidCards.jsx';
 import PlaidOfferCard from './PlaidOfferCard.jsx';
@@ -206,11 +207,11 @@ useEffect(()=>{if(!landing||landing.phase==='done'||!data||!plaidCards.length)re
  if(r.cardIds.length===1)setDetail({id:r.cardIds[0]});
 },[landing,plaidCards,plaidLinks,data,cardEdits,collectorState?.agentRecords]);
 useEffect(()=>{const h=()=>setSyncRun(n=>n+1);window.addEventListener(SYNC_CHANGE_EVENT,h);return()=>window.removeEventListener(SYNC_CHANGE_EVENT,h)},[]);
-useEffect(()=>startWalletSync({gateway:gatewayConfigured?GATEWAY_ORIGIN:null,
+useEffect(()=>{noteSyncStatus(null);return startWalletSync({gateway:gatewayConfigured?GATEWAY_ORIGIN:null,
  renew:()=>createAccountClient({gateway:GATEWAY_ORIGIN,storage:localStorage,mirror:platform.account?.mirror}).renewIfDue(),
  readLocal:()=>readWalletDocument({storage:localStorage,readBenefitEvents,readCostEvents}),
  applyLocal:async doc=>{await replaceWalletDocument(doc,{storage:localStorage,importBenefitEvents,importCostEvents,knownCard:c=>bankProfile(c.bank,c)&&countries[c.region]});setFavorites(new Set(stored('cardybara-favorites',[])));liveRef.current=stored(LIVE_KEY,{});for(const ev of ['cardybara-card-edits-change','cardybara-card-products-change','cardybara-payment-marks-change','cardybara-point-values-change','cardybara-reminder-settings-change'])window.dispatchEvent(new Event(ev));fetch('/data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>loadWallet(d)).catch(()=>{})},
- onStatus:s=>{window.dispatchEvent(new CustomEvent(SYNC_STATUS_EVENT,{detail:s}));if(s==='newer')message.warning(t('另一台设备用更新版本的卡疲扒拉同步过钱包。请重新加载页面更新；在这之前本机不会同步。'))}}),[syncRun]);
+ onStatus:s=>{noteSyncStatus(s);window.dispatchEvent(new CustomEvent(SYNC_STATUS_EVENT,{detail:s}));if(s==='newer')message.warning(t('另一台设备用更新版本的卡疲扒拉同步过钱包。请重新加载页面更新；在这之前本机不会同步。'))}})},[syncRun]);
 useEffect(()=>{const sync=e=>{if(![LIVE_KEY,WALLET_CARDS_KEY,WALLET_REMOVED_KEY,'cardybara-import'].includes(e.key))return;fetch('/data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{liveRef.current=stored(LIVE_KEY,{});loadWallet(d)}).catch(()=>{})};window.addEventListener('storage',sync);return()=>window.removeEventListener('storage',sync)},[]);
 useEffect(()=>{if(!selectedDetail)setFeeFocus(null);},[selectedDetail]);
 useEffect(()=>{fetch('/data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{setLastSync(new Date());loadWallet(d)}).catch(()=>setError(true));const route=()=>{setMoreOpen(false);const arrived=plaidArrival();if(arrived)history.replaceState(null,'','#wallet');setLanding(arrived?newLanding():null);const k=location.hash.slice(1)==='agent'?'settings':location.hash.slice(1);setPage(labels[k]&&(k!=='connections'||collects)?k:'overview');setCountry('all');setBank('all');setSearch('');setFavoriteOnly(false);setOfferStatus('all');setDetail(null);setOfferDetail(null);setCardRoute(cardRouteId(location.hash));window.scrollTo(0,0)};window.addEventListener('hashchange',route);return()=>window.removeEventListener('hashchange',route)},[]);
