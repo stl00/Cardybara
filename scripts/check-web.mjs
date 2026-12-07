@@ -19,12 +19,14 @@ const SECRETS = [/gh[pousr]_[A-Za-z0-9]{25,}/, /github_pat_[A-Za-z0-9_]{30,}/, /
 // check the sync tests run on every captured wallet body (tests/helpers/account-body.mjs, #420, #547); `allowed` is the wallet document's field list (#411) when known.
 export const ACCOUNT_FORBIDDEN_KEY = /pass(?:word|code)|^pwd$|cookie|one[-_]?time|^otp$|^code$|session[-_]?token|auth(?:orization|[-_]?code)|^secret$|api[-_]?key|evidence|raw[-_]?(?:text|html|page)|^html$|page[-_]?text/i;
 // The bank readings in that document (#416, #721), listed here apart from the code that writes them: amounts, the due
-// date (full, or month and day as printed), autopay and the bank's no-payment statement, each with its read time.
+// date (full, or month and day as printed), autopay, the bank's no-payment statement and the statement date, each with its
+// read time. Point balances (#1001) are listed the same way: one row per card and programme, nothing from the page.
 const amount = v => typeof v === 'number' && Number.isFinite(v);
 const text = re => v => typeof v === 'string' && v.length <= 80 && re.test(v);
 const READING_VALUES = {
   balance: amount, available: amount, statement: amount, statementClosing: amount, minimum: amount, creditLimit: amount, bankRawBalance: amount, offers: amount,
   due: text(/^\d{4}-\d{2}-\d{2}$/),
+  statementDate: text(/^\d{4}-\d{2}-\d{2}$/),
   duePartial: text(/^(?:\d{1,2}\s*月\s*\d{1,2}\s*日|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? +\d{1,2})$/i),
   autopay: text(/^(?:on|off)$/),
   paymentStatus: text(/^(?:暫時毋須付款|暂时毋须付款|No payment (?:is )?(?:required|due)|Payment not required at this time|You (?:don['’]t|do not) have a payment due right now)[。.!！]?$/i),
@@ -34,6 +36,13 @@ function checkReadings(section, add) {
   for (const entry of Object.values(section?.banks ?? {})) for (const patch of entry?.patches ?? []) {
     for (const key of Object.keys(patch)) if (!PATCH_KEYS.includes(key)) add(`account body carries a bank reading key ${key}`);
     for (const [key, v] of Object.entries(patch.fields ?? {})) if (!Object.hasOwn(READING_VALUES, key) || !READING_VALUES[key](v)) add(`account body carries a bank reading ${key} that is not an allowed value`);
+  }
+}
+const REWARD_KEYS = ['card', 'bank', 'label', 'amount', 'unit', 'capturedAt', 'method'];
+function checkRewards(section, add) {
+  for (const row of section?.rows ?? []) {
+    for (const key of Object.keys(row)) if (!REWARD_KEYS.includes(key)) add(`account body carries a point reading key ${key}`);
+    if (!amount(row.amount) || row.amount < 0 || !text(/^[^<>\r\n]{1,60}$/)(row.label)) add('account body carries a point reading that is not an allowed value');
   }
 }
 export function checkAccountBody(body, {allowed = null} = {}) {
@@ -50,6 +59,7 @@ export function checkAccountBody(body, {allowed = null} = {}) {
   };
   visit(doc, 'body');
   checkReadings((doc?.document ?? doc)?.bankReadings, message => problems.push(message));
+  checkRewards((doc?.document ?? doc)?.rewardReadings, message => problems.push(message));
   if (allowed && doc && typeof doc === 'object') {
     const wallet = doc.document ?? doc;
     for (const key of Object.keys(wallet)) if (!allowed.includes(key)) problems.push(`account body carries ${key}, which is outside the wallet document`);

@@ -1,11 +1,11 @@
 // One place for the sync boundary the sync tests hold every captured /v2/account wallet body to (stl00/Cardybara#420, #411, #547).
 // The sections the gateway schema lists, plus what the client's document also carries today: the format version and the
-// bankReadings, cardMerges and plaidLinks sections (src/walletDocument.js).
+// bankReadings, cardMerges, plaidLinks and rewardReadings sections (src/walletDocument.js).
 import assert from 'node:assert/strict';
 import {WALLET_SECTIONS} from '../../gateway/src/walletSchema.js';
 import {checkAccountBody} from '../../scripts/check-web.mjs';
 
-export const ALLOWED_SECTIONS = [...Object.keys(WALLET_SECTIONS), 'formatVersion', 'bankReadings', 'cardMerges', 'plaidLinks'];
+export const ALLOWED_SECTIONS = [...Object.keys(WALLET_SECTIONS), 'formatVersion', 'bankReadings', 'cardMerges', 'plaidLinks', 'rewardReadings'];
 
 // A body sent to the wallet route (a PUT) must stay inside the wallet document and carry no credential-shaped key.
 export function assertWalletBody(body, label = 'wallet body') {

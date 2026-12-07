@@ -137,15 +137,14 @@ test('a version 1 document migrates to the current version, and a generic-issuer
 // Manual Plaid links follow the wallet (#803): plaidLinks holds a Plaid card key and a wallet card id per link.
 const link=(key,cardId)=>({key,cardId});
 test('format 5: a version 4 document migrates with an empty plaidLinks section and keeps everything else (#803)',()=>{
- assert.equal(WALLET_FORMAT_VERSION,5);
  const v4={...fixtures.full(),formatVersion:4};
  const doc=migrateWalletDocument(v4);
- assert.equal(doc.formatVersion,5);
+ assert.equal(doc.formatVersion,WALLET_FORMAT_VERSION);
  assert.deepEqual(doc.plaidLinks,{schema:1,links:[]});
  for(const k of Object.keys(v4))if(k!=='formatVersion')assert.deepEqual(doc[k],v4[k],k);
  assert.equal(DOCUMENT_STORAGE[PLAID_LINKS_KEY].startsWith('plaidLinks'),true);
  assert.ok(!(PLAID_LINKS_KEY in DEVICE_ONLY));
- assert.equal(isNewerWalletDocument({formatVersion:6}),true);
+ assert.equal(isNewerWalletDocument({formatVersion:WALLET_FORMAT_VERSION+1}),true);
 });
 
 test('Plaid links round-trip through export and import on a fresh device; extra fields are dropped (#803)',async()=>{
