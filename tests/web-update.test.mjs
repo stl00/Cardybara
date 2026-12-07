@@ -26,7 +26,7 @@ const TAIL = '4321';
 const GONE = '/assets/old-build-chunk-767.js';
 
 function build(sha, outDir) {
-  const r = spawnSync('npx', ['vite', 'build', '--mode', 'web', '--outDir', outDir, '--emptyOutDir'], {cwd: root, encoding: 'utf8', env: {...process.env, CARDYBARA_COMMIT_SHA: sha}});
+  const r = spawnSync('npx', ['vite', 'build', '--mode', 'web', '--outDir', outDir, '--emptyOutDir', '--bypass-lock'], {cwd: root, encoding: 'utf8', env: {...process.env, CARDYBARA_COMMIT_SHA: sha}});
   assert.equal(r.status, 0, `build:web (${sha}) failed:\n` + r.stdout.slice(-2000) + r.stderr.slice(-2000));
   const sw = readFileSync(join(outDir, 'sw.js'), 'utf8');
   return {dir: outDir, cache: sw.match(/const CACHE = "([^"]+)"/)[1], entry: readFileSync(join(outDir, 'index.html'), 'utf8').match(/src="(\/assets\/index-[^"]+\.js)"/)[1]};

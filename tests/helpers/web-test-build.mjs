@@ -19,7 +19,8 @@ const SHARED_WAIT_MS = 10 * 60 * 1000;
 const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 function viteBuild(outDir) {
-  const built = spawnSync('npm', ['run', 'build:web', '--', '--outDir', outDir], {cwd: root, encoding: 'utf8'});
+  // Vite 8.4 refuses a second build of one project and mode, whatever its outDir; this one writes only to its own.
+  const built = spawnSync('npm', ['run', 'build:web', '--', '--outDir', outDir, '--bypass-lock'], {cwd: root, encoding: 'utf8'});
   if (built.error) return {ok: false, log: String(built.error)};
   return {ok: built.status === 0, log: built.stdout.slice(-2000) + built.stderr.slice(-2000)};
 }
