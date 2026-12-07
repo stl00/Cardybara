@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.2.0",
-  "snapshotId": "cardybara-public-knowledge-2026-12-07.capital-one-protections-1",
+  "snapshotId": "cardybara-public-knowledge-2026-12-07.chase-ihg-select-protections-1",
   "asOf": "2026-12-07",
   "locale": "zh-CN",
   "files": [
@@ -2955,11 +2955,6 @@
       "outcome": "not-readable-signed-out",
       "checked": "2026-11-16",
       "ref": "#329"
-    },
-    "chase-us-ihg-one-rewards-premier-select-credit-card": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
     },
     "chase-us-ihg-one-rewards-business-credit-card": {
       "outcome": "not-readable-signed-out",

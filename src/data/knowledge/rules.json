@@ -161511,5 +161511,357 @@
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-ihg-one-rewards-premier-select-credit-card.protection-baggage-delay",
+    "revision": 1,
+    "revisionId": "rule.chase-us-ihg-one-rewards-premier-select-credit-card.protection-baggage-delay@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-ihg-one-rewards-premier-select-credit-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "行李延误保险",
+      "summary": "产品页写明：行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天；须使用本卡才享有。",
+      "howToUse": [
+        "产品页写明：行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天；须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Baggage Delay Insurance",
+      "summary": "The product page states up to $100 a day for up to 3 days for essential purchases when baggage is delayed over 6 hours, available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-ihg-one-rewards-premier-select-credit-card",
+          "text": "Reimburses you up to $100 a day for up to 3 days for essential purchases."
+        },
+        {
+          "sourceId": "protection-chase-us-ihg-one-rewards-premier-select-credit-card",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "baggage-delay",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "产品页写明：行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天；须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-ihg-one-rewards-premier-select-credit-card"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-ihg-one-rewards-premier-select-credit-card.protection-lost-luggage",
+    "revision": 1,
+    "revisionId": "rule.chase-us-ihg-one-rewards-premier-select-credit-card.protection-lost-luggage@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-ihg-one-rewards-premier-select-credit-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "行李遗失赔偿",
+      "summary": "产品页写明：承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民为每件行李最高2,000美元、每次行程全部承保旅客合计最高10,000美元；须使用本卡才享有。",
+      "howToUse": [
+        "产品页写明：承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民为每件行李最高2,000美元、每次行程全部承保旅客合计最高10,000美元；须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Lost Luggage Reimbursement",
+      "summary": "The product page states up to $3,000 per covered traveler for checked or carry-on baggage lost, damaged or stolen on a covered trip; New York residents are limited to $2,000 per bag and $10,000 per trip for all covered travelers. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-ihg-one-rewards-premier-select-credit-card",
+          "text": "Provides reimbursement up to $3,000 per covered traveler"
+        },
+        {
+          "sourceId": "protection-chase-us-ihg-one-rewards-premier-select-credit-card",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "lost-luggage",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "产品页写明：承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民为每件行李最高2,000美元、每次行程全部承保旅客合计最高10,000美元；须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-ihg-one-rewards-premier-select-credit-card"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-ihg-one-rewards-premier-select-credit-card.protection-purchase-protection",
+    "revision": 1,
+    "revisionId": "rule.chase-us-ihg-one-rewards-premier-select-credit-card.protection-purchase-protection@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-ihg-one-rewards-premier-select-credit-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "购物保障",
+      "summary": "产品页写明：符合条件的新购物品自购买日起120天内（纽约居民90天）损坏或被盗可获保障，每件最高500美元；须使用本卡才享有。",
+      "howToUse": [
+        "产品页写明：符合条件的新购物品自购买日起120天内（纽约居民90天）损坏或被盗可获保障，每件最高500美元；须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Purchase Protection",
+      "summary": "The product page states that eligible new purchases are covered against damage or theft for 120 days from purchase (90 days for New York residents), up to $500 per item. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-ihg-one-rewards-premier-select-credit-card",
+          "text": "Covers your eligible new purchases for 120 days from the date of purchase"
+        },
+        {
+          "sourceId": "protection-chase-us-ihg-one-rewards-premier-select-credit-card",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "purchase-protection",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "产品页写明：符合条件的新购物品自购买日起120天内（纽约居民90天）损坏或被盗可获保障，每件最高500美元；须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-ihg-one-rewards-premier-select-credit-card"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-ihg-one-rewards-premier-select-credit-card.protection-trip-cancellation",
+    "revision": 1,
+    "revisionId": "rule.chase-us-ihg-one-rewards-premier-select-credit-card.protection-trip-cancellation@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-ihg-one-rewards-premier-select-credit-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "行程取消与中断保险",
+      "summary": "产品页写明：行程因疾病、恶劣天气等承保原因取消或缩短时，预付且不可退款的旅行费用每位承保旅客最高报销5,000美元、每次行程最高10,000美元；须使用本卡才享有。",
+      "howToUse": [
+        "产品页写明：行程因疾病、恶劣天气等承保原因取消或缩短时，预付且不可退款的旅行费用每位承保旅客最高报销5,000美元、每次行程最高10,000美元；须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Trip Cancellation and Interruption Insurance",
+      "summary": "The product page states up to $5,000 per covered traveler and $10,000 per trip for pre-paid, non-refundable travel expenses when a trip is canceled or cut short by sickness, severe weather or other covered situations. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-ihg-one-rewards-premier-select-credit-card",
+          "text": "you can be reimbursed up to $5,000 per covered traveler and $10,000 per trip"
+        },
+        {
+          "sourceId": "protection-chase-us-ihg-one-rewards-premier-select-credit-card",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "trip-cancellation",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "产品页写明：行程因疾病、恶劣天气等承保原因取消或缩短时，预付且不可退款的旅行费用每位承保旅客最高报销5,000美元、每次行程最高10,000美元；须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-ihg-one-rewards-premier-select-credit-card"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
   }
 ]

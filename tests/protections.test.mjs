@@ -400,5 +400,18 @@ test('a wallet holding Atmos Rewards Summit and Royal One gets Summit protection
  assert.ok(rules.every(r=>r.evidence.checkedAt==='2026-12-06'&&r.evidence.verification==='official-summary'&&r.evidence.fullTermsReviewed===false&&r.terms.amount===null));
  // Car rental perks on that page are amenities, not insurance, so no rental rule is recorded.
  assert.ok(!rules.some(r=>r.terms.coverage.type==='rental-car'));
- for(const id of ['boa-us-royal-one-visa-signature','boa-us-royal-one-plus-visa-signature','boa-us-susan-g-komen-customized-cash-rewards-credit-card','boa-us-norwegian-cruise-line-world-mastercard','chase-us-ihg-one-rewards-premier-select-credit-card'])assert.equal(queryKnowledge({productId:id,category:'protection'}).count,0,id);
+ for(const id of ['boa-us-royal-one-visa-signature','boa-us-royal-one-plus-visa-signature','boa-us-susan-g-komen-customized-cash-rewards-credit-card','boa-us-norwegian-cruise-line-world-mastercard'])assert.equal(queryKnowledge({productId:id,category:'protection'}).count,0,id);
+});
+
+// #981: the Premier Select page names four protections. Types only its linked network guide lists stay unrecorded.
+test('a wallet holding IHG One Rewards Premier Select gets the four protections its product page names (#981)',()=>{
+ const held=[{id:'sel',name:'IHG One Rewards Premier Select Credit Card',bank:'Chase',region:'US',currency:'USD'}];
+ const ctx={cards:held,events:[],day:'2026-12-07',language:'en'};
+ const result=runWalletTool(call('find_protections',{}),ctx);
+ assert.deepEqual([...result.cards[0].coverageTypes].sort(),['baggage-delay','lost-luggage','purchase-protection','trip-cancellation']);
+ const rules=queryKnowledge({productId:'chase-us-ihg-one-rewards-premier-select-credit-card',category:'protection'}).rules;
+ assert.ok(rules.every(r=>r.evidence.checkedAt==='2026-12-07'&&r.evidence.verification==='official-summary'&&r.evidence.fullTermsReviewed===false&&r.terms.amount===null&&r.terms.coverage.requiresCardPayment===null));
+ assert.ok(result.rules.every(r=>r.sources.length&&r.sources.every(s=>s.url==='https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier-select')));
+ const rental=runWalletTool(call('find_protections',{type:'rental-car'}),ctx);
+ assert.equal(rental.totalMatches,0);assert.equal(rental.cards[0].status,'not_found');
 });
