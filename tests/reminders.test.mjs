@@ -22,7 +22,7 @@ test('only a bill inside its lead time fires',()=>{
  assert.deepEqual(billReminders([card('near',{due:'2026-11-07'}),card('far',{due:'2026-11-08'})],[],on,asOf).map(r=>r.name),['Synthetic near']);
  assert.equal(billReminders([card('far',{due:'2026-11-08'})],[],{...on,billDays:7},asOf).length,1);
 });
-test('handled, autopay, no-payment, unread, yearless and nothing-billed bills never fire',()=>{
+test('handled, autopay, no-payment, unread, unreadable-date and nothing-billed bills never fire',()=>{
  const due=card('h',{due:'2026-11-05'}),marks=withPaymentMark([],paymentItem(due,[],asOf).key);
  assert.deepEqual(billReminders([due],marks,on,asOf),[]);
  for(const fields of [{due:'2026-11-05',autopay:'on'},{due:'2026-11-01',autopay:'on'},{paymentStatus:'No payment due'},{},{statement:40},{duePartial:'11月31日'},{statement:0,minimum:0,due:'2026-11-05'}])
@@ -118,6 +118,13 @@ test('a yearless bank date reminds on the date its read day implies',()=>{
  assert.deepEqual(billReminders([c],[],on,'2026-12-29'),[],'outside the lead time');
 });
 
+test('the reminder help says a yearless due date is reminded, in all three languages',()=>{
+ const source=readFileSync(new URL('../src/ReminderSettings.jsx',import.meta.url),'utf8');
+ const key=source.match(/t\('(已处理、银行显示无需付款[^']*)'\)/)[1];
+ assert.match(key,/只有月日、没有年份的还款日会按读取日期推断年份，照常提醒。$/);
+ assert.match(i18nCatalog['zh-TW'][key],/只有月日、沒有年份的還款日會按讀取日期推斷年份，照常提醒。$/);
+ assert.match(i18nCatalog['en-US'][key],/with no year gets its year inferred from the day it was read, and reminds as usual\.$/);
+});
 test('a four-year credit reminds once, on used date + 4 years, and respects dismissal, unmarked rows and held cards',async()=>{
  const {offCycleRows,dismissKey}=await import('../src/personalBenefits.js');const {creditCalendar}=await import('../src/creditCalendar.js');
  const cards=fixture.filter(c=>c.id==='ca-platinum'),row=offCycleRows(cards,'2026-11-05').find(r=>r.state==='four-year');
