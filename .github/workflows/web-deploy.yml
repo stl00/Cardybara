@@ -109,7 +109,8 @@ jobs:
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: echo "Web preview for ${HEAD_SHA:0:7}: https://pr-${PR_NUMBER}.cardybara-app.pages.dev" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "Web preview for ${HEAD_SHA:0:7}: https://pr-${PR_NUMBER}.cardybara-app.pages.dev" >> "$GITHUB_STEP_SUMMARY"
   production:
     name: Deploy production
     # Runs only when the build and the web tests of this same commit passed.

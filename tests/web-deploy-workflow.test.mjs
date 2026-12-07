@@ -51,6 +51,20 @@ test('no workflow uses pull_request_target', () => {
   assert.match(workflow, /^ {2}pull_request:\s*$/m);
 });
 
+// GitHub rejects a whole workflow file that is not valid YAML and runs none of its jobs. The easy way to get there
+// is a one-line `run:` left unquoted with ": " in it, which YAML reads as a nested mapping (#1017). No YAML parser is
+// in the dependency tree, so look for that shape.
+const unquotedRuns = text => text.split('\n').filter(line => /^\s*(?:- )?run: +(?![|>'" ]).*:(?:\s|$)/.test(line));
+
+test('no workflow has an unquoted one-line run command that YAML reads as a mapping', () => {
+  for (const file of readdirSync(dir).filter(f => /\.ya?ml$/.test(f))) {
+    assert.deepEqual(unquotedRuns(readFileSync(new URL(file, dir), 'utf8')), [], file);
+  }
+  assert.equal(unquotedRuns('        run: echo "preview: https://example.test" >> "$GITHUB_STEP_SUMMARY"').length, 1);
+  assert.equal(unquotedRuns('      - run: echo done:').length, 1);
+  assert.deepEqual(unquotedRuns('        run: |\n          echo "preview: ok"\n      - run: npm run test:web'), []);
+});
+
 test('production deploy needs the build and the web checks and runs only for main pushes', () => {
   const p = all.production;
   assert.deepEqual([...p.needs].sort(), ['build', 'web-tests']);
