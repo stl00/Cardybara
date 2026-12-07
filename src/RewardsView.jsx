@@ -1,5 +1,6 @@
 import React,{useState} from 'react';
-import {Alert,Card,Row,Col,Statistic,Typography,Tag,Empty,Collapse,Grid,InputNumber,Select,Space,Table,Tabs,Flex} from 'antd';
+import {Alert,Card,Row,Col,Statistic,Typography,Tag,Empty,Collapse,Grid,Select,Space,Table,Tabs,Flex} from 'antd';
+import NumberInput from './NumberInput.jsx';
 import InfoTip from './InfoTip.jsx';
 import {t,useI18n,currentLanguage} from './i18n';
 import {BankIdentity,CardIdentity,RegionLabel,RegionFlag} from './Identity';
@@ -107,7 +108,7 @@ export function ProgrammePanel({programme,accounts,cards,count,hidden}){
  const held=rule?[...new Set(pointsReach(cards).filter(m=>m.rule.id===rule.id).map(m=>m.productId))]:null;
  return <><Flex gap={16} wrap align="end" style={{marginBottom:16}}>
   {readings.length?<div><Text type="secondary">{t('卡片读数')}</Text><br/><Select aria-label={t('卡片读数')} value={reading?.key??NO_CARD} onChange={v=>{setSelected(v);setManual(null);}} style={{minWidth:260}} options={readings.map(r=>({value:r.key,label:`${r.pooled?t('积分池'):r.combined?t('合计（可合并）'):r.cardRecord?.name||r.label} · ${count(r.amount)}`})).concat({value:NO_CARD,label:t('不选卡，看全部比例')})}/></div>:null}
-  <div><Text type="secondary">{t('试算积分')}</Text><br/><InputNumber aria-label={t('试算积分')} min={0} precision={0} max={1000000000} step={1000} value={manual} placeholder={hidden||!reading?.usable?t('输入积分数'):whole(reading.amount)} onChange={v=>setManual(v??null)} style={{width:180}}/></div>
+  <div><Text type="secondary">{t('试算积分')}</Text><br/><NumberInput aria-label={t('试算积分')} min={0} precision={0} max={1000000000} step={1000} value={manual} placeholder={hidden||!reading?.usable?t('输入积分数'):whole(reading.amount)} onChange={v=>setManual(v??null)} style={{width:180}}/></div>
  </Flex>
  <Space orientation="vertical" size={4} style={{width:'100%',marginBottom:16}}>
   {!readings.length&&!manualOnly(programme.bank)?<Note text={t('尚未读取这个计划的积分')} tip={t('刷新对应银行后会显示读数；也可以先输入积分数试算。')}/>:null}

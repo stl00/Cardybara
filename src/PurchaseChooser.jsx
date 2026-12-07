@@ -1,5 +1,6 @@
 import React,{useMemo,useRef,useState} from 'react';
-import {Button,Card,Collapse,Empty,Input,InputNumber,Select,Space,Tag,Typography} from 'antd';
+import {Button,Card,Collapse,Empty,Input,Select,Space,Tag,Typography} from 'antd';
+import NumberInput from './NumberInput.jsx';
 import MessageOutlined from '@ant-design/icons/es/icons/MessageOutlined';
 import DownOutlined from '@ant-design/icons/es/icons/DownOutlined';
 import UpOutlined from '@ant-design/icons/es/icons/UpOutlined';
@@ -167,7 +168,7 @@ export default function PurchaseChooser({cards,hidden=false,onAsk,onDetail,onSet
  const [category,setCategory]=useState('dining'),[amount,setAmount]=useState(null),[merchant,setMerchant]=useState(''),[currency,setCurrency]=useState(currencies.length===1?currencies[0]:undefined);
  const result=useMemo(()=>day?quickChoice({category,amount,merchant,currency},{cards,events,day,pointValues}):null,[category,amount,merchant,currency,cards,events,day,pointValues]);
  const single=currencies.length===1?currencies[0]:null;
- const amountField=<InputNumber aria-label={t('金额（选填）')} placeholder={t('金额（选填）')} min={0} inputMode="decimal" value={amount} onChange={v=>setAmount(v??null)} prefix={single?<Text type="secondary">{symbolOf(single)}</Text>:undefined} className="pc-amount"/>;
+ const amountField=<NumberInput aria-label={t('金额（选填）')} placeholder={t('金额（选填）')} min={0} inputMode="decimal" value={amount} onChange={v=>setAmount(v??null)} prefix={single?<Text type="secondary">{symbolOf(single)}</Text>:undefined} className="pc-amount"/>;
  const summary=result?.kind==='use-card'?t('建议用 {0}',[result.card])+(result.percent!=null?' · '+percentText(result.percent):''):result?.kind==='none'?t('你持有的卡里，没有这类消费的规则。'):result?.kind==='points-depends'?t('这笔没有现金返现卡可比；积分卡之间要看你给每点的估值，可在设置的积分估值里填写。'):'';
  return <Card className="purchase-chooser" title={t('这笔消费，用哪张卡？')} extra={onAsk&&<Button type="link" icon={<MessageOutlined/>} onClick={onAsk}>{t('问卡疲扒拉')}</Button>}>
   <CategoryChips value={category} onChange={setCategory}/>
