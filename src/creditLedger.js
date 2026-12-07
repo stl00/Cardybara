@@ -93,6 +93,10 @@ export function offCycleUsedDay(rule,card,events){
  const day=kind==='four-year'?mark.usedOn:String(mark.at||'').slice(0,10);
  return /^\d{4}-\d{2}-\d{2}$/.test(day||'')?{kind,day}:null;
 }
+// Whether a card with no fee date has anything to add to a calendar-year total: a calendar-cycle credit, or a mark that
+// counts in the year (a four-year / one-off credit, or one made under the card's earlier product). Without any of these
+// it joins no total, so zeros are never made up for it (#986, #1006).
+export const hasCalendarFigures=l=>l.credits.length>0||l.offCycle.count>0||l.earlierProduct?.count>0;
 // Every credit rule in the knowledge data by id, so marks made under a card's earlier product can still be read (#806).
 let rulesById=null;
 const knownRule=id=>{

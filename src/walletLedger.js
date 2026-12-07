@@ -1,9 +1,10 @@
-import {creditLedger} from './creditLedger.js';
+import {creditLedger,hasCalendarFigures} from './creditLedger.js';
 // Wallet-wide credit summary (#568): one creditLedger call over all held cards, each on its own current card year.
 // A card without a usable fee date has no card year, so it is computed on the current calendar year instead (#833):
 // its monthly / quarterly / half-year / calendar-year credits get figures and join its currency total, while its
 // card-year and fee-month credits stay out (counted in cardYearCreditsLeftOut) and the row keeps the fee-date flag.
 // Four-year and one-off credits marked used in that year count too, even with no calendar-cycle credit (#986).
+// So does a mark made under the card's earlier product (#1006).
 // A card without a fee date, without any calendar-cycle credit and without such a mark keeps null figures (never zeros) and joins no total.
 // Totals are kept per currency; amounts of different currencies are never added together.
 const cents=n=>Math.round(n*100)/100;
@@ -25,7 +26,7 @@ export function walletLedgerSummary(cards,events,asOf,{previous=false}={}){
  const rows=cardYear.map(l=>{
   if(l.beforeCard)return {cardId:l.cardId,currency:l.currency,basis:'card-year',needsFeeDate:false,cardYearCreditsLeftOut:0,beforeCard:true,...NONE};
   if(!undated.has(l.cardId))return {cardId:l.cardId,currency:l.currency,basis:'card-year',needsFeeDate:false,cardYearCreditsLeftOut:0,...(previous?{beforeCard:false}:{}),...figures(l)};
-  const c=calendar.get(l.cardId),counted=c&&(c.credits.length>0||c.offCycle.count>0);
+  const c=calendar.get(l.cardId),counted=c&&hasCalendarFigures(c);
   return {cardId:l.cardId,currency:l.currency,basis:'calendar-year',needsFeeDate:true,cardYearCreditsLeftOut:c?c.excluded.cardYearCredits:0,...(previous?{beforeCard:false}:{}),...(counted?figures(c):NONE)};
  });
  const byCurrency=new Map();
