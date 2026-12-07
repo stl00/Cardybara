@@ -16,6 +16,7 @@ import {discoverVisibleCards} from '../extension-next/discovery.js';
 import {hsbcCards,hsbcMoreDetails} from '../extension-next/hsbc-navigation.js';
 import {injectableStructureReport} from '../scripts/dev-collector/structure-report.js';
 import {capturePage} from '../extension-next/agent-snapshot.js';
+import {reportText} from './helpers/report-text.mjs';
 
 const extensionRoot=fileURLToPath(new URL('../extension-next',import.meta.url));
 const manifest=JSON.parse(await readFile(join(extensionRoot,'manifest.json'),'utf8'));
@@ -223,7 +224,7 @@ test('generated Citi US pages read the same however cards are named, counted or 
   const summaryReport=await exec(injectableStructureReport);
   const secrets=[...new Set(Object.values(variants).flat().flatMap(r=>[r.tail,r.balance,r.available,r.limit,r.last,r.min,r.balance.slice(1),r.available.slice(1),r.last.slice(1),...r.name.split(' ').filter(w=>w.length>3&&!/^(Card|Plain|User|Select|Business)$/.test(w))]))];
   for(const [where,report,labels] of [['summary',summaryReport,['Current Balance','Available Credit','CREDIT CARDS']],['card dashboard',dashboardReport,['Current Balance','Statement closing','Payment due on','Dec','Jan','Last Statement Balance','Minimum Payment Due']]]){
-   const dump=JSON.stringify(report);assert.ok(report.rows.length>0,where);
+   const dump=reportText(report);assert.ok(report.rows.length>0,where);
    for(const label of labels)assert.ok(dump.includes(label),where+' keeps '+label);
    for(const secret of secrets)assert.ok(!dump.includes(secret),where+' leaks '+secret);
   }
@@ -265,7 +266,7 @@ test('Citi US: a reading keeps each card dashboard\'s structure in the problem r
    }
    const status=report.structure.cards.map(c=>JSON.stringify(c.rows).includes('No payment due'));
    assert.deepEqual(status,rows?[false,true]:[false,false],name+': the no-payment line is under card 2 only');
-   const body=JSON.stringify(report);for(const secret of secrets)assert.ok(!body.includes(secret),name+' leaks '+secret);
+   const body=reportText(report);for(const secret of secrets)assert.ok(!body.includes(secret),name+' leaks '+secret);
   }
  }finally{globalThis.chrome=saved;await run.stop();}
 });
