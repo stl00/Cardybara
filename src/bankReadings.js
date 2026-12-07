@@ -1,16 +1,16 @@
 // Bank readings in the synced wallet (stl00/Cardybara#416, epic #410). Bank pages are read only in the user's own
 // browser (the extension); what travels with the wallet document is what came out of a read, so another device can show
-// it: per bank, per card, the amounts, the due date (full or as printed without a year), autopay and the bank's
-// no-payment statement (#721), each with when it was read. Nothing else leaves the live store: no tab ids, no page text,
+// it: per bank, per card, the amounts, the due date (full or as printed without a year), autopay, the bank's
+// no-payment statement (#721) and the statement date (#788), each with when it was read. Nothing else leaves the live store: no tab ids, no page text,
 // no evidence, no cookies, no bank credentials. Anything not on the allow-list below, or not in its field's format, is
 // dropped on the way out and again on the way in.
-// Builds that know only the amounts drop the other fields when they merge, so wallet format 5 (format 4 until #852) keeps
+// Builds that do not know a field drop it when they merge, so each new field comes with a wallet format bump that keeps
 // them from writing (walletDocument.js).
 import {LIVE_KEY,LOCAL_ONLY_READINGS,TEXT_READING_FIELDS,validReading} from './live.js';
 
 export const READINGS_SCHEMA=1;
-// The card fields a read can fill (the same list live.js applies to a card, which also holds their formats), less the
-// ones that stay on this device (the statement date, #788), which storeBankReadings keeps as it keeps any other.
+// The card fields a read can fill (the same list live.js applies to a card, which also holds their formats), less any
+// that stays on this device (LOCAL_ONLY_READINGS), which storeBankReadings keeps as it keeps any other.
 export const READING_FIELDS=['balance','available','statement','statementClosing','minimum','creditLimit','bankRawBalance','offers',...TEXT_READING_FIELDS.filter(k=>!LOCAL_ONLY_READINGS.includes(k))];
 const STATUSES=['updated','partial'];
 const BANK=/^[A-Za-z][A-Za-z0-9 ]{0,29}$/,CARD_ID=/^[a-zA-Z0-9-]{1,64}$/,SOURCE=/^[A-Za-z0-9_.:-]{1,60}$/;

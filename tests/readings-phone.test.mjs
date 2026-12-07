@@ -19,6 +19,8 @@ import {localGateway, memoryD1, memoryMail} from '../gateway/src/local.mjs';
 import {createAccountClient} from '../src/accountClient.js';
 import {LIVE_KEY, mergeBankResult} from '../src/live.js';
 import {STALE_DAYS} from '../src/paymentStates.js';
+import {REWARD_READINGS_KEY, storeCollectorRewards} from '../src/rewardReadings.js';
+import {assertWalletBody} from './helpers/account-body.mjs';
 import {GUIDE_KEY} from '../src/webFirstLaunch.js';
 import {WALLET_CARDS_KEY, newWalletCard} from '../src/walletRegistry.js';
 
@@ -56,6 +58,7 @@ async function startServer() {
   const db = memoryD1(); await db.exec(MIGRATION);
   const mail = memoryMail();
   let gateway;
+  const puts = [];
   const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://x').pathname;
     const json = (status, body) => res.writeHead(status, {'content-type': 'application/json', 'cache-control': 'no-store'}).end(body);
@@ -63,6 +66,7 @@ async function startServer() {
     if (!path.startsWith('/v2/account')) return files(req, res);
     const chunks = []; for await (const c of req.on('error', () => {})) chunks.push(c);
     const body = Buffer.concat(chunks);
+    if (path === '/v2/account/wallet' && req.method === 'PUT') puts.push(body.toString());
     const r = await gateway.handle(new Request('https://gateway.test' + req.url, {method: req.method, body: body.length ? body : undefined,
       headers: {Origin: 'https://app.cardybara.test', ...(req.headers.authorization ? {Authorization: req.headers.authorization} : {}), ...(body.length ? {'Content-Type': 'application/json'} : {})}}));
     json(r.status, Buffer.from(await r.arrayBuffer()));
@@ -75,18 +79,19 @@ async function startServer() {
     fetchFn: (url, init) => gateway.handle(new Request(url, {method: init.method, body: init.body, headers: {Origin: 'https://app.cardybara.test', ...init.headers}}))});
   assert.equal((await api.signUp(EMAIL, PASSWORD)).ok, true);
   assert.equal((await api.verify(EMAIL, /\b(\d{6})\b/.exec(mail.sent.at(-1)?.text || '')?.[1])).ok, true);
-  return {server, origin, document: () => JSON.stringify([...(db.tables.get('wallets') || [])])};
+  return {server, origin, puts, document: () => JSON.stringify([...(db.tables.get('wallets') || [])])};
 }
 
 // Before the page: Chinese, no first-run guide, gateway calls sent to this origin, no service worker, no passkey prompt.
-const init = (cards, live) => `(()=>{const real=window.fetch.bind(window);navigator.serviceWorker.register=()=>new Promise(()=>{});
+const init = (cards, live, rewards) => `(()=>{const real=window.fetch.bind(window);navigator.serviceWorker.register=()=>new Promise(()=>{});
 const get=navigator.credentials?.get?.bind(navigator.credentials);
 if(get)navigator.credentials.get=o=>o?.mediation==='conditional'?new Promise((_,no)=>o.signal?.addEventListener('abort',()=>no(new DOMException('aborted','AbortError')))):get(o);
 window.fetch=(url,init={})=>{url=String(url);const k=url.indexOf('/v2/');return real(k<0?url:url.slice(k),init);};
 if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
 localStorage.setItem('cardybara-language','zh-CN');localStorage.setItem(${JSON.stringify(GUIDE_KEY)},'1');
 ${cards ? `localStorage.setItem(${JSON.stringify(WALLET_CARDS_KEY)},${JSON.stringify(JSON.stringify(cards))});` : ''}
-${live ? `localStorage.setItem(${JSON.stringify(LIVE_KEY)},${JSON.stringify(JSON.stringify(live))});` : ''}}})();`;
+${live ? `localStorage.setItem(${JSON.stringify(LIVE_KEY)},${JSON.stringify(JSON.stringify(live))});` : ''}
+${rewards ? `localStorage.setItem(${JSON.stringify(REWARD_READINGS_KEY)},${JSON.stringify(rewards)});` : ''}}})();`;
 
 async function signIn(c) {
   await c.goto('/#account');
@@ -184,4 +189,61 @@ test('negative control: a desktop with no readings leaves the phone without amou
   const r = await scenario({live: null});
   assert.equal(r.detail['余额']?.label, '余额 · 未采集');
   assert.throws(() => assertReadings(r));
+});
+
+// #1001: point balances and the Citi statement date the desktop read reach the phone in one sync.
+// Hong Kong MR is one account per card, so its tile names the card (a US MR shared pool shows one total, #204).
+const MR_CARD = {id: 'bank-mr', bank: 'Amex HK', name: 'Synthetic MR Card', tail: '22222', region: 'HK', currency: 'HKD', identitySource: 'bank-page'};
+const UR_CARD = {id: 'bank-1', bank: 'Chase', name: 'Synthetic UR Card', tail: '1111', region: 'US', currency: 'USD', identitySource: 'bank-page'};
+const CITI_CARD = {id: 'bank-citi', bank: 'Citi US', name: 'Synthetic Citi Card', tail: '3333', region: 'US', currency: 'USD', identitySource: 'bank-page'};
+const AT = new Date(BANK_READ).toISOString();
+const reward = (card, key, value) => ({kind: 'reward', cardId: card.id, bank: card.bank, key, value, currency: 'points', capturedAt: AT, method: 'rules', evidence: 'SYNTHETIC PAGE TEXT', page: 'https://example.test/rewards'});
+// What the wallet stores for the collector's reward records, made by the same function the extension page uses.
+const rewardStore = () => {
+  let saved = null;
+  storeCollectorRewards({getItem: () => saved, setItem: (k, v) => { saved = v; }}, [reward(MR_CARD, 'Membership Rewards', 12345), reward(UR_CARD, 'Ultimate Rewards', 6789)], [MR_CARD, UR_CARD]);
+  return saved;
+};
+const CITI_LIVE = {'Citi US': mergeBankResult(undefined, {bank: 'Citi US', status: 'updated', attemptedAt: AT,
+  patches: [{id: 'bank-citi', capturedAt: AT, fields: {balance: 12.34, statementDate: '2030-11-25'}, locale: 'en-US'}]})};
+
+test('phone: the point balances and the statement date the desktop read show after one sync, with no page text uploaded', {timeout: 150000, skip}, async () => {
+  const srv = await startServer();
+  try {
+    const errors = [];
+    await withPhone(async c => {
+      await signIn(c);
+      for (let i = 0; i < 200 && !srv.document().includes('bank-citi'); i++) await c.pause(100);
+      errors.push(...c.errors);
+    }, {origin: srv.origin, init: init([MR_CARD, UR_CARD, CITI_CARD], CITI_LIVE, rewardStore())});
+    assert.ok(srv.puts.length, 'the desktop wallet was uploaded');
+    for (const body of srv.puts) {
+      assertWalletBody(body);
+      assert.ok(!/"evidence"|SYNTHETIC PAGE TEXT|example\.test\/rewards/.test(body), 'no page text in the upload');
+    }
+    await withPhone(async c => {
+      await signIn(c);
+      await c.evaluate(`location.hash='rewards'`);
+      await c.until(`document.querySelectorAll('.reward-card').length>=2`, 'the point balances', 15000);
+      // A combinable programme (Ultimate Rewards) lists its cards behind "view by card".
+      await c.evaluate(`document.querySelectorAll('.reward-card .ant-collapse-header').forEach(e=>e.click())`);
+      await c.pause(600);
+      const points = await c.evaluate(`[...document.querySelectorAll('.reward-card')].map(e=>e.innerText)`);
+      for (const [amount, name] of [['12,345', MR_CARD.name], ['6,789', UR_CARD.name]]) {
+        const tiles = points.filter(t => t.includes(amount));
+        assert.ok(tiles.some(t => t.includes(name) && t.includes(BANK_DAY)), `${amount} is on the Points page with its card and read day: ${JSON.stringify(points)}`);
+      }
+      await c.evaluate(`location.hash='wallet'`);
+      await c.until(`document.querySelector('.wallet-card .card-title')`, 'the cards', 15000);
+      await c.evaluate(`[...document.querySelectorAll('.wallet-card')].find(e=>e.innerText.includes('3333')).querySelector('.card-title').click()`);
+      await c.until(`document.querySelector('.ant-drawer .card-data-source .ant-collapse-header')`, 'the card detail');
+      await c.tap('.ant-drawer .card-data-source .ant-collapse-header');
+      await c.until(`document.querySelector('.ant-drawer .ant-descriptions-item')`, 'the readings');
+      await c.pause(400);
+      const detail = await detailRows(c);
+      assert.deepEqual(detail['账单日'], {label: `账单日 · ${BANK_DAY}`, value: '2030-11-25'});
+      errors.push(...c.errors);
+    }, {origin: srv.origin, init: init(null, null)});
+    assert.deepEqual(errors, []);
+  } finally { srv.server.closeAllConnections?.(); srv.server.close(); }
 });

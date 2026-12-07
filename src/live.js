@@ -14,10 +14,9 @@ const TEXT_READINGS={
  statementDate:v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&readDayOf(v)===v,
 };
 export const TEXT_READING_FIELDS=Object.keys(TEXT_READINGS);
-// Readings kept on this device only, not in the synced wallet (#788): a build on wallet format 4 would drop them when
-// it merges, and one field is not worth stopping older builds from syncing. #852 moved the wallet to format 5 and missed
-// them, so format 5 builds still drop them. Move them into READING_FIELDS with the next format bump (a test enforces it).
-export const LOCAL_ONLY_READINGS=['statementDate'];
+// Readings kept on this device only, not in the synced wallet: a field an older build would drop when it merges waits here
+// for the next wallet format bump (a test enforces it). The statement date (#788) joined the synced readings with format 6.
+export const LOCAL_ONLY_READINGS=[];
 export const validReading=(key,v)=>numeric.includes(key)?typeof v==='number'&&Number.isFinite(v):Object.hasOwn(TEXT_READINGS,key)&&typeof v==='string'&&TEXT_READINGS[key](v);
 export function mergeBankResult(previous,result){
  const map=new Map((previous?.patches||[]).map(p=>[p.id,p]));

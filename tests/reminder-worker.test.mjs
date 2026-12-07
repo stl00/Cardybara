@@ -60,7 +60,7 @@ test('a failed send is retried by a later alarm, not left waiting for the next s
 });
 test('a wallet tab reloads cards changed in another tab, and waits for that before replanning',()=>{
  const main=readFileSync(new URL('../src/main.jsx',import.meta.url),'utf8'),ui=readFileSync(new URL('../src/ReminderSettings.jsx',import.meta.url),'utf8');
- assert.match(main,/\[LIVE_KEY,WALLET_CARDS_KEY,WALLET_REMOVED_KEY,'cardybara-import'\]\.includes\(e\.key\)/);assert.match(main,/addEventListener\('storage',sync\)/);
+ assert.match(main,/\[LIVE_KEY,REWARD_READINGS_KEY,WALLET_CARDS_KEY,WALLET_REMOVED_KEY,'cardybara-import'\]\.includes\(e\.key\)/);assert.match(main,/addEventListener\('storage',sync\)/);
  assert.match(ui,/\[REMINDER_SETTINGS_KEY,PAYMENT_MARKS_KEY\]\.includes\(e\.key\)/);assert.doesNotMatch(ui,/addEventListener\('storage',check\)/);
 });
 test('nothing fires twice, even when wake-ups arrive together or the worker restarts',async()=>{

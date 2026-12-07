@@ -16,6 +16,7 @@
 //  - benefit and cost events: a union by id;
 //  - reminder settings: field by field, the newer side on a tie;
 //  - bank readings (#416): per card and field, the later reading wins (src/bankReadings.js);
+//  - point readings (#1001): per card and programme, the later reading wins (src/rewardReadings.js);
 //  - manual Plaid links (#803): by Plaid card key, the newer side on a tie, so an unlink on one device is honoured on
 //    all; a link to a removed card goes with it and one to a folded card follows it;
 //  - favourites: a set; bank snapshot rows: as one unit, the newer side on a tie.
@@ -25,6 +26,7 @@
 // Sync is off unless the user turned it on and is signed in. Off, nothing here touches the network or adds a listener.
 import {WALLET_FORMAT_VERSION,migrateWalletDocument} from './walletDocument.js';
 import {mergeBankReadings} from './bankReadings.js';
+import {mergeRewardReadings} from './rewardReadings.js';
 // plaidCards.js reaches this module back through plaidClient.js, so only its hoisted functions are used here.
 import {normalizePlaidLinks} from './plaidCards.js';
 
@@ -92,7 +94,7 @@ function mergeKeyed(base,local,remote,keyOf,resolve){
 const later=(a,b)=>Date.parse(b.at)>Date.parse(a.at)?b:a;
 const unionPairs=(local,remote)=>{const m=new Map();for(const p of [...(remote||[]),...(local||[])])m.set(p.manualId+'\n'+p.bankId,p);return [...m.values()];};
 const union=(local,remote)=>{const m=new Map();for(const e of [...(remote||[]),...(local||[])])m.set(e.id,e);return [...m.values()];};
-const SECTIONS=new Set(['formatVersion','walletCards','cardEdits','cardProducts','paymentMarks','pointValues','reminderSettings','favorites','personalBenefits','costLedger','bankReadings','cardMerges','plaidLinks']);
+const SECTIONS=new Set(['formatVersion','walletCards','cardEdits','cardProducts','paymentMarks','pointValues','reminderSettings','favorites','personalBenefits','costLedger','bankReadings','cardMerges','plaidLinks','rewardReadings']);
 const snapshotOf=doc=>Object.fromEntries(Object.entries(doc).filter(([k])=>!SECTIONS.has(k)));
 
 /**
@@ -160,6 +162,8 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
   costLedger:{schema:1,events:union(local.costLedger?.events,remote.costLedger?.events)},
   // Bank amounts: the later reading of each field wins; a removed card's readings go with it and a folded card's follow it.
   bankReadings:mergeBankReadings(local.bankReadings,remote.bankReadings,id=>gone.has(id)?null:moveId(id)),
+  // Point balances follow the same rule per card and programme.
+  rewardReadings:mergeRewardReadings(local.rewardReadings,remote.rewardReadings,id=>gone.has(id)?null:moveId(id)),
  };
 }
 

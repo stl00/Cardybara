@@ -1,5 +1,5 @@
 // Citi's statement closing date (stl00/Cardybara#788): read from "Statement closing <date>", kept as an ISO day,
-// shown in card detail as the statement date, and kept on this device only. Synthetic data only.
+// shown in card detail as the statement date, and synced with the other readings since wallet format 6 (#1001). Synthetic data only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -58,7 +58,7 @@ const AT='2030-12-01T10:00:00Z';
 const card={id:'citi-1',bank:'Citi US',name:'Synthetic Citi Card',tail:'2345',region:'US',currency:'USD',identitySource:'bank-page'};
 const record=extra=>({kind:'billing',bank:'Citi US',cardId:'citi-1',key:'statementDate',currency:'USD',value:null,date:'2030-11-25',title:'Statement closing date',status:'unknown',evidence:'Statement closing Nov 25, 2030',capturedAt:AT,method:'rules',page:'https://example.test/',region:'US',...extra});
 
-test('a read statement date reaches the card with its read date, and stays on this device',()=>{
+test('a read statement date reaches the card with its read date, and the synced readings',()=>{
  const direct=applyAgentRecords({cards:[{...card}]},[record()]).cards[0];
  assert.equal(direct.statementDate,'2030-11-25');assert.equal(direct.fieldDates.statementDate,AT);
  assert.equal(applyAgentRecords({cards:[{...card}]},[record({date:'Nov 25'})]).cards[0].statementDate,undefined);
@@ -70,19 +70,22 @@ test('a read statement date reaches the card with its read date, and stays on th
  assert.equal(shown.statementDate,'2030-11-25');assert.equal(shown.fieldDates.statementDate,AT);
  assert.equal(applyLive({cards:[card],connections:[]},{'Citi US':{patches:[{id:'citi-1',capturedAt:AT,fields:{statementDate:'soon'}}]}}).cards[0].statementDate,undefined);
 
- // Not in the synced readings: a wallet format 5 build would drop it on merge (see live.js LOCAL_ONLY_READINGS).
- assert.ok(!READING_FIELDS.includes('statementDate'));
+ // Synced since wallet format 6 (#1001), as a real ISO day only.
+ assert.ok(READING_FIELDS.includes('statementDate'));
  const section=readingsFromLive(live);
- assert.ok(!JSON.stringify(section).includes('statementDate'));
- assert.ok(!JSON.stringify(mergeBankReadings(section,{schema:1,banks:{'Citi US':{attemptedAt:AT,status:'updated',patches:[{id:'citi-1',capturedAt:AT,fields:{statementDate:'2030-11-25',balance:1}}]}}})).includes('statementDate'),'an incoming copy does not carry it either');
+ assert.equal(section.banks['Citi US'].patches[0].fields.statementDate,'2030-11-25');
+ assert.ok(!JSON.stringify(readingsFromLive({'Citi US':{patches:[{id:'citi-1',capturedAt:AT,fields:{statementDate:'Nov 25',balance:1}}]}})).includes('statementDate'));
+ assert.equal(mergeBankReadings(section,undefined).banks['Citi US'].patches[0].fields.statementDate,'2030-11-25');
  // Readings from another device leave this device's statement date in place.
  const m=new Map(),storage={getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v))};
  storage.setItem(LIVE_KEY,JSON.stringify({'Citi US':{...live['Citi US'],patches:[{...live['Citi US'].patches[0],fields:{...live['Citi US'].patches[0].fields,balance:5},fieldCapturedAt:{...live['Citi US'].patches[0].fieldCapturedAt,balance:AT}}]}}));
  storeBankReadings(storage,{schema:1,banks:{'Citi US':{attemptedAt:AT,status:'updated',patches:[{id:'citi-1',capturedAt:'2030-12-02T10:00:00Z',fields:{balance:7}}]}}});
  const kept=JSON.parse(storage.getItem(LIVE_KEY))['Citi US'].patches[0].fields;
  assert.equal(kept.statementDate,'2030-11-25');assert.equal(kept.balance,7);
- // The account sync check would refuse it, as it refuses any field it does not list.
- assert.equal(checkAccountBody({bankReadings:{schema:1,banks:{'Citi US':{patches:[{id:'citi-1',fields:{statementDate:'2030-11-25'}}]}}}}).length,1);
+ // The account sync check takes an ISO day and nothing else.
+ const body=v=>({bankReadings:{schema:1,banks:{'Citi US':{patches:[{id:'citi-1',fields:{statementDate:v}}]}}}});
+ assert.deepEqual(checkAccountBody(body('2030-11-25')),[]);
+ assert.equal(checkAccountBody(body('Statement closing Nov 25, 2030')).length,1);
 });
 
 const root=new URL('..',import.meta.url).pathname;
