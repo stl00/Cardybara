@@ -5,7 +5,7 @@ import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {decide,newestReport,check,isDryRun,MARKER,WEEKLY_TITLE,WEEKLY_LABEL,TITLE,LABELS,DOCS_URL,MAX_DAYS,
- decideUndeployed,checkUndeployed,deployedCommit,prNumber,isGatewayFile,GATEWAY_DIR,GATEWAY_FILES,UNDEPLOYED_TITLE,UNDEPLOYED_DAYS} from '../scripts/ops-heartbeat.mjs';
+ decideUndeployed,checkUndeployed,deployedCommit,prNumber,isGatewayFile,GATEWAY_DIR,GATEWAY_FILES,UNDEPLOYED_TITLE,UNDEPLOYED_DAYS,readVersion,needsVersion,GATEWAY_ORIGIN} from '../scripts/ops-heartbeat.mjs';
 import {TITLE as WEEKLY_SOURCE_TITLE,LABEL as WEEKLY_SOURCE_LABEL,reportBody,previousWeek} from '../gateway/src/weekly.js';
 import {buildGateway} from '../scripts/build-gateway.mjs';
 import {LABELS as ALERT_LABELS} from '../gateway/src/alerts.js';
@@ -284,5 +284,112 @@ test('checkUndeployed: recovery closes the open incident with Healthy again', ()
 
 test('workflow: the CLI runs both checks on the same comments', ()=>{
  const src=readFileSync(new URL('../scripts/ops-heartbeat.mjs',import.meta.url),'utf8');
- assert.match(src,/check\(\{repo,dryRun,comments\}\);\s*\n\s*checkUndeployed\(\{repo,dryRun,comments\}\);/);
+ assert.match(src,/check\(\{repo,dryRun,comments\}\);\s*\n\s*checkUndeployed\(\{repo,dryRun,comments,version\}\);/);
+});
+
+// --- /v1/version fallback (#963) ---
+
+const VER='fedcba987654';
+const reply=(status,body)=>async()=>({ok:status>=200&&status<300,status,json:async()=>{if(body===undefined)throw Error('not json');return body;}});
+const versionOf=(f)=>readVersion({origin:'http://gw.test/',fetchImpl:f});
+const stateWith=(comments,days)=>({comments,compare:{status:'ahead',commits:[ghCommit('g1',days)]},files:{g1:['gateway/src/alerts.js']}});
+const run963=async(comments,fetchImpl,days,{incidents=[],dryRun=false}={})=>{
+ const g=fakeRepo({...stateWith(comments,days),incidents}),logs=[];
+ const version=needsVersion(comments)?await versionOf(fetchImpl):undefined;
+ const d=checkUndeployed({repo:'o/r',now:NOW,run:g.run,log:l=>logs.push(l),comments,version,dryRun});
+ return {d,g,logs};
+};
+
+test('readVersion: one unauthenticated GET; every failure is a reason, never a throw', async()=>{
+ const seen=[];
+ const ok=await versionOf(async(u,o)=>{seen.push([u,o]);return reply(200,{commit:VER,versionId:'x',uploadedAt:null})();});
+ assert.deepEqual(ok,{commit:VER});
+ assert.equal(seen.length,1);
+ assert.equal(seen[0][0],'http://gw.test/v1/version');
+ assert.equal(seen[0][1].method,'GET');
+ assert.equal(Object.keys(seen[0][1].headers).some(h=>/auth|cookie/i.test(h)),false);
+ assert.ok(seen[0][1].signal,'has a timeout');
+ assert.equal(GATEWAY_ORIGIN,'https://cardybara-gateway.cardybara.workers.dev');
+ assert.deepEqual(await versionOf(reply(404,{error:1})),{reason:'version_unavailable'});
+ assert.deepEqual(await versionOf(async()=>{throw Error('network');}),{reason:'version_unavailable'});
+ assert.deepEqual(await versionOf(reply(200,undefined)),{reason:'version_unavailable'});
+ assert.deepEqual(await versionOf(reply(200,{commit:null})),{reason:'untagged'});
+ assert.deepEqual(await versionOf(reply(200,{commit:'not a sha; rm -rf'})),{reason:'version_unavailable'});
+});
+
+test('needsVersion: only when no report gives a commit', ()=>{
+ assert.equal(needsVersion([]),true);
+ assert.equal(needsVersion([tagged(1,null)]),true);
+ assert.equal(needsVersion([report(1)]),true);
+ assert.equal(needsVersion([tagged(1)]),false);
+});
+
+test('no report, version commit, gateway change merged 8 days ago: opens undeployed and says the commit came from /v1/version', async()=>{
+ const {d,g,logs}=await run963([],reply(200,{commit:VER}),8);
+ assert.equal(d.action,'open');
+ assert.equal(d.commit,VER);
+ const [w]=g.writes();
+ assert.deepEqual(w.slice(0,6),['issue','create','--repo','o/r','--title',UNDEPLOYED_TITLE]);
+ const body=w[w.indexOf('--body')+1];
+ assert.match(body,/\/v1\/version/);
+ assert.doesNotMatch(body,/weekly report of week/);
+ assert.ok(body.includes(VER)&&body.includes('2026-11-27')&&body.includes(DOCS_URL));
+ assert.ok(g.calls.some(a=>a.join(' ').includes('/compare/'+VER+'...main')));
+ assert.match(logs[0],/from \/v1\/version/);
+});
+
+test('version fallback measures from today: merged 3 days ago is none; an untagged or old report also falls back', async()=>{
+ assert.equal((await run963([],reply(200,{commit:VER}),3)).d.action,'none');
+ assert.equal((await run963([tagged(1,null)],reply(200,{commit:VER}),8)).d.action,'open');
+ assert.equal((await run963([report(1)],reply(200,{commit:VER}),8)).d.action,'open');
+});
+
+test('version 404, network error, commit null, commit not on main: none with the logged reason, never a write', async()=>{
+ const open=[{number:7,title:UNDEPLOYED_TITLE,updatedAt:'2026-11-01T00:00:00Z'}];
+ for(const [f,reason] of [[reply(404,{}),'version_unavailable'],[async()=>{throw Error('x');},'version_unavailable'],[reply(200,{commit:null}),'untagged']]){
+  for(const incidents of [[],open]){
+   const {d,g,logs}=await run963([],f,30,{incidents});
+   assert.equal(d.action,'none');
+   assert.equal(d.reason,reason);
+   assert.deepEqual(g.writes(),[]);
+   assert.equal(logs[0],`undeployed: none (${reason})`);
+  }
+ }
+ const g=fakeRepo({comments:[],compare:null,incidents:open}),logs=[];
+ const d=checkUndeployed({repo:'o/r',now:NOW,run:g.run,log:l=>logs.push(l),comments:[],version:{commit:VER}});
+ assert.equal(d.reason,'commit_not_on_main');
+ assert.deepEqual(g.writes(),[]);
+ assert.match(logs[0],/^undeployed: none \(commit_not_on_main, running commit fedcba987654, from \/v1\/version\)$/);
+});
+
+test('a report that gives a commit wins: /v1/version is not even asked', async()=>{
+ const comments=[tagged(2)];
+ assert.equal(needsVersion(comments),false);
+ let asked=0;
+ const g=fakeRepo(stateWith(comments,20));
+ const version=needsVersion(comments)?await versionOf(async()=>{asked++;return reply(200,{commit:VER})();}):undefined;
+ const d=checkUndeployed({repo:'o/r',now:NOW,run:g.run,log:()=>{},comments,version});
+ assert.equal(asked,0);
+ assert.equal(d.commit,DEPLOYED);
+ // Even if a version were passed, the report's commit is used.
+ const d2=checkUndeployed({repo:'o/r',now:NOW,run:fakeRepo(stateWith(comments,20)).run,log:()=>{},comments,version:{commit:VER}});
+ assert.equal(d2.commit,DEPLOYED);
+ assert.match(d2.body,/weekly report of week/);
+});
+
+test('an open undeployed incident is closed with Healthy again when /v1/version shows a commit that includes the changes', async()=>{
+ const incidents=[{number:7,title:UNDEPLOYED_TITLE,updatedAt:'2026-12-01T00:00:00Z'}];
+ const g=fakeRepo({comments:[],compare:{status:'identical',commits:[]},incidents});
+ const d=checkUndeployed({repo:'o/r',now:NOW,run:g.run,log:()=>{},comments:[],version:{commit:VER}});
+ assert.equal(d.action,'close');
+ const [w]=g.writes();
+ assert.deepEqual(w.slice(0,3),['issue','close','7']);
+ assert.match(w[w.indexOf('--comment')+1],/^Healthy again: .*\/v1\/version.*fedcba987654/);
+});
+
+test('dry run with the version fallback writes nothing', async()=>{
+ const {d,g,logs}=await run963([],reply(200,{commit:VER}),8,{dryRun:true});
+ assert.equal(d.action,'open');
+ assert.deepEqual(g.writes(),[]);
+ assert.match(logs[0],/\[dry run\]$/);
 });
