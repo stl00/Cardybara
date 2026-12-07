@@ -2,10 +2,10 @@
 // on a deliberately noisy page in real headless Chrome (a static fixture on loopback, no app build).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {SCREENS} from '../scripts/density-budgets.mjs';
+import {OVERDUE_TAG, SCREENS} from '../scripts/density-budgets.mjs';
 import {formatTable, judge, runDensity} from '../scripts/density-check.mjs';
 import {withPhone} from './helpers/mobile-chrome.mjs';
 import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
@@ -25,10 +25,41 @@ const NOISY = `<!doctype html><meta name="viewport" content="width=device-width"
   <div style="margin-top:2000px">${btn}<div class="row">${tag}${tag}${tag}</div></div>
 </div>`;
 await writeFile(join(dir, 'index.html'), NOISY);
+// #749: two visible primaries (a second one slipped into a banner); the ⋯ of MoreMenu, the ⌄ of the add-card split button,
+// a hidden primary and one below the fold are not counted.
+const PRIMARY = '<button class="ant-btn ant-btn-primary">go</button>';
+const TWO_PRIMARIES = `<!doctype html><meta name="viewport" content="width=device-width"><div id="root">
+  ${PRIMARY}<button class="ant-btn ant-btn-primary add-card-more">v</button>
+  <div class="ant-alert">${PRIMARY}<button class="ant-btn ant-btn-primary more-menu-trigger">...</button></div>
+  <div style="display:none">${PRIMARY}</div><div style="margin-top:2000px">${PRIMARY}</div>
+</div>`;
+await writeFile(join(dir, 'two-primaries.html'), TWO_PRIMARIES);
+// #750: the red line. A tile with the overdue tag, and the same tile without it (the tag on another card, one below the
+// fold, and a hidden one do not count).
+const overdueTile = withTag => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><div id="root">
+  <div class="tile">•••• 2222 <span class="ant-tag">${OVERDUE_TAG}</span></div>
+  <div class="tile">•••• 1111 ${withTag ? `<span class="ant-tag">${OVERDUE_TAG}</span>` : '<span class="ant-tag">11/28 payment</span>'}<span class="ant-tag" style="display:none">${OVERDUE_TAG}</span></div>
+  <div style="margin-top:2000px" class="tile">•••• 1111 <span class="ant-tag">${OVERDUE_TAG}</span></div>
+</div>`;
+await writeFile(join(dir, 'with-tag.html'), overdueTile(true));
+await writeFile(join(dir, 'without-tag.html'), overdueTile(false));
 await writeFile(join(dir, '_headers'), '/*\n');
+// #751: a minimal unpacked extension whose wallet page (index.html) is noisy. One of its buttons sits at x=1000, inside
+// the 1280x800 desktop viewport and outside a phone's 375.
+const extDir = join(dir, 'extension');
+await mkdir(extDir);
+await writeFile(join(extDir, 'manifest.json'), JSON.stringify({manifest_version: 3, name: 'Synthetic density fixture', version: '1.0'}));
+await writeFile(join(extDir, 'index.html'), `<!doctype html><meta charset="utf-8"><div id="root">${btn}${btn}${btn}<button class="ant-btn" style="position:absolute;left:1000px;top:10px">far</button></div>`);
 const chrome = await findChrome().then(() => withPhone(async () => true, {dir})).catch(err => {
   if (process.env.GITHUB_ACTIONS) throw err;
   console.warn('no working Chrome, density fixture test skipped: ' + err.message);
+  return false;
+});
+// #751's extension screen needs a Chrome that can install an unpacked extension over CDP (Extensions.loadUnpacked).
+// chrome-headless-shell opens pages but has no Extensions domain; there the extension test is skipped, never on CI.
+const extensionChrome = chrome && await withPhone(async () => true, {extension: extDir, viewport: {width: 1280, height: 800}, mobile: false}).catch(err => {
+  if (process.env.GITHUB_ACTIONS) throw err;
+  console.warn('this Chrome cannot load an unpacked extension, extension density test skipped: ' + err.message);
   return false;
 });
 
@@ -37,13 +68,79 @@ const routes = {noisy: c => c.goto('/')};
 
 test('enforcing mode fails a noisy page; report mode only prints it', {timeout: 90000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
   const enforced = await runDensity({dir, screens: [noisy('enforce')], routes, init: ''});
-  assert.deepEqual(enforced.measured.noisy, {buttons: 3, tags: 2, alerts: 1, paragraphs: 1, rows: 2, tagsPerRow: 3, buttonsPerRow: 1});
+  assert.deepEqual(enforced.measured.noisy, {buttons: 3, primaries: 0, tags: 2, alerts: 1, paragraphs: 1, rows: 2, tagsPerRow: 3, buttonsPerRow: 1});
   assert.equal(enforced.failed, true);
   assert.deepEqual(enforced.rows.filter(r => r.failed).map(r => r.metric), ['buttons', 'tags', 'alerts', 'paragraphs', 'tagsPerRow']);
   assert.match(formatTable(enforced), /\| Noisy \| buttons \| 3 \| <= 1 \| - \| enforce \| FAIL \|/);
   const reported = await runDensity({dir, screens: [noisy('report')], routes, init: ''});
   assert.equal(reported.failed, false);
   assert.match(formatTable(reported), /\| report \| over \|/);
+});
+
+test('an enforcing screen with two visible primaries fails', {timeout: 90000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
+  const screen = {id: 'two', label: 'Two primaries', mode: 'enforce', budget: {primaries: 1, buttons: 4}};
+  const result = await runDensity({dir, screens: [screen], routes: {two: c => c.goto('/two-primaries.html')}, init: ''});
+  assert.equal(result.measured.two.primaries, 2);
+  assert.equal(result.measured.two.buttons, 4);
+  assert.equal(result.failed, true);
+  assert.deepEqual(result.rows.filter(r => r.failed).map(r => r.metric), ['primaries']);
+});
+
+test('an enforcing extension screen over budget fails (#751), measured at the desktop viewport', {timeout: 90000, skip: !extensionChrome && 'no Chrome that can load an unpacked extension on this machine'}, async () => {
+  const screen = mode => ({id: 'ext-noisy', label: 'Noisy extension', route: 'noisy', runtime: 'extension', mode, budget: {buttons: 3}});
+  const routes = {noisy: async c => { await c.goto('/#noisy'); await c.until(`location.protocol==='chrome-extension:'&&innerWidth===1280&&innerHeight===800`, 'the extension page at 1280x800'); }};
+  const enforced = await runDensity({extension: extDir, screens: [screen('enforce')], routes, init: ''});
+  assert.equal(enforced.measured['ext-noisy'].buttons, 4, 'the button at x=1000 is in the desktop viewport');
+  assert.equal(enforced.failed, true);
+  assert.match(formatTable(enforced), /\| Noisy extension \| buttons \| 4 \| <= 3 \| - \| enforce \| FAIL \|/);
+  const reported = await runDensity({extension: extDir, screens: [screen('report')], routes, init: ''});
+  assert.equal(reported.failed, false);
+});
+
+test('the extension screens (#751) mirror the phone screens\' budgets; the ones left in report are named', () => {
+  for (const id of ['overview', 'wallet', 'drawer', 'credits', 'rewards']) {
+    const phone = SCREENS.find(s => s.id === id), ext = SCREENS.find(s => s.id === 'ext-' + id);
+    assert.equal(ext.runtime, 'extension', id);
+    assert.equal(ext.route, id);
+    assert.deepEqual(ext.budget, phone.budget, id);
+    for (const k of ['within', 'rows', 'rowButtonExclude', 'filters']) assert.equal(ext[k], phone[k], `${id} ${k}`);
+  }
+  assert.deepEqual(SCREENS.filter(s => s.runtime === 'extension' && s.mode === 'report').map(s => s.id), ['ext-overview', 'ext-credits']);
+});
+
+test('every screen allows one primary; the screens of #749 have a button budget of 4', () => {
+  for (const s of SCREENS) assert.equal(s.budget.primaries, 1, s.id);
+  for (const id of ['wallet', 'credits', 'rewards', 'guide', 'catalog']) {
+    const s = SCREENS.find(x => x.id === id);
+    assert.equal(s.budget.buttons, 4, id);
+    assert.equal(s.mode, 'enforce', id);
+  }
+  assert.equal(SCREENS.find(x => x.id === 'overview').budget.buttons, 6);
+});
+
+test('the red line: a missing overdue tag fails, in either mode', {timeout: 90000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
+  const screen = (id, mode) => ({id, label: id, mode, budget: {}, mustShow: [{name: 'overdue tag', row: '.tile', rowText: '•••• 1111', tag: OVERDUE_TAG, firstViewport: true}]});
+  const routes = {with: c => c.goto('/with-tag.html'), without: c => c.goto('/without-tag.html')};
+  const shown = await runDensity({dir, screens: [screen('with', 'enforce')], routes, init: ''});
+  assert.equal(shown.failed, false);
+  assert.match(formatTable(shown), /\| with \| overdue tag \| 1 \| >= 1 \| - \| enforce \| ok \|/);
+  for (const mode of ['enforce', 'report']) {
+    const missing = await runDensity({dir, screens: [screen('without', mode)], routes, init: ''});
+    assert.equal(missing.failed, true, mode);
+    assert.match(formatTable(missing), /\| without \| overdue tag \| 0 \| >= 1 \| - \| \w+ \| FAIL \|/);
+  }
+  assert.equal(judge([screen('with', 'enforce')], {}).failed, true, 'not measured');
+});
+
+test('the busy screens (#750) have the calm budgets and check the overdue tag', () => {
+  for (const id of ['overview', 'wallet', 'drawer', 'credits']) {
+    const calm = SCREENS.find(s => s.id === id), busy = SCREENS.find(s => s.id === id + '-busy');
+    assert.deepEqual(busy.budget, calm.budget, id);
+    for (const k of ['within', 'rows', 'rowButtonExclude', 'filters']) assert.equal(busy[k], calm[k], `${id} ${k}`);
+  }
+  for (const id of ['overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy']) assert.equal(SCREENS.find(s => s.id === id).mode, 'enforce', id);
+  assert.deepEqual(SCREENS.find(s => s.id === 'overview-busy').mustShow.map(m => [m.row, m.tag, m.firstViewport]), [['.payment-row[data-state="overdue"]', OVERDUE_TAG, true]]);
+  assert.deepEqual(SCREENS.find(s => s.id === 'wallet-busy').mustShow.map(m => [m.row, m.rowText, m.tag]), [['.wallet-card', '•••• 1111', OVERDUE_TAG]]);
 });
 
 test('within budget passes; an enforcing screen that was not measured fails', () => {
@@ -54,14 +151,15 @@ test('within budget passes; an enforcing screen that was not measured fails', ()
 });
 
 test('the budgets cover the screens of #683, each with today\'s numbers recorded', () => {
-  assert.deepEqual(SCREENS.map(s => s.id), ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'settings']);
+  assert.deepEqual(SCREENS.map(s => s.id), ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy', 'ext-overview', 'ext-wallet', 'ext-drawer', 'ext-credits', 'ext-rewards']);
   for (const s of SCREENS) {
     assert.ok(['report', 'enforce'].includes(s.mode), s.id);
     assert.deepEqual(Object.keys(s.baseline), Object.keys(s.budget), s.id);
   }
 });
 
-test('CI runs the check after building the web app', async () => {
+test('CI runs the check after building the web app and the extension package', async () => {
   const workflow = await readFile(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   assert.ok(workflow.indexOf('run: node scripts/density-check.mjs') > workflow.indexOf('run: npm run build:web'));
+  assert.ok(workflow.indexOf('run: node scripts/density-check.mjs') > workflow.indexOf('run: npm run build:release'));
 });

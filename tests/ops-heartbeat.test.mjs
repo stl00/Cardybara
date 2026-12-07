@@ -1,0 +1,482 @@
+// Outside heartbeat for the gateway's hourly cron (#845). Pure decision plus an in-memory `gh`; no network.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {decide,newestReport,check,isDryRun,MARKER,WEEKLY_TITLE,WEEKLY_LABEL,TITLE,LABELS,DOCS_URL,MAX_DAYS,
+ decideUndeployed,checkUndeployed,deployedCommit,prNumber,isGatewayFile,GATEWAY_DIR,GATEWAY_FILES,UNDEPLOYED_TITLE,UNDEPLOYED_DAYS,readVersion,needsVersion,GATEWAY_ORIGIN,WEEKLY_COMMIT,includesWeeklyCode} from '../scripts/ops-heartbeat.mjs';
+import {TITLE as WEEKLY_SOURCE_TITLE,LABEL as WEEKLY_SOURCE_LABEL,reportBody,previousWeek} from '../gateway/src/weekly.js';
+import {buildGateway} from '../scripts/build-gateway.mjs';
+import {LABELS as ALERT_LABELS} from '../gateway/src/alerts.js';
+
+const DAY=86400000;
+const NOW=Date.parse('2026-12-05T09:23:00Z');
+const report=(daysAgo,week='2026-W48')=>({body:`<!-- weekly-report:${week} -->\n## Week ${week}`,created_at:new Date(NOW-daysAgo*DAY).toISOString()});
+
+test('copies of the weekly report title, label and marker match gateway/src/weekly.js', ()=>{
+ assert.equal(WEEKLY_TITLE,WEEKLY_SOURCE_TITLE);
+ assert.equal(WEEKLY_LABEL,WEEKLY_SOURCE_LABEL);
+ assert.deepEqual(LABELS,ALERT_LABELS);
+ const body=reportBody(previousWeek(NOW),{turns:0,errors:0,repaired:0,fallbacks:0,errorCodes:[],modelCalls:0,push:{runs:0,sent:0,failed:0,expired:0},routes:[],versions:[],cumulative:0,monthTurns:0},{micros:0,budgetMicros:0,month:'2026-12',monthTurns:0});
+ assert.equal(body.match(MARKER)?.[1],'2026-W48');
+});
+
+test('never posted: no action, even when other comments exist', ()=>{
+ assert.deepEqual(decide({comments:[],now:NOW}),{action:'none',reason:'never_posted'});
+ assert.equal(decide({comments:[{body:'a human note',created_at:'2026-11-01T00:00:00Z'}],now:NOW}).action,'none');
+});
+
+test('newest 3 days old: no action; closes an open heartbeat incident', ()=>{
+ assert.equal(decide({comments:[report(17,'2026-W46'),report(3)],now:NOW}).action,'none');
+ const d=decide({comments:[report(17,'2026-W46'),report(3)],open:{number:9,updated_at:new Date(NOW-DAY).toISOString()},now:NOW});
+ assert.equal(d.action,'close');
+ assert.equal(d.report.week,'2026-W48');
+});
+
+test('newest 10 days old: opens an incident whose body holds only dates, the week key and the docs link', ()=>{
+ const d=decide({comments:[report(10,'2026-W47'),report(24,'2026-W45')],now:NOW});
+ assert.equal(d.action,'open');
+ assert.equal(d.report.week,'2026-W47');
+ assert.ok(d.body.includes('2026-W47')&&d.body.includes('2026-11-25')&&d.body.includes('2026-12-05')&&d.body.includes(DOCS_URL));
+ // Nothing but those values and fixed prose: strip them and no digits remain other than MAX_DAYS.
+ const rest=d.body.replace(DOCS_URL,'').replace('2026-W47','').replace('2026-11-25','').replace('2026-12-05','').replace(String(MAX_DAYS),'');
+ assert.doesNotMatch(rest,/\d/);
+ assert.doesNotMatch(d.body,/<!-- weekly-report:/,'the incident must never look like a weekly report itself');
+});
+
+test('exactly 9 days is still fresh; just over 9 days is stale', ()=>{
+ assert.equal(decide({comments:[report(9)],now:NOW}).action,'none');
+ assert.equal(decide({comments:[report(9.01)],now:NOW}).action,'open');
+});
+
+test('already open and updated today: no duplicate comment; updated yesterday: one comment', ()=>{
+ const today={number:9,updated_at:new Date(NOW-2*3600*1000).toISOString()};
+ assert.deepEqual(decide({comments:[report(10)],open:today,now:NOW}).action,'none');
+ const yesterday={number:9,updated_at:new Date(NOW-DAY).toISOString()};
+ const d=decide({comments:[report(10)],open:yesterday,now:NOW});
+ assert.equal(d.action,'comment');
+ assert.match(d.body,/^Still no weekly report\./);
+});
+
+test('newestReport picks the latest comment by time, not by order', ()=>{
+ assert.equal(newestReport([report(3,'2026-W48'),report(10,'2026-W47')]).week,'2026-W48');
+ assert.equal(newestReport([{body:'<!-- weekly-report:2026-W48 -->',created_at:'not a date'}]),null);
+});
+
+function fakeGh({weekly=[],comments={},incidents=[]}){
+ const calls=[];
+ const run=args=>{
+  calls.push(args);
+  const s=args.join(' ');
+  if(args[0]==='issue'&&args[1]==='list'&&s.includes('--label '+WEEKLY_LABEL))return JSON.stringify(weekly);
+  if(args[0]==='issue'&&args[1]==='list'&&s.includes('--label agent-incident'))return JSON.stringify(incidents);
+  if(args[0]==='api'){const n=Number(s.match(/issues\/(\d+)\/comments/)[1]);return JSON.stringify([comments[n]||[]]);}
+  return '';
+ };
+ return {run,calls,writes:()=>calls.filter(a=>a[0]==='issue'&&a[1]!=='list')};
+}
+
+test('check: never posted makes no write (today\'s path)', ()=>{
+ const g=fakeGh({});
+ const d=check({repo:'o/r',now:NOW,run:g.run,log:()=>{}});
+ assert.equal(d.action,'none');
+ assert.deepEqual(g.writes(),[]);
+});
+
+test('check: a stale report opens one incident with both labels; a closed weekly issue still counts', ()=>{
+ const g=fakeGh({weekly:[{number:5,title:WEEKLY_TITLE},{number:6,title:'Assistant weekly report draft'}],comments:{5:[report(12)],6:[report(1)]}});
+ const d=check({repo:'o/r',now:NOW,run:g.run,log:()=>{}});
+ assert.equal(d.action,'open');
+ const [w]=g.writes();
+ assert.deepEqual(w.slice(0,7),['issue','create','--repo','o/r','--title',TITLE,'--label']);
+ assert.ok(w.includes('agent-incident')&&w.includes('P1'));
+});
+
+test('check: a fresh report closes the open incident; dry run writes nothing', ()=>{
+ const state={weekly:[{number:5,title:WEEKLY_TITLE}],comments:{5:[report(2)]},incidents:[{number:11,title:TITLE,updatedAt:new Date(NOW-3*DAY).toISOString()},{number:12,title:'Assistant alert: errors',updatedAt:'2026-12-01T00:00:00Z'}]};
+ const dry=fakeGh(state);
+ assert.equal(check({repo:'o/r',now:NOW,run:dry.run,log:()=>{},dryRun:true}).action,'close');
+ assert.deepEqual(dry.writes(),[]);
+ const g=fakeGh(state);
+ check({repo:'o/r',now:NOW,run:g.run,log:()=>{}});
+ assert.deepEqual(g.writes().map(a=>a.slice(0,3)),[['issue','close','11']]);
+});
+
+test('isDryRun: the flag, or any pull_request event whatever the flags', ()=>{
+ assert.equal(isDryRun({argv:['node','s','--dry-run'],env:{}}),true);
+ assert.equal(isDryRun({argv:['node','s'],env:{GITHUB_EVENT_NAME:'pull_request'}}),true);
+ assert.equal(isDryRun({argv:['node','s'],env:{GITHUB_EVENT_NAME:'schedule'}}),false);
+ assert.equal(isDryRun({argv:['node','s'],env:{GITHUB_EVENT_NAME:'workflow_dispatch'}}),false);
+});
+
+test('script run as a pull_request event without --dry-run makes no write', ()=>{
+ // The CLI path: check() with the guard's answer; a stale report would otherwise open an incident.
+ const g=fakeGh({weekly:[{number:5,title:WEEKLY_TITLE}],comments:{5:[report(12)]}});
+ const d=check({repo:'o/r',now:NOW,run:g.run,log:()=>{},dryRun:isDryRun({argv:['node','s'],env:{GITHUB_EVENT_NAME:'pull_request'}})});
+ assert.equal(d.action,'open');
+ assert.deepEqual(g.writes(),[]);
+});
+
+/** The YAML block of one job, from its key to the next job key (two-space indent) or the end. */
+function job(y,name){
+ const m=y.match(new RegExp('\\n  '+name+':\\n([\\s\\S]*?)(?=\\n  [a-z][a-z-]*:\\n|$)'));
+ assert.ok(m,'job '+name);
+ return m[1];
+}
+
+test('workflow: daily schedule and workflow_dispatch, GITHUB_TOKEN with issues: write and no other write', ()=>{
+ const y=readFileSync(new URL('../.github/workflows/ops-heartbeat.yml',import.meta.url),'utf8');
+ assert.match(y,/schedule:\s*\n\s*- cron: '[^']+'/);
+ assert.match(y,/workflow_dispatch:/);
+ assert.match(y,/issues: write/);
+ assert.equal(y.match(/^\s+issues: write$/gm).length,1,'only one job may write issues');
+ assert.doesNotMatch(y.replace(/issues: write/g,''),/: write/);
+ assert.doesNotMatch(y,/secrets\./);
+ assert.match(y,/node scripts\/ops-heartbeat\.mjs/);
+ assert.doesNotMatch(y,/npm (ci|install)/);
+});
+
+test('workflow: a pull_request touching the heartbeat runs only the read-only dry-run job', ()=>{
+ const y=readFileSync(new URL('../.github/workflows/ops-heartbeat.yml',import.meta.url),'utf8');
+ assert.match(y,/pull_request:\s*\n\s*paths:\s*\n\s*- \.github\/workflows\/ops-heartbeat\.yml\s*\n\s*- scripts\/ops-heartbeat\.mjs/);
+ assert.doesNotMatch(y,/pull_request_target/);
+ const write=job(y,'heartbeat'),dry=job(y,'dry-run');
+ assert.match(write,/if: github\.event_name != 'pull_request'/);
+ assert.match(write,/issues: write/);
+ assert.match(dry,/if: github\.event_name == 'pull_request'/);
+ assert.match(dry,/issues: read/);
+ assert.doesNotMatch(dry,/: write/);
+ assert.match(dry,/node scripts\/ops-heartbeat\.mjs --dry-run/);
+});
+
+// --- Undeployed gateway changes (#855) ---
+
+const EMPTY_FIGURES={turns:0,errors:0,repaired:0,fallbacks:0,errorCodes:[],modelCalls:0,push:{runs:0,sent:0,failed:0,expired:0},routes:[],versions:[],cumulative:0,monthTurns:0};
+const EMPTY_SPEND={micros:0,budgetMicros:0,month:'2026-12',monthTurns:0};
+const DEPLOYED='0123456789ab';
+/** A real weekly report body (gateway/src/weekly.js) posted daysAgo, running a Worker with the given version tag. */
+const tagged=(daysAgo,tag=DEPLOYED,week='2026-W48')=>({body:reportBody({...previousWeek(NOW),key:week},EMPTY_FIGURES,EMPTY_SPEND,{id:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',...(tag?{tag}:{})}),created_at:new Date(NOW-daysAgo*DAY).toISOString()});
+const commitAt=(sha,daysAgo,files,subject='Change something (#900)')=>({sha,at:NOW-daysAgo*DAY,message:subject+'\n\nDetails that never reach an issue.',files});
+const undeployed=(comments,comparison,open=null)=>decideUndeployed({report:newestReport(comments),comparison,open,now:NOW});
+
+test('the bundle path list equals the gateway bundle inputs (a UI-only change never counts, a new shared module is never missed)', async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'cardybara-heartbeat-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const {metafile}=await buildGateway(join(dir,'worker.js'));
+ const inputs=Object.keys(metafile.inputs).filter(f=>!f.startsWith('node_modules/'));
+ assert.deepEqual(inputs.filter(f=>!f.startsWith(GATEWAY_DIR)).sort(),[...GATEWAY_FILES].sort(),
+  'update GATEWAY_FILES in scripts/ops-heartbeat.mjs to the non-gateway/ inputs of scripts/build-gateway.mjs');
+ assert.ok(inputs.every(isGatewayFile));
+ assert.equal(isGatewayFile('src/App.jsx'),false);
+ assert.equal(isGatewayFile('src/data/logos.json'),false);
+ assert.equal(isGatewayFile('gateway/wrangler.jsonc'),true);
+});
+
+test('deployedCommit reads the running commit from a real report body; untagged and old reports have none', ()=>{
+ assert.deepEqual(deployedCommit(tagged(1).body),{commit:DEPLOYED});
+ assert.deepEqual(deployedCommit(tagged(1,DEPLOYED+'-dirty').body),{commit:DEPLOYED});
+ assert.deepEqual(deployedCommit(tagged(1,null).body),{reason:'untagged'});
+ assert.deepEqual(deployedCommit(tagged(1,'not a tag').body),{reason:'untagged'});
+ assert.deepEqual(deployedCommit(report(1).body),{reason:'no_running_version'});
+ assert.equal(prNumber('Fix the thing (#851)\n\nbody (#2)'),851);
+ assert.equal(prNumber('Direct push'),null);
+});
+
+test('undeployed: up to date (nothing on main after the deployed commit, or only recent changes) does nothing', ()=>{
+ assert.deepEqual(undeployed([tagged(2)],{status:'identical',commits:[]}).action,'none');
+ const d=undeployed([tagged(2)],{status:'ahead',commits:[commitAt('c1',3,['gateway/src/worker.js'])]});
+ assert.equal(d.action,'none','merged 1 day before the report: inside the 7-day window');
+ assert.equal(d.reason,'deployed');
+});
+
+test('undeployed: a gateway commit merged 7+ days before the report opens one incident with ids, PR numbers, dates and the link only', ()=>{
+ const comparison={status:'ahead',commits:[commitAt('a1b2c3d4e5f6a7b8',12,['src/walletAgent.js','src/App.jsx'],'Teach the agent (#846)'),commitAt('bbbbbbbbbbbbcccc',11,['src/App.jsx'])]};
+ const d=undeployed([tagged(3)],comparison);
+ assert.equal(d.action,'open');
+ assert.deepEqual(d.stale.map(c=>[c.sha,c.pr]),[['a1b2c3d4e5f6a7b8',846]]);
+ assert.ok(d.body.includes('a1b2c3d4e5f6')&&d.body.includes('#846')&&d.body.includes('2026-11-23')&&d.body.includes(DEPLOYED)&&d.body.includes(DOCS_URL));
+ assert.doesNotMatch(d.body,/Teach the agent|Details/,'no commit message text');
+ assert.doesNotMatch(d.body,/bbbbbbbbbbbb/,'the UI-only commit is not listed');
+ assert.doesNotMatch(d.body,/<!-- weekly-report:/);
+ // Nothing but those values and fixed prose remains.
+ const rest=d.body.replace(DOCS_URL,'').replace('a1b2c3d4e5f6','').replace('#846','').replace('2026-11-23','').replace(DEPLOYED,'').replace('2026-W48','').replace('2026-12-02','').replace(String(UNDEPLOYED_DAYS),'');
+ assert.doesNotMatch(rest,/\d/);
+});
+
+test('undeployed: a UI-only commit, however old, is ignored', ()=>{
+ const d=undeployed([tagged(3)],{status:'ahead',commits:[commitAt('u1',30,['src/App.jsx','src/data/logos.json','docs/GATEWAY.md'])]});
+ assert.equal(d.action,'none');
+});
+
+test('undeployed: measured from the report, not today; a commit merged after the cutoff is ignored', ()=>{
+ // Report posted 3 days ago; commit merged 9 days ago = 6 days before the report: under 7, ignored.
+ assert.equal(undeployed([tagged(3)],{status:'ahead',commits:[commitAt('c1',9,['gateway/src/agent.js'])]}).action,'none');
+ // Exactly 7 days before the report counts.
+ assert.equal(undeployed([tagged(3)],{status:'ahead',commits:[commitAt('c1',10,['gateway/src/agent.js'])]}).action,'open');
+});
+
+test('undeployed: no report, an untagged report, an old report without the line, or a commit not on main is silent', ()=>{
+ const old={status:'ahead',commits:[commitAt('c1',30,['gateway/src/agent.js'])]};
+ const open={number:7,updated_at:new Date(NOW-3*DAY).toISOString()};
+ for(const [comments,comparison,reason] of [[[],old,'never_posted'],[[tagged(1,null)],old,'untagged'],[[report(1)],old,'no_running_version'],[[tagged(1)],null,'commit_not_on_main'],[[tagged(1)],{...old,status:'diverged'},'commit_not_on_main']]){
+  assert.deepEqual([undeployed(comments,comparison).action,undeployed(comments,comparison,open).action,undeployed(comments,comparison).reason],['none','none',reason]);
+ }
+});
+
+test('undeployed: open and updated today gets no comment; updated yesterday gets one; recovery closes it', ()=>{
+ const stale={status:'ahead',commits:[commitAt('c1',30,['gateway/src/agent.js'])]};
+ assert.equal(undeployed([tagged(3)],stale,{number:7,updated_at:new Date(NOW-3600*1000).toISOString()}).action,'none');
+ const c=undeployed([tagged(3)],stale,{number:7,updated_at:new Date(NOW-DAY).toISOString()});
+ assert.equal(c.action,'comment');
+ assert.match(c.body,/^Still undeployed\./);
+ // The next report shows a newer commit that includes them.
+ const closed=undeployed([tagged(10),tagged(1,'fedcba987654','2026-W49')],{status:'identical',commits:[]},{number:7,updated_at:new Date(NOW-DAY).toISOString()});
+ assert.equal(closed.action,'close');
+ assert.match(closed.body,/^Healthy again: .*fedcba987654/);
+});
+
+function fakeRepo({comments=[],compare=null,files={},incidents=[]}){
+ const calls=[];
+ const run=args=>{
+  calls.push(args);
+  const s=args.join(' ');
+  if(args[0]==='issue'&&args[1]==='list'&&s.includes('--label '+WEEKLY_LABEL))return JSON.stringify([{number:5,title:WEEKLY_TITLE}]);
+  if(args[0]==='issue'&&args[1]==='list')return JSON.stringify(incidents);
+  if(args[0]==='api'&&s.includes('/issues/5/comments'))return JSON.stringify([comments]);
+  if(args[0]==='api'&&s.includes('/compare/')){if(!compare)throw Error('gh: Not Found (HTTP 404)');return JSON.stringify([compare]);}
+  if(args[0]==='api'&&s.includes('/commits/')){const sha=s.match(/commits\/(\w+)/)[1];return JSON.stringify([{files:(files[sha]||[]).map(filename=>({filename}))}]);}
+  return '';
+ };
+ return {run,calls,writes:()=>calls.filter(a=>a[0]==='issue'&&a[1]!=='list')};
+}
+const ghCommit=(sha,daysAgo,subject='Change (#901)')=>({sha,commit:{message:subject,committer:{date:new Date(NOW-daysAgo*DAY).toISOString()}}});
+
+test('checkUndeployed: a stale gateway commit opens the incident; files are read only for commits before the cutoff', ()=>{
+ const g=fakeRepo({comments:[tagged(2)],compare:{status:'ahead',commits:[ghCommit('old1',20),ghCommit('new1',4)]},files:{old1:['gateway/src/alerts.js']}});
+ const d=checkUndeployed({repo:'o/r',now:NOW,run:g.run,log:()=>{}});
+ assert.equal(d.action,'open');
+ assert.ok(g.calls.some(a=>a.join(' ').includes('repos/o/r/compare/'+DEPLOYED+'...main')));
+ assert.equal(g.calls.filter(a=>a.join(' ').includes('/commits/new1')).length,0);
+ const [w]=g.writes();
+ assert.deepEqual(w.slice(0,6),['issue','create','--repo','o/r','--title',UNDEPLOYED_TITLE]);
+ assert.ok(w.includes('agent-incident')&&w.includes('P1'));
+});
+
+test('checkUndeployed: a deployed commit GitHub does not know is silent; dry run and pull_request never write', ()=>{
+ const missing=fakeRepo({comments:[tagged(2)],compare:null,incidents:[{number:7,title:UNDEPLOYED_TITLE,updatedAt:'2026-11-01T00:00:00Z'}]});
+ assert.equal(checkUndeployed({repo:'o/r',now:NOW,run:missing.run,log:()=>{}}).reason,'commit_not_on_main');
+ assert.deepEqual(missing.writes(),[]);
+ const state={comments:[tagged(2)],compare:{status:'ahead',commits:[ghCommit('old1',20)]},files:{old1:['gateway/src/alerts.js']}};
+ const logs=[];
+ const dry=fakeRepo(state);
+ assert.equal(checkUndeployed({repo:'o/r',now:NOW,run:dry.run,log:l=>logs.push(l),dryRun:isDryRun({argv:['node','s'],env:{GITHUB_EVENT_NAME:'pull_request'}})}).action,'open');
+ assert.deepEqual(dry.writes(),[]);
+ assert.match(logs[0],/^undeployed: open \(undeployed, running commit 0123456789ab, week 2026-W48, 1 stale gateway commit\(s\): old1\) \[dry run\]$/);
+});
+
+test('checkUndeployed: recovery closes the open incident with Healthy again', ()=>{
+ const g=fakeRepo({comments:[tagged(2,'fedcba987654')],compare:{status:'identical',commits:[]},incidents:[{number:7,title:UNDEPLOYED_TITLE,updatedAt:'2026-12-01T00:00:00Z'},{number:9,title:TITLE,updatedAt:'2026-12-01T00:00:00Z'}]});
+ assert.equal(checkUndeployed({repo:'o/r',now:NOW,run:g.run,log:()=>{}}).action,'close');
+ const [w]=g.writes();
+ assert.deepEqual(w.slice(0,3),['issue','close','7']);
+ assert.match(w[w.indexOf('--comment')+1],/^Healthy again/);
+});
+
+test('workflow: the CLI runs both checks on the same comments', ()=>{
+ const src=readFileSync(new URL('../scripts/ops-heartbeat.mjs',import.meta.url),'utf8');
+ assert.match(src,/check\(\{repo,dryRun,comments,version\}\);\s*\n\s*checkUndeployed\(\{repo,dryRun,comments,version\}\);/);
+});
+
+// --- /v1/version fallback (#963) ---
+
+const VER='fedcba987654';
+const reply=(status,body)=>async()=>({ok:status>=200&&status<300,status,json:async()=>{if(body===undefined)throw Error('not json');return body;}});
+const versionOf=(f)=>readVersion({origin:'http://gw.test/',fetchImpl:f});
+const stateWith=(comments,days)=>({comments,compare:{status:'ahead',commits:[ghCommit('g1',days)]},files:{g1:['gateway/src/alerts.js']}});
+const run963=async(comments,fetchImpl,days,{incidents=[],dryRun=false}={})=>{
+ const g=fakeRepo({...stateWith(comments,days),incidents}),logs=[];
+ const version=needsVersion(comments)?await versionOf(fetchImpl):undefined;
+ const d=checkUndeployed({repo:'o/r',now:NOW,run:g.run,log:l=>logs.push(l),comments,version,dryRun});
+ return {d,g,logs};
+};
+
+test('readVersion: one unauthenticated GET; every failure is a reason, never a throw', async()=>{
+ const seen=[];
+ const ok=await versionOf(async(u,o)=>{seen.push([u,o]);return reply(200,{commit:VER,versionId:'x',uploadedAt:null})();});
+ assert.deepEqual(ok,{commit:VER});
+ assert.equal(seen.length,1);
+ assert.equal(seen[0][0],'http://gw.test/v1/version');
+ assert.equal(seen[0][1].method,'GET');
+ assert.equal(Object.keys(seen[0][1].headers).some(h=>/auth|cookie/i.test(h)),false);
+ assert.ok(seen[0][1].signal,'has a timeout');
+ assert.equal(GATEWAY_ORIGIN,'https://cardybara-gateway.cardybara.workers.dev');
+ assert.deepEqual(await versionOf(reply(404,{error:1})),{reason:'version_unavailable'});
+ assert.deepEqual(await versionOf(async()=>{throw Error('network');}),{reason:'version_unavailable'});
+ assert.deepEqual(await versionOf(reply(200,undefined)),{reason:'version_unavailable'});
+ assert.deepEqual(await versionOf(reply(200,{commit:null})),{reason:'untagged'});
+ assert.deepEqual(await versionOf(reply(200,{commit:'not a sha; rm -rf'})),{reason:'version_unavailable'});
+});
+
+test('needsVersion: only when no report gives a commit', ()=>{
+ assert.equal(needsVersion([]),true);
+ assert.equal(needsVersion([tagged(1,null)]),true);
+ assert.equal(needsVersion([report(1)]),true);
+ assert.equal(needsVersion([tagged(1)]),false);
+});
+
+test('no report, version commit, gateway change merged 8 days ago: opens undeployed and says the commit came from /v1/version', async()=>{
+ const {d,g,logs}=await run963([],reply(200,{commit:VER}),8);
+ assert.equal(d.action,'open');
+ assert.equal(d.commit,VER);
+ const [w]=g.writes();
+ assert.deepEqual(w.slice(0,6),['issue','create','--repo','o/r','--title',UNDEPLOYED_TITLE]);
+ const body=w[w.indexOf('--body')+1];
+ assert.match(body,/\/v1\/version/);
+ assert.doesNotMatch(body,/weekly report of week/);
+ assert.ok(body.includes(VER)&&body.includes('2026-11-27')&&body.includes(DOCS_URL));
+ assert.ok(g.calls.some(a=>a.join(' ').includes('/compare/'+VER+'...main')));
+ assert.match(logs[0],/from \/v1\/version/);
+});
+
+test('version fallback measures from today: merged 3 days ago is none; an untagged or old report also falls back', async()=>{
+ assert.equal((await run963([],reply(200,{commit:VER}),3)).d.action,'none');
+ assert.equal((await run963([tagged(1,null)],reply(200,{commit:VER}),8)).d.action,'open');
+ assert.equal((await run963([report(1)],reply(200,{commit:VER}),8)).d.action,'open');
+});
+
+test('version 404, network error, commit null, commit not on main: none with the logged reason, never a write', async()=>{
+ const open=[{number:7,title:UNDEPLOYED_TITLE,updatedAt:'2026-11-01T00:00:00Z'}];
+ for(const [f,reason] of [[reply(404,{}),'version_unavailable'],[async()=>{throw Error('x');},'version_unavailable'],[reply(200,{commit:null}),'untagged']]){
+  for(const incidents of [[],open]){
+   const {d,g,logs}=await run963([],f,30,{incidents});
+   assert.equal(d.action,'none');
+   assert.equal(d.reason,reason);
+   assert.deepEqual(g.writes(),[]);
+   assert.equal(logs[0],`undeployed: none (${reason})`);
+  }
+ }
+ const g=fakeRepo({comments:[],compare:null,incidents:open}),logs=[];
+ const d=checkUndeployed({repo:'o/r',now:NOW,run:g.run,log:l=>logs.push(l),comments:[],version:{commit:VER}});
+ assert.equal(d.reason,'commit_not_on_main');
+ assert.deepEqual(g.writes(),[]);
+ assert.match(logs[0],/^undeployed: none \(commit_not_on_main, running commit fedcba987654, from \/v1\/version\)$/);
+});
+
+test('a report that gives a commit wins: /v1/version is not even asked', async()=>{
+ const comments=[tagged(2)];
+ assert.equal(needsVersion(comments),false);
+ let asked=0;
+ const g=fakeRepo(stateWith(comments,20));
+ const version=needsVersion(comments)?await versionOf(async()=>{asked++;return reply(200,{commit:VER})();}):undefined;
+ const d=checkUndeployed({repo:'o/r',now:NOW,run:g.run,log:()=>{},comments,version});
+ assert.equal(asked,0);
+ assert.equal(d.commit,DEPLOYED);
+ // Even if a version were passed, the report's commit is used.
+ const d2=checkUndeployed({repo:'o/r',now:NOW,run:fakeRepo(stateWith(comments,20)).run,log:()=>{},comments,version:{commit:VER}});
+ assert.equal(d2.commit,DEPLOYED);
+ assert.match(d2.body,/weekly report of week/);
+});
+
+test('an open undeployed incident is closed with Healthy again when /v1/version shows a commit that includes the changes', async()=>{
+ const incidents=[{number:7,title:UNDEPLOYED_TITLE,updatedAt:'2026-12-01T00:00:00Z'}];
+ const g=fakeRepo({comments:[],compare:{status:'identical',commits:[]},incidents});
+ const d=checkUndeployed({repo:'o/r',now:NOW,run:g.run,log:()=>{},comments:[],version:{commit:VER}});
+ assert.equal(d.action,'close');
+ const [w]=g.writes();
+ assert.deepEqual(w.slice(0,3),['issue','close','7']);
+ assert.match(w[w.indexOf('--comment')+1],/^Healthy again: .*\/v1\/version.*fedcba987654/);
+});
+
+test('dry run with the version fallback writes nothing', async()=>{
+ const {d,g,logs}=await run963([],reply(200,{commit:VER}),8,{dryRun:true});
+ assert.equal(d.action,'open');
+ assert.deepEqual(g.writes(),[]);
+ assert.match(logs[0],/\[dry run\]$/);
+});
+
+// --- never posted, long-running Worker (#964) ---
+
+const upAgo=d=>new Date(NOW-d*DAY).toISOString();
+const runNever=({uploadedAt,commit=VER,status='ahead',incidents=[],dryRun=false,compareFails=false})=>{
+ const g=fakeGh({incidents});
+ const run=args=>{
+  if(args[0]==='api'&&args[1].includes('/compare/')){g.calls.push(args);if(compareFails)throw Error('404');return JSON.stringify({status});}
+  return g.run(args);
+ };
+ const logs=[];
+ const version=commit?{commit,...(uploadedAt?{uploadedAt}:{})}:{reason:'version_unavailable'};
+ const d=check({repo:'o/r',now:NOW,run,log:l=>logs.push(l),comments:[],version,dryRun});
+ return {d,g,logs};
+};
+
+test('WEEKLY_COMMIT is the merge commit of #821 and is asked with the compare API', ()=>{
+ assert.match(WEEKLY_COMMIT,/^[0-9a-f]{40}$/);
+ const g=fakeGh({});
+ assert.equal(includesWeeklyCode({repo:'o/r',commit:VER,run:()=>JSON.stringify({status:'ahead'})}),true);
+ assert.equal(includesWeeklyCode({repo:'o/r',commit:VER,run:()=>JSON.stringify({status:'behind'})}),false);
+ assert.equal(includesWeeklyCode({repo:'o/r',commit:VER,run:()=>{throw Error('x');}}),false);
+ assert.ok(g);
+});
+
+test('never posted + tagged Worker uploaded 10 days ago with the weekly code: opens heartbeat (never_posted)', ()=>{
+ const {d,g,logs}=runNever({uploadedAt:upAgo(10)});
+ assert.equal(d.action,'open');
+ assert.equal(d.reason,'never_posted');
+ const [w]=g.writes();
+ assert.deepEqual(w.slice(0,7),['issue','create','--repo','o/r','--title',TITLE,'--label']);
+ assert.ok(w.includes('agent-incident')&&w.includes('P1'));
+ const body=w[w.indexOf('--body')+1];
+ assert.match(body,/no weekly report comment exists/);
+ assert.match(body,/gateway-set-alert-secrets\.sh/);
+ assert.match(body,/not a code fix/);
+ assert.ok(body.includes(DOCS_URL));
+ assert.ok(g.calls.some(a=>a[0]==='api'&&a[1].includes('/compare/'+WEEKLY_COMMIT+'...'+VER)));
+ assert.match(logs[0],/^heartbeat: open \(never_posted\)/);
+});
+
+test('never posted: uploaded 5 days ago, uploadedAt missing, commit before the weekly code, version unavailable, compare failing: none', ()=>{
+ for(const o of [{uploadedAt:upAgo(5)},{uploadedAt:undefined},{uploadedAt:upAgo(10),status:'behind'},{uploadedAt:upAgo(10),status:'diverged'},{commit:null},{uploadedAt:upAgo(10),compareFails:true}]){
+  const {d,g,logs}=runNever(o);
+  assert.equal(d.action,'none');
+  assert.equal(d.reason,'never_posted');
+  assert.deepEqual(g.writes(),[]);
+  assert.equal(logs[0],'heartbeat: none (never_posted)');
+ }
+});
+
+test('never posted: exactly 9 days is not yet due', ()=>{
+ assert.equal(runNever({uploadedAt:upAgo(9)}).d.action,'none');
+ assert.equal(runNever({uploadedAt:upAgo(9.01)}).d.action,'open');
+});
+
+test('never posted with an open incident: at most one comment a day', ()=>{
+ const today=[{number:9,title:TITLE,updatedAt:upAgo(0.2)}],yesterday=[{number:9,title:TITLE,updatedAt:upAgo(1.1)}];
+ const a=runNever({uploadedAt:upAgo(10),incidents:today});
+ assert.equal(a.d.action,'none');
+ assert.deepEqual(a.g.writes(),[]);
+ const b=runNever({uploadedAt:upAgo(10),incidents:yesterday});
+ assert.equal(b.d.action,'comment');
+ assert.deepEqual(b.g.writes().map(x=>x.slice(0,3)),[['issue','comment','9']]);
+ // Version unavailable while the incident is open: no write, no close.
+ const c=runNever({commit:null,incidents:yesterday});
+ assert.equal(c.d.action,'none');
+ assert.deepEqual(c.g.writes(),[]);
+});
+
+test('open never_posted incident is closed by the first weekly report (Healthy again)', ()=>{
+ const g=fakeGh({weekly:[{number:5,title:WEEKLY_TITLE}],comments:{5:[report(1)]},incidents:[{number:9,title:TITLE,updatedAt:upAgo(2)}]});
+ const d=check({repo:'o/r',now:NOW,run:g.run,log:()=>{},version:{commit:VER,uploadedAt:upAgo(12)}});
+ assert.equal(d.action,'close');
+ assert.deepEqual(g.writes().map(a=>a.slice(0,3)),[['issue','close','9']]);
+});
+
+test('never posted dry run writes nothing', ()=>{
+ const {d,g}=runNever({uploadedAt:upAgo(10),dryRun:true});
+ assert.equal(d.action,'open');
+ assert.deepEqual(g.writes(),[]);
+});
+
+test('readVersion keeps a valid uploadedAt and drops a bad one', async()=>{
+ assert.deepEqual(await versionOf(reply(200,{commit:VER,uploadedAt:'2026-11-20T00:00:00.000Z'})),{commit:VER,uploadedAt:'2026-11-20T00:00:00.000Z'});
+ assert.deepEqual(await versionOf(reply(200,{commit:VER,uploadedAt:'soon'})),{commit:VER});
+});

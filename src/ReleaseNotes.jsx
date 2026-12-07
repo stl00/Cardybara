@@ -4,12 +4,45 @@ import {ACTIVE_BANKS,BUILD_SCOPE,CONNECTABLE_BANKS,SCOPED,bankOrder} from '../ex
 import release from '../release.json' with {type:'json'};
 import {BankIdentity,bankName} from './Identity';
 import {t,useI18n} from './i18n';
+import platform from './platform';
 const {Paragraph,Text}=Typography;
 // "关于这个版本": what this build reads, what the user enters, what the assistant can do and where data goes.
 // docs/release-notes/ holds the same notes for each release; keep the two in step.
+// Two pages (#817): the extension's, which reads banks, and the web wallet's (`collects` false), which reads no bank page,
+// imports only Plaid-linked US cards after sign-in, and has no bank connections page. main.jsx passes `collects`.
 const List=({items})=><ul className="release-notes-list">{items.map(item=><li key={item}>{t(item)}</li>)}</ul>;
-export default function ReleaseNotes(){
+const ENTERED=['年费日（持卡周年日）：银行页面不显示，用来计算按卡年重置的福利。','隐藏的卡片：隐藏后总览、积分、福利、提醒和用卡助手都当作你没有这张卡。','积分估值：每种积分值多少钱，有默认值，可以改；用来比较用哪张卡。','手动添加的卡片：从带卡面的卡种列表里选；常见的 Chase 和 American Express 美国卡种（包括航空、酒店联名卡）都在列表里。','福利使用记录。'];
+const ALSO=['总览里的“这笔消费，用哪张卡？”：选消费类别，直接给出建议用的卡和其他选择，按你的持卡规则和积分估值计算，不含限时优惠。','卡片详情和添加卡片时，从带卡面的列表里选卡种，可以搜索卡名或品牌。','Chase 和大部分 American Express 美国卡种显示发卡机构公开的卡面图片。'];
+function WebReleaseNotes(){
+ return <Space orientation="vertical" size={20} style={{width:'100%'}} className="release-notes" data-build-scope={BUILD_SCOPE}>
+  <Alert type="info" showIcon title={t('版本 {0}',[platform.commit??release.label])} description={t('这是网页版钱包的测试版，功能可能变化。遇到问题请告诉分享链接给你的人。')}/>
+  <Card title={t('网页版能做什么')}>
+   <List items={['手动添加卡片，填写余额、账单金额、最低还款和还款日。','登录账号后，可以通过 Plaid 只读连接美国信用卡，读取余额、账单和还款日；其他银行和地区的卡片手动填写。','还款提醒：开启后，钱包关闭时也能通过浏览器推送收到提醒；在 iPhone 或 iPad 上要先把 Cardybara 添加到主屏幕。','登录账号后，钱包在登录同一账号的设备之间同步。','网页版不读取银行网页，也不需要安装扩展。']}/>
+  </Card>
+  <Card title={t('你自己填写什么')}>
+   <List items={ENTERED}/>
+  </Card>
+  <Card title={t('用卡助手')}>
+   <List items={['不需要邀请码，打开就能用。为了控制费用，每个网络每天有使用上限，用完后第二天恢复。不想用可以在设置的“AI 服务”里关闭。','可以回答持卡、福利、积分和年费周期的问题，也可以比较一笔消费用哪张卡更好。回答边生成边显示。','不能付款、不能操作银行、不能替你登记优惠。','它看不到银行余额、账单和还款日；回答里的数字只来自钱包的福利、积分和卡片资料，查不到时会说不知道，不会猜。']}/>
+  </Card>
+  <Card title={t('这个版本还有什么')}>
+   <List items={ALSO}/>
+  </Card>
+  <Card title={t('隐私')}>
+   <List items={['网页版：钱包数据默认只保存在你输入它的那个浏览器里，不上传。只有你登录账号后（登录后同步默认开启，可随时关闭），才会存一份到服务器，并在登录同一账号的其他设备间合并；银行密码、Cookie、验证码和银行页面内容永远不会上传。','同步开启时，上传到服务器的是钱包数据本身：卡片和你对卡片的修改、福利和费用记录、积分估值、提醒设置、付款标记，以及从银行页面读到的金额、还款日（含银行没印年份的日期）、自动还款状态、“无需还款”提示和各项的读取时间；如果你导入过备份，还有备份里的卡片快照。关闭同步后不再上传，服务器上的副本保留，直到你删除账号。','没有开启同步时，网页版上传的只有你向用卡助手提的问题，附带的内容和上面一样（对话前文、持有的卡种、积分估值、是否填了年费日、助手请求的钱包查询结果），不含卡号、余额或账单。','网页版里的卡片和金额由你手动填写；登录账号后，也可以通过 Plaid 只读连接美国信用卡，读取余额、账单和还款日。读取银行页面只在桌面版 Chrome 扩展里提供。','用卡助手在 Cardybara 服务上运行：服务收到你的问题、这次对话的前文、持有的卡种、积分估值、每张卡是否填了年费日，以及助手请求的钱包查询结果，交给 AI 模型处理；不收到卡号、余额或账单。服务不保存这些内容，只记录时间、用量和状态；为了限制每个网络每天的用量，只保留网络地址加盐后的哈希值，保留一天。','AI 识别卡种默认关闭；开启后，或你在卡片详情里点“用 AI 推测卡种”时，会把未识别卡片的银行、地区和卡名（不含尾号和金额）经 Cardybara 服务发给 AI。','浏览器可能清除没有添加到主屏幕的网站的数据，请经常在“数据管理”里导出备份。','没有广告，也没有使用统计。']}/>
+  </Card>
+  <Card title={t('已知限制')}>
+   <List items={['Plaid 只连接美国信用卡；其他银行和地区的卡片要手动填写和更新。','没填写或没读到的金额保持未知，不按零计算。','Chase 和 American Express 美国里，少数卡种只有名称和卡面，没有福利和返现规则：American Express Green，以及 Chase Slate、Slate Edge、DoorDash、Instacart。其他银行的很多卡种暂时只有名称，没有福利规则。','部分卡种还没有卡面图片，显示占位图。']}/>
+  </Card>
+  <Card title={t('反馈问题')}>
+   <Paragraph>{t('遇到问题时，请告诉分享链接给你的人：在哪个页面、做了哪一步、看到了什么提示。')}</Paragraph>
+   <Text type="secondary">{t('不要发送金额、完整卡号、密码、验证码或银行页面截图。')}</Text>
+  </Card>
+ </Space>;
+}
+export default function ReleaseNotes({collects=true}={}){
  useI18n();
+ if(!collects)return <WebReleaseNotes/>;
  const others=bankOrder(ACTIVE_BANKS).filter(b=>!CONNECTABLE_BANKS.includes(b));
  return <Space orientation="vertical" size={20} style={{width:'100%'}} className="release-notes" data-build-scope={BUILD_SCOPE}>
   <Alert type="info" showIcon title={t('版本 {0}',[release.label])} description={release.channel==='beta'?t('这是给朋友试用的测试版，不是 Chrome 应用商店版本。功能和银行页面都可能变化，遇到问题请告诉我们。'):t('这是内部测试版，不是 Chrome 应用商店版本。')}/>
@@ -31,7 +64,7 @@ export default function ReleaseNotes(){
    <List items={['总览里的“这笔消费，用哪张卡？”：选消费类别，直接给出建议用的卡和其他选择，按你的持卡规则和积分估值计算，不含限时优惠。','卡片详情和添加卡片时，从带卡面的列表里选卡种，可以搜索卡名或品牌。','Chase 和大部分 American Express 美国卡种显示发卡机构公开的卡面图片。']}/>
   </Card>
   <Card title={t('隐私')}>
-   <List items={['钱包数据默认只保存在这台电脑的 Chrome 里，不上传。只有你登录账号并开启“在设备间同步钱包”后，才会存一份到 Cardybara 服务器；银行密码、Cookie、验证码和银行页面内容永远不会上传。','用卡助手在 Cardybara 服务上运行：服务收到你的问题、这次对话的前文、持有的卡种、积分估值、每张卡是否填了年费日，以及助手请求的钱包查询结果，交给 AI 模型处理；不收到卡号、余额或账单。服务不保存这些内容，只记录时间、用量和状态；为了限制每个网络每天的用量，只保留网络地址加盐后的哈希值，保留一天。','AI 识别卡种默认关闭；开启后，或你在卡片详情里点“用 AI 推测卡种”时，会把未识别卡片的银行、地区和卡名（不含尾号和金额）经 Cardybara 服务发给 AI。','没有广告，也没有使用统计。','卸载扩展会删除扩展里的数据；需要保留的话，先在“数据管理”里导出备份。','网页版：钱包数据默认只保存在你输入它的那个浏览器里，不上传。只有你登录账号并开启同步后，才会存一份到服务器，并在登录同一账号的其他设备间合并；银行密码、Cookie、验证码和银行页面内容永远不会上传。','开启同步后，上传到服务器的是钱包数据本身：卡片和你对卡片的修改、福利和费用记录、积分估值、提醒设置、付款标记，以及读取到的金额和读取时间；如果你导入过备份，还有备份里的卡片快照。关闭同步后不再上传，服务器上的副本保留，直到你删除账号。','没有开启同步时，网页版上传的只有你向用卡助手提的问题，附带的内容和上面一样（对话前文、持有的卡种、积分估值、是否填了年费日、助手请求的钱包查询结果），不含卡号、余额或账单。','网页版里的卡片和金额由你手动填写；登录账号后，也可以通过 Plaid 只读连接美国信用卡，读取余额、账单和还款日。读取银行页面只在桌面版 Chrome 扩展里提供。','浏览器可能清除没有添加到主屏幕的网站的数据，请经常在“数据管理”里导出备份。']}/>
+   <List items={['钱包数据默认只保存在这台电脑的 Chrome 里，不上传。只有你登录账号并开启“在设备间同步钱包”后，才会存一份到 Cardybara 服务器；银行密码、Cookie、验证码和银行页面内容永远不会上传。','用卡助手在 Cardybara 服务上运行：服务收到你的问题、这次对话的前文、持有的卡种、积分估值、每张卡是否填了年费日，以及助手请求的钱包查询结果，交给 AI 模型处理；不收到卡号、余额或账单。服务不保存这些内容，只记录时间、用量和状态；为了限制每个网络每天的用量，只保留网络地址加盐后的哈希值，保留一天。','AI 识别卡种默认关闭；开启后，或你在卡片详情里点“用 AI 推测卡种”时，会把未识别卡片的银行、地区和卡名（不含尾号和金额）经 Cardybara 服务发给 AI。','没有广告，也没有使用统计。','卸载扩展会删除扩展里的数据；需要保留的话，先在“数据管理”里导出备份。','网页版：钱包数据默认只保存在你输入它的那个浏览器里，不上传。只有你登录账号并开启同步后，才会存一份到服务器，并在登录同一账号的其他设备间合并；银行密码、Cookie、验证码和银行页面内容永远不会上传。','开启同步后，上传到服务器的是钱包数据本身：卡片和你对卡片的修改、福利和费用记录、积分估值、提醒设置、付款标记，以及从银行页面读到的金额、还款日（含银行没印年份的日期）、自动还款状态、“无需还款”提示和各项的读取时间；如果你导入过备份，还有备份里的卡片快照。关闭同步后不再上传，服务器上的副本保留，直到你删除账号。','没有开启同步时，网页版上传的只有你向用卡助手提的问题，附带的内容和上面一样（对话前文、持有的卡种、积分估值、是否填了年费日、助手请求的钱包查询结果），不含卡号、余额或账单。','网页版里的卡片和金额由你手动填写；登录账号后，也可以通过 Plaid 只读连接美国信用卡，读取余额、账单和还款日。读取银行页面只在桌面版 Chrome 扩展里提供。','浏览器可能清除没有添加到主屏幕的网站的数据，请经常在“数据管理”里导出备份。']}/>
   </Card>
   <Card title={t('已知限制')}>
    <List items={['联名卡的积分（例如航空或酒店计划）不读取。','银行页面没有印年份的日期，按读取当天推断最近的年份，并标明是推断的。','没读到的金额保持未知，不按零计算；银行页面改版可能让读取暂时失败。','只在你点击刷新时读取，不会在后台自动刷新；需要手机验证时要你本人在银行完成。','Chase 和 American Express 美国里，少数卡种只有名称和卡面，没有福利和返现规则：American Express Green，以及 Chase Slate、Slate Edge、DoorDash、Instacart。其他银行的很多卡种暂时只有名称，没有福利规则。','部分卡种还没有卡面图片，显示占位图。','只在 Chrome 桌面版测试过。']}/>

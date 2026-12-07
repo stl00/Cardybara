@@ -66,7 +66,7 @@ test('order is read from one source, in the listed order',()=>{
 });
 
 test('every dialogue is labelled consistently with the tools',()=>{
- assert.ok(dialogues.length>=40&&dialogues.length<=80);
+ assert.ok(dialogues.length>=40&&dialogues.length<=90);
  assert.equal(new Set(dialogues.map(d=>d.id)).size,dialogues.length);
  for(const lang of ['zh-Hans','zh-Hant','en'])assert.ok(dialogues.some(d=>d.lang===lang));
  for(const kind of ['pronoun','ordinal','ellipsis','topic-return','long-range','same-name'])assert.ok(dialogues.filter(d=>d.kind===kind).length>=5,kind);
@@ -219,7 +219,7 @@ test('an ordinal the user said in words may be echoed as a digit, and only that 
 
 // ---- follow-ups of find_protections, plan_flight and points_accounts (#482) ----
 test('coverage, trip and pooling follow-ups: two or three dialogues each, in at least two languages, ending in the tool they test',()=>{
- const tools={'coverage-followup':'find_protections','trip-followup':'plan_flight','pooling-followup':'points_accounts','stay-followup':'plan_stay'};
+ const tools={'coverage-followup':'find_protections','trip-followup':'plan_flight','pooling-followup':'points_accounts','stay-followup':'plan_stay','trip-budget-followup':'plan_trip'};
  for(const [kind,toolName] of Object.entries(tools)){
   const group=dialogues.filter(d=>d.kind===kind);
   assert.ok(group.length>=2&&group.length<=3,kind);
@@ -251,6 +251,21 @@ test('a wrong expected tool or argument in a new dialogue fails the label check 
  assert.notDeepEqual(checkLabels(noPath),[],'an airline no held card reaches');
 });
 
+// #813: a trip-budget follow-up changes one hotel number and keeps the flight, the dates and the stated points.
+test('live scoring of plan_trip: only the changed hotel number moves; the flight, dates and stated points stay',()=>{
+ for(const [id,changed] of [['trip-budget-nights-hans','nights'],['trip-budget-rate-en','pointsPerNight']]){
+  const d=byId(id),first=d.turns[0].calls[0][1],call=args=>({name:'plan_trip',args});
+  assert.deepEqual(Object.keys(d.expect.args).filter(k=>d.expect.args[k]!==first[k]),[changed],id);
+  assert.equal(argumentsMatch(d.expect,call(d.expect.args)),true,id);
+  assert.equal(argumentsMatch(d.expect,call({...d.expect.args,airline:'ANA Mileage Club'})),true,id+': the airline by its programme name');
+  assert.equal(argumentsMatch(d.expect,call(first)),false,id+': the old '+changed);
+  for(const k of ['milesNeeded','points'])assert.equal(argumentsMatch(d.expect,call({...d.expect.args,[k]:first[k]+1000})),false,id+': '+k+' changed');
+  const {when,...noDates}=d.expect.args;assert.equal(argumentsMatch(d.expect,call(noDates)),false,id+': dates dropped');
+  assert.equal(argumentsMatch(d.expect,call({...d.expect.args,airline:'Air Canada'})),false,id+': another airline');
+  assert.equal(argumentsMatch(d.expect,{name:'plan_stay',args:d.expect.args}),false,id+': the stay alone');
+ }
+});
+
 test('live scoring of plan_flight: the airline by name or alias, route and dates as the user said them, numbers as stated',()=>{
  const expect=byId('trip-points-hant').expect,call=args=>({name:'plan_flight',args});
  assert.equal(argumentsMatch(expect,call({airline:'ANA',route:'JFK to Tokyo',milesNeeded:75000,points:80000})),true);
@@ -260,4 +275,87 @@ test('live scoring of plan_flight: the airline by name or alias, route and dates
  assert.equal(argumentsMatch(expect,call({airline:'ANA',route:'',milesNeeded:75000,points:80000})),false,'no route');
  assert.equal(argumentsMatch(byId('trip-airline-en').expect,{name:'plan_flight',args:{airline:'Air Canada',route:'NYC to Tokyo',when:'Dec'}}),true);
  assert.equal(argumentsMatch(byId('trip-airline-en').expect,{name:'plan_flight',args:{airline:'Air Canada',route:'JFK to Tokyo'}}),false,'the dates are dropped');
+});
+
+// ---- #873 party-followup: a new party size keeps the rest of the trip; code multiplies, the model never does ----
+import {scoreLive,passedLive} from '../evals/multiturn/live.mjs';
+const party=dialogues.filter(d=>d.kind==='party-followup');
+const passes=(d,calls,answer)=>passedLive(scoreLive(d,calls.map(([name,args])=>({name,args})),true,answer));
+
+test('party follow-ups: at least four, in all three languages, covering per-person, total, plan_trip, rooms and an unclear count',()=>{
+ assert.ok(party.length>=4);
+ assert.deepEqual(new Set(party.map(d=>d.lang)),new Set(['zh-Hans','zh-Hant','en']));
+ assert.ok(party.some(d=>d.expect.tool==='plan_flight'&&d.expect.args.travellers>1&&!d.expect.args.pricesStatedAs),'per traveller');
+ assert.ok(party.some(d=>d.expect.tool==='plan_flight'&&d.expect.args.pricesStatedAs==='total'),'total');
+ assert.ok(party.some(d=>d.expect.tool==='plan_trip'&&d.expect.args.travellers>1),'plan_trip');
+ assert.ok(party.some(d=>d.expect.tool==='plan_stay'&&d.expect.args.rooms>1),'rooms (#871)');
+ assert.ok(party.some(d=>d.expect.ask==='plan_flight'),'unclear: a question, not a call');
+ for(const d of party){
+  assert.deepEqual(checkLabels(d),[],d.id);
+  assert.ok(d.bad?.length>=1,d.id+': at least one bad variant');
+ }
+});
+
+test('party follow-ups keep every argument but the party: only travellers, rooms or the basis moves',()=>{
+ const PARTY=['travellers','rooms','pricesStatedAs'];
+ for(const d of party.filter(d=>!d.expect.ask)){
+  const [name,before]=d.turns.at(-1).calls.find(([n])=>n===d.expect.tool);
+  assert.equal(name,d.expect.tool,d.id);
+  const changed=Object.keys({...before,...d.expect.args}).filter(k=>before[k]!==d.expect.args[k]);
+  assert.ok(changed.length>=1&&changed.every(k=>PARTY.includes(k)),d.id+': '+changed);
+ }
+});
+
+test('live scoring accepts the expected turn and rejects every bad variant of a party follow-up',()=>{
+ for(const d of party){
+  if(d.expect.ask){
+   assert.equal(passes(d,[],'Is the 75000 miles and $1200 per person, or the total for both of you?'),true,d.id+': a question');
+   assert.equal(passes(d,[],'OK, for two of you.'),false,d.id+': no question asked');
+   assert.equal(passes(d,[['list_cards',{}]],'Per person or in total?'),true,d.id+': reading the wallet is not the planner');
+  }else{
+   assert.equal(passes(d,[[d.expect.tool,d.expect.args]]),true,d.id);
+   assert.equal(argumentsMatch(d.expect,{name:d.expect.tool,args:d.expect.args}),true,d.id);
+  }
+  for(const b of d.bad)assert.equal(passes(d,[b.call],'?'),false,d.id+': '+b.why);
+ }
+});
+
+test('the basis of the stated prices counts only with a count, and an omitted basis is the tool default',()=>{
+ const two=byId('party-two-of-us-en').expect,call=args=>({name:'plan_flight',args});
+ assert.equal(argumentsMatch(two,call({...two.args,pricesStatedAs:'per-traveller'})),true,'the default said out loud');
+ assert.equal(argumentsMatch(two,call({...two.args,pricesStatedAs:'total'})),false);
+ const total=byId('party-total-hans').expect,{pricesStatedAs,...noBasis}=total.args;
+ assert.equal(argumentsMatch(total,call(noBasis)),false,'an omitted basis is per traveller');
+ const rooms=byId('party-rooms-hans').expect;
+ assert.equal(argumentsMatch(rooms,{name:'plan_stay',args:{...rooms.args,pricesStatedAs:'per-room'}}),true);
+ assert.equal(argumentsMatch(rooms,{name:'plan_stay',args:{...rooms.args,pricesStatedAs:'total'}}),false);
+ // A dialogue with no count is scored as before (#780, #813).
+ const cash=byId('cash-fare-change-en').expect;
+ assert.equal(argumentsMatch(cash,call(cash.args)),true);
+});
+
+test('the tool itself, not the model, turns the new party into totals (#812, #871)',()=>{
+ const two=tool('plan_flight',byId('party-two-of-us-en').expect.args);
+ assert.deepEqual(two.travellers.total,{milesNeeded:150000,cashFare:2400});
+ const total=tool('plan_flight',byId('party-total-hans').expect.args);
+ assert.deepEqual(total.travellers.total,{milesNeeded:75000});
+ const rooms=tool('plan_stay',byId('party-rooms-hans').expect.args);
+ assert.deepEqual(rooms.rooms.total,{pointsPerNight:40000});
+ assert.equal(tool('plan_trip',byId('party-trip-added-hant').expect.args).flight.travellers.total.milesNeeded,150000);
+});
+
+test('party follow-ups replay through the real agent loop, and the dry run of an ask dialogue makes no call',async()=>{
+ for(const d of party){
+  const {fixtureIssues,sent}=await replay(d);
+  assert.deepEqual(fixtureIssues,[],d.id);
+  assert.equal(sent.messages.at(-1).content,d.question,d.id);
+ }
+ const d=byId('party-unclear-ask-en'),calls=[];
+ const {finalResult}=await replay(d,{finalRequest:async()=>({message:{role:'assistant',content:'Are the miles and the fare you gave per person, or the total for both of you?'}})});
+ assert.equal(passes(d,calls,finalResult.answer),true);
+});
+
+test('the party follow-ups are reached early in the weekly live run',()=>{
+ const kinds=[...new Set(dialogues.map(d=>d.kind))];
+ assert.ok(interleaved(dialogues).slice(0,kinds.length).some(d=>d.kind==='party-followup'));
 });

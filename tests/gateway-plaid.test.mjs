@@ -432,3 +432,71 @@ test('metrics: an unknown Plaid error code is written as other; a throwing bindi
  const token=await signIn(t);
  assert.equal((await t.call('GET',ROUTES.plaidCards,undefined,{token})).status,200);
 });
+
+// #862: the Link page run in a stub browser. `search` is the page URL's query, `stored` the localStorage value (or null).
+async function runLinkPage({search='',hash='',stored=null,language='en-US'}={}){
+ const vm=await import('node:vm');
+ const {linkPage}=await import('../gateway/src/plaidPage.js');
+ const html=await linkPage().text();
+ const script=[...html.matchAll(/<script nonce="[^"]+">([\s\S]*?)<\/script>/g)].at(-1)[1];
+ const els={};
+ const el=id=>els[id]||(els[id]={id,textContent:'',className:'',hidden:true,disabled:false,href:'',addEventListener(){}});
+ const store=new Map(stored?[['cardybara-plaid-link-v1',stored]]:[]);
+ const fetches=[],created=[];
+ const ctx={
+  document:{getElementById:el,documentElement:{}},navigator:{language},
+  location:{search,hash,pathname:'/v2/plaid/link',href:GW+'/v2/plaid/link'+search+hash,replace(){}},
+  history:{replaceState(){}},
+  localStorage:{getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)},
+  fetch:async(path,init)=>{fetches.push({path,body:JSON.parse(init.body)});return {ok:true,status:200,json:async()=>({linkToken:'link-sandbox-synthetic-0001',mode:'new'})};},
+  Plaid:{create:opts=>{created.push(opts);return {open(){},destroy(){}};}},
+  URLSearchParams,JSON,Date,setTimeout,decodeURIComponent,
+ };
+ vm.runInNewContext(script,ctx);
+ await new Promise(r=>setTimeout(r,0));
+ return {status:el('status'),fetches,created};
+}
+const HANDLE='pls_'+'A'.repeat(43);
+
+test('Link page: an OAuth return with no stored handle says another browser window got it, not that the link expired (#862)',async()=>{
+ const en=await runLinkPage({search:'?oauth_state_id=synthetic-state-1'});
+ assert.match(en.status.textContent,/different browser window/);
+ assert.match(en.status.textContent,/Home Screen/);
+ assert.doesNotMatch(en.status.textContent,/expired/);
+ assert.equal(en.status.className,'error');
+ assert.equal(en.fetches.length,0,'no handle, so nothing is asked of the gateway');
+ const cn=await runLinkPage({search:'?oauth_state_id=x',language:'zh-CN'});
+ assert.match(cn.status.textContent,/另一个浏览器窗口/);assert.match(cn.status.textContent,/主屏幕/);
+ const tw=await runLinkPage({search:'?oauth_state_id=x',language:'zh-TW'});
+ assert.match(tw.status.textContent,/另一個瀏覽器視窗/);assert.match(tw.status.textContent,/主畫面/);
+ assert.notEqual(tw.status.textContent,cn.status.textContent);
+ // A plain load with no handle anywhere still gets the expired message.
+ const plain=await runLinkPage();
+ assert.match(plain.status.textContent,/expired/);
+});
+
+test('Link page: an OAuth return with a stored handle resumes Link with the same handle and receivedRedirectUri',async()=>{
+ const r=await runLinkPage({search:'?oauth_state_id=synthetic-state-2',stored:JSON.stringify({handle:HANDLE,back:null,at:Date.now()})});
+ assert.deepEqual(r.fetches,[{path:'/v2/plaid/link/token',body:{handle:HANDLE}}]);
+ assert.equal(r.created.length,1);
+ assert.equal(r.created[0].token,'link-sandbox-synthetic-0001');
+ assert.equal(r.created[0].receivedRedirectUri,GW+'/v2/plaid/link?oauth_state_id=synthetic-state-2');
+ assert.doesNotMatch(r.status.textContent,/different browser window|expired/);
+});
+
+test('metrics: an OAuth return to the Link page is link_oauth_return with no query value; a plain load stays link_page (#862)',async()=>{
+ const {ROUTE_NAMES}=await import('../gateway/src/metrics.js');
+ assert.ok(ROUTE_NAMES.plaid.includes('link_oauth_return'),'the weekly report accepts the new name');
+ assert.ok(ROUTE_NAMES.plaid.includes('link_page'));
+ const points=[];
+ const t=await setup({vars:{AGENT_METRICS:{writeDataPoint:p=>points.push(structuredClone(p))}}});
+ const STATE='synthetic-oauth-state-0042';
+ assert.equal((await t.call('GET',ROUTES.plaidLink+'?oauth_state_id='+STATE,undefined,{origin:null})).status,200);
+ assert.deepEqual(points.at(-1).blobs,['plaid','link_oauth_return','']);
+ assert.equal((await t.call('GET',ROUTES.plaidLink,undefined,{origin:null})).status,200);
+ assert.deepEqual(points.at(-1).blobs,['plaid','link_page','']);
+ assert.equal((await t.call('GET',ROUTES.plaidLink+'?other=1',undefined,{origin:null})).status,200);
+ assert.deepEqual(points.at(-1).blobs,['plaid','link_page','']);
+ const all=JSON.stringify(points);
+ assert.ok(!all.includes(STATE)&&!all.includes('oauth_state_id'),'no query name or value in any point');
+});

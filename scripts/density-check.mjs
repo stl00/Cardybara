@@ -1,15 +1,24 @@
 // `node scripts/density-check.mjs`: the quiet-UI density check (stl00/Cardybara#683). Builds dist/web if stale, opens each
 // screen at 375x812 in headless Chrome with a synthetic 5-card wallet and a fixed clock (loopback only; every other
 // request is answered by an in-page stub), counts what is visible in the first viewport, and prints the table against
-// scripts/density-budgets.mjs. Exits 1 when an enforcing screen is over budget or a screen cannot be measured.
+// scripts/density-budgets.mjs. The `-busy` screens use a busier synthetic wallet (#750) and also check that the overdue
+// tag stays on screen. Exits 1 when an enforcing screen is over budget, a screen cannot be measured, or a must-show
+// item is missing.
+// The `ext-` screens (#751) measure the packaged extension's wallet page (release/, installed unpacked in a clean profile
+// the way scripts/e2e-extension.mjs does) at a 1280x800 desktop viewport, with the same wallet and clock; no bank page is
+// opened. They need release/ built: without it they are left out locally and fail on GitHub Actions.
 // Without Chrome it skips locally and fails on GitHub Actions.
+import {existsSync, mkdtempSync, rmSync} from 'node:fs';
 import {appendFile} from 'node:fs/promises';
-import {pathToFileURL} from 'node:url';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import {PHONE, withPhone} from '../tests/helpers/mobile-chrome.mjs';
+import {extractPackage, locateZip} from './e2e-extension.mjs';
 import {prepareWebTestBuild} from '../tests/helpers/web-test-build.mjs';
 import {findChrome} from './dev-collector/chrome-launcher.mjs';
 import {GUIDE_KEY} from '../src/webFirstLaunch.js';
-import {PARAGRAPH_CHARS, SCREENS} from './density-budgets.mjs';
+import {NOT_PRIMARY, PARAGRAPH_CHARS, SCREENS} from './density-budgets.mjs';
 
 // ---- the synthetic wallet: made-up cards, tails, dates and amounts -------------------------------------------------
 const NOW = '2026-11-10T18:00:00.000Z';
@@ -49,20 +58,53 @@ const SETTINGS_SETUP = `(()=>{const real=window.fetch;window.fetch=async(url,ini
   + set('cardybara-account-session-v1', JSON.stringify({token: 'cbs_' + 'A'.repeat(43), expiresAt: 4000000000, email: 'synthetic.user@example.test'}))
   + set('cardybara-sync-v1', JSON.stringify({on: false})) + set('cardybara-plaid-cards-v1', JSON.stringify(PLAID));
 
+// #750: the busy wallet. The same five cards in the states that add tags, lines and banners, one per card: an overdue
+// bill (a), a Plaid-linked card (b, matched by issuer and last four), a due date the bank printed without a year (c), a
+// credit balance (d), and a sixth card found on a bank page whose last reading is weeks old (f). All made up.
+export const BUSY_OVERDUE_TAIL = '1111';
+const BUSY_CARDS = [...CARDS, {id: 'synthetic-f', bank: 'Chase', name: 'Freedom Unlimited', tail: '6666', currency: 'USD', identitySource: 'bank-page'}];
+const BUSY_EDITS = [
+  {cardId: 'synthetic-a', feeDate: {month: 3, day: 15}, bill: {statement: 120, minimum: 10, due: '2026-11-05', at: '2026-11-04T12:00:00.000Z'}},
+  {cardId: 'synthetic-e', feeDate: {month: 12, day: 20}},
+];
+const reading = (id, capturedAt, fields) => ({id, capturedAt, fields, fieldCapturedAt: Object.fromEntries(Object.keys(fields).map(k => [k, capturedAt]))});
+const bankEntry = (attemptedAt, patches) => ({status: 'updated', attemptedAt, receivedCount: patches.length, patches});
+// In the shape of the live store (src/live.js), which src/bankReadings.js reads and writes.
+export const BUSY_LIVE = {
+  'Amex US': bankEntry('2026-11-09T15:00:00.000Z', [reading('synthetic-c', '2026-11-09T15:00:00.000Z', {balance: 60, statement: 60, minimum: 10, duePartial: 'Nov 28'})]),
+  Bilt: bankEntry('2026-11-09T15:00:00.000Z', [reading('synthetic-d', '2026-11-09T15:00:00.000Z', {balance: -25.5, statement: 0, minimum: 0})]),
+  Chase: bankEntry('2026-10-01T15:00:00.000Z', [reading('synthetic-f', '2026-10-01T15:00:00.000Z', {balance: 300, statement: 90, minimum: 25, due: '2026-10-26'})]),
+};
+export const BUSY_PLAID = {items: [{itemId: 'item_1', institution: 'Chase', status: 'ok', historicalComplete: true}],
+  cards: [plaidCard(2, 'item_1', 'Chase', {mask: '2222', name: 'Synthetic Chase Card', dueDate: '2026-11-28'})]};
+export const BUSY_SETUP = set('cardybara-wallet-cards-v1', JSON.stringify(BUSY_CARDS)) + set('cardybara-card-edits-v1', JSON.stringify(BUSY_EDITS))
+  + set('cardybara-bank-live-v1', JSON.stringify(BUSY_LIVE)) + set('cardybara-plaid-cards-v1', JSON.stringify(BUSY_PLAID));
+
 // ---- how each screen is reached ------------------------------------------------------------------------------------
-const ROUTES = {
+export const ROUTES = {
   overview: async c => { await c.goto('/#overview'); await c.until(`document.querySelector('.credit-manager')`, 'Overview'); },
   wallet: async c => { await c.goto('/#wallet'); await c.until(`document.querySelectorAll('.wallet-card').length===5`, 'five card tiles'); },
   drawer: async c => { await ROUTES.wallet(c); await c.tap('.wallet-card .card-title'); await c.until(`document.querySelector('.ant-drawer-open .ant-drawer-section')`, 'the card drawer'); },
   credits: async c => { await c.goto('/#credits'); await c.until(`document.querySelector('.credit-row')`, 'credit rows'); },
   rewards: async c => { await c.goto('/#rewards'); await c.until(`document.querySelector('.ant-layout-content')?.innerText.trim().length>0`, 'Rewards'); },
+  guide: async c => { await c.goto('/#guide'); await c.until(`document.querySelector('.guide-details')`, 'Guide'); },
+  catalog: async c => { await c.goto('/#catalog'); await c.until(`document.querySelector('.catalog-product')`, 'Catalog'); },
+  'overview-empty': async c => { await c.goto('/#overview'); await c.until(`document.querySelector('.empty-wallet-manual')`, 'the empty Overview'); },
+  'wallet-empty': async c => { await c.goto('/#wallet'); await c.until(`document.querySelector('.empty-wallet-manual')`, 'the empty wallet page'); },
+  'overview-busy': async c => { await ROUTES.overview(c); await c.until(`document.querySelector('.payment-row[data-state="overdue"]')`, 'the overdue payment row'); },
+  'wallet-busy': async c => { await c.goto('/#wallet'); await c.until(`document.querySelectorAll('.wallet-card').length===6`, 'six card tiles'); },
+  'drawer-busy': async c => { await ROUTES['wallet-busy'](c); await c.evaluate(`[...document.querySelectorAll('.wallet-card')].find(e=>e.innerText.includes('•••• ${BUSY_OVERDUE_TAIL}')).classList.add('density-target')`); await c.tap('.density-target .card-title'); await c.until(`document.querySelector('.ant-drawer-open .ant-drawer-section')`, 'the overdue card\'s drawer'); },
+  'credits-busy': async c => { await ROUTES.credits(c); },
   settings: async c => { await c.goto('/#settings'); await c.until(`document.querySelector('.plaid-cards')?.innerText.includes('Synthetic Card 8')`, 'the connected cards'); },
 };
-const SETUP = {settings: SETTINGS_SETUP};
+// #740: the empty wallet, the first thing a new user sees. The same page with no cards stored.
+const EMPTY_SETUP = `localStorage.removeItem('cardybara-wallet-cards-v1');localStorage.removeItem('cardybara-card-edits-v1');localStorage.removeItem('cardybara-backup-nudge-v1');`;
+const SETUP = {settings: SETTINGS_SETUP, 'overview-empty': EMPTY_SETUP, 'wallet-empty': EMPTY_SETUP,
+  'overview-busy': BUSY_SETUP, 'wallet-busy': BUSY_SETUP, 'drawer-busy': BUSY_SETUP, 'credits-busy': BUSY_SETUP};
 
 // Runs in the page.
 const measureExpression = screen => `(()=>{
-  const cfg=${JSON.stringify({within: screen.within || null, rows: screen.rows || null, rowButtonExclude: screen.rowButtonExclude || null, filters: screen.filters || null})};
+  const cfg=${JSON.stringify({within: screen.within || null, rows: screen.rows || null, rowButtonExclude: screen.rowButtonExclude || null, filters: screen.filters || null, mustShow: screen.mustShow || null})};
   const root=cfg.within?document.querySelector(cfg.within):document.body;
   if(!root)return null;
   const rendered=el=>{const r=el.getBoundingClientRect();if(!(r.width>0&&r.height>0))return false;
@@ -72,11 +114,12 @@ const measureExpression = screen => `(()=>{
   const all=(sel,scope=root)=>[...scope.querySelectorAll(sel)].filter(rendered);
   const seen=sel=>all(sel).filter(inView);
   const paragraphs=seen('.ant-typography-secondary').filter(e=>(e.tagName==='DIV'||e.innerText.trim().length>=${PARAGRAPH_CHARS})&&!e.parentElement.closest('.ant-typography-secondary'));
-  const out={buttons:seen('.ant-btn').length,tags:seen('.ant-tag').length,alerts:seen('.ant-alert').length,paragraphs:paragraphs.length};
+  const out={buttons:seen('.ant-btn').length,primaries:seen('.ant-btn-primary').filter(b=>!b.matches(${JSON.stringify(NOT_PRIMARY)})).length,tags:seen('.ant-tag').length,alerts:seen('.ant-alert').length,paragraphs:paragraphs.length};
   if(cfg.rows){const rows=all(cfg.rows),most=f=>Math.max(0,...rows.map(f));out.rows=rows.length;
     out.tagsPerRow=most(r=>all('.ant-tag',r).length);
     out.buttonsPerRow=most(r=>all('.ant-btn',r).filter(b=>!cfg.rowButtonExclude||!b.matches(cfg.rowButtonExclude)).length);}
   if(cfg.filters)out.filterRows=all(cfg.filters).length;
+  if(cfg.mustShow)out.shown=Object.fromEntries(cfg.mustShow.map(m=>[m.name,all(m.row).filter(r=>!m.rowText||r.innerText.includes(m.rowText)).some(r=>(!m.firstViewport||inView(r))&&all('.ant-tag',r).some(t=>t.innerText.trim()===m.tag&&(!m.firstViewport||inView(t))))]));
   return out;
 })()`;
 
@@ -103,20 +146,40 @@ export function judge(screens, measured) {
     const over = !missing && count > budget;
     rows.push({screen: screen.label, metric, count: missing ? null : count, budget, baseline: screen.baseline?.[metric], mode: screen.mode, over, failed: screen.mode === 'enforce' && (over || missing)});
   }
+  // The red line of #682: what must stay on screen however quiet the rest is. Missing fails in either mode.
+  for (const screen of screens) for (const m of screen.mustShow || []) {
+    const shown = measured[screen.id]?.shown?.[m.name];
+    rows.push({screen: screen.label, metric: m.name, count: shown === undefined ? null : shown ? 1 : 0, need: 1, mode: screen.mode, over: shown === false, failed: shown !== true});
+  }
   return {rows, failed: rows.some(r => r.failed)};
 }
 
 export function formatTable({rows}) {
   const status = r => r.failed ? 'FAIL' : r.count === null ? 'not measured' : r.over ? 'over' : 'ok';
   return ['| Screen | Metric | Now | Budget | Recorded | Mode | Result |', '|---|---|---|---|---|---|---|',
-    ...rows.map(r => `| ${r.screen} | ${r.metric} | ${r.count ?? '-'} | <= ${r.budget} | ${r.baseline ?? '-'} | ${r.mode} | ${status(r)} |`)].join('\n');
+    ...rows.map(r => `| ${r.screen} | ${r.metric} | ${r.count ?? '-'} | ${r.need ? '>= ' + r.need : '<= ' + r.budget} | ${r.baseline ?? '-'} | ${r.mode} | ${status(r)} |`)].join('\n');
 }
 
-export async function runDensity({dir = prepareWebTestBuild(), screens = SCREENS, routes = ROUTES, init = INIT, setup = SETUP} = {}) {
+export const DESKTOP = {width: 1280, height: 800};
+export const RELEASE_DIR = fileURLToPath(new URL('../release', import.meta.url));
+
+// The packaged extension from release/ (checked against its SHA256SUMS), unpacked into a temporary directory.
+export async function prepareExtension(release = RELEASE_DIR) {
+  const {zip, sums} = await locateZip(release);
+  const dir = mkdtempSync(join(tmpdir(), 'cardybara-density-ext-'));
+  process.once('exit', () => rmSync(dir, {recursive: true, force: true}));
+  return extractPackage(zip, sums, dir);
+}
+
+// A screen's route and setup are its `route` (the web screen it mirrors, for the extension screens) or its id.
+// `dir` is only built when a web screen needs it, `extension` only unpacked when an extension screen does.
+export async function runDensity({dir, extension, screens = SCREENS, routes = ROUTES, init = INIT, setup = SETUP} = {}) {
   const measured = {};
   for (const screen of screens) {
+    const key = screen.route || screen.id, ext = screen.runtime === 'extension';
+    const where = ext ? {extension: extension ??= await prepareExtension(), viewport: DESKTOP, mobile: false} : {dir: dir ??= prepareWebTestBuild()};
     // One browser per screen: no state carries over.
-    await withPhone(async c => { await routes[screen.id](c); measured[screen.id] = await measure(c, screen); }, {dir, init: init + (setup[screen.id] || '')});
+    await withPhone(async c => { await routes[key](c); measured[screen.id] = await measure(c, screen); }, {...where, init: init + (setup[key] || '')});
   }
   return {measured, ...judge(screens, measured)};
 }
@@ -127,9 +190,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log('density-check: no Chrome on this machine, not run');
     process.exit(process.env.GITHUB_ACTIONS ? 1 : 0);
   }
-  const result = await runDensity();
+  let screens = SCREENS;
+  if (!existsSync(RELEASE_DIR)) {
+    if (process.env.GITHUB_ACTIONS) { console.error('density-check: release/ is not built; run npm run build:release first'); process.exit(1); }
+    console.log('density-check: release/ is not built, the extension screens are not run (npm run build:release)');
+    screens = SCREENS.filter(s => s.runtime !== 'extension');
+  }
+  const result = await runDensity({screens});
   const table = formatTable(result);
-  console.log(`First viewport, ${PHONE.width}x${PHONE.height}, synthetic 5-card wallet\n\n${table}`);
-  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `### UI density (${PHONE.width}x${PHONE.height})\n\n${table}\n`);
-  if (result.failed) { console.error('\ndensity-check: an enforcing screen is over its budget (scripts/density-budgets.mjs)'); process.exit(1); }
+  const title = `First viewport: web ${PHONE.width}x${PHONE.height}, extension (ext-) ${DESKTOP.width}x${DESKTOP.height}; synthetic 5-card wallet (busy: 6 cards)`;
+  console.log(`${title}\n\n${table}`);
+  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `### UI density\n\n${title}\n\n${table}\n`);
+  if (result.failed) { console.error('\ndensity-check: an enforcing screen is over its budget, or a must-show item is missing (scripts/density-budgets.mjs)'); process.exit(1); }
 }

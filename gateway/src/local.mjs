@@ -51,7 +51,7 @@ export function localGateway({vars={},bindings={},fetch,log=()=>{},now,observe,w
  * An in-memory stand-in for a D1 database, enough for the statements gateway/src/accounts.js makes: CREATE TABLE
  * (column PRIMARY KEY / UNIQUE / NOT NULL / DEFAULT, table PRIMARY KEY (a, b)), INSERT [OR IGNORE | OR REPLACE] with
  * ? or literal values, SELECT columns, UPDATE ... SET col = value, DELETE, with WHERE conditions joined by AND
- * (=, !=, <, >, <=, >=). Anything else throws, so a statement the real D1 would need is noticed in the tests.
+ * (=, !=, <, >, <=, >=), and the bounded `DELETE ... WHERE rowid IN (SELECT rowid ... LIMIT n)` of purge.js. Anything else throws, so a statement the real D1 would need is noticed in the tests.
  * `exec(sql)` runs a migration file. `tables` is the data, for tests that count rows.
  */
 export function memoryD1(){
@@ -106,6 +106,12 @@ export function memoryD1(){
    }
    table(name).push(row);return {results:[],changes:1};
   }
+  // One column with its row count, as in the Plaid slot count of plaid.js (#861): SELECT col, COUNT(*) AS n FROM t GROUP BY col.
+  if((m=/^SELECT ([a-z_]+), COUNT\(\*\) AS ([a-z_]+) FROM ([a-z_]+) GROUP BY ([a-z_]+)$/i.exec(s))){
+   const [,col,as,name,by]=m;if(col!==by)throw Error('memoryD1: unsupported statement '+s.slice(0,40));
+   const counts=new Map();for(const r of table(name))counts.set(r[col],(counts.get(r[col])||0)+1);
+   return {results:[...counts].map(([v,n])=>({[col]:v,[as]:n})),changes:0};
+  }
   if((m=/^SELECT (.+?) FROM ([a-z_]+)(?: WHERE (.+))?$/i.exec(s))){
    const [,cols,name,cond]=m,test=where(cond,args),rows=table(name).filter(test);
    const pick=cols.trim()==='*'?r=>({...r}):r=>Object.fromEntries(cols.split(',').map(c=>c.trim()).map(c=>[c,r[c]]));
@@ -117,6 +123,15 @@ export function memoryD1(){
    const rows=table(name).filter(where(cond,args));
    for(const r of rows)for(const [c,v] of assign)r[c]=v;
    return {results:[],changes:rows.length};
+  }
+  // The bounded delete of gateway/src/purge.js (D1 has no DELETE ... LIMIT): the first n matching rows of one table.
+  if((m=/^DELETE FROM ([a-z_]+) WHERE rowid IN \(SELECT rowid FROM ([a-z_]+) WHERE (.+) LIMIT (\S+)\)$/i.exec(s))){
+   const [,name,inner,cond,lim]=m;if(name!==inner)throw Error('memoryD1: unsupported statement '+s.slice(0,40));
+   const test=where(cond,args),n=value(lim,args);
+   if(!Number.isInteger(n)||n<0)throw Error('memoryD1: bad LIMIT');
+   const doomed=new Set(table(name).filter(test).slice(0,n));
+   tables.set(name,table(name).filter(r=>!doomed.has(r)));
+   return {results:[],changes:doomed.size};
   }
   if((m=/^DELETE FROM ([a-z_]+)(?: WHERE (.+))?$/i.exec(s))){
    const [,name,cond]=m,test=where(cond,args),before=table(name).length;

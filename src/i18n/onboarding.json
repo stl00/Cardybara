@@ -53,7 +53,8 @@
     "连接卡片": "Connect a card",
     "记下你的信用卡，就能看到福利、额度和年费日。数据默认只保存在这个浏览器里。": "Add your credit cards to see their benefits, credits and annual fee dates. By default the data stays in this browser.",
     "查看": "View",
-    "开启": "Turn on"
+    "开启": "Turn on",
+    "已经在别的设备用 Cardybara？": "Already use Cardybara on another device?"
   },
   "zh-TW": {
     "添加卡片": "新增卡片",
@@ -109,6 +110,7 @@
     "连接卡片": "連接卡片",
     "记下你的信用卡，就能看到福利、额度和年费日。数据默认只保存在这个浏览器里。": "記下你的信用卡，就能看到福利、額度和年費日。資料預設只保存在這個瀏覽器裡。",
     "查看": "查看",
-    "开启": "開啟"
+    "开启": "開啟",
+    "已经在别的设备用 Cardybara？": "已經在其他裝置使用 Cardybara？"
   }
 }

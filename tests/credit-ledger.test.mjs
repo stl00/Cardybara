@@ -62,8 +62,10 @@ test('every bucket adds up to what is available, for both bases and any marks',(
 test('with no marks nothing is used: ended cycles are not captured, never used',()=>{
  for(const basis of ['card-year','calendar-year'])for(const l of creditLedger([plat,csr],[],asOf,{basis})){assert.equal(l.used,0);assert.ok(l.notCaptured>0);assert.equal(l.unused+l.skipped,0);}
 });
-test('a mark made against an older rule revision does not count',()=>{
- const stale={...events[0],revisionId:'rule.x@0'};
+// An older revision of the same rule keeps counting (see credit-mark-revisions.test.mjs, #771); a revision the
+// knowledge data does not have, or another rule's, does not.
+test('a mark whose revision the knowledge data does not have does not count',()=>{
+ const stale={...events[0],revisionId:JSON.parse(events[0].key)[1]+'@1999-01-01.0'};
  const l=by(creditLedger([plat],[stale],asOf,{basis:'card-year'}),'plat');assert.equal(l.used,0);
 });
 test('a partly used cycle with no amount written down is not captured, not used',()=>{
@@ -169,4 +171,43 @@ test('a four-year credit used in the previous window counts there and not in the
 test('the default is still the current period',()=>{
  const a=creditLedger([plat],events,asOf,{basis:'card-year'})[0],b=creditLedger([plat],events,asOf,{basis:'card-year',previous:false})[0];
  assert.deepEqual(a,b);assert.equal(a.previous,false);
+});
+// "Stop reminding" keeps what the user captured (#832): a dismissed credit still counts its used / partly used cycles,
+// and only those. Synthetic Sapphire Reserve, calendar 2026, Lyft 10/month marked used Jan-Mar, then dismissed.
+const lyftKey=JSON.stringify(['csr','rule.chase-us-sapphire-reserve.lyft']);
+const dismissLyft={id:'dl',key:lyftKey,status:'dismissed',at:'2026-11-15T00:00:00.000Z'};
+const lyftUsed=[['01',31],['02',28],['03',31]].map(([m,l])=>mark(csr,'lyft',...month(m,l),'used'));
+const cal=evs=>by(creditLedger([csr],evs,asOf,{basis:'calendar-year'}),'csr');
+const lyftOf=l=>l.credits.find(c=>c.ruleId==='rule.chase-us-sapphire-reserve.lyft');
+test('a dismissed monthly credit keeps its used months and drops the rest',()=>{
+ const kept=cal(lyftUsed),gone=cal([...lyftUsed,dismissLyft]),bare=cal([dismissLyft]);
+ // Not dismissed: Lyft 12x10 = 120, used 30, not captured Apr-Oct 70, open Nov-Dec 20.
+ assert.deepEqual(pick(lyftOf(kept)),{available:120,used:30,unused:0,skipped:0,notCaptured:70,open:20});
+ assert.equal(kept.used,30);
+ // Dismissed: used stays 30; the unmarked months leave available, not captured and open.
+ assert.equal(gone.used,30);
+ assert.deepEqual(pick(lyftOf(gone)),{available:30,used:30,unused:0,skipped:0,notCaptured:0,open:0});
+ assert.equal(lyftOf(gone).cycles,3);assert.equal(lyftOf(gone).dismissed,true);
+ assert.deepEqual(pick(gone),{...pick(bare),available:cents(bare.available+30),used:30},'only the used months come back');
+ assert.equal(gone.notCaptured,cents(kept.notCaptured-70));assert.equal(gone.open,cents(kept.open-20));
+ assert.equal(Math.round((gone.used+gone.unused+gone.skipped+gone.notCaptured+gone.open)*100),Math.round(gone.available*100),'invariant holds');
+ // A partly used month with an amount keeps its rest as unused, exactly as before dismissal; skipped / unused months stay out.
+ const more=[...lyftUsed,mark(csr,'lyft',...month('04',30),'partial',4),mark(csr,'lyft',...month('05',31),'skipped'),mark(csr,'lyft',...month('06',30),'unused'),mark(csr,'lyft',...month('07',31),'partial')];
+ assert.deepEqual(pick(lyftOf(cal([...more,dismissLyft]))),{available:40,used:34,unused:6,skipped:0,notCaptured:0,open:0});
+});
+test('a dismissed credit with no used mark leaves the ledger exactly as before',()=>{
+ const bare=cal([dismissLyft]);
+ assert.equal(bare.available,2055,'2175 minus Lyft 120');assert.equal(lyftOf(bare),undefined);
+ assert.deepEqual(cal([...lyftUsed.map(m=>({...m,status:'unused'})),dismissLyft]),bare);
+});
+test('restoring a dismissed credit is identical to never dismissing it',()=>{
+ const restored=cal([...lyftUsed,dismissLyft,{id:'rl',key:lyftKey,status:'restored',at:'2026-11-16T00:00:00.000Z'}]);
+ assert.deepEqual(restored,cal(lyftUsed));
+});
+test('a dismissed four-year credit used inside the window still appears in offCycle',()=>{
+ const d={id:'dg',key:JSON.stringify([csr.id,ge.knowledgeRuleId]),status:'dismissed',at:'2026-11-15T00:00:00.000Z'};
+ const l=creditLedger([csr],[fourYear('2026-09-10'),d],asOf,{basis:'card-year'})[0];
+ assert.deepEqual(l.offCycle,{available:120,used:120,count:1,credits:[{ruleId:ge.knowledgeRuleId,title:ge.title,kind:'four-year',usedOn:'2026-09-10'}]});
+ assert.equal(l.excluded.oneOffOrOngoing,creditLedger([csr],[d],asOf,{basis:'card-year'})[0].excluded.oneOffOrOngoing);
+ assert.equal(creditLedger([csr],[fourYear('2026-05-01'),d],asOf,{basis:'card-year'})[0].offCycle.count,0,'used outside the window');
 });

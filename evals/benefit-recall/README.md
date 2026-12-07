@@ -403,6 +403,28 @@ Pass conditions, from #575: frozen noise at most 20%, held-out recall@12 at leas
 | Judge call share, per set (of questions / of those that searched) | dev 16.4% / 18.7% (38 calls) · held-out 2.6% / 3.1% (3) · frozen 44.2% / 47.9% (26) |
 | Spend | about $0.1555 at assumed peak prices |
 
+## Fixes after the #575 live run (#719, 2026-12-02): offline replay only; live run not done
+
+`node scripts/replay-benefit-shipped.mjs` re-runs the `find_benefits` calls stored in a shipped-path report on the current code, with a stub judge (keep-all = the search alone; reject-all = the floor the gate allows). No model, no spend. The model's tool choice is fixed by the report, so routing changes are not measured by it.
+
+Three changes, each chosen on dev only (frozen and held-out ids were only read back afterwards):
+
+1. **Widening a narrow filter.** A `scenarioId`/`category` search that returns some rules but fewer than 12 is topped up with at most 3 rules from the same search without those two filters, ranked after every filtered rule and marked `retrieval.widened`. An empty filtered result is not widened (no new noise on no-answer questions), and programme, card and region stay hard filters.
+2. **Judge gate.** Widened rules are ignored by `isWeakMatch`. `JUDGE_GATE.topScoreBelow` goes from 15 to 21 (still no worded rule). On the dev set's stored live calls: no-answer questions that are noisy without ever reaching the judge 21 → 8, scored questions exposed to the judge 5 → 6 of 117; at 22 or above exposure grows with no more noise covered.
+3. **Routing.** The system prompt and the `find_protections`, `choose_card` and `query_credits` descriptions ask for `find_benefits` in the same round whenever the user asks whether a held card has, covers or offsets something. Not measurable offline.
+
+The shipped report now also keeps the arguments of the other tool calls (`otherCalls`), so a future run can be re-scored with `query_credits`/`find_protections` results credited (printed as informational; the #575 target still counts `find_benefits` only).
+
+Replay of `shipped-2026-12-01-f9558c85` (stored live → this code, keep-all judge / reject-all judge):
+
+| set | recall@12 | no-answer noise | noisy, never judged |
+| --- | --- | --- | --- |
+| dev | 80.5 → 82.9 / 80.0 | 41.2 → 73.5 / 20.6 | 21 → 8 |
+| held-out | 79.6 → 80.5 / 79.1 | 11.1 → 22.2 / 11.1 | 1 → 1 |
+| frozen no-answer | – | 28.8 → 69.2 / 19.2 | 13 → 9 |
+
+Read the noise columns as bounds: the real judge lies between keep-all and reject-all on the questions the gate newly sends to it. Held-out recall cannot reach 90.9 without routing (16 never-searched questions); that needs the owner-approved live run of `npm run eval:benefit-recall:shipped`.
+
 ## Live re-measure after soft filters and routing (#290, 2026-11-15)
 
 One live run of `npm run eval:benefit-recall:live` from the `Live one-off measurement` workflow (run 43762741146, commit 7f8f822 on main after #145 and #180), owner-approved with a 0.50 USD cap. Model `deepseek-flash`, production system prompt and tools, synthetic portfolios only. 335 calls, 2.26M prompt tokens (95% cached), 31k output tokens: **about $0.083 at the assumed peak prices**. Model errors 0, failed requests 0, not run 0. Report: CI artifact `live-measure-recall` (`recall.json`: ids, tool names, `find_benefits` arguments and counts only). Everything below is read from that report. The same-ids and misfill numbers were computed offline from its stored calls, with no model and no spend; re-scoring the stored calls with the current search reproduces the live recall of every searching question exactly (121/121 dev, 96/96 held-out).

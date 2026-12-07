@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {cardProducts} from '../src/productCatalog.js';
+import {cardProducts,cardPresentation} from '../src/productCatalog.js';
 const read=p=>readFileSync(new URL(`../${p}`,import.meta.url));
 const overrides=JSON.parse(read('src/data/card-product-overrides.json'));
 const sources=JSON.parse(read('public/card-art-sources.json')),notes=read('public/ASSET-SOURCES.md').toString();
@@ -47,4 +47,15 @@ test('art with a recorded page comes from that issuer, with a date, terms and a 
 test('no product borrows another product\'s sourced art',()=>{
  const files=sourced.map(p=>p.art.file),images=sourced.map(p=>p.art.sourceUrl);
  assert.equal(new Set(files).size,files.length);assert.equal(new Set(images).size,images.length);
+});
+// #907: a Citi card read by the connection resolves to its own product's issuer art; products whose public page has no single card image keep the placeholder.
+test('Citi US cards resolve to their own sourced art',()=>{
+ for(const [name,id] of [['Citi Strata Card','citi-us-citi-strata-card'],['Citi / AAdvantage Globe Card','citi-us-citi-aadvantage-globe-card'],['AAdvantage MileUp Card','citi-us-aadvantage-mileup-card'],['Costco Anywhere Visa Card by Citi','citi-us-costco-anywhere-visa-card-by-citi'],['Citi Simplicity Card','citi-us-citi-simplicity-card']]){
+  const p=cardPresentation({bank:'Citi US',region:'US',name});
+  assert.equal(p.match.product?.id,id,name);assert.equal(p.art?.file,cardProducts.find(x=>x.id===id).art.file,name);assert.equal(p.art.verification,'issuer-asset',name);
+ }
+});
+test('Citi US products with no usable public card image keep the placeholder',()=>{
+ for(const id of ['citi-us-my-best-buy-credit-cards','citi-us-macys-credit-cards','citi-us-bloomingdales-credit-cards','citi-us-wayfair-credit-cards','citi-us-pro-xtra-credit-card','citi-us-tsc-credit-cards','citi-us-dillards-credit-cards','citi-us-goodyear-credit-card'])
+  assert.ok(!cardProducts.find(p=>p.id===id).art,id);
 });

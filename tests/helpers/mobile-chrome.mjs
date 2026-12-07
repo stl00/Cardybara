@@ -11,6 +11,7 @@ import {findChrome, SANDBOX_SAFE_ARGS} from '../../scripts/dev-collector/chrome-
 export {WEB_DIR};
 export const PHONE = {width: 375, height: 812};
 const wait = ms => new Promise(r => setTimeout(r, ms));
+const TAP_SETTLE_MS = 20000;
 
 function cdpPipe(child) {
   let next = 0, buffer = Buffer.alloc(0), gone = null;
@@ -79,14 +80,21 @@ export const AUDIT = `(()=>{
 
 // `origin`: an already running server (a Vite dev server for the collector flows) instead of serving `dir`.
 // `args`: extra Chrome flags (a host rule that points a name at a loopback stub). `onEvent`: receives every protocol event.
-export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external = '', args = [], onEvent} = {}) {
+// `viewport` and `mobile`: another screen than the phone (the density check's desktop extension screens, #751).
+// `language`: what navigator.languages reports (#942: with nothing saved the wallet follows it; headless Chrome would say en-US, so the
+// default pins zh-CN, which is what the tests written before that assumed).
+// `extension`: an unpacked extension directory to install instead of serving `dir`; the origin is then its
+// chrome-extension:// origin, and `goto('/#page')` opens its wallet page, index.html#page.
+export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external = '', args = [], onEvent, viewport = PHONE, mobile = true, extension = '', language = 'zh-CN'} = {}) {
   const work = await mkdtemp(join(tmpdir(), 'cardybara-phone-'));
   let server, child;
   try {
-    if (!external) server = await serve(dir);
-    const origin = external || `http://127.0.0.1:${server.address().port}`;
-    child = spawn(await findChrome(), ['--user-data-dir=' + join(work, 'profile'), '--remote-debugging-pipe', '--headless=new', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--force-color-profile=srgb', ...SANDBOX_SAFE_ARGS, ...args, 'about:blank'], {stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
+    if (!external && !extension) server = await serve(dir);
+    let origin = external || (server ? `http://127.0.0.1:${server.address().port}` : '');
+    const extensionArgs = extension ? ['--enable-unsafe-extension-debugging', '--disable-sync', '--disable-component-update'] : [];
+    child = spawn(await findChrome(), ['--user-data-dir=' + join(work, 'profile'), '--remote-debugging-pipe', '--headless=new', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--force-color-profile=srgb', ...extensionArgs, ...SANDBOX_SAFE_ARGS, ...args, 'about:blank'], {stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
     const send = cdpPipe(child);
+    if (extension) origin = 'chrome-extension://' + (await send('Extensions.loadUnpacked', {path: extension})).id;
     if (onEvent) send.on(onEvent);
     // Every uncaught exception, console.error and error-level browser log of the session, as `ctl.errors` (#610).
     const collected = errorCollector();
@@ -97,9 +105,10 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
     await page('Page.enable');
     await page('Runtime.enable');
     await page('Log.enable');
-    await page('Emulation.setDeviceMetricsOverride', {...PHONE, deviceScaleFactor: 2, mobile: true});
+    await page('Emulation.setDeviceMetricsOverride', {...viewport, deviceScaleFactor: mobile ? 2 : 1, mobile});
     await page('Emulation.setEmulatedMedia', {features: [{name: 'prefers-color-scheme', value: 'light'}]});
     await page('Page.addScriptToEvaluateOnNewDocument', {source: `window.__taps=[];for(const k of ['mousedown','mouseup','click'])addEventListener(k,e=>window.__taps.push(k+'@'+Math.round(performance.now())+':'+(e.target.className?.toString?.()||e.target.tagName).replace(/css-\\S+/g,'').slice(0,50)),true);`});
+    await page('Page.addScriptToEvaluateOnNewDocument', {source: `{const l=${JSON.stringify(language)};Object.defineProperty(Navigator.prototype,'languages',{get:()=>Object.freeze([l]),configurable:true});Object.defineProperty(Navigator.prototype,'language',{get:()=>l,configurable:true});}`});
     if (init) await page('Page.addScriptToEvaluateOnNewDocument', {source: init});
     const evaluate = async expression => {
       const r = await page('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
@@ -110,7 +119,7 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
       origin, evaluate, page, errors: collected.errors,
       // Takes the static server away for good (a phone with no network): only the service worker's cache can answer after this.
       stopServer: async () => { if (!server) throw Error('stopServer needs the built-in static server'); await new Promise(r => server.close(r)); server.closeAllConnections?.(); },
-      goto: async path => { await page('Page.navigate', {url: origin + path}); await ctl.until(`!!document.querySelector('#root > *')`); },
+      goto: async path => { await page('Page.navigate', {url: origin + (extension && path.startsWith('/#') ? '/index.html' + path.slice(1) : path)}); await ctl.until(`!!document.querySelector('#root > *')`); },
       // Polls a page expression until it is truthy.
       until: async (expr, what = expr, ms = 8000) => {
         for (let t = 0; t < ms / 50; t++) { if (await evaluate(`!!(${expr})`)) return; await wait(50); }
@@ -120,6 +129,25 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
       },
       pause: wait,
       audit: () => evaluate(AUDIT),
+      // Waits until every open modal and drawer has finished opening or closing: no running animation inside one, no
+      // rc-motion appear/enter/leave class left on one, and their boxes unchanged for 150 ms and 2 rendered frames. An audit
+      // taken mid zoom measures controls scaled down, which under full-suite load can outlast a fixed pause (#794).
+      settle: async (what = 'modals and drawers to settle') => {
+        const probe = `(async()=>{
+          const roots=()=>[...document.querySelectorAll('.ant-modal-root,.ant-modal-wrap,.ant-drawer')];
+          const inside=t=>t instanceof Element&&!!t.closest('.ant-modal-root,.ant-modal-wrap,.ant-drawer');
+          const motion=/(^|\\s)\\S+-(appear|enter|leave)(-(prepare|start|active))?(\\s|$)/;
+          const busy=()=>document.getAnimations().some(a=>a.playState==='running'&&a.effect?.getComputedTiming().endTime!==Infinity&&inside(a.effect.target))
+            ||roots().some(r=>[r,...r.querySelectorAll('*')].some(e=>motion.test(e.className?.toString?.()||'')));
+          const box=()=>roots().map(r=>r.querySelector('.ant-modal-container,.ant-drawer-section,.ant-modal-content')||r).map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(n=>Math.round(n*10)/10).join();}).join('|');
+          const frame=()=>new Promise(r=>{requestAnimationFrame(()=>r(1));setTimeout(()=>r(0),100);}),t0=performance.now();let last=box(),since=t0,frames=0;
+          for(;;){const f=await frame();frames+=f;const now=box();if(now!==last||busy()){last=now;since=performance.now();frames=0;}else if(performance.now()-since>=150&&frames>=2)return {ok:true};
+            if(performance.now()-t0>1500)return {why:busy()?'still animating':'still moving'};}})()`;
+        const end = Date.now() + TAP_SETTLE_MS;
+        let at = await evaluate(probe);
+        while (!at.ok && Date.now() < end) at = await evaluate(probe);
+        if (!at.ok) throw Error(`timed out waiting for ${what}: ${at.why} after ${TAP_SETTLE_MS / 1000} s`);
+      },
       text: () => evaluate(`document.body.innerText`),
       // A real tap: scrolls the element into view, waits until it has settled, then sends touch-style mouse events and checks
       // that the click reached it. Settled: nothing that could move it is animating (the element, an ancestor, or anything in
@@ -137,18 +165,26 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
           const box=()=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(n=>Math.round(n*10)/10).join()};
           const moves=t=>t instanceof Element&&(t.contains(e)||!!t.closest('.ant-modal-root,.ant-modal-wrap,.ant-drawer'));
           const busy=()=>document.getAnimations().some(a=>a.playState==='running'&&a.effect?.getComputedTiming().endTime!==Infinity&&moves(a.effect.target));
-          const frame=()=>new Promise(r=>requestAnimationFrame(r)),t0=performance.now();let last=box(),since=t0;
-          while(performance.now()-since<150){await frame();const now=box();if(now!==last||busy()){last=now;since=performance.now();}if(performance.now()-t0>1500)return {why:'still moving'};}
+          // A frame, or 100 ms if the busy machine renders none: a starved compositor must not hang this (the CDP call then
+          // times out after 30 s). A timer tick is not a frame, though: the page's own motion (antd/rc-motion) advances in
+          // animation frames, so 150 ms without a rendered frame says nothing about whether it is done. Settled therefore
+          // needs 150 ms and at least 2 rendered frames with no movement; quiet is checked before the 1.5 s cap, so one slow
+          // frame is not reported as moving, and a page that renders no frame is retried until the deadline (#794).
+          const frame=()=>new Promise(r=>{requestAnimationFrame(()=>r(1));setTimeout(()=>r(0),100);}),t0=performance.now();let last=box(),since=t0,frames=0,drawn=0;
+          for(;;){const f=await frame();frames+=f;drawn+=f;const now=box();if(now!==last||busy()){last=now;since=performance.now();frames=0;}else if(performance.now()-since>=150&&frames>=2)break;
+            if(performance.now()-t0>1500)return drawn<2?{why:'no frame rendered'}:{why:'still moving',what:document.getAnimations().filter(a=>a.playState==='running'&&moves(a.effect?.target)).map(a=>a.animationName||a.transitionProperty).join()||'its box changed'};}
           // A finger can only tap what is on screen and on top there.
           const r=e.getBoundingClientRect(),x=r.left+r.width*${fx},y=r.top+r.height*${fy};
           if(x<0||y<0||x>innerWidth||y>innerHeight)return {why:'off screen at '+Math.round(x)+','+Math.round(y)};
           const top=document.elementFromPoint(x,y);if(!top||!e.contains(top))return {why:'covered by '+(top?(top.className?.toString?.()||top.tagName).replace(/css-\\S+/g,'').trim().slice(0,50):'nothing')};
           window.__tapTarget=e;return {x,y,ok:true}})()`;
         // One deadline for finding the element and for it to settle; a miss after the press is reported, never retried.
-        const end = Date.now() + 8000;
+        // 20 s, not 8: what counts as settled is unchanged, but under full-suite load (load average 100+) the page can
+        // take longer than 8 s of wall time to get through a drawer's animation (#794).
+        const end = Date.now() + TAP_SETTLE_MS;
         let at = await evaluate(find);
         while (!at.ok && Date.now() < end) { await wait(50); at = await evaluate(find); }
-        if (!at.ok) throw Error(`cannot tap ${name}: ${at.why} after 8 s`);
+        if (!at.ok) throw Error(`cannot tap ${name}: ${at.why}${at.what ? ' (' + at.what + ')' : ''} after ${TAP_SETTLE_MS / 1000} s`);
         await evaluate(`(()=>{window.__tapHit='no click';const e=window.__tapTarget;addEventListener('click',ev=>{window.__tapHit=e.contains(ev.target)?'':'the click went to '+(ev.target.className?.toString?.()||ev.target.tagName).replace(/css-\\S+/g,'').trim().slice(0,60);},{capture:true,once:true});})()`);
         for (const type of ['mousePressed', 'mouseReleased']) await page('Input.dispatchMouseEvent', {type, x: at.x, y: at.y, button: 'left', clickCount: 1});
         // A tap that navigates leaves a new document without the mark: the click was delivered, so that is not a miss.

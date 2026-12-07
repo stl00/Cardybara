@@ -2,14 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {cardProducts,matchCardProduct} from '../src/productCatalog.js';
 import {queryKnowledge} from '../src/knowledge.js';
+import {spawnSync} from 'node:child_process';
+import {cpSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 const barclays=cardProducts.filter(p=>p.bank==='Barclays');
 const match=name=>matchCardProduct({bank:'Barclays',region:'US',name});
-const rules=productId=>queryKnowledge({productId,asOf:'2026-11-27'}).rules;
+const rules=productId=>queryKnowledge({productId,asOf:'2026-12-03'}).rules;
 const find=(slug,key)=>rules(`barclays-us-${slug}`).find(r=>r.id===`rule.barclays-us-${slug}.${key}`);
 
 test('every Barclays name and alias matches only its own product',()=>{
- assert.equal(barclays.length,37);
+ assert.equal(barclays.length,39);
  for(const p of barclays)for(const name of [p.name,...p.aliases]){const m=match(name);assert.equal(m.status,'matched',name);assert.equal(m.product.id,p.id,name);}
 });
 
@@ -38,5 +43,63 @@ test('published fees and rates are kept; what the pages did not state stays unkn
  assert.equal(find('gm-rewards-mastercard','foreign-transaction-fee').terms.rate,3);
  assert.equal(find('gap-encore-mastercard','foreign-transaction-fee'),undefined,'not stated is not zero');
  for(const p of barclays.filter(p=>!rules(p.id).length))assert.equal(p.verification,'issuer-listed',p.id);
- assert.equal(barclays.filter(p=>!rules(p.id).length).length,9,'cards known by name only carry no facts');
+ assert.equal(barclays.filter(p=>!rules(p.id).length).length,8,'cards known by name only carry no facts');
+});
+
+// #743: a Barclays card known by name only needs a dated reason (what was looked for, what was found).
+const selection=JSON.parse(readFileSync(new URL('../docs/knowledge/card-batches/selection.json',import.meta.url),'utf8'));
+const reasonFor=(products,cards)=>products.filter(p=>!rules(p.id).length).filter(p=>!/^#\d+（\d{4}-\d{2}-\d{2} 查）：.{40,}/.test(cards.find(c=>c.id===p.id)?.skip||'')).map(p=>p.id);
+test('every name-only Barclays card has quoted facts or a dated reason',()=>{
+ assert.deepEqual(reasonFor(barclays,selection.cards),[]);
+ for(const slug of ['holland-america-line-rewards-visa-card','princess-cruises-rewards-visa-card','priceline-vip-rewards-visa-card']){
+  assert.equal(find(slug,'fee-primary').terms.amount,0,slug);assert.ok(find(slug,'fee-primary').content.sourceText,slug);
+ }
+ assert.equal(find('priceline-vip-rewards-visa-card','global-entry').terms.spendThreshold,10000);
+ assert.equal(find('hawaiian-airlines-world-elite-mastercard','fee-primary'),undefined,'a template placeholder is not a fee');
+});
+
+test('the name-only guard fails without a reason or with an undated one',()=>{
+ const p=barclays.find(p=>p.id==='barclays-us-frontier-airlines-business-mastercard');
+ assert.deepEqual(reasonFor([p],[]),[p.id]);
+ assert.deepEqual(reasonFor([p],[{id:p.id,skip:'no page found'}]),[p.id]);
+});
+
+// #742: a written batch can be re-checked against saved page text without writing anything.
+test('the --pages re-check of batch 22 and its foreign fees fails on a missing quote and writes nothing',()=>{
+ const root=fileURLToPath(new URL('..',import.meta.url)),dir=mkdtempSync(join(tmpdir(),'cardybara-742-'));
+ try{
+  for(const path of ['scripts','src/data','src/i18n','docs/knowledge','public/ASSET-SOURCES.md'])cpSync(join(root,path),join(dir,path),{recursive:true});
+  mkdirSync(join(dir,'stub'));writeFileSync(join(dir,'stub/opencc.py'),'class OpenCC:\n    def __init__(self, *a):\n        pass\n\n    def convert(self, text):\n        return text\n');
+  const batch=JSON.parse(readFileSync(join(dir,'docs/knowledge/card-batches/batch-22.json'),'utf8')),pages=join(dir,'pages');mkdirSync(pages);
+  // Synthetic page text: each card's own quotes and its shipped foreign-fee wording, nothing taken from a real page.
+  const fee=pid=>rules(pid).find(r=>r.id===`rule.${pid}.foreign-transaction-fee`)?.content.sourceText;
+  const quotes=c=>[c.fee?.quote,c.additionalFee?.quote,c.transfer?.quote,...(c.earning||[]).flatMap(r=>[r.quote,r.rewardCurrency?.quote]),...(c.credits||[]).flatMap(r=>[r.quote,...(r.original?.quotes||[])]),fee(c.id)].filter(Boolean);
+  for(const c of batch.cards)writeFileSync(join(pages,`${c.page}.txt`),quotes(c).join('\n'));
+  const before=readFileSync(join(dir,'src/data/knowledge/rules.json'),'utf8');
+  const run=script=>spawnSync('python3',[script,...(script.includes('batch')?['docs/knowledge/card-batches/batch-22.json']:[]),'--pages',pages],{cwd:dir,env:{...process.env,PYTHONPATH:join(dir,'stub')},encoding:'utf8'});
+  const cards='scripts/curate-card-batch.py',fees='scripts/curate-barclays-2026-11-27.py';
+  for(const script of [cards,fees]){const ok=run(script);assert.equal(ok.status,0,ok.stderr);assert.match(ok.stdout,/nothing written/);}
+  const page=join(pages,'barclays-us-gm-rewards-mastercard.txt');
+  writeFileSync(page,readFileSync(page,'utf8').replace('7x points','9x points').replace('Foreign transaction fee: 3%.',''));
+  const bad=run(cards);assert.notEqual(bad.status,0);assert.match(bad.stderr,/barclays-us-gm-rewards-mastercard: 7x points on every \$1/);
+  const badFee=run(fees);assert.notEqual(badFee.status,0);assert.match(badFee.stderr,/barclays-us-gm-rewards-mastercard: Foreign transaction fee: 3%/);
+  assert.equal(readFileSync(join(dir,'src/data/knowledge/rules.json'),'utf8'),before,'a check writes nothing');
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+// #742: the 2026-12-04 re-read of the raw page text corrected two quotes by revision; the batch, the fee script and the shown rule must agree.
+test('the shown Barclays batch-22 rules quote the batch as re-read on 2026-12-04',()=>{
+ const find=(slug,key)=>queryKnowledge({productId:`barclays-us-${slug}`,asOf:'2026-12-04'}).rules.find(r=>r.id===`rule.barclays-us-${slug}.${key}`);
+ const batch=JSON.parse(readFileSync(new URL('../docs/knowledge/card-batches/batch-22.json',import.meta.url),'utf8'));
+ for(const c of batch.cards){
+  const want={'fee-primary':c.fee?.quote,'fee-additional':c.additionalFee?.quote,...Object.fromEntries((c.earning||[]).map((r,i)=>[`earning-${i}`,r.quote])),...Object.fromEntries((c.credits||[]).map(r=>[r.key,r.quote]))};
+  for(const [key,quote] of Object.entries(want))if(quote)assert.equal(find(c.id.slice('barclays-us-'.length),key)?.content.sourceText,quote,`${c.id}.${key}`);
+ }
+ const meal=find('wyndham-rewards-earner-premier-card','meal-delivery'),entry=find('wyndham-rewards-earner-premier-card','global-entry'),fee=find('jetblue-business-card','foreign-transaction-fee');
+ for(const r of [meal,fee]){assert.equal(r.revision,2,r.id);assert.equal(r.evidence.checkedAt,'2026-12-04',r.id);assert.ok(r.supersedes.endsWith('@2026-11-27.1'),r.id);}
+ // The page heading writes "TSA Precheck"; that quote was right and keeps revision 1.
+ assert.equal(entry.revision,1);assert.equal(entry.content.sourceText,'Up to $120: Statement Credit after applying for TSA Precheck or Global Entry');
+ assert.doesNotMatch(meal.content.sourceText,/\.$/);
+ assert.equal(fee.content.sourceText,'No foreign transaction fees on international purchases');assert.equal(fee.terms.rate,0);
+ assert.match(readFileSync(new URL('../scripts/curate-barclays-2026-11-27.py',import.meta.url),'utf8'),/FEES\['jetblue-business-card'\] = \(0, 'No foreign transaction fees on international purchases'\)/);
 });

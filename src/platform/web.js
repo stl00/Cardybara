@@ -3,6 +3,7 @@
 // `notifications.push` (src/webPush.js) is made on first use, so nothing touches the browser at import time.
 import {createWebPush} from '../webPush.js';
 import {mirrorArea} from '../pushMirror.js';
+import {applyBadge,pageBadgeEnv} from '../appBadge.js';
 import {speechCapability} from './speech.js';
 import {GATEWAY_ORIGIN,gatewayConfigured} from '../../extension-next/model-client.js';
 let push=null;
@@ -14,6 +15,8 @@ export const web={
  get speech(){return speechCapability();},
  notifications:{
   worker:false,
+  // The installed app's icon badge (#791): set to the count, cleared at 0; does nothing unless installed with notifications allowed.
+  badge:count=>applyBadge(count,pageBadgeEnv()),
   get push(){return push??=Object.assign(createWebPush({gateway:gatewayConfigured?GATEWAY_ORIGIN:null}),{area:()=>mirrorArea()});}
  },
  // Plaid-linked credit cards (PLAID_PLAN.md; owner 2026-11-17: the PWA too, for every signed-in user). The gateway hosts

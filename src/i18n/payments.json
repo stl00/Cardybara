@@ -1,5 +1,8 @@
 {
   "en-US": {
+    "后台提醒按这台设备 {0} 同步时的账单；之后在其他设备读到的账单，打开一次这个 App 后才会提醒。": "Background reminders cover the bills this device had at its last sync, {0}; a bill read later on another device is reminded after you open this app once.",
+    "后台提醒只覆盖这台设备上的账单。": "Background reminders cover only the bills on this device.",
+    "iPhone 不允许后台静默唤醒，所以其他设备新读到的还款日，要等这个 App 打开一次才会进入这台设备的提醒。": "iPhone does not allow silent background wake-ups, so a due date newly read on another device only joins this device's reminders after this app is opened once.",
     "还款日已过 {0} 天": "{0} days past due date",
     "账单提醒": "Bill reminder",
     "福利提醒": "Benefit reminder",
@@ -23,7 +26,7 @@
     "明天到期": "Due tomorrow",
     "默认关闭。开启时 Chrome 会请求通知权限，关闭后不再提醒。只在 Chrome 中打开着钱包页面时检查；页面关闭时不会提醒。福利可以另外用福利页的日历提醒，账单目前没有这个备用方式。": "Off by default. Turning this on asks Chrome for notification permission. Reminders are checked only while a wallet page is open in Chrome, so none appear once it's closed. Benefits can also use the calendar reminders on the benefits page; bills have no such backup yet.",
     "默认关闭。开启时 Chrome 会请求通知权限，关闭后不再提醒。钱包页面关闭时也会提醒，但 Chrome 需要在运行；Chrome 没运行时到点的提醒，下次启动后补发，已经过时的不再发。提醒按你上次打开钱包时的数据，安排接下来 {0} 天：在银行付款后，到钱包标记已处理才会停止。": "Off by default. Chrome asks for notification permission when you turn this on, and reminders stop when you turn it off. Reminders also arrive with the wallet page closed, as long as Chrome is running. If Chrome wasn't running when one was due, it arrives after Chrome next starts, unless it's out of date by then. Reminders are planned for the next {0} days from the data you had when you last opened the wallet. After paying at your bank, mark the bill as handled in the wallet to stop them.",
-    "已处理、银行显示无需付款、未读取的账单不会提醒；自动还款已开启且读数较新的账单也不会提醒。只有月日、没有年份的还款日同样不会提醒，因为无法判断离现在多远。": "No reminders for bills that are handled, marked no payment due by the bank, or not read, or for bills on autopay with a recent reading. A due date with no year doesn't remind either, because there's no way to tell how far away it is.",
+    "已处理、银行显示无需付款、未读取的账单不会提醒；自动还款已开启且读数较新的账单也不会提醒。只有月日、没有年份的还款日会按读取日期推断年份，照常提醒。": "No reminders for bills that are handled, marked no payment due by the bank, or not read, or for bills on autopay with a recent reading. A due date with no year gets its year inferred from the day it was read, and reminds as usual.",
     "还款日 {0}（银行未提供年份）": "Due {0} (bank gave no year)",
     "还款日未读取": "Due date not read",
     "还款日 {0} · 已过 {1} 天": "Due {0} · {1} days ago",
@@ -67,9 +70,13 @@
     "开启钱包关闭时的提醒": "Turn on reminders while the wallet is closed",
     "只把提醒的时间发给 Cardybara 服务器，不含卡名、尾号、金额；提醒的文字由本机生成。": "Only the reminder times go to the Cardybara server, with no card names, tails or amounts; the text of each reminder is written on this device.",
     "打开钱包，看看有什么快到期。": "Open the wallet to see what is due soon.",
-    "钱包关闭时的提醒没有开启成功，请稍后再试。": "Reminders for a closed wallet could not be turned on. Try again later."
+    "钱包关闭时的提醒没有开启成功，请稍后再试。": "Reminders for a closed wallet could not be turned on. Try again later.",
+    "这台设备的推送订阅已失效，钱包关闭时暂时不会提醒。点下面的按钮重新开启。": "This device's push subscription has expired, so reminders won't arrive while the wallet is closed. Use the button below to turn them on again."
   },
   "zh-TW": {
+    "后台提醒按这台设备 {0} 同步时的账单；之后在其他设备读到的账单，打开一次这个 App 后才会提醒。": "背景提醒依這台裝置 {0} 同步時的帳單；之後在其他裝置讀到的帳單，開啟一次這個 App 後才會提醒。",
+    "后台提醒只覆盖这台设备上的账单。": "背景提醒只涵蓋這台裝置上的帳單。",
+    "iPhone 不允许后台静默唤醒，所以其他设备新读到的还款日，要等这个 App 打开一次才会进入这台设备的提醒。": "iPhone 不允許背景靜默喚醒，所以其他裝置新讀到的還款日，要等這個 App 開啟一次才會進入這台裝置的提醒。",
     "还款日已过 {0} 天": "還款日已過 {0} 天",
     "账单提醒": "帳單提醒",
     "福利提醒": "福利提醒",
@@ -93,7 +100,7 @@
     "明天到期": "明天到期",
     "默认关闭。开启时 Chrome 会请求通知权限，关闭后不再提醒。只在 Chrome 中打开着钱包页面时检查；页面关闭时不会提醒。福利可以另外用福利页的日历提醒，账单目前没有这个备用方式。": "預設關閉。開啟時 Chrome 會請求通知權限，關閉後不再提醒。只在 Chrome 中開著錢包頁面時檢查；頁面關閉時不會提醒。福利可以另外用福利頁的日曆提醒，帳單目前沒有這個備用方式。",
     "默认关闭。开启时 Chrome 会请求通知权限，关闭后不再提醒。钱包页面关闭时也会提醒，但 Chrome 需要在运行；Chrome 没运行时到点的提醒，下次启动后补发，已经过时的不再发。提醒按你上次打开钱包时的数据，安排接下来 {0} 天：在银行付款后，到钱包标记已处理才会停止。": "預設關閉。開啟時 Chrome 會請求通知權限，關閉後不再提醒。錢包頁面關閉時也會提醒，但 Chrome 需要在執行；Chrome 沒有執行時到點的提醒，下次啟動後補發，已經過時的不再發。提醒按你上次開啟錢包時的資料，安排接下來 {0} 天：在銀行付款後，到錢包標記已處理才會停止。",
-    "已处理、银行显示无需付款、未读取的账单不会提醒；自动还款已开启且读数较新的账单也不会提醒。只有月日、没有年份的还款日同样不会提醒，因为无法判断离现在多远。": "已處理、銀行顯示無需付款、未讀取的帳單不會提醒；自動還款已開啟且讀數較新的帳單也不會提醒。只有月日、沒有年份的還款日同樣不會提醒，因為無法判斷離現在多遠。",
+    "已处理、银行显示无需付款、未读取的账单不会提醒；自动还款已开启且读数较新的账单也不会提醒。只有月日、没有年份的还款日会按读取日期推断年份，照常提醒。": "已處理、銀行顯示無需付款、未讀取的帳單不會提醒；自動還款已開啟且讀數較新的帳單也不會提醒。只有月日、沒有年份的還款日會按讀取日期推斷年份，照常提醒。",
     "还款日 {0}（银行未提供年份）": "還款日 {0}（銀行未提供年份）",
     "还款日未读取": "還款日未讀取",
     "还款日 {0} · 已过 {1} 天": "還款日 {0} · 已過 {1} 天",
@@ -137,6 +144,7 @@
     "开启钱包关闭时的提醒": "開啟錢包關閉時的提醒",
     "只把提醒的时间发给 Cardybara 服务器，不含卡名、尾号、金额；提醒的文字由本机生成。": "只把提醒的時間傳給 Cardybara 伺服器，不含卡名、尾號、金額；提醒的文字由本機產生。",
     "打开钱包，看看有什么快到期。": "打開錢包，看看有什麼快到期。",
-    "钱包关闭时的提醒没有开启成功，请稍后再试。": "錢包關閉時的提醒沒有開啟成功，請稍後再試。"
+    "钱包关闭时的提醒没有开启成功，请稍后再试。": "錢包關閉時的提醒沒有開啟成功，請稍後再試。",
+    "这台设备的推送订阅已失效，钱包关闭时暂时不会提醒。点下面的按钮重新开启。": "這台裝置的推送訂閱已失效，錢包關閉時暫時不會提醒。點下面的按鈕重新開啟。"
   }
 }

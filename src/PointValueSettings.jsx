@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useState} from 'react';
-import {App,Button,Card,Empty,InputNumber,Space,Table,Tag,Typography} from 'antd';
+import {App,Button,Card,Empty,Space,Table,Tag,Typography} from 'antd';
+import NumberInput from './NumberInput.jsx';
 import {t,useI18n} from './i18n';
 import ItemLogo from './ItemLogo';
 import InfoTip from './InfoTip.jsx';
@@ -26,7 +27,7 @@ export default function PointValueSettings({cards=[]}){
  const columns=[
   {title:t('计划'),render:(_,p)=><Space size={6}><RegionFlag region={p.region} decorative/><ItemLogo programme={p.knowledgeProgrammeId||undefined}/>{p.name}</Space>},
   {title:t('默认市场估值'),render:(_,p)=>p.cents==null?<Text type="secondary">{t('没有可靠的公开估值，未设默认')}</Text>:<><Text>{p.unit==='mile'?t('每里 {0} {1}',[p.cents,unitLabel(p)]):t('每点 {0} {1}',[p.cents,unitLabel(p)])}</Text><br/><Link href={p.source.url} target="_blank" rel="noreferrer" type="secondary">{p.source.name}</Link></>},
-  {title:t('你的估值'),render:(_,p)=><Space.Compact><InputNumber aria-label={t('{0} 你的估值',[p.name])} min={0.01} max={MAX_CENTS} step={0.1} precision={4} value={draft[p.id]!==undefined?draft[p.id]:p.own} placeholder={p.cents!=null?String(p.cents):t('未估值')} onChange={v=>setDraft(d=>({...d,[p.id]:v}))} onPressEnter={()=>save(p,draft[p.id]??p.own)} style={{width:140}} suffix={unitLabel(p)}/><Button onClick={()=>save(p,draft[p.id]??p.own)} disabled={draft[p.id]===undefined}>{t('保存')}</Button></Space.Compact>},
+  {title:t('你的估值'),render:(_,p)=><Space.Compact><NumberInput aria-label={t('{0} 你的估值',[p.name])} min={0.01} max={MAX_CENTS} step={0.1} precision={4} value={draft[p.id]!==undefined?draft[p.id]:p.own} placeholder={p.cents!=null?String(p.cents):t('未估值')} onChange={v=>setDraft(d=>({...d,[p.id]:v}))} onPressEnter={()=>save(p,draft[p.id]??p.own)} style={{width:140}} suffix={unitLabel(p)}/><Button onClick={()=>save(p,draft[p.id]??p.own)} disabled={draft[p.id]===undefined}>{t('保存')}</Button></Space.Compact>},
   {title:t('比较时使用'),render:(_,p)=>p.own!=null?<Tag color="blue">{t('你的估值')}</Tag>:p.cents!=null?<Tag>{t('默认')}</Tag>:<Tag>{t('未估值')}</Tag>},
   {title:'',render:(_,p)=>p.own!=null?<Button size="small" onClick={()=>save(p,null)}>{t('恢复默认')}</Button>:null}
  ];

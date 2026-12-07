@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.2.0",
-  "snapshotId": "cardybara-public-knowledge-2026-11-27.barclays",
-  "asOf": "2026-11-27",
+  "snapshotId": "cardybara-public-knowledge-2026-12-07.chase-ihg-select-protections-1",
+  "asOf": "2026-12-07",
   "locale": "zh-CN",
   "files": [
     "taxonomy.json",
@@ -1654,7 +1654,6 @@
       "communitySourceIds": [],
       "changeNotes": [],
       "knowledgeGaps": [
-        "公开页面的年费金额未渲染，主卡年费未知。",
         "开户奖励和免息期等限时优惠未录入。",
         "个人登记、使用进度及完整保障细则尚未核实。"
       ],
@@ -1670,7 +1669,6 @@
       "communitySourceIds": [],
       "changeNotes": [],
       "knowledgeGaps": [
-        "公开页面写明首年免年费，但之后的年费金额未渲染，主卡年费未知。",
         "开户奖励和免息期等限时优惠未录入。",
         "个人登记、使用进度及完整保障细则尚未核实。"
       ],
@@ -2670,6 +2668,51 @@
         "个人登记、使用进度及完整保障细则尚未核实。"
       ],
       "feeNotes": null
+    },
+    "barclays-us-holland-america-line-rewards-visa-card": {
+      "checkedAt": "2026-12-03",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-princess-cruises-rewards-visa-card": {
+      "checkedAt": "2026-12-03",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "barclays-us-priceline-vip-rewards-visa-card": {
+      "checkedAt": "2026-12-03",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Barclays"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "开户奖励和免息期等限时优惠未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
     }
   },
   "hsbcRewardCash": {
@@ -2854,6 +2897,530 @@
     "barclays-us-banana-republic-encore-mastercard",
     "barclays-us-athleta-encore-mastercard",
     "barclays-us-xbox-mastercard",
-    "barclays-us-barclays-view-mastercard"
-  ]
+    "barclays-us-barclays-view-mastercard",
+    "barclays-us-holland-america-line-rewards-visa-card",
+    "barclays-us-princess-cruises-rewards-visa-card",
+    "barclays-us-priceline-vip-rewards-visa-card"
+  ],
+  "protectionChecks": {
+    "amex-us-us-corporate-card": {
+      "outcome": "never-read",
+      "checked": null,
+      "ref": null
+    },
+    "chase-us-united-quest": {
+      "outcome": "not-readable-signed-out",
+      "checked": "2026-11-16",
+      "ref": "#329"
+    },
+    "chase-us-ihg-premier": {
+      "outcome": "not-readable-signed-out",
+      "checked": "2026-11-16",
+      "ref": "#329"
+    },
+    "boa-us-customized-cash-rewards-visa-signature": {
+      "outcome": "names-none",
+      "checked": "2026-11-16",
+      "ref": "#358"
+    },
+    "amex-us-us-business-gold-card": {
+      "outcome": "not-readable-signed-out",
+      "checked": "2026-11-17",
+      "ref": "#440"
+    },
+    "amex-us-us-blue-business-plus-credit-card": {
+      "outcome": "not-readable-signed-out",
+      "checked": "2026-11-17",
+      "ref": "#440"
+    },
+    "citi-us-citi-aadvantage-platinum-select-card": {
+      "outcome": "names-none",
+      "checked": "2026-11-16",
+      "ref": "#354"
+    },
+    "capital-one-us-venture-x-rewards-credit-card": {
+      "outcome": "names-only-unrecordable",
+      "onlyTypes": [
+        "cell-phone"
+      ],
+      "checked": "2026-11-16",
+      "ref": "#354"
+    },
+    "amex-us-us-hilton-honors-business-card": {
+      "outcome": "not-readable-signed-out",
+      "checked": "2026-11-17",
+      "ref": "#440"
+    },
+    "chase-us-united-explorer-card": {
+      "outcome": "not-readable-signed-out",
+      "checked": "2026-11-16",
+      "ref": "#329"
+    },
+    "chase-us-ihg-one-rewards-business-credit-card": {
+      "outcome": "not-readable-signed-out",
+      "checked": "2026-11-15",
+      "ref": "#322"
+    },
+    "discover-us-discover-it-cash-back-credit-card": {
+      "outcome": "names-none",
+      "checked": "2026-11-16",
+      "ref": "#358"
+    },
+    "us-bank-us-cash-plus-visa-signature-card": {
+      "outcome": "names-none",
+      "checked": "2026-11-16",
+      "ref": "#358"
+    },
+    "us-bank-us-altitude-go-visa-signature-card": {
+      "outcome": "names-none",
+      "checked": "2026-11-16",
+      "ref": "#358"
+    },
+    "citi-us-citi-custom-cash-card": {
+      "outcome": "names-none",
+      "checked": "2026-11-16",
+      "ref": "#354"
+    },
+    "chase-us-prime-visa": {
+      "outcome": "not-readable-signed-out",
+      "checked": "2026-11-16",
+      "ref": "#329"
+    },
+    "chase-us-amazon-visa": {
+      "outcome": "not-readable-signed-out",
+      "checked": "2026-11-16",
+      "ref": "#329"
+    },
+    "amex-us-us-blue-business-cash-card": {
+      "outcome": "not-readable-signed-out",
+      "checked": "2026-11-17",
+      "ref": "#440"
+    },
+    "amex-us-us-marriott-bonvoy-business-card": {
+      "outcome": "not-readable-signed-out",
+      "checked": "2026-11-17",
+      "ref": "#440"
+    },
+    "amex-us-us-business-green-rewards-card": {
+      "outcome": "not-readable-signed-out",
+      "checked": "2026-11-17",
+      "ref": "#440"
+    },
+    "amex-us-us-graphite-business-cash-unlimited-card": {
+      "outcome": "not-readable-signed-out",
+      "checked": "2026-11-17",
+      "ref": "#440"
+    },
+    "chase-us-iberia-visa-signature-credit-card": {
+      "outcome": "not-readable-signed-out",
+      "checked": "2026-11-16",
+      "ref": "#329"
+    },
+    "chase-us-disney-inspire-visa-card": {
+      "outcome": "not-readable-signed-out",
+      "checked": "2026-11-16",
+      "ref": "#329"
+    },
+    "boa-us-bank-of-america-unlimited-cash-rewards": {
+      "outcome": "names-none",
+      "checked": "2026-11-16",
+      "ref": "#358"
+    },
+    "boa-us-atmos-rewards-ascent-visa-signature": {
+      "outcome": "names-none",
+      "checked": "2026-11-16",
+      "ref": "#358"
+    },
+    "citi-us-citi-strata-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#733"
+    },
+    "citi-us-aadvantage-mileup-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#733"
+    },
+    "citi-us-citi-simplicity-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#733"
+    },
+    "citi-us-citi-diamond-preferred-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#733"
+    },
+    "citi-us-citi-aadvantage-business-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#733"
+    },
+    "boa-us-bank-of-america-travel-rewards-credit-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#734"
+    },
+    "boa-us-bankamericard-credit-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#734"
+    },
+    "boa-us-air-france-klm-visa-signature-credit-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#734"
+    },
+    "capital-one-us-ventureone-rewards-credit-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#733"
+    },
+    "discover-us-discover-it-miles-credit-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#734"
+    },
+    "discover-us-discover-it-chrome-gas-restaurants-credit-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#734"
+    },
+    "discover-us-discover-it-balance-transfer-credit-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#734"
+    },
+    "us-bank-us-smartly-visa-signature-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#734"
+    },
+    "us-bank-us-triple-cash-rewards-visa-business-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#734"
+    },
+    "capital-one-us-platinum-credit-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#733"
+    },
+    "us-bank-us-business-essentials-visa-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#734"
+    },
+    "us-bank-us-business-essentials-plus-visa-signature-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#734"
+    },
+    "capital-one-us-quicksilverone-rewards-credit-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#733"
+    },
+    "capital-one-us-quicksilver-rewards-for-good-credit": {
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
+    },
+    "capital-one-us-ventureone-rewards-for-good-credit": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#733"
+    },
+    "capital-one-us-savor-rewards-for-good-credit": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#733"
+    },
+    "chase-us-slate-credit-card": {
+      "outcome": "never-read",
+      "checked": null,
+      "ref": null
+    },
+    "chase-us-slate-edge-credit-card": {
+      "outcome": "never-read",
+      "checked": null,
+      "ref": null
+    },
+    "chase-us-doordash-rewards-mastercard": {
+      "outcome": "never-read",
+      "checked": null,
+      "ref": null
+    },
+    "chase-us-instacart-mastercard": {
+      "outcome": "never-read",
+      "checked": null,
+      "ref": null
+    },
+    "amex-us-us-green-card": {
+      "outcome": "not-readable-signed-out",
+      "checked": "2026-11-17",
+      "ref": "#440"
+    },
+    "wells-fargo-us-choice-privileges-mastercard": {
+      "outcome": "names-only-unrecordable",
+      "onlyTypes": [
+        "cell-phone"
+      ],
+      "checked": "2026-12-06",
+      "ref": "#945"
+    },
+    "wells-fargo-us-choice-privileges-select-mastercard": {
+      "outcome": "names-only-unrecordable",
+      "onlyTypes": [
+        "cell-phone"
+      ],
+      "checked": "2026-12-06",
+      "ref": "#945"
+    },
+    "boa-us-royal-one-visa-signature": {
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#955"
+    },
+    "boa-us-royal-one-plus-visa-signature": {
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#955"
+    },
+    "boa-us-susan-g-komen-customized-cash-rewards-credit-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#955"
+    },
+    "boa-us-norwegian-cruise-line-world-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#955"
+    },
+    "citi-us-at-t-points-plus-card-from-citi": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#733"
+    },
+    "capital-one-us-quicksilver-rewards-for-students": {
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
+    },
+    "capital-one-us-quicksilver-secured-rewards-credit-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#954"
+    },
+    "capital-one-us-platinum-secured-credit-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#954"
+    },
+    "capital-one-us-t-mobile-visa-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#954"
+    },
+    "capital-one-us-rei-co-op-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
+    },
+    "capital-one-us-bj-s-one-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
+    },
+    "capital-one-us-bj-s-one-plus-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
+    },
+    "capital-one-us-kohl-s-rewards-visa-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#954"
+    },
+    "capital-one-us-pottery-barn-key-rewards-visa-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
+    },
+    "capital-one-us-williams-sonoma-key-rewards-visa-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
+    },
+    "capital-one-us-west-elm-key-rewards-visa-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
+    },
+    "capital-one-us-key-rewards-visa-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
+    },
+    "capital-one-us-cabela-s-club-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
+    },
+    "capital-one-us-bass-pro-shops-club-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
+    },
+    "capital-one-us-bass-pro-shops-and-cabela-s-club-business-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#954"
+    },
+    "barclays-us-holland-america-line-rewards-visa-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#945"
+    },
+    "barclays-us-priceline-vip-rewards-visa-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-06",
+      "ref": "#945"
+    },
+    "barclays-us-jetblue-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-jetblue-plus-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-jetblue-premier-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-jetblue-business-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-wyndham-rewards-earner-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-wyndham-rewards-earner-plus-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-wyndham-rewards-earner-premier-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-emirates-skywards-premium-world-elite-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-emirates-skywards-rewards-world-elite-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-miles-more-world-elite-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-frontier-airlines-world-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-breeze-easy-visa-credit-card": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-aarp-travel-rewards-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-aarp-essential-rewards-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-upromise-world-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-gm-rewards-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-gm-business-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-carnival-rewards-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-barnes-noble-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-capital-vacations-world-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-rci-elite-rewards-world-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-gap-encore-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-old-navy-encore-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-banana-republic-encore-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-athleta-encore-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-xbox-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    },
+    "barclays-us-barclays-view-mastercard": {
+      "outcome": "names-none",
+      "checked": "2026-12-02",
+      "ref": "#732"
+    }
+  }
 }

@@ -5,6 +5,7 @@ import appPlatform from './platform';
 import {gatewayConfigured} from '../extension-next/model-client.js';
 import InstallAppButton from './InstallAppButton.jsx';
 import usePlaidLink from './usePlaidLink.js';
+import {SignInElsewhere} from './WalletOnboarding.jsx';
 import {guideSteps,browserPlatform,installKind,isStandalone} from './webFirstLaunch.js';
 const {Paragraph,Title}=Typography;
 const INSTALL={
@@ -32,13 +33,13 @@ export function GuideStep({step,platform,standalone,onExport,installPrompt,headi
 // The modal: one screen, one primary action (#680). Everything the guide explains stays one tap away in the sections.
 // Skipping or closing counts as finished, so the caller records "seen" in `onClose`. With `plaidGateway` the primary
 // starts Plaid Link; the hook lives here, so it continues into Link after a sign-in even once the guide is closed.
-export default function WebFirstLaunchGuide({open,onClose,onAddCard,onExport,installPrompt,plaidGateway=null,platform=browserPlatform(),standalone=isStandalone(),plaid=!!appPlatform.plaid&&gatewayConfigured}){
+export default function WebFirstLaunchGuide({open,onClose,onAddCard,onExport,installPrompt,plaidGateway=null,platform=browserPlatform(),standalone=isStandalone(),plaid=!!appPlatform.plaid&&gatewayConfigured,cards=0}){
  useI18n();const link=usePlaidLink({gateway:plaidGateway,active:!!plaidGateway}),connects=!!plaidGateway&&!link.unavailable;
  const primary=()=>{onClose();if(connects)link.press();else onAddCard?.();};
  return <Modal className="web-guide" open={open} onCancel={onClose} centered title={t('开始使用 Cardybara')} destroyOnHidden
   styles={{body:{maxHeight:'60vh',overflowY:'auto'}}} width={440}
-  footer={<Flex justify="space-between" gap={8}><Button className="guide-skip" type="text" onClick={onClose}>{t('跳过')}</Button>
-   <Button className="guide-next" type="primary" onClick={primary}>{connects?t('连接卡片'):t('添加卡片')}</Button></Flex>}>
+  footer={<><SignInElsewhere className="guide-sign-in" cards={cards} onOpen={onClose}/><Flex justify="space-between" gap={8}><Button className="guide-skip" type="text" onClick={onClose}>{t('跳过')}</Button>
+   <Button className="guide-next" type="primary" onClick={primary}>{connects?t('连接卡片'):t('添加卡片')}</Button></Flex></>}>
   <Paragraph>{t('记下你的信用卡，就能看到福利、额度和年费日。数据默认只保存在这个浏览器里。')}</Paragraph>
   <Collapse ghost className="guide-sections" items={guideSteps({plaid}).map(step=>({key:step,label:t(HEADINGS[step]),
    children:<GuideStep step={step} heading={false} platform={platform} standalone={standalone} onExport={onExport} installPrompt={installPrompt}/>}))}/>

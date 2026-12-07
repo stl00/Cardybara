@@ -1,0 +1,200 @@
+{
+ "batch": 23,
+ "checkedAt": "2026-12-03",
+ "reviewAfter": "2027-03-03",
+ "cards": [
+  {
+   "id": "barclays-us-holland-america-line-rewards-visa-card",
+   "page": "barclays-us-holland-america-line-rewards-visa-card",
+   "issuer": "Barclays",
+   "collection": "not-supported",
+   "url": "https://cards.barclaycardus.com/banking/credit-card/holland/visa-signature/co-brand-partner-site/557e9128-96a5-45f1-9685-76ff5f739cdc/",
+   "sourceTitle": {
+    "zh": "官方申请页",
+    "en": "official application page"
+   },
+   "fee": {
+    "amount": 0,
+    "currency": "USD",
+    "quote": "Annual Fee is $0."
+   },
+   "earning": [
+    {
+     "zh": "Holland America Line 消费",
+     "en": "Holland America Line purchases",
+     "multiplier": 2,
+     "unit": "points-per-USD",
+     "category": "travel",
+     "quote": "Earn 2 points per $1 spent on all Holland America Line purchases, including onboard purchases",
+     "noteZh": "含船上消费。",
+     "noteEn": "Includes onboard purchases."
+    },
+    {
+     "zh": "其他消费",
+     "en": "All other purchases",
+     "multiplier": 1,
+     "unit": "points-per-USD",
+     "category": "general",
+     "quote": "Earn 1 point per $1 spent on all other purchases"
+    }
+   ],
+   "unknown": [
+    {
+     "zh": "开户奖励和免息期等限时优惠未录入。",
+     "en": "Welcome and intro APR offers are not recorded."
+    }
+   ]
+  },
+  {
+   "id": "barclays-us-princess-cruises-rewards-visa-card",
+   "page": "barclays-us-princess-cruises-rewards-visa-card",
+   "issuer": "Barclays",
+   "collection": "not-supported",
+   "url": "https://cards.barclaycardus.com/banking/credit-card/princess/child/princess_cruises_rewards_visa_card/",
+   "sourceTitle": {
+    "zh": "官方申请页",
+    "en": "official application page"
+   },
+   "fee": {
+    "amount": 0,
+    "currency": "USD",
+    "quote": "Annual Fee is $0."
+   },
+   "earning": [
+    {
+     "zh": "Princess 消费",
+     "en": "Princess purchases",
+     "multiplier": 2,
+     "unit": "points-per-USD",
+     "category": "travel",
+     "quote": "Earn 2x Points per $1 spent on all Princess purchases including onboard purchases",
+     "noteZh": "含船上消费。",
+     "noteEn": "Includes onboard purchases."
+    },
+    {
+     "zh": "其他消费",
+     "en": "All other purchases",
+     "multiplier": 1,
+     "unit": "points-per-USD",
+     "category": "general",
+     "quote": "Earn 1x Points per $1 spent on all other purchases"
+    }
+   ],
+   "unknown": [
+    {
+     "zh": "开户奖励和免息期等限时优惠未录入。",
+     "en": "Welcome and intro APR offers are not recorded."
+    }
+   ]
+  },
+  {
+   "id": "barclays-us-priceline-vip-rewards-visa-card",
+   "page": "barclays-us-priceline-vip-rewards-visa-card",
+   "issuer": "Barclays",
+   "collection": "not-supported",
+   "url": "https://cards.barclaycardus.com/banking/credit-card/priceline/child/priceline-lp-control/",
+   "sourceTitle": {
+    "zh": "官方申请页",
+    "en": "official application page"
+   },
+   "fee": {
+    "amount": 0,
+    "currency": "USD",
+    "quote": "Annual Fee is $0."
+   },
+   "earning": [
+    {
+     "zh": "Priceline 预订",
+     "en": "Priceline bookings",
+     "multiplier": 5,
+     "unit": "points-per-USD",
+     "category": "travel",
+     "quote": "Earn 5X points for every $1 spent on Priceline bookings."
+    },
+    {
+     "zh": "Avis 和 Budget 租车",
+     "en": "Avis and Budget car rentals",
+     "multiplier": 10,
+     "unit": "points-per-USD",
+     "category": "ground-transport",
+     "quote": "Earn 10X points on Avis and Budget Car Rentals."
+    },
+    {
+     "zh": "加油站和餐厅",
+     "en": "Gas and restaurants",
+     "multiplier": 2,
+     "unit": "points-per-USD",
+     "category": "general",
+     "quote": "Earn 2X points on gas and restaurant purchases, including delivery services.",
+     "noteZh": "餐厅含外卖。",
+     "noteEn": "Restaurants include delivery services."
+    },
+    {
+     "zh": "其他消费",
+     "en": "All other purchases",
+     "multiplier": 1,
+     "unit": "points-per-USD",
+     "category": "general",
+     "quote": "Earn 1X points on all other purchases."
+    }
+   ],
+   "credits": [
+    {
+     "key": "global-entry",
+     "zh": "Global Entry 或 TSA PreCheck 申请费抵扣",
+     "en": "Global Entry or TSA PreCheck credit",
+     "noteZh": "每个账户周年年度消费满 $10,000，可获最多 $120 申请费抵扣。",
+     "noteEn": "Up to $120 toward the application fee each anniversary year after $10,000 in purchases.",
+     "scenario": "travel",
+     "category": "spend-unlock",
+     "period": "account-anniversary",
+     "quote": "Up to $120 Global Entry or TSA PreCheck application fee statement credit",
+     "original": {
+      "title": "Global Entry or TSA PreCheck credit",
+      "summary": "Up to $120 toward the application fee each anniversary year after $10,000 in purchases.",
+      "howToUse": [
+       "Check the current terms with the issuer before relying on it."
+      ],
+      "quotes": [
+       "each anniversary year if you spend $10,000 on purchases"
+      ]
+     },
+     "amount": 120,
+     "spendThreshold": {
+      "amount": 10000,
+      "currency": "USD",
+      "period": "account-anniversary"
+     }
+    },
+    {
+     "key": "cruise-credit",
+     "zh": "邮轮抵扣",
+     "en": "Cruise statement credit",
+     "noteZh": "通过 Priceline 预订邮轮可获 $50 账单抵扣。",
+     "noteEn": "A $50 statement credit when you book a cruise through Priceline.",
+     "scenario": "travel",
+     "category": "credit",
+     "period": "event-based",
+     "quote": "Earn a $50 cruise statement credit",
+     "original": {
+      "title": "Cruise statement credit",
+      "summary": "A $50 statement credit when you book a cruise through Priceline.",
+      "howToUse": [
+       "Check the current terms with the issuer before relying on it."
+      ],
+      "quotes": [
+       "when you make a Priceline cruise booking"
+      ]
+     },
+     "amount": 50
+    }
+   ],
+   "unknown": [
+    {
+     "zh": "开户奖励和免息期等限时优惠未录入。",
+     "en": "Welcome and intro APR offers are not recorded."
+    }
+   ]
+  }
+ ]
+}

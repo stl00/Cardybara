@@ -139,8 +139,14 @@ export function strictTarget(d){
 /** Checks the labels themselves: the expected call is valid and selects the referent; the question does not already name it. */
 export function checkLabels(d){
  const issues=[],t=d.target;
- try{validateToolCall(toolCall(d.expect.tool,d.expect.args,'label'));}catch(e){issues.push('expected call invalid: '+e.message);return issues;}
- const result=runWalletTool(toolCall(d.expect.tool,d.expect.args,'label'),evalContext);
+ // #873: a dialogue whose right turn is a question: the earlier turn used the tool, and every bad call is a valid call of it.
+ if(d.expect.ask){
+  if(!d.turns.at(-1).calls?.some(([name])=>name===d.expect.ask))issues.push('earlier turn does not use '+d.expect.ask);
+  if(!d.bad?.length)issues.push('an ask dialogue needs bad calls');
+ }else try{validateToolCall(toolCall(d.expect.tool,d.expect.args,'label'));}catch(e){issues.push('expected call invalid: '+e.message);return issues;}
+ for(const [i,b] of (d.bad||[]).entries()){try{validateToolCall(toolCall(b.call[0],b.call[1],'bad'+i));}catch(e){issues.push(`bad call ${i+1} invalid: `+e.message);}}
+ if(d.expect.ask){if(t.item&&anyIn(d.question,t.item))issues.push('question already names the item');return issues;}
+  const result=runWalletTool(toolCall(d.expect.tool,d.expect.args,'label'),evalContext);
  if(t.card){
   const card=heldByProduct(t.card);
   if(!card)issues.push('target card not held');
@@ -157,6 +163,7 @@ export function checkLabels(d){
  if(d.expect.tool==='find_protections'&&!result.cards?.length)issues.push('expected call selects no card');
  if(d.expect.tool==='plan_flight'&&!result.transfers?.programmes?.some(g=>g.partners.length))issues.push('expected call finds no transfer path');
  if(d.expect.tool==='plan_stay'&&!result.transfers?.programmes?.some(g=>g.partners.length))issues.push('expected call finds no transfer path');
+ if(d.expect.tool==='plan_trip'&&!result.budget?.rows?.length)issues.push('expected call finds no transfer path');
 if(d.expect.tool==='points_accounts'&&!result.programmes?.length)issues.push('expected call returns no programme');
  if(d.expect.tool==='query_credits'&&!Object.values(result.groups||{}).some(g=>g.length))issues.push('expected call returns no credits');
  const titleOf=t.ordinal?t.ordinal.list[t.ordinal.index-1][0]:t.item?.[0];

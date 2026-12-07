@@ -42,6 +42,25 @@ async function readKey(){
  if(saved&&PROVIDERS[saved.provider]&&validKey(saved.key))return saved;
  return gatewayConfigured?{provider:HOSTED,enabled:true,default:true}:null;
 }
+/**
+ * This build, named on every request to the hosted service (#881) so the gateway's metrics can tell which builds still
+ * call it before a tool schema changes: the web build's short commit (Vite defines __WEB_COMMIT__ there, as for its
+ * About page, src/platform/web.js), else the extension's release.json label (the packaged manifest's version_name).
+ * Only a value of the gateway's shape (gateway/src/metrics.js CLIENT_BUILD) is sent; anything else sends nothing.
+ */
+const BUILD=/^[0-9][0-9A-Za-z.-]{0,31}$|^[0-9a-f]{7,12}$/;
+export function clientBuild(){
+ let build=null;
+ if(typeof __WEB_COMMIT__==='string'&&__WEB_COMMIT__)build=__WEB_COMMIT__;
+ else try{const m=globalThis.chrome?.runtime?.getManifest?.();build=m?.version_name||m?.version||null;}catch{}
+ return typeof build==='string'&&BUILD.test(build)?build:null;
+}
+// A query parameter, not a header or body field: a gateway from before #881 ignores it, while a new header would fail
+// its CORS preflight and a new body field its strict /v1/chat body check.
+export function withBuild(url){
+ const build=clientBuild();if(!build)return url;
+ const u=new URL(url);u.searchParams.set('build',build);return u.href;
+}
 export async function hasPermission(provider){try{return !!(await chrome.permissions.contains(permissionFor(provider)));}catch{return false;}}
 /** Must run from a click: Chrome only shows the permission prompt for a user gesture. */
 export async function requestPermission(provider){if(!PROVIDERS[provider])throw Error('invalid_provider');return !!(await chrome.permissions.request(permissionFor(provider)));}
@@ -81,7 +100,7 @@ async function send(url,{provider,key,method='POST',body,signal,timeout=45000}){
  const signals=[AbortSignal.timeout(timeout),signal].filter(Boolean);
  let response;
  // The hosted service gets no Authorization header: there is no credential to send.
- try{response=await fetch(url,{method,headers:{...(target.hosted?{}:{Authorization:'Bearer '+key}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.any(signals)});}
+ try{response=await fetch(target.hosted?withBuild(url):url,{method,headers:{...(target.hosted?{}:{Authorization:'Bearer '+key}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.any(signals)});}
  catch(error){if(signal?.aborted)throw error;throw Error('model_failed');}
  // Error codes only. Provider text can echo the request, so it never travels further. The gateway's own
  // error codes are a fixed list and are read from its body; anything else falls back to the status.
@@ -141,7 +160,7 @@ export async function postAgent(body,{signal,timeout=30000,idle=200000}={}){
  // within timeout, or when nothing arrives for idle (longer than a provider call takes to start streaming).
  const stall=new AbortController();let timer=setTimeout(()=>stall.abort(),timeout);
  let response;
- try{response=await fetch(target.agent,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.any([stall.signal,signal].filter(Boolean))});}
+ try{response=await fetch(withBuild(target.agent),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.any([stall.signal,signal].filter(Boolean))});}
  catch(error){clearTimeout(timer);if(signal?.aborted)throw error;throw Error('model_failed');}
  clearTimeout(timer);
  if(!response.ok)throw Error(await gatewayError(response));

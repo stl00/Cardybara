@@ -2,9 +2,11 @@
 // Each excluded test names the npm script that runs it instead; the run fails if that script does not,
 // so no test file is left collected by no script.
 // `--test-shard=k/n` runs the k-th of n slices of those files, which is how CI splits this run into parallel jobs.
+// After the run it repeats every failing test's name, file and first error line at the very end, so a log tail
+// names what failed and why.
 import {readFileSync, readdirSync} from 'node:fs';
 import {join, relative} from 'node:path';
-import {spawnSync} from 'node:child_process';
+import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -25,6 +27,11 @@ export const SEPARATE = {
   'tests/plaid-auto-add.test.mjs': 'test:web',
   'tests/pet-clearance.test.mjs': 'test:web',
   'tests/readings-phone.test.mjs': 'test:web',
+  'tests/friction-phone.test.mjs': 'test:web',
+  'tests/push-after-sync-phone.test.mjs': 'test:web',
+  'tests/web-update.test.mjs': 'test:web',
+  'tests/sign-in-elsewhere-phone.test.mjs': 'test:web',
+  'tests/first-launch-language-phone.test.mjs': 'test:web',
   // Agent model plumbing and multi-turn evals run with the agent evals.
   'tests/model-client.test.mjs': 'check:agent',
   'tests/agent-scripted-model.test.mjs': 'check:agent',
@@ -62,11 +69,51 @@ export function testListProblems(base = root) {
   return problems;
 }
 
+// The names, files and first error lines of the failing tests in node's TAP output: each `not ok` line with the
+// `location:` and `error:` of its YAML block. Only real failures: the TAP `# fail N` count is not repeated.
+export function failingTests(tap, base = root) {
+  const lines = tap.split('\n');
+  const failures = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const match = /^(\s*)not ok \d+ - (.*)$/.exec(lines[i]);
+    if (!match) continue;
+    let location = '', error = '';
+    for (let j = i + 1; j < lines.length && !/^\s*(?:not )?ok \d+ /.test(lines[j]) && !/^\s*\.\.\.$/.test(lines[j]); j += 1) {
+      const found = /^\s*location: '(.*)'$/.exec(lines[j]);
+      if (found) {
+        const file = found[1].replace(/:\d+:\d+$/, '');
+        location = file.startsWith(base) ? relative(base, file).split('\\').join('/') : file;
+        continue;
+      }
+      // `error: "one line"` or a `|-` block whose first non-empty line is the message.
+      const err = /^\s*error: (.*)$/.exec(lines[j]);
+      if (!err) continue;
+      if (/^[|>]/.test(err[1])) error = lines.slice(j + 1).find(l => l.trim())?.trim() || '';
+      else error = err[1].replace(/^(["'])(.*)\1$/, '$2');
+    }
+    failures.push({name: match[2], location, nested: match[1].length > 0, error: error.slice(0, 300)});
+  }
+  return failures;
+}
+
+export function failureSummary(failures) {
+  if (!failures.length) return '';
+  return ['# failing tests:', ...failures.map(({name, location, nested, error}) =>
+    `#   ${nested ? '  ' : ''}${name}${location ? ` (${location})` : ''}${error ? `\n#   ${nested ? '  ' : ''}  ${error}` : ''}`)].join('\n');
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const problems = testListProblems();
   if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
   const files = refreshTests();
   if (process.argv.includes('--list')) { console.log(files.join('\n')); process.exit(0); }
-  const result = spawnSync(process.execPath, nodeTestArgs(process.argv.slice(2), files), {cwd: root, stdio: 'inherit'});
-  process.exit(result.status ?? 1);
+  const child = spawn(process.execPath, nodeTestArgs(process.argv.slice(2), files), {cwd: root, stdio: ['inherit', 'pipe', 'inherit']});
+  let output = '';
+  child.stdout.on('data', chunk => { process.stdout.write(chunk); output += chunk; });
+  child.on('close', status => {
+    const summary = failureSummary(failingTests(output));
+    if (summary) console.log(summary);
+    // exitCode, not exit(): stdout may be an asynchronous pipe that still holds the end of the log.
+    process.exitCode = status ?? 1;
+  });
 }

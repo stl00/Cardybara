@@ -13,6 +13,42 @@ One source ships to two channels (owner decision 2026-11-16, #373). The rules, i
 - **Product site** (`site/`, project `cardybara`): unchanged, manual deploy, production needs the owner's go-ahead.
 
 
+## iPhone Home Screen device check
+
+Owner-run checklist for the phone steps of the #577 epic. Agents cannot do these (they need the real iPhone and a signed-in extension); an agent only writes and maintains the steps. Nothing here is marked passed until the owner records it. Keep every value out of GitHub (see the record template below).
+
+1. **Install and sign in** (#878, #816). Desktop extension signed in, sync on. Open the web address from the extension's "use on phone" entry on the iPhone, add it to the Home Screen, open it from the icon, and sign in from the first-launch screen. Pass: the Home Screen app opens full screen and reaches the wallet after sign-in, with no visit to the browser.
+2. **Same wallet as desktop** (#577). After one sync, the phone shows the same cards and the same readings with their read dates as the desktop, with no Settings visit. Pass: card list, readings and read dates match.
+3. **Reminders and icon badge** (#791). Turn reminders on in the Home Screen app, allow notifications, and send "test notification". Pass: the test notification arrives, and the icon badge count equals the number of bills still to pay.
+4. **Bank app link per bank** (#582, #758). For each bank below, open a card detail: with the bank app installed the button opens the app; with the app not installed it opens the bank website (sign-in page). Pass: both cases behave as stated for every bank listed.
+5. **Plaid Link with an OAuth bank** (#862). Run one Plaid Link flow with an OAuth bank from the Home Screen app. Record whether the return comes back into the Home Screen app or opens Safari, and whether the message shown matches the one #862 added.
+
+Banks for step 4, kept in step with `src/bankAppLinks.js` (`tests/iphone-device-check-doc.test.mjs` fails when a bank with an app link is missing here or one listed here has none):
+
+<!-- bank-app-links:start -->
+- Chase
+- Citi US
+- Wells Fargo
+- Bilt
+- Barclays
+<!-- bank-app-links:end -->
+
+### Record template
+
+Paste this into the epic comment, one line per step:
+
+```
+iPhone Home Screen device check
+iOS version: <version>
+1 install and sign in (#878, #816): pass | fail | not_run - <one-line note>
+2 same wallet as desktop (#577): pass | fail | not_run - <note>
+3 reminders and badge (#791): pass | fail | not_run - <note>
+4 bank app link (#582, #758): pass | fail | not_run - <note; per bank only the bank name and installed / not installed>
+5 Plaid OAuth return (#862): pass | fail | not_run - <returned to Home Screen app | opened Safari>
+```
+
+Never put in GitHub: amounts, card tails, card names or which cards are held, screenshots of the wallet or a bank, emails, or account identifiers.
+
 ## Web rollback
 
 The web channel is deployed by `.github/workflows/web-deploy.yml` (`tests/web-deploy-workflow.test.mjs` guards its red lines). To roll back a bad deploy, redeploy the previous green commit: open the workflow's last green `main` run for that commit and re-run its `Deploy production` job (or revert the bad commit on `main`, whose own green run then deploys). The Pages project keeps earlier deployments, but do not use its dashboard rollback as the routine path, so that the live build always matches a commit that passed the gates. A deploy that changed the stored data format is never rolled back: older builds would read newer data. It is fixed forward with a new commit (CLAUDE.md, "One source, two channels").

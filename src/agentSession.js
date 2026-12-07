@@ -7,6 +7,7 @@ import {planResults,ledgerResults} from './creditClaims.js';
 import {renderCreditAnswers} from './creditAnswer.js';
 import {renderChoiceAnswer} from './decisionAnswer.js';
 import {creditNamesForCards} from './creditQuery.js';
+import {MAX_MESSAGE_CHARS} from './chatProtocol.js';
 /**
  * One assistant turn. The same loop runs in the extension (developer own-key mode) and in the hosted agent
  * (gateway/src/agent.js, stl00/Cardybara#210). For the hosted agent, tools named in remoteTools read the user's
@@ -64,7 +65,7 @@ export async function runAgentTurn({history,question,context,request,memory={},o
   if(round===4||message.tool_calls.length>4)throw Error('tool_limit');
   // The model can't introduce a point value: one the user didn't say is dropped before the tool runs, and before the call enters history.
   message={...message,tool_calls:message.tool_calls.map(call=>{
-   if(!['choose_card','plan_flight'].includes(call.function.name))return call;
+   if(!['choose_card','plan_flight','plan_stay','plan_trip'].includes(call.function.name))return call;
    const raw=JSON.parse(call.function.arguments||'{}');if(!raw.pointValues)return call;
    const kept=statedPointValues(raw.pointValues,question,state.lastPurchase?.pointValues),{pointValues,...rest}=raw;
    return {...call,function:{...call.function,arguments:JSON.stringify(kept?{...rest,pointValues:kept}:rest)}};
@@ -79,10 +80,18 @@ export async function runAgentTurn({history,question,context,request,memory={},o
    signal?.throwIfAborted();
    const isRemote=!!remoteTools?.has(call.function.name);
    if(isRemote)validateToolCall(call);
-   const start=Date.now(),result=isRemote?replayed.results[call.id]:await runWalletToolAsync(call,{...context,trip:state.trip,signal}),args=JSON.parse(call.function.arguments||'{}');tools.push(call.function.name);evidence.push(result,args);
+   const start=Date.now(),full=isRemote?replayed.results[call.id]:await runWalletToolAsync(call,{...context,trip:state.trip,signal}),args=JSON.parse(call.function.arguments||'{}');tools.push(call.function.name);
+   // #709: a result longer than one chat message fails the next model request and with it the whole turn. The model is
+   // told to narrow the lookup instead; the oversized result is neither sent nor used as evidence.
+   const fullChars=JSON.stringify(full).length,tooLarge=fullChars>MAX_MESSAGE_CHARS;
+   const result=tooLarge?{tool:call.function.name,error:'result_too_large',note:'This lookup covered too many cards to send. Say so, and ask which card or region to look at; then call the tool again with cardName or region. Give no figures from it.'}:full;
+   evidence.push(result,args);
    // A flight plan's credits and transfer rows are checked exactly as query_credits and convert_points results are.
-   if(call.function.name==='plan_stay')evidence.push(result.credits,result.transfers,result.protections);
-   if(call.function.name==='plan_flight')evidence.push(result.credits,result.transfers,result.protections,...(result.cashComparison?[result.cashComparison]:[]));
+   if(!tooLarge&&call.function.name==='plan_stay')evidence.push(result.credits,result.transfers,result.protections,...(result.cashComparison?[result.cashComparison]:[]));
+   // #811: a trip plan's two halves are checked as their own plans are; its budget is evidence for the sum and shortfall.
+   if(!tooLarge&&call.function.name==='plan_trip')evidence.push(result.flight,result.flight.credits,result.flight.transfers,result.stay,result.stay.credits,result.stay.transfers,result.budget,...[result.flight.cashComparison,result.flight.payCash,result.stay.cashComparison,result.stay.payCash].filter(Boolean));
+   if(!tooLarge&&call.function.name==='plan_flight')evidence.push(result.credits,result.transfers,result.protections,...(result.cashComparison?[result.cashComparison]:[]));
+   if(tooLarge){trace.push({type:'tool',name:call.function.name,ms:Date.now()-start,resultChars:fullChars,tooLarge:true});onProgress({phase:'tool',name:call.function.name,tools:[...tools]});messages.push({role:'tool',tool_call_id:call.id,content:JSON.stringify(result)});continue;}
    // Each tool result updates the state through the reducers; the trace records what changed, channel by channel.
    const event={name:call.function.name,args,result},before=state;
    state=reduceToolResult(state,event,{cards:context.cards,appendItems:toolsRun++>0});

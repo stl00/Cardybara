@@ -197,3 +197,45 @@ test('payCash matches choose_card for the stated fare, is absent without one, an
  assert.equal(cmp({}).payCash,undefined);
  assert.throws(()=>cmp({cashFare:300}),/invalid_arguments/);
 });
+
+// #812: a stated number of travellers. Prices are per traveller unless the user said a total; code multiplies them before the
+// points needed, the shortfall and the cash comparison, so the model never does. Synthetic numbers only.
+test('plan_flight multiplies per-traveller prices by the stated travellers before every calculation',()=>{
+ const ctx16={...ctx,day:'2026-11-16'};
+ const base={airline:'Delta',milesNeeded:25500,points:40000,cashFare:450,cashFareCurrency:'USD',taxesAndFees:5.6};
+ const one=runWalletTool(call(base),ctx16),two=runWalletTool(call({...base,travellers:2}),ctx16);
+ const delta=r=>rows(r).find(x=>x.partner==='Delta SkyMiles'),cmp=r=>r.cashComparison.rows.find(x=>x.partner==='Delta SkyMiles');
+ assert.equal(delta(one).toReachMiles.spend,26000);
+ assert.equal(delta(two).toReachMiles.milesNeeded,51000);assert.equal(delta(two).toReachMiles.spend,51000,'points needed for both');
+ assert.deepEqual(delta(one).shortfall,{statedPoints:40000,pointsShort:0,enough:true});
+ assert.deepEqual(delta(two).shortfall,{statedPoints:40000,pointsShort:11000,enough:false},'shortfall for both; stated points are not multiplied');
+ // Both sides of the cash comparison double: the fare and taxes, and the points spent.
+ assert.deepEqual(two.cashComparison.cashFare,{amount:900,currency:'USD'});assert.equal(two.cashComparison.taxesAndFees,11.2);
+ assert.equal(cmp(two).pointsSpent,51000);assert.equal(cmp(two).awardTotal,776.2);assert.equal(cmp(one).awardTotal,395.6);
+ assert.equal(cmp(two).centsPerMile,cmp(one).centsPerMile,'cents per mile is the same per person or for both');
+ assert.equal(two.payCash.choice.card,one.payCash.choice.card);
+ assert.deepEqual(two.travellers,{count:2,pricesStatedAs:'per-traveller',perTraveller:{milesNeeded:25500,cashFare:450,taxesAndFees:5.6},total:{milesNeeded:51000,cashFare:900,taxesAndFees:11.2},note:two.travellers.note});
+ assert.match(two.travellers.note,/never multiply/);
+ // One traveller, or no argument, leaves the result as it was apart from the echo.
+ const solo=runWalletTool(call({...base,travellers:1}),ctx16);
+ assert.equal(one.travellers,undefined);
+ const {travellers,...rest}=solo;assert.deepEqual(rest,one);assert.equal(travellers.count,1);
+ // A stated total is not multiplied again.
+ const total=runWalletTool(call({...base,milesNeeded:51000,cashFare:900,taxesAndFees:11.2,travellers:2,pricesStatedAs:'total'}),ctx16);
+ assert.equal(delta(total).toReachMiles.spend,51000);assert.equal(cmp(total).awardTotal,776.2);assert.equal(total.travellers.perTraveller,undefined);
+});
+
+test('plan_flight takes travellers only as a whole number, and pricesStatedAs only with travellers',()=>{
+ for(const bad of [{travellers:1.5},{travellers:0},{travellers:10},{pricesStatedAs:'total'},{travellers:2,pricesStatedAs:'each'}])
+  assert.throws(()=>validateToolCall(call({airline:'Delta',...bad})),/invalid_arguments/,JSON.stringify(bad));
+ assert.equal(validateToolCall(call({airline:'Delta',travellers:2,pricesStatedAs:'total'})).args.travellers,2);
+});
+
+test('plan_trip carries travellers into the flight half and its budget',()=>{
+ const trip=a=>runWalletTool({id:'t1',type:'function',function:{name:'plan_trip',arguments:JSON.stringify({airline:'Delta',programme:'Marriott',nights:2,milesNeeded:25500,pointsPerNight:30000,...a})}},ctx);
+ const one=trip({}),two=trip({travellers:2});
+ assert.equal(two.flight.travellers.total.milesNeeded,51000);
+ const mr=r=>r.budget.rows.find(x=>x.programme==='Membership Rewards'&&x.region==='US');
+ assert.equal(mr(two).flightPoints,mr(one).flightPoints*2-1000,'26,000 for one, 51,000 for two');
+ assert.equal(mr(two).totalPoints-mr(one).totalPoints,25000);
+});

@@ -25,6 +25,8 @@ const card = (n, name, extra) => ({itemId: 'item_1', accountId: 'acc_' + n, inst
   balance: 10 * n, statementBalance: 5 * n, minimumPayment: 1, dueDate: '2026-12-26', aprs: [], readAt: READ, ...extra});
 const answer = cards => ({items: [{itemId: 'item_1', institution: cards[0]?.institution || 'Chase', status: 'ok', historicalComplete: true}], cards});
 const MATCHED = answer([card(1, KNOWN.name)]);
+// Plaid's `name` is generic and only its official name is a catalogue name (#923): the same zero-tap landing.
+const OFFICIAL = answer([card(7, 'CREDIT CARD', {officialName: KNOWN.name})]);
 const UNKNOWN = answer([card(2, 'Synthetic Mystery Card')]);
 const NO_CATALOG = answer([card(3, 'Synthetic Platypus Card', {institution: 'Synthetic Platypus Bank'})]);
 const THREE = answer([card(4, 'Synthetic Alpha'), card(5, 'Synthetic Beta'), card(6, KNOWN.name)]);
@@ -59,6 +61,20 @@ test('one matched card: its drawer opens with "Added" and no question, zero taps
     assert.ok(await c.evaluate(`document.querySelector('${DRAWER} .card-product-picker').innerText.includes('Recognised automatically')||!!document.querySelector('${DRAWER} .card-product-picker .ant-tag-success')`), 'confirmed type');
     assert.equal(await c.evaluate(`location.hash`), '#wallet');
     await shot(c, 'matched');
+    assert.deepEqual(c.errors, []);
+  });
+});
+
+test('one card whose official name matches (generic name): zero taps, no question', {timeout: 90000, skip}, async () => {
+  await run(OFFICIAL, async c => {
+    await c.goto('/#plaid-added');
+    await c.until(`document.querySelector('${DRAWER} .plaid-added-banner')`, 'the new card drawer', 15000);
+    await c.pause(600);
+    assert.equal(await c.evaluate(shown(PICKER)), false, 'no picker');
+    assert.equal(await c.evaluate(`!!document.querySelector('.plaid-keep')`), false, 'no question');
+    assert.equal(await c.evaluate(`document.querySelector('${DRAWER}').innerText.includes(${JSON.stringify('CREDIT CARD')})&&!document.querySelector('${DRAWER}').innerText.includes(${JSON.stringify(KNOWN.name)})`), false, 'shown under the catalogue name');
+    const audit = await c.audit();
+    assert.ok(audit.scrollWidth <= PHONE.width, 'no horizontal scroll');
     assert.deepEqual(c.errors, []);
   });
 });

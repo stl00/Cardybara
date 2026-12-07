@@ -16,6 +16,7 @@ import {discoverVisibleCards} from '../extension-next/discovery.js';
 import {hsbcCards,hsbcMoreDetails} from '../extension-next/hsbc-navigation.js';
 import {injectableStructureReport} from '../scripts/dev-collector/structure-report.js';
 import {capturePage} from '../extension-next/agent-snapshot.js';
+import {reportText} from './helpers/report-text.mjs';
 
 const extensionRoot=fileURLToPath(new URL('../extension-next',import.meta.url));
 const manifest=JSON.parse(await readFile(join(extensionRoot,'manifest.json'),'utf8'));
@@ -171,6 +172,103 @@ test('Citi US: cards come from their details links, and billing from the card da
    mark=events.length;await chrome.tabs.update(tab.id,{url:'https://online.citi.com/US/ag/dashboard/summary'});await until(()=>exec(()=>/summary/.test(location.pathname)&&!!document.querySelector('h2')).catch(()=>false));
   }
  }finally{await run.stop();}
+});
+
+test('generated Citi US pages read the same however cards are named, counted or ordered',async()=>{
+ const run=await start();
+ // Every value differs per card, so a read that lands on the wrong card fails. All names and values are invented.
+ const base=(tail,i)=>({tail,balance:'$'+(20+i)+'.75',available:'$'+(900+i)+'.25',limit:'$2,500.00',last:'$'+(12+i)+'.40',min:'$'+(5+i)+'.00',due:'Jan '+(5+i)+', 2032',close:'Dec '+(10+i)+', 2031'});
+ const plain=[0,1].map(i=>({...base('300'+i,i),name:'Plain Card'}));
+ const variants={
+  renamed:plain.map((c,i)=>({...c,name:'Quokka Voyager '+i})),
+  authorized:plain.map(c=>({...c,name:'Authorized User Card'})),
+  business:plain.map(c=>({...c,name:'Zephyrine Business'})),
+  reversed:[...plain].reverse(),
+  many:Array.from({length:12},(_,i)=>({...base('40'+String(i).padStart(2,'0'),i),name:'Card '+i})),
+  cutNames:plain.map((c,i)=>({...c,name:'Numbatville Extraordinary Premier Rewards Select Card '+i})),
+  owesNothing:[{...plain[0],name:'Plain Card',balance:'$0.00',last:'$0.00',min:'$0.00'},plain[1]],
+ };
+ const iso=d=>{const [m,day,y]=d.replace(',','').split(' ');return y+'-'+String(['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].indexOf(m)+1).padStart(2,'0')+'-'+day.padStart(2,'0');};
+ const money=v=>Number(v.replace(/[$,]/g,''));
+ try{
+  const {chrome}=run.adapter,events=[];chrome.tabs.onUpdated.addListener((id,c)=>events.push(c));
+  const tab=await chrome.tabs.create({url:'https://online.citi.com/',active:false});await until(()=>events.some(e=>e.status==='complete'));
+  const exec=(func,args=[])=>chrome.scripting.executeScript({target:{tabId:tab.id},func,args}).then(r=>r[0].result);
+  const summary=()=>until(()=>exec(()=>/summary/.test(location.pathname)&&!!document.querySelector('h2')).catch(()=>false));
+  let dashboardReport=null;
+  for(const [name,rows] of Object.entries(variants)){
+   await exec(json=>{sessionStorage.setItem('synthetic-signed-in','1');sessionStorage.setItem('synthetic-cards',json);location.href='/US/ag/dashboard/summary';},[JSON.stringify(rows)]);
+   await summary();await until(()=>exec(rows=>document.querySelectorAll('h3').length===rows,[rows.length]).catch(()=>false));
+   const found=await exec(discoverVisibleCards,['Citi US',['en-US']]);
+   assert.deepEqual(found.cards.map(c=>c.tail),rows.map(r=>r.tail),name+': every card in page order, no other account, no payment link');
+   assert.deepEqual(await exec(citiCards,['list',null]),rows.map(r=>r.tail),name);
+   assert.deepEqual(await exec(citiCards,['select','0001']),[],name+': a non-card account is not selectable');
+   const cards=rows.map(r=>({id:'c'+r.tail,bank:'Citi US',tail:r.tail,currency:'USD'}));
+   const picked=rows.length<=3?rows:[rows[0],rows[Math.floor(rows.length/2)],rows.at(-1)];
+   for(const row of picked){
+    const sel=await exec(citiCards,['select',row.tail]);assert.match(sel.arriving,/\/US\/ag\/dashboard\/credit-card$/,name);
+    await until(()=>exec(()=>/credit-card/.test(location.pathname)&&!!document.querySelector('div')).catch(()=>false));
+    await until(()=>chrome.scripting.executeScript({target:{tabId:tab.id},files:['reader.js']}).then(()=>true).catch(()=>false));
+    const raw=await exec(capturePage,['Citi US',cards,['c'+row.tail]]);assert.equal(raw.error,undefined,name+' '+row.tail);
+    assert.deepEqual(raw.aliases.map(a=>a.cardId),['c'+row.tail],name+': this card only');
+    assert.deepEqual(Object.fromEntries(raw.observations.filter(o=>o.kind==='card').map(o=>[o.key,o.value])),{balance:money(row.balance),available:money(row.available),creditLimit:money(row.limit),statement:money(row.last),minimum:money(row.min)},name+' '+row.tail);
+    assert.equal(raw.observations.find(o=>o.key==='due')?.date,iso(row.due),name+' '+row.tail);
+    assert.equal(raw.observations.find(o=>o.key==='statementDate')?.date,iso(row.close),name+' '+row.tail);
+    assert.equal(new Set(raw.observations.map(o=>o.cardId)).size,1,name+': nothing recorded for another card');
+    assert.ok(!raw.observations.some(o=>o.kind==='reward'),name);
+    if(!dashboardReport)dashboardReport=await exec(injectableStructureReport);
+    await chrome.tabs.update(tab.id,{url:'https://online.citi.com/US/ag/dashboard/summary'});await summary();
+   }
+  }
+  // Structure report on the last summary and on a card dashboard: labels and month names survive; no generated name, tail or amount does.
+  const summaryReport=await exec(injectableStructureReport);
+  const secrets=[...new Set(Object.values(variants).flat().flatMap(r=>[r.tail,r.balance,r.available,r.limit,r.last,r.min,r.balance.slice(1),r.available.slice(1),r.last.slice(1),...r.name.split(' ').filter(w=>w.length>3&&!/^(Card|Plain|User|Select|Business)$/.test(w))]))];
+  for(const [where,report,labels] of [['summary',summaryReport,['Current Balance','Available Credit','CREDIT CARDS']],['card dashboard',dashboardReport,['Current Balance','Statement closing','Payment due on','Dec','Jan','Last Statement Balance','Minimum Payment Due']]]){
+   const dump=reportText(report);assert.ok(report.rows.length>0,where);
+   for(const label of labels)assert.ok(dump.includes(label),where+' keeps '+label);
+   for(const secret of secrets)assert.ok(!dump.includes(secret),where+' leaks '+secret);
+  }
+ }finally{await run.stop();}
+});
+
+// stl00/Cardybara#890: the problem report carries each Citi card dashboard, not only the summary the read started on.
+test('Citi US: a reading keeps each card dashboard\'s structure in the problem report',async()=>{
+ const run=await start(),saved=globalThis.chrome;
+ const {enrichBank}=await import('../extension-next/parser-client.js');
+ const {collectReport,STRUCTURE_KEY}=await import('../extension-next/problem-report.js');
+ // The generated variant: invented names and values; the second card's dashboard says no payment is due.
+ const generated=[{name:'Bilby Horizon Card',tail:'5102',balance:'$48.15',available:'$951.85',limit:'$1,000.00',last:'$27.30',min:'$25.00',due:'Feb 7, 2032',close:'Jan 12, 2032'},
+  {name:'Potoroo Card',tail:'5307',balance:'$16.40',available:'$1,983.60',limit:'$2,000.00',last:'$0.00',min:'$0.00',due:'Feb 8, 2032',close:'Jan 13, 2032',status:'No payment due'}];
+ const secrets=['Wallaby','Traveler','Dingo','2345','6789','Bilby','Horizon','Potoroo','5102','5307','48.15','951.85','27.30','16.40','1,983.60'];
+ try{
+  const {chrome}=run.adapter,events=[];chrome.tabs.onUpdated.addListener((id,c)=>events.push(c));globalThis.chrome=chrome;
+  const tab=await chrome.tabs.create({url:'https://online.citi.com/',active:false});await until(()=>events.some(e=>e.status==='complete'));
+  const exec=(func,args=[])=>chrome.scripting.executeScript({target:{tabId:tab.id},func,args}).then(r=>r[0].result);
+  const at=href=>until(()=>exec(p=>location.pathname===p&&!!document.querySelector(p.endsWith('summary')?'h2':'section'),[new URL(href).pathname]).catch(()=>false));
+  for(const [name,rows] of [['default two cards',null],['second card owes nothing',generated]]){
+   await exec(json=>{sessionStorage.setItem('synthetic-signed-in','1');if(json)sessionStorage.setItem('synthetic-cards',json);else sessionStorage.removeItem('synthetic-cards');location.href='/US/ag/dashboard/summary';},[rows&&JSON.stringify(rows)]);
+   await at('https://online.citi.com/US/ag/dashboard/summary');
+   const found=await exec(discoverVisibleCards,['Citi US',['en-US']]);assert.equal(found.cards.length,2,name);
+   const cards=found.cards.map(c=>({id:'c'+c.tail,bank:'Citi US',tail:c.tail,currency:'USD'}));
+   // As background.js does before the bank's reading: the first page's structure, through the same injected file.
+   const [{result:first}]=await chrome.scripting.executeScript({target:{tabId:tab.id},files:['problem-structure.js']});
+   await chrome.storage.local.set({[STRUCTURE_KEY]:{'Citi US':{capturedAt:new Date().toISOString(),report:first}}});
+   const result=await enrichBank({bank:'Citi US',cards,tabId:tab.id},{current:async()=>true,progress:async()=>{},checkpoint:async()=>{},arrive:at,navigate:async href=>{await chrome.tabs.update(tab.id,{url:href});await at(href);}});
+   assert.equal(result.error,null,name);assert.equal(result.cardErrors.length,0,name);
+   const report=await collectReport({bank:'Citi US',status:'partial'},{records:{}},chrome);
+   assert.ok(report.structure.rows.length>0,name+': the summary page is still there');
+   assert.ok(!JSON.stringify(report.structure.rows).includes('Payment due on'),name+': the summary has no billing labels');
+   assert.deepEqual(report.structure.cards?.map(c=>c.card),['card-1','card-2'],name+': one page per card, by run position');
+   for(const c of report.structure.cards){
+    const dump=JSON.stringify(c.rows);
+    for(const label of ['Current Balance','Statement closing','Payment due on','Last Statement Balance','Minimum Payment Due'])assert.ok(dump.includes(label),name+' '+c.card+' keeps '+label);
+    assert.ok(!/\p{N}/u.test(dump),name+' '+c.card+': digits are #');
+   }
+   const status=report.structure.cards.map(c=>JSON.stringify(c.rows).includes('No payment due'));
+   assert.deepEqual(status,rows?[false,true]:[false,false],name+': the no-payment line is under card 2 only');
+   const body=reportText(report);for(const secret of secrets)assert.ok(!body.includes(secret),name+' leaks '+secret);
+  }
+ }finally{globalThis.chrome=saved;await run.stop();}
 });
 
 test('HSBC: zh-HK rows give last-four identities, and each card reads through hidden duplicate ids',async()=>{

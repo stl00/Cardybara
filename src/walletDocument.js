@@ -9,20 +9,25 @@ import {MERGE_DECLINED_KEY,MERGE_STATE_KEY,readDeclined,mergeDeclinedPairs} from
 import {validateCostBackup} from './costStore.js';
 import {LIVE_KEY} from './live.js';
 import {readBankReadings,storeBankReadings,mergeBankReadings,cleanReadings,emptyReadings} from './bankReadings.js';
+import {REWARD_READINGS_KEY,readRewardReadings,storeRewardReadings,cleanRewardReadings,emptyRewardReadings} from './rewardReadings.js';
+// plaidCards.js reaches this module back through plaidClient.js and walletSync.js, so nothing of it is read at load time.
+import {readPlaidLinks,savePlaidLinks,mergePlaidLinks,plaidLinksSection,normalizePlaidLinks} from './plaidCards.js';
 
 // The whole wallet as one versioned document: what a backup exports and an import restores.
 // The bank snapshot rows (cards, rewards, transactions ...) stay at the top level, as older backups have them, so an
 // older build can still read a file written here. Every other section is `{schema:1,...}` and is merged and
 // validated by the module that owns it; nothing here copies their rules.
-export const WALLET_FORMAT_VERSION=3;
+export const WALLET_FORMAT_VERSION=6;
 export const FAVORITES_KEY='cardybara-favorites',IMPORT_KEY='cardybara-import';
 /** Storage key (localStorage) or database (IndexedDB) -> the document section that carries it. */
 export const DOCUMENT_STORAGE={
  [WALLET_CARDS_KEY]:'walletCards',[WALLET_REMOVED_KEY]:'walletCards',
  [MERGE_DECLINED_KEY]:'cardMerges',[CARD_EDITS_KEY]:'cardEdits',[CARD_PRODUCT_KEY]:'cardProducts',[PAYMENT_MARKS_KEY]:'paymentMarks',
  [POINT_VALUES_KEY]:'pointValues',[REMINDER_SETTINGS_KEY]:'reminderSettings',[FAVORITES_KEY]:'favorites',
+ 'cardybara-plaid-links-v1':'plaidLinks (Plaid card key and wallet card id only, plaidCards.js)',
  [IMPORT_KEY]:'snapshot rows (top level)',
- [LIVE_KEY]:'bankReadings (numeric fields and read times only, bankReadings.js)',
+ [LIVE_KEY]:'bankReadings (allow-listed readings and read times only, bankReadings.js)',
+ [REWARD_READINGS_KEY]:'rewardReadings (point balances per card and programme, rewardReadings.js)',
  'cardybara-personal':'personalBenefits (IndexedDB)','cardybara-account-ledger':'costLedger (IndexedDB)',
 };
 /**
@@ -33,7 +38,6 @@ export const DEVICE_ONLY={
  'cardybara-language':'display language',
  'cardybara-voice-cloud-v1':'whether the user let this browser\'s speech service recognise voice input; each browser asks for itself',
  'cardybara-plaid-cards-v1':'cache of the Plaid-linked cards; the gateway holds them for the account and the wallet reads them again',
- 'cardybara-plaid-links-v1':'manual Plaid card to wallet card links made on this device; "Add to wallet" makes a synced manual card that matches by issuer and last four everywhere',
  'cardybara-plaid-dismissed-v1':'Plaid cards whose auto-added wallet card was removed on this device; other devices learn of the removal from the synced removal list',
  'cardybara-pet-v1':'pet state',
  'cardybara-plaid-offer-dismissed-v1':'whether this browser closed the Overview card that offers Plaid; each browser decides for itself',
@@ -57,7 +61,7 @@ export const DEVICE_ONLY={
  'cardybara-card-merge-state-v1':'undo records and sync-cycle counter of card merges (cardMergeFlow.js); an undo lasts one sync cycle on this device',
  'cardybara-account-session-v1':'account session token of this device, never exported',
 };
-const SECTIONS=['walletCards','cardEdits','cardProducts','paymentMarks','pointValues','reminderSettings','favorites','personalBenefits','costLedger','bankReadings','cardMerges'];
+const SECTIONS=['walletCards','cardEdits','cardProducts','paymentMarks','pointValues','reminderSettings','favorites','personalBenefits','costLedger','bankReadings','cardMerges','plaidLinks','rewardReadings'];
 const MAX_FAVORITES=200,MAX_REMOVED=200,MAX_CARDS=40;
 
 // formatVersion 0 is a backup from before the field existed: bank snapshot rows plus some of the sections.
@@ -66,15 +70,22 @@ const MAX_FAVORITES=200,MAX_REMOVED=200,MAX_CARDS=40;
 // Fargo), which an older build rejects; version 1 documents carry over unchanged.
 // 3 (#694): Barclays is a known bank, which an older build rejects without `genericBank`; cards, removals and snapshot
 // rows stored under a Barclays institution name as a generic issuer move to it.
+// 4 (#721): bank readings also hold the due date, autopay and no-payment status, which an older build would drop from
+// the account when it merges; version 3 documents carry over unchanged.
+// 5 (#803): manual Plaid card links (plaidLinks: Plaid card key and wallet card id) follow the wallet, which an older
+// build would drop when it merges; version 4 documents carry over unchanged and get an empty section.
+// 6 (#1001): point readings (rewardReadings) and the bank's statement date (in bankReadings) follow the wallet, which an
+// older build would drop when it merges; version 5 documents carry over unchanged and get an empty section.
 const toBarclays=doc=>({...doc,formatVersion:3,
  ...(Array.isArray(doc.cards)?{cards:rematchCards(doc.cards)}:{}),
  ...(plain(doc.walletCards)?{walletCards:{...doc.walletCards,cards:rematchCards(doc.walletCards.cards),removed:rematchRemovals(doc.walletCards.removed)}}:{}),
 });
-const MIGRATIONS={0:doc=>({...doc,formatVersion:1}),1:doc=>({...doc,formatVersion:2}),2:toBarclays};
+const MIGRATIONS={0:doc=>({...doc,formatVersion:1}),1:doc=>({...doc,formatVersion:2}),2:toBarclays,3:doc=>({...doc,formatVersion:4}),4:doc=>({...doc,formatVersion:5}),5:doc=>({...doc,formatVersion:6})};
 const EMPTY={
  walletCards:()=>({cards:[],removed:[]}),cardEdits:()=>({schema:1,edits:[]}),cardProducts:()=>({schema:1,choices:[]}),
  paymentMarks:()=>({schema:1,marks:[]}),pointValues:()=>storedPointValues([]),reminderSettings:()=>normalizeSettings(null),
  favorites:()=>[],personalBenefits:()=>({schema:1,events:[]}),costLedger:()=>({schema:1,events:[]}),bankReadings:emptyReadings,cardMerges:()=>({schema:1,declined:[]}),
+ plaidLinks:()=>({schema:1,links:[]}),rewardReadings:emptyRewardReadings,
 };
 const plain=v=>v&&typeof v==='object'&&!Array.isArray(v);
 
@@ -128,6 +139,8 @@ export async function readWalletDocument({storage,readBenefitEvents,readCostEven
   costLedger:{schema:1,events:await readCostEvents()},
   bankReadings:readBankReadings(storage),
   cardMerges:{schema:1,declined:readDeclined(storage)},
+  plaidLinks:{schema:1,links:readPlaidLinks(storage)},
+  rewardReadings:readRewardReadings(storage),
  };
 }
 
@@ -144,6 +157,7 @@ export async function writeWalletDocument(raw,{storage,importBenefitEvents,impor
  if(!stringList(doc.favorites,MAX_FAVORITES))throw Error('invalid_favorites');
  validateCostBackup(doc.costLedger);
  const declined=mergeDeclinedPairs(readDeclined(storage),doc.cardMerges);
+ const links=mergePlaidLinks(readPlaidLinks(storage),doc.plaidLinks);
  const registry=mergeWalletCards({cards:parse(storage,WALLET_CARDS_KEY,[]),connections:[]},doc.walletCards.cards).cards;
  const edits=mergeCardEdits(readCardEdits(storage),doc.cardEdits);
  const choices=mergeCardProductChoices(readCardProductChoices(storage),doc.cardProducts);
@@ -163,8 +177,10 @@ export async function writeWalletDocument(raw,{storage,importBenefitEvents,impor
  if(snap)set(IMPORT_KEY,snap);
  set(WALLET_CARDS_KEY,registry);set(WALLET_REMOVED_KEY,removed);set(CARD_EDITS_KEY,edits);set(CARD_PRODUCT_KEY,choices);set(MERGE_DECLINED_KEY,{schema:1,declined});
  set(PAYMENT_MARKS_KEY,marks);set(POINT_VALUES_KEY,storedPointValues(values));if(carriesSettings)set(REMINDER_SETTINGS_KEY,settings);set(FAVORITES_KEY,favorites);
+ savePlaidLinks(storage,links);
  // Readings a backup carries only add to or update this device's (the later reading of each field wins).
  storeBankReadings(storage,mergeBankReadings(readBankReadings(storage),doc.bankReadings));
+ storeRewardReadings(storage,doc.rewardReadings);
  return {doc,snapshot:snap};
 }
 
@@ -184,13 +200,16 @@ export async function replaceWalletDocument(raw,{storage,importBenefitEvents,imp
  const edits=mergeCardEdits([],doc.cardEdits),choices=mergeCardProductChoices([],doc.cardProducts);
  const marks=mergePaymentMarks([],doc.paymentMarks),values=mergePointValues([],doc.pointValues);
  const declined=mergeDeclinedPairs([],doc.cardMerges);
+ const links=normalizePlaidLinks(plaidLinksSection(doc.plaidLinks));
  await importBenefitEvents(doc.personalBenefits);
  await importCostEvents(doc.costLedger);
  const set=(key,value)=>storage.setItem(key,JSON.stringify(value));
  if(snap)set(IMPORT_KEY,snap);
  set(WALLET_CARDS_KEY,doc.walletCards.cards);set(WALLET_REMOVED_KEY,doc.walletCards.removed);set(CARD_EDITS_KEY,edits);set(CARD_PRODUCT_KEY,choices);set(MERGE_DECLINED_KEY,{schema:1,declined});
  set(PAYMENT_MARKS_KEY,marks);set(POINT_VALUES_KEY,storedPointValues(values));set(REMINDER_SETTINGS_KEY,normalizeSettings(doc.reminderSettings));set(FAVORITES_KEY,doc.favorites);
+ savePlaidLinks(storage,links);
  storeBankReadings(storage,cleanReadings(doc.bankReadings),{replace:true});
+ storeRewardReadings(storage,cleanRewardReadings(doc.rewardReadings),{replace:true});
  return doc;
 }
 

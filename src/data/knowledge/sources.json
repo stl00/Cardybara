@@ -1333,14 +1333,14 @@
     "id": "card-citi-us-costco-anywhere-visa-card-by-citi",
     "url": "https://www.citi.com/credit-cards/costco-anywhere-visa-card",
     "title": "Citi · Costco Anywhere Visa Card by Citi 官方产品页",
-    "checkedAt": "2026-11-24",
+    "checkedAt": "2026-12-02",
     "authority": "official"
   },
   {
     "id": "card-citi-us-costco-anywhere-visa-business-card-by-citi",
     "url": "https://www.citi.com/credit-cards/costco-anywhere-visa-business-card",
     "title": "Citi · Costco Anywhere Visa Business Card by Citi 官方产品页",
-    "checkedAt": "2026-11-24",
+    "checkedAt": "2026-12-02",
     "authority": "official"
   },
   {
@@ -1368,7 +1368,7 @@
     "id": "card-citi-us-citi-aadvantage-globe-card",
     "url": "https://www.citi.com/credit-cards/citi-aadvantage-globe-mastercard",
     "title": "Citi · Citi / AAdvantage Globe Card 官方产品页",
-    "checkedAt": "2026-11-24",
+    "checkedAt": "2026-12-02",
     "authority": "official"
   },
   {
@@ -1389,7 +1389,7 @@
     "id": "card-boa-us-bank-of-america-premium-rewards-elite-credit-card",
     "url": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-elite-credit-card/",
     "title": "Bank of America · Bank of America Premium Rewards Elite credit card 官方产品页",
-    "checkedAt": "2026-11-24",
+    "checkedAt": "2026-12-02",
     "authority": "official"
   },
   {
@@ -1403,21 +1403,21 @@
     "id": "card-boa-us-business-advantage-customized-cash-rewards-mastercard",
     "url": "https://business.bankofamerica.com/en/credit-cards/business-advantage-customized-cash-rewards",
     "title": "Bank of America · Business Advantage Customized Cash Rewards Mastercard 官方产品页",
-    "checkedAt": "2026-11-24",
+    "checkedAt": "2026-12-02",
     "authority": "official"
   },
   {
     "id": "card-boa-us-business-advantage-unlimited-cash-rewards-mastercard",
     "url": "https://business.bankofamerica.com/en/credit-cards/business-advantage-unlimited-cash-rewards",
     "title": "Bank of America · Business Advantage Unlimited Cash Rewards Mastercard 官方产品页",
-    "checkedAt": "2026-11-24",
+    "checkedAt": "2026-12-02",
     "authority": "official"
   },
   {
     "id": "card-boa-us-business-advantage-travel-rewards-world-mastercard",
     "url": "https://business.bankofamerica.com/en/credit-cards/business-advantage-travel-rewards",
     "title": "Bank of America · Business Advantage Travel Rewards World Mastercard 官方产品页",
-    "checkedAt": "2026-11-24",
+    "checkedAt": "2026-12-02",
     "authority": "official"
   },
   {
@@ -2572,7 +2572,7 @@
     "id": "ftf-boa-us-bank-of-america-premium-rewards-credit-card-b",
     "url": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-credit-card/",
     "title": "BOA · Bank of America Premium Rewards credit card 产品页",
-    "checkedAt": "2026-11-26",
+    "checkedAt": "2026-12-02",
     "authority": "official"
   },
   {
@@ -2691,7 +2691,7 @@
     "id": "ftf-boa-us-atmos-rewards-summit-visa-infinite",
     "url": "https://www.bankofamerica.com/credit-cards/products/alaska-airlines-infinite-credit-card/",
     "title": "BOA · Atmos Rewards Summit Visa Infinite 产品页",
-    "checkedAt": "2026-11-26",
+    "checkedAt": "2026-12-06",
     "authority": "official"
   },
   {
@@ -2894,357 +2894,441 @@
     "id": "card-barclays-us-jetblue-card",
     "url": "https://cards.barclaycardus.com/banking/cards/jetblue-card/",
     "title": "Barclays · JetBlue Card 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-jetblue-plus-card",
     "url": "https://cards.barclaycardus.com/banking/cards/jetblue-plus-card/",
     "title": "Barclays · JetBlue Plus Card 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-jetblue-premier-card",
     "url": "https://cards.barclaycardus.com/banking/cards/jetblue-premier-card/",
     "title": "Barclays · JetBlue Premier Card 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-jetblue-business-card",
     "url": "https://cards.barclaycardus.com/banking/cards/jetblue-business-card/",
     "title": "Barclays · JetBlue Business Card 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-wyndham-rewards-earner-card",
     "url": "https://cards.barclaycardus.com/banking/cards/wyndham-rewards-earner-card/",
     "title": "Barclays · Wyndham Rewards Earner Card 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-wyndham-rewards-earner-plus-card",
     "url": "https://cards.barclaycardus.com/banking/cards/wyndham-rewards-earner-plus-card/",
     "title": "Barclays · Wyndham Rewards Earner Plus Card 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-wyndham-rewards-earner-premier-card",
     "url": "https://cards.barclaycardus.com/banking/cards/wyndham-rewards-earner-premier-card/",
     "title": "Barclays · Wyndham Rewards Earner Premier Card 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-wyndham-rewards-earner-business-card",
     "url": "https://cards.barclaycardus.com/banking/cards/wyndham-rewards-earner-business-card/",
     "title": "Barclays · Wyndham Rewards Earner Business Card 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-emirates-skywards-premium-world-elite-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/emirates-skywards-premium-world-elite-mastercard/",
     "title": "Barclays · Emirates Skywards Premium World Elite Mastercard 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-emirates-skywards-rewards-world-elite-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/emirates-skywards-rewards-world-elite-mastercard/",
     "title": "Barclays · Emirates Skywards Rewards World Elite Mastercard 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-miles-more-world-elite-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/lufthansa-miles-more-world-elite-mastercard/",
     "title": "Barclays · Miles & More World Elite Mastercard 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-frontier-airlines-world-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/frontier-airlines-world-mastercard/",
     "title": "Barclays · Frontier Airlines World Mastercard 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-breeze-easy-visa-credit-card",
     "url": "https://cards.barclaycardus.com/banking/cards/breeze-airways/",
     "title": "Barclays · Breeze Easy Visa Credit Card 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-aarp-travel-rewards-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/aarp-travel-rewards-mastercard/",
     "title": "Barclays · AARP Travel Rewards Mastercard 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-aarp-essential-rewards-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/aarp-essential-rewards-mastercard/",
     "title": "Barclays · AARP Essential Rewards Mastercard 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-upromise-world-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/upromise-world-mastercard/",
     "title": "Barclays · Upromise World Mastercard 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-gm-rewards-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/general-motors/",
     "title": "Barclays · GM Rewards Mastercard 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-gm-business-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/general-motors-business/",
     "title": "Barclays · GM Business Mastercard 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-carnival-rewards-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/carnival-rewards-mastercard/",
     "title": "Barclays · Carnival Rewards Mastercard 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-barnes-noble-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/barnes-noble-mastercard/",
     "title": "Barclays · Barnes & Noble Mastercard 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-capital-vacations-world-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/capital-vacations/",
     "title": "Barclays · Capital Vacations World Mastercard 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-rci-elite-rewards-world-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/rci-elite-rewards-mastercard/",
     "title": "Barclays · RCI Elite Rewards World Mastercard 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-gap-encore-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/gap-encore-mastercard/",
     "title": "Barclays · Gap Encore Mastercard 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-old-navy-encore-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/old-navy-encore-mastercard/",
     "title": "Barclays · Old Navy Encore Mastercard 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-banana-republic-encore-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/banana-republic-encore-mastercard/",
     "title": "Barclays · Banana Republic Encore Mastercard 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-athleta-encore-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/athleta-encore-mastercard/",
     "title": "Barclays · Athleta Encore Mastercard 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-xbox-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/xbox-mastercard/",
     "title": "Barclays · Xbox Mastercard 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "card-barclays-us-barclays-view-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/barclaysview/",
     "title": "Barclays · Barclays View Mastercard 官方产品页",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "authority": "official"
   },
   {
     "id": "ftf-barclays-us-jetblue-card",
     "url": "https://cards.barclaycardus.com/banking/cards/jetblue-card/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · JetBlue Card 产品页"
   },
   {
     "id": "ftf-barclays-us-jetblue-plus-card",
     "url": "https://cards.barclaycardus.com/banking/cards/jetblue-plus-card/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · JetBlue Plus Card 产品页"
   },
   {
     "id": "ftf-barclays-us-jetblue-premier-card",
     "url": "https://cards.barclaycardus.com/banking/cards/jetblue-premier-card/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · JetBlue Premier Card 产品页"
   },
   {
     "id": "ftf-barclays-us-wyndham-rewards-earner-card",
     "url": "https://cards.barclaycardus.com/banking/cards/wyndham-rewards-earner-card/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · Wyndham Rewards Earner Card 产品页"
   },
   {
     "id": "ftf-barclays-us-emirates-skywards-rewards-world-elite-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/emirates-skywards-rewards-world-elite-mastercard/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · Emirates Skywards Rewards World Elite Mastercard 产品页"
   },
   {
     "id": "ftf-barclays-us-miles-more-world-elite-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/lufthansa-miles-more-world-elite-mastercard/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · Miles & More World Elite Mastercard 产品页"
   },
   {
     "id": "ftf-barclays-us-frontier-airlines-world-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/frontier-airlines-world-mastercard/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · Frontier Airlines World Mastercard 产品页"
   },
   {
     "id": "ftf-barclays-us-upromise-world-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/upromise-world-mastercard/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · Upromise World Mastercard 产品页"
   },
   {
     "id": "ftf-barclays-us-capital-vacations-world-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/capital-vacations/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · Capital Vacations World Mastercard 产品页"
   },
   {
     "id": "ftf-barclays-us-jetblue-business-card",
     "url": "https://cards.barclaycardus.com/banking/cards/jetblue-business-card/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · JetBlue Business Card 产品页"
   },
   {
     "id": "ftf-barclays-us-wyndham-rewards-earner-plus-card",
     "url": "https://cards.barclaycardus.com/banking/cards/wyndham-rewards-earner-plus-card/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · Wyndham Rewards Earner Plus Card 产品页"
   },
   {
     "id": "ftf-barclays-us-wyndham-rewards-earner-premier-card",
     "url": "https://cards.barclaycardus.com/banking/cards/wyndham-rewards-earner-premier-card/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · Wyndham Rewards Earner Premier Card 产品页"
   },
   {
     "id": "ftf-barclays-us-wyndham-rewards-earner-business-card",
     "url": "https://cards.barclaycardus.com/banking/cards/wyndham-rewards-earner-business-card/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · Wyndham Rewards Earner Business Card 产品页"
   },
   {
     "id": "ftf-barclays-us-aarp-travel-rewards-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/aarp-travel-rewards-mastercard/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · AARP Travel Rewards Mastercard 产品页"
   },
   {
     "id": "ftf-barclays-us-carnival-rewards-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/carnival-rewards-mastercard/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · Carnival Rewards Mastercard 产品页"
   },
   {
     "id": "ftf-barclays-us-rci-elite-rewards-world-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/rci-elite-rewards-mastercard/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · RCI Elite Rewards World Mastercard 产品页"
   },
   {
     "id": "ftf-barclays-us-emirates-skywards-premium-world-elite-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/emirates-skywards-premium-world-elite-mastercard/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · Emirates Skywards Premium World Elite Mastercard 产品页"
   },
   {
     "id": "ftf-barclays-us-breeze-easy-visa-credit-card",
     "url": "https://cards.barclaycardus.com/banking/cards/breeze-airways/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · Breeze Easy Visa Credit Card 产品页"
   },
   {
     "id": "ftf-barclays-us-aarp-essential-rewards-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/aarp-essential-rewards-mastercard/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · AARP Essential Rewards Mastercard 产品页"
   },
   {
     "id": "ftf-barclays-us-gm-rewards-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/general-motors/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · GM Rewards Mastercard 产品页"
   },
   {
     "id": "ftf-barclays-us-gm-business-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/general-motors-business/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · GM Business Mastercard 产品页"
   },
   {
     "id": "ftf-barclays-us-barnes-noble-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/barnes-noble-mastercard/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · Barnes & Noble Mastercard 产品页"
   },
   {
     "id": "ftf-barclays-us-xbox-mastercard",
     "url": "https://cards.barclaycardus.com/banking/cards/xbox-mastercard/",
     "authority": "official",
-    "checkedAt": "2026-11-27",
+    "checkedAt": "2026-12-04",
     "title": "Barclays · Xbox Mastercard 产品页"
+  },
+  {
+    "id": "card-amex-us-us-the-platinum-card-car-rental-doc",
+    "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/policies/pdf/CRLDI_DOC_PLAT.pdf",
+    "title": "Amex · Platinum Card 租车损失与损坏保险说明（官方 PDF）",
+    "checkedAt": "2026-12-02",
+    "authority": "official"
+  },
+  {
+    "id": "card-barclays-us-holland-america-line-rewards-visa-card",
+    "url": "https://cards.barclaycardus.com/banking/credit-card/holland/visa-signature/co-brand-partner-site/557e9128-96a5-45f1-9685-76ff5f739cdc/",
+    "title": "Barclays · Holland America Line Rewards Visa Card 官方申请页",
+    "checkedAt": "2026-12-03",
+    "authority": "official"
+  },
+  {
+    "id": "card-barclays-us-princess-cruises-rewards-visa-card",
+    "url": "https://cards.barclaycardus.com/banking/credit-card/princess/child/princess_cruises_rewards_visa_card/",
+    "title": "Barclays · Princess Cruises Rewards Visa Card 官方申请页",
+    "checkedAt": "2026-12-06",
+    "authority": "official"
+  },
+  {
+    "id": "card-barclays-us-priceline-vip-rewards-visa-card",
+    "url": "https://cards.barclaycardus.com/banking/credit-card/priceline/child/priceline-lp-control/",
+    "title": "Barclays · Priceline VIP Rewards Visa Card 官方申请页",
+    "checkedAt": "2026-12-03",
+    "authority": "official"
+  },
+  {
+    "id": "card-citi-us-citi-aadvantage-globe-card-aa",
+    "url": "https://creditcards.aa.com/credit-cards/citi-globe-card-american-airlines-direct/",
+    "title": "American Airlines · Citi / AAdvantage Globe 卡片页（含年费）",
+    "checkedAt": "2026-12-04",
+    "authority": "official"
+  },
+  {
+    "id": "card-citi-us-citi-aadvantage-business-card-aa",
+    "url": "https://creditcards.aa.com/citi-business-card-american-airlines-direct",
+    "title": "American Airlines · Citi / AAdvantage Business 卡片页（含年费）",
+    "checkedAt": "2026-12-04",
+    "authority": "official"
+  },
+  {
+    "id": "card-amex-us-us-delta-skymiles-gold-business-card-benefits",
+    "url": "https://www.americanexpress.com/en-us/account/get-started/deltagoldbusiness/explore-benefits",
+    "title": "Amex · Delta SkyMiles Gold Business 官方福利页（保障条款）",
+    "checkedAt": "2026-12-05",
+    "authority": "official"
+  },
+  {
+    "id": "card-amex-us-us-delta-skymiles-platinum-business-card-benefits",
+    "url": "https://www.americanexpress.com/en-us/account/get-started/deltaplatinumbusiness/explore-benefits",
+    "title": "Amex · Delta SkyMiles Platinum Business 官方福利页（保障条款）",
+    "checkedAt": "2026-12-05",
+    "authority": "official"
+  },
+  {
+    "id": "card-amex-us-us-delta-skymiles-reserve-business-card-benefits",
+    "url": "https://www.americanexpress.com/en-us/account/get-started/deltareservebusiness/explore-benefits",
+    "title": "Amex · Delta SkyMiles Reserve Business 官方福利页（保障条款）",
+    "checkedAt": "2026-12-05",
+    "authority": "official"
+  },
+  {
+    "id": "ftf-wells-fargo-us-one-key-benefits",
+    "url": "https://www.wellsfargo.com/credit-cards/documents/one-key-benefits/",
+    "title": "Wells Fargo · One Key Mastercard 保障指南（Guide to Benefits）",
+    "checkedAt": "2026-12-06",
+    "authority": "official"
+  },
+  {
+    "id": "card-capital-one-us-savor-rewards-for-students",
+    "url": "https://www.capitalone.com/credit-cards/savor-student/",
+    "title": "Capital One · Savor Rewards for Students 官方产品页",
+    "checkedAt": "2026-12-07",
+    "authority": "official"
+  },
+  {
+    "id": "protection-chase-us-ihg-one-rewards-premier-select-credit-card",
+    "url": "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier-select",
+    "title": "Chase · IHG One Rewards Premier Select Credit Card 官方产品页",
+    "checkedAt": "2026-12-07",
+    "authority": "official"
   }
 ]

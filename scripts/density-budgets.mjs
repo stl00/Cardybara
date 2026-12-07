@@ -11,39 +11,121 @@
 // (`rows`, minus `rowButtonExclude`); filterRows = visible filter chip groups.
 // The ⓘ of InfoTip is not an .ant-btn and is not counted; the ⋯ of MoreMenu is, except per credit row. A wallet tile's ⋯
 // shows only on hover, keyboard focus or while its menu is open (#684), so at rest there is none to count.
+// primaries (#749) = visible .ant-btn-primary, minus NOT_PRIMARY: the ⋯ of MoreMenu and the ⌄ half of the add-card split
+// button open a menu of the same action and are not a second primary. Every screen allows one.
+// The screen `buttons` budgets of #749 (wallet, credits, rewards, guide, catalog: one primary + three actions, rule 2 of
+// #682) are counted within the page body, like the empty screens of #740: the header's buttons (hide amounts, sign in) are
+// the same on every screen. Their baselines were recorded 2026-12-03 within the same body, before the change.
+//
+// The busy screens (#750) measure the same pages with the busy synthetic wallet of scripts/density-check.mjs (an overdue
+// bill, a yearless due date, a stale bank reading, a credit balance, a Plaid-linked card), with the calm screen's budgets.
+// `mustShow` is the red line of #682: a row (`row`, optionally the one whose text has `rowText`) shows the tag `tag`,
+// within the first viewport when `firstViewport`. A missing one fails the check in either mode.
+//
+// The extension screens (#751, ids `ext-`) measure the packaged extension's wallet page at a 1280x800 desktop viewport:
+// the same page, budgets, `within`, rows and filters as the phone screen named by `route`, with what only the extension
+// shows (bank refresh, Manage banks, the "refresh bank" notice). Recorded 2026-12-03 before any change. ext-wallet went
+// from 5 to 4 buttons when Manage banks moved into the Data menu on desktop (it is also in the side navigation).
+// ext-overview and ext-credits stay in 'report': at desktop width the Overview fits the whole heading row, the unjudged
+// bills notice, the payment rows and a credit row (12 buttons in the page body, two primaries), and Credits keeps its
+// heading Data menu, the summary ⋯, Filter and a row's own action plus ⋯ (5); each needs more than one control moved.
 export const PARAGRAPH_CHARS = 40;
+export const OVERDUE_TAG = 'Due date passed';
+export const NOT_PRIMARY = '.more-menu-trigger,.add-card-more';
 
 export const SCREENS = [
   {
     id: 'overview', label: 'Overview', mode: 'enforce',
-    budget: {buttons: 6, tags: 4, alerts: 1, paragraphs: 1},
-    baseline: {buttons: 8, tags: 1, alerts: 1, paragraphs: 2},
+    budget: {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1},
+    baseline: {buttons: 8, tags: 1, alerts: 1, paragraphs: 2, primaries: 2},
   },
   {
-    id: 'wallet', label: 'Wallet list', mode: 'enforce', rows: '.wallet-card',
-    budget: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1},
-    baseline: {tagsPerRow: 4, buttonsPerRow: 2, alerts: 1},
+    id: 'wallet', label: 'Wallet list', mode: 'enforce', within: '.app-content', rows: '.wallet-card',
+    budget: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, buttons: 4, primaries: 1},
+    baseline: {tagsPerRow: 4, buttonsPerRow: 2, alerts: 1, buttons: 5, primaries: 2},
   },
   {
     id: 'drawer', label: 'Card drawer', mode: 'enforce', within: '.ant-drawer-open .ant-drawer-section',
-    budget: {buttons: 4, tags: 2, alerts: 0},
-    baseline: {buttons: 7, tags: 6, alerts: 0},
+    budget: {buttons: 4, tags: 2, alerts: 0, primaries: 1},
+    baseline: {buttons: 7, tags: 6, alerts: 0, primaries: 1},
   },
   {
-    id: 'credits', label: 'Credits', mode: 'enforce', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', filters: '.credit-filters [role="group"]',
-    budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1},
-    baseline: {tagsPerRow: 4, buttonsPerRow: 2, filterRows: 2},
+    id: 'credits', label: 'Credits', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', filters: '.credit-filters [role="group"]',
+    budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, buttons: 4, primaries: 1},
+    baseline: {tagsPerRow: 4, buttonsPerRow: 2, filterRows: 2, alerts: 0, buttons: 1, primaries: 0},
   },
   {
-    id: 'rewards', label: 'Rewards', mode: 'report',
-    budget: {paragraphs: 0},
-    baseline: {paragraphs: 3},
+    id: 'rewards', label: 'Rewards', mode: 'enforce', within: '.app-content',
+    budget: {paragraphs: 0, alerts: 1, buttons: 4, primaries: 1},
+    baseline: {paragraphs: 3, alerts: 0, buttons: 0, primaries: 0},
+  },
+  {
+    // #741: one banner and no always-on paragraph on Guide and Catalog. Recorded 2026-12-03 before the change.
+    id: 'guide', label: 'Guide', mode: 'enforce', within: '.app-content',
+    budget: {alerts: 1, paragraphs: 0, buttons: 4, primaries: 1},
+    baseline: {alerts: 0, paragraphs: 0, buttons: 0, primaries: 0},
+  },
+  {
+    id: 'catalog', label: 'Catalog', mode: 'enforce', within: '.app-content',
+    budget: {alerts: 1, paragraphs: 0, buttons: 4, primaries: 1},
+    baseline: {alerts: 0, paragraphs: 0, buttons: 1, primaries: 0},
   },
   {
     // #679: not in the table of #682; its rules (one tag per row, one banner) with the Overview's button budget. Measured
     // signed in with three Plaid cards; a row's own tap target is not an .ant-btn.
     id: 'settings', label: 'Settings', mode: 'enforce', rows: '.plaid-row',
-    budget: {buttons: 6, tags: 3, alerts: 1, paragraphs: 1, tagsPerRow: 1, buttonsPerRow: 0},
-    baseline: {buttons: 4, tags: 0, alerts: 0, paragraphs: 4, tagsPerRow: 1, buttonsPerRow: 1},
+    budget: {buttons: 6, tags: 3, alerts: 1, paragraphs: 1, tagsPerRow: 1, buttonsPerRow: 0, primaries: 1},
+    baseline: {buttons: 4, tags: 0, alerts: 0, paragraphs: 4, tagsPerRow: 1, buttonsPerRow: 1, primaries: 1},
+  },
+  {
+    // #740: the empty wallet on the web build, 0 cards: one line and one action (the primary and its ⋯). Counted within
+    // the page body; the header's own buttons (hide amounts, sign in) are the same on every screen and not the empty
+    // state's. Recorded 2026-12-03 before the change, within the same body.
+    id: 'overview-empty', label: 'Overview, no cards', mode: 'enforce', within: '.app-content',
+    budget: {buttons: 2, alerts: 1, paragraphs: 0, primaries: 1},
+    baseline: {buttons: 2, alerts: 1, paragraphs: 0, primaries: 1},
+  },
+  {
+    id: 'wallet-empty', label: 'Wallet, no cards', mode: 'enforce', within: '.app-content',
+    budget: {buttons: 2, alerts: 1, paragraphs: 0, primaries: 1},
+    baseline: {buttons: 3, alerts: 1, paragraphs: 0, primaries: 1},
+  },
+  // #750: the busy wallet (see above), the calm screens' budgets and rows. Recorded 2026-12-03 before any change.
+  // overview-busy: with the busy wallet the page's banner is the short "cannot judge" notice instead of the Plaid offer,
+  // so two payment rows fit in the first viewport; with Mark handled and ⋯ on each that was 7 buttons. Since #759 only the
+  // first payment row shows Mark handled as a button; on the others it is the first item of the row's ⋯.
+  {
+    id: 'overview-busy', label: 'Overview, busy', mode: 'enforce',
+    budget: {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1},
+    baseline: {buttons: 7, tags: 2, alerts: 1, paragraphs: 0, primaries: 1},
+    mustShow: [{name: 'overdue row in first viewport', row: '.payment-row[data-state="overdue"]', tag: OVERDUE_TAG, firstViewport: true}],
+  },
+  {
+    id: 'wallet-busy', label: 'Wallet list, busy', mode: 'enforce', within: '.app-content', rows: '.wallet-card',
+    budget: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, buttons: 4, primaries: 1},
+    baseline: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, buttons: 4, primaries: 1},
+    mustShow: [{name: 'overdue tag on its tile', row: '.wallet-card', rowText: '•••• 1111', tag: OVERDUE_TAG}],
+  },
+  {
+    id: 'drawer-busy', label: 'Card drawer, busy (overdue card)', mode: 'enforce', within: '.ant-drawer-open .ant-drawer-section',
+    budget: {buttons: 4, tags: 2, alerts: 0, primaries: 1},
+    baseline: {buttons: 2, tags: 1, alerts: 0, primaries: 1},
+  },
+  {
+    id: 'credits-busy', label: 'Credits, busy', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', filters: '.credit-filters [role="group"]',
+    budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, buttons: 4, primaries: 1},
+    baseline: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, buttons: 1, primaries: 0},
   },
 ];
+
+const extension = (route, mode, baseline) => {
+  const phone = SCREENS.find(s => s.id === route);
+  return {...phone, id: 'ext-' + route, label: phone.label + ', extension 1280x800', route, runtime: 'extension', mode, baseline};
+};
+SCREENS.push(
+  extension('overview', 'report', {buttons: 15, tags: 4, alerts: 1, paragraphs: 1, primaries: 2}),
+  extension('wallet', 'enforce', {tagsPerRow: 1, buttonsPerRow: 0, alerts: 0, buttons: 5, primaries: 1}),
+  extension('drawer', 'enforce', {buttons: 3, tags: 0, alerts: 0, primaries: 1}),
+  extension('credits', 'report', {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, buttons: 6, primaries: 1}),
+  extension('rewards', 'enforce', {paragraphs: 0, alerts: 0, buttons: 2, primaries: 0}),
+);

@@ -80,6 +80,7 @@ h2{font-size:clamp(26px,3.4vw,34px);line-height:1.25;margin:0 0 10px}
 .steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:0;list-style:none;margin:0}
 .steps li{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 20px 20px 62px;position:relative}
 .steps li::before{counter-increment:s;content:counter(s);position:absolute;left:18px;top:18px;width:30px;height:30px;border-radius:50%;background:var(--fur);color:#493B31;display:grid;place-items:center;font-weight:700}
+.channel{margin:30px 0 14px;font-size:19px}
 .limits{margin-top:22px;color:var(--ink2);font-size:14px}
 .limits ul{margin:6px 0 0;padding-left:20px}
 footer{margin-top:80px;border-top:1px solid var(--line);padding:28px 0 40px;color:var(--ink2);font-size:13px}
@@ -179,7 +180,7 @@ footer p{margin:6px 0}
    <li><span><span class="zh">用卡助手在 Cardybara 服务上运行：服务收到你的问题、这次对话的前文、持有的卡种、积分估值、每张卡是否填了年费日，以及助手请求的钱包查询结果，交给 AI 模型处理；不收到卡号、余额或账单。服务不保存这些内容，只记录时间、用量和状态；为了限制每个网络每天的用量，只保留网络地址加盐后的哈希值，保留一天。</span><span class="en">The assistant runs on the Cardybara service: it receives your question, the earlier turns of the conversation, the card products you hold, your point valuations, whether each card has an annual fee date, and the wallet lookups the assistant asks for, and passes them to an AI model; it does not receive card numbers, balances or statements. The service does not store any of it; it records only time, usage and status. To limit each network's daily use, it keeps only a salted hash of the network address, for one day.</span></span></li>
    <li><span><span class="zh">AI 识别卡种默认关闭；开启后，或你在卡片详情里点“用 AI 推测卡种”时，未识别卡片的银行、地区和卡名（不含尾号和金额）经 Cardybara 服务发给 AI。</span><span class="en">AI card recognition is off by default; when you turn it on, or click “Ask AI for the card type” in card details, the unrecognised card's bank, region and name (no tail or amounts) go through the Cardybara service to the AI.</span></span></li>
    <li><span><span class="zh">网页版：钱包数据默认只保存在你输入它的那个浏览器里，不上传。只有你登录账号后（登录后同步默认开启，可随时关闭），才会存一份到服务器，并在登录同一账号的其他设备间合并；银行密码、Cookie、验证码和银行页面内容永远不会上传。</span><span class="en">Web version: by default your wallet data stays in the browser where you entered it and is not uploaded. A copy goes to the server, and is merged across the devices signed in to the same account, only after you sign in (sync is on by default after sign-in and can be turned off any time); bank passwords, cookies, one-time codes and bank page content are never uploaded.</span></span></li>
-   <li><span><span class="zh">同步开启时，上传到服务器的是钱包数据本身：卡片和你对卡片的修改、福利和费用记录、积分估值、提醒设置、付款标记，以及读取到的金额和读取时间；如果你导入过备份，还有备份里的卡片快照。关闭同步后不再上传，服务器上的副本保留，直到你删除账号。</span><span class="en">When sync is on, what goes to the server is the wallet data itself: cards and your edits to them, benefit and cost records, point valuations, reminder settings, payment marks, and the amounts read from your bank with when they were read; if you imported a backup, the card snapshot in it too. Turning sync off stops uploads; the server copy stays until you delete the account.</span></span></li>
+   <li><span><span class="zh">同步开启时，上传到服务器的是钱包数据本身：卡片和你对卡片的修改、福利和费用记录、积分估值、提醒设置、付款标记，以及从银行页面读到的金额、还款日（含银行没印年份的日期）、自动还款状态、“无需还款”提示和各项的读取时间；如果你导入过备份，还有备份里的卡片快照。关闭同步后不再上传，服务器上的副本保留，直到你删除账号。</span><span class="en">When sync is on, what goes to the server is the wallet data itself: cards and your edits to them, benefit and cost records, point valuations, reminder settings, payment marks, and, as read from your bank pages, the amounts, the due date (including one printed without a year), autopay status and any “no payment due” statement, each with when it was read; if you imported a backup, the card snapshot in it too. Turning sync off stops uploads; the server copy stays until you delete the account.</span></span></li>
    <li><span><span class="zh">没有开启同步时，网页版上传的只有你向用卡助手提的问题，附带的内容和上面一样（对话前文、持有的卡种、积分估值、是否填了年费日、助手请求的钱包查询结果），不含卡号、余额或账单。</span><span class="en">With sync off, the only thing the web version uploads is the questions you ask the assistant, with the same content as above (earlier turns, the card products you hold, point valuations, whether an annual fee date is filled in, and the wallet lookups the assistant asks for); never card numbers, balances or statements.</span></span></li>
    <li><span><span class="zh">网页版里的卡片和金额由你手动填写；登录账号后，也可以通过 Plaid 只读连接美国信用卡，读取余额、账单和还款日。读取银行页面只在桌面版 Chrome 扩展里提供。</span><span class="en">In the web version you enter cards and amounts by hand; once signed in, you can also connect US credit cards read-only through Plaid for balances, statements and due dates. Reading bank pages is only available in the desktop Chrome extension.</span></span></li>
    <li><span><span class="zh">浏览器可能清除没有添加到主屏幕的网站的数据，请经常在“数据管理”里导出备份。</span><span class="en">A browser may clear the data of a site that is not on the Home Screen, so export a backup often (Data → Export backup).</span></span></li>
@@ -191,7 +192,18 @@ footer p{margin:6px 0}
 
 <section id="beta">
  <h2><span class="zh">加入内测</span><span class="en">Join the beta</span></h2>
- <p class="sub"><span class="zh">现在是给朋友试用的测试版，邀请制。想试的话，直接问邀请你的人（或项目作者）要下载链接。用卡助手不需要邀请码。</span><span class="en">This is a friends beta, by invitation. If you'd like to try it, ask the person who invited you (or the author) for the download link. The assistant needs no invite code.</span></p>
+ <p class="sub"><span class="zh">现在是给朋友试用的测试版，邀请制；用卡助手不需要邀请码。<b>怎么选：</b>在手机上用网页版；想在电脑上读取 Chase 或 Amex 官网的账户，装桌面版 Chrome 扩展。</span><span class="en">This is a friends beta, by invitation; the assistant needs no invite code. <b>Which to pick:</b> on a phone, use the web wallet; to read your Chase or Amex account pages on a computer, install the desktop Chrome extension.</span></p>
+ <h3 class="channel"><span class="zh">手机 / 网页版</span><span class="en">Phone / web</span></h3>
+ <ol class="steps">
+  <li><span class="zh"><b>打开网页版</b><br>在手机浏览器里点下面的“打开网页版”，不用安装扩展。</span><span class="en"><b>Open the web wallet</b><br>Tap “Open the web wallet” below in your phone's browser; no extension needed.</span></li>
+  <li><span class="zh"><b>添加到主屏幕</b><br>在浏览器的分享或菜单里选“添加到主屏幕”，以后像 App 一样打开。</span><span class="en"><b>Add it to your Home Screen</b><br>Choose “Add to Home Screen” from the browser's share or menu button, then open it like an app.</span></li>
+  <li><span class="zh"><b>添加卡片</b><br>手动填写卡片；或者登录账号，通过 Plaid 只读连接美国信用卡。</span><span class="en"><b>Add your cards</b><br>Enter cards by hand, or sign in and link US credit cards read-only through Plaid.</span></li>
+ </ol>
+ <div class="cta" style="margin-top:22px">
+  <a class="btn primary zh" href="{{APP_ORIGIN}}/">打开网页版</a><a class="btn primary en" href="{{APP_ORIGIN}}/">Open the web wallet</a>
+ </div>
+ <h3 class="channel"><span class="zh">桌面版 Chrome 扩展</span><span class="en">Desktop Chrome extension</span></h3>
+ <p class="sub"><span class="zh">读取银行页面需要扩展。想试的话，直接问邀请你的人（或项目作者）要下载链接。</span><span class="en">Reading bank pages needs the extension. If you'd like to try it, ask the person who invited you (or the author) for the download link.</span></p>
  <ol class="steps">
   <li><span class="zh"><b>下载并加载扩展</b><br>从 GitHub Release 下载 zip，解压后在 <code>chrome://extensions</code> 打开开发者模式，加载解压的文件夹。</span><span class="en"><b>Download and load it</b><br>Download the zip from the GitHub release, unzip it, turn on Developer mode in <code>chrome://extensions</code> and load the unzipped folder.</span></li>
   <li><span class="zh"><b>直接提问</b><br>用卡助手装好就能用，不需要邀请码。每个网络每天有使用上限，第二天恢复；不想用可以在 设置 → AI 服务 里关闭。</span><span class="en"><b>Just ask</b><br>The assistant works once installed, with no invite code. Each network has a daily limit that resets the next day; to stop using it, turn it off in Settings → AI service.</span></li>
@@ -205,9 +217,9 @@ footer p{margin:6px 0}
  <div class="limits">
   <span class="zh">这个版本还做不到的：</span><span class="en">Not in this version yet:</span>
   <ul>
-   <li><span class="zh">只连接 Chase 和 American Express 美国；其他银行的卡可以手动添加，但不读取余额和账单。</span><span class="en">Only Chase and American Express US connect; other banks' cards can be added by hand, without balances or statements.</span></li>
-   <li><span class="zh">联名卡的航空、酒店积分不读取；只在你点刷新时读取，不会后台自动刷新。</span><span class="en">Airline and hotel co-brand points aren't read; it reads only when you click refresh, never in the background.</span></li>
-   <li><span class="zh">只在桌面版 Chrome 上测试过。</span><span class="en">Tested on desktop Chrome only.</span></li>
+   <li><span class="zh">扩展只读取 Chase 和 American Express 美国的银行页面；网页版通过 Plaid 只连接美国信用卡。其他卡可以手动添加，但不读取余额和账单。</span><span class="en">The extension reads bank pages for Chase and American Express US only; the web wallet links only US credit cards, through Plaid. Other cards can be added by hand, without balances or statements.</span></li>
+   <li><span class="zh">联名卡的航空、酒店积分不读取；扩展只在你点刷新时读取，不会后台自动刷新。</span><span class="en">Airline and hotel co-brand points aren't read; the extension reads only when you click refresh, never in the background.</span></li>
+   <li><span class="zh">还没有应用商店里的 App；手机上请把网页版添加到主屏幕。</span><span class="en">There's no app-store app yet; on a phone, add the web wallet to your Home Screen.</span></li>
   </ul>
  </div>
 </section>

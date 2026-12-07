@@ -9,7 +9,8 @@ import {newWalletCard} from '../src/walletRegistry.js';
 import {cardProducts} from '../src/productCatalog.js';
 import {validateCostEvent} from '../src/costTracking.js';
 import {assertWalletBody} from './helpers/account-body.mjs';
-import {SYNC_STATE_KEY,ACCOUNT_SESSION_KEY,CHANGE_EVENTS,createAccountTransport,createWalletSync,startWalletSync,mergeWalletDocuments,readSyncState,setSyncOn,stableJson} from '../src/walletSync.js';
+import {withPlaidLink,savePlaidLinks,readPlaidLinks,matchPlaidCards,plaidCardsToAdd} from '../src/plaidCards.js';
+import {SYNC_STATE_KEY,ACCOUNT_SESSION_KEY,CHANGE_EVENTS,createAccountTransport,createWalletSync,startWalletSync,mergeWalletDocuments,readSyncState,setSyncOn,stableJson,PULL_INTERVAL_MS,RETRY_DELAYS_MS} from '../src/walletSync.js';
 
 const GATEWAY='https://gateway.example.test';
 const TOKEN='cbs_'+'A'.repeat(43);
@@ -253,4 +254,202 @@ test('the sync boundary check is live: a PUT body with a stray section or a cred
  await assert.rejects(put({walletCards:{cards:[]},bankSnapshot:{}}),/leaves the wallet document/);
  await assert.rejects(put({walletCards:{cards:[{id:'a',cookie:'x'}]}}),/leaves the wallet document/);
  assert.equal((await put({walletCards:{cards:[]}})).status,200);
+});
+
+// Manual Plaid links (#803). A synthetic replacement card: the wallet card was entered with its old last four, Plaid
+// reports the new ones, so issuer and last four cannot pair them and only the user's manual link does.
+const replacementPlaid={itemId:'item_synthetic',accountId:'acc_synthetic',persistentAccountId:'persist-synthetic-1',institution:'Chase',name:'Synthetic Replacement',mask:'2468',currency:'USD',balance:12.34,readAt:1_700_000_000};
+const plaidView=d=>{
+ const cards=d.json('cardybara-wallet-cards-v1',[]),links=readPlaidLinks(d.storage);
+ const pairs=matchPlaidCards(cards,[replacementPlaid],links);
+ return {pairs:pairs.map(([id])=>id),toAdd:plaidCardsToAdd({walletCards:cards,plaidCards:[replacementPlaid],pairs}).length};
+};
+
+test('a manual Plaid link made on A pairs the same cards on a fresh device B, and nothing is added there (#803)',async()=>{
+ const server=fakeServer(),A=device(server),B=device(server);
+ A.set('cardybara-wallet-cards-v1',[newWalletCard({bank:'Chase',name:'Synthetic Old Digits',tail:'1357'},'card-1')]);
+ savePlaidLinks(A.storage,withPlaidLink([],replacementPlaid,'card-1'),null);
+ assert.deepEqual(plaidView(A),{pairs:['card-1'],toAdd:0});
+ assert.equal(await A.engine.sync(),'synced');
+ // What went up holds the link as the Plaid card's key and the wallet card's id, and nothing else from Plaid.
+ const sent=server.requests.filter(r=>r.method==='PUT').at(-1).body.document;
+ assert.deepEqual(sent.plaidLinks,{schema:1,links:[{key:'p:persist-synthetic-1',cardId:'card-1'}]});
+ for(const v of ['acc_synthetic','item_synthetic','12.34','2468'])assert.ok(!JSON.stringify(sent).includes(v),v);
+ // B: fresh, signs in and pulls.
+ assert.equal(await B.engine.sync(),'synced');
+ assert.deepEqual(readPlaidLinks(B.storage),[{key:'p:persist-synthetic-1',cardId:'card-1'}]);
+ assert.deepEqual(plaidView(B),{pairs:['card-1'],toAdd:0},'B pairs the Plaid card with the linked card and adds no duplicate');
+});
+
+test('an unlink on A reaches B: B no longer pairs the cards (#803)',async()=>{
+ const server=fakeServer(),A=device(server),B=device(server);
+ A.set('cardybara-wallet-cards-v1',[newWalletCard({bank:'Chase',name:'Synthetic Old Digits',tail:'1357'},'card-1')]);
+ savePlaidLinks(A.storage,withPlaidLink([],replacementPlaid,'card-1'),null);
+ await A.engine.sync();await B.engine.sync();
+ assert.deepEqual(plaidView(B).pairs,['card-1']);
+ // B changes something else meanwhile; A unlinks.
+ B.set('cardybara-favorites',['card-1']);B.engine.changed();
+ savePlaidLinks(A.storage,withPlaidLink(readPlaidLinks(A.storage),replacementPlaid,null),null);A.engine.changed();
+ assert.equal(await A.engine.sync(true),'synced');
+ assert.equal(await B.engine.sync(true),'synced');
+ assert.equal(await A.engine.sync(true),'synced');
+ for(const d of [A,B]){
+  assert.deepEqual(readPlaidLinks(d.storage),[]);
+  assert.deepEqual(plaidView(d).pairs,[]);
+  assert.deepEqual(d.json('cardybara-favorites',[]),['card-1'],'B\'s own change is kept');
+ }
+ assert.deepEqual(server.document.plaidLinks.links,[]);
+});
+
+test('merging Plaid links: a removed card takes its link with it, a folded card\'s link follows the kept card (#803)',()=>{
+ const doc=(cards,links,removed=[])=>({formatVersion:WALLET_FORMAT_VERSION,walletCards:{cards,removed},plaidLinks:{schema:1,links}});
+ const one=manual('Synthetic One','1111','card-1'),two=manual('Synthetic Two','2222','card-2'),twoB=manual('Synthetic Two (B)','2222','card-b2');
+ const gone=mergeWalletDocuments({base:null,local:doc([one],[{key:'p:x',cardId:'card-2'}],[{id:'card-2',bank,tail:'2222'}]),remote:doc([one,two],[{key:'p:x',cardId:'card-2'}]),localNewer:true});
+ assert.deepEqual(gone.plaidLinks.links,[]);
+ const folded=mergeWalletDocuments({base:null,local:doc([one,two],[]),remote:doc([one,twoB],[{key:'p:y',cardId:'card-b2'}]),localNewer:true});
+ assert.deepEqual(folded.plaidLinks.links,[{key:'p:y',cardId:'card-2'}]);
+ // Two devices linked different Plaid cards to one wallet card: one link per wallet card survives.
+ const both=mergeWalletDocuments({base:null,local:doc([one],[{key:'p:a',cardId:'card-1'}]),remote:doc([one],[{key:'p:b',cardId:'card-1'}]),localNewer:true});
+ assert.equal(both.plaidLinks.links.length,1);
+});
+
+// Retry and foreground pull (#976). Time is fake: `advance` fires the injected timeouts and intervals in order.
+function fakeClock(){
+ let t=0,ids=0;const jobs=new Map();
+ const add=every=>(f,ms)=>{jobs.set(++ids,{f,at:t+ms,every:every?ms:0});return ids;};
+ const clear=id=>{jobs.delete(id);};
+ const settle=async()=>{for(let i=0;i<5;i++)await new Promise(r=>setImmediate(r));};
+ return {
+  timers:{set:add(false),clear},interval:{set:add(true),clear},jobs,settle,now:()=>t,
+  async advance(ms){
+   const end=t+ms;await settle();
+   for(;;){
+    const due=[...jobs].filter(([,j])=>j.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];
+    if(!due)break;
+    const [id,j]=due;t=j.at;
+    if(j.every)j.at+=j.every;else jobs.delete(id);
+    j.f();await settle();
+   }
+   t=end;
+  },
+ };
+}
+/** A page running `startWalletSync` on fake time. `fail` answers a request in place of the server while it returns a reply. */
+function page(server,{fail=()=>null,visibility='visible'}={}){
+ const clock=fakeClock(),storage=memory(),statuses=[],times=[];
+ setSyncOn(storage,true);storage.setItem(ACCOUNT_SESSION_KEY,JSON.stringify({token:TOKEN}));
+ const ledgers={readBenefitEvents:async()=>[],readCostEvents:async()=>[],importBenefitEvents:async()=>{},importCostEvents:async()=>{}};
+ const win=new EventTarget(),doc=Object.assign(new EventTarget(),{visibilityState:visibility});
+ const read=()=>readWalletDocument({storage,...ledgers});
+ const stop=startWalletSync({gateway:GATEWAY,storage,win,doc,interval:clock.interval,timers:clock.timers,onStatus:s=>statuses.push(s),
+  fetchFn:async(url,init)=>{times.push(clock.now());return fail(init)??server.fetch(url,init);},
+  readLocal:read,applyLocal:d=>replaceWalletDocument(d,{storage,...ledgers})});
+ const show=v=>{doc.visibilityState=v;doc.dispatchEvent(new Event('visibilitychange'));};
+ return {clock,storage,statuses,times,stop,show,read,win};
+}
+const status500={ok:false,status:500,json:async()=>({})};
+const gaps=times=>times.slice(1).map((t,i)=>t-times[i]);
+
+test('a sync that fails once is retried without any focus or visibility event (#976)',async()=>{
+ let first=true;
+ const p=page(fakeServer(),{fail:()=>{if(!first)return null;first=false;return status500;}});
+ await p.clock.advance(0);
+ assert.equal(p.statuses.at(-1),'error');
+ await p.clock.advance(RETRY_DELAYS_MS[0]-1);
+ assert.equal(p.times.length,1);
+ await p.clock.advance(1);
+ assert.equal(p.statuses.at(-1),'synced');
+ p.stop();
+});
+
+test('repeated failures, offline ones too, back off up to the cap and a good run resets it (#976)',async()=>{
+ for(const fail of [()=>status500,()=>Promise.reject(new TypeError('Failed to fetch'))]){
+  let broken=true;
+  const p=page(fakeServer(),{fail:()=>broken?fail():null});
+  await p.clock.advance(35*60000);
+  const [a,b,c]=RETRY_DELAYS_MS;
+  assert.ok(a<b&&b<c);
+  assert.deepEqual(gaps(p.times).slice(0,4),[a,b,c,c]);
+  broken=false;
+  await p.clock.advance(c);
+  assert.equal(p.statuses.at(-1),'synced');
+  broken=true;
+  const n=p.times.length;
+  await p.clock.advance(PULL_INTERVAL_MS+a);
+  assert.equal(gaps(p.times.slice(n))[0],a,'the first wait is short again');
+  p.stop();
+ }
+});
+
+test('signed_out and wallet_format_newer schedule no retry (#976)',async()=>{
+ const replies=[
+  ['signed_out',{ok:false,status:401,json:async()=>({})}],
+  ['newer',{ok:true,status:200,json:async()=>({revision:1,formatVersion:WALLET_FORMAT_VERSION+1,document:{}})}],
+ ];
+ for(const [status,reply] of replies){
+  const p=page(fakeServer(),{fail:()=>reply});
+  await p.clock.advance(60*60000);
+  assert.equal(p.statuses.at(-1),status);
+  assert.equal(p.times.length,1,status);
+  p.stop();
+ }
+});
+
+test('a hidden page makes no request from either timer, and pulls once when visible again (#976)',async()=>{
+ for(const broken of [false,true]){
+  const p=page(fakeServer(),{fail:()=>broken?status500:null});
+  await p.clock.advance(0);
+  p.show('hidden');
+  const n=p.times.length;
+  await p.clock.advance(60*60000);
+  assert.equal(p.times.length,n);
+  p.show('visible');
+  await p.clock.advance(0);
+  assert.equal(p.times.length,n+1);
+  p.stop();
+ }
+ // A run that ends after the page was hidden schedules nothing either.
+ const p=page(fakeServer(),{fail:()=>status500});
+ p.show('hidden');
+ await p.clock.advance(60*60000);
+ assert.equal(p.times.length,1);
+ p.stop();
+});
+
+test('a visible idle page picks up another device within one pull interval, one request per interval (#976)',async()=>{
+ const server=fakeServer(),A=device(server);
+ const p=page(server);
+ await p.clock.advance(0);
+ let n=p.times.length;
+ await p.clock.advance(3*PULL_INTERVAL_MS);
+ assert.equal(p.times.length,n+3);
+ for(const gap of gaps(p.times.slice(n-1)))assert.equal(gap,PULL_INTERVAL_MS);
+ await A.engine.sync();
+ A.set('cardybara-wallet-cards-v1',[manual('Synthetic Elsewhere','4444','card-4')]);
+ await A.engine.sync(true);
+ assert.deepEqual(tails(await p.read()),[]);
+ n=p.times.length;
+ await p.clock.advance(PULL_INTERVAL_MS);
+ assert.deepEqual(tails(await p.read()),[bank+':4444']);
+ assert.equal(p.times.length,n+1);
+ p.stop();
+});
+
+test('stop clears every timer and no request follows, from a pull, a retry or a queued run (#976)',async()=>{
+ for(const broken of [false,true]){
+  const p=page(fakeServer(),{fail:()=>broken?status500:null});
+  await p.clock.advance(0);
+  p.stop();
+  const n=p.times.length;
+  assert.equal(p.clock.jobs.size,0);
+  await p.clock.advance(60*60000);
+  assert.equal(p.times.length,n);
+ }
+ // Stopped while a run is in flight with another queued behind it: the first finishes, nothing else starts.
+ const p=page(fakeServer(),{fail:()=>status500});
+ p.win.dispatchEvent(new Event('focus'));
+ p.stop();
+ await p.clock.advance(60*60000);
+ assert.equal(p.times.length,1);
+ assert.equal(p.clock.jobs.size,0);
 });

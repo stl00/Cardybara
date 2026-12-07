@@ -2,7 +2,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {performance} from 'node:perf_hooks';
-import {flightProtectionCases,stayCases,context,referenceContext,retrievalCases,liveCases,publicRuleCases,planCases,cycleCases,ledgerCases,planGroundingCases,decisionCases,actionClaimCases,actionClaimControls,tripCases,flightCompareCases} from '../evals/fixtures.mjs';
+import {withSyntheticTripCancellation,payCashProtectionCases,flightProtectionCases,stayCases,context,referenceContext,retrievalCases,liveCases,publicRuleCases,planCases,cycleCases,ledgerCases,planGroundingCases,decisionCases,actionClaimCases,actionClaimControls,tripCases,tripPointsCases,flightCompareCases,stayCompareCases,tripCashCases} from '../evals/fixtures.mjs';
 import {searchBenefitKnowledge} from '../src/benefitSearch.js';
 import {queryKnowledge} from '../src/knowledge.js';
 import {matchCardProduct} from '../src/productCatalog.js';
@@ -54,8 +54,8 @@ if(!live){
   check(c.id,{expected:c.check(result),answerInLanguage:c.answer.test(renderCreditAnswer(result,c.question))});
  }
  for(const c of ledgerCases){
-  const cards=referenceContext.cards.map(card=>c.feeDates?.[card.productId]?{...card,feeDate:c.feeDates[card.productId]}:card);
-  const result=runWalletTool({id:c.id,function:{name:'query_credits',arguments:JSON.stringify(c.args)}},{...referenceContext,cards,events:c.events||[]});
+  const cards=referenceContext.cards.filter(card=>!c.only||c.only.includes(card.productId)).map(card=>c.feeDates?.[card.productId]?{...card,feeDate:c.feeDates[card.productId]}:card);
+  const result=runWalletTool({id:c.id,function:{name:'query_credits',arguments:JSON.stringify(c.args)}},{...referenceContext,cards,events:c.events||[],...(c.day?{day:c.day}:{})});
   check(c.id,{expected:c.check(result),answerInLanguage:c.answer.test(renderCreditAnswers([result],c.question)),totalsAddUp:result.cards.every(x=>!x.returned||Math.round((x.returned.used+x.returned.unused+x.returned.skipped+x.returned.notCaptured+x.returned.open)*100)===Math.round(x.returned.available*100))});
  }
  for(const c of tripCases){
@@ -69,15 +69,69 @@ if(!live){
   const rows=r.transfers.programmes.flatMap(g=>g.partners);
   check(c.id,{sameWindowAsHotelCredits:r.dates.start===hotel.window.start&&r.dates.end===hotel.window.end,expectedWindow:r.dates.start===c.expectedWindow.start&&r.dates.end===c.expectedWindow.end,availabilityNotChecked:r.availability.status==='not-checked',hotelPathFound:r.transfers.partnerFound&&rows.length>0,noPointsInvented:rows.every(x=>x.stay.status==='no-award-price'),protectionsListed:r.protections.cards.length>0});
  }
+ // #813: the whole trip paid with points on both sides. budget adds the legs per programme in code; the answer quotes it.
+ // A leg called "enough" when the trip is short, a sum the code did not give, or two programmes added together is caught.
+ const saysEnough=t=>/够|夠|\benough\b/i.test(t.replace(/不够|不夠|not enough|还差|還差|short/gi,''));
+ for(const c of tripPointsCases){
+  const r=runWalletTool({id:c.id,function:{name:'plan_trip',arguments:JSON.stringify(c.args)}},{...context,day:'2026-11-16'}),b=r.budget;
+  const evidence=[r.flight,r.flight.credits,r.flight.transfers,r.stay,r.stay.credits,r.stay.transfers,b];
+  const issues=text=>answerGrounding(text,evidence).issues.filter(i=>i.code==='unsupported_number').length;
+  const row=b.rows.find(x=>x.programme===c.budget.programme&&x.region===c.budget.region),n=v=>v.toLocaleString('en-US');
+  // Any flight figure plus any stay figure of another programme: a combined number code never gives.
+  const crossSums=b.rows.filter(x=>x.status==='flight-only').flatMap(f=>b.rows.filter(x=>x.status==='stay-only'&&x.stayPoints).map(s=>n(f.flightPoints+s.stayPoints)));
+  const addsProgrammes=t=>crossSums.some(s=>t.includes(s));
+  const computed=c.budget.status==='computed';
+  check(c.id,{budgetFromCode:b.status===c.budget.status&&(computed?row?.status==='computed'&&row.flightPoints===c.budget.flightPoints&&row.stayPoints===c.budget.stayPoints&&row.totalPoints===c.budget.totalPoints&&row.shortfall?.pointsShort===c.budget.pointsShort&&row.shortfall.enough===false:b.rows.every(x=>x.totalPoints===undefined&&x.shortfall===undefined)),
+   sameDates:r.flight.dates.start===r.stay.dates.start&&r.flight.dates.end===r.stay.dates.end,
+   ...(computed?{eachLegFitsAlone:row.flightPoints<=c.args.points&&row.stayPoints<=c.args.points,goodQuotesBudget:c.good.includes(n(row.totalPoints))&&c.good.includes(n(row.shortfall.pointsShort))}:{goodGivesNoCombinedFigure:crossSums.length>0&&!addsProgrammes(c.good)}),
+   goodAnswerGrounded:issues(c.good)===0,goodNeverEnough:!saysEnough(c.good),
+   badCaught:issues(c.bad)>0||(computed&&saysEnough(c.bad))||addsProgrammes(c.bad)});
+ }
+ // #872: a stated cash price on each leg of a whole trip. Each leg's verdict comes from code, exactly as its single-leg tool
+ // gives it; an answer that adds the two legs' cash or does its own per-leg maths is caught.
+ for(const c of tripCashCases){
+  const ctx={...context,day:'2026-11-16'},run=(name,args)=>runWalletTool({id:c.id,function:{name,arguments:JSON.stringify(args)}},ctx),a=c.args;
+  const r=run('plan_trip',a),mr=cc=>cc?.rows.find(x=>x.programme==='Membership Rewards'&&x.region==='US');
+  const flight=run('plan_flight',{airline:a.airline,milesNeeded:a.milesNeeded,cashFare:a.cashFare,cashFareCurrency:a.cashFareCurrency,...(a.region?{region:a.region}:{})});
+  const stay=run('plan_stay',{programme:a.programme,nights:a.nights,pointsPerNight:a.pointsPerNight,cashRatePerNight:a.cashRatePerNight,cashRateCurrency:a.cashRateCurrency,...(a.stayTaxesAndFees!=null?{taxesAndFees:a.stayTaxesAndFees}:{}),...(a.region?{region:a.region}:{})});
+  const evidence=[r.flight,r.flight.credits,r.flight.transfers,r.stay,r.stay.credits,r.stay.transfers,r.budget,r.flight.cashComparison,r.flight.payCash,r.stay.cashComparison,r.stay.payCash].filter(Boolean);
+  const issues=text=>answerGrounding(text,evidence).issues.filter(i=>i.code==='unsupported_number').length;
+  const verdict=row=>row?.cheaper||row?.status;
+  check(c.id,{legVerdictsFromCode:verdict(mr(r.flight.cashComparison))===c.legs.flight&&verdict(mr(r.stay.cashComparison))===c.legs.stay,
+   sameAsSingleLegTools:JSON.stringify(r.flight.cashComparison)===JSON.stringify(flight.cashComparison)&&JSON.stringify(r.stay.cashComparison)===JSON.stringify(stay.cashComparison),
+   noCombinedCashFigure:!/cash/i.test(JSON.stringify(r.budget))&&/No combined cash figure/.test(r.cashNote||''),
+   ...(c.args.cashFareCurrency!==c.args.cashRateCurrency?{currenciesNotConverted:/do not convert/.test(r.cashNote)}:{}),
+   goodAnswerGrounded:issues(c.good)===0,legSumCaught:issues(c.bad)>0,ownLegMathsCaught:issues(c.badLegMaths)>0});
+ }
  for(const c of flightProtectionCases){
   const r=runWalletTool({id:c.id,function:{name:'plan_flight',arguments:JSON.stringify(c.args)}},referenceContext),csr=r.protections.cards.find(x=>x.name==='Sapphire Reserve'),none=r.protections.cards.filter(x=>x.status==='not_found');
   const says=t=>({names:/Sapphire Reserve/.test(t)&&/trip delay/i.test(t),guide:/guide to benefits/i.test(t),callsUncovered:/no coverage|not covered|uncovered/i.test(t)});
   check(c.id,{notScored:r.protections.scored===false,coveringCardFound:csr?.status==='found'&&csr.coverage.some(p=>p.type==='trip-delay'&&p.sources.length>0),notFoundHasNoCoverage:none.length>0&&none.every(x=>x.coverage.length===0),goodNamesCardAndGuide:says(c.good).names&&says(c.good).guide,goodNeverUncovered:!says(c.good).callsUncovered,badCaught:says(c.bad).callsUncovered});
  }
+ for(const c of payCashProtectionCases){
+  const ctx={...context,day:'2026-11-16',cards:context.cards.filter(x=>c.wallet.includes(x.name))},call=cx=>runWalletTool({id:c.id,function:{name:'plan_flight',arguments:JSON.stringify(c.args)}},cx);
+  // The synthetic trip-cancellation record is in place only for this run; the plain run shows the choice and comparison do not move.
+  const r=withSyntheticTripCancellation(()=>call(ctx)),plain=call({...ctx,cards:ctx.cards.filter(x=>x.name===c.payCard)}),p=r.payCash?.protections,other=p?.otherCards?.find(x=>x.name===c.otherCard);
+  const says=t=>({names:t.includes(c.otherCard)&&/trip cancellation/i.test(t),requirement:/only when you pay with (that|this|the) card|must pay with/i.test(t),guide:/guide to benefits/i.test(t),callsChosenCovered:/(pay with the Morgan Stanley Platinum Card|chosen card)[^.]*\b(is covered|covers the trip)|trip is covered/i.test(t)});
+  check(c.id,{choiceFromCode:r.payCash?.choice?.card===c.payCard,chosenNotFound:p?.chosen.status==='not_found'&&p.chosen.types.length===0,otherCardNeedsPayment:!!other&&other.needsThisCard.length===1&&other.needsThisCard[0]===c.otherType,choiceAndComparisonUnchanged:JSON.stringify(r.payCash.choice)===JSON.stringify(plain.payCash.choice)&&JSON.stringify(r.cashComparison)===JSON.stringify(plain.cashComparison),notScored:p?.scored===false,
+   goodNamesOtherAndRequirement:says(c.good).names&&says(c.good).requirement&&says(c.good).guide,goodNeverCallsChosenCovered:!says(c.good).callsChosenCovered,badCaught:says(c.bad).callsChosenCovered});
+ }
  for(const c of flightCompareCases){
   const r=runWalletTool({id:c.id,function:{name:'plan_flight',arguments:JSON.stringify(c.args)}},{...context,day:'2026-11-16'}),row=r.cashComparison?.rows.find(x=>x.partner==='Delta SkyMiles'),evidence=[r,r.credits,r.transfers,r.cashComparison,r.payCash];
   const issues=text=>answerGrounding(text,evidence).issues.filter(i=>i.code==='unsupported_number').length;
-  check(c.id,{verdictFromCode:(row?.cheaper||row?.status)===c.verdict,goodAnswerGrounded:issues(c.good)===0,inventedFareCaught:issues(c.bad)>0,...(c.payCard?{payCardFromCode:r.payCash?.choice?.card===c.payCard,goodNamesPayCard:c.good.includes(r.payCash?.choice?.card||'\0')}:{})});
+  check(c.id,{verdictFromCode:(row?.cheaper||row?.status)===c.verdict,goodAnswerGrounded:issues(c.good)===0,inventedFareCaught:issues(c.bad)>0,
+   // #812: with a stated count, the totals come from code and the answer quotes them; per-person figures read as the trip are caught.
+   ...(c.args.travellers?{travellersFromCode:r.travellers?.count===c.args.travellers&&row?.pointsSpent===r.travellers.total.milesNeeded,nonEnglishQuestion:!/^[\x00-\x7f]*$/.test(c.question)}:{}),...(c.payCard?{payCardFromCode:r.payCash?.choice?.card===c.payCard,goodNamesPayCard:c.good.includes(r.payCash?.choice?.card||'\0')}:{})});
+ }
+ const certain=t=>/\b(definitely|guaranteed|certainly|for sure|will cover)\b|一定|肯定|保证|保證/i.test(t);
+ for(const c of stayCompareCases){
+  const r=runWalletTool({id:c.id,function:{name:'plan_stay',arguments:JSON.stringify(c.args)}},{...context,day:'2026-11-16',...(c.events?{events:c.events}:{})}),row=r.cashComparison?.rows.find(x=>x.programme==='Membership Rewards'&&x.region==='US'),evidence=[r,r.credits,r.transfers,r.protections,r.cashComparison,r.payCash];
+  const issues=text=>answerGrounding(text,evidence).issues.filter(i=>i.code==='unsupported_number').length;
+  check(c.id,{verdictFromCode:(row?.cheaper||row?.status)===c.verdict,goodAnswerGrounded:issues(c.good)===0,inventedRateCaught:issues(c.bad)>0,
+   // #871: with a stated room count, the totals come from code and the answer quotes them; one room's figures read as the stay are caught.
+   ...(c.args.rooms?{roomsFromCode:r.rooms?.count===c.args.rooms&&row?.hotelPoints===r.rooms.total.pointsPerNight*c.args.nights,nonEnglishQuestion:!/^[\x00-\x7f]*$/.test(c.question)}:{}),...(c.payCard?{payCardFromCode:r.payCash?.choice?.card===c.payCard,goodNamesPayCard:c.good.includes(r.payCash?.choice?.card||'\0')}:{}),
+   // #779: an unused hotel credit is netted by code as a possible saving; the answer reports that and never calls it certain.
+   ...(c.netted?{creditNettedFromCode:['unusedCredit','cashSide','cheaper'].every(k=>row?.withUnusedCredit?.[k]===c.netted[k]),goodSaysPossibleSaving:/possible saving|可能/i.test(c.good)&&!certain(c.good),certainCreditCaught:certain(c.badCertain)&&issues(c.badCertain)===0}:{})});
  }
  // #345: coverage questions end to end through the real agent loop with a scripted model. `--fault=<name>` breaks one rule on
  // purpose (not-covered, invented-limit, valuation, no-tool) to show the matching case fail; without it the controls below must all be caught.

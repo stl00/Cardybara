@@ -17,7 +17,8 @@ concurrency:
 jobs:
   # The jobs below run, side by side, exactly what `npm run check:release` followed by
   # `npm run test:collector-chrome` and `npm run test:web` run in a row. tests/ci-coverage.test.mjs fails when a step of
-  # check:release is run by no job here, or when a job is missing from the final `Verify and package`.
+  # check:release, or either of those two, is run by no job here (or by only some of its shards), or when a job is
+  # missing from the final `Verify and package`.
   checks:
     name: Source checks and unit tests
     runs-on: ubuntu-24.04
@@ -83,8 +84,8 @@ jobs:
       - run: npm run check:dev-parity
       - run: npm run build:web
       - run: npm run check:web
-      - run: npm run test:web
-      # Quiet UI (#682): prints the density table; fails when an enforcing screen is over its budget.
+      # Quiet UI (#682): prints the density table (dist/web at phone width, the release/ extension at 1280x800, #751);
+      # fails when an enforcing screen is over its budget.
       - name: UI density budgets
         run: node scripts/density-check.mjs
       - name: Check tag matches release metadata
@@ -96,6 +97,36 @@ jobs:
           path: release/
           if-no-files-found: error
           retention-days: 14
+  web-tests:
+    name: Web checks and mobile E2E
+    # test:web runs here, not in the package job: its phone tests and the web update test (#767), which builds two
+    # web deploys of its own, took the package job over its 10-minute limit. It tests the package that job uploaded.
+    # One job ran test:web in about 6.5 minutes, near half its limit (stl00/Cardybara#784), so it is split in three
+    # shards of whole test files (scripts/run-test-files.mjs). When a shard passes 7 minutes on a typical runner, add
+    # a shard rather than raising the limit.
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cardybara-extension
+          path: release
+      - run: npm run build:web
+      - run: npm run test:web -- --test-shard=${{ matrix.shard }}/3
   collector-chrome:
     name: Collector in Chrome
     runs-on: ubuntu-24.04
@@ -115,7 +146,7 @@ jobs:
     # The one status branch protection requires. It runs even when a part failed or was skipped, because a
     # skipped required check would count as passing.
     name: Verify and package
-    needs: [checks, agent, package, collector-chrome]
+    needs: [checks, agent, package, collector-chrome, web-tests]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -128,6 +159,67 @@ jobs:
           for result in $RESULTS; do
             if [ "$result" != success ]; then echo "a part ended as $result"; exit 1; fi
           done
+  gateway-workerd:
+    name: Gateway smokes under workerd
+    # Layer 2 of #256: the gateway tests run the Worker in Node with in-memory bindings, production runs it in workerd.
+    # This runs the exact code under `wrangler dev --env local` (workerd, a local D1, no Cloudflare login, token or
+    # secret) and drives it with the assistant and accounts smokes (#978), then runs both Cron Triggers through the
+    # real `scheduled` handler (#979), the alert check and weekly report with placeholder tokens against a loopback
+    # mock included (#991). Not part of `Verify and package` (it runs
+    # no npm script); it is its own check. It runs on every PR and push rather than on a path filter, because the
+    # bundle imports much of src/ and the job takes about two minutes.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # The one wrangler version of the repository (tests/gateway-workerd-ci.test.mjs fails when another pin appears).
+      WRANGLER: wrangler@4.155.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Synthetic provider key and local D1 schema
+        run: |
+          cp gateway/.dev.vars.example gateway/.dev.vars
+          npx --yes $WRANGLER d1 migrations apply cardybara-accounts --local --env local --config gateway/wrangler.jsonc
+      - name: Start the mock provider and wrangler dev (workerd)
+        run: |
+          node gateway/scripts/mock-provider.mjs > mock-provider.log 2>&1 &
+          npx --yes $WRANGLER dev --config gateway/wrangler.jsonc --env local --port 8798 --ip 127.0.0.1 > wrangler-dev.log 2>&1 &
+          for i in $(seq 90); do
+            if curl -fsS -o /dev/null http://127.0.0.1:8798/v1/version; then echo "workerd is serving"; exit 0; fi
+            sleep 2
+          done
+          echo "wrangler dev did not come up"; cat wrangler-dev.log; exit 1
+      - name: Assistant smoke
+        run: node scripts/gateway-dev-smoke.mjs http://127.0.0.1:8798
+      - name: Accounts smoke
+        run: node scripts/gateway-accounts-smoke.mjs http://127.0.0.1:8798 --mail-dir gateway/.wrangler/tmp/email
+      - name: The wrangler log has no uncaught exception
+        run: |
+          grep -E "workerd|Ready on" wrangler-dev.log | head -5 || true
+          if grep -niE "uncaught|unhandled|exception" wrangler-dev.log; then echo "wrangler dev logged an exception"; exit 1; fi
+      # Its own `wrangler dev --test-scheduled` (port 8797) on a throwaway state directory with synthetic D1 and KV rows,
+      # first with no alert token, then with placeholder tokens against a loopback mock of GitHub and the SQL API (#991);
+      # it checks its own log for exceptions.
+      - name: Scheduled handlers smoke
+        run: node scripts/gateway-scheduled-smoke.mjs --log wrangler-scheduled.log
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gateway-workerd-logs
+          path: |
+            wrangler-dev.log
+            mock-provider.log
+            wrangler-scheduled.log
+          if-no-files-found: ignore
+          retention-days: 7
   e2e:
     name: E2E
     needs: package

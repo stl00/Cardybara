@@ -26,6 +26,10 @@ export const PBKDF2_ITERATIONS=100000;
 export const CODE_TTL_SECONDS=10*60;
 export const CODE_MAX_ATTEMPTS=5;
 export const SESSION_TTL_SECONDS=30*86400;
+// Sliding sessions (#766): POST /v2/account/session/renew pushes expiry to 30 days from now once less than half the
+// window is left, never past SESSION_MAX_SECONDS from the original sign-in; after that the user signs in again.
+export const SESSION_RENEW_BELOW_SECONDS=SESSION_TTL_SECONDS/2;
+export const SESSION_MAX_SECONDS=365*86400;
 // Sign-in: this many failures for one email within the window lock it for LOCK_SECONDS.
 export const SIGNIN_MAX_FAILURES=5;
 export const SIGNIN_WINDOW_SECONDS=15*60;
@@ -146,8 +150,12 @@ const MAIL={
  reset:c=>({subject:'Your Cardybara password reset code',text:`Your Cardybara password reset code is ${c}. It expires in 10 minutes. If you did not ask for it, ignore this email; your password is unchanged.`}),
  exists:()=>({subject:'Your Cardybara account',text:'Someone tried to create a Cardybara account with this email, which already has one. If it was you, sign in, or use "Forgot password". Otherwise ignore this email.'}),
 };
-/** Sends one mail. A failure is mail_failed; neither the address nor the code is ever logged or returned. */
-async function mail(env,to,kind,value){
+/**
+ * Sends one mail. A failure is mail_failed; neither the address nor the code is ever logged or returned. Each attempt,
+ * sent or failed, is counted in audit.mailsSent (a number only) for the account data point's `mails_sent` (#860).
+ */
+async function mail(env,to,kind,value,audit){
+ if(audit)audit.mailsSent=(audit.mailsSent||0)+1;
  try{await env.EMAIL.send({to,from:env.ACCOUNT_EMAIL_FROM,...MAIL[kind](value)});}
  catch{fail('mail_failed');}
 }
@@ -189,12 +197,12 @@ async function passwordMatches(user,value){
 // --- Handlers. Each gets {env, body, token, now (ms)} and returns {status, body}.
 
 /** POST /v2/account/signup {email,password}: always 202 code_sent, whether or not the email has an account. */
-export async function signUp({env,body:b,now:ms}){
+export async function signUp({env,body:b,now:ms,audit}){
  body(b,['email','password']);
  const email=normalEmail(b.email),pw=password(b.password),now=sec(ms);
  await countSend(env,email,now);
  const user=await userByEmail(env,email);
- if(user?.verified){await mail(env,email,'exists');return {status:202,body:{status:'code_sent'}};}
+ if(user?.verified){await mail(env,email,'exists',undefined,audit);return {status:202,body:{status:'code_sent'}};}
  let id=user?.id;
  if(!id){
   id='u_'+b64u(randomBytes(16));
@@ -202,7 +210,7 @@ export async function signUp({env,body:b,now:ms}){
  }
  // An unverified sign-up may be started again: the latest password and code win.
  await setPassword(env,id,pw);
- await mail(env,email,'verify',await issueCode(env,email,'verify',id,now));
+ await mail(env,email,'verify',await issueCode(env,email,'verify',id,now),audit);
  return {status:202,body:{status:'code_sent'}};
 }
 
@@ -237,13 +245,35 @@ export async function signOut({env,token,now:ms,audit}){
  return {status:200,body:{status:'signed_out'}};
 }
 
+/**
+ * POST /v2/account/session/renew: a signed-in device keeps its session. Only the caller's own token hash is read or
+ * written; the token is not rotated and nothing but the new expiry is returned. A session past its expiry or its
+ * absolute cap is deleted and answers 401 unauthorized, like any other signed-in route.
+ */
+export async function renewSession({env,token,now:ms,audit}){
+ const now=sec(ms);
+ if(!token)fail('unauthorized');
+ const hash=await sha256(token);
+ const row=await one(env.DB,'SELECT user_id, created_at, expires_at FROM sessions WHERE token_hash = ?',hash);
+ if(!row)fail('unauthorized');
+ const cap=row.created_at+SESSION_MAX_SECONDS;
+ if(row.expires_at<=now||cap<=now){await run(env.DB,'DELETE FROM sessions WHERE token_hash = ?',hash);fail('unauthorized');}
+ if(audit)audit.userId=row.user_id;
+ let expiresAt=row.expires_at;
+ if(expiresAt-now<SESSION_RENEW_BELOW_SECONDS){
+  const next=Math.min(now+SESSION_TTL_SECONDS,cap);
+  if(next>expiresAt){await run(env.DB,'UPDATE sessions SET expires_at = ? WHERE token_hash = ?',next,hash);expiresAt=next;}
+ }
+ return {status:200,body:{expiresAt}};
+}
+
 /** POST /v2/account/password/forgot {email}: always 202; a code is mailed only if the account exists. */
-export async function forgotPassword({env,body:b,now:ms}){
+export async function forgotPassword({env,body:b,now:ms,audit}){
  body(b,['email']);
  const email=normalEmail(b.email),now=sec(ms);
  await countSend(env,email,now);
  const user=await userByEmail(env,email);
- if(user)await mail(env,email,'reset',await issueCode(env,email,'reset',user.id,now));
+ if(user)await mail(env,email,'reset',await issueCode(env,email,'reset',user.id,now),audit);
  return {status:202,body:{status:'code_sent'}};
 }
 

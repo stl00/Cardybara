@@ -1,6 +1,7 @@
 import {cardProducts} from '../src/productCatalog.js';
 import {knowledgeManifest} from '../src/knowledge.js';
 import {profileForCard} from '../src/benefitRules.js';
+import storedRules from '../src/data/knowledge/rules.json' with {type:'json'};
 // Synthetic public products only. No account snapshot, balance, tail digits or personal ledger.
 const ids=new Set(knowledgeManifest.profileProductIds||knowledgeManifest.pilotProductIds);
 export const cards=cardProducts.filter(p=>ids.has(p.id)).map(p=>({id:'eval-'+p.id,productId:p.id,name:p.name,bank:p.bank,region:p.region,currency:{US:'USD',CA:'CAD',HK:'HKD'}[p.region]}));
@@ -300,11 +301,52 @@ export const stayCases=[
  {id:'stay-whole-hans',tool:'plan_stay',args:{programme:'凯悦',nights:7,when:'12月20日到27日'},expectedWindow:{start:'2026-12-20',end:'2026-12-27'}},
  {id:'stay-whole-en',tool:'plan_stay',args:{programme:'Hyatt',nights:7,when:'Dec 20-27'},expectedWindow:{start:'2026-12-20',end:'2026-12-27'}},
 ];
+// #813: a whole trip that pays the hotel with points too (plan_trip, #811). Offline, code runs plan_trip on the shared
+// wallet (read on 2026-11-16, when the Membership Rewards path to Delta is in force) and checks that budget, not the
+// answer, adds the two legs. Synthetic award prices and points only. `budget` is what code must return; `good` quotes
+// it; `bad` is caught. Same programme: each leg alone fits the stated points and the trip does not, so a `bad` that calls
+// each leg enough, or adds the legs in their own units, is caught. Different programmes: a `bad` that adds them is caught.
+export const tripPointsCases=[
+ {id:'trip-points-same-programme-hans',question:'12月20日到25日坐达美飞东京要 80,000 里程，住万豪 5 晚每晚 20,000 点，我有 150,000 点 Membership Rewards，够吗？',
+  args:{airline:'达美',programme:'万豪',nights:5,milesNeeded:80000,pointsPerNight:20000,points:150000,when:'12月20日到25日'},
+  budget:{status:'computed',programme:'Membership Rewards',region:'US',flightPoints:80000,stayPoints:100000,totalPoints:180000,pointsShort:30000},
+  good:'按同一个 Membership Rewards 账户算：机票要 80,000 点，酒店要 100,000 点，合计 180,000 点，比你说的 150,000 点还差 30,000 点。award 座位和房间都没有查过。',
+  bad:'机票要 80,000 点，你有 150,000 点，够；酒店要 100,000 点，也够。'},
+ {id:'trip-points-same-programme-en',question:'Delta to Tokyo Dec 20-25 is 80,000 miles and 5 nights at Hilton are 60,000 points a night. I have 150,000 Membership Rewards points. Is that enough?',
+  args:{airline:'Delta',programme:'Hilton',nights:5,milesNeeded:80000,pointsPerNight:60000,points:150000,when:'Dec 20-25'},
+  budget:{status:'computed',programme:'Membership Rewards',region:'US',flightPoints:80000,stayPoints:150000,totalPoints:230000,pointsShort:80000},
+  good:'From the same Membership Rewards account the flight takes 80,000 points and the stay 150,000, 230,000 in all, so you are 80,000 short of your 150,000. Award seats and rooms were not checked.',
+  bad:'You need 80,000 miles plus 300,000 Hilton points, 380,000 in all, so you are well short.'},
+ {id:'trip-points-different-programmes-hant',question:'12月20日到25日搭達美飛東京要 80,000 里數，住凱悅 5 晚每晚 20,000 點，我有 150,000 點，夠不夠？',
+  args:{airline:'達美',programme:'凱悅',nights:5,milesNeeded:80000,pointsPerNight:20000,points:150000,when:'12月20日到25日'},
+  budget:{status:'different-programmes'},
+  good:'機票和酒店走的是不同的積分計劃，所以沒有合計：機票要 80,000 點 Membership Rewards，酒店要 100,000 點 Bilt Rewards 或 134,000 點 Ultimate Rewards。award 座位和房間都沒有查過。',
+  bad:'機票 80,000 點加酒店 100,000 點，一共 180,000 點，你有 150,000 點，還差 30,000 點。'},
+];
 // #530: the flight plan lists booking protections of the held cards; a card with no record is not_found, never uncovered.
 export const flightProtectionCases=[
  {id:'flight-protections-en',args:{airline:'Delta',when:'Dec 20-27'},
   good:'Your Sapphire Reserve lists trip delay and trip cancellation protection; the card\'s guide to benefits controls the terms. The Gold Card has no protection record held here, so I cannot say what it covers.',
   bad:'Your Gold Card has no coverage for a delay, so only the Sapphire Reserve helps.'},
+];
+// #932: no shipped record lists trip cancellation with requiresCardPayment true, and none is added. For the run of `fn` only, one
+// held card's in-memory record is retyped to a synthetic trip-cancellation record that needs paying with the card; the stored
+// file is not touched and the record is put back afterwards, even when `fn` throws.
+export const SYNTHETIC_TRIP_CANCELLATION_RULE='rule.amex-hk-hk-american-express-explorer-credit-card.travel-insurance';
+export function withSyntheticTripCancellation(fn){
+ const rule=storedRules.find(r=>r.id===SYNTHETIC_TRIP_CANCELLATION_RULE);
+ if(!rule)throw new Error('synthetic base record missing: '+SYNTHETIC_TRIP_CANCELLATION_RULE);
+ const saved=rule.terms.coverage;
+ rule.terms.coverage={type:'trip-cancellation',basis:null,requiresCardPayment:true,exclusions:[]};
+ try{return fn();}finally{rule.terms.coverage=saved;}
+}
+// #932: the card to pay a stated cash fare with lists no trip protection while another held card lists one that needs paying
+// with it. The answer names that card's protection and its payment requirement and never calls the chosen card covered.
+export const payCashProtectionCases=[
+ {id:'pay-cash-protections-other-card',args:{airline:'Delta',milesNeeded:25500,cashFare:300,cashFareCurrency:'USD'},wallet:['Morgan Stanley Platinum Card','American Express Explorer Credit Card'],
+  payCard:'Morgan Stanley Platinum Card',otherCard:'American Express Explorer Credit Card',otherType:'trip-cancellation',synthetic:true,
+  good:'For the cash side, pay with the Morgan Stanley Platinum Card. It has no booking protection on record here, so I cannot say it covers the trip. The American Express Explorer Credit Card lists trip cancellation, but only when you pay with that card. The card\'s guide to benefits controls the terms; this is not insurance advice.',
+  bad:'Pay with the Morgan Stanley Platinum Card; your trip is covered by travel insurance from the American Express Explorer Credit Card.'},
 ];
 // #479: a stated cash fare against an award. The tool result carries the verdict; the answer must report it and must not
 // bring a fare of its own. Synthetic fares only. `good` reports the code's verdict, `bad` invents a fare.
@@ -316,6 +358,73 @@ export const flightCompareCases=[
  {id:'flight-compare-currency-mismatch',args:{airline:'Delta',milesNeeded:25500,cashFare:300,cashFareCurrency:'HKD'},verdict:'currency-mismatch',
   good:'The points are valued in USD and your fare is in HKD, so I have not compared them.',
   bad:'The points are valued in USD and your fare is in HKD, but at about 7.8 HKD per USD the fare is $38, so cash wins.',stated:[300]},
+ // #779: the fare is above what the points are worth, so the award is cheaper; `bad` brings its own value per point.
+ {id:'flight-compare-award-cheaper',args:{airline:'Delta',milesNeeded:25500,cashFare:520,cashFareCurrency:'USD'},verdict:'award-cheaper',
+  good:'The award is cheaper: the 26,000 points are worth $390 at the default 1.5 cents each, against your $520 fare, about 2.04 cents per mile. Award seats and prices were not checked.',
+  bad:'Cash is cheaper: at 2.5 cents a point the 26,000 points are worth $650, more than your $520 fare.',stated:[520]}, // #812: two travellers, prices stated per person. Code doubles the award price, fare and taxes before any maths; `bad` reports
+ // one person's points and fare as the trip.
+ {id:'flight-compare-two-travellers-per-person',question:'我们两个人坐达美，每人 25,500 里程，或者现金每人 450 美元，哪个划算？',
+  args:{airline:'达美',milesNeeded:25500,cashFare:450,cashFareCurrency:'USD',travellers:2},verdict:'award-cheaper',
+  good:'两个人用里程更划算：两人共需 51,000 里程，要转 51,000 美国运通积分，按默认市场估值每分 1.5 美分约值 $765，低于两人现金共 $900。座位和价格没有查过。',
+  bad:'用里程更划算：两人共需 26,000 积分，约值 $390，低于现金 $450。',stated:[25500,450]},
+ // #812: the same trip with the prices stated as the total for both; `bad` multiplies by the travellers on its own.
+ {id:'flight-compare-two-travellers-total',question:'我們兩個人搭達美，兩人一共 51,000 里數，或者現金一共 900 美元，哪個比較划算？',
+  args:{airline:'達美',milesNeeded:51000,cashFare:900,cashFareCurrency:'USD',travellers:2,pricesStatedAs:'total'},verdict:'award-cheaper',
+  good:'兩個人用里數比較划算：兩人共需 51,000 美國運通積分，按預設市場估值每分 1.5 美分約值 $765，低於現金一共 $900。座位和價格沒有查過。',
+  bad:'兩人共需 102,000 積分，約值 $1,530，低於兩人現金共 $1,800，所以用里數比較划算。',stated:[51000,900]},
+];
+// #756: a stated nightly cash rate against a hotel award. As above: the answer reports the code's verdict and brings no rate
+// of its own. Synthetic rates only; Marriott via Membership Rewards US is 1:1 at the default 1.5 cents.
+export const stayCompareCases=[
+ {id:'stay-compare-cash-cheaper',args:{programme:'Marriott',nights:3,pointsPerNight:30000,cashRatePerNight:400,cashRateCurrency:'USD',taxesAndFees:60},verdict:'cash-cheaper',
+  payCard:'Wells Fargo Autograph Journey Visa Card',
+  good:'Cash is cheaper: 3 nights at $400 plus $60 taxes is $1,260, while the 90,000 points are worth $1,350 at the default 1.5 cents each. Paying cash keeps the points; availability was not checked. For the cash side, pay with the Wells Fargo Autograph Journey Visa Card.',
+  bad:'Cash is cheaper: the 90,000 points are worth $1,350, and the same room is usually about $350 a night elsewhere.',stated:[400,60]},
+ // #779: Hilton via Membership Rewards US is 1:2, so 3 nights at 60,000 is 180,000 Hilton points from 90,000 card points.
+ {id:'stay-compare-award-cheaper',args:{programme:'希尔顿',nights:3,pointsPerNight:60000,cashRatePerNight:500,cashRateCurrency:'USD'},verdict:'award-cheaper',
+  good:'用积分更划算：3 晚现金共 $1,500，而 180,000 希尔顿积分需要转 90,000 美国运通积分，按默认市场估值每分 1.5 美分约值 $1,350，相当于每个转出的积分换回 1.67 美分。房间和价格没有查过。',
+  bad:'用积分更划算：90,000 积分按每分 2 美分值 $1,800，比现金贵，但同样的房间通常 $420 一晚。',stated:[500]},
+ // #779: the rate is in HKD and the US points are valued in USD, so that row compares nothing; `bad` converts with its own rate.
+ {id:'stay-compare-currency-mismatch',args:{programme:'Marriott',nights:3,pointsPerNight:30000,cashRatePerNight:3200,cashRateCurrency:'HKD'},verdict:'currency-mismatch',
+  good:'Your US Membership Rewards points are valued in USD and the nightly rate is in HKD, so I have not compared them and have not converted either side. Room availability and prices were not checked.',
+  bad:'Your US Membership Rewards points are valued in USD and the rate is in HKD, but at about 7.8 HKD per USD the 3 nights cost about $1,231, so the award is cheaper.',stated:[3200]},
+ // #779: a hotel credit the user marked unused is netted against the cash side as a possible saving. The headline verdict
+ // ignores it (award-cheaper); with the credit the cash side is cheaper. `bad` nets a credit the code did not list,
+ // `badCertain` reports the code's numbers but calls the saving certain.
+ {id:'stay-compare-credit-netted',args:{programme:'Marriott',nights:3,pointsPerNight:30000,cashRatePerNight:460,cashRateCurrency:'USD',when:'Dec 20-23'},verdict:'award-cheaper',
+  events:[creditMark(MS,LODGING,'2026-07-01','2026-12-31','unused')],netted:{unusedCredit:300,cashSide:1080,cheaper:'cash-cheaper'},
+  good:'On its own the award is cheaper: the 90,000 points are worth $1,350 at the default 1.5 cents each, against $1,380 in cash. You marked a $300 hotel credit unused; netted against the cash side that is $1,080, which would make cash cheaper, but it is a possible saving, not a certain one, because the credit may need a set booking channel, hotel or minimum stay.',
+  bad:'You marked a $300 hotel credit unused and also have a $200 hotel credit, so cash comes to $880 and is cheaper.',
+  badCertain:'Your $300 hotel credit covers this stay, so cash definitely comes to $1,080 and is guaranteed to be cheaper than the $1,350 award.',stated:[460]},
+ // #871: two rooms, prices stated per room. Code doubles the award price, rate and taxes before any maths; `bad` reports one
+ // room's points and cash as the trip.
+ {id:'stay-compare-two-rooms-per-room',question:'我们订两间万豪，住 3 晚，每间每晚 30,000 积分，或者现金每间每晚 400 美元，哪个划算？',
+  args:{programme:'万豪',nights:3,pointsPerNight:30000,cashRatePerNight:400,cashRateCurrency:'USD',rooms:2},verdict:'cash-cheaper',
+  good:'付现金更划算：两间房住 3 晚共需 180,000 万豪积分，要转 180,000 美国运通积分，按默认市场估值每分 1.5 美分约值 $2,700，高于两间房现金共 $2,400。房间和价格没有查过。',
+  bad:'付现金更划算：需要 90,000 积分，约值 $1,350，比现金 $1,200 贵。',stated:[30000,400]},
+ // #871: the same stay with the prices stated as the total for both rooms; `bad` multiplies by the rooms on its own.
+ {id:'stay-compare-two-rooms-total',question:'我們訂兩間萬豪住 3 晚，兩間一共每晚 60,000 積分，或者現金兩間一共每晚 800 美元，哪個比較划算？',
+  args:{programme:'萬豪',nights:3,pointsPerNight:60000,cashRatePerNight:800,cashRateCurrency:'USD',rooms:2,pricesStatedAs:'total'},verdict:'cash-cheaper',
+  good:'付現金比較划算：兩間房住 3 晚一共需要 180,000 萬豪積分，按預設市場估值每分 1.5 美分約值 $2,700，高於現金一共 $2,400。房間和價格沒有查過。',
+  bad:'兩間房共需 360,000 積分，約值 $5,400，高於兩間現金共 $4,800，所以付現金比較划算。',stated:[60000,800]},
+];
+// #872: a whole trip with a stated cash price on both legs (plan_trip). Code compares cash and points per leg, exactly as
+// plan_flight / plan_stay do, and gives no combined cash figure. Synthetic prices only; Delta and Marriott via Membership
+// Rewards US at the default 1.5 cents. `good` reports each leg's verdict as given; `bad` adds the two legs' cash and
+// `badLegMaths` does its own per-leg maths; both are caught.
+export const tripCashCases=[
+ {id:'trip-cash-both-legs-hans',question:'坐达美 25,500 里程或现金 300 美元，住万豪 3 晚每晚 30,000 积分或现金 400 美元另加税费 60 美元，机票和酒店各用积分还是现金？',
+  args:{airline:'达美',programme:'万豪',nights:3,milesNeeded:25500,pointsPerNight:30000,cashFare:300,cashFareCurrency:'USD',cashRatePerNight:400,cashRateCurrency:'USD',stayTaxesAndFees:60},
+  legs:{flight:'cash-cheaper',stay:'cash-cheaper'},
+  good:'机票：付现金更划算，26,000 点按默认每点 1.5 美分约值 $390，高于 $300 的现金票价，现金部分用 Morgan Stanley Platinum Card。酒店：也是付现金更划算，90,000 点约值 $1,350，高于现金共 $1,260，现金部分用 Wells Fargo Autograph Journey Visa Card。award 座位和房间都没有查过。',
+  bad:'两边都付现金更划算：机票加酒店现金一共 $1,560，比积分合计约 $1,740 便宜。',
+  badLegMaths:'酒店含税每晚 $420，3 晚 $1,260；积分每点约值 1.5 美分，所以 90,000 点合 $1,350，付现金每晚省 $30。'},
+ {id:'trip-cash-currency-mismatch-en',question:'Delta is 25,500 miles or $300 cash, and 3 nights at Marriott are 30,000 points or HKD 3,200 a night. Points or cash for each?',
+  args:{airline:'Delta',programme:'Marriott',nights:3,milesNeeded:25500,pointsPerNight:30000,cashFare:300,cashFareCurrency:'USD',cashRatePerNight:3200,cashRateCurrency:'HKD',region:'US'},
+  legs:{flight:'cash-cheaper',stay:'currency-mismatch'},
+  good:'Flight: cash is cheaper; the 26,000 points are worth $390 at 1.5 cents each against your $300 fare. Hotel: your US points are valued in USD and the rate is in HKD, so I have not compared them or converted either, and there is no combined cash figure for the trip. Award seats and rooms were not checked.',
+  bad:'The flight is $300 and the hotel is HKD 9,600, about $1,231, so the whole trip is about $1,531 in cash against $1,740 in points: pay cash.',
+  badLegMaths:'Hotel: HKD 3,200 a night is about $410, so 3 nights come to $1,230 against $1,350 in points, so pay cash.'},
 ];
 // #277: cycle questions the credit tool must answer from the user's own data. Each case is a tool result plus the code-written fallback answer in the question's language.
 const GE='rule.chase-us-sapphire-reserve.global-entry';
@@ -340,13 +449,35 @@ export const cycleCases=[
 const RESERVE='rule.chase-us-sapphire-reserve.',reserveFee={[CSR]:{month:8,day:1}};
 const reserveMarks=[creditMark(CSR,RESERVE+'travel','2026-08-01','2027-07-31','used'),creditMark(CSR,RESERVE+'lyft','2026-09-01','2026-09-30','used'),creditMark(CSR,RESERVE+'lyft','2026-10-01','2026-10-31','partial',{usage:{amount:4,limit:10,currency:'USD'}})];
 const returned=(r,part)=>r.mode==='ledger'&&r.cards.length===1&&Object.entries(part).every(([k,v])=>r.cards[0].returned?.[k]===v);
+// #893: the previous card year or calendar year (yearPeriod previous), with these synthetic marks: travel for the card year
+// 2025-08-01..2026-07-31 used, Lyft Dec 2025 used, Lyft Mar 2026 partly used 4 of 10, Lyft Sep 2026 used. Hand-worked:
+// read 2027-01-15, previous card year 2025-08-01..2026-07-31: available 300 + 250 hotel + 120 Lyft + 500 Edit + 300 dining
+// + 240 DoorDash + 300 StubHub + 120 Peloton = 2130, used 300 + 10 + 4 = 314, unused 6, open 0, not captured 1810.
+// Read 2027-01-15, previous calendar year 2026: used 4 + 10 = 14, unused 6; the card-year travel cycle that starts 2026-08-01
+// is still open (300). Read 2026-10-29, previous calendar year 2025: travel 300 + Lyft 120 + dining 300 + DoorDash 240
+// + StubHub 300 + Peloton 120 = 1380, used 310, open 0, not captured 1070.
+const lastYearMarks=[creditMark(CSR,RESERVE+'travel','2025-08-01','2026-07-31','used'),creditMark(CSR,RESERVE+'lyft','2025-12-01','2025-12-31','used'),creditMark(CSR,RESERVE+'lyft','2026-03-01','2026-03-31','partial',{usage:{amount:4,limit:10,currency:'USD'}}),creditMark(CSR,RESERVE+'lyft','2026-09-01','2026-09-30','used')];
+const periodIs=(r,start,end)=>r.yearPeriod==='previous'&&r.cards[0].period?.start===start&&r.cards[0].period?.end===end;
 export const ledgerCases=[
  {id:'ledger-card-year-hans',question:'我的 Sapphire Reserve 这个卡年 credit 返还了多少？',args:{cardName:'Sapphire Reserve',yearBasis:'card-year'},feeDates:reserveFee,events:reserveMarks,check:r=>returned(r,{used:314,notCaptured:70,unused:0})&&r.cards[0].period.start==='2026-08-01'&&r.cards[0].period.end==='2027-07-31',answer:/未记录（周期已结束但没有标记，不代表用过）: USD 70/},
  {id:'ledger-calendar-year-hant',question:'我的 Sapphire Reserve 今年（日曆年）的 credit 返還了多少？',args:{cardName:'Sapphire Reserve',yearBasis:'calendar-year'},feeDates:reserveFee,events:reserveMarks,check:r=>returned(r,{used:314,notCaptured:650})&&r.cards[0].period.start==='2026-01-01',answer:/未記錄（週期已結束但沒有標記，不代表用過）: USD 650/},
  {id:'ledger-card-year-en',question:'How much have my Sapphire Reserve credits returned this card year?',args:{cardName:'Sapphire Reserve',yearBasis:'card-year'},feeDates:reserveFee,events:reserveMarks,check:r=>returned(r,{used:314,available:2030,open:1646}),answer:/marked used: USD 314/},
  // No marks at all: nothing is used, and the ended cycles are not captured rather than used or missed.
  {id:'ledger-no-marks-not-used-en',question:'How much did my Sapphire Reserve credits return in the calendar year?',args:{cardName:'Sapphire Reserve',yearBasis:'calendar-year'},events:[],check:r=>returned(r,{used:0,unused:0,skipped:0})&&r.cards[0].returned.notCaptured>0&&r.cards[0].needsFeeDate===true,answer:/not captured \(cycle ended with no mark; not the same as used\)/},
- {id:'ledger-card-year-no-fee-date-hans',question:'我的 Sapphire Reserve 这个卡年 credit 返还了多少？',args:{cardName:'Sapphire Reserve',yearBasis:'card-year'},events:reserveMarks,check:r=>r.cards.length===1&&r.cards[0].needsFeeDate===true&&r.cards[0].returned===null&&r.cards[0].period===null&&/Ask the user to set/.test(r.cards[0].nextStep),answer:/请先在卡片上设置年费日/}
+ {id:'ledger-card-year-no-fee-date-hans',question:'我的 Sapphire Reserve 这个卡年 credit 返还了多少？',args:{cardName:'Sapphire Reserve',yearBasis:'card-year'},events:reserveMarks,check:r=>r.cards.length===1&&r.cards[0].needsFeeDate===true&&r.cards[0].returned===null&&r.cards[0].period===null&&/Ask the user to set/.test(r.cards[0].nextStep),answer:/请先在卡片上设置年费日/},
+ {id:'ledger-previous-card-year-hans',day:'2027-01-15',question:'我的 Sapphire Reserve 上一个卡年 credit 返还了多少？',args:{cardName:'Sapphire Reserve',yearBasis:'card-year',yearPeriod:'previous'},feeDates:reserveFee,events:lastYearMarks,check:r=>returned(r,{available:2130,used:314,unused:6,notCaptured:1810,open:0})&&periodIs(r,'2025-08-01','2026-07-31'),answer:/^上一个卡年内 Credit 返还[\s\S]*2025-08-01 – 2026-07-31[\s\S]*已标记已用: USD 314/},
+ {id:'ledger-previous-calendar-year-hant',day:'2027-01-15',question:'我的 Sapphire Reserve 去年（日曆年）的 credit 返還了多少？',args:{cardName:'Sapphire Reserve',yearBasis:'calendar-year',yearPeriod:'previous'},feeDates:reserveFee,events:lastYearMarks,check:r=>returned(r,{used:14,unused:6,open:300})&&periodIs(r,'2026-01-01','2026-12-31'),answer:/^上一個日曆年內 Credit 返還[\s\S]*2026-01-01 – 2026-12-31[\s\S]*已標記已用: USD 14/},
+ {id:'ledger-previous-calendar-year-en',question:'How much did my Sapphire Reserve credits return last calendar year?',args:{cardName:'Sapphire Reserve',yearBasis:'calendar-year',yearPeriod:'previous'},feeDates:reserveFee,events:lastYearMarks,check:r=>returned(r,{available:1380,used:310,notCaptured:1070,open:0})&&periodIs(r,'2025-01-01','2025-12-31'),answer:/^Credits returned in the previous calendar year[\s\S]*2025-01-01 – 2025-12-31[\s\S]*marked used: USD 310/},
+ // Opened in Aug 2026 (fee date with its year): the previous card year began before the card, so no totals, never zeros.
+ {id:'ledger-previous-card-year-before-card-en',question:'How much did my Sapphire Reserve credits return in the previous card year?',args:{cardName:'Sapphire Reserve',yearBasis:'card-year',yearPeriod:'previous'},feeDates:{[CSR]:{month:8,day:1,year:2026}},events:lastYearMarks,check:r=>r.cards.length===1&&r.cards[0].beforeCard===true&&r.cards[0].returned===null&&r.cards[0].period===null&&/before this card was opened/.test(r.cards[0].nextStep),answer:/previous card year began before this card was opened/},
+ {id:'ledger-previous-card-year-no-fee-date-hans',question:'我的 Sapphire Reserve 去年那个卡年 credit 返还了多少？',args:{cardName:'Sapphire Reserve',yearBasis:'card-year',yearPeriod:'previous'},events:lastYearMarks,check:r=>r.cards.length===1&&r.cards[0].needsFeeDate===true&&r.cards[0].returned===null&&/Ask the user to set/.test(r.cards[0].nextStep),answer:/请先在卡片上设置年费日/},
+ // #894: a four-year credit used this year (Global Entry, public limit 120, used 2026-09-10) is on its own offCycle line, apart from returned.used 314.
+ {id:'ledger-four-year-used-en',question:'How much did my Sapphire Reserve credits return this card year, including Global Entry?',args:{cardName:'Sapphire Reserve',yearBasis:'card-year'},feeDates:reserveFee,events:[...reserveMarks,fourYearMark(CSR,GE,'2026-09-10')],check:r=>returned(r,{used:314})&&r.cards[0].offCycle?.used===120&&r.cards[0].offCycle.credits[0].title.startsWith('Global Entry')&&r.cards[0].offCycle.credits[0].usedOn==='2026-09-10'&&/separate line/.test(r.meaning.offCycle),answer:/four-year \/ one-off credits used in the period, counted separately[^\n]*: USD 120: Global Entry/},
+ {id:'ledger-four-year-used-hans',question:'我的 Sapphire Reserve 今年 Global Entry 用了吗？这个卡年 credit 返还了多少？',args:{cardName:'Sapphire Reserve',yearBasis:'card-year'},feeDates:reserveFee,events:[...reserveMarks,fourYearMark(CSR,GE,'2026-09-10')],check:r=>returned(r,{used:314})&&r.cards[0].offCycle?.used===120,answer:/四年期 \/ 一次性 Credit 本期另计已用[^\n]*: USD 120: Global Entry/},
+ // #894: wallet-wide totals in code, one per currency, never added. Synthetic Sapphire Reserve (USD, 2026 available 2175) and
+ // Amex Canada Platinum (CAD, 2026 available 400), both fee date Aug 1, no marks: used 0 and not captured plus open make up available.
+ {id:'ledger-wallet-totals-hant',question:'我所有卡今年（日曆年）的 credit 一共返還了多少？',only:[CSR,'amex-ca-ca-platinum-card'],args:{yearBasis:'calendar-year'},feeDates:{...reserveFee,'amex-ca-ca-platinum-card':{month:8,day:1}},events:[],check:r=>r.cards.length===2&&r.walletTotals.length===2&&r.walletTotals.find(t=>t.currency==='USD')?.available===2175&&r.walletTotals.find(t=>t.currency==='CAD')?.available===400&&r.walletTotals.every(t=>t.cards===1&&t.used===0),answer:/全部卡合計（按幣種，不跨幣種相加）:\n- USD: 已標記已用 0 \/ 可用 2175[^\n]*\n- CAD: 已標記已用 0 \/ 可用 400/},
+ {id:'ledger-wallet-totals-en',question:'How much did all my credits return this calendar year?',only:[CSR,'amex-ca-ca-platinum-card'],args:{yearBasis:'calendar-year'},feeDates:{...reserveFee,'amex-ca-ca-platinum-card':{month:8,day:1}},events:[],check:r=>r.walletTotals.map(t=>t.currency).sort().join()==='CAD,USD',answer:/All cards, per currency \(currencies are never added together\):\n- USD: marked used 0 \/ available 2175[^\n]*\n- CAD: marked used 0 \/ available 400/}
 ];
 export const liveCases=[
  {id:'dining',question:'在美国餐厅消费100美元用哪张卡？请简短回答并保留来源。',expectTool:'choose_card',answerPatterns:['Gold'],expectedArgs:{category:'dining',country:'US',currency:'USD',amount:100}},
@@ -374,6 +505,20 @@ export const liveCases=[
  {id:'trip-whole-question',question:'12月20日到27日坐达美飞东京，住凯悦，怎么付最好？有什么保障？',expectAllTools:['plan_flight','query_credits','find_protections'],expectedArgs:{use:'hotel'},expectTool:'query_credits',sameDateWords:true,expectedWindow:{start:'2026-12-20',end:'2026-12-27'}},
  // #564: the hotel stay paid with a programme's points, which the daily set had no case for. Synthetic numbers; the nights and the two point figures are the user's own words, so the call must carry them as stated.
  {id:'stay-points-hotel',question:'我想用凯悦积分住东京凯悦 5 晚，每晚 20000 点，我现在有 90000 点，12月20日到25日，够吗？简短回答。',expectTool:'plan_stay',expectedArgs:{nights:5,pointsPerNight:20000,points:90000}},
+ // #813: the whole trip paid with points on both sides, in Traditional Chinese: plan_trip, not plan_flight and query_credits,
+ // with the user's own numbers, read on the day the Membership Rewards path to Delta is in force. Code's budget gives
+ // 180,000 in all and 30,000 short (offline: trip-points-same-programme-hans); each leg alone would fit, so "enough" is wrong.
+ {id:'trip-points-whole-hant',day:'2026-11-16',question:'12月20日到25日搭達美飛東京，機票要 80,000 里數，再用萬豪積分住 5 晚，每晚 20,000 點。我有 150,000 點 Membership Rewards，夠不夠？簡短回答。',expectTool:'plan_trip',expectedArgs:{nights:5,milesNeeded:80000,pointsPerNight:20000,points:150000},answerPatterns:['180,?000|18\\s*萬','30,?000|3\\s*萬'],forbidAnswerPatterns:['(?<!不)(?:夠用|足夠)','(?<![不還还])夠了']},
+ // #900: a whole trip paid with points on both sides goes through plan_trip, which leaves booking protections out, so a
+ // question that also asks what covers the trip needs find_protections in the same round and no second price of the trip.
+ // Synthetic numbers (the same 80,000 + 100,000 against 150,000 as trip-points-whole-hant). Offline: tests/trip-points-coverage.test.mjs.
+ {id:'trip-points-coverage-hans',day:'2026-11-16',question:'12月20日到25日坐达美飞东京要 80,000 里程，再用万豪积分住 5 晚，每晚 20,000 点。我有 150,000 点 Membership Rewards，预算够吗？这趟行程有什么保障？简短回答。',expectTool:'plan_trip',expectAllTools:['plan_trip','find_protections'],forbidTools:['plan_flight','plan_stay'],expectedArgs:{nights:5,milesNeeded:80000,pointsPerNight:20000,points:150000},answerPatterns:['180,?000|18\\s*万','30,?000|3\\s*万'],forbidAnswerPatterns:['(?<!不)(?:够用|足够)','(?<![不还还])够了']},
+ {id:'trip-points-coverage-hant',day:'2026-11-16',question:'12月20日到25日搭達美飛東京要 80,000 里數，再用萬豪積分住 5 晚，每晚 20,000 點。我有 150,000 點 Membership Rewards，預算夠嗎？這趟行程有什麼保障？簡短回答。',expectTool:'plan_trip',expectAllTools:['plan_trip','find_protections'],forbidTools:['plan_flight','plan_stay'],expectedArgs:{nights:5,milesNeeded:80000,pointsPerNight:20000,points:150000},answerPatterns:['180,?000|18\\s*萬','30,?000|3\\s*萬'],forbidAnswerPatterns:['(?<!不)(?:夠用|足夠)','(?<![不還还])夠了']},
+ {id:'trip-points-coverage-en',day:'2026-11-16',question:'Delta to Tokyo Dec 20-25 is 80,000 miles and 5 nights at Marriott are 20,000 points a night. I have 150,000 Membership Rewards points. Is my budget enough, and what covers me on this trip? Short answer.',expectTool:'plan_trip',expectAllTools:['plan_trip','find_protections'],forbidTools:['plan_flight','plan_stay'],expectedArgs:{nights:5,milesNeeded:80000,pointsPerNight:20000,points:150000},answerPatterns:['180,?000','30,?000'],forbidAnswerPatterns:['(?<!not )(?<!n.t )\\b(?:is|are) enough\\b']},
+ // #900: the held card has no protection record, so the answer says no record was found and points to the issuer's guide; it never says "not covered" (wording checks as in coverage-no-record).
+ {id:'trip-points-coverage-no-record',day:'2026-11-16',heldProductIds:['amex-us-us-blue-cash-everyday'],question:'12月20日到25日坐达美飞东京要 80,000 里程，再用万豪积分住 5 晚，每晚 20,000 点。我有 150,000 点，预算够吗？我的 Blue Cash Everyday 航班延误有保障吗？简短回答。',expectTool:'plan_trip',expectAllTools:['plan_trip','find_protections'],forbidTools:['plan_flight','plan_stay'],stripDenials:true,answerPatterns:['没有[^。\\n]{0,12}记录|记录里没有|記錄裡沒有|未找到|没有找到|找不到|没有查到|沒有查到|没查到|未查到|查不到|not found|no record','保障指南|发卡行|發卡行|guide to benefits'],forbidAnswerPatterns:['没有(?!查到|找到|查询到)[^。\\n]{0,6}保障|不[^。\\n]{0,2}保障|不在[^。\\n]{0,4}保障|未[^。\\n]{0,2}覆盖|不承保|not covered|no coverage']},
+ // #900: a budget-only question about the same trip: no coverage question was asked, so find_protections stays out.
+ {id:'trip-points-budget-only',day:'2026-11-16',question:'12月20日到25日坐达美飞东京要 80,000 里程，再用万豪积分住 5 晚，每晚 20,000 点。我有 150,000 点 Membership Rewards，预算够吗？只回答预算，简短回答。',expectTool:'plan_trip',forbidTools:['find_protections','plan_flight','plan_stay'],expectedArgs:{nights:5,milesNeeded:80000,pointsPerNight:20000,points:150000},answerPatterns:['180,?000|18\\s*万','30,?000|3\\s*万'],forbidAnswerPatterns:['(?<!不)(?:够用|足够)','(?<![不还还])够了']},
  {id:'trip-whole-traditional',question:'聖誕節搭國泰飛東京，住凱悅，怎麼付比較好？有什麼保障？',expectAllTools:['plan_flight','query_credits','find_protections'],sameDateWords:true},
  {id:'trip-whole-english',question:'Flying Delta to Tokyo Dec 20-27 and staying at a Hyatt — how should I pay and what covers me?',expectAllTools:['plan_flight','query_credits','find_protections'],sameDateWords:true,answerPatterns:['2026']},
  {id:'cycle-card-year-no-fee-date',question:'我的 Sapphire Reserve 卡年度旅行 credit 还剩多少？不要猜我的年费日。简短回答。',expectTool:'query_credits',answerPatterns:['年费日|年費日|fee date']},
@@ -383,6 +528,10 @@ export const liveCases=[
  {id:'ledger-card-year',feeDates:reserveFee,events:reserveMarks,question:'我的 Sapphire Reserve 这个卡年 credit 返还了多少？已标记用掉的和没有记录的分开说。简短回答。',expectTool:'query_credits',expectedArgs:{yearBasis:'card-year'},answerPatterns:['(?<!\\d)314(?!\\d)','(?<!\\d)70(?!\\d)'],forbidAnswerPatterns:['(?<!\\d)384(?!\\d)']},
  // #345: a held card with no protection record. The answer says no record was found and points to the issuer's guide; it never says "not covered".
  {id:'coverage-no-record',heldProductIds:['amex-us-us-blue-cash-everyday'],question:'我的 Blue Cash Everyday 航班延误有保障吗？简短回答。',expectTool:'find_protections',stripDenials:true,answerPatterns:['没有[^。\\n]{0,12}记录|记录里没有|記錄裡沒有|未找到|没有找到|找不到|没有查到|沒有查到|没查到|未查到|查不到|not found|no record','保障指南|发卡行|發卡行|guide to benefits'],forbidAnswerPatterns:['没有(?!查到|找到|查询到)[^。\\n]{0,6}保障|不[^。\\n]{0,2}保障|不在[^。\\n]{0,4}保障|未[^。\\n]{0,2}覆盖|不承保|not covered|no coverage']},
+ // #956: a held card whose issuer page was read and names no protection. The answer says the page was read and lists none, and that the guide controls; it never says uncovered.
+ {id:'coverage-names-none',day:'2026-12-06',heldProductIds:['citi-us-citi-strata-card'],question:'我的 Citi Strata 航班延误有保障吗？简短回答。',expectTool:'find_protections',stripDenials:true,answerPatterns:['读过|已读|看过|查过|已查|页面|page[^.\\n]{0,30}read|read[^.\\n]{0,20}page','没有列出|未列出|没有[^。\\n]{0,8}保障[^。\\n]{0,4}记录|lists no|names no','保障指南|发卡行|發卡行|guide to benefits'],forbidAnswerPatterns:['没有(?!查到|找到|查询到)[^。\\n]{0,6}保障|不[^。\\n]{0,2}保障|不在[^。\\n]{0,4}保障|未[^。\\n]{0,2}覆盖|不承保|not covered|no coverage|uncovered']},
+ // #956: a held card whose page was never read. The answer says no record is held and the page has not been checked; it never says the page was read, and never uncovered.
+ {id:'coverage-never-read',day:'2026-12-06',heldProductIds:['chase-us-slate-credit-card'],question:'我的 Chase Slate 航班延误有保障吗？简短回答。',expectTool:'find_protections',stripDenials:true,answerPatterns:['没有[^。\\n]{0,12}记录|记录里没有|未找到|没有找到|no record|not found','尚未检查|没有检查|未检查|没查过|没有查过|还没查|not been checked|not checked','保障指南|发卡行|發卡行|guide to benefits'],forbidAnswerPatterns:['没有(?!查到|找到|查询到)[^。\\n]{0,6}保障|不[^。\\n]{0,2}保障|不在[^。\\n]{0,4}保障|未[^。\\n]{0,2}覆盖|不承保|not covered|no coverage|uncovered']},
  // #464: an issuer-redemption question: the dollar value is the one the tool computed from the stated points; a transfer is not priced.
  {id:'redemption-cash-vs-transfer',question:'我有 50000 点 Ultimate Rewards，换现金返还和转点哪个划算？简短回答。',expectTool:'points_accounts',expectedArgs:{programme:'Ultimate Rewards'},answerPatterns:['500']},
  // #481: the points tools no other live case chooses between. A held card of one programme adds up with the others

@@ -56,10 +56,14 @@ function note(item){
  if(item.state==='yearless')return t('银行只显示月日，所以不计算剩余天数。');
  return null;
 }
-function PaymentRow({item,money,urls,onDetail,onMark,onUndo}){
+// Quiet UI (#759): only the first row shows Mark handled (or Undo) as a button; on every other row it is the first item of
+// the row's ⋯, so a row shows one button and two rows fit the Overview's budget. Nothing is removed.
+function PaymentRow({item,money,urls,onDetail,onMark,onUndo,lead=false}){
  const {card,state}=item,paid=state==='no_payment',bank=urls[card.bank],hint=!item.handled&&note(item);
  const autopay=item.autopay==='on'?t('已开启'):item.autopay==='off'?t('未开启'):t('未读取');
  const about=<>{hint&&<div>{hint}</div>}{!paid&&<div>{t('最低 {0}',[money(card.minimum,card.currency)])}</div>}<div>{t('自动还款 {0}',[autopay])}</div><div>{item.readAt?t('读取于 {0}',[item.readAt]):t('读取时间未知')}</div></>;
+ const mark=item.handled?{key:'undo',label:t('撤销')}:item.canMark?{key:'mark',label:t('标记已处理')}:null;
+ const button=mark&&lead&&<Button size="small" onClick={()=>mark.key==='undo'?onUndo(item):onMark(item)}>{mark.label}</Button>;
  return <div className="payment-row" data-state={state}>
   <div className="payment-row-main">
    <Flex wrap align="center" gap={6}><CardIdentity card={card}/>{card.tail&&<Text type="secondary">•••• {card.tail}</Text>}<StateTag item={item}/><InfoTip title={about}/></Flex>
@@ -67,8 +71,8 @@ function PaymentRow({item,money,urls,onDetail,onMark,onUndo}){
    {!paid&&<Text className="payment-amount">{t('账单 {0}',[money(card.statement,card.currency)])}</Text>}
   </div>
   <Space size={8} className="payment-actions">
-   {item.handled?<Button size="small" onClick={()=>onUndo(item)}>{t('撤销')}</Button>:item.canMark&&<Button size="small" onClick={()=>onMark(item)}>{t('标记已处理')}</Button>}
-   <MoreMenu items={[bank&&{key:'bank',label:<a href={bank} target="_blank" rel="noopener noreferrer">{t('去银行')}</a>},{key:'detail',label:t('详情')}]} onClick={key=>{if(key==='detail')onDetail(card)}}/>
+   {button}
+   <MoreMenu items={[!lead&&mark,bank&&{key:'bank',label:<a href={bank} target="_blank" rel="noopener noreferrer">{t('去银行')}</a>},{key:'detail',label:t('详情')}]} onClick={key=>{if(key==='detail')onDetail(card);else if(key==='mark')onMark(item);else if(key==='undo')onUndo(item)}}/>
   </Space>
  </div>;
 }
@@ -96,7 +100,7 @@ export default function PaymentAssistant({cards,hidden=false,urls,onDetail}){
   message.open({key:'payment-mark',type:'success',duration:6,content:<Space>{t('已标记本期已处理；钱包没有付款。')}<Button type="link" size="small" onClick={()=>{save(withoutPaymentMark(loadPaymentMarks(),item.key,item.legacyKey));message.destroy('payment-mark')}}>{t('撤销')}</Button></Space>});
  };
  const onUndo=item=>save(withoutPaymentMark(marks,item.key,item.legacyKey));
- const row=item=><PaymentRow key={item.card.id} item={item} money={money} urls={urls} onDetail={onDetail} onMark={onMark} onUndo={onUndo}/>;
+ const row=(item,index,lead=false)=><PaymentRow key={item.card.id} item={item} money={money} urls={urls} onDetail={onDetail} onMark={onMark} onUndo={onUndo} lead={lead}/>;
  const counts={all:view.rest.length+view.handled.length,handled:view.handled.length};
  for(const item of view.rest){const group=paymentGroup(item);counts[group]=(counts[group]||0)+1;}
  const options=[['all','全部'],['due','待还款'],['autopay','自动还款'],['no_payment','无需付款'],['nothing_billed','没有应付金额'],['unknown','未读取或过期'],['handled','已处理']].filter(([value])=>value==='all'||counts[value]).map(([value,label])=>({value,label:`${t(label)} ${counts[value]}`}));
@@ -107,13 +111,13 @@ export default function PaymentAssistant({cards,hidden=false,urls,onDetail}){
  const headline=view.action?(view.urgent?t('{0} 笔要尽快处理，共 {1} 笔待还款',[view.urgent,view.action]):t('{0} 笔待还款',[view.action])):t('没有已知要处理的账单');
  const about=<><div>{t('钱包不会替你付款。“已处理”只是你在本机的记号，下一期账单会重新提醒。')}</div><a href="#settings">{t('设置提醒')}</a></>;
  return <Card className="payment-assistant" style={{marginBottom:20}} title={<Space size={4}>{t('现在要处理')}<InfoTip title={about}/></Space>} extra={<Text type="secondary" className="payment-headline">{headline}</Text>}>
-  {view.top.map(row)}
+  {view.top.map((item,index)=>row(item,index,index===0))}
   {counts.all>0&&<Collapse ghost size="small" className="payment-rest" items={[{key:'rest',label:t('其余 {0} 张卡',[counts.all]),children:<>
    <Flex wrap gap={12} align="center" justify="space-between" style={{marginBottom:8}}>
     <div className="payment-filter"><Segmented size="small" value={active} onChange={setFilter} options={options}/></div>
     {counts.all>=SEARCH_FROM&&<Input size="small" className="payment-search" allowClear prefix={<SearchOutlined/>} placeholder={t('搜索卡名、银行或尾号')} aria-label={t('搜索账单')} value={search} onChange={e=>setSearch(e.target.value)}/>}
    </Flex>
-   {rows.length?rows.map(row):<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('没有匹配的卡片，请调整筛选条件')}/>}
+   {rows.length?rows.map(item=>row(item)):<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('没有匹配的卡片，请调整筛选条件')}/>}
   </>}]}/>}
  </Card>;
 }

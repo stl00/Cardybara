@@ -107,6 +107,20 @@ test('debounce keeps only the last call',()=>{
  assert.deepEqual(ran,[3]);
 });
 
+// #744: browsers throw "Illegal invocation" when setTimeout or clearTimeout is called as a method of another object,
+// which the default timers once did, so the page never sent a list. Node does not mind, so the browser rule is imitated here.
+test('debounce with the default timers works where the timer functions refuse another receiver',async()=>{
+ const real={set:globalThis.setTimeout,clear:globalThis.clearTimeout};
+ const strict=fn=>function(...a){if(this!==undefined&&this!==globalThis)throw TypeError('Illegal invocation');return fn(...a);};
+ globalThis.setTimeout=strict(real.set);globalThis.clearTimeout=strict(real.clear);
+ try{
+  const ran=[],d=debounce(v=>ran.push(v),5);
+  d(1);d(2);
+  await new Promise(r=>real.set(r,30));
+  assert.deepEqual(ran,[2]);
+ }finally{globalThis.setTimeout=real.set;globalThis.clearTimeout=real.clear;}
+});
+
 // --- service worker, on a synthetic wallet plan in (fake) IndexedDB ---
 async function mirror(plan){
  const area=mirrorArea();
@@ -209,4 +223,112 @@ test('a click on a single reminder opens that card; summaries and cardless entri
 test('card routes round-trip and reject other hashes',()=>{
  assert.equal(cardRouteId(cardHash('a b/c')),'a b/c');
  for(const h of ['','#overview','#card/','#card/%E0%A4%A'])assert.equal(cardRouteId(h),null);
+});
+
+// #768: a device record the gateway dropped, or a subscription the browser lost, repairs itself on the next open.
+import {RESEND_MS,PUSH_CHANGE_EVENT} from '../src/webPush.js';
+import {PUSH_RENEW_KEY} from '../src/pushMirror.js';
+import {noteSubscriptionChange} from '../web/push-worker.js';
+
+function lostEnv({permission='granted',subscribeFails=false}={}){
+ const calls=[],storage=fakeStorage(),win=new EventTarget(),events=[];
+ win.addEventListener(PUSH_CHANGE_EVENT,()=>events.push('change'));
+ const sub=endpoint=>({toJSON:()=>({endpoint,keys:{p256dh:'P'.repeat(87),auth:'A'.repeat(22)}}),unsubscribe:async()=>true});
+ let current=sub('https://fcm.googleapis.com/fcm/send/synthetic-old');
+ const nav={serviceWorker:{ready:Promise.resolve({pushManager:{subscribe:async()=>{calls.push(['subscribe']);if(subscribeFails)throw Error('NotAllowedError');current=sub('https://fcm.googleapis.com/fcm/send/synthetic-new');return current;},getSubscription:async()=>current}})}};
+ const fetchFn=async(url,init)=>{calls.push([init.method,url,init.body?JSON.parse(init.body):null]);return url.endsWith('/v1/push/key')?new Response(JSON.stringify({publicKey:'BAEB'.repeat(21)+'BAE'}),{status:200}):new Response('{}',{status:200});};
+ const push=createWebPush({gateway:'https://gateway.test',fetchFn,storage,nav,win,Notification:{permission},random:n=>new Uint8Array(n).fill(9)});
+ storage.setItem(PUSH_STATE_KEY,JSON.stringify({device:'D'.repeat(22),subscribed:true,sent:null}));
+ return {calls,storage,push,events,drop:()=>{current=null;}};
+}
+const requests=calls=>calls.filter(c=>['GET','PUT','DELETE'].includes(c[0]));
+
+test('an unchanged list is sent again once the last send is older than the interval, and not before',async()=>{
+ const {push,calls}=lostEnv(),times=pushTimes(schedule(),now);
+ assert.equal(RESEND_MS,24*3600000);
+ assert.equal(await push.sync(times,{now}),true);
+ calls.length=0;
+ assert.equal(await push.sync(times,{now:now+RESEND_MS-60000}),false,'a recent send: nothing');
+ assert.deepEqual(requests(calls),[]);
+ assert.equal(await push.sync(times,{now:now+RESEND_MS+60000}),true,'an old send: once more');
+ assert.deepEqual(requests(calls).map(c=>c[0]),['PUT']);
+ assert.deepEqual(requests(calls)[0][2].times,times,'the same fire times');
+ assert.deepEqual(Object.keys(requests(calls)[0][2]).sort(),['device','subscription','times']);
+ calls.length=0;
+ assert.equal(await push.sync(times,{now:now+RESEND_MS+120000}),false,'and then not again right away');
+ assert.equal(await push.sync(times,{now:now+RESEND_MS+120000,force:true}),true,'unless the worker saw the subscription change');
+ assert.deepEqual(requests(calls).map(c=>c[0]),['PUT']);
+});
+
+test('a state written by an older build (no send time) sends once, then waits',async()=>{
+ const {push,calls,storage}=lostEnv(),times=pushTimes(schedule(),now);
+ await push.sync(times,{now});
+ const sent=readState(storage).sent;
+ storage.setItem(PUSH_STATE_KEY,JSON.stringify({device:'D'.repeat(22),subscribed:true,sent}));
+ calls.length=0;
+ assert.equal(await push.sync(times,{now:now+1000}),true);
+ assert.equal(await push.sync(times,{now:now+2000}),false);
+ assert.equal(requests(calls).length,1);
+});
+
+test('a missing subscription with permission granted subscribes again and sends the list',async()=>{
+ const {push,calls,drop,storage,events}=lostEnv(),times=pushTimes(schedule(),now);
+ await push.sync(times,{now});drop();calls.length=0;
+ assert.equal(await push.sync(times,{now:now+1000}),true);
+ assert.deepEqual(calls.map(c=>c[0]),['GET','subscribe','PUT']);
+ assert.equal(calls[2][2].subscription.endpoint,'https://fcm.googleapis.com/fcm/send/synthetic-new');
+ assert.equal(calls[2][2].device,'D'.repeat(22),'the same device record is replaced');
+ assert.equal(push.active(),true);assert.equal(push.lost(),false);assert.deepEqual(events,[]);
+ assert.equal(readState(storage).subscribed,true);
+});
+
+test('a missing subscription that cannot be renewed turns push off, never "on"',async()=>{
+ for(const env of [lostEnv({subscribeFails:true}),lostEnv({permission:'denied'})]){
+  const times=pushTimes(schedule(),now);
+  env.drop();
+  assert.equal(await env.push.sync(times,{now}),false);
+  assert.equal(env.push.active(),false);
+  assert.equal(env.push.lost(),true);
+  assert.deepEqual(env.events,['change']);
+  assert.ok(!env.calls.some(c=>c[0]==='PUT'));
+  env.calls.length=0;
+  assert.equal(await env.push.sync(times,{now:now+RESEND_MS*2}),false,'and stays off: no requests');
+  assert.deepEqual(env.calls,[]);
+ }
+});
+
+test('a failed key request on renewal keeps the state and tries again next time',async()=>{
+ const {push,drop,storage}=lostEnv(),times=pushTimes(schedule(),now);
+ drop();
+ const broken=createWebPush({gateway:'https://gateway.test',fetchFn:async()=>{throw TypeError('offline');},storage,nav:{serviceWorker:{ready:Promise.resolve({pushManager:{getSubscription:async()=>null,subscribe:async()=>{throw Error('unexpected');}}})}},win:{},Notification:{permission:'granted'}});
+ await assert.rejects(broken.sync(times,{now}),/offline/);
+ assert.equal(push.active(),true);
+});
+
+test('reminders off: sync sends nothing',async()=>{
+ const {push,calls}=lostEnv(),times=pushTimes(schedule(),now);
+ await push.disable();calls.length=0;
+ assert.equal(await push.sync(times,{now:now+RESEND_MS*3}),false);
+ assert.deepEqual(requests(calls),[]);
+ assert.ok(!calls.some(c=>c[0]==='subscribe'));
+});
+
+test('enabling again after a loss clears the lost note and keeps the device id',async()=>{
+ const {push,drop}=lostEnv({subscribeFails:true});
+ drop();await push.sync(pushTimes(schedule(),now),{now});
+ assert.equal(push.lost(),true);
+ const again=lostEnv();
+ again.storage.setItem(PUSH_STATE_KEY,JSON.stringify({device:'D'.repeat(22),subscribed:false,sent:null,lost:true}));
+ await again.push.enable();
+ assert.equal(again.push.lost(),false);assert.equal(again.push.active(),true);
+ assert.equal(readState(again.storage).device,'D'.repeat(22));
+});
+
+test('the service worker notes a subscription change for the page and makes no request',async()=>{
+ const area=memArea({});
+ assert.equal(await noteSubscriptionChange({area,now}),true);
+ assert.deepEqual(await area.get([PUSH_RENEW_KEY]),{[PUSH_RENEW_KEY]:now});
+ const src=readFileSync(new URL('../web/push-worker.js',import.meta.url),'utf8');
+ assert.match(src,/addEventListener\('pushsubscriptionchange'/);
+ assert.equal(await noteSubscriptionChange({area:{set:async()=>{throw Error('blocked');}}}),false);
 });

@@ -26,6 +26,11 @@
 // (stl00/Cardybara#176). The product is chosen from the catalogue data, and every tail and date is synthetic.
 // --citi: after the main path, the user connects Citi US, signs in on the synthetic Citi page (www.citi.com signs in,
 // online.citi.com shows the cards) and both cards are found by their details links and read back (stl00/Cardybara#486).
+// Then the Citi session lapses and Citi US is refreshed again: it must wait at needs-login with the records kept and
+// read both cards again after the sign-in (stl00/Cardybara#866). The reading guide must show the needs-login phase on
+// www.citi.com before the first sign-in and come back on online.citi.com after it; a last Citi refresh waits at
+// needs-login and is stopped with 停止 on its guide: the job ends cancelled, the records are kept and signing in
+// afterwards reads nothing (stl00/Cardybara#867).
 // --cancel (nightly set): after the main path, the user stops a refresh from the wallet while the
 // bank page is still loading, then stops a reading that waits at needs-login from the bank page's
 // guide, then stops another such reading from the wallet header; each must end cancelled with the
@@ -191,7 +196,9 @@ function serveGateway(gateway,req,res){
  req.on('data',c=>chunks.push(c));
  req.on('end',async()=>{
   const raw=Buffer.concat(chunks).toString('utf8');
-  gateway.requests.push({method:req.method,path:req.url,origin:req.headers.origin||null,authorization:req.headers.authorization||null,raw});
+  // `path` without the query; `build` is the client build an assistant request names (#881).
+  const [path,search='']=req.url.split('?');
+  gateway.requests.push({method:req.method,path,build:new URLSearchParams(search).get('build'),origin:req.headers.origin||null,authorization:req.headers.authorization||null,raw});
   note('gateway request',req.method,req.url);
   if(!gateway.handle){res.writeHead(503).end();return;}
   const headers=Object.fromEntries(['origin','authorization','content-type','access-control-request-method','access-control-request-headers'].filter(h=>req.headers[h]).map(h=>[h,req.headers[h]]));
@@ -223,7 +230,7 @@ async function launch(profile,bank){
 }
 
 // --- the main path -------------------------------------------------------------------------
-export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,restart=false,beforeRestart,expiredLogin=false,expire=expireBankSession,requireExpired=true,cancel=false,stop=stopFromWallet,stopGuide=stopFromGuide,stopWaiting=stopFromWallet,chat=false,chatKey=TEST_KEY,chatScript=null,hosted=false,tamper=null,clientDailyRequests=50,afterMain=null,cards=false,citi=false,cardFeeDate={month:2,day:29},cardQuery=null,upgradeFrom=null,mutatePrevious,swap=true}={}){
+export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,restart=false,beforeRestart,expiredLogin=false,expire=expireBankSession,requireExpired=true,cancel=false,stop=stopFromWallet,stopGuide=stopFromGuide,stopWaiting=stopFromWallet,chat=false,chatKey=TEST_KEY,chatScript=null,hosted=false,tamper=null,clientDailyRequests=50,afterMain=null,cards=false,citi=false,citiWhileWaiting=null,citiStopGuide=stopFromGuide,cardFeeDate={month:2,day:29},cardQuery=null,upgradeFrom=null,mutatePrevious,swap=true}={}){
  if([restart,expiredLogin,cancel,chat,cards,citi,!!upgradeFrom].filter(Boolean).length>1)throw Error('run --restart, --expired-login, --cancel, --chat, --cards, --citi and --upgrade-from separately: each starts from the end of the main path');
  if(hosted&&!chat)throw Error('--hosted is a variant of --chat');
  chatScript??=hosted?scriptedHostedChat:scriptedChat;
@@ -288,8 +295,11 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
 
   // Open the wallet page the toolbar button opens.
   const walletUrl=`chrome-extension://${id}/index.html`;
-  const {targetId:walletTarget}=await cdp.send('Target.createTarget',{url:walletUrl});
+  // #942: with no saved language the wallet follows navigator.languages (headless Chrome says en-US); this run was written against zh-CN.
+  const {targetId:walletTarget}=await cdp.send('Target.createTarget',{url:'about:blank'});
   await attach('wallet',walletTarget);
+  await cdp.send('Page.addScriptToEvaluateOnNewDocument',{source:`{const l='zh-CN';Object.defineProperty(Navigator.prototype,'languages',{get:()=>Object.freeze([l]),configurable:true});Object.defineProperty(Navigator.prototype,'language',{get:()=>l,configurable:true});}`},sessions.wallet);
+  await cdp.send('Page.navigate',{url:walletUrl},sessions.wallet);
   // A worker that throws can still show up briefly as a target; it must answer the wallet.
   await until('the service worker to answer the wallet',()=>evaluate('wallet',`chrome.tabs.getCurrent().then(t=>chrome.runtime.sendMessage({type:'hello',requestId:'e2e-hello',ownerTabId:t.id})).then(r=>!!r?.ok,()=>false)`));
   const {translations}=await import('../src/i18n/index.js');
@@ -717,7 +727,7 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
    await until('the overview to name the card again',async()=>(await pageText('wallet')).includes(hideName));
    note('PASS: a hidden card is left out of the overview and the assistant, and comes back when unhidden');
   }
-  if(citi)await readCiti({cdp,evaluate,attach,until,pageText,state,bank,note,StepError});
+  if(citi)await readCiti({cdp,evaluate,attach,sessions,until,pageText,state,bank,note,StepError,words,whileWaiting:citiWhileWaiting,stopGuide:citiStopGuide});
   if(cards)await manageCards({cdp,evaluate,sessions,until,words,pageText,feeDate:cardFeeDate,query:cardQuery});
   return {ok:true};
  }catch(error){
@@ -825,20 +835,31 @@ async function anniversaryProduct(){
 }
 // The beta package offers only the banks in release.json ("banks": Chase and Amex US), and its worker refuses to
 // connect any other. For --citi the extracted copy's bank list gets Citi US added, the one change; manifest, host
-// permissions and code are the package's own. Once release.json offers Citi US this does nothing.
+// permissions and code are the package's own. The wallet bundle carries the same list (scripts/build-scope.mjs,
+// next to its "cardybara-scope:" marker), so it gets the same addition there; without it the wallet's connections
+// page would leave the Citi US connection out (stl00/Cardybara#827). Once release.json offers Citi US this does nothing.
 export async function offerCiti(dir){
  const file=join(dir,'build-scope.js'),text=await readFile(file,'utf8');
  const m=/BUILD_BANKS=(null|\[[^\]]*\]);/.exec(text);
  if(!m)throw Error('build-scope.js has no bank list');
  const banks=JSON.parse(m[1]);
  if(banks===null||banks.includes('Citi US')){note('the package already offers Citi US');return;}
- await writeFile(file,text.replace(m[0],`BUILD_BANKS=${JSON.stringify([...banks,'Citi US'])};`));
- note('the package offers',banks.join(', '),'only: Citi US added to its bank list in the extracted copy (not run on the shipped scope)');
+ const offered=JSON.stringify([...banks,'Citi US']);
+ await writeFile(file,text.replace(m[0],`BUILD_BANKS=${offered};`));
+ // The minifier may quote the names with ", ' or ` (it writes [`Chase`,`Amex US`]).
+ const marker='cardybara-scope:'+banks.join(','),lists=['"',"'",'`'].map(q=>[banks,[...banks,'Citi US']].map(l=>`[${l.map(b=>q+b+q).join(',')}]`));
+ let wallet=0;
+ for(const name of (await readdir(dir,{recursive:true})).filter(n=>n.endsWith('.js')&&n!=='build-scope.js')){
+  const f=join(dir,name),t=await readFile(f,'utf8');
+  if(!t.includes(marker)||!lists.some(([l])=>t.includes(l)))continue;
+  await writeFile(f,lists.reduce((t,[l,o])=>t.split(l).join(o),t));wallet++;
+ }
+ note('the package offers',banks.join(', '),`only: Citi US added to its bank list in the extracted copy${wallet?' and its wallet bundle':' (no wallet bundle carries the list)'} (not run on the shipped scope)`);
 }
 // --citi: Citi US on the packaged extension (stl00/Cardybara#486). The sign-in page is on www.citi.com and the cards
 // are on online.citi.com, both served by the synthetic Citi page. After the Chase main path the user connects Citi US,
 // signs in on the synthetic page, and both cards must be found by their account details links and read back.
-async function readCiti({cdp,evaluate,attach,until,pageText,state,bank,note,StepError}){
+async function readCiti({cdp,evaluate,attach,sessions,until,pageText,state,bank,note,StepError,words,whileWaiting=null,stopGuide=stopFromGuide}){
  const fail=m=>{throw new StepError('Citi US: '+m);};
  // The manifest the browser loaded, not only the file: both Citi hosts must be granted to the installed extension.
  const hosts=await evaluate('worker','chrome.runtime.getManifest().host_permissions');
@@ -853,15 +874,29 @@ async function readCiti({cdp,evaluate,attach,until,pageText,state,bank,note,Step
  await until('the synthetic Citi sign-in page',()=>evaluate('citi','!!document.getElementById("sign-in")'));
  await until('needs-login for Citi US in the extension state',async()=>{const j=citiJob(await state());if(j&&!['queued','opening','navigating','capturing','needs_login'].includes(j.status))fail(`the run ended as ${j.status} before sign-in: ${JSON.stringify(j.diagnostic||null)}`);return j?.status==='needs_login';});
  note('Citi US asks for a sign-in');
+ // stl00/Cardybara#867: the guide is on the www.citi.com sign-in page and shows the needs-login phase.
+ const host=await evaluate('citi','location.hostname');
+ if(host!=='www.citi.com')fail('the sign-in page opened on '+host+', not www.citi.com');
+ const signInGuide=await until('the reading guide on www.citi.com',async()=>{const g=await readGuide({cdp,session:sessions.citi});return g&&CITI_LOGIN_PHASES.includes(g.phase)?g:null;});
+ note('the reading guide shows',signInGuide.phase,'on www.citi.com');
  await evaluate('citi','document.getElementById("sign-in").click()');
  note('signed in on the synthetic Citi page');
+ // The sign-in moves the tab to online.citi.com; the guide must come back there while the cards are read.
+ const onlineGuide=await until('the reading guide on online.citi.com',async()=>{
+  for(const t of (await citiTabs(cdp)).filter(t=>new URL(t.url).hostname==='online.citi.com')){
+   const {sessionId}=await cdp.send('Target.attachToTarget',{targetId:t.targetId,flatten:true});
+   try{const g=await readGuide({cdp,session:sessionId});if(g)return g;}finally{await cdp.send('Target.detachFromTarget',{sessionId}).catch(()=>{});}
+  }
+  return null;
+ });
+ note('the reading guide is back on online.citi.com, showing',onlineGuide.phase);
  const done=await until('the Citi US reading to finish',async()=>{const s=await state();const j=citiJob(s);return s?.run?.status&&s.run.status!=='running'&&j&&j.status!=='needs_login'?s:null;},STEP_MS*3);
  const job=citiJob(done);
  note('run',done.run.status,'job',job.status);
  const cards=(done.discoveredCards||[]).filter(c=>c.bank==='Citi US'),byTail=Object.fromEntries(cards.map(c=>[c.tail,c]));
  const agent=(done.agentRecords||[]).filter(i=>i.bank==='Citi US');
  const value=(tail,key)=>agent.find(i=>i.cardId===byTail[tail]?.id&&i.kind==='card'&&i.key===key)?.value;
- const due=tail=>agent.find(i=>i.cardId===byTail[tail]?.id&&i.kind==='billing'&&i.key==='due')?.date;
+ const billing=(tail,key)=>agent.find(i=>i.cardId===byTail[tail]?.id&&i.kind==='billing'&&i.key===key)?.date;
  const problems=[],expect=(label,got,want)=>{if(JSON.stringify(got)!==JSON.stringify(want))problems.push(`${label}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`);};
  expect('job status',job.status,'updated');
  expect('cards found by their details links',Object.keys(byTail).sort(),['2345','6789']);
@@ -870,8 +905,10 @@ async function readCiti({cdp,evaluate,attach,until,pageText,state,bank,note,Step
  expect('6789 name starts',byTail['6789']?.name?.startsWith('Dingo Car'),true);
  for(const [tail,want,day] of [['2345',{balance:1234.56,available:8765.44,creditLimit:10000,statement:321,minimum:35},'2030-12-19'],['6789',{balance:-7.2,available:4932.11,creditLimit:5000,statement:0,minimum:0},'2030-12-20']]){
   for(const [key,v] of Object.entries(want))expect(`${tail} ${key}`,value(tail,key),v);
-  expect(`${tail} due date`,due(tail),day);
+  expect(`${tail} due date`,billing(tail,'due'),day);
  }
+ // The page prints "Statement closing <date>" for each card (stl00/Cardybara#788); a build that drops it must fail.
+ for(const [tail,day] of [['2345','2030-11-25'],['6789','2030-11-26']])expect(`${tail} statementDate`,billing(tail,'statementDate'),day);
  // The 6789 card owes nothing: its minimum is the zero the page printed. Rewards are not read for Citi US.
  expect('reward section',job.sections?.reward?.status,'not_collected');
  if(agent.some(i=>i.kind==='reward'))problems.push('no rewards may be recorded for Citi US, got '+JSON.stringify(agent.filter(i=>i.kind==='reward')));
@@ -879,7 +916,130 @@ async function readCiti({cdp,evaluate,attach,until,pageText,state,bank,note,Step
  await evaluate('wallet','location.hash="wallet"');
  await until('the Citi US balance on the wallet page',async()=>(await pageText('wallet')).includes('1,234.56'));
  if(!bank.requests.some(r=>r.startsWith('online.citi.com/')))fail('the synthetic Citi page on online.citi.com was never contacted');
- note('PASS: packaged extension connects Citi US, signs in on the synthetic page and reads both cards back (balance, statement, minimum, due date; no rewards)');
+ // The 2345 card's details show the statement date row (账单日 · <read date>) with the date the page printed,
+ // in whichever of the three languages the wallet is in (stl00/Cardybara#827).
+ await until('the Citi card 2345',()=>evaluate('wallet',`(()=>{const el=[...document.querySelectorAll('.wallet-card')].find(c=>c.innerText.includes('2345'));if(!el)return false;el.click();return true;})()`));
+ await until('the data source section of the 2345 card details',()=>evaluate('wallet',`(()=>{const d=[...document.querySelectorAll('.ant-drawer-open')].find(d=>d.innerText.includes('2345'));const s=d?.querySelector('.card-section-source');if(!s)return false;if(s.classList.contains('ant-collapse-item-active'))return !!s.querySelector('.ant-collapse-body .ant-descriptions-item');s.querySelector('.ant-collapse-header').click();return false;})()`));
+ const rows=await evaluate('wallet',`[...document.querySelectorAll('.ant-drawer-open .card-section-source .ant-descriptions-item')].map(i=>({label:i.querySelector('.ant-descriptions-item-label')?.innerText.trim()||'',value:i.querySelector('.ant-descriptions-item-content')?.innerText.trim()||''}))`);
+ const row=citiStatementRow(rows,JSON.parse(words('账单日')).map(w=>w+' · '));
+ if(!row)fail('the 2345 card details show no statement date row: '+JSON.stringify(rows.map(r=>r.label)));
+ if(row.value!=='2030-11-25')fail(`the 2345 statement date row shows ${JSON.stringify(row.value)}, expected "2030-11-25"`);
+ note('the 2345 card details show the statement date row');
+ // The Citi connection shows rewards as not collected in this version, for the bank and for each card, rather
+ // than leaving them out or showing them as read (stl00/Cardybara#17).
+ await evaluate('wallet','location.hash="connections"');
+ const tags=await until('the Citi US connection',()=>evaluate('wallet',`(()=>{const c=[...document.querySelectorAll('.account-connection')].find(c=>c.querySelector('.ant-card-head')?.textContent.includes('Citi'));if(!c||!c.querySelector('.bank-card-coverage'))return null;const text=s=>[...c.querySelectorAll(s)].map(t=>t.innerText.trim());return {bank:text('.bank-section-progress .ant-tag'),cards:text('.bank-card-coverage .ant-tag')};})()`));
+ const rewardProblem=citiRewardsProblem(tags,{reward:JSON.parse(words('积分')),notCollected:JSON.parse(words('此版本不采集'))});
+ if(rewardProblem)fail(rewardProblem);
+ note('the Citi US connection shows rewards as not collected in this version');
+ note('PASS: packaged extension connects Citi US, signs in on the synthetic page and reads both cards back (balance, statement, statement date, minimum, due date; rewards not collected), shown on the card details and the connection');
+ await refreshExpiredCiti({cdp,evaluate,attach,until,state,note,fail,citiJob,firstRun:done.run.id,whileWaiting});
+ await stopCitiFromGuide({cdp,evaluate,attach,sessions,until,state,note,fail,citiJob,stopGuide});
+}
+// The open Citi pages, on either Citi host.
+const citiTabs=async cdp=>(await cdp.send('Target.getTargets')).targetInfos.filter(t=>t.type==='page'&&CITI_HOSTS.includes(new URL(t.url||'about:blank').hostname));
+// The guide's phase while a Citi job waits for a sign-in: the login form is visible, or the job is at needs-login.
+export const CITI_LOGIN_PHASES=['请在银行官网自行登录','等待你登录银行'];
+// The reading guide's stop button and phase line in a DOM tree read with pierce (the guide's shadow root is closed).
+export function findGuide(root){
+ const find=(n,attr)=>{if((n.attributes||[]).some((a,i)=>i%2===0&&a===attr))return n;for(const c of [...(n.children||[]),...(n.shadowRoots||[])]){const f=find(c,attr);if(f)return f;}return null;};
+ const stop=find(root,'data-stop'),phase=find(root,'data-phase');
+ return stop&&phase?{stop,phase}:null;
+}
+// The reading guide on a page: its phase text, or null when the guide or its stop button is missing.
+async function readGuide({cdp,session}){
+ const found=findGuide((await cdp.send('DOM.getDocument',{depth:-1,pierce:true},session)).root);
+ if(!found)return null;
+ const {object}=await cdp.send('DOM.resolveNode',{backendNodeId:found.phase.backendNodeId},session);
+ const r=await cdp.send('Runtime.callFunctionOn',{objectId:object.objectId,functionDeclaration:'function(){return this.textContent}',returnByValue:true},session);
+ return {phase:r.result.value||''};
+}
+// stl00/Cardybara#867: a last Citi refresh waits at needs-login after the session lapses again, and the user presses
+// 停止 on the Citi guide. The Citi job must end cancelled with every record kept, and signing in afterwards reads nothing.
+async function stopCitiFromGuide({cdp,evaluate,attach,sessions,until,state,note,fail,citiJob,stopGuide=stopFromGuide}){
+ const first=await state(),kept=citiKept(first),readAt=citiCapturedAt(first);
+ const expired=await expireBankSession({cdp,targets:()=>citiTabs(cdp)});
+ if(!expired)fail('no open Citi page to expire before the guide stop');
+ await evaluate('wallet',`window.postMessage({channel:'cardybara-dashboard',type:'refresh',requestId:crypto.randomUUID(),banks:['Citi US'],cards:[]},location.origin),true`);
+ note('asked the extension to refresh Citi US once more, to stop it from the guide');
+ const waiting=await until('needs-login for Citi US before the guide stop',async()=>{const s=await state();if(!s?.run||s.run.id===first.run?.id)return null;const j=citiJob(s);if(j&&!['queued','opening','navigating','capturing','needs_login'].includes(j.status))fail(`the run ended as ${j.status} instead of asking for a sign-in: ${JSON.stringify(j.diagnostic||null)}`);return j?.status==='needs_login'?s:null;});
+ const tab=await until('the reading guide on a Citi sign-in page',async()=>{for(const t of await citiTabs(cdp)){await attach('citi',t.targetId);if(!await evaluate('citi','!!document.getElementById("sign-in")'))continue;const g=await readGuide({cdp,session:sessions.citi});if(g&&CITI_LOGIN_PHASES.includes(g.phase))return t;}return null;});
+ note('the reading guide waits for a sign-in on',new URL(tab.url).hostname);
+ await stopGuide({cdp,session:sessions.citi,until});
+ note('pressed stop on the Citi reading guide');
+ const stopped=await until('the Citi job to be cancelled from the guide',async()=>{const s=await state();if(s?.run?.id!==waiting.run.id)fail('a different run replaced the one being stopped: '+JSON.stringify(s?.run?.id));const j=citiJob(s);if(j&&!['queued','opening','navigating','capturing','needs_login','cancelled'].includes(j.status))fail(`the job ended as ${j.status} instead of cancelled: ${JSON.stringify(j.diagnostic||null)}`);return j?.status==='cancelled'?s:null;});
+ if(citiKept(stopped)!==kept)fail('records changed when the Citi guide was stopped:\n  before '+kept+'\n  after  '+citiKept(stopped));
+ await evaluate('citi','document.getElementById("sign-in").click()');
+ note('signed in on the Citi page after the stop');
+ await sleep(Math.min(5000,STEP_MS/2));
+ const after=await state();
+ if(after?.run?.id!==waiting.run.id||citiJob(after)?.status!=='cancelled')fail('signing in after the guide stop started or resumed a reading: '+JSON.stringify({id:after?.run?.id,status:after?.run?.status,jobs:after?.run?.jobs?.map(j=>[j.bank,j.status])}));
+ if(citiKept(after)!==kept||citiCapturedAt(after)!==readAt)fail('Citi fields were read after the guide was stopped:\n  before '+kept+'\n  after  '+citiKept(after));
+ note('PASS: the Citi reading guide shows on www.citi.com and online.citi.com, and 停止 on it cancels the Citi job with the records kept and nothing read after a sign-in');
+}
+// The Citi session lapses after the first read (stl00/Cardybara#866). Every open Citi page, on whichever Citi host it is
+// (www or online), is signed out and reloaded, as expireBankSession does for Chase; no redirect between the hosts is
+// made up. A second Citi refresh must wait at needs-login with the Citi and Chase records kept byte for byte, and read
+// both cards again with the same values once the user signs in on the synthetic page.
+async function refreshExpiredCiti({cdp,evaluate,attach,until,state,note,fail,citiJob,firstRun,whileWaiting}){
+ const citiPages=async()=>(await cdp.send('Target.getTargets')).targetInfos.filter(t=>t.type==='page'&&CITI_HOSTS.includes(new URL(t.url||'about:blank').hostname));
+ const first=await state(),kept=citiKept(first);
+ const expired=await expireBankSession({cdp,targets:citiPages});
+ note('Citi session expired on',String(expired),'open Citi page(s)');
+ // A new Citi tab starts signed out anyway, so without an open page to expire this would not test a lapsed session.
+ if(!expired)fail('no open Citi page to expire; the expired-session check would not test a lapsed Citi session');
+ await evaluate('wallet',`window.postMessage({channel:'cardybara-dashboard',type:'refresh',requestId:crypto.randomUUID(),banks:['Citi US'],cards:[]},location.origin),true`);
+ note('asked the extension to refresh Citi US again');
+ const waiting=await until('needs-login for Citi US again after the session expired',async()=>{const s=await state();if(!s?.run||s.run.id===firstRun)return null;const j=citiJob(s);if(j&&!['queued','opening','navigating','capturing','needs_login'].includes(j.status))fail(`the run ended as ${j.status} instead of asking for a sign-in again: ${JSON.stringify(j.diagnostic||null)}`);return j?.status==='needs_login'?s:null;});
+ if(whileWaiting){await whileWaiting({evaluate});note('negative control: the stored records were changed while waiting for a sign-in');}
+ for(const s of [waiting,await state()]){const now=citiKept(s);if(now!==kept)fail('records changed while waiting for a sign-in after the session expired:\n  before '+kept+'\n  after  '+now);}
+ note('Citi US asks for a sign-in again with the Citi and Chase records kept');
+ const signIn=await until('the sign-in page on a Citi tab',async()=>{for(const t of await citiPages()){await attach('citi',t.targetId);if(await evaluate('citi','!!document.getElementById("sign-in")'))return t;}return null;});
+ note('signing in again on',new URL(signIn.url).hostname);
+ await evaluate('citi','document.getElementById("sign-in").click()');
+ const again=await until('the second Citi US reading to finish',async()=>{const s=await state();const j=citiJob(s);return s?.run?.status&&s.run.status!=='running'&&j&&j.status!=='needs_login'?s:null;},STEP_MS*3);
+ if(again.run.id!==waiting.run.id)fail('a different run finished after signing in again');
+ const job=citiJob(again);
+ if(job.status!=='updated')fail(`the read after signing in again ended as ${job.status}: ${JSON.stringify(job.diagnostic||null)}`);
+ // The synthetic page gives the same values again, so a fresh capture time shows they were read again, not left over.
+ if(!(citiCapturedAt(again)>citiCapturedAt(first)))fail('the Citi cards were not read again after signing in');
+ const before=citiValues(first),after=citiValues(again);
+ if(after!==before)fail('values differ after signing in again:\n  before '+before+'\n  after  '+after);
+ note('PASS: a lapsed Citi US session asks for a sign-in again, keeps the Citi and Chase records and reads both cards again with the same values');
+}
+// What must not change while a Citi refresh waits for a sign-in: the discovered Citi cards, every stored Citi record
+// (card fields, due date and statementDate, with their capture times) and the Chase records.
+export function citiKept(s){
+ const citi=x=>x?.bank==='Citi US';
+ return JSON.stringify({cards:(s?.discoveredCards||[]).filter(citi),agent:(s?.agentRecords||[]).filter(citi),records:s?.records?.['Citi US']??null,chase:s?.records?.Chase??null});
+}
+// The values read for each Citi card, by tail, without capture times: a second read must give these again.
+export function citiValues(s){
+ const cards=(s?.discoveredCards||[]).filter(c=>c.bank==='Citi US'),tail=Object.fromEntries(cards.map(c=>[c.id,c.tail]));
+ const rows=(s?.agentRecords||[]).filter(i=>i.bank==='Citi US').map(i=>[tail[i.cardId]??null,i.kind,i.key,i.value??null,i.date??null]);
+ return JSON.stringify({cards:cards.map(c=>[c.tail,c.name]).sort(),values:rows.sort((a,b)=>JSON.stringify(a)<JSON.stringify(b)?-1:1)});
+}
+// The latest capture time among the stored Citi records.
+export const citiCapturedAt=s=>Math.max(0,...(s?.agentRecords||[]).filter(i=>i.bank==='Citi US').map(i=>Date.parse(i.capturedAt)||0));
+// The negative control's change to the stored state while a Citi refresh waits for a sign-in: the first Citi card
+// record's value is changed. Runs in the extension's worker, so it must not use anything from this module.
+export function changeCitiRecord(s){
+ const r=(s?.agentRecords||[]).find(i=>i.bank==='Citi US'&&i.kind==='card'&&typeof i.value==='number');
+ if(!r)throw Error('no Citi card record to change');
+ r.value+=1;
+ return s;
+}
+// The statement date row among a card's readings: its label starts with "账单日 · " in one of the languages.
+export const citiStatementRow=(rows,labels)=>rows.find(r=>labels.some(l=>r.label.startsWith(l)))||null;
+// The Citi connection's reward tags: the bank's reward section and each of its two cards must say "not collected
+// in this version"; a reward tag that is missing, read (✓) or waiting is a problem. Returns the problem or null.
+export function citiRewardsProblem({bank=[],cards=[]},{reward,notCollected}){
+ const rewardTags=list=>list.filter(t=>reward.some(r=>t.startsWith(r)));
+ const notRead=t=>notCollected.some(n=>t.includes(n))&&!t.includes('✓');
+ const own=rewardTags(bank),each=rewardTags(cards);
+ if(own.length!==1||!notRead(own[0]))return 'the Citi US connection does not show its rewards as not collected: '+JSON.stringify(bank);
+ if(each.length!==2||!each.every(notRead))return 'the Citi US cards do not both show rewards as not collected: '+JSON.stringify(cards);
+ return null;
 }
 async function manageCards({cdp,evaluate,sessions,until,words,pageText,feeDate,query}){
  const [{anniversaryPeriod},{walletDay}]=await Promise.all([import('../src/feeDate.js'),import('../src/personalBenefits.js')]);
@@ -1060,11 +1220,37 @@ export const BROKEN_CARDS={
  'a fee date that does not exist':[/timed out waiting for the manual card to be stored/,{cardFeeDate:{month:2,day:30}}],
  'a product search that matches nothing':[/timed out waiting for the product tile for /,{cardQuery:'zz no such card zz'}],
 };
-// With --citi: the package has no host permission for the page the cards are on, or a card's data is
-// never read; the check must notice instead of passing on a package that cannot read Citi.
+// The packaged reader with its Citi "Statement closing <date>" rule made to match nothing, as if it were dropped.
+export const CITI_CLOSING_RULE='/^statement closing (.+)$/i';
+export async function dropCitiClosing(dir){
+ const hits=[];
+ for(const name of (await readdir(dir,{recursive:true})).filter(n=>n.endsWith('.js'))){
+  const file=join(dir,name),text=await readFile(file,'utf8');
+  if(text.includes(CITI_CLOSING_RULE))hits.push([file,text]);
+ }
+ if(hits.length!==1)throw Error(`expected the Citi statement closing rule in one packaged file, found ${hits.length}`);
+ const [file,text]=hits[0];
+ await writeFile(file,text.split(CITI_CLOSING_RULE).join('/^statement closing dropped by the negative control (.+)$/i'));
+}
+// With --citi: the package has no host permission for the page the cards are on, or its reader drops the
+// statement closing date; the check must notice instead of passing on a package that cannot read Citi.
 export const BROKEN_CITI={
+ // stl00/Cardybara#867: the guide is never shown on online.citi.com, where the cards are read.
+ 'no reading guide on online.citi.com':[/timed out waiting for the reading guide on online\.citi\.com/,{mutate:dir=>stubGuideOn(dir,'online.citi.com')}],
+ // stl00/Cardybara#867: 停止 on the Citi guide is never sent, so the job keeps waiting for a sign-in.
+ 'a Citi guide stop that is never sent':[/timed out waiting for the Citi job to be cancelled from the guide/,{citiStopGuide:async()=>{}}],
+ // stl00/Cardybara#866: a stored Citi record changed while the refresh after a lapsed session waits for a sign-in.
+ 'a Citi record changed while waiting for a sign-in':[/Citi US: records changed while waiting for a sign-in after the session expired/,{citiWhileWaiting:async({evaluate})=>evaluate('worker',`chrome.storage.local.get(${JSON.stringify(STATE_KEY)}).then(o=>chrome.storage.local.set({${JSON.stringify(STATE_KEY)}:(${changeCitiRecord})(o[${JSON.stringify(STATE_KEY)}])})).then(()=>true)`)}],
+ 'a reader that drops the Citi statement closing date':[/Citi US: read-back mismatch:\n {2}2345 statementDate: expected "2030-11-25", got undefined\n {2}6789 statementDate: expected "2030-11-26", got undefined\nrecords:/,{mutate:dropCitiClosing}],
  'no online.citi.com host permission':[/Citi US: no host permission for https:\/\/online\.citi\.com/,{mutate:async dir=>{const p=join(dir,'manifest.json'),m=JSON.parse(await readFile(p,'utf8'));m.host_permissions=m.host_permissions.filter(h=>!h.includes('online.citi.com'));await writeFile(p,JSON.stringify(m));}}],
 };
+// The extracted copy's guide does nothing on one host: it claims the guide is already loaded there, so mount is a no-op.
+export const GUIDE_STUB=host=>`if(location.hostname===${JSON.stringify(host)})self.CardyGuide={mount(){},build:'new-user-2'};\n`;
+export async function stubGuideOn(dir,host){
+ const file=join(dir,'guide.js'),text=await readFile(file,'utf8');
+ if(!text.includes("self.CardyGuide?.build==='new-user-2'"))throw Error('the packaged guide no longer checks its build marker; update the stub');
+ await writeFile(file,GUIDE_STUB(host)+text);
+}
 // With --upgrade-from: the records are lost during the upgrade, or the tested package never replaces the
 // previous one (made to differ from it so the check can tell); the upgrade check must notice either.
 export const BROKEN_UPGRADE={

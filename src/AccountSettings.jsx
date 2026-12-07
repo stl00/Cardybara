@@ -3,11 +3,13 @@ import {Alert,App,Button,Card,Flex,Input,Modal,Segmented,Switch,Typography} from
 import {t,useI18n} from './i18n';
 import platform from './platform';
 import {CapybaraMark} from './NavIcon.jsx';
-import {syncLine} from './syncStatus.js';
+import {syncLine,canSyncNow,latestSyncStatus} from './syncStatus.js';
+import {accountExportFileName,saveJsonFile} from './accountExport.js';
 import InfoTip from './InfoTip.jsx';
 import RightOutlined from '@ant-design/icons/es/icons/RightOutlined';
 import {readSyncState} from './walletSync.js';
-import {ACCOUNT_CHANGE_EVENT,SYNC_CHANGE_EVENT,SYNC_STATUS_EVENT,createAccountClient,emailLooksValid,passwordLongEnough,PASSWORD_MIN,readAccount,setSync,syncIsOn} from './accountClient.js';
+import UseOnPhone from './UseOnPhone.jsx';
+import {ACCOUNT_CHANGE_EVENT,SYNC_CHANGE_EVENT,SYNC_NOW_EVENT,SYNC_STATUS_EVENT,createAccountClient,emailLooksValid,passwordLongEnough,PASSWORD_MIN,readAccount,setSync,syncIsOn} from './accountClient.js';
 const {Paragraph,Text}=Typography;
 
 // Account and sync (stl00/Cardybara#415, epic #410): signed out is the default and the wallet works without any of this.
@@ -63,7 +65,7 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
  const client=useMemo(()=>createAccountClient({gateway,storage:store(),mirror:platform.account?.mirror,webSignIn:platform.account?.passkeySignIn}),[gateway]);
  const [account,setAccount]=useState(()=>readAccount(store()));
  const [on,setOn]=useState(()=>syncIsOn(store()));
- const [status,setStatus]=useState(null);
+ const [status,setStatus]=useState(latestSyncStatus);
  const [syncedAt,setSyncedAt]=useState(()=>readSyncState(store()).syncedAt??null);
  const [mode,setMode]=useState('signin');
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[code,setCode]=useState('');
@@ -126,6 +128,13 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
   if(!r.ok)return fail(r);
   setPw(false);setCur('');setNext('');toast.success(t('密码已修改，其他设备需要重新登录。'));
  }):setErr(errorText('weak_password'));
+ // The download goes nowhere but this device; an unauthorized answer shows the same signed-out text as the other actions.
+ const download=()=>run(async()=>{
+  const r=await client.exportAccount();
+  if(!r.ok)return fail(r);
+  saveJsonFile(accountExportFileName(),r.data);
+  toast.success(t('已下载服务器上保存的数据。'));
+ });
  const remove=()=>run(async()=>{
   const r=await client.deleteAccount(delPw);
   if(!r.ok&&r.code!=='unauthorized'){fail(r);return;}
@@ -139,6 +148,9 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
  const codeInput=<Input {...field} maxLength={6} inputMode="numeric" autoComplete="one-time-code" aria-label={t('6 位验证码')} placeholder={t('6 位验证码')} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,''))}/>;
  const link=(label,m)=><Button type="link" style={{padding:'0 4px',minHeight:44}} onClick={()=>go(m)}>{label}</Button>;
 
+ // The Home Screen app has no reload button (#977). Shown or absent, never disabled (#682).
+ const syncNow=account&&canSyncNow(syncLine({on,status,syncedAt}))&&<Button type="link" size="small" className="account-sync-now" style={{padding:0,minHeight:44,minWidth:44}} onClick={()=>window.dispatchEvent(new Event(SYNC_NOW_EVENT))}>{t('立即同步')}</Button>;
+
  let body;
  if(row){
   const line=account&&(on?lineText(syncLine({on,status,syncedAt})):t('同步已关闭'));
@@ -148,12 +160,16 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
      <span className="settings-row-sub">{account?<><span className="account-email">{account.email||t('（邮箱未记录）')}</span> · <span className={'account-sync-status'+(!on||status==='error'||status==='signed_out'?' is-warning':'')}>{line}</span></>:t('账号与同步')}</span></span>
     <RightOutlined aria-hidden="true"/>
    </button>
+   {syncNow&&<div className="account-row-actions">{syncNow}</div>}
   </Card>;
  }
  if(account&&sheet){
   body=<Flex vertical gap={12} className="account-sheet-signed-in">
    <div><Text type="secondary">{t('已登录')}</Text><div className="account-email"><Text strong>{maskEmail(account.email)||t('（邮箱未记录）')}</Text></div></div>
-   <Text className="account-sync-status" type={on&&(status==='error'||status==='signed_out')?'danger':'secondary'}>{on?lineText(syncLine({on,status,syncedAt})):t('同步已关闭')}</Text>
+   <Flex align="center" justify="space-between" gap={8} wrap>
+    <Text className="account-sync-status" type={on&&(status==='error'||status==='signed_out')?'danger':'secondary'}>{on?lineText(syncLine({on,status,syncedAt})):t('同步已关闭')}</Text>
+    {syncNow}
+   </Flex>
    <Button onClick={onSettings} className="account-open-settings">{t('账号设置')}</Button>
   </Flex>;
  }else if(account){
@@ -175,6 +191,7 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
     {alerts}{pwInput(t('当前密码'),cur,setCur,'current-password')}{pwInput(t('新密码（至少 {0} 个字符）',[PASSWORD_MIN]),next,setNext,'new-password')}
     <Flex gap={8} wrap><Button type="primary" loading={busy} onClick={changePw}>{t('修改密码')}</Button><Button onClick={()=>{setPw(false);setErr(null);}}>{t('取消')}</Button></Flex></Flex>
    :<Button onClick={()=>{setPw(true);setErr(null);}}>{t('修改密码')}</Button>}
+   <Flex vertical gap={4} className="account-export"><Button loading={busy} onClick={download} className="account-export-button">{t('下载服务器上保存的数据')}</Button><Text type="secondary">{t('文件里有你的钱包副本，请妥善保管，不要分享。')}</Text></Flex>
    <Flex align="center" gap={4}><Button loading={busy} onClick={signOut} className="account-signout" style={{flex:1}}>{t('退出登录')}</Button><InfoTip title={t('退出登录只清除这台设备上的登录，钱包留在这里。')}/></Flex>
    <Button danger onClick={()=>{setDel(true);setErr(null);}}>{t('删除账号')}</Button>
    <Modal open={del} title={t('删除账号')} onCancel={()=>{setDel(false);setErr(null);setDelPw('');}} destroyOnHidden
@@ -209,5 +226,6 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
  </div>;
  return <Card className="account-settings" style={{marginBottom:20}} title={<span className="settings-title">{t('账号与同步')}{!account&&<InfoTip title={t('可选。不登录也能完整使用钱包，数据只在这个浏览器里。登录后同步默认开启，钱包副本会存到服务器，在你的其他设备上使用；可随时关闭。')}/>}</span>}>
   {body}
+  <UseOnPhone account={account} on={on}/>
  </Card>;
 }

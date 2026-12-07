@@ -390,7 +390,13 @@
    const at=lines.findIndex((l,i)=>(labels[key]?.test(labelText(l))||labels[key]?.test(labelText(l.split(/\s*[:：]\s*/)[0]))||labels[key]?.test(labelText(l.replace(/\s+(?:[-−(]|HK\$|US\$|\$|HKD|USD|\d).*$/,''))))&&carries(i));
    if(at>=0)items.push({kind:'card',cardId:alias,key,title:labelText(lines[at]).slice(0,80),value,currency:card.currency,date:'',status:'unknown',evidence:lines.slice(at,at+4).join('\n')});
   }
+  // A Citi US "Last Statement Balance" printed as a credit is the statement closing balance (#982), as Chase keeps it.
+  // Decided by sign alone; a zero or positive amount stays `statement`, and no amount is invented.
+  if(bank==='Citi US')for(const i of items)if(i.key==='statement'&&i.value<0)i.key='statementClosing';
   items.push(...issuerDue(lines,bank,card,alias));
+  // Citi prints the statement closing date as "Statement closing Nov 25, 2030" (#788). It is a date, not the
+  // statementClosing amount; a second, different date gives nothing.
+  if(bank==='Citi US'){const closing=lines.map(l=>({l,m:l.match(/^statement closing (.+)$/i)})).filter(x=>x.m).map(x=>({iso:issuerDate(x.m[1],bank),evidence:x.l})).filter(x=>x.iso);if(new Set(closing.map(x=>x.iso)).size===1)items.push({kind:'billing',cardId:alias,key:'statementDate',title:'Statement closing date',value:null,currency:card.currency,date:closing[0].iso,status:'unknown',evidence:closing[0].evidence});}
   const notices=lines.filter(l=>/^(?:暫時毋須付款|暂时毋须付款|No payment (?:is )?(?:required|due)|Payment not required at this time|You (?:don['’]t|do not) have a payment due right now)(?:[。.!！])?$/i.test(l));
   if(new Set(notices).size===1&&!items.some(i=>(i.key==='minimum'&&i.value>0)||['due','duePartial'].includes(i.key)))items.push({kind:'billing',cardId:alias,key:'paymentStatus',title:notices[0],value:null,currency:card.currency,date:'',status:'unknown',evidence:notices[0]});
   return items;
