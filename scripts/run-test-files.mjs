@@ -7,7 +7,7 @@ import {existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {nodeTestArgs} from './run-tests.mjs';
+import {nodeTestArgs, sharedBuildEnv} from './run-tests.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -25,6 +25,8 @@ export function testFileArgs(argv, base = root) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let args;
   try { args = testFileArgs(process.argv.slice(2)); } catch (error) { console.error(error.message); process.exit(1); }
-  const result = spawnSync(process.execPath, args, {cwd: root, stdio: 'inherit'});
+  const shared = sharedBuildEnv();
+  const result = spawnSync(process.execPath, args, {cwd: root, env: shared.env, stdio: 'inherit'});
+  shared.cleanup();
   process.exit(result.status ?? 1);
 }

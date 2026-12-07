@@ -2,7 +2,8 @@
 // 375x812 (mobile emulation), synthetic state only, no bank and no network beyond 127.0.0.1.
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
-import {mkdtemp, rm, writeFile} from 'node:fs/promises';
+import {AsyncLocalStorage} from 'node:async_hooks';
+import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {WEB_DIR, serve, errorCollector} from '../../scripts/web-chrome.mjs';
@@ -12,6 +13,38 @@ export {WEB_DIR};
 export const PHONE = {width: 375, height: 812};
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const TAP_SETTLE_MS = 20000;
+
+// The test runners (scripts/run-tests.mjs, scripts/run-test-files.mjs) set this to a directory shared by every test file of
+// the run, and CARDYBARA_TEST_CHROME_MAX to how many Chrome sessions the whole run may have open at once (#1002). node --test
+// runs as many files at once as the machine has cores; with every browser file among them starting its own Chrome, a full
+// test:refresh had some dozen headless Chromes (each a browser, GPU and renderer process) rendering at once on top of the
+// CPU-bound tests, and a renderer could then fall more than 30 s behind on a CDP call. A session waits here for a free slot.
+// A slot is a directory holding its owner's pid; one whose owner has died is taken over. Run alone, a file has no limit.
+const SLOTS_ENV = 'CARDYBARA_TEST_CHROME_SLOTS', MAX_ENV = 'CARDYBARA_TEST_CHROME_MAX';
+const inSession = new AsyncLocalStorage();
+const alive = pid => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === 'EPERM'; } };
+
+export async function chromeSlot({dir = process.env[SLOTS_ENV], max = Number(process.env[MAX_ENV]) || 0, poll = 100} = {}) {
+  if (!dir || !max) return async () => {};
+  await mkdir(dir, {recursive: true});
+  for (;;) {
+    for (let i = 0; i < max; i++) {
+      const slot = join(dir, String(i));
+      try {
+        await mkdir(slot);
+      } catch (error) {
+        if (error.code !== 'EEXIST') throw error;
+        const owner = Number(await readFile(join(slot, 'pid'), 'utf8').catch(() => ''));
+        // No pid yet: its owner is between mkdir and writeFile; leave it.
+        if (owner && !alive(owner)) await rm(slot, {recursive: true, force: true});
+        continue;
+      }
+      await writeFile(join(slot, 'pid'), String(process.pid));
+      return () => rm(slot, {recursive: true, force: true});
+    }
+    await wait(poll);
+  }
+}
 
 function cdpPipe(child) {
   let next = 0, buffer = Buffer.alloc(0), gone = null;
@@ -85,7 +118,15 @@ export const AUDIT = `(()=>{
 // default pins zh-CN, which is what the tests written before that assumed).
 // `extension`: an unpacked extension directory to install instead of serving `dir`; the origin is then its
 // chrome-extension:// origin, and `goto('/#page')` opens its wallet page, index.html#page.
-export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external = '', args = [], onEvent, viewport = PHONE, mobile = true, extension = '', language = 'zh-CN'} = {}) {
+export async function withPhone(fn, opts = {}) {
+  // A session opened inside another (a second device in the same test) runs on the outer one's slot: waiting for a
+  // slot of its own while holding one could deadlock the run.
+  if (inSession.getStore()) return phoneSession(fn, opts);
+  const release = await chromeSlot();
+  try { return await inSession.run(true, () => phoneSession(fn, opts)); } finally { await release(); }
+}
+
+async function phoneSession(fn, {dir = WEB_DIR, init = '', origin: external = '', args = [], onEvent, viewport = PHONE, mobile = true, extension = '', language = 'zh-CN'} = {}) {
   const work = await mkdtemp(join(tmpdir(), 'cardybara-phone-'));
   let server, child;
   try {
