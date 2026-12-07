@@ -74,7 +74,6 @@ jobs:
     environment: web
     permissions:
       contents: read
-      pull-requests: write
     steps:
       - name: Check Cloudflare secrets
         id: cf
@@ -105,18 +104,12 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: npx --yes wrangler@4.155.0 pages deploy dist/web --project-name cardybara-app --branch "pr-$PR_NUMBER" --commit-hash "$HEAD_SHA" --commit-dirty=true
-      - name: Comment the preview URL
+      - name: Write the preview URL to the run summary
         if: steps.cf.outputs.configured == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          REPO: ${{ github.repository }}
-        run: |
-          marker='<!-- web-preview -->'
-          body="$marker"$'\n'"Web preview for ${HEAD_SHA:0:7}: https://pr-${PR_NUMBER}.cardybara-app.pages.dev"
-          id=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments" --paginate --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
-          if [ -n "$id" ]; then gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body"; else gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" -f body="$body"; fi
+        run: echo "Web preview for ${HEAD_SHA:0:7}: https://pr-${PR_NUMBER}.cardybara-app.pages.dev" >> "$GITHUB_STEP_SUMMARY"
   production:
     name: Deploy production
     # Runs only when the build and the web tests of this same commit passed.
