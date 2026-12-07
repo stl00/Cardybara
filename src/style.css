@@ -235,6 +235,7 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .mobile-tabbar.is-over{z
 .plaid-row-detail{padding:8px 0}
 .settings-row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:12px 16px;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
 .settings-row-sub .is-warning{color:var(--ant-color-warning-text)}
+.account-row-actions{padding:0 16px 4px;margin-top:-8px}
 .settings-advanced{margin-bottom:20px}.settings-advanced .parser-settings,.settings-advanced .backup-guide-settings{margin-bottom:12px}
 .settings-back{padding-inline:0;min-height:44px;margin-bottom:8px}
 @media(max-width:767px){.plaid-cards .ant-btn{min-height:44px;min-width:44px}.settings-advanced .ant-collapse-header{min-height:44px;align-items:center!important}}

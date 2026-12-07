@@ -8,6 +8,7 @@ import {redirectWithSession} from './extensionSignIn.js';
 
 export const SYNC_CHANGE_EVENT='cardybara-sync-change';
 export const SYNC_STATUS_EVENT='cardybara-sync-status';
+export {SYNC_NOW_EVENT} from './walletSync.js';
 // Fired on this page whenever the stored session is written or dropped, so every account view (Settings, the header) agrees.
 export const ACCOUNT_CHANGE_EVENT='cardybara-account-change';
 // Asks the header's account entry to open its sign-in sheet (the Home Screen banner uses it).

@@ -10,7 +10,7 @@ import {cardProducts} from '../src/productCatalog.js';
 import {validateCostEvent} from '../src/costTracking.js';
 import {assertWalletBody} from './helpers/account-body.mjs';
 import {withPlaidLink,savePlaidLinks,readPlaidLinks,matchPlaidCards,plaidCardsToAdd} from '../src/plaidCards.js';
-import {SYNC_STATE_KEY,ACCOUNT_SESSION_KEY,CHANGE_EVENTS,createAccountTransport,createWalletSync,startWalletSync,mergeWalletDocuments,readSyncState,setSyncOn,stableJson} from '../src/walletSync.js';
+import {SYNC_STATE_KEY,ACCOUNT_SESSION_KEY,CHANGE_EVENTS,createAccountTransport,createWalletSync,startWalletSync,mergeWalletDocuments,readSyncState,setSyncOn,stableJson,PULL_INTERVAL_MS,RETRY_DELAYS_MS} from '../src/walletSync.js';
 
 const GATEWAY='https://gateway.example.test';
 const TOKEN='cbs_'+'A'.repeat(43);
@@ -311,4 +311,145 @@ test('merging Plaid links: a removed card takes its link with it, a folded card\
  // Two devices linked different Plaid cards to one wallet card: one link per wallet card survives.
  const both=mergeWalletDocuments({base:null,local:doc([one],[{key:'p:a',cardId:'card-1'}]),remote:doc([one],[{key:'p:b',cardId:'card-1'}]),localNewer:true});
  assert.equal(both.plaidLinks.links.length,1);
+});
+
+// Retry and foreground pull (#976). Time is fake: `advance` fires the injected timeouts and intervals in order.
+function fakeClock(){
+ let t=0,ids=0;const jobs=new Map();
+ const add=every=>(f,ms)=>{jobs.set(++ids,{f,at:t+ms,every:every?ms:0});return ids;};
+ const clear=id=>{jobs.delete(id);};
+ const settle=async()=>{for(let i=0;i<5;i++)await new Promise(r=>setImmediate(r));};
+ return {
+  timers:{set:add(false),clear},interval:{set:add(true),clear},jobs,settle,now:()=>t,
+  async advance(ms){
+   const end=t+ms;await settle();
+   for(;;){
+    const due=[...jobs].filter(([,j])=>j.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];
+    if(!due)break;
+    const [id,j]=due;t=j.at;
+    if(j.every)j.at+=j.every;else jobs.delete(id);
+    j.f();await settle();
+   }
+   t=end;
+  },
+ };
+}
+/** A page running `startWalletSync` on fake time. `fail` answers a request in place of the server while it returns a reply. */
+function page(server,{fail=()=>null,visibility='visible'}={}){
+ const clock=fakeClock(),storage=memory(),statuses=[],times=[];
+ setSyncOn(storage,true);storage.setItem(ACCOUNT_SESSION_KEY,JSON.stringify({token:TOKEN}));
+ const ledgers={readBenefitEvents:async()=>[],readCostEvents:async()=>[],importBenefitEvents:async()=>{},importCostEvents:async()=>{}};
+ const win=new EventTarget(),doc=Object.assign(new EventTarget(),{visibilityState:visibility});
+ const read=()=>readWalletDocument({storage,...ledgers});
+ const stop=startWalletSync({gateway:GATEWAY,storage,win,doc,interval:clock.interval,timers:clock.timers,onStatus:s=>statuses.push(s),
+  fetchFn:async(url,init)=>{times.push(clock.now());return fail(init)??server.fetch(url,init);},
+  readLocal:read,applyLocal:d=>replaceWalletDocument(d,{storage,...ledgers})});
+ const show=v=>{doc.visibilityState=v;doc.dispatchEvent(new Event('visibilitychange'));};
+ return {clock,storage,statuses,times,stop,show,read,win};
+}
+const status500={ok:false,status:500,json:async()=>({})};
+const gaps=times=>times.slice(1).map((t,i)=>t-times[i]);
+
+test('a sync that fails once is retried without any focus or visibility event (#976)',async()=>{
+ let first=true;
+ const p=page(fakeServer(),{fail:()=>{if(!first)return null;first=false;return status500;}});
+ await p.clock.advance(0);
+ assert.equal(p.statuses.at(-1),'error');
+ await p.clock.advance(RETRY_DELAYS_MS[0]-1);
+ assert.equal(p.times.length,1);
+ await p.clock.advance(1);
+ assert.equal(p.statuses.at(-1),'synced');
+ p.stop();
+});
+
+test('repeated failures, offline ones too, back off up to the cap and a good run resets it (#976)',async()=>{
+ for(const fail of [()=>status500,()=>Promise.reject(new TypeError('Failed to fetch'))]){
+  let broken=true;
+  const p=page(fakeServer(),{fail:()=>broken?fail():null});
+  await p.clock.advance(35*60000);
+  const [a,b,c]=RETRY_DELAYS_MS;
+  assert.ok(a<b&&b<c);
+  assert.deepEqual(gaps(p.times).slice(0,4),[a,b,c,c]);
+  broken=false;
+  await p.clock.advance(c);
+  assert.equal(p.statuses.at(-1),'synced');
+  broken=true;
+  const n=p.times.length;
+  await p.clock.advance(PULL_INTERVAL_MS+a);
+  assert.equal(gaps(p.times.slice(n))[0],a,'the first wait is short again');
+  p.stop();
+ }
+});
+
+test('signed_out and wallet_format_newer schedule no retry (#976)',async()=>{
+ const replies=[
+  ['signed_out',{ok:false,status:401,json:async()=>({})}],
+  ['newer',{ok:true,status:200,json:async()=>({revision:1,formatVersion:WALLET_FORMAT_VERSION+1,document:{}})}],
+ ];
+ for(const [status,reply] of replies){
+  const p=page(fakeServer(),{fail:()=>reply});
+  await p.clock.advance(60*60000);
+  assert.equal(p.statuses.at(-1),status);
+  assert.equal(p.times.length,1,status);
+  p.stop();
+ }
+});
+
+test('a hidden page makes no request from either timer, and pulls once when visible again (#976)',async()=>{
+ for(const broken of [false,true]){
+  const p=page(fakeServer(),{fail:()=>broken?status500:null});
+  await p.clock.advance(0);
+  p.show('hidden');
+  const n=p.times.length;
+  await p.clock.advance(60*60000);
+  assert.equal(p.times.length,n);
+  p.show('visible');
+  await p.clock.advance(0);
+  assert.equal(p.times.length,n+1);
+  p.stop();
+ }
+ // A run that ends after the page was hidden schedules nothing either.
+ const p=page(fakeServer(),{fail:()=>status500});
+ p.show('hidden');
+ await p.clock.advance(60*60000);
+ assert.equal(p.times.length,1);
+ p.stop();
+});
+
+test('a visible idle page picks up another device within one pull interval, one request per interval (#976)',async()=>{
+ const server=fakeServer(),A=device(server);
+ const p=page(server);
+ await p.clock.advance(0);
+ let n=p.times.length;
+ await p.clock.advance(3*PULL_INTERVAL_MS);
+ assert.equal(p.times.length,n+3);
+ for(const gap of gaps(p.times.slice(n-1)))assert.equal(gap,PULL_INTERVAL_MS);
+ await A.engine.sync();
+ A.set('cardybara-wallet-cards-v1',[manual('Synthetic Elsewhere','4444','card-4')]);
+ await A.engine.sync(true);
+ assert.deepEqual(tails(await p.read()),[]);
+ n=p.times.length;
+ await p.clock.advance(PULL_INTERVAL_MS);
+ assert.deepEqual(tails(await p.read()),[bank+':4444']);
+ assert.equal(p.times.length,n+1);
+ p.stop();
+});
+
+test('stop clears every timer and no request follows, from a pull, a retry or a queued run (#976)',async()=>{
+ for(const broken of [false,true]){
+  const p=page(fakeServer(),{fail:()=>broken?status500:null});
+  await p.clock.advance(0);
+  p.stop();
+  const n=p.times.length;
+  assert.equal(p.clock.jobs.size,0);
+  await p.clock.advance(60*60000);
+  assert.equal(p.times.length,n);
+ }
+ // Stopped while a run is in flight with another queued behind it: the first finishes, nothing else starts.
+ const p=page(fakeServer(),{fail:()=>status500});
+ p.win.dispatchEvent(new Event('focus'));
+ p.stop();
+ await p.clock.advance(60*60000);
+ assert.equal(p.times.length,1);
+ assert.equal(p.clock.jobs.size,0);
 });
