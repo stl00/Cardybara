@@ -52,8 +52,8 @@ export function refreshTests(base = root) {
   return allTests(base).filter(file => !(file in SEPARATE));
 }
 
-// How many headless Chrome sessions one run may have open at once (tests/helpers/mobile-chrome.mjs): a third of the cores,
-// at least 2. node --test itself runs cores - 1 files at once, which is right for the CPU-bound files but not when each
+// How many browser test files of one run may drive headless Chrome at once (tests/helpers/chrome-slot.mjs): a third of the
+// cores, at least 2. node --test itself runs cores - 1 files at once, which is right for the CPU-bound files but not when each
 // browser file adds a Chrome of several processes; a full run then starved the renderers until a CDP call got no answer
 // in 30 s (#1002).
 export const chromeSessions = (cores = availableParallelism()) => Math.max(2, Math.floor(cores / 3));

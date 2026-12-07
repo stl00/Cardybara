@@ -10,7 +10,7 @@ import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromeSessions, refreshTests, sharedBuildEnv} from '../scripts/run-tests.mjs';
 import {SHARED_BUILD_ENV, sharedWebBuild} from './helpers/web-test-build.mjs';
-import {chromeSlot} from './helpers/mobile-chrome.mjs';
+import {chromeSlot, holdFileSlot, MAX_ENV, SLOTS_ENV} from './helpers/chrome-slot.mjs';
 
 test('no parallel test:refresh file builds into the shared dist/web', () => {
   const offenders = refreshTests().filter(file =>
@@ -63,26 +63,56 @@ test('both test runners give node --test a fresh shared build directory and a Ch
   }
 });
 
-// #1002: a full run had some dozen headless Chromes open at once. withPhone now waits for one of the run's slots.
-test('Chrome slots: no more sessions than the cap at once, and a dead owner\'s slot is taken over', async () => {
+// #1002: a full run had some dozen headless Chromes open at once. A browser test file now waits for one of the run's slots.
+test('Chrome slots: no more holders than the cap at once, and a dead owner\'s slot is taken over', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'cardybara-chrome-slots-test-'));
   try {
     let open = 0, most = 0;
     await Promise.all(Array.from({length: 7}, async () => {
-      const release = await chromeSlot({dir, max: 2, poll: 5});
+      const slot = await chromeSlot({dir, max: 2, poll: 5});
       most = Math.max(most, ++open);
       await new Promise(r => setTimeout(r, 20));
       open--;
-      await release();
+      rmSync(slot, {recursive: true, force: true});
     }));
     assert.equal(most, 2);
     mkdirSync(join(dir, '0'));
     writeFileSync(join(dir, '0', 'pid'), '999999');
     mkdirSync(join(dir, '1'));
     writeFileSync(join(dir, '1', 'pid'), String(process.pid));
-    const release = await chromeSlot({dir, max: 2, poll: 5});
-    assert.equal(readFileSync(join(dir, '0', 'pid'), 'utf8'), String(process.pid));
-    await release();
-    assert.equal(await (await chromeSlot({dir: '', max: 2}))(), undefined);
+    const slot = await chromeSlot({dir, max: 2, poll: 5});
+    assert.equal(slot, join(dir, '0'));
+    assert.equal(readFileSync(join(slot, 'pid'), 'utf8'), String(process.pid));
+  } finally { rmSync(dir, {recursive: true, force: true}); }
+});
+
+// The verifier's run of #1015 waited for a slot inside each withPhone call, so the wait counted against the test's own
+// timeout: sessions waited up to 100 s and tests timed out at 60 to 120 s with no Chrome started. The slot is now taken
+// once per file, at import, before node starts any test timer.
+test('a browser test file takes its Chrome slot at import and holds it until it exits', async () => {
+  const source = readFileSync(fileURLToPath(new URL('./helpers/mobile-chrome.mjs', import.meta.url)), 'utf8');
+  assert.match(source, /^await holdFileSlot\(\);$/m);
+  assert.doesNotMatch(source, /chromeSlot/);
+  assert.equal(await holdFileSlot({}), '');
+
+  const dir = mkdtempSync(join(tmpdir(), 'cardybara-chrome-slots-test-'));
+  try {
+    const helper = new URL('./helpers/chrome-slot.mjs', import.meta.url).href;
+    // Each process holds its slot for 150 ms of "tests" and records how many slots were taken meanwhile, and that a child
+    // process of it would not queue again.
+    const script = `import {holdFileSlot} from ${JSON.stringify(helper)};import {readdirSync} from 'node:fs';
+      const slot=await holdFileSlot();const held=readdirSync(${JSON.stringify(dir)}).length;
+      await new Promise(r=>setTimeout(r,150));
+      process.stdout.write(JSON.stringify({slot:!!slot,held,inherited:!!(process.env.${SLOTS_ENV}||process.env.${MAX_ENV})}));`;
+    const env = {...process.env, [SLOTS_ENV]: dir, [MAX_ENV]: '2'};
+    const outs = await Promise.all(Array.from({length: 6}, () => new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, ['--input-type=module', '-e', script], {env, stdio: ['ignore', 'pipe', 'inherit']});
+      let out = '';
+      child.stdout.on('data', chunk => { out += chunk; });
+      child.on('error', reject);
+      child.on('close', code => code === 0 ? resolve(JSON.parse(out)) : reject(Error('exit ' + code)));
+    })));
+    assert.ok(outs.every(o => o.slot && o.held >= 1 && o.held <= 2 && !o.inherited), JSON.stringify(outs));
+    assert.deepEqual(readdirSync(dir), [], 'every slot is released when its file exits');
   } finally { rmSync(dir, {recursive: true, force: true}); }
 });
