@@ -31,7 +31,8 @@ const init = lang => `localStorage.setItem('cardybara-language',${JSON.stringify
 // #950: a four-year credit (Global Entry on the synthetic Reserve) marked used two days ago adds the separate four-year / one-off line.
 const GE = benefitProfiles.flatMap(p => p.benefits).find(b => b.knowledgeRuleId === 'rule.chase-us-sapphire-reserve.global-entry');
 const OFF_LINE = {'zh-CN': '四年期 / 一次性已用', 'zh-TW': '四年期 / 一次性已用', 'en-US': 'Four-year / one-off used'};
-const seedGlobalEntry = `(async()=>{const db=await new Promise((res,rej)=>{const r=indexedDB.open('cardybara-personal',1);r.onupgradeneeded=()=>{r.result.createObjectStore('benefit-events',{keyPath:'id',autoIncrement:true}).createIndex('eventId','event.id',{unique:true})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});const now=new Date();const event={schema:1,id:crypto.randomUUID(),key:JSON.stringify(['synthetic-csr',${JSON.stringify(GE.knowledgeRuleId)},'four-year']),status:'used',revisionId:${JSON.stringify(GE.revisionId)},at:now.toISOString(),usedOn:new Date(Date.now()-2*864e5).toISOString().slice(0,10)};await new Promise((res,rej)=>{const tx=db.transaction('benefit-events','readwrite');tx.objectStore('benefit-events').add({event});tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});db.close();window.dispatchEvent(new Event('cardybara-personal-change'));return true})()`;
+const seedFourYear = (cardId, rule, usedOn) => `(async()=>{const db=await new Promise((res,rej)=>{const r=indexedDB.open('cardybara-personal',1);r.onupgradeneeded=()=>{r.result.createObjectStore('benefit-events',{keyPath:'id',autoIncrement:true}).createIndex('eventId','event.id',{unique:true})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});const now=new Date();const event={schema:1,id:crypto.randomUUID(),key:JSON.stringify([${JSON.stringify(cardId)},${JSON.stringify(rule.knowledgeRuleId)},'four-year']),status:'used',revisionId:${JSON.stringify(rule.revisionId)},at:now.toISOString(),usedOn:${usedOn}};await new Promise((res,rej)=>{const tx=db.transaction('benefit-events','readwrite');tx.objectStore('benefit-events').add({event});tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});db.close();window.dispatchEvent(new Event('cardybara-personal-change'));return true})()`;
+const seedGlobalEntry = seedFourYear('synthetic-csr', GE, 'new Date(Date.now()-2*864e5).toISOString().slice(0,10)');
 const HINT = {'zh-CN': '填年费日', 'zh-TW': '填年費日', 'en-US': 'fee date'};
 const summary = c => c.evaluate(`document.querySelector('.wallet-ledger')?.innerText||''`);
 
@@ -75,5 +76,31 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
       assert.ok(a.scrollWidth <= PHONE.width, `${lang}: no horizontal scroll`);
       assert.deepEqual(a.overflow, [], `${lang}: nothing outside the viewport`);
     }, {dir: buildDir, init: init(lang)});
+  });
+}
+
+// #986: a card with no fee date and only a four-year credit marked used shows that line alone, not a line of zeros.
+const TT = benefitProfiles.flatMap(p => p.benefits).find(b => b.knowledgeRuleId === 'rule.capital-one-us-venture-rewards-credit-card.trusted-traveler');
+// The summary needs two cards; the second is an unknown product, so it has no row.
+const VENTURE_CARDS = [{...card('synthetic-venture', 'Capital One', 'Venture Rewards', '5555'), region: 'US'}, card('synthetic-other', 'Chase', 'Synthetic Unlisted Card', '6666')];
+const ventureInit = lang => `localStorage.setItem('cardybara-language',${JSON.stringify(lang)});localStorage.setItem(${JSON.stringify(GUIDE_KEY)},'1');localStorage.setItem('cardybara-wallet-cards-v1',${JSON.stringify(JSON.stringify(VENTURE_CARDS))});`;
+for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
+  test(`${lang} 375 px: an undated card with only a used four-year credit shows that line alone`, {timeout: 90000, skip}, async () => {
+    await withPhone(async c => {
+      await c.goto('/#credits');
+      await c.until(`document.querySelector('.wallet-ledger')`, 'the wallet credit summary');
+      await c.evaluate(seedFourYear('synthetic-venture', TT, 'new Date().toLocaleDateString("en-CA")'));
+      await c.until(`document.querySelector('.wallet-ledger-offcycle')`, 'the four-year / one-off line');
+      assert.equal((await c.evaluate(`document.querySelectorAll('.wallet-ledger-figures').length`)), 0, `${lang}: no line of zeros`);
+      const total = () => c.evaluate(`document.querySelector('.wallet-ledger-totals')?.innerText||''`);
+      assert.ok((await total()).includes(OFF_LINE[lang]) && (await total()).includes('US$ 120'), `${lang}: the USD total is the four-year line`);
+      assert.ok(!(await summary(c)).includes('US$ 0'), `${lang}: no zero amounts`);
+      await c.evaluate(`document.querySelector('.anticon-eye').closest('button').click()`);
+      await c.until(`document.querySelector('.wallet-ledger')?.innerText.includes('••••')`, 'hidden amounts');
+      assert.ok(!(await summary(c)).includes('US$'), `${lang}: hidden mode hides the amount`);
+      const a = await c.audit();
+      assert.ok(a.scrollWidth <= PHONE.width, `${lang}: no horizontal scroll`);
+      assert.deepEqual(a.overflow, [], `${lang}: nothing outside the viewport`);
+    }, {dir: buildDir, init: ventureInit(lang)});
   });
 }
