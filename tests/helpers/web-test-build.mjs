@@ -21,9 +21,10 @@ export function prepareWebTestBuild() {
   }
 
   // Account test files run in parallel. A cold build must never empty a directory another test is serving.
+  // Vite 8.4 refuses a second build of one project and mode, whatever its outDir; this one writes only to its own.
   const dir = mkdtempSync(join(tmpdir(), 'cardybara-test-web-'));
   process.once('exit', () => rmSync(dir, {recursive: true, force: true}));
-  const built = spawnSync('npm', ['run', 'build:web', '--', '--outDir', dir], {cwd: root, encoding: 'utf8'});
+  const built = spawnSync('npm', ['run', 'build:web', '--', '--outDir', dir, '--bypass-lock'], {cwd: root, encoding: 'utf8'});
   assert.ifError(built.error);
   assert.equal(built.status, 0, 'npm run build:web failed:\n' + built.stdout.slice(-2000) + built.stderr.slice(-2000));
   return dir;
