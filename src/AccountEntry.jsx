@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {Avatar,Button,Drawer,Modal,Popover} from 'antd';
 import {t,useI18n} from './i18n';
 import AccountSettings from './AccountSettings.jsx';
+import {useBackLayer} from './backLayer.js';
 import {ACCOUNT_CHANGE_EVENT,OPEN_ACCOUNT_EVENT,SYNC_CHANGE_EVENT,SYNC_STATUS_EVENT,readAccount,syncIsOn} from './accountClient.js';
 
 // The header's account entry (#500): a plain Sign in button when signed out (never a badge or a prompt), an avatar with a
@@ -18,6 +19,7 @@ export default function AccountEntry({gateway,phone,onSettings}){
  const [status,setStatus]=useState(null);
  const [open,setOpen]=useState(false);
  const was=useRef(!!account);
+ useBackLayer(open,()=>setOpen(false));
  useEffect(()=>{
   // Signing in or out closes whatever is open, so nothing reopens by itself as the other branch (no nagging).
   const a=()=>{const next=readAccount(store());if(!!next!==was.current){was.current=!!next;setOpen(false);}setAccount(next);setOn(syncIsOn(store()));};
