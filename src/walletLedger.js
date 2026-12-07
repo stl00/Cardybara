@@ -14,16 +14,18 @@ const NONE={period:null,available:null,used:null,notCaptured:null,offCycleUsed:n
  * @param {object[]} cards held (non-hidden) wallet cards
  * @param {object[]} events the user's credit marks
  * @param {string} asOf wallet day, YYYY-MM-DD
+ * @param {{previous?:boolean}} options previous (#951): the period before the current one for every card (previous card year, previous calendar year for a card without a fee date). A card whose previous card year began before it was opened has null figures and beforeCard:true (rows then also carry beforeCard:false otherwise); it joins no total. Omitted: exactly the current-period summary.
  * @returns {{rows:{cardId:string,currency:string,basis:'card-year'|'calendar-year',needsFeeDate:boolean,cardYearCreditsLeftOut:number,period:object|null,available:number|null,used:number|null,notCaptured:number|null,offCycleUsed:number|null}[],totals:{currency:string,available:number,used:number,notCaptured:number,offCycleUsed:number,cards:number}[]}}
  */
-export function walletLedgerSummary(cards,events,asOf){
- const cardYear=creditLedger(cards,events,asOf,{basis:'card-year'});
- const undated=new Set(cardYear.filter(l=>l.needsFeeDate||!l.period).map(l=>l.cardId));
- const calendar=new Map(undated.size?creditLedger((cards||[]).filter(c=>undated.has(c.id)),events,asOf,{basis:'calendar-year'}).map(l=>[l.cardId,l]):[]);
+export function walletLedgerSummary(cards,events,asOf,{previous=false}={}){
+ const cardYear=creditLedger(cards,events,asOf,{basis:'card-year',previous});
+ const undated=new Set(cardYear.filter(l=>!l.beforeCard&&(l.needsFeeDate||!l.period)).map(l=>l.cardId));
+ const calendar=new Map(undated.size?creditLedger((cards||[]).filter(c=>undated.has(c.id)),events,asOf,{basis:'calendar-year',previous}).map(l=>[l.cardId,l]):[]);
  const rows=cardYear.map(l=>{
-  if(!undated.has(l.cardId))return {cardId:l.cardId,currency:l.currency,basis:'card-year',needsFeeDate:false,cardYearCreditsLeftOut:0,...figures(l)};
+  if(l.beforeCard)return {cardId:l.cardId,currency:l.currency,basis:'card-year',needsFeeDate:false,cardYearCreditsLeftOut:0,beforeCard:true,...NONE};
+  if(!undated.has(l.cardId))return {cardId:l.cardId,currency:l.currency,basis:'card-year',needsFeeDate:false,cardYearCreditsLeftOut:0,...(previous?{beforeCard:false}:{}),...figures(l)};
   const c=calendar.get(l.cardId),counted=c&&c.credits.length>0;
-  return {cardId:l.cardId,currency:l.currency,basis:'calendar-year',needsFeeDate:true,cardYearCreditsLeftOut:c?c.excluded.cardYearCredits:0,...(counted?figures(c):NONE)};
+  return {cardId:l.cardId,currency:l.currency,basis:'calendar-year',needsFeeDate:true,cardYearCreditsLeftOut:c?c.excluded.cardYearCredits:0,...(previous?{beforeCard:false}:{}),...(counted?figures(c):NONE)};
  });
  const byCurrency=new Map();
  for(const r of rows){

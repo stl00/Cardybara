@@ -58,3 +58,22 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
     }, {dir: buildDir, init: init(lang)});
   });
 }
+
+// #951: the current / previous switch. In the previous view the period is labelled and nothing sticks out at 375 px.
+const PREV = {'zh-CN': '上一期', 'zh-TW': '上一期', 'en-US': 'Previous period'};
+for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
+  test(`${lang} 375 px: the wallet credit summary previous view labels its period and does not overflow`, {timeout: 90000, skip}, async () => {
+    await withPhone(async c => {
+      await c.goto('/#credits');
+      await c.until(`document.querySelector('.wallet-ledger')`, 'the wallet credit summary');
+      assert.equal((await c.evaluate(`document.querySelectorAll('.wallet-ledger-period-range').length`)), 0, `${lang}: no period range in the current view`);
+      await c.evaluate(`[...document.querySelectorAll('.wallet-ledger-period .ant-segmented-item')].find(e=>e.innerText.trim()===${JSON.stringify(PREV[lang])}).click()`);
+      await c.until(`document.querySelector('.wallet-ledger-previous-note')`, 'the previous-period note');
+      assert.ok((await c.evaluate(`document.querySelectorAll('.wallet-ledger-period-range').length`)) >= 3, `${lang}: each card with figures shows its period`);
+      assert.equal((await c.evaluate(`document.querySelectorAll('.wallet-ledger-row').length`)), 4, `${lang}: still one row per card`);
+      const a = await c.audit();
+      assert.ok(a.scrollWidth <= PHONE.width, `${lang}: no horizontal scroll`);
+      assert.deepEqual(a.overflow, [], `${lang}: nothing outside the viewport`);
+    }, {dir: buildDir, init: init(lang)});
+  });
+}

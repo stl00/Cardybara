@@ -199,7 +199,8 @@
     "余额 {0} · {1}": "Balance {0} · {1}",
     "各项读取日期和卡面说明": "Read dates and artwork note",
     "旧卡种已用（已计入“已用”）": "Used under an earlier card type (in \"used\")",
-    "含换卡前旧卡种已用 {0}": "Includes {0} used under an earlier card type"
+    "含换卡前旧卡种已用 {0}": "Includes {0} used under an earlier card type",
+    "上一期：有年费日的卡看上一个持卡年度，没有年费日的卡看 {0} 年；这些周期都已结束。": "Previous period: cards with a fee date show their previous card year, cards without one show {0}; all these cycles have ended."
   },
   "zh-TW": {
     "筛选": "篩選",
@@ -401,6 +402,7 @@
     "余额 {0} · {1}": "餘額 {0} · {1}",
     "各项读取日期和卡面说明": "各項讀取日期和卡面說明",
     "旧卡种已用（已计入“已用”）": "舊卡種已用（已計入「已用」）",
-    "含换卡前旧卡种已用 {0}": "含換卡前舊卡種已用 {0}"
+    "含换卡前旧卡种已用 {0}": "含換卡前舊卡種已用 {0}",
+    "上一期：有年费日的卡看上一个持卡年度，没有年费日的卡看 {0} 年；这些周期都已结束。": "上一期：有年費日的卡看上一個持卡年度，沒有年費日的卡看 {0} 年；這些週期都已結束。"
   }
 }
