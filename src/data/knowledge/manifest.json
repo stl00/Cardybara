@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.2.0",
-  "snapshotId": "cardybara-public-knowledge-2026-12-07.chase-ihg-select-protections-1",
+  "snapshotId": "cardybara-public-knowledge-2026-12-07.chase-reread-protections-1",
   "asOf": "2026-12-07",
   "locale": "zh-CN",
   "files": [
@@ -2908,16 +2908,6 @@
       "checked": null,
       "ref": null
     },
-    "chase-us-united-quest": {
-      "outcome": "not-readable-signed-out",
-      "checked": "2026-11-16",
-      "ref": "#329"
-    },
-    "chase-us-ihg-premier": {
-      "outcome": "not-readable-signed-out",
-      "checked": "2026-11-16",
-      "ref": "#329"
-    },
     "boa-us-customized-cash-rewards-visa-signature": {
       "outcome": "names-none",
       "checked": "2026-11-16",
@@ -2951,15 +2941,10 @@
       "checked": "2026-11-17",
       "ref": "#440"
     },
-    "chase-us-united-explorer-card": {
-      "outcome": "not-readable-signed-out",
-      "checked": "2026-11-16",
-      "ref": "#329"
-    },
     "chase-us-ihg-one-rewards-business-credit-card": {
       "outcome": "not-readable-signed-out",
-      "checked": "2026-11-15",
-      "ref": "#322"
+      "checked": "2026-12-07",
+      "ref": "#1020"
     },
     "discover-us-discover-it-cash-back-credit-card": {
       "outcome": "names-none",
@@ -2981,15 +2966,10 @@
       "checked": "2026-11-16",
       "ref": "#354"
     },
-    "chase-us-prime-visa": {
-      "outcome": "not-readable-signed-out",
-      "checked": "2026-11-16",
-      "ref": "#329"
-    },
     "chase-us-amazon-visa": {
       "outcome": "not-readable-signed-out",
-      "checked": "2026-11-16",
-      "ref": "#329"
+      "checked": "2026-12-07",
+      "ref": "#1020"
     },
     "amex-us-us-blue-business-cash-card": {
       "outcome": "not-readable-signed-out",
@@ -3011,15 +2991,10 @@
       "checked": "2026-11-17",
       "ref": "#440"
     },
-    "chase-us-iberia-visa-signature-credit-card": {
-      "outcome": "not-readable-signed-out",
-      "checked": "2026-11-16",
-      "ref": "#329"
-    },
     "chase-us-disney-inspire-visa-card": {
       "outcome": "not-readable-signed-out",
-      "checked": "2026-11-16",
-      "ref": "#329"
+      "checked": "2026-12-07",
+      "ref": "#1020"
     },
     "boa-us-bank-of-america-unlimited-cash-rewards": {
       "outcome": "names-none",

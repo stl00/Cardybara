@@ -161863,5 +161863,2550 @@
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-united-explorer-card.trip-cancel",
+    "revision": 1,
+    "revisionId": "rule.chase-us-united-explorer-card.trip-cancel@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-united-explorer-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "旅行取消／中断保障",
+      "summary": "行程因疾病、恶劣天气等承保情形取消或缩短时，预付且不可退款的客运票款每位承保旅客最高报销1,500美元、每次行程最高6,000美元。须使用本卡才享有。",
+      "howToUse": [
+        "行程因疾病、恶劣天气等承保情形取消或缩短时，预付且不可退款的客运票款每位承保旅客最高报销1,500美元、每次行程最高6,000美元。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Trip Cancellation and Interruption Insurance",
+      "summary": "Up to $1,500 per covered traveler and $6,000 per trip for prepaid, non-refundable passenger fares when a trip is canceled or cut short by sickness, severe weather or other covered situations. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-united-explorer-card",
+          "text": "canceled or cut short by sickness, severe weather or other covered situations"
+        },
+        {
+          "sourceId": "protection-chase-us-united-explorer-card",
+          "text": "You can be reimbursed up to $1,500 per covered traveler and $6,000 per trip"
+        },
+        {
+          "sourceId": "protection-chase-us-united-explorer-card",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "trip-cancellation",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "行程因疾病、恶劣天气等承保情形取消或缩短时，预付且不可退款的客运票款每位承保旅客最高报销1,500美元、每次行程最高6,000美元。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-united-explorer-card"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-united-explorer-card.trip-delay",
+    "revision": 1,
+    "revisionId": "rule.chase-us-united-explorer-card.trip-delay@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-united-explorer-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "旅行延误保障",
+      "summary": "公共承运人行程延误超过12小时或需要过夜时，报销未获补偿的餐饮、住宿等费用，每位承保旅客最高500美元。须使用本卡才享有。",
+      "howToUse": [
+        "公共承运人行程延误超过12小时或需要过夜时，报销未获补偿的餐饮、住宿等费用，每位承保旅客最高500美元。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Trip Delay Reimbursement",
+      "summary": "Covers unreimbursed expenses such as meals and lodging when common carrier travel is delayed more than 12 hours or requires an overnight stay, up to $500 per covered traveler. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-united-explorer-card",
+          "text": "up to $500 per covered traveler"
+        },
+        {
+          "sourceId": "protection-chase-us-united-explorer-card",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "trip-delay",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公共承运人行程延误超过12小时或需要过夜时，报销未获补偿的餐饮、住宿等费用，每位承保旅客最高500美元。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-united-explorer-card"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-united-explorer-card.baggage-delay",
+    "revision": 1,
+    "revisionId": "rule.chase-us-united-explorer-card.baggage-delay@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-united-explorer-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "行李延误保障",
+      "summary": "行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天。须使用本卡才享有。",
+      "howToUse": [
+        "行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Baggage Delay Insurance",
+      "summary": "Reimburses essential purchases when baggage is delayed over 6 hours, up to $100 a day for up to 3 days. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-united-explorer-card",
+          "text": "Reimburses you up to $100 a day for up to 3 days"
+        },
+        {
+          "sourceId": "protection-chase-us-united-explorer-card",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "baggage-delay",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-united-explorer-card"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-united-explorer-card.lost-luggage",
+    "revision": 1,
+    "revisionId": "rule.chase-us-united-explorer-card.lost-luggage@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-united-explorer-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "行李遗失赔偿",
+      "summary": "承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民另限每件行李2,000美元、每次行程全部承保旅客合计10,000美元。须使用本卡才享有。",
+      "howToUse": [
+        "承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民另限每件行李2,000美元、每次行程全部承保旅客合计10,000美元。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Lost Luggage Reimbursement",
+      "summary": "Up to $3,000 per covered traveler for checked or carry-on baggage lost, damaged or stolen on a covered trip; New York residents are also limited to $2,000 per bag and $10,000 per trip for all covered travelers. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-united-explorer-card",
+          "text": "Provides reimbursement up to $3,000 per covered traveler"
+        },
+        {
+          "sourceId": "protection-chase-us-united-explorer-card",
+          "text": "$2,000 per bag and $10,000 for all covered travelers per trip."
+        },
+        {
+          "sourceId": "protection-chase-us-united-explorer-card",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "lost-luggage",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民另限每件行李2,000美元、每次行程全部承保旅客合计10,000美元。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-united-explorer-card"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-united-explorer-card.purchase",
+    "revision": 1,
+    "revisionId": "rule.chase-us-united-explorer-card.purchase@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-united-explorer-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "购物保护",
+      "summary": "符合条件的新购物品自购买日起120天内损坏或被盗可获保障，每件最高10,000美元。纽约居民的保障期为90天。须使用本卡才享有。",
+      "howToUse": [
+        "符合条件的新购物品自购买日起120天内损坏或被盗可获保障，每件最高10,000美元。纽约居民的保障期为90天。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Purchase Protection",
+      "summary": "Covers eligible new purchases against damage or theft for 120 days from the date of purchase, up to $10,000 per item. For New York residents the period is 90 days. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-united-explorer-card",
+          "text": "against damage or theft up to $10,000 per item"
+        },
+        {
+          "sourceId": "protection-chase-us-united-explorer-card",
+          "text": "coverage period is 90 days from the date of purchase"
+        },
+        {
+          "sourceId": "protection-chase-us-united-explorer-card",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "purchase-protection",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "符合条件的新购物品自购买日起120天内损坏或被盗可获保障，每件最高10,000美元。纽约居民的保障期为90天。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-united-explorer-card"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-united-explorer-card.warranty",
+    "revision": 1,
+    "revisionId": "rule.chase-us-united-explorer-card.warranty@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-united-explorer-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "延长保修",
+      "summary": "在制造商美国保修期的基础上再延长一年；适用于三年以内的合资格保修，自购买日起最长四年。须使用本卡才享有。",
+      "howToUse": [
+        "在制造商美国保修期的基础上再延长一年；适用于三年以内的合资格保修，自购买日起最长四年。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Extended Warranty",
+      "summary": "Extends the manufacturer's U.S. warranty by an additional year, on eligible warranties of three years or less, up to four years from the date of purchase. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-united-explorer-card",
+          "text": "on eligible warranties of three years or less, up to four years from the date of purchase"
+        },
+        {
+          "sourceId": "protection-chase-us-united-explorer-card",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "extended-warranty",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "在制造商美国保修期的基础上再延长一年；适用于三年以内的合资格保修，自购买日起最长四年。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-united-explorer-card"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-united-explorer-card.rental",
+    "revision": 1,
+    "revisionId": "rule.chase-us-united-explorer-card.rental@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-united-explorer-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "ground-transport"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "租车损坏保障",
+      "summary": "拒绝租车公司的碰撞险并用本卡支付全部租金时提供主要保障，被盗和碰撞损失最高赔付60,000美元，适用于多数 MSRP 不超过125,000美元的租赁车辆；纽约居民在美国境内为个人汽车保险的次要保障。须使用本卡才享有。",
+      "howToUse": [
+        "拒绝租车公司的碰撞险并用本卡支付全部租金时提供主要保障，被盗和碰撞损失最高赔付60,000美元，适用于多数 MSRP 不超过125,000美元的租赁车辆；纽约居民在美国境内为个人汽车保险的次要保障。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Auto Rental Coverage",
+      "summary": "Primary coverage when you decline the rental company's collision insurance and charge the entire rental to the card, reimbursing theft and collision damage up to $60,000 on most rental vehicles with an MSRP of $125,000 or less; for New York residents inside the United States it is secondary to personal automobile insurance. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-united-explorer-card",
+          "text": "Decline the rental company's collision insurance and charge the entire rental cost to your card."
+        },
+        {
+          "sourceId": "protection-chase-us-united-explorer-card",
+          "text": "Coverage is primary and provides reimbursement up to $60,000 for theft and collision damage for most rental vehicles"
+        },
+        {
+          "sourceId": "protection-chase-us-united-explorer-card",
+          "text": "inside the United States coverage is secondary to your personal automobile insurance."
+        },
+        {
+          "sourceId": "protection-chase-us-united-explorer-card",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "rental-car",
+        "basis": "primary",
+        "requiresCardPayment": true,
+        "exclusions": [
+          "inside the United States coverage is secondary to your personal automobile insurance"
+        ]
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "拒绝租车公司的碰撞险并用本卡支付全部租金时提供主要保障，被盗和碰撞损失最高赔付60,000美元，适用于多数 MSRP 不超过125,000美元的租赁车辆；纽约居民在美国境内为个人汽车保险的次要保障。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-united-explorer-card"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-united-quest.trip-cancel",
+    "revision": 1,
+    "revisionId": "rule.chase-us-united-quest.trip-cancel@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-united-quest"
+    ],
+    "market": {
+      "issuer": "Chase",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "旅行取消／中断保障",
+      "summary": "行程取消或缩短时，预付且不可退款的客运票款每位承保旅客最高报销1,500美元、每次行程最高6,000美元。须使用本卡才享有。",
+      "howToUse": [
+        "行程取消或缩短时，预付且不可退款的客运票款每位承保旅客最高报销1,500美元、每次行程最高6,000美元。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Trip Cancellation and Interruption Insurance",
+      "summary": "Up to $1,500 per covered traveler and $6,000 per trip for prepaid, non-refundable passenger fares when a trip is canceled or cut short. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-united-quest",
+          "text": "You can be reimbursed up to $1,500 per covered traveler and $6,000 per trip"
+        },
+        {
+          "sourceId": "protection-chase-us-united-quest",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "trip-cancellation",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "行程取消或缩短时，预付且不可退款的客运票款每位承保旅客最高报销1,500美元、每次行程最高6,000美元。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-united-quest"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-united-quest.trip-delay",
+    "revision": 1,
+    "revisionId": "rule.chase-us-united-quest.trip-delay@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-united-quest"
+    ],
+    "market": {
+      "issuer": "Chase",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "旅行延误保障",
+      "summary": "公共承运人行程延误超过12小时或需要过夜时，报销未获补偿的餐饮、住宿等费用，每位承保旅客最高500美元。须使用本卡才享有。",
+      "howToUse": [
+        "公共承运人行程延误超过12小时或需要过夜时，报销未获补偿的餐饮、住宿等费用，每位承保旅客最高500美元。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Trip Delay Reimbursement",
+      "summary": "Covers unreimbursed expenses such as meals and lodging when common carrier travel is delayed more than 12 hours or requires an overnight stay, up to $500 per covered traveler. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-united-quest",
+          "text": "up to $500 per covered traveler"
+        },
+        {
+          "sourceId": "protection-chase-us-united-quest",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "trip-delay",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公共承运人行程延误超过12小时或需要过夜时，报销未获补偿的餐饮、住宿等费用，每位承保旅客最高500美元。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-united-quest"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-united-quest.baggage-delay",
+    "revision": 1,
+    "revisionId": "rule.chase-us-united-quest.baggage-delay@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-united-quest"
+    ],
+    "market": {
+      "issuer": "Chase",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "行李延误保障",
+      "summary": "行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天。须使用本卡才享有。",
+      "howToUse": [
+        "行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Baggage Delay Insurance",
+      "summary": "Reimburses essential purchases when baggage is delayed over 6 hours, up to $100 a day for up to 3 days. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-united-quest",
+          "text": "Reimburses you up to $100 a day for up to 3 days"
+        },
+        {
+          "sourceId": "protection-chase-us-united-quest",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "baggage-delay",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-united-quest"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-united-quest.lost-luggage",
+    "revision": 1,
+    "revisionId": "rule.chase-us-united-quest.lost-luggage@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-united-quest"
+    ],
+    "market": {
+      "issuer": "Chase",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "行李遗失赔偿",
+      "summary": "承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民另限每件行李2,000美元、每次行程全部承保旅客合计10,000美元。须使用本卡才享有。",
+      "howToUse": [
+        "承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民另限每件行李2,000美元、每次行程全部承保旅客合计10,000美元。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Lost Luggage Reimbursement",
+      "summary": "Up to $3,000 per covered traveler for checked or carry-on baggage lost, damaged or stolen on a covered trip; New York residents are also limited to $2,000 per bag and $10,000 per trip for all covered travelers. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-united-quest",
+          "text": "Provides reimbursement up to $3,000 per covered traveler"
+        },
+        {
+          "sourceId": "protection-chase-us-united-quest",
+          "text": "$2,000 per bag and $10,000 for all covered travelers per trip."
+        },
+        {
+          "sourceId": "protection-chase-us-united-quest",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "lost-luggage",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民另限每件行李2,000美元、每次行程全部承保旅客合计10,000美元。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-united-quest"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-united-quest.purchase",
+    "revision": 1,
+    "revisionId": "rule.chase-us-united-quest.purchase@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-united-quest"
+    ],
+    "market": {
+      "issuer": "Chase",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "购物保护",
+      "summary": "符合条件的新购物品自购买日起120天内损坏或被盗可获保障，每件最高10,000美元。纽约居民的保障期为90天。须使用本卡才享有。",
+      "howToUse": [
+        "符合条件的新购物品自购买日起120天内损坏或被盗可获保障，每件最高10,000美元。纽约居民的保障期为90天。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Purchase Protection",
+      "summary": "Covers eligible new purchases against damage or theft for 120 days from the date of purchase, up to $10,000 per item. For New York residents the period is 90 days. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-united-quest",
+          "text": "up to $10,000 per item"
+        },
+        {
+          "sourceId": "protection-chase-us-united-quest",
+          "text": "coverage period is 90 days from the date of purchase"
+        },
+        {
+          "sourceId": "protection-chase-us-united-quest",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "purchase-protection",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "符合条件的新购物品自购买日起120天内损坏或被盗可获保障，每件最高10,000美元。纽约居民的保障期为90天。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-united-quest"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-united-quest.warranty",
+    "revision": 1,
+    "revisionId": "rule.chase-us-united-quest.warranty@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-united-quest"
+    ],
+    "market": {
+      "issuer": "Chase",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "延长保修",
+      "summary": "在制造商美国保修期的基础上再延长一年；适用于三年以内的合资格保修，自购买日起最长四年。须使用本卡才享有。",
+      "howToUse": [
+        "在制造商美国保修期的基础上再延长一年；适用于三年以内的合资格保修，自购买日起最长四年。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Extended Warranty",
+      "summary": "Extends the manufacturer's U.S. warranty by an additional year, on eligible warranties of three years or less, up to four years from the date of purchase. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-united-quest",
+          "text": "on eligible warranties of three years or less, up to four years from the date of purchase"
+        },
+        {
+          "sourceId": "protection-chase-us-united-quest",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "extended-warranty",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "在制造商美国保修期的基础上再延长一年；适用于三年以内的合资格保修，自购买日起最长四年。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-united-quest"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-united-quest.rental",
+    "revision": 1,
+    "revisionId": "rule.chase-us-united-quest.rental@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-united-quest"
+    ],
+    "market": {
+      "issuer": "Chase",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "ground-transport"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "租车损坏保障",
+      "summary": "拒绝租车公司的碰撞险并用本卡支付全部租金时提供主要保障，被盗和碰撞损失最高赔付60,000美元，适用于多数 MSRP 不超过125,000美元的租赁车辆；纽约居民在美国境内为个人汽车保险的次要保障。须使用本卡才享有。",
+      "howToUse": [
+        "拒绝租车公司的碰撞险并用本卡支付全部租金时提供主要保障，被盗和碰撞损失最高赔付60,000美元，适用于多数 MSRP 不超过125,000美元的租赁车辆；纽约居民在美国境内为个人汽车保险的次要保障。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Auto Rental Coverage",
+      "summary": "Primary coverage when you decline the rental company's collision insurance and charge the entire rental to the card, reimbursing theft and collision damage up to $60,000 on most rental vehicles with an MSRP of $125,000 or less; for New York residents inside the United States it is secondary to personal automobile insurance. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-united-quest",
+          "text": "Decline the rental company's collision insurance and charge the entire rental cost to your card."
+        },
+        {
+          "sourceId": "protection-chase-us-united-quest",
+          "text": "Coverage is primary and provides reimbursement up to $60,000 for theft and collision damage for most rental vehicles"
+        },
+        {
+          "sourceId": "protection-chase-us-united-quest",
+          "text": "inside the United States coverage is secondary to your personal automobile insurance."
+        },
+        {
+          "sourceId": "protection-chase-us-united-quest",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "rental-car",
+        "basis": "primary",
+        "requiresCardPayment": true,
+        "exclusions": [
+          "inside the United States coverage is secondary to your personal automobile insurance"
+        ]
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "拒绝租车公司的碰撞险并用本卡支付全部租金时提供主要保障，被盗和碰撞损失最高赔付60,000美元，适用于多数 MSRP 不超过125,000美元的租赁车辆；纽约居民在美国境内为个人汽车保险的次要保障。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-united-quest"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-ihg-premier.trip-cancel",
+    "revision": 1,
+    "revisionId": "rule.chase-us-ihg-premier.trip-cancel@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-ihg-premier"
+    ],
+    "market": {
+      "issuer": "Chase",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "旅行取消／中断保障",
+      "summary": "行程因疾病、恶劣天气等承保情形取消或缩短时，预付且不可退款的旅行费用（含客票、旅行团和酒店）每位承保旅客最高报销5,000美元、每次行程最高10,000美元。须使用本卡才享有。",
+      "howToUse": [
+        "行程因疾病、恶劣天气等承保情形取消或缩短时，预付且不可退款的旅行费用（含客票、旅行团和酒店）每位承保旅客最高报销5,000美元、每次行程最高10,000美元。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Trip Cancellation and Interruption Insurance",
+      "summary": "Up to $5,000 per covered traveler and $10,000 per trip for pre-paid, non-refundable travel expenses, including passenger fares, tours and hotels, when a trip is canceled or cut short by sickness, severe weather or other covered situations. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-ihg-premier",
+          "text": "canceled or cut short by sickness, severe weather or other covered situations"
+        },
+        {
+          "sourceId": "protection-chase-us-ihg-premier",
+          "text": "reimbursed up to $5,000 per covered traveler and $10,000 per trip"
+        },
+        {
+          "sourceId": "protection-chase-us-ihg-premier",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "trip-cancellation",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "行程因疾病、恶劣天气等承保情形取消或缩短时，预付且不可退款的旅行费用（含客票、旅行团和酒店）每位承保旅客最高报销5,000美元、每次行程最高10,000美元。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-ihg-premier"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-ihg-premier.baggage-delay",
+    "revision": 1,
+    "revisionId": "rule.chase-us-ihg-premier.baggage-delay@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-ihg-premier"
+    ],
+    "market": {
+      "issuer": "Chase",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "行李延误保障",
+      "summary": "行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天。须使用本卡才享有。",
+      "howToUse": [
+        "行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Baggage Delay Insurance",
+      "summary": "Reimburses essential purchases when baggage is delayed over 6 hours, up to $100 a day for up to 3 days. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-ihg-premier",
+          "text": "Reimburses you up to $100 a day for up to 3 days"
+        },
+        {
+          "sourceId": "protection-chase-us-ihg-premier",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "baggage-delay",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-ihg-premier"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-ihg-premier.lost-luggage",
+    "revision": 1,
+    "revisionId": "rule.chase-us-ihg-premier.lost-luggage@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-ihg-premier"
+    ],
+    "market": {
+      "issuer": "Chase",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "行李遗失赔偿",
+      "summary": "承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民另限每件行李2,000美元、每次行程全部承保旅客合计10,000美元。须使用本卡才享有。",
+      "howToUse": [
+        "承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民另限每件行李2,000美元、每次行程全部承保旅客合计10,000美元。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Lost Luggage Reimbursement",
+      "summary": "Up to $3,000 per covered traveler for checked or carry-on baggage lost, damaged or stolen on a covered trip; New York residents are also limited to $2,000 per bag and $10,000 per trip for all covered travelers. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-ihg-premier",
+          "text": "Provides reimbursement up to $3,000 per covered traveler"
+        },
+        {
+          "sourceId": "protection-chase-us-ihg-premier",
+          "text": "$2,000 per bag and $10,000 for all covered travelers per trip."
+        },
+        {
+          "sourceId": "protection-chase-us-ihg-premier",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "lost-luggage",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民另限每件行李2,000美元、每次行程全部承保旅客合计10,000美元。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-ihg-premier"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-ihg-premier.purchase",
+    "revision": 1,
+    "revisionId": "rule.chase-us-ihg-premier.purchase@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-ihg-premier"
+    ],
+    "market": {
+      "issuer": "Chase",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "购物保护",
+      "summary": "符合条件的新购物品自购买日起120天内损坏或被盗可获保障，每件最高500美元。纽约居民的保障期为90天。须使用本卡才享有。",
+      "howToUse": [
+        "符合条件的新购物品自购买日起120天内损坏或被盗可获保障，每件最高500美元。纽约居民的保障期为90天。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Purchase Protection",
+      "summary": "Covers eligible new purchases against damage or theft for 120 days from the date of purchase, up to $500 per item. For New York residents the period is 90 days. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-ihg-premier",
+          "text": "against damage or theft up to $500 per item."
+        },
+        {
+          "sourceId": "protection-chase-us-ihg-premier",
+          "text": "coverage period is 90 days from the date of purchase"
+        },
+        {
+          "sourceId": "protection-chase-us-ihg-premier",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "purchase-protection",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "符合条件的新购物品自购买日起120天内损坏或被盗可获保障，每件最高500美元。纽约居民的保障期为90天。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-ihg-premier"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-prime-visa.baggage-delay",
+    "revision": 1,
+    "revisionId": "rule.chase-us-prime-visa.baggage-delay@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-prime-visa"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "行李延误保障",
+      "summary": "行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天。须使用本卡才享有。",
+      "howToUse": [
+        "行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Baggage Delay Insurance",
+      "summary": "Reimburses essential purchases when baggage is delayed over 6 hours, up to $100 a day for up to 3 days. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-prime-visa",
+          "text": "Reimburses you up to $100 a day for up to 3 days"
+        },
+        {
+          "sourceId": "protection-chase-us-prime-visa",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "baggage-delay",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-prime-visa"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-prime-visa.lost-luggage",
+    "revision": 1,
+    "revisionId": "rule.chase-us-prime-visa.lost-luggage@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-prime-visa"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "行李遗失赔偿",
+      "summary": "承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民另限每件行李2,000美元、每次行程全部承保旅客合计10,000美元。须使用本卡才享有。",
+      "howToUse": [
+        "承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民另限每件行李2,000美元、每次行程全部承保旅客合计10,000美元。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Lost Luggage Reimbursement",
+      "summary": "Up to $3,000 per covered traveler for checked or carry-on baggage lost, damaged or stolen on a covered trip; New York residents are also limited to $2,000 per bag and $10,000 per trip for all covered travelers. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-prime-visa",
+          "text": "Provides reimbursement up to $3,000 per covered traveler"
+        },
+        {
+          "sourceId": "protection-chase-us-prime-visa",
+          "text": "$2,000 per bag and $10,000 for all covered travelers per trip."
+        },
+        {
+          "sourceId": "protection-chase-us-prime-visa",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "lost-luggage",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民另限每件行李2,000美元、每次行程全部承保旅客合计10,000美元。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-prime-visa"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-prime-visa.purchase",
+    "revision": 1,
+    "revisionId": "rule.chase-us-prime-visa.purchase@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-prime-visa"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "购物保护",
+      "summary": "符合条件的新购物品自购买日起120天内损坏或被盗可获保障，每件最高500美元。纽约居民的保障期为90天。须使用本卡才享有。",
+      "howToUse": [
+        "符合条件的新购物品自购买日起120天内损坏或被盗可获保障，每件最高500美元。纽约居民的保障期为90天。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Purchase Protection",
+      "summary": "Covers eligible new purchases against damage or theft for 120 days from the date of purchase, up to $500 per item. For New York residents the period is 90 days. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-prime-visa",
+          "text": "against damage or theft up to $500 per item."
+        },
+        {
+          "sourceId": "protection-chase-us-prime-visa",
+          "text": "coverage period is 90 days from the date of purchase"
+        },
+        {
+          "sourceId": "protection-chase-us-prime-visa",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "purchase-protection",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "符合条件的新购物品自购买日起120天内损坏或被盗可获保障，每件最高500美元。纽约居民的保障期为90天。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-prime-visa"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-prime-visa.warranty",
+    "revision": 1,
+    "revisionId": "rule.chase-us-prime-visa.warranty@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-prime-visa"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "延长保修",
+      "summary": "在制造商美国保修期的基础上再延长一年；适用于三年以内的合资格保修，自购买日起最长四年。须使用本卡才享有。",
+      "howToUse": [
+        "在制造商美国保修期的基础上再延长一年；适用于三年以内的合资格保修，自购买日起最长四年。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Extended Warranty",
+      "summary": "Extends the manufacturer's U.S. warranty by an additional year, on eligible warranties of three years or less, up to four years from the date of purchase. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-prime-visa",
+          "text": "on eligible warranties of three years or less, up to four years from the date of purchase"
+        },
+        {
+          "sourceId": "protection-chase-us-prime-visa",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "extended-warranty",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "在制造商美国保修期的基础上再延长一年；适用于三年以内的合资格保修，自购买日起最长四年。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-prime-visa"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-prime-visa.rental",
+    "revision": 1,
+    "revisionId": "rule.chase-us-prime-visa.rental@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-prime-visa"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "ground-transport"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "租车损坏保障",
+      "summary": "拒绝租车公司的碰撞险并用本卡支付全部租金时提供租车保障，报销多数租赁车辆的被盗和碰撞损失；在美国境内是个人保险的次要保障。官网产品页没写赔付上限。须使用本卡才享有。",
+      "howToUse": [
+        "拒绝租车公司的碰撞险并用本卡支付全部租金时提供租车保障，报销多数租赁车辆的被盗和碰撞损失；在美国境内是个人保险的次要保障。官网产品页没写赔付上限。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Auto Rental Coverage",
+      "summary": "Rental car coverage when you decline the rental company's collision insurance and charge the entire rental to the card, reimbursing theft and collision damage on most rental vehicles; in the U.S. it is secondary to personal insurance. The product page states no dollar limit. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-prime-visa",
+          "text": "Decline the rental company's collision insurance and charge the entire rental cost to your card."
+        },
+        {
+          "sourceId": "protection-chase-us-prime-visa",
+          "text": "Coverage provides reimbursement for theft and collision damage for most rental vehicles."
+        },
+        {
+          "sourceId": "protection-chase-us-prime-visa",
+          "text": "In the U.S., coverage is secondary to your personal insurance."
+        },
+        {
+          "sourceId": "protection-chase-us-prime-visa",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "rental-car",
+        "basis": "secondary",
+        "basisScope": "In the U.S.",
+        "requiresCardPayment": true,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "拒绝租车公司的碰撞险并用本卡支付全部租金时提供租车保障，报销多数租赁车辆的被盗和碰撞损失；在美国境内是个人保险的次要保障。官网产品页没写赔付上限。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-prime-visa"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-prime-visa.roadside",
+    "revision": 1,
+    "revisionId": "rule.chase-us-prime-visa.roadside@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-prime-visa"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "ground-transport"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "道路救援",
+      "summary": "遇到道路紧急情况时，致电服务商派遣所需的救援；救援费用在派遣时记入本卡账单。官网产品页没写金额和次数。须使用本卡才享有。",
+      "howToUse": [
+        "遇到道路紧急情况时，致电服务商派遣所需的救援；救援费用在派遣时记入本卡账单。官网产品页没写金额和次数。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Roadside Assistance",
+      "summary": "Call the service provider to dispatch help in a roadside emergency; the service fees are billed to the card at dispatch. The product page states no amounts or limits. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-prime-visa",
+          "text": "If you have a roadside emergency, call the service provider to dispatch the help you need."
+        },
+        {
+          "sourceId": "protection-chase-us-prime-visa",
+          "text": "Roadside service fees will be billed to your card at time of dispatch."
+        },
+        {
+          "sourceId": "protection-chase-us-prime-visa",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "roadside",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "遇到道路紧急情况时，致电服务商派遣所需的救援；救援费用在派遣时记入本卡账单。官网产品页没写金额和次数。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-prime-visa"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-iberia-visa-signature-credit-card.baggage-delay",
+    "revision": 1,
+    "revisionId": "rule.chase-us-iberia-visa-signature-credit-card.baggage-delay@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-iberia-visa-signature-credit-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "行李延误保障",
+      "summary": "行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天。须使用本卡才享有。",
+      "howToUse": [
+        "行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Baggage Delay Insurance",
+      "summary": "Reimburses essential purchases when baggage is delayed over 6 hours, up to $100 a day for up to 3 days. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-iberia-visa-signature-credit-card",
+          "text": "Reimburses you up to $100 a day for up to 3 days"
+        },
+        {
+          "sourceId": "protection-chase-us-iberia-visa-signature-credit-card",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "baggage-delay",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "行李延误超过6小时，报销必需品开支，每天最高100美元，最多3天。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-iberia-visa-signature-credit-card"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-iberia-visa-signature-credit-card.lost-luggage",
+    "revision": 1,
+    "revisionId": "rule.chase-us-iberia-visa-signature-credit-card.lost-luggage@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-iberia-visa-signature-credit-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "行李遗失赔偿",
+      "summary": "承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民另限每件行李2,000美元、每次行程全部承保旅客合计10,000美元。须使用本卡才享有。",
+      "howToUse": [
+        "承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民另限每件行李2,000美元、每次行程全部承保旅客合计10,000美元。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Lost Luggage Reimbursement",
+      "summary": "Up to $3,000 per covered traveler for checked or carry-on baggage lost, damaged or stolen on a covered trip; New York residents are also limited to $2,000 per bag and $10,000 per trip for all covered travelers. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-iberia-visa-signature-credit-card",
+          "text": "Provides reimbursement up to $3,000 per covered traveler"
+        },
+        {
+          "sourceId": "protection-chase-us-iberia-visa-signature-credit-card",
+          "text": "$2,000 per bag and $10,000 for all covered travelers per trip."
+        },
+        {
+          "sourceId": "protection-chase-us-iberia-visa-signature-credit-card",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "lost-luggage",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "承保行程中托运或随身行李遗失、损坏或被盗，每位承保旅客最高3,000美元；纽约居民另限每件行李2,000美元、每次行程全部承保旅客合计10,000美元。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-iberia-visa-signature-credit-card"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-iberia-visa-signature-credit-card.purchase",
+    "revision": 1,
+    "revisionId": "rule.chase-us-iberia-visa-signature-credit-card.purchase@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-iberia-visa-signature-credit-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "购物保护",
+      "summary": "符合条件的新购物品自购买日起120天内损坏或被盗可获保障，每件最高500美元。纽约居民的保障期为90天。须使用本卡才享有。",
+      "howToUse": [
+        "符合条件的新购物品自购买日起120天内损坏或被盗可获保障，每件最高500美元。纽约居民的保障期为90天。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Purchase Protection",
+      "summary": "Covers eligible new purchases against damage or theft for 120 days from the date of purchase, up to $500 per item. For New York residents the period is 90 days. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-iberia-visa-signature-credit-card",
+          "text": "against damage or theft up to $500 per item."
+        },
+        {
+          "sourceId": "protection-chase-us-iberia-visa-signature-credit-card",
+          "text": "coverage period is 90 days from the date of purchase"
+        },
+        {
+          "sourceId": "protection-chase-us-iberia-visa-signature-credit-card",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "purchase-protection",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "符合条件的新购物品自购买日起120天内损坏或被盗可获保障，每件最高500美元。纽约居民的保障期为90天。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-iberia-visa-signature-credit-card"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-iberia-visa-signature-credit-card.warranty",
+    "revision": 1,
+    "revisionId": "rule.chase-us-iberia-visa-signature-credit-card.warranty@2026-12-07.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-iberia-visa-signature-credit-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "延长保修",
+      "summary": "在制造商美国保修期的基础上再延长一年；适用于三年以内的合资格保修，自购买日起最长四年。须使用本卡才享有。",
+      "howToUse": [
+        "在制造商美国保修期的基础上再延长一年；适用于三年以内的合资格保修，自购买日起最长四年。须使用本卡才享有。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Extended Warranty",
+      "summary": "Extends the manufacturer's U.S. warranty by an additional year, on eligible warranties of three years or less, up to four years from the date of purchase. Available when you use the card.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "protection-chase-us-iberia-visa-signature-credit-card",
+          "text": "on eligible warranties of three years or less, up to four years from the date of purchase"
+        },
+        {
+          "sourceId": "protection-chase-us-iberia-visa-signature-credit-card",
+          "text": "These benefits are available when you use your card."
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "extended-warranty",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "在制造商美国保修期的基础上再延长一年；适用于三年以内的合资格保修，自购买日起最长四年。须使用本卡才享有。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "protection-chase-us-iberia-visa-signature-credit-card"
+      ],
+      "checkedAt": "2026-12-07",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-07",
+      "reviewAfter": "2027-03-07",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
   }
 ]

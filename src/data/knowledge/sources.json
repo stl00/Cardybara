@@ -3330,5 +3330,40 @@
     "title": "Chase · IHG One Rewards Premier Select Credit Card 官方产品页",
     "checkedAt": "2026-12-07",
     "authority": "official"
+  },
+  {
+    "id": "protection-chase-us-united-explorer-card",
+    "url": "https://creditcards.chase.com/travel-credit-cards/united/united-explorer",
+    "title": "Chase · United Explorer Card 官方产品页",
+    "checkedAt": "2026-12-07",
+    "authority": "official"
+  },
+  {
+    "id": "protection-chase-us-united-quest",
+    "url": "https://creditcards.chase.com/travel-credit-cards/united/united-quest",
+    "title": "Chase · United Quest 官方产品页",
+    "checkedAt": "2026-12-07",
+    "authority": "official"
+  },
+  {
+    "id": "protection-chase-us-ihg-premier",
+    "url": "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier",
+    "title": "Chase · IHG Premier 官方产品页",
+    "checkedAt": "2026-12-07",
+    "authority": "official"
+  },
+  {
+    "id": "protection-chase-us-prime-visa",
+    "url": "https://creditcards.chase.com/cash-back-credit-cards/amazon-prime-rewards",
+    "title": "Chase · Prime Visa 官方产品页",
+    "checkedAt": "2026-12-07",
+    "authority": "official"
+  },
+  {
+    "id": "protection-chase-us-iberia-visa-signature-credit-card",
+    "url": "https://creditcards.chase.com/travel-credit-cards/avios/iberia",
+    "title": "Chase · Iberia Visa Signature Credit Card 官方产品页",
+    "checkedAt": "2026-12-07",
+    "authority": "official"
   }
 ]

@@ -91,7 +91,7 @@ test('a wallet holding two Chase airline and hotel cards gets the newly recorded
  assert.equal(rental.rules.length,1);assert.equal(rental.rules[0].basis,'secondary');assert.equal(rental.rules[0].requiresCardPayment,true);
  assert.equal(rental.cards.find(c=>c.name==='Marriott Bonvoy Bold Credit Card').status,'not_found');
  // A page that showed only a heading records nothing, never a sibling's protections.
- assert.equal(queryKnowledge({productId:'chase-us-united-explorer-card',category:'protection'}).count,0);
+ assert.equal(queryKnowledge({productId:'chase-us-amazon-visa',category:'protection'}).count,0);
  assert.equal(queryKnowledge({productId:'chase-us-united-gateway-card',category:'protection'}).rules.every(r=>r.evidence.verification==='official-summary'&&r.evidence.checkedAt==='2026-11-15'),true);
 });
 
@@ -162,7 +162,7 @@ test('lost luggage reimbursement is a coverage type recorded from the pages that
   assert.ok(r,id);assert.equal(r.evidence.checkedAt,'2026-11-16');assert.equal(r.evidence.verification,'official-summary');
  }
  // Pages that showed only a heading record nothing, never a sibling's protections.
- for(const id of ['united-explorer-card','united-quest','ihg-premier','iberia-visa-signature-credit-card','disney-inspire-visa-card','prime-visa'])
+ for(const id of ['disney-inspire-visa-card','amazon-visa'])
   assert.equal(queryKnowledge({productId:'chase-us-'+id,category:'protection'}).count,0,id);
 });
 
@@ -414,4 +414,27 @@ test('a wallet holding IHG One Rewards Premier Select gets the four protections 
  assert.ok(result.rules.every(r=>r.sources.length&&r.sources.every(s=>s.url==='https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier-select')));
  const rental=runWalletTool(call('find_protections',{type:'rental-car'}),ctx);
  assert.equal(rental.totalMatches,0);assert.equal(rental.cards[0].status,'not_found');
+});
+
+// #1020: five of the eight pages that were not readable signed out now name protections; the other three still show none.
+test('a wallet holding the re-read Chase cards gets the protections each product page names (#1020)',()=>{
+ const held=[{id:'exp',name:'United Explorer Card',bank:'Chase',region:'US',currency:'USD'},{id:'inn',name:'IHG Premier',bank:'Chase',region:'US',currency:'USD'},{id:'amz',name:'Amazon Visa',bank:'Chase',region:'US',currency:'USD'}];
+ const ctx={cards:held,events:[],day:'2026-12-07',language:'en'};
+ const result=runWalletTool(call('find_protections',{}),ctx);
+ const card=n=>result.cards.find(c=>c.name===n);
+ assert.deepEqual([...card('United Explorer Card').coverageTypes].sort(),['baggage-delay','extended-warranty','lost-luggage','purchase-protection','rental-car','trip-cancellation','trip-delay']);
+ assert.deepEqual([...card('IHG Premier').coverageTypes].sort(),['baggage-delay','lost-luggage','purchase-protection','trip-cancellation']);
+ assert.equal(card('Amazon Visa').status,'not_found');assert.deepEqual(card('Amazon Visa').checked,{outcome:'not-readable-signed-out',date:'2026-12-07'});
+ const types={'united-explorer-card':7,'united-quest':7,'ihg-premier':4,'prime-visa':6,'iberia-visa-signature-credit-card':4};
+ for(const [id,count] of Object.entries(types)){
+  const rules=queryKnowledge({productId:'chase-us-'+id,category:'protection'}).rules;
+  assert.equal(rules.length,count,id);
+  assert.ok(rules.every(r=>r.evidence.checkedAt==='2026-12-07'&&r.evidence.verification==='official-summary'&&r.evidence.fullTermsReviewed===false&&r.terms.amount===null),id);
+  // Only the rental terms say to charge the cost to the card.
+  assert.ok(rules.every(r=>r.terms.coverage.requiresCardPayment===(r.terms.coverage.type==='rental-car'?true:null)),id);
+ }
+ for(const id of ['ihg-one-rewards-business-credit-card','amazon-visa','disney-inspire-visa-card']){
+  assert.equal(queryKnowledge({productId:'chase-us-'+id,category:'protection'}).count,0,id);
+  assert.deepEqual(protectionChecks['chase-us-'+id],{outcome:'not-readable-signed-out',checked:'2026-12-07',ref:'#1020'},id);
+ }
 });
