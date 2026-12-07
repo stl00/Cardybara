@@ -108,7 +108,7 @@ test('one creditLedger call per card year: rows equal the engine output, nothing
 //  - Sapphire Preferred with no fee date (calendar year 2026): Trusted Traveler (four-year, 120) used 2026-03-02 -> 120;
 //  - the HKD Platinum: no off-cycle mark -> 0.
 // USD total 120 + 10 + 120 = 250; HKD total 0. (A card without a fee date and without a calendar-cycle credit has no figures,
-// so a one-off credit on such a card, like the Hyatt without a fee date, joins no total: same rule as the assistant's walletTotals.)
+// since #986 a used four-year or one-off credit gives such a card figures too.)
 const allRules=benefitProfiles.flatMap(p=>p.benefits);
 const geR=allRules.find(b=>b.knowledgeRuleId==='rule.chase-us-sapphire-reserve.global-entry');
 const promoR=allRules.find(b=>b.knowledgeRuleId==='rule.chase-us-world-of-hyatt-credit-card.doordash-promo');
@@ -143,4 +143,40 @@ test('#950: the assistant walletTotals carry the same offCycleUsed as the wallet
  const q=queryCreditLedger({basis:'card-year'},{cards:dated,events:offEvents,day:asOf}),wallet=walletLedgerSummary(dated,offEvents,asOf);
  assert.equal(q.walletTotals.length,wallet.totals.length);assert.equal(totalOf(wallet,'USD').offCycleUsed,130);
  for(const t of wallet.totals)assert.equal(q.walletTotals.find(x=>x.currency===t.currency).offCycleUsed,t.offCycleUsed,t.currency);
+});
+
+// #986: a Venture Rewards card with no fee date has no calendar-cycle credit, only the four-year Trusted Traveler credit (120).
+// Read on 2026-12-06 with it used on 2026-03-02 it has figures: nothing periodic, 120 off-cycle.
+const venture={id:'venture',name:'Venture Rewards',bank:'Capital One',region:'US',currency:'USD'};
+const ventureTT=benefitProfiles.flatMap(p=>p.benefits).find(b=>b.knowledgeRuleId==='rule.capital-one-us-venture-rewards-credit-card.trusted-traveler');
+const ventureMark=usedOn=>gMark(usedOn,'venture',ventureTT);
+const day986='2026-12-06';
+test('#986: an undated card with only a used four-year credit gets figures and joins its currency total, as the assistant does',()=>{
+ const ev=[ventureMark('2026-03-02')],s=walletLedgerSummary([venture],ev,day986),r=rowOf(s,'venture');
+ assert.deepEqual(r.period,{start:'2026-01-01',end:'2026-12-31'});
+ assert.deepEqual([r.available,r.used,r.notCaptured,r.offCycleUsed],[0,0,0,120]);
+ assert.equal(r.needsFeeDate,true);assert.equal(r.cardYearCreditsLeftOut,0);
+ assert.deepEqual(s.totals,[{currency:'USD',available:0,used:0,notCaptured:0,offCycleUsed:120,cards:1}]);
+ assert.deepEqual(queryCreditLedger({basis:'calendar-year'},{cards:[venture],events:ev,day:day986}).walletTotals,s.totals);
+});
+test('#986: a dated card adds its own figures to the same total',()=>{
+ const ev=[...events,ventureMark('2026-03-02')],s=walletLedgerSummary([venture,csr],ev,day986);
+ // Reserve 2026-08-01..2027-07-31: available 2030, used travel 300 + Lyft 20 = 320; not captured is read from the card alone.
+ const own=rowOf(walletLedgerSummary([csr],ev,day986),'csr');
+ assert.equal(own.available,2030);assert.equal(own.used,320);
+ assert.deepEqual(s.totals,[{currency:'USD',available:2030,used:320,notCaptured:own.notCaptured,offCycleUsed:120,cards:2}]);
+});
+test('#986: no calendar-cycle credit and no used off-cycle credit in the year still means null figures and no total',()=>{
+ for(const ev of [[],[ventureMark('2025-03-02')]]){
+  const s=walletLedgerSummary([venture],ev,day986),r=rowOf(s,'venture');
+  assert.deepEqual([r.period,r.available,r.used,r.notCaptured,r.offCycleUsed],[null,null,null,null,null]);
+  assert.deepEqual(s.totals,[]);
+ }
+});
+test('#986: the previous view counts a four-year credit used in the previous calendar year',()=>{
+ const s=walletLedgerSummary([venture],[ventureMark('2025-03-02')],day986,{previous:true}),r=rowOf(s,'venture');
+ assert.deepEqual(r.period,{start:'2025-01-01',end:'2025-12-31'});
+ assert.equal(r.offCycleUsed,120);assert.equal(r.beforeCard,false);
+ assert.deepEqual(s.totals,[{currency:'USD',available:0,used:0,notCaptured:0,offCycleUsed:120,cards:1}]);
+ assert.deepEqual(walletLedgerSummary([venture],[ventureMark('2026-03-02')],day986,{previous:true}).totals,[]);
 });
