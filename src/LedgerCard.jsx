@@ -29,7 +29,7 @@ export default function LedgerCard({card,events,day,hidden=false,onSetFeeDate}){
    <Segmented size="small" value={basis} onChange={setBasis} options={[{value:'card-year',label:t('持卡年度')},{value:'calendar-year',label:t('日历年')}]}/>
    <Segmented size="small" value={previous?'previous':'current'} onChange={v=>setPrevious(v==='previous')} options={[{value:'current',label:t('本期')},{value:'previous',label:t('上一期')}]}/>
   </Flex>
-  {missingDate?<Paragraph type="secondary">{t('填年费日，周年福利才能算周期')}{onSetFeeDate&&<> · <a onClick={onSetFeeDate}>{t('设置年费日')}</a></>}</Paragraph>:l.beforeCard?<Paragraph type="secondary">{t('这张卡在上一个持卡年度还没开，没有账本。')}</Paragraph>:<>
+  {missingDate?<Paragraph type="secondary">{t('填年费日，周年福利才能算周期')}{onSetFeeDate&&<> · <a onClick={onSetFeeDate}>{t('设置年费日')}</a></>}</Paragraph>:l.beforeCard?<Paragraph type="secondary">{t(basis==='card-year'?'这张卡在上一个持卡年度还没开，没有账本。':'这张卡在那一年还没开，没有账本。')}</Paragraph>:<>
    <Text type="secondary">{l.period.start} — {l.period.end}</Text>
    <Descriptions size="small" column={{xs:1,sm:2}} style={{marginTop:8}} items={items}/>
    {l.earlierProduct&&<Paragraph type="secondary" style={{fontSize:12,margin:0}}>{t('含换卡前旧卡种已用 {0}',[show(l.earlierProduct.used)])}</Paragraph>}
