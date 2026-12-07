@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.2.0",
-  "snapshotId": "cardybara-public-knowledge-2026-12-06.bofa-protections-2",
-  "asOf": "2026-12-06",
+  "snapshotId": "cardybara-public-knowledge-2026-12-07.capital-one-protections-1",
+  "asOf": "2026-12-07",
   "locale": "zh-CN",
   "files": [
     "taxonomy.json",
@@ -3127,9 +3127,9 @@
       "ref": "#733"
     },
     "capital-one-us-quicksilver-rewards-for-good-credit": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
     },
     "capital-one-us-ventureone-rewards-for-good-credit": {
       "outcome": "names-none",
@@ -3207,15 +3207,10 @@
       "checked": "2026-12-02",
       "ref": "#733"
     },
-    "capital-one-us-savor-rewards-for-students": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
-    },
     "capital-one-us-quicksilver-rewards-for-students": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
     },
     "capital-one-us-quicksilver-secured-rewards-credit-card": {
       "outcome": "names-none",
@@ -3233,19 +3228,19 @@
       "ref": "#954"
     },
     "capital-one-us-rei-co-op-mastercard": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
     },
     "capital-one-us-bj-s-one-mastercard": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
     },
     "capital-one-us-bj-s-one-plus-mastercard": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
     },
     "capital-one-us-kohl-s-rewards-visa-card": {
       "outcome": "names-none",
@@ -3253,34 +3248,34 @@
       "ref": "#954"
     },
     "capital-one-us-pottery-barn-key-rewards-visa-card": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
     },
     "capital-one-us-williams-sonoma-key-rewards-visa-card": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
     },
     "capital-one-us-west-elm-key-rewards-visa-card": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
     },
     "capital-one-us-key-rewards-visa-card": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
     },
     "capital-one-us-cabela-s-club-card": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
     },
     "capital-one-us-bass-pro-shops-club-card": {
-      "outcome": "never-read",
-      "checked": null,
-      "ref": null
+      "outcome": "names-none",
+      "checked": "2026-12-07",
+      "ref": "#958"
     },
     "capital-one-us-bass-pro-shops-and-cabela-s-club-business-card": {
       "outcome": "names-none",

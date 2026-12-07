@@ -203,7 +203,7 @@ test('a wallet holding a Strata card and a Venture card gets their recorded prot
  // Double Cash says secondary; Custom Cash and Platinum Select pages name none.
  assert.equal(queryKnowledge({productId:'citi-us-citi-double-cash-card',category:'protection'}).rules[0].terms.coverage.basis,'secondary');
  for(const id of ['citi-us-citi-custom-cash-card','citi-us-citi-aadvantage-platinum-select-card','capital-one-us-venture-x-rewards-credit-card'])assert.equal(queryKnowledge({productId:id,category:'protection'}).count,0,id);
- assert.ok(queryKnowledge({kind:'benefit',category:'protection'}).rules.filter(r=>/capital-one|citi-us/.test(r.productIds[0])).every(r=>r.evidence.verification==='official-summary'&&r.evidence.checkedAt===(DEC_02.includes(r.productIds[0])?'2026-12-02':BATCH_18.includes(r.productIds[0])||BATCH_20.includes(r.productIds[0])?'2026-11-25':BATCH_15.includes(r.productIds[0])?'2026-11-24':'2026-11-16')));
+ assert.ok(queryKnowledge({kind:'benefit',category:'protection'}).rules.filter(r=>/capital-one|citi-us/.test(r.productIds[0])).every(r=>r.evidence.verification==='official-summary'&&r.evidence.checkedAt===(r.productIds[0]==='capital-one-us-savor-rewards-for-students'?'2026-12-07':DEC_02.includes(r.productIds[0])?'2026-12-02':BATCH_18.includes(r.productIds[0])||BATCH_20.includes(r.productIds[0])?'2026-11-25':BATCH_15.includes(r.productIds[0])?'2026-11-24':'2026-11-16')));
 });
 
 // #343: OpenCC reads 列出租车 as 列 + 出租车 (taxi); zh-TW must say 租車, never 計程車, there.
