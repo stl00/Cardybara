@@ -164,7 +164,8 @@ jobs:
     # Layer 2 of #256: the gateway tests run the Worker in Node with in-memory bindings, production runs it in workerd.
     # This runs the exact code under `wrangler dev --env local` (workerd, a local D1, no Cloudflare login, token or
     # secret) and drives it with the assistant and accounts smokes (#978), then runs both Cron Triggers through the
-    # real `scheduled` handler (#979). Not part of `Verify and package` (it runs
+    # real `scheduled` handler (#979), the alert check and weekly report with placeholder tokens against a loopback
+    # mock included (#991). Not part of `Verify and package` (it runs
     # no npm script); it is its own check. It runs on every PR and push rather than on a path filter, because the
     # bundle imports much of src/ and the job takes about two minutes.
     runs-on: ubuntu-24.04
@@ -203,8 +204,9 @@ jobs:
         run: |
           grep -E "workerd|Ready on" wrangler-dev.log | head -5 || true
           if grep -niE "uncaught|unhandled|exception" wrangler-dev.log; then echo "wrangler dev logged an exception"; exit 1; fi
-      # Its own `wrangler dev --test-scheduled` (port 8797) on a throwaway state directory with synthetic D1 and KV rows
-      # and no alert token; it checks its own log for exceptions.
+      # Its own `wrangler dev --test-scheduled` (port 8797) on a throwaway state directory with synthetic D1 and KV rows,
+      # first with no alert token, then with placeholder tokens against a loopback mock of GitHub and the SQL API (#991);
+      # it checks its own log for exceptions.
       - name: Scheduled handlers smoke
         run: node scripts/gateway-scheduled-smoke.mjs --log wrangler-scheduled.log
       - name: Upload logs

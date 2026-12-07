@@ -44,3 +44,9 @@ test('the workerd job runs both Cron Triggers of the gateway through the schedul
   for (const cron of crons) assert.ok(smoke.includes(`runCron('${cron}'`), `the smoke never runs "${cron}"`);
   assert.match(smoke, /'--test-scheduled'/);
 });
+
+test('the scheduled smoke also runs the token path, against the loopback mock only (#991)', () => {
+  const smoke = readFileSync(new URL('../scripts/gateway-scheduled-smoke.mjs', import.meta.url), 'utf8');
+  assert.match(smoke, /^ await withTokens\(\);$/m);
+  assert.match(smoke, /LOCAL_GITHUB_API_URL:mock\.url,LOCAL_CLOUDFLARE_API_URL:mock\.url\},'gateway\/scripts\/loopback-only-worker\.mjs'/);
+});

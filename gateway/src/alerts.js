@@ -148,8 +148,16 @@ export const ABUSE_SQL=`SELECT blob1 AS family, blob3 AS code, SUM(_sample_inter
 // POST /v2/plaid/link answers when the plan's Items are used up.
 export const PLAID_LIMIT_SQL="SELECT SUM(_sample_interval) AS refusals FROM cardybara_agent_metrics WHERE blob1 = 'plaid' AND blob3 = 'plaid_limit' AND timestamp > NOW() - INTERVAL '24' HOUR FORMAT JSON";
 
+// The two APIs the alert check and the weekly report (weekly.js) call. Only under LOCAL_DEV=1 (never set in the
+// top-level env of wrangler.jsonc) may a var point one at a loopback stand-in, for the workerd smoke (#991). Any other
+// value, host or scheme leaves the real host.
+const LOOPBACK=/^http:\/\/(127\.0\.0\.1|localhost):\d{1,5}$/;
+const apiBase=(env,name,real)=>env.LOCAL_DEV==='1'&&typeof env[name]==='string'&&LOOPBACK.test(env[name])?env[name]:real;
+export const cloudflareApi=env=>apiBase(env,'LOCAL_CLOUDFLARE_API_URL','https://api.cloudflare.com');
+export const githubApi=env=>apiBase(env,'LOCAL_GITHUB_API_URL','https://api.github.com');
+
 async function sqlRows(env,fetch,query){
- const r=await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CF_ACCOUNT_ID)}/analytics_engine/sql`,{method:'POST',headers:{Authorization:'Bearer '+env.ANALYTICS_SQL_TOKEN},body:query});
+ const r=await fetch(`${cloudflareApi(env)}/client/v4/accounts/${encodeURIComponent(env.CF_ACCOUNT_ID)}/analytics_engine/sql`,{method:'POST',headers:{Authorization:'Bearer '+env.ANALYTICS_SQL_TOKEN},body:query});
  if(!r.ok){await r.body?.cancel().catch(()=>{});throw Error('sql_failed');}
  const data=(await r.json())?.data;
  return Array.isArray(data)?data:[];
@@ -420,7 +428,7 @@ export async function blindVerdict(reasons,{kv,now,thresholds=DEFAULT_THRESHOLDS
 function github(env,fetch){
  const repo=/^[\w.-]+\/[\w.-]+$/.test(env.GITHUB_REPO||'')?env.GITHUB_REPO:'stl00/Cardybara';
  const call=async(path,init={})=>{
-  const r=await fetch('https://api.github.com/repos/'+repo+path,{...init,headers:{Authorization:'Bearer '+env.GITHUB_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'cardybara-gateway-alerts',...(init.body?{'Content-Type':'application/json'}:{})}});
+  const r=await fetch(githubApi(env)+'/repos/'+repo+path,{...init,headers:{Authorization:'Bearer '+env.GITHUB_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'cardybara-gateway-alerts',...(init.body?{'Content-Type':'application/json'}:{})}});
   if(!r.ok){await r.body?.cancel().catch(()=>{});throw Error('github_'+r.status);}
   return r.json();
  };

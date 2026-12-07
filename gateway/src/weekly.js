@@ -15,7 +15,7 @@
 // names, tool names of the switch rule and model names in ALLOWED_MODELS (an invalid switch shows as `invalid`) reach the body:
 // never a client id, question, answer, card or address. docs/GATEWAY.md ("Weekly report") describes it.
 import {readConfig,withSettings,callLedger,SETTINGS_KEY} from './gateway.js';
-import {readThresholds,itemsByStatus} from './alerts.js';
+import {readThresholds,itemsByStatus,cloudflareApi,githubApi} from './alerts.js';
 import {countItems,itemsCountable} from './plaid.js';
 import {ROUTE_NAMES,CLIENT_CHANNELS,CLIENT_BUILD,ACCOUNT_ERRORS} from './metrics.js';
 import {PURGED_TABLES} from './purge.js';
@@ -127,7 +127,7 @@ export function clientMix(rows){
  }).filter(c=>c.builds.some(b=>b.turns>0));
 }
 async function sqlRows(env,fetch,query){
- const r=await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CF_ACCOUNT_ID)}/analytics_engine/sql`,{method:'POST',headers:{Authorization:'Bearer '+env.ANALYTICS_SQL_TOKEN},body:query});
+ const r=await fetch(`${cloudflareApi(env)}/client/v4/accounts/${encodeURIComponent(env.CF_ACCOUNT_ID)}/analytics_engine/sql`,{method:'POST',headers:{Authorization:'Bearer '+env.ANALYTICS_SQL_TOKEN},body:query});
  if(!r.ok){await r.body?.cancel().catch(()=>{});throw Error('sql_failed');}
  const data=(await r.json())?.data;
  if(!Array.isArray(data))throw Error('sql_failed');
@@ -330,7 +330,7 @@ export function reportBody(week,f,spend,running,mailIncluded=3000,plaidItemLimit
 function github(env,fetch){
  const repo=/^[\w.-]+\/[\w.-]+$/.test(env.GITHUB_REPO||'')?env.GITHUB_REPO:'stl00/Cardybara';
  const call=async(path,init={})=>{
-  const r=await fetch('https://api.github.com/repos/'+repo+path,{...init,headers:{Authorization:'Bearer '+env.GITHUB_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'cardybara-gateway-alerts',...(init.body?{'Content-Type':'application/json'}:{})}});
+  const r=await fetch(githubApi(env)+'/repos/'+repo+path,{...init,headers:{Authorization:'Bearer '+env.GITHUB_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'cardybara-gateway-alerts',...(init.body?{'Content-Type':'application/json'}:{})}});
   if(!r.ok){await r.body?.cancel().catch(()=>{});throw Error('github_'+r.status);}
   return r.json();
  };
