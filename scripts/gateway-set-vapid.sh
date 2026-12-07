@@ -9,7 +9,7 @@
 set -euo pipefail
 set +x
 root="$(cd "$(dirname "$0")/.." && pwd)"
-wrangler=(npx --yes wrangler@4.150.0)
+wrangler=(npx --yes wrangler@4.155.0)
 config="$root/gateway/wrangler.jsonc"
 if [[ "${ROTATE:-}" != 1 ]] && "${wrangler[@]}" secret list --config "$config" 2>/dev/null | grep -q '"VAPID_PRIVATE_KEY"'; then
   echo "VAPID_PRIVATE_KEY already exists. Rotating it invalidates every subscription; run with ROTATE=1 to do it anyway." >&2

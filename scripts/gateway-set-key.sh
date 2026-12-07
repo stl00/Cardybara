@@ -23,5 +23,5 @@ process.stdout.write(v);' "$config" "${1:-}"; }
 if ! read_key >/dev/null; then echo "No usable DEEPSEEK_GATEWAY_API_KEY or DEEPSEEK_API_KEY in that file." >&2; exit 3; fi
 name="$(read_key name)"
 [[ "$name" == DEEPSEEK_API_KEY ]] && echo "Note: no DEEPSEEK_GATEWAY_API_KEY in that file, so the personal DEEPSEEK_API_KEY is used." >&2
-read_key | npx --yes wrangler@4.150.0 secret put PROVIDER_KEY --config "$root/gateway/wrangler.jsonc" >/dev/null
+read_key | npx --yes wrangler@4.155.0 secret put PROVIDER_KEY --config "$root/gateway/wrangler.jsonc" >/dev/null
 echo "PROVIDER_KEY set on cardybara-gateway from $name."

@@ -1,5 +1,5 @@
 // Cardybara gateway: the hosted assistant (/v1/chat) and the model proxy. No account id.
-// `npx wrangler@4.150.0 deploy --config gateway/wrangler.jsonc` bundles src/worker.js with the agent and public
+// `npx wrangler@4.155.0 deploy --config gateway/wrangler.jsonc` bundles src/worker.js with the agent and public
 // knowledge from ../src itself. For the Workers scripts API, `npm run build:gateway` makes the one ES module
 // gateway/dist/worker.js (main module, nothing else) with the bindings below. Steps: docs/GATEWAY.md.
 {
@@ -82,6 +82,8 @@
         "DAILY_REQUESTS_PER_CLIENT": "20",
         "DAILY_TOKENS_PER_CLIENT": "200000",
         "MONTHLY_BUDGET_USD": "1",
+        // Without this the daily budget is 1/30 USD, less than one agent turn's worst case, so the first turn would be refused (#978).
+        "DAILY_BUDGET_USD": "1",
         "PRICE_INPUT_USD_PER_MTOK": "0.6",
         "PRICE_OUTPUT_USD_PER_MTOK": "2.4",
         "MAX_OUTPUT_TOKENS": "8192",
@@ -95,7 +97,7 @@
       },
       "kv_namespaces": [{"binding": "INVITES", "id": "local-invites"}],
       // Local D1 (wrangler keeps it under .wrangler/state). Apply the schema first:
-      // npx wrangler@4.150.0 d1 migrations apply cardybara-accounts --local --env local --config gateway/wrangler.jsonc
+      // npx wrangler@4.155.0 d1 migrations apply cardybara-accounts --local --env local --config gateway/wrangler.jsonc
       "d1_databases": [{"binding": "DB", "database_name": "cardybara-accounts", "database_id": "local-accounts", "migrations_dir": "migrations"}],
       "send_email": [{"name": "EMAIL"}],
       "durable_objects": {"bindings": [{"name": "USAGE", "class_name": "UsageLedger"}]}
