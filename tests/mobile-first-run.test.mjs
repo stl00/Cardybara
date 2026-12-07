@@ -62,6 +62,8 @@ async function walk(c, lang, PHONE = PHONE_375) {
   await c.type('.add-card-tail', '1234');
   const month = await c.evaluate(`[...document.querySelectorAll('.add-card-form .ant-input-number-input')].length`);
   assert.equal(month, 3, 'the fee date has month, day and year inputs');
+  // #966: fee month, day and year open the number pad.
+  assert.deepEqual(await c.evaluate(`[...document.querySelectorAll('.add-card-form .ant-input-number-input')].map(i=>i.getAttribute('inputmode'))`), ['numeric', 'numeric', 'numeric'], `${lang}: the fee date inputs use inputmode=numeric`);
   await c.evaluate(`document.querySelectorAll('.add-card-form .ant-input-number-input')[0].focus()`);
   await c.page('Input.insertText', {text: '12'});
   await c.evaluate(`document.querySelectorAll('.add-card-form .ant-input-number-input')[1].focus()`);
