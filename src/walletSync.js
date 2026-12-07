@@ -2,7 +2,8 @@
 // account, read and written through the gateway's `/v2/account/wallet` with a revision check (#412, #413).
 // Offline-first: the wallet always works from this device's stores; sync pulls on start, on focus and when the browser
 // comes back online, and pushes after local changes (debounced). While the page stays visible it also pulls every few
-// minutes and retries a failed or offline sync with backoff (#976); a hidden page's timers make no request. A push
+// minutes and retries a failed or offline sync with backoff (#976); a hidden page's timers make no request. The user
+// can also ask for a sync from the account panel (#977). A push
 // that finds a newer server revision (409) pulls, merges and pushes again.
 //
 // Merging is three-way against the document this device last synced (`base`), so an edit on either side is kept and
@@ -28,6 +29,8 @@ import {mergeBankReadings} from './bankReadings.js';
 import {normalizePlaidLinks} from './plaidCards.js';
 
 export const SYNC_STATE_KEY='cardybara-sync-v1';
+// The account panel's "Sync now" button (#977); heard only while sync is running for this page.
+export const SYNC_NOW_EVENT='cardybara-sync-now';
 export const ACCOUNT_SESSION_KEY='cardybara-account-session-v1';
 export const PUSH_DEBOUNCE_MS=5000,CHECK_INTERVAL_MS=30000,MAX_ROUNDS=4;
 // A visible page pulls this long after its last good sync, so it picks up another device's changes (#976).
@@ -282,6 +285,8 @@ export function startWalletSync({gateway,storage=globalThis.localStorage,win=glo
  const visibility=()=>{if(hidden())cancel();else pull();};
  const changed=()=>{if(!applying)engine.changed();};
  const check=()=>{if(!hidden())engine.check().catch(()=>{});};
+ const asked=()=>{engine.sync(true);};
+ win.addEventListener(SYNC_NOW_EVENT,asked);
  win.addEventListener('focus',pull);win.addEventListener('online',pull);doc?.addEventListener('visibilitychange',visibility);
  for(const ev of CHANGE_EVENTS)win.addEventListener(ev,changed);
  const id=interval.set(check,CHECK_INTERVAL_MS);
@@ -291,6 +296,7 @@ export function startWalletSync({gateway,storage=globalThis.localStorage,win=glo
  else engine.sync(true);
  return ()=>{
   stopped=true;cancel();engine.stop();interval.clear(id);
+  win.removeEventListener(SYNC_NOW_EVENT,asked);
   win.removeEventListener('focus',pull);win.removeEventListener('online',pull);doc?.removeEventListener('visibilitychange',visibility);
   for(const ev of CHANGE_EVENTS)win.removeEventListener(ev,changed);
  };
