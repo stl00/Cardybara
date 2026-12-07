@@ -390,6 +390,9 @@
    const at=lines.findIndex((l,i)=>(labels[key]?.test(labelText(l))||labels[key]?.test(labelText(l.split(/\s*[:：]\s*/)[0]))||labels[key]?.test(labelText(l.replace(/\s+(?:[-−(]|HK\$|US\$|\$|HKD|USD|\d).*$/,''))))&&carries(i));
    if(at>=0)items.push({kind:'card',cardId:alias,key,title:labelText(lines[at]).slice(0,80),value,currency:card.currency,date:'',status:'unknown',evidence:lines.slice(at,at+4).join('\n')});
   }
+  // A Citi US "Last Statement Balance" printed as a credit is the statement closing balance (#982), as Chase keeps it.
+  // Decided by sign alone; a zero or positive amount stays `statement`, and no amount is invented.
+  if(bank==='Citi US')for(const i of items)if(i.key==='statement'&&i.value<0)i.key='statementClosing';
   items.push(...issuerDue(lines,bank,card,alias));
   // Citi prints the statement closing date as "Statement closing Nov 25, 2030" (#788). It is a date, not the
   // statementClosing amount; a second, different date gives nothing.

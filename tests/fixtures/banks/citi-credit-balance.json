@@ -1,0 +1,21 @@
+{
+ "id": "citi-credit-balance",
+ "provenance": "Synthetic text with invented values and names. The credit sign follows the general -$ / CR money format and is not yet seen on a real Citi page.",
+ "billingRules": true,
+ "bank": "Citi US",
+ "locale": "en-US",
+ "card": {
+  "id": "fixture-citi",
+  "bank": "Citi US",
+  "tail": "2345",
+  "currency": "USD"
+ },
+ "text": "Wallaby Traveler Card - 2345\nCurrent Balance\n-$45.00\nStatement closing Nov 25, 2030\nPayment due on Dec 19, 2030\nLast Statement Balance\n-$45.00\nMinimum Payment Due\n$0.00",
+ "expected": {
+  "balance": -45,
+  "statementClosing": -45,
+  "minimum": 0,
+  "due": "2030-12-19",
+  "statementDate": "2030-11-25"
+ }
+}
