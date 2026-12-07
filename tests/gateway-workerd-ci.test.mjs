@@ -35,3 +35,12 @@ test('every wrangler pin in the repository is the same version', () => {
   }
   assert.equal(seen.size, 1, [...seen].join(' '));
 });
+
+test('the workerd job runs both Cron Triggers of the gateway through the scheduled smoke (#979)', () => {
+  assert.match(job, /node scripts\/gateway-scheduled-smoke\.mjs --log wrangler-scheduled\.log/);
+  const smoke = readFileSync(new URL('../scripts/gateway-scheduled-smoke.mjs', import.meta.url), 'utf8');
+  const config = readFileSync(new URL('../gateway/wrangler.jsonc', import.meta.url), 'utf8');
+  const crons = JSON.parse(config.match(/"triggers": \{"crons": (\[[^\]]*\])\}/)[1]);
+  for (const cron of crons) assert.ok(smoke.includes(`runCron('${cron}'`), `the smoke never runs "${cron}"`);
+  assert.match(smoke, /'--test-scheduled'/);
+});
