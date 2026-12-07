@@ -7,11 +7,16 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {WEB_DIR, serve, errorCollector} from '../../scripts/web-chrome.mjs';
 import {findChrome, SANDBOX_SAFE_ARGS} from '../../scripts/dev-collector/chrome-launcher.mjs';
+import {holdFileSlot} from './chrome-slot.mjs';
 
 export {WEB_DIR};
 export const PHONE = {width: 375, height: 812};
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const TAP_SETTLE_MS = 20000;
+
+// A run's browser test files take turns at Chrome, a few at a time (#1002); see tests/helpers/chrome-slot.mjs. This file's
+// slot is taken here, at import, before any test timer starts.
+await holdFileSlot();
 
 function cdpPipe(child) {
   let next = 0, buffer = Buffer.alloc(0), gone = null;

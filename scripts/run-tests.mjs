@@ -4,7 +4,8 @@
 // `--test-shard=k/n` runs the k-th of n slices of those files, which is how CI splits this run into parallel jobs.
 // After the run it repeats every failing test's name, file and first error line at the very end, so a log tail
 // names what failed and why.
-import {readFileSync, readdirSync} from 'node:fs';
+import {mkdtempSync, readFileSync, readdirSync, rmSync} from 'node:fs';
+import {availableParallelism, tmpdir} from 'node:os';
 import {join, relative} from 'node:path';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -49,6 +50,24 @@ export function allTests(base = root) {
 
 export function refreshTests(base = root) {
   return allTests(base).filter(file => !(file in SEPARATE));
+}
+
+// How many browser test files of one run may drive headless Chrome at once (tests/helpers/chrome-slot.mjs): a third of the
+// cores, at least 2. node --test itself runs cores - 1 files at once, which is right for the CPU-bound files but not when each
+// browser file adds a Chrome of several processes; a full run then starved the renderers until a CDP call got no answer
+// in 30 s (#1002).
+export const chromeSessions = (cores = availableParallelism()) => Math.max(2, Math.floor(cores / 3));
+
+// The environment for a run's `node --test`, shared by every test file of the run (#1002): an empty directory where the
+// browser test files needing a cold dist/web build make that build once between them (tests/helpers/web-test-build.mjs),
+// and the slots that cap the run's open Chrome sessions. `cleanup` removes the directory when the run ends.
+export function sharedBuildEnv(env = process.env) {
+  const dir = mkdtempSync(join(tmpdir(), 'cardybara-test-run-'));
+  return {
+    env: {...env, CARDYBARA_TEST_WEB_BUILD: join(dir, 'web-build'), CARDYBARA_TEST_CHROME_SLOTS: join(dir, 'chrome'),
+      CARDYBARA_TEST_CHROME_MAX: String(env.CARDYBARA_TEST_CHROME_MAX || chromeSessions())},
+    cleanup: () => rmSync(dir, {recursive: true, force: true}),
+  };
 }
 
 export function nodeTestArgs(argv, files) {
@@ -107,10 +126,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
   const files = refreshTests();
   if (process.argv.includes('--list')) { console.log(files.join('\n')); process.exit(0); }
-  const child = spawn(process.execPath, nodeTestArgs(process.argv.slice(2), files), {cwd: root, stdio: ['inherit', 'pipe', 'inherit']});
+  const args = nodeTestArgs(process.argv.slice(2), files);
+  const shared = sharedBuildEnv();
+  const child = spawn(process.execPath, args, {cwd: root, env: shared.env, stdio: ['inherit', 'pipe', 'inherit']});
   let output = '';
   child.stdout.on('data', chunk => { process.stdout.write(chunk); output += chunk; });
   child.on('close', status => {
+    shared.cleanup();
     const summary = failureSummary(failingTests(output));
     if (summary) console.log(summary);
     // exitCode, not exit(): stdout may be an asynchronous pipe that still holds the end of the log.
