@@ -2,7 +2,7 @@
 // gateway/scripts/mock-provider.mjs, or the same bundle under Miniflare. It drives the extension's own client
 // (src/cloudChat.js) with a synthetic wallet, so the round trip runs in the real Workers runtime:
 //   node gateway/scripts/mock-provider.mjs &
-//   npx wrangler@4.150.0 dev --config gateway/wrangler.jsonc --env local --port 8787 &
+//   npx wrangler@4.155.0 dev --config gateway/wrangler.jsonc --env local --port 8787 &
 //   node scripts/gateway-dev-smoke.mjs http://127.0.0.1:8787
 // Checks: the answer arrives with no invite code; the turn makes one continuation carrying only the requested wallet
 // tool's result; no amount or tail from the wallet reaches the Worker; an older client that still sends a code and

@@ -27,7 +27,7 @@ import {resolve} from 'node:path';
 import {isVersionId} from '../evals/hosted-turn.mjs';
 
 const root=resolve(fileURLToPath(new URL('..',import.meta.url)));
-const WRANGLER=['--yes','wrangler@4.150.0'],CONFIG=resolve(root,'gateway/wrangler.jsonc');
+const WRANGLER=['--yes','wrangler@4.155.0'],CONFIG=resolve(root,'gateway/wrangler.jsonc');
 // Cloudflare's limit on a version tag (`workers/tag` annotation, the same value as wrangler's --tag): 100 bytes, per the
 // Workers scripts API schema (checked 2026-12-05). A tag here is at most 18 characters.
 export const TAG_MAX_BYTES=100;

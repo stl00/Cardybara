@@ -29,7 +29,7 @@ export function apiKV({token,account,namespace,fetch=globalThis.fetch}){
  };
 }
 export function wranglerKV({config=resolve(fileURLToPath(new URL('..',import.meta.url)),'gateway/wrangler.jsonc')}={}){
- const run=args=>execFileSync('npx',['--yes','wrangler@4.150.0','kv','key',...args,'--binding','INVITES','--remote','--config',config],{encoding:'utf8',stdio:['ignore','pipe','pipe']});
+ const run=args=>execFileSync('npx',['--yes','wrangler@4.155.0','kv','key',...args,'--binding','INVITES','--remote','--config',config],{encoding:'utf8',stdio:['ignore','pipe','pipe']});
  return {
   async get(key){try{return run(['get',key,'--text']);}catch(e){if(/not found/i.test(String(e.stderr)))return null;throw Error('wrangler kv get failed');}},
   async put(key,value){run(['put',key,value]);},

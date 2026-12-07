@@ -23,7 +23,7 @@ set_count=0
 for pair in GATEWAY_GITHUB_TOKEN:GITHUB_TOKEN GATEWAY_ANALYTICS_SQL_TOKEN:ANALYTICS_SQL_TOKEN; do
   from="${pair%%:*}" to="${pair##*:}"
   if ! read_value "$from" >/dev/null; then echo "No usable $from in that file; $to left as it is." >&2; continue; fi
-  read_value "$from" | npx --yes wrangler@4.150.0 secret put "$to" --config "$root/gateway/wrangler.jsonc" >/dev/null
+  read_value "$from" | npx --yes wrangler@4.155.0 secret put "$to" --config "$root/gateway/wrangler.jsonc" >/dev/null
   echo "$to set on cardybara-gateway from $from."
   set_count=$((set_count+1))
 done

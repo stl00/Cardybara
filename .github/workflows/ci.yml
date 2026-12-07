@@ -159,6 +159,59 @@ jobs:
           for result in $RESULTS; do
             if [ "$result" != success ]; then echo "a part ended as $result"; exit 1; fi
           done
+  gateway-workerd:
+    name: Gateway smokes under workerd
+    # Layer 2 of #256: the gateway tests run the Worker in Node with in-memory bindings, production runs it in workerd.
+    # This runs the exact code under `wrangler dev --env local` (workerd, a local D1, no Cloudflare login, token or
+    # secret) and drives it with the assistant and accounts smokes (#978). Not part of `Verify and package` (it runs
+    # no npm script); it is its own check. It runs on every PR and push rather than on a path filter, because the
+    # bundle imports much of src/ and the job takes about two minutes.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # The one wrangler version of the repository (tests/gateway-workerd-ci.test.mjs fails when another pin appears).
+      WRANGLER: wrangler@4.155.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Synthetic provider key and local D1 schema
+        run: |
+          cp gateway/.dev.vars.example gateway/.dev.vars
+          npx --yes $WRANGLER d1 migrations apply cardybara-accounts --local --env local --config gateway/wrangler.jsonc
+      - name: Start the mock provider and wrangler dev (workerd)
+        run: |
+          node gateway/scripts/mock-provider.mjs > mock-provider.log 2>&1 &
+          npx --yes $WRANGLER dev --config gateway/wrangler.jsonc --env local --port 8798 --ip 127.0.0.1 > wrangler-dev.log 2>&1 &
+          for i in $(seq 90); do
+            if curl -fsS -o /dev/null http://127.0.0.1:8798/v1/version; then echo "workerd is serving"; exit 0; fi
+            sleep 2
+          done
+          echo "wrangler dev did not come up"; cat wrangler-dev.log; exit 1
+      - name: Assistant smoke
+        run: node scripts/gateway-dev-smoke.mjs http://127.0.0.1:8798
+      - name: Accounts smoke
+        run: node scripts/gateway-accounts-smoke.mjs http://127.0.0.1:8798 --mail-dir gateway/.wrangler/tmp/email
+      - name: The wrangler log has no uncaught exception
+        run: |
+          grep -E "workerd|Ready on" wrangler-dev.log | head -5 || true
+          if grep -niE "uncaught|unhandled|exception" wrangler-dev.log; then echo "wrangler dev logged an exception"; exit 1; fi
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gateway-workerd-logs
+          path: |
+            wrangler-dev.log
+            mock-provider.log
+          if-no-files-found: ignore
+          retention-days: 7
   e2e:
     name: E2E
     needs: package
