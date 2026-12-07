@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {walletLedgerSummary} from '../src/walletLedger.js';
 import {creditLedger} from '../src/creditLedger.js';
+import {queryCreditLedger} from '../src/creditQuery.js';
 import {benefitProfiles} from '../src/benefitRules.js';
 // #568: synthetic wallet read on 2026-11-20. Two USD cards (Platinum fee date Mar 15, Reserve fee date Aug 1), one card
 // that books in HKD (the Platinum product relabelled HKD with its own fee date: no published HKD card has a dated cycle
@@ -75,7 +76,7 @@ test('#833: an undated card with a monthly and a card-year credit counts only th
  assert.deepEqual(r.period,{start:'2026-01-01',end:'2026-12-31'});
  assert.equal(r.available,120);assert.equal(r.used,20);assert.equal(r.notCaptured,80);
  assert.equal(r.cardYearCreditsLeftOut,1,'the anniversary hotel credit is left out');
- assert.deepEqual(s.totals,[{currency:'USD',available:120,used:20,notCaptured:80,cards:1}]);
+ assert.deepEqual(s.totals,[{currency:'USD',available:120,used:20,notCaptured:80,offCycleUsed:0,cards:1}]);
 });
 test('#833: a wallet where no card has a fee date still shows a non-empty total',()=>{
  const s=walletLedgerSummary([csp,bare],[...events,...cspEvents],asOf);
@@ -99,4 +100,47 @@ test('one creditLedger call per card year: rows equal the engine output, nothing
  assert.equal(JSON.stringify(events),before);
  for(const l of engine){const r=rowOf(s,l.cardId);assert.equal(r.available,l.available);assert.equal(r.used,l.used);assert.equal(r.notCaptured,l.notCaptured);}
  assert.deepEqual(walletLedgerSummary([],[],asOf),{rows:[],totals:[]});
+});
+// #950: four-year and one-off credits marked used in the period get their own offCycleUsed, apart from used and available.
+// Synthetic wallet read on 2026-11-20, all USD cards plus one HKD card:
+//  - Sapphire Reserve (fee date Aug 1, card year 2026-08-01..2027-07-31): Global Entry (four-year, 120) used 2026-09-10 -> 120;
+//  - World of Hyatt (fee date Aug 1): DoorDash promo (one-off, 10) marked used 2026-09-05 -> 10;
+//  - Sapphire Preferred with no fee date (calendar year 2026): Trusted Traveler (four-year, 120) used 2026-03-02 -> 120;
+//  - the HKD Platinum: no off-cycle mark -> 0.
+// USD total 120 + 10 + 120 = 250; HKD total 0. (A card without a fee date and without a calendar-cycle credit has no figures,
+// so a one-off credit on such a card, like the Hyatt without a fee date, joins no total: same rule as the assistant's walletTotals.)
+const allRules=benefitProfiles.flatMap(p=>p.benefits);
+const geR=allRules.find(b=>b.knowledgeRuleId==='rule.chase-us-sapphire-reserve.global-entry');
+const promoR=allRules.find(b=>b.knowledgeRuleId==='rule.chase-us-world-of-hyatt-credit-card.doordash-promo');
+const ttR=allRules.find(b=>b.knowledgeRuleId==='rule.chase-us-chase-sapphire-preferred-credit-card.trusted-traveler');
+const hy={id:'hy',name:'World of Hyatt Credit Card',bank:'Chase',region:'US',currency:'USD',feeDate:{month:8,day:1}};
+const gMark=(usedOn,id='csr',r=geR)=>({id:'g'+(++n),key:JSON.stringify([id,r.knowledgeRuleId,'four-year']),status:'used',usedOn,at:'2026-11-10T00:00:00.000Z',revisionId:r.revisionId});
+const pMark=(at)=>({id:'p'+(++n),key:JSON.stringify(['hy',promoR.knowledgeRuleId,'one-off']),status:'used',at,revisionId:promoR.revisionId});
+const offEvents=[...events,gMark('2026-09-10'),pMark('2026-09-05T10:00:00.000Z'),gMark('2026-03-02','csp',ttR)];
+const offCards=[csr,hy,csp,hkd];
+test('#950: offCycleUsed per row and per currency, hand-computed; used and available are unchanged',()=>{
+ const s=walletLedgerSummary(offCards,offEvents,asOf),base=walletLedgerSummary(offCards,events,asOf);
+ assert.equal(rowOf(s,'csr').offCycleUsed,120,'Global Entry, four-year, used inside the card year');
+ assert.equal(rowOf(s,'hy').offCycleUsed,10,'one-off promo marked inside the card year');
+ assert.equal(rowOf(s,'csp').offCycleUsed,120,'four-year credit used inside the calendar year of a card without a fee date');
+ assert.equal(rowOf(s,'hkd').offCycleUsed,0);
+ assert.equal(totalOf(s,'USD').offCycleUsed,250);
+ assert.equal(totalOf(s,'HKD').offCycleUsed,0,'no USD amount in the HKD total');
+ for(const r of s.rows){const b=rowOf(base,r.cardId);assert.equal(r.used,b.used);assert.equal(r.available,b.available);assert.equal(r.notCaptured,b.notCaptured);}
+ for(const t of s.totals){const b=totalOf(base,t.currency);assert.equal(t.used,b.used);assert.equal(t.available,b.available);assert.equal(t.notCaptured,b.notCaptured);}
+ assert.equal(rowOf(base,'csr').offCycleUsed,0,'no mark, zero');
+});
+test('#950: a four-year credit used outside the window is not counted',()=>{
+ const s=walletLedgerSummary([csr],[...events,gMark('2026-05-01')],asOf);
+ assert.equal(rowOf(s,'csr').offCycleUsed,0);assert.equal(totalOf(s,'USD').offCycleUsed,0);
+ // 2026-08-01 is the first day of the card year, 2026-07-31 the last day of the previous one
+ assert.equal(rowOf(walletLedgerSummary([csr],[gMark('2026-08-01')],asOf),'csr').offCycleUsed,120);
+ assert.equal(rowOf(walletLedgerSummary([csr],[gMark('2026-07-31')],asOf),'csr').offCycleUsed,0);
+});
+test('#950: the assistant walletTotals carry the same offCycleUsed as the wallet summary',()=>{
+ // the assistant's card-year answer leaves out a card with no fee date, so compare over the dated cards
+ const dated=offCards.filter(c=>c.feeDate);
+ const q=queryCreditLedger({basis:'card-year'},{cards:dated,events:offEvents,day:asOf}),wallet=walletLedgerSummary(dated,offEvents,asOf);
+ assert.equal(q.walletTotals.length,wallet.totals.length);assert.equal(totalOf(wallet,'USD').offCycleUsed,130);
+ for(const t of wallet.totals)assert.equal(q.walletTotals.find(x=>x.currency===t.currency).offCycleUsed,t.offCycleUsed,t.currency);
 });
