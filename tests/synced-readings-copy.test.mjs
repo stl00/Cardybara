@@ -62,6 +62,6 @@ test('PRIVACY.md and the beta release notes name typed point balances as synced'
     return lines[0];
   };
   assert.match(line('PRIVACY.md', '- **Bank readings in that copy:**'), TYPED['en-US']);
-  assert.match(line('docs/release-notes/beta-1.md', '- 开启同步后，上传到服务器的是'), TYPED['zh-CN']);
+  assert.match(line('docs/release-notes/beta-1.md', '- 同步开启时，上传到服务器的是'), TYPED['zh-CN']);
   assert.match(line('docs/release-notes/beta-1.md', '- When sync is on, what goes to the server'), TYPED['en-US']);
 });
