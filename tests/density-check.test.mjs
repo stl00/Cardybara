@@ -105,7 +105,7 @@ test('the extension screens (#751) mirror the phone screens\' budgets; the ones 
     assert.deepEqual(ext.budget, phone.budget, id);
     for (const k of ['within', 'rows', 'rowButtonExclude', 'filters']) assert.equal(ext[k], phone[k], `${id} ${k}`);
   }
-  assert.deepEqual(SCREENS.filter(s => s.runtime === 'extension' && s.mode === 'report').map(s => s.id), ['ext-overview', 'ext-credits']);
+  assert.deepEqual(SCREENS.filter(s => s.runtime === 'extension' && s.mode === 'report').map(s => s.id), []);
 });
 
 test('every screen allows one primary; the screens of #749 have a button budget of 4', () => {
