@@ -72,7 +72,7 @@ import {presentCard,productDisplayName} from './cardName.js';
 import PaymentAssistant,{UnjudgedBills,loadPaymentMarks,savePaymentMarks} from './PaymentAssistant.jsx';
 import ReminderSettings,{ReminderRunner} from './ReminderSettings.jsx';
 import {readWalletDocument,writeWalletDocument,replaceWalletDocument,isNewerWalletDocument,walletImportErrorKey,cleanStoredImport} from './walletDocument.js';
-import {startWalletSync,readSyncState,readSessionToken} from './walletSync.js';
+import {startWalletSync} from './walletSync.js';
 import {GATEWAY_ORIGIN,gatewayConfigured} from '../extension-next/model-client.js';
 import AccountSettings from './AccountSettings.jsx';
 import AccountEntry from './AccountEntry.jsx';
@@ -80,7 +80,8 @@ import {noteSyncStatus} from './syncStatus.js';
 import HomeScreenBanner from './HomeScreenBanner.jsx';
 import PlaidCards from './PlaidCards.jsx';
 import PlaidOfferCard from './PlaidOfferCard.jsx';
-import {applyPlaid,matchPlaidCards,readPlaidLinks,plaidCardsToAdd,readPlaidDismissed,setPlaidDismissed} from './plaidCards.js';
+import {applyPlaid,matchPlaidCards,readPlaidLinks,readPlaidDismissed,setPlaidDismissed} from './plaidCards.js';
+import {plaidAddHeld,plaidAdds} from './plaidAutoAdd.js';
 import {readPlaidCache,createPlaidClient,PLAID_CHANGE_EVENT} from './plaidClient.js';
 import {cardsToType,isPlaidAddedHash,landingResult,startLanding} from './plaidLanding.js';
 import {PlaidLandingStrip,usePlaidLandingReads} from './PlaidLanding.jsx';
@@ -185,14 +186,14 @@ useEffect(()=>{if(plaidArrival())history.replaceState(null,'','#wallet');},[]);
 // The web wallet's "Add card" starts Plaid Link itself (owner 2026-11-25), not only the panel in Settings; the extension keeps manual adding.
 const plaidAddGateway=!collects&&platform.plaid&&gatewayConfigured?GATEWAY_ORIGIN:null;
 const plaidPairsOf=d=>matchPlaidCards(applyCardEdits(applyAgentRecords(d,collectorState?.agentRecords||[]).cards,cardEdits),plaidCards,plaidLinks);
-// With sync on, Plaid's auto-add waits for this page's first completed sync, so a card removed on another device is known here first.
+// With sync on, Plaid's auto-add waits for this page's first completed sync, so a card removed or linked on another device is known here first.
 // Offline or failing, it waits (the cards stay in the Plaid panel); 'newer' stops sync for this page, so it no longer waits.
 const [syncSettled,setSyncSettled]=useState(false);
 useEffect(()=>{const h=e=>{if(e.detail==='synced'||e.detail==='newer')setSyncSettled(true);};window.addEventListener(SYNC_STATUS_EVENT,h);return()=>window.removeEventListener(SYNC_STATUS_EVENT,h)},[]);
 // Every Plaid card that fills no wallet card and that plaidWalletCard can place becomes a manual card (#535); applyPlaid then fills it.
 // Runs on each new Plaid read; idempotent, since an added card matches its Plaid card from then on.
-const plaidAddsOf=(d,registry=stored(WALLET_CARDS_KEY,[]))=>plaidCardsToAdd({walletCards:[...applyCardEdits(applyAgentRecords(d,collectorState?.agentRecords||[]).cards,cardEdits),...registry],plaidCards,pairs:plaidPairsOf(d),dismissed:readPlaidDismissed(localStorage),removed:stored(WALLET_REMOVED_KEY,[]),bankPages:collects});
-useEffect(()=>{if(!platform.plaid||!data||!plaidCards.length)return;if(readSyncState(localStorage).on&&readSessionToken(localStorage)&&!syncSettled)return;
+const plaidAddsOf=(d,registry=stored(WALLET_CARDS_KEY,[]))=>plaidAdds({cards:applyCardEdits(applyAgentRecords(d,collectorState?.agentRecords||[]).cards,cardEdits),registry,cardEdits,plaidCards,links:plaidLinks,dismissed:readPlaidDismissed(localStorage),removed:stored(WALLET_REMOVED_KEY,[]),bankPages:collects});
+useEffect(()=>{if(!platform.plaid||!data||!plaidCards.length)return;if(plaidAddHeld(localStorage,syncSettled))return;
  const adds=plaidAddsOf(data);
  const cards=[];for(const {spec} of adds){try{cards.push(newWalletCard(spec));}catch{}}
  // The registry holds 40 cards; add what fits rather than nothing.
@@ -212,11 +213,11 @@ useEffect(()=>{if(!landing||landing.phase==='done'||!data||!plaidCards.length)re
 },[landing,plaidCards,plaidLinks,data,cardEdits,collectorState?.agentRecords]);
 // A typed point balance (#775) is read from storage while rendering, so a change only needs a new render.
 const [,setBalancesRun]=useState(0);useEffect(()=>{const h=()=>setBalancesRun(n=>n+1);window.addEventListener(MANUAL_BALANCES_EVENT,h);window.addEventListener('storage',h);return()=>{window.removeEventListener(MANUAL_BALANCES_EVENT,h);window.removeEventListener('storage',h)}},[]);
-useEffect(()=>{const h=()=>setSyncRun(n=>n+1);window.addEventListener(SYNC_CHANGE_EVENT,h);return()=>window.removeEventListener(SYNC_CHANGE_EVENT,h)},[]);
+useEffect(()=>{const h=()=>{setSyncSettled(false);setSyncRun(n=>n+1)};window.addEventListener(SYNC_CHANGE_EVENT,h);return()=>window.removeEventListener(SYNC_CHANGE_EVENT,h)},[]);
 useEffect(()=>{noteSyncStatus(null);return startWalletSync({gateway:gatewayConfigured?GATEWAY_ORIGIN:null,
  renew:()=>createAccountClient({gateway:GATEWAY_ORIGIN,storage:localStorage,mirror:platform.account?.mirror}).renewIfDue(),
  readLocal:()=>readWalletDocument({storage:localStorage,readBenefitEvents,readCostEvents}),
- applyLocal:async doc=>{await replaceWalletDocument(doc,{storage:localStorage,importBenefitEvents,importCostEvents,knownCard:c=>bankProfile(c.bank,c)&&countries[c.region]});setFavorites(new Set(stored('cardybara-favorites',[])));liveRef.current=stored(LIVE_KEY,{});for(const ev of ['cardybara-card-edits-change','cardybara-card-products-change','cardybara-payment-marks-change','cardybara-point-values-change','cardybara-reminder-settings-change',MANUAL_BALANCES_EVENT])window.dispatchEvent(new Event(ev));fetch('/data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>loadWallet(d)).catch(()=>{})},
+ applyLocal:async doc=>{await replaceWalletDocument(doc,{storage:localStorage,importBenefitEvents,importCostEvents,knownCard:c=>bankProfile(c.bank,c)&&countries[c.region]});setFavorites(new Set(stored('cardybara-favorites',[])));liveRef.current=stored(LIVE_KEY,{});for(const ev of ['cardybara-card-edits-change','cardybara-card-products-change','cardybara-payment-marks-change','cardybara-point-values-change','cardybara-reminder-settings-change',MANUAL_BALANCES_EVENT])window.dispatchEvent(new Event(ev));await fetch('/data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>loadWallet(d)).catch(()=>{})},
  onStatus:s=>{noteSyncStatus(s);window.dispatchEvent(new CustomEvent(SYNC_STATUS_EVENT,{detail:s}));if(s==='newer')message.warning(t('另一台设备用更新版本的卡疲扒拉同步过钱包。请重新加载页面更新；在这之前本机不会同步。'))}})},[syncRun]);
 useEffect(()=>{const sync=e=>{if(![LIVE_KEY,REWARD_READINGS_KEY,WALLET_CARDS_KEY,WALLET_REMOVED_KEY,'cardybara-import'].includes(e.key))return;fetch('/data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{liveRef.current=stored(LIVE_KEY,{});loadWallet(d)}).catch(()=>{})};window.addEventListener('storage',sync);return()=>window.removeEventListener('storage',sync)},[]);
 useEffect(()=>{if(!selectedDetail)setFeeFocus(null);},[selectedDetail]);

@@ -10,6 +10,7 @@ import {cardProducts} from '../src/productCatalog.js';
 import {validateCostEvent} from '../src/costTracking.js';
 import {assertWalletBody} from './helpers/account-body.mjs';
 import {withPlaidLink,savePlaidLinks,readPlaidLinks,matchPlaidCards,plaidCardsToAdd} from '../src/plaidCards.js';
+import {plaidAddHeld,plaidAdds} from '../src/plaidAutoAdd.js';
 import {SYNC_STATE_KEY,ACCOUNT_SESSION_KEY,CHANGE_EVENTS,createAccountTransport,createWalletSync,startWalletSync,mergeWalletDocuments,readSyncState,setSyncOn,stableJson,PULL_INTERVAL_MS,RETRY_DELAYS_MS} from '../src/walletSync.js';
 
 const GATEWAY='https://gateway.example.test';
@@ -279,6 +280,36 @@ test('a manual Plaid link made on A pairs the same cards on a fresh device B, an
  assert.equal(await B.engine.sync(),'synced');
  assert.deepEqual(readPlaidLinks(B.storage),[{key:'p:persist-synthetic-1',cardId:'card-1'}]);
  assert.deepEqual(plaidView(B),{pairs:['card-1'],toAdd:0},'B pairs the Plaid card with the linked card and adds no duplicate');
+});
+
+// What main.jsx's auto-add effect would add: nothing while held. `cards` is the page's wallet, which lags the stores.
+const autoAdd=(d,{cards=[],syncSettled=false}={})=>plaidAddHeld(d.storage,syncSettled)?[]:
+ plaidAdds({cards,registry:d.json('cardybara-wallet-cards-v1',[]),plaidCards:[replacementPlaid],links:readPlaidLinks(d.storage),removed:d.json('cardybara-wallet-removed-v1',[])});
+
+test('Plaid cards that arrive before the first wallet download add nothing, then pair with the synced link (#853)',async()=>{
+ const server=fakeServer(),A=device(server),B=device(server);
+ A.set('cardybara-wallet-cards-v1',[newWalletCard({bank:'Chase',name:'Synthetic Old Digits',tail:'1357'},'card-1')]);
+ savePlaidLinks(A.storage,withPlaidLink([],replacementPlaid,'card-1'),null);
+ await A.engine.sync();
+ // B: signed in with sync on, Plaid's list is here but the wallet document is not.
+ assert.deepEqual(autoAdd(B),[]);
+ B.offline();
+ assert.equal(await B.engine.sync(),'offline');
+ assert.equal(plaidAddHeld(B.storage,false),true,'a failed download keeps waiting for the retry');
+ B.online();
+ assert.equal(await B.engine.sync(),'synced');
+ // The page has not reloaded its cards yet: only the stores hold the linked card.
+ assert.deepEqual(autoAdd(B,{cards:[],syncSettled:true}),[]);
+ assert.deepEqual(autoAdd(B,{cards:B.json('cardybara-wallet-cards-v1',[]),syncSettled:true}),[]);
+ assert.deepEqual(plaidView(B),{pairs:['card-1'],toAdd:0});
+});
+
+test('signed out or with sync off, Plaid auto-add does not wait (#853)',()=>{
+ for(const options of [{signedIn:false},{on:false},{signedIn:false,on:false}]){
+  const d=device(fakeServer(),options);
+  assert.equal(plaidAddHeld(d.storage,false),false,JSON.stringify(options));
+  assert.deepEqual(autoAdd(d).map(a=>a.spec.tail),['2468'],JSON.stringify(options));
+ }
 });
 
 test('an unlink on A reaches B: B no longer pairs the cards (#803)',async()=>{
