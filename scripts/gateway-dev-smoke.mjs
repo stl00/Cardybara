@@ -13,6 +13,7 @@ import {hostedError} from '../extension-next/model-client.js';
 import {sseEvents} from '../src/cloudProtocol.js';
 import {buildWalletSummary} from '../src/walletSummary.js';
 import {fileURLToPath} from 'node:url';
+import {leakedValue} from './wallet-leak.mjs';
 
 export const ORIGIN='chrome-extension://'+'a'.repeat(32);
 const SECRETS=['4321.98','87.65','7319','2026-11-23'];
@@ -41,7 +42,8 @@ export async function smoke({base,log=console.log}){
  if(sent.length!==2)fail(`expected the question and one continuation, saw ${sent.length} requests`);
  const second=JSON.parse(sent[1]);
  if(Object.keys(second.rounds[0].results).join()!=='mock-wallet')fail('the continuation carries more than the requested wallet result');
- for(const v of SECRETS)if(sent.some(b=>b.includes(v)))fail('a wallet value reached the Worker: '+v);
+ const leaked=leakedValue(sent,SECRETS);
+ if(leaked)fail('a wallet value reached the Worker: '+leaked);
  log('PASS: one hosted turn with no invite code: answer streamed, one continuation with only the requested wallet result, no wallet value sent');
  // An older client: checks its saved code at /v1/invite, then sends it with every request.
  const check=await fetch(base+'/v1/invite',{method:'POST',headers:{Origin:ORIGIN,Authorization:'Bearer '+OLD_CODE}});

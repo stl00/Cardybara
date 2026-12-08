@@ -50,6 +50,7 @@ import {fileURLToPath} from 'node:url';
 import {findChrome} from './dev-collector/chrome-launcher.mjs';
 import {pipeCdp,pressUntil,startChrome} from './e2e-chrome.mjs';
 import {readZipEntry,zipEntryNames} from './read-zip.mjs';
+import {leakedValue} from './wallet-leak.mjs';
 import {GATEWAY_ORIGIN} from '../extension-next/model-client.js';
 import {localGateway} from '../gateway/src/local.mjs';
 import {providerResponse} from '../tests/helpers/agent-target.mjs';
@@ -651,8 +652,9 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
     for(const r of bank.gateway.requests.filter(r=>r.method==='POST')){
      if(r.authorization)throw new StepError('a gateway request carried an Authorization header; the hosted service needs no credential');
      if(r.origin!==`chrome-extension://${id}`)throw new StepError('a gateway request came without the extension origin: '+r.origin);
-     for(const v of READ_VALUES)if(r.raw.includes(v))throw new StepError(`a value read from the bank (${v}) reached the gateway`);
-     for(const v of READ_TAILS)if(r.raw.includes(v))throw new StepError(`a card tail read from the bank (${v}) reached the gateway`);
+     const value=leakedValue([r.raw],READ_VALUES),tail=leakedValue([r.raw],READ_TAILS);
+     if(value)throw new StepError(`a value read from the bank (${value}) reached the gateway`);
+     if(tail)throw new StepError(`a card tail read from the bank (${tail}) reached the gateway`);
     }
     // The hosted agent (stl00/Cardybara#210): the question, then one continuation carrying only the result of the
     // wallet tool the agent asked for. Nothing else from the wallet travels: no other result, field or round.
