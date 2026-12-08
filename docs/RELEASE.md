@@ -55,6 +55,15 @@ The web channel is deployed by `.github/workflows/web-deploy.yml` (`tests/web-de
 
 The workflow uses the Pages project `cardybara-app` and the `web` environment's `CLOUDFLARE_API_TOKEN` (Pages: Edit only) and `CLOUDFLARE_ACCOUNT_ID`. A production job fails if either secret is missing. Preview jobs skip deployment when either is missing. After a production deployment, the job checks that the homepage at `cardybara.dev` references the built JavaScript entry bundle and serves that bundle with the expected SHA-256.
 
+### Web alert: undeployed
+
+The daily heartbeat (`.github/workflows/ops-heartbeat.yml`, `scripts/ops-heartbeat.mjs`, #1030) opens `Web alert: undeployed` (labels `agent-incident` and `P1`) when a commit on `main` older than 6 hours (`WEB_THRESHOLD_HOURS`) is newer than the newest commit with a successful `Deploy production` job in a push run of `web-deploy.yml`. It comments on the open incident at most once a day, and comments "Healthy again" and closes it once every commit older than 6 hours is in a successful deploy. Each listed commit shows its run's conclusion and URL, or `no workflow run`. It reads only GitHub's API; it does not request the live site. Being daily, it can report a stopped deploy up to about 30 hours after the merge.
+
+When it fires:
+- `no workflow run`, or a failed run with no jobs: check that `web-deploy.yml` is valid and enabled in the Actions tab.
+- A failed run: open it and read the failed job. Red `Build web` or `Web checks and mobile E2E` is fixed on `main`; a `Deploy production` failure is usually the `web` environment's secrets or Cloudflare, and the job can be re-run once fixed.
+- A bad build that is already live is rolled back as above. A rollback by re-running an older job does not raise this alert.
+
 ## Friends beta (scoped build)
 
 `release.json` sets the beta: `channel: "beta"`, a `-beta.N` label, `banks: ["Chase","Amex US"]` and `notes` (the file packaged as `RELEASE-NOTES.txt`). The release builder writes `banks` into `build-scope.js` in the package and Vite bakes the same list into the wallet bundle (`scripts/build-scope.mjs`), so the package offers only those banks: the wallet, popup and collector panel list no other bank, and the worker's protocol refuses to start or turn on one (`bank_not_offered`). The other adapters stay in the code; source, tests and an unscoped `release.json` keep every bank. Manual add still offers every catalogue card and says that live reading covers only the beta banks. The dev extension follows `release.json` too, so it matches the package byte for byte; `CARDYBARA_ALL_BANKS=1 npm run build:dev-extension` (or `npm run dev`) keeps every bank for bank work, and `build-release.py` refuses to package with that variable set. The package audit checks the packaged scope against `release.json` and the wallet bundle. Testers follow `docs/BETA-INSTALL.md`; the user-facing notes are `docs/release-notes/<label>.md` and the in-extension page 关于这个版本 (`src/ReleaseNotes.jsx`).

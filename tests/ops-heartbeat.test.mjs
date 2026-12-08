@@ -5,7 +5,8 @@ import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {decide,newestReport,check,isDryRun,MARKER,WEEKLY_TITLE,WEEKLY_LABEL,TITLE,LABELS,DOCS_URL,MAX_DAYS,
- decideUndeployed,checkUndeployed,deployedCommit,prNumber,isGatewayFile,GATEWAY_DIR,GATEWAY_FILES,UNDEPLOYED_TITLE,UNDEPLOYED_DAYS,readVersion,needsVersion,GATEWAY_ORIGIN,WEEKLY_COMMIT,includesWeeklyCode} from '../scripts/ops-heartbeat.mjs';
+ decideUndeployed,checkUndeployed,deployedCommit,prNumber,isGatewayFile,GATEWAY_DIR,GATEWAY_FILES,UNDEPLOYED_TITLE,UNDEPLOYED_DAYS,readVersion,needsVersion,GATEWAY_ORIGIN,WEEKLY_COMMIT,includesWeeklyCode,
+ decideWebDeploy,checkWebDeploy,WEB_TITLE,WEB_THRESHOLD_HOURS,WEB_DOCS_URL} from '../scripts/ops-heartbeat.mjs';
 import {TITLE as WEEKLY_SOURCE_TITLE,LABEL as WEEKLY_SOURCE_LABEL,reportBody,previousWeek} from '../gateway/src/weekly.js';
 import {buildGateway} from '../scripts/build-gateway.mjs';
 import {LABELS as ALERT_LABELS} from '../gateway/src/alerts.js';
@@ -479,4 +480,104 @@ test('never posted dry run writes nothing', ()=>{
 test('readVersion keeps a valid uploadedAt and drops a bad one', async()=>{
  assert.deepEqual(await versionOf(reply(200,{commit:VER,uploadedAt:'2026-11-20T00:00:00.000Z'})),{commit:VER,uploadedAt:'2026-11-20T00:00:00.000Z'});
  assert.deepEqual(await versionOf(reply(200,{commit:VER,uploadedAt:'soon'})),{commit:VER});
+});
+
+// --- Undeployed web channel (#1030) ---
+
+const HOUR=3600000;
+const sha=n=>String(n).repeat(40);
+const runUrl=n=>'https://github.com/o/r/actions/runs/'+n;
+/** A commit on main merged hoursAgo; conclusion null means no workflow run. */
+const web=(n,hoursAgo,conclusion='success')=>({sha:sha(n),at:NOW-hoursAgo*HOUR,deployed:conclusion==='success',run:conclusion?{conclusion,status:'completed',url:runUrl(n)}:null});
+const incident=hoursAgo=>({number:12,updated_at:new Date(NOW-hoursAgo*HOUR).toISOString()});
+
+test('web: all deployed is no action', ()=>{
+ const d=decideWebDeploy({commits:[web(1,10),web(2,30)],now:NOW});
+ assert.deepEqual([d.action,d.reason],['none','deployed']);
+});
+
+test('web: a commit with no run older than the threshold opens, listing only ids, dates, results and the docs', ()=>{
+ const d=decideWebDeploy({commits:[web(1,WEB_THRESHOLD_HOURS+1,null),web(2,30)],now:NOW});
+ assert.equal(d.action,'open');
+ assert.deepEqual(d.stale.map(c=>c.sha),[sha(1)]);
+ assert.ok(d.body.includes('- '+'1'.repeat(12)+', merged 2026-12-05: no workflow run'));
+ assert.ok(d.body.includes('newest deployed commit: '+'2'.repeat(12)));
+ assert.ok(d.body.includes('"Web rollback": '+WEB_DOCS_URL));
+});
+
+test('web: a failed production job opens and names the conclusion and run', ()=>{
+ const d=decideWebDeploy({commits:[web(1,8,'failure'),web(2,30)],now:NOW});
+ assert.equal(d.action,'open');
+ assert.ok(d.body.includes('run failure, '+runUrl(1)));
+});
+
+test('web: an undeployed commit inside the threshold is no action; a later deploy covers an earlier failure', ()=>{
+ assert.equal(decideWebDeploy({commits:[web(1,WEB_THRESHOLD_HOURS-1,null),web(2,30)],now:NOW}).action,'none');
+ assert.equal(decideWebDeploy({commits:[web(1,8),web(2,9,'failure')],now:NOW}).action,'none');
+});
+
+test('web: healthy with an open incident closes it; no evidence either way never does', ()=>{
+ const d=decideWebDeploy({commits:[web(1,1,null),web(2,30)],open:incident(30),now:NOW});
+ assert.equal(d.action,'close');
+ assert.match(d.body,/^Healthy again/);
+ assert.equal(decideWebDeploy({commits:[web(1,1,null)],open:incident(30),now:NOW}).action,'none');
+ assert.equal(decideWebDeploy({commits:[],open:incident(30),now:NOW}).action,'none');
+});
+
+test('web: an open incident gets at most one comment in 23 hours', ()=>{
+ const commits=[web(1,8,'failure'),web(2,30)];
+ assert.deepEqual(decideWebDeploy({commits,open:incident(22),now:NOW}).action,'none');
+ const d=decideWebDeploy({commits,open:incident(24),now:NOW});
+ assert.equal(d.action,'comment');
+ assert.match(d.body,/^Still undeployed/);
+});
+
+/** In-memory `gh` for the web check. rows: newest first, [n, hoursAgo, run conclusion|null, production job conclusion]. */
+function webRepo(rows,{incidents=[]}={}){
+ const calls=[];
+ const run=args=>{
+  calls.push(args);
+  if(args[0]==='issue')return args[1]==='list'?JSON.stringify(incidents):'';
+  const path=args[1];
+  if(path.startsWith('repos/o/r/commits?sha=main'))return JSON.stringify(rows.map(([n,h])=>({sha:sha(n),commit:{committer:{date:new Date(NOW-h*HOUR).toISOString()}}})));
+  if(path.startsWith('repos/o/r/actions/workflows/web-deploy.yml/runs?branch=main&event=push'))return JSON.stringify({workflow_runs:rows.filter(r=>r[2]).map(([n,h,c])=>({id:n,head_sha:sha(n),status:'completed',conclusion:c,html_url:runUrl(n),created_at:new Date(NOW-h*HOUR).toISOString()}))});
+  const m=path.match(/^repos\/o\/r\/actions\/runs\/(\d+)\/jobs\?filter=all/);
+  assert.ok(m,'unexpected gh call '+path);
+  const job=rows.find(r=>r[0]===Number(m[1]))[3];
+  return JSON.stringify({jobs:job?[{name:'Build web',conclusion:'success'},{name:'Deploy production',conclusion:job}]:[]});
+ };
+ return {run,calls,writes:()=>calls.filter(a=>a[0]==='issue'&&a[1]!=='list')};
+}
+
+test('checkWebDeploy: only a successful Deploy production job counts; opens with the labels and stops reading there', ()=>{
+ const g=webRepo([[1,7,null],[2,8,'success','skipped'],[3,9,'failure','failure'],[4,10,'success','success'],[5,11,'success','success']]);
+ const d=checkWebDeploy({repo:'o/r',now:NOW,run:g.run,log:()=>{}});
+ assert.deepEqual([d.action,d.commit,d.stale.map(c=>c.sha)],['open',sha(4),[sha(1),sha(2),sha(3)]]);
+ const [w]=g.writes();
+ assert.deepEqual(w.slice(0,10),['issue','create','--repo','o/r','--title',WEB_TITLE,'--label',LABELS[0],'--label',LABELS[1]]);
+ assert.equal(g.calls.some(a=>a[1].includes('/runs/5/')),false);
+});
+
+test('checkWebDeploy: recovery closes only the web incident; a dry run writes nothing', ()=>{
+ const incidents=[{number:7,title:UNDEPLOYED_TITLE,updatedAt:'2026-12-01T00:00:00Z'},{number:12,title:WEB_TITLE,updatedAt:'2026-12-01T00:00:00Z'}];
+ const dry=webRepo([[1,7,'success','success']],{incidents}),logs=[];
+ assert.equal(checkWebDeploy({repo:'o/r',now:NOW,run:dry.run,log:l=>logs.push(l),dryRun:true}).action,'close');
+ assert.deepEqual(dry.writes(),[]);
+ assert.equal(logs[0],'web: close (deployed, newest deployed commit '+'1'.repeat(12)+') [dry run]');
+ const g=webRepo([[1,7,'success','success']],{incidents});
+ checkWebDeploy({repo:'o/r',now:NOW,run:g.run,log:()=>{}});
+ assert.deepEqual(g.writes()[0].slice(0,3),['issue','close','12']);
+});
+
+test('checkWebDeploy: an unreadable API throws instead of opening or closing', ()=>{
+ const writes=[];
+ assert.throws(()=>checkWebDeploy({repo:'o/r',now:NOW,run:a=>{if(a[0]==='issue'){writes.push(a);return '[]';}throw Error('HTTP 502');},log:()=>{}}),/502/);
+ assert.deepEqual(writes,[]);
+});
+
+test('workflow: both jobs may read Actions runs, and the CLI keeps a web read failure from silencing the gateway checks', ()=>{
+ const y=readFileSync(new URL('../.github/workflows/ops-heartbeat.yml',import.meta.url),'utf8');
+ for(const name of ['heartbeat','dry-run'])assert.match(job(y,name),/actions: read/);
+ const src=readFileSync(new URL('../scripts/ops-heartbeat.mjs',import.meta.url),'utf8');
+ assert.match(src,/try\{checkWebDeploy\(\{repo,dryRun\}\);\}catch/);
 });
