@@ -10,6 +10,7 @@ import {programmeTotals} from '../src/pointsPooling.js';
 import {runWalletTool} from '../src/walletAgent.js';
 import {validWalletDocument} from '../gateway/src/walletSchema.js';
 import {assertWalletBody} from './helpers/account-body.mjs';
+import {checkAccountBody} from '../scripts/check-web.mjs';
 
 const MR='programme.amex-membership-rewards-us',UR='programme.chase-ultimate-rewards';
 const card=(id,bank,name)=>({id,bank,region:'US',currency:'USD',name,tail:'0000'});
@@ -63,6 +64,21 @@ test('backup export and import and sync round-trip typed balances; a clear is no
  const gone=mergeWalletDocuments({base:null,local:{...doc,walletCards:{cards:[],removed:[{id:'ag',bank:'Amex US',tail:'0000'}]}},remote:doc,localNewer:true});
  assert.deepEqual(gone.manualBalances,emptyManualBalances());
  removeManualBalances(B,'ag');assert.deepEqual(readManualBalances(B),emptyManualBalances());
+});
+
+test('the sync boundary allows only card, programme, amount and entry time in a typed balance row (#1036)',async()=>{
+ const storage=memory();set(storage,'ag',MR,50000);set(storage,'cp',UR,7000);set(storage,'cp',UR,null,T2);
+ const doc=await readWalletDocument({storage,...ledgers});
+ assert.deepEqual(doc.manualBalances.rows.map(r=>r.amount),[50000,null]);
+ assert.deepEqual(checkAccountBody(JSON.stringify({document:doc})),[]);
+ const row=doc.manualBalances.rows[0];
+ const check=section=>checkAccountBody({document:{...doc,manualBalances:section}});
+ for(const [bad,key] of [[{note:'synthetic'},'key note'],[{amount:'5'},'amount'],[{amount:-1},'amount'],[{amount:1.5},'amount'],
+   [{programmeId:'programme.amex-membership-rewards-hk'},'programmeId'],[{at:'yesterday'},'at'],[{card:'free text from a page'},'card']]){
+  const problems=check({schema:1,rows:[{...row,...bad}]});
+  assert.equal(problems.length,1,key);assert.match(problems[0],new RegExp(`typed balance ${key}`));
+ }
+ for(const section of [{schema:2,rows:[]},{schema:1,rows:[],label:'synthetic'},{schema:1},null])assert.equal(check(section).length,1);
 });
 
 test('format 7: a version 6 document upgrades with an empty manualBalances section',()=>{

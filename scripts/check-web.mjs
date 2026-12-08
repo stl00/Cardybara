@@ -45,6 +45,22 @@ function checkRewards(section, add) {
     if (!amount(row.amount) || row.amount < 0 || !text(/^[^<>\r\n]{1,60}$/)(row.label)) add('account body carries a point reading that is not an allowed value');
   }
 }
+// Point balances the user typed in (#775): card, programme, a whole number or null (cleared) and the entry time.
+const MANUAL_KEYS = ['card', 'programmeId', 'amount', 'at'];
+const MANUAL_VALUES = {
+  card: text(/^[a-zA-Z0-9-]{1,64}$/),
+  programmeId: text(/^programme\.(?:amex-membership-rewards-us|chase-ultimate-rewards)$/),
+  amount: v => v === null || (Number.isSafeInteger(v) && v >= 0),
+  at: text(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})$/),
+};
+function checkManualBalances(section, add) {
+  if (section === undefined) return;
+  if (section?.schema !== 1 || !Array.isArray(section.rows) || Object.keys(section).some(k => k !== 'schema' && k !== 'rows')) return add('account body carries a typed balance section that is not schema 1 rows');
+  for (const row of section.rows) {
+    for (const key of Object.keys(row ?? {})) if (!MANUAL_KEYS.includes(key)) add(`account body carries a typed balance key ${key}`);
+    for (const key of MANUAL_KEYS) if (!MANUAL_VALUES[key](row?.[key])) add(`account body carries a typed balance ${key} that is not an allowed value`);
+  }
+}
 export function checkAccountBody(body, {allowed = null} = {}) {
   const problems = [];
   let doc = body;
@@ -60,6 +76,7 @@ export function checkAccountBody(body, {allowed = null} = {}) {
   visit(doc, 'body');
   checkReadings((doc?.document ?? doc)?.bankReadings, message => problems.push(message));
   checkRewards((doc?.document ?? doc)?.rewardReadings, message => problems.push(message));
+  checkManualBalances((doc?.document ?? doc)?.manualBalances, message => problems.push(message));
   if (allowed && doc && typeof doc === 'object') {
     const wallet = doc.document ?? doc;
     for (const key of Object.keys(wallet)) if (!allowed.includes(key)) problems.push(`account body carries ${key}, which is outside the wallet document`);

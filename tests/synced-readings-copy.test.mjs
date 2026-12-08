@@ -15,7 +15,13 @@ const REQUIRED = {
   'zh-TW': [/帳單日/, /積分和獎勵餘額/, /每張卡、每個積分計劃/, /計劃名稱、餘額和單位、讀取時間和讀取方式/, /頁面文字、頁面網址或頁面證據/],
   'en-US': [/statement date/, /point and reward balances/, /for each card and programme/, /programme name as the bank printed it, the balance and its unit, when it was read and how/, /no page text, page address or page evidence/],
 };
-const names = (copy, lang, where) => { for (const re of REQUIRED[lang]) assert.match(copy, re, `${where} (${lang})`); };
+// #1036: balances the user typed in (#775) are named in the same lists.
+const TYPED = {
+  'zh-CN': /你手动输入的积分余额（卡片、积分计划、数额、输入时间）/,
+  'zh-TW': /你手動輸入的積分餘額（卡片、積分計劃、數額、輸入時間）/,
+  'en-US': /point balances you typed in \(card, programme, amount, when entered\)/i,
+};
+const names = (copy, lang, where) => { for (const re of [...REQUIRED[lang], TYPED[lang]]) assert.match(copy, re, `${where} (${lang})`); };
 const pageStrings = source => [...source.matchAll(/'([^'\n]*[一-鿿][^'\n]*)'/g)].map(m => m[1]);
 const SYNC_LIST = /上传到服务器的是钱包数据本身/;
 
@@ -47,4 +53,15 @@ test('the product site lists the statement date and point balances as synced', (
     assert.equal(lists.length, 1, `${cls} synced-data list`);
     names(lists[0][1], lang, 'site');
   }
+});
+
+test('PRIVACY.md and the beta release notes name typed point balances as synced', () => {
+  const line = (path, start) => {
+    const lines = read(path).split('\n').filter(l => l.startsWith(start));
+    assert.equal(lines.length, 1, `${path}: ${start}`);
+    return lines[0];
+  };
+  assert.match(line('PRIVACY.md', '- **Bank readings in that copy:**'), TYPED['en-US']);
+  assert.match(line('docs/release-notes/beta-1.md', '- 开启同步后，上传到服务器的是'), TYPED['zh-CN']);
+  assert.match(line('docs/release-notes/beta-1.md', '- When sync is on, what goes to the server'), TYPED['en-US']);
 });
