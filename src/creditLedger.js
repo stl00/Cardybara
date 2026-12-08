@@ -34,6 +34,7 @@ export function cyclesInWindow(rule,window,feeDate){
 }
 // A card-year or fee-month credit has no cycle before the card's first one, and cyclesInWindow stops at a day with no cycle,
 // so in the opening year it starts looking at that first cycle: the opening day, or the first of the month after it (#985).
+// Both bases need this: the first card year starts on the opening day, before the first fee-month window (#1004).
 function sinceOpened(rule,window,opened){
  if(!opened||!FEE_DATE_PERIODS.has(rule.period))return window;
  const first=rule.period==='account-anniversary'?opened:new Date(Date.UTC(Number(opened.slice(0,4)),Number(opened.slice(5,7)),1)).toISOString().slice(0,10);
@@ -111,7 +112,7 @@ const inTerms=(b,day)=>(!b.validFrom||b.validFrom<=day)&&(!b.validThrough||b.val
  * credit counts too: stopping reminders does not undo what the user captured (#832). Null when
  * there is nothing, so a card without a product change gets exactly the entry it always did.
  */
-function earlierProductLine(card,profile,events,window,feeDate,asOf,opened){
+function earlierProductLine(card,profile,events,window,feeDate,asOf,opened,firstDay){
  if(!window)return null;
  const current=new Set((profile.benefits||[]).map(b=>b.knowledgeRuleId)),ids=new Set();
  for(const e of events||[]){
@@ -125,7 +126,7 @@ function earlierProductLine(card,profile,events,window,feeDate,asOf,opened){
   if(!b||!['credit','promo'].includes(b.category)||b.applicability)continue;
   let used=0,count=0;
   if(CYCLES.has(b.period)){
-   for(const p of cyclesInWindow(b,sinceOpened(b,window,opened),feeDate).filter(p=>(!opened||p.end>=opened)&&(!b.validFrom||b.validFrom<=p.end)&&(!b.validThrough||b.validThrough>=p.start))){
+   for(const p of cyclesInWindow(b,sinceOpened(b,window,firstDay),feeDate).filter(p=>(!opened||p.end>=opened)&&(!b.validFrom||b.validFrom<=p.end)&&(!b.validThrough||b.validThrough>=p.start))){
     const row=cycleRow(card,b,p,events,asOf,{partialAtLimit:true});
     if(row&&row.used>0&&(row.status==='used'||row.status==='partial')){used=cents(used+row.used);count++;}
    }
@@ -163,8 +164,8 @@ export function creditLedger(cards,events,asOf,{basis='card-year',previous=false
  for(const card of cards||[]){
   const profile=profileForCard(card,{asOf:knowledgeAsOf});if(!profile)continue;
   const feeDate=cleanFeeDate(card.feeDate)?card.feeDate:null,span=ledgerWindow(basis,feeDate,asOf,{previous});
-  // Calendar year only (#985): the card-year window already starts at or after the opening day. Without a year on the fee date the opening day is unknown and nothing is left out.
-  const opened=basis==='calendar-year'&&feeDate?.year!=null?feeDayIn(feeDate,feeDate.year):null,notOpenYet=!!opened&&span.end<opened,window=notOpenYet?null:span;
+  // Leaving cycles out is calendar year only (#985): the card-year window already starts at or after the opening day. Without a year on the fee date the opening day is unknown and nothing is left out.
+  const firstDay=feeDate?.year!=null?feeDayIn(feeDate,feeDate.year):null,opened=basis==='calendar-year'?firstDay:null,notOpenYet=!!opened&&span.end<opened,window=notOpenYet?null:span;
   const fee=profile.fees?.currency===card.currency||!card.currency?profile.fees?.primaryAnnual??null:null;
   const entry={cardId:card.id,basis,previous,currency:card.currency||profile.fees?.currency,period:window,annualFee:fee,...ZERO(),credits:[],needsFeeDate:false,beforeCard:notOpenYet,excluded:{cardYearCredits:0,oneOffOrOngoing:0},offCycle:{available:0,used:0,count:0,credits:[]}};
   const totals=ZERO();
@@ -182,7 +183,7 @@ export function creditLedger(cards,events,asOf,{basis='card-year',previous=false
    }
    if(FEE_DATE_PERIODS.has(b.period)&&!feeDate&&basis==='calendar-year'){if(isDismissed)continue;entry.excluded.cardYearCredits++;entry.needsFeeDate=true;continue;}
    if(!window)continue;
-   const from=sinceOpened(b,window,opened);
+   const from=sinceOpened(b,window,firstDay);
    const cycles=revisionCycles(b,from,feeDate,knowledgeAsOf||knowledgeManifest.asOf)||cyclesInWindow(b,from,feeDate).filter(p=>(!b.validFrom||b.validFrom<=p.end)&&(!b.validThrough||b.validThrough>=p.start)).map(p=>({period:p,rule:b}));
    // A cycle that contains the opening day stays, so a mark in it is never dropped.
    const rows=cycles.filter(c=>!opened||c.period.end>=opened).map(c=>cycleRow(card,c.rule,c.period,events,asOf)).filter(r=>r&&(!isDismissed||r.used>0&&(r.status==='used'||r.status==='partial')));
@@ -191,7 +192,7 @@ export function creditLedger(cards,events,asOf,{basis='card-year',previous=false
    entry.credits.push(credit);sum(totals,credit);
   }
   if(basis==='card-year'&&!window){if(previous&&feeDate)entry.beforeCard=true;else entry.needsFeeDate=true;}
-  const earlier=earlierProductLine(card,profile,events,window,feeDate,asOf,opened);
+  const earlier=earlierProductLine(card,profile,events,window,feeDate,asOf,opened,firstDay);
   if(earlier){totals.used=cents(totals.used+earlier.used);entry.earlierProduct=earlier;}
   Object.assign(entry,totals);
   entry.netOfFee={used:fee==null?null:cents(entry.used-fee),available:fee==null?null:cents(entry.available-fee)};
