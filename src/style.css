@@ -280,3 +280,10 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .mobile-tabbar.is-over{z
 .use-on-phone{margin-top:16px;padding-top:16px;border-top:1px solid rgba(5,5,5,.06)}
 .use-on-phone-body{display:flex;gap:16px;align-items:flex-start;margin-top:8px;flex-wrap:wrap}
 .use-on-phone-body>div:last-child{flex:1;min-width:200px}
+/* Quiet UI, issue 764: at desktop width a row's extra actions show on hover, keyboard focus or while its menu is open, like a
+   wallet tile's ⋯. Phones and touch screens keep them visible. */
+@media (min-width:768px) and (not (pointer:coarse)){
+ .page-overview .payment-row:not(:hover):not(:focus-within) .more-menu-trigger:not(.ant-dropdown-open),
+ .page-credits .credit-row:not(:hover):not(:focus-within) .more-menu-trigger:not(.ant-dropdown-open),
+ .page-overview .credit-row:not(:hover):not(:focus-within):not(:has(.ant-dropdown-open)) .credit-row-actions{opacity:0}
+}

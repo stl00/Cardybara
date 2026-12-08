@@ -26,9 +26,9 @@
 // the same page, budgets, `within`, rows and filters as the phone screen named by `route`, with what only the extension
 // shows (bank refresh, Manage banks, the "refresh bank" notice). Recorded 2026-12-03 before any change. ext-wallet went
 // from 5 to 4 buttons when Manage banks moved into the Data menu on desktop (it is also in the side navigation).
-// ext-overview and ext-credits stay in 'report': at desktop width the Overview fits the whole heading row, the unjudged
-// bills notice, the payment rows and a credit row (12 buttons in the page body, two primaries), and Credits keeps its
-// heading Data menu, the summary ⋯, Filter and a row's own action plus ⋯ (5); each needs more than one control moved.
+// ext-overview and ext-credits enforce since #764. At desktop width on the Overview, Add card is in the Data menu, the
+// unjudged-bills notice leaves refreshing to the heading's Refresh all banks, View all is behind the credit card's ⓘ, and
+// a payment row's ⋯ and a credit row's actions show on hover or keyboard focus; so does a row's ⋯ on Credits.
 export const PARAGRAPH_CHARS = 40;
 export const OVERDUE_TAG = 'Due date passed';
 export const NOT_PRIMARY = '.more-menu-trigger,.add-card-more';
@@ -123,9 +123,9 @@ const extension = (route, mode, baseline) => {
   return {...phone, id: 'ext-' + route, label: phone.label + ', extension 1280x800', route, runtime: 'extension', mode, baseline};
 };
 SCREENS.push(
-  extension('overview', 'report', {buttons: 15, tags: 4, alerts: 1, paragraphs: 1, primaries: 2}),
+  extension('overview', 'enforce', {buttons: 15, tags: 4, alerts: 1, paragraphs: 1, primaries: 2}),
   extension('wallet', 'enforce', {tagsPerRow: 1, buttonsPerRow: 0, alerts: 0, buttons: 5, primaries: 1}),
   extension('drawer', 'enforce', {buttons: 3, tags: 0, alerts: 0, primaries: 1}),
-  extension('credits', 'report', {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, buttons: 6, primaries: 1}),
+  extension('credits', 'enforce', {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, buttons: 6, primaries: 1}),
   extension('rewards', 'enforce', {paragraphs: 0, alerts: 0, buttons: 2, primaries: 0}),
 );
