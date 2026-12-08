@@ -229,6 +229,11 @@ async function launch(profile,bank){
  return {child,cdp:pipeCdp(child,{timeoutMs:()=>STEP_MS})};
 }
 
+// Negative controls only: wraps the page's fetch so `tamper` changes the body of each request to the hosted agent,
+// matched by path because the client adds a query (`?build=`, #881), and counts the bodies it really changed.
+export const NEVER_TAMPERED='the negative control never changed a request to the hosted agent';
+export const tamperScript=tamper=>`(()=>{const real=window.fetch;window.__e2eTampered=0;window.fetch=async(url,init)=>{if(new URL(url?.url??url,location.href).pathname==='/v1/chat'&&init?.body){const body=JSON.parse(init.body),before=JSON.stringify(body);(${tamper})(body);const after=JSON.stringify(body);if(after!==before){window.__e2eTampered++;init={...init,body:after};}}return real(url,init);};return true;})()`;
+
 // --- the main path -------------------------------------------------------------------------
 export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,restart=false,beforeRestart,expiredLogin=false,expire=expireBankSession,requireExpired=true,cancel=false,stop=stopFromWallet,stopGuide=stopFromGuide,stopWaiting=stopFromWallet,chat=false,chatKey=TEST_KEY,chatScript=null,hosted=false,tamper=null,clientDailyRequests=50,afterMain=null,cards=false,citi=false,citiWhileWaiting=null,citiStopGuide=stopFromGuide,cardFeeDate={month:2,day:29},cardQuery=null,upgradeFrom=null,mutatePrevious,swap=true}={}){
  if([restart,expiredLogin,cancel,chat,cards,citi,!!upgradeFrom].filter(Boolean).length>1)throw Error('run --restart, --expired-login, --cancel, --chat, --cards, --citi and --upgrade-from separately: each starts from the end of the main path');
@@ -624,7 +629,7 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
 
    await evaluate('wallet','location.hash="advisor"');
    // Negative controls only: the page's requests to the hosted agent are changed before they leave it.
-   if(tamper)await evaluate('wallet',`(()=>{const real=window.fetch;window.fetch=async(url,init)=>{if(String(url).endsWith('/v1/chat')&&init?.body){const body=JSON.parse(init.body);(${tamper})(body);init={...init,body:JSON.stringify(body)};}return real(url,init);};return true;})()`);
+   if(tamper)await evaluate('wallet',tamperScript(tamper));
    const box=await until('the chat composer to accept text',()=>evaluate('wallet',`(()=>{const el=document.querySelector('.chat-compose textarea');if(!el||el.disabled)return false;el.focus();return true;})()`));
    if(!box)throw new StepError('no chat composer');
    await cdp.send('Input.insertText',{text:QUESTION},sessions.wallet);
@@ -636,7 +641,9 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
     const failed=['这次没有完成，AI 服务可能暂时不可用。可以重试；你的钱包没有被修改。','聊天助手已在设置里关闭，钱包其他功能不受影响。','已达到托管服务的用量上限，请稍后再试。','今天从这个网络使用托管服务的次数已到上限，请明天再试。'].find(zh=>JSON.parse(words(zh)).some(w=>t.includes(w)));
     if(failed)throw new StepError('the chat failed instead of answering: '+failed);
     return t.includes(ANSWER_MARK);
-   },STEP_MS*2);
+   },STEP_MS*2)
+   // A control that changed nothing proves nothing, whatever the chat then did (stl00/Cardybara#888 added a query).
+   .finally(async()=>{if(tamper&&!await evaluate('wallet','window.__e2eTampered||0'))throw new StepError(NEVER_TAMPERED);});
    const chats=bank.model.requests.filter(r=>r.method==='POST');
    if(chats.length!==chatScript.length)throw new StepError(`the chat asked the model ${chats.length} times, the script has ${chatScript.length} steps`);
    for(const r of bank.model.requests){
