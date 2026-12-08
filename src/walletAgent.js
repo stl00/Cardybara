@@ -306,6 +306,11 @@ function tripCashNote(legs,args){
  return one?'Only the '+legs[0]+' has a stated cash price, so only '+legs[0]+'.cashComparison exists; the '+(legs[0]==='flight'?'stay':'flight')+' has none. Report that verdict as given and give no cash figure for the other leg.'
   :'Each leg\'s cash comparison is computed in code on its own: flight.cashComparison and stay.cashComparison. Report each verdict as given. No combined cash figure is given; never add the two legs\' cash or points value yourself'+(mismatch?', and the fare is in '+args.cashFareCurrency+' while the rate is in '+args.cashRateCurrency+': do not convert either.':'.');
 }
+// #1003: protection questions run find_benefits beside find_protections, so an empty protection search must carry the same
+// "no record is not no coverage" rule; the usual empty-result wording and scenario suggestions read as "this card has none".
+const protectionSearch=args=>args?.category==='protection';
+const NO_PROTECTION_RECORD='No protection record matched this search. That says nothing about what the card covers: say no record was found and that the card\'s guide to benefits controls and may still list coverage. Never say the card has no coverage or does not cover it.';
+const noSubjectNote=args=>protectionSearch(args)?NO_PROTECTION_RECORD:'No benefit record of the held cards is about this. Tell the user none of their cards lists a benefit for it; do not offer unrelated benefits.';
 export function runWalletTool(call,ctx){return runTool(call,ctx,{});}
 // Async path (#295): find_benefits may ask an answer judge (ctx.judge={question,complete,maxCalls,used}) when the search is weak. Every other tool, and a strong match, is the synchronous result.
 // A judge that rejects every top rule empties the list as an unknownSubject, the shape the assistant already reads as "no held card lists this". Any judge failure keeps the rules (fail open).
@@ -316,7 +321,7 @@ export async function runWalletToolAsync(call,ctx){
   let asked=false;
   const out=await gatedJudge(judge.question||call.function&&JSON.parse(call.function.arguments||'{}').query,found.rules,async m=>{asked=true;return judge.complete(m);});
   if(asked)judge.used=(judge.used||0)+1;
-  if(out.judged&&out.rules.length===0)return {...result,totalMatches:0,truncated:false,rules:[],suggestions:undefined,unknownSubject:{named:String(judge.question||'').slice(0,120),note:'No benefit record of the held cards is about this. Tell the user none of their cards lists a benefit for it; do not offer unrelated benefits.'}};
+  if(out.judged&&out.rules.length===0)return {...result,totalMatches:0,truncated:false,rules:[],suggestions:undefined,unknownSubject:{named:String(judge.question||'').slice(0,120),note:noSubjectNote(JSON.parse(call.function.arguments))}};
  }catch(error){if(error?.name==='AbortError'||ctx.signal?.aborted)throw error;}
  return result;
 }
@@ -454,7 +459,8 @@ function runTool(call,ctx,sink){
    if(unheld)return {...empty,unheldProduct:{named:unheld.named,...(unheld.catalogued!=null?{catalogued:unheld.catalogued}:{}),note:'No held card is this product. Tell the user it is not among their cards; do not list other cards\' benefits instead. If they may mean a held card under another name, list_cards shows the names.'}};
    // Nothing in any benefit record is about the thing asked: say so rather than offer benefits that only share a word like "annual".
    if(fees.foreignTransactionFees){const rest=restOfQuery(args.query,selected),other=asksAnythingElse(rest)||args.scenarioId||args.category?searchBenefitKnowledge(rest||args.query,selected,day,args):null,kept=other?.wordMatches?other.rules:[];return {...empty,totalMatches:kept.length,truncated:!!(other?.wordMatches&&other.truncated),rules:kept.map(r=>publicRule(r,selected,language)),...fees};}
-   if(found.unknownSubject)return {...empty,unknownSubject:{named:found.unknownSubject.named,note:'No benefit record of the held cards is about this. Tell the user none of their cards lists a benefit for it; do not offer unrelated benefits.'}};
+   if(found.unknownSubject)return {...empty,unknownSubject:{named:found.unknownSubject.named,note:noSubjectNote(args)}};
+   if(!found.rules.length&&protectionSearch(args))return {...empty,notFoundNote:NO_PROTECTION_RECORD};
    // No rule, or rules kept only by the filters with no word of the query in them: suggest where the query does match.
    return {coverage:'Public eligibility does not confirm enrollment; not an exhaustive benefit inventory.',asOf:day,scope,matchedCards:selected.map(c=>c.name),totalMatches:found.total,truncated:found.truncated,retrievalMethod:found.method,rules:found.rules.map(r=>publicRule(r,selected,language)),...(found.wordMatches?{}:{suggestions:suggestScenarios(args,selected,day)})};
   }
