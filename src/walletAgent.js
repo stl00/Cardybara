@@ -325,6 +325,16 @@ export async function runWalletToolAsync(call,ctx){
  }catch(error){if(error?.name==='AbortError'||ctx.signal?.aborted)throw error;}
  return result;
 }
+// Point balances the user typed in (#775), never bank readings. Only the local agent is given them (ctx.balances); the
+// hosted service receives no balances, so there the results stay as they were.
+function enteredBalances(balances,ruleIds,cards){
+ const rows=(balances||[]).flatMap(b=>{
+  const rule=poolingRules.find(r=>r.programmeId===b.programmeId),card=b.card?cards.find(c=>c.id===b.card):null;
+  if(!rule||!ruleIds.includes(rule.id)||(b.card&&!card))return [];
+  return [{programme:rule.label,region:rule.region,...(card?{cardName:card.name}:{scope:'shared pool'}),points:b.amount,source:'manual',enteredOn:b.enteredAt}];
+ });
+ return rows.length?{enteredBalances:rows,enteredBalancesNote:'The user typed these balances into the wallet on the dates shown; they are not bank readings. Say entered by you with the date. This is not a programme total: balances read from a bank are not included. You may use one as points when the user asks about their own balance.'}:{};
+}
 function runTool(call,ctx,sink){
  let {cards,events,day,trip,language,pointValues=[],marketDefaults=true}=ctx;
  cards=heldCards(cards); // a hidden card is not held: no tool sees it
@@ -341,6 +351,7 @@ function runTool(call,ctx,sink){
   return {kind:'points-accounts',asOf:day,scope:{programme:args.programme||null,region:args.region||null,cardName:args.cardName||null,points:args.points??null},matchedCards:selected.map(c=>c.name),
    coverage:'How the cardholder\'s points accounts relate, by programme and region. Explain the rule in plain words, then each caveat with its source. No balances are read here; never invent one. Combining, linking and transfers are done by the user with the bank; nothing is done here.',
    programmes:[...held.map(r=>view(r,true)),...named.map(r=>view(r,false))],
+   ...enteredBalances(ctx.balances,held.map(r=>r.id),selected),
    ...(selected.some(c=>!cardProgramme(c))?{cardsOutside:selected.filter(c=>!cardProgramme(c)).map(c=>({name:c.name,region:c.region})),outsideNote:'No pooling rule covers these cards: say whether their points pool is not recorded, rather than guessing.'}:{})};
  }
  if(name==='convert_points'){
@@ -352,7 +363,7 @@ function runTool(call,ctx,sink){
   const withRelationships=found.cardsWithoutTransferRecord.filter(w=>selected.some(c=>c.name===w.name&&c.region===w.region&&relationshipProducts.has(matchCardProduct(c).product?.id)));
   const relationshipHint=withRelationships.length?{transferRelationshipHint:{cards:withRelationships,note:'No rate rule lists these cards, but their transfer partners are recorded without rates. Before answering, call get_card_rules with kind transfer-relationship and each card\'s cardName and region (and programme, in English, if the user named one). Give no rate for them.'}}:{};
   const withoutRecord=found.cardsWithoutTransferRecord.length>withRelationships.length;
-  return {kind:'transfer-options',coverage:'Published transfer rules only. Rates and minimums are public terms, not proof that an account is linked or that a transfer will succeed. No award availability or point valuation.',asOf:day,scope:{region:args.region||null,cardName:args.cardName||null,partner:args.partner||null,points:args.points??null},matchedCards:selected.map(c=>c.name),...found,programmes,
+  return {...enteredBalances(ctx.balances,pointsReach(cards).filter(m=>selected.includes(m.card)).map(m=>m.rule.id),selected),kind:'transfer-options',coverage:'Published transfer rules only. Rates and minimums are public terms, not proof that an account is linked or that a transfer will succeed. No award availability or point valuation.',asOf:day,scope:{region:args.region||null,cardName:args.cardName||null,partner:args.partner||null,points:args.points??null},matchedCards:selected.map(c=>c.name),...found,programmes,
    ...(found.cardsWithoutTransferCard?{withoutTransferCardNote:'These cards earn the programme\'s points but no held card of the programme transfers them to partners, so no rate reaches them now. That is not proof the card can never transfer; points_accounts explains how the programme pools.'}:{}),...(withoutRecord?{withoutRecordNote:'No transfer rule lists these cards. That is not proof they cannot transfer: say no transfer record is held for them and give no rate.'}:{}),...relationshipHint,
    ...(found.partnerFound||withRelationships.length?{}:{partnerNote:'No transfer rule of the held cards reaches this partner. Say so; do not offer other partners as if they were it.'})};
  }

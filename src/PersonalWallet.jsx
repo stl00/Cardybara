@@ -133,6 +133,6 @@ export function CardBenefitList({profile:p}){
  useI18n();
  return <Collapse items={[{key:'all',label:t('查看全部福利与会籍'),children:<Space orientation="vertical" size={20} style={{width:'100%'}}>{p.benefits.map(b=><div key={b.id}><ItemLogo ruleId={b.knowledgeRuleId}/><Text strong>{ruleField(b.title,b,'title')}</Text><Paragraph type="secondary" style={{marginTop:5}}>{ruleField(b.condition,b,'summary')}</Paragraph><Sources ids={b.sourceIds}/></div>)}</Space>},{key:'fees',label:t('年费与资料备注'),children:<><Paragraph>{t('公布主卡年费：{0}',[p.fees.primaryAnnual==null?t('未核实'):cash(p.fees.primaryAnnual,p.fees.currency)])}</Paragraph>{p.knowledgeGaps?.map(g=><Paragraph key={g}>{t(g)}</Paragraph>)}{p.changeNotes.map(n=><Paragraph key={n.text}>{t(n.text)}</Paragraph>)}<Sources ids={p.fees.sourceIds}/></>} ]}/>;
 }
-export function WalletAdvisor({cards}){
- const {events,day}=useContext(Personal);return <ChatAdvisor cards={cards} events={events} day={day}/>;
+export function WalletAdvisor({cards,balances}){
+ const {events,day}=useContext(Personal);return <ChatAdvisor cards={cards} events={events} day={day} balances={balances}/>;
 }

@@ -1,8 +1,9 @@
 import React,{useState} from 'react';
-import {Alert,Card,Row,Col,Statistic,Typography,Tag,Empty,Collapse,Grid,Select,Space,Table,Tabs,Flex} from 'antd';
+import {Alert,Button,Modal,Card,Row,Col,Statistic,Typography,Tag,Empty,Collapse,Grid,Select,Space,Table,Tabs,Flex} from 'antd';
 import NumberInput from './NumberInput.jsx';
 import InfoTip from './InfoTip.jsx';
 import {t,useI18n,currentLanguage} from './i18n';
+import {formatReadDate} from './i18n-core.js';
 import {BankIdentity,CardIdentity,RegionLabel,RegionFlag} from './Identity';
 import ItemLogo from './ItemLogo';
 import {knowledgeSources} from './knowledge';
@@ -17,6 +18,7 @@ import {redemptionOptions} from './redemptionOptions.js';
 import {heldPointsBoostLimits} from './pointsBoostLimits.js';
 import {bestPointsOption} from './bestPointsOption.js';
 import {POOLING_TEXT,poolingRule,poolingRuleForRow,pointsReach,programmeTotals,shownInPooledEntry} from './pointsPooling';
+import {MANUAL_BALANCES_EVENT,MANUAL_BALANCE_PROGRAMMES,MAX_MANUAL_BALANCE,readManualBalances,setManualBalance} from './manualBalances.js';
 const {Paragraph,Text,Link}=Typography;
 // Quiet UI (#688): one short line, the explanation behind its ⓘ.
 function Note({text,tip,type='secondary'}){return <div><Text type={type}>{text}</Text>{tip?<> <InfoTip label={text} title={tip}/></>:null}</div>;}
@@ -24,6 +26,35 @@ const readingLines={shared:'共用积分池读数','per-card':'本卡独立账�
 const totalLines={shared:'共用积分池，只计一次','per-card':'按卡相加','per-card-combinable':'按卡相加，可合并'};
 const NO_CARD='no-card';
 const whole=n=>Number(n).toLocaleString('en-US');
+/** When a balance row or programme total is from (#775): a typed balance is never labelled as read from the bank. */
+export const balanceDateLine=r=>r.source==='manual'||(r.manualCount&&r.manualCount===r.cardCount)?t('你手动输入 · {0}',[r.date]):r.manualCount?t('含手动输入 · 最早 {0}',[r.date]):`${t('采集于 ')}${r.date}`;
+// #775: enter, change or clear a balance by hand. A shared pool is one balance, so it asks for no card and clearing it
+// clears every entry of the programme. Hidden mode prefills nothing.
+function ManualBalance({rule,cards,hidden}){
+ const [open,setOpen]=useState(false),[card,setCard]=useState(null),[value,setValue]=useState(null),[saved,setSaved]=useState([]),[failed,setFailed]=useState(false);
+ const members=pointsReach(cards).filter(m=>m.rule.id===rule.id).map(m=>m.card),shared=rule.pooling==='shared',ids=members.map(c=>c.id);
+ if(!members.length)return null;
+ const target=shared?null:card??members[0].id;
+ const entry=(rows,id)=>rows.filter(r=>r.programmeId===rule.programmeId&&r.amount!==null&&(id?r.card===id:ids.includes(r.card))).toSorted((a,b)=>Date.parse(b.at)-Date.parse(a.at))[0];
+ const show=(rows,id)=>{setValue(hidden?null:entry(rows,id)?.amount??null);};
+ const start=()=>{const rows=readManualBalances(localStorage).rows;setSaved(rows);setCard(null);setFailed(false);show(rows,shared?null:members[0].id);setOpen(true);};
+ const write=amount=>{try{
+   // A pool entry stays on the card that already holds it.
+   const cardIds=!shared?[target]:amount===null?ids:[entry(saved,null)?.card??ids[0]];
+   setManualBalance(localStorage,{cardIds,programmeId:rule.programmeId,amount});window.dispatchEvent(new Event(MANUAL_BALANCES_EVENT));setOpen(false);
+  }catch{setFailed(true);}};
+ const current=entry(saved,target);
+ return <><Button onClick={start}>{t('手动输入余额')}</Button>
+  <Modal title={`${t('手动输入余额')} · ${t(rule.label)}`} open={open} onCancel={()=>setOpen(false)} footer={<Flex gap={8} justify="end" wrap>{current?<Button danger onClick={()=>write(null)}>{t('清除')}</Button>:null}<Button onClick={()=>setOpen(false)}>{t('取消')}</Button><Button type="primary" disabled={value==null} onClick={()=>write(value)}>{t('保存')}</Button></Flex>}>
+   <Space orientation="vertical" size={12} style={{width:'100%'}}>
+    {!shared&&members.length>1?<Select aria-label={t('卡片')} style={{width:'100%'}} value={target} onChange={id=>{setCard(id);show(saved,id);}} options={members.map(c=>({value:c.id,label:`${c.name}${c.tail?` · ${c.tail}`:''}`}))}/>:null}
+    <NumberInput aria-label={t('积分余额')} min={0} max={MAX_MANUAL_BALANCE} precision={0} step={1000} value={value} placeholder={t('输入积分数')} onChange={v=>setValue(v??null)} style={{width:'100%'}}/>
+    {current?<Text type="secondary">{t('你手动输入 · {0}',[formatReadDate(current.at)])}</Text>:null}
+    <Text type="secondary">{t('只记在钱包里，不会改动银行账户；之后读到更新的银行读数时以银行读数为准。')}</Text>
+    {failed?<Alert type="error" title={t('保存失败，刚才的设置没有生效。')}/>:null}
+   </Space>
+  </Modal></>;
+}
 const unitLabels={hours:'{0} 小时','days':'{0} 天','business-days':'{0} 个营业日'};
 const timeLabel=time=>time?`${time.qualifier==='up-to'?t('最长'):t('预计')} ${t(unitLabels[time.unit],[time.value])}`:t('未列明');
 const feeLabel=fee=>fee.kind==='excise-tax-offset'?t('消费税抵销费'):t('行政费');
@@ -72,7 +103,7 @@ function poolReadings(programme,accounts,cards,rule){
  const members=pointsReach(cards).filter(m=>m.rule.id===rule.id),productIds=[...new Set(members.filter(m=>m.ownTransfer).map(m=>m.productId))];
  if(rule.pooling==='shared')return [{...newest,key:'pool',pooled:true,productIds}];
  const total=programmeTotals(accounts.current).totals.find(t=>t.ruleId===rule.id);
- return total?.basis==='sum-of-cards'?[{key:'combined',combined:true,amount:total.amount,usable:Number.isSafeInteger(total.amount),label:rule.label,productIds},...own]:own;
+ return total?.basis==='sum-of-cards'?[{key:'combined',combined:true,manualCount:total.manualCount,cardCount:total.cardCount,date:total.date,amount:total.amount,usable:Number.isSafeInteger(total.amount),label:rule.label,productIds},...own]:own;
 }
 const kindLabels={'cash-back':'现金返还','statement-credit':'账单抵扣','gift-card':'礼品卡','issuer-travel':'发卡行旅行','pay-yourself-back':'Pay Yourself Back','pay-with-points':'用积分支付','dining':'餐饮','experiences':'体验','deposit':'存款'};
 const usd=cents=>money(cents/100,'USD');
@@ -107,14 +138,16 @@ export function ProgrammePanel({programme,accounts,cards,count,hidden}){
  const airlines=rows.filter(r=>r.kind==='airline'),hotels=rows.filter(r=>r.kind==='hotel'),others=rows.filter(r=>!['airline','hotel'].includes(r.kind)),sources=knowledgeSources([...new Set(all.flatMap(r=>r.sourceIds))]);
  const held=rule?[...new Set(pointsReach(cards).filter(m=>m.rule.id===rule.id).map(m=>m.productId))]:null;
  return <><Flex gap={16} wrap align="end" style={{marginBottom:16}}>
-  {readings.length?<div><Text type="secondary">{t('卡片读数')}</Text><br/><Select aria-label={t('卡片读数')} value={reading?.key??NO_CARD} onChange={v=>{setSelected(v);setManual(null);}} style={{minWidth:260}} options={readings.map(r=>({value:r.key,label:`${r.pooled?t('积分池'):r.combined?t('合计（可合并）'):r.cardRecord?.name||r.label} · ${count(r.amount)}`})).concat({value:NO_CARD,label:t('不选卡，看全部比例')})}/></div>:null}
+  {readings.length?<div><Text type="secondary">{t(reading?.source==='manual'?'积分余额':'卡片读数')}</Text><br/><Select aria-label={t(reading?.source==='manual'?'积分余额':'卡片读数')} value={reading?.key??NO_CARD} onChange={v=>{setSelected(v);setManual(null);}} style={{minWidth:260}} options={readings.map(r=>({value:r.key,label:`${r.pooled?t('积分池'):r.combined?t('合计（可合并）'):r.cardRecord?.name||r.label} · ${count(r.amount)}`})).concat({value:NO_CARD,label:t('不选卡，看全部比例')})}/></div>:null}
   <div><Text type="secondary">{t('试算积分')}</Text><br/><NumberInput aria-label={t('试算积分')} min={0} precision={0} max={1000000000} step={1000} value={manual} placeholder={hidden||!reading?.usable?t('输入积分数'):whole(reading.amount)} onChange={v=>setManual(v??null)} style={{width:180}}/></div>
+  {rule&&MANUAL_BALANCE_PROGRAMMES.includes(rule.programmeId)?<ManualBalance rule={rule} cards={cards} hidden={hidden}/>:null}
  </Flex>
  <Space orientation="vertical" size={4} style={{width:'100%',marginBottom:16}}>
   {!readings.length&&!manualOnly(programme.bank)?<Note text={t('尚未读取这个计划的积分')} tip={t('刷新对应银行后会显示读数；也可以先输入积分数试算。')}/>:null}
   {rule?<Note text={t('积分池规则')} tip={<><div>{t(rule.summary)}</div><ul style={{margin:0,paddingInlineStart:18}}>{rule.caveats.map(c=><li key={c.id}>{t(c.summary)}</li>)}</ul></>}/>:readings.length>1?<Note text={t('分别列出，不合计')} tip={t('多张卡的读数分别列出；共用积分池未确认，不合计。')}/>:null}
   {reach&&!reach.ownTransfer&&reach.via.length?<Note text={t('经其他卡转出')} tip={t('这张卡本身没有转点伙伴；按积分池规则，经 {0} 转出。',[reach.via.map(c=>c.name).join(' / ')])}/>:null}
   {reading&&!reading.usable&&manual==null?<Note text={t('这个读数不用于计算')} tip={t('这个读数不是整数，不用于计算；可以输入积分数，或不选卡后试算。')}/>:null}
+  {manual==null&&(reading?.source==='manual'||reading?.manualCount)?<Text type="secondary">{balanceDateLine(reading)}</Text>:null}
   {reading?.historical&&manual==null?<Note text={t('历史记录，未更新')} tip={t('历史记录；本次尚未取得更新读数。')}/>:null}
   {programme.id.endsWith('-hk')?<Note type="warning" text={t('香港只公开 Turbo 计划费率')} tip={t('是否已登记 Turbo 未核实，未登记的费率须登录查看。把已有伙伴账号加入转点时，页面列明每次收取400港元行政费，部分卡种除外。')}/>:null}
   {programme.id==='programme.bilt-rewards'?<Note type="warning" text={t('Bilt 的最低转点数看会员等级')} tip={t('Blue 等级会员每次最少转2,000点，Silver 及以上最少1,000点，都按1,000点递增。会员等级未核实，试算只按1,000点递增计算。Bilt 卡只能手动添加，不读取积分余额，可以输入积分数试算。')}/>:null}
@@ -131,10 +164,10 @@ export function ProgrammePanel({programme,accounts,cards,count,hidden}){
  <Collapse ghost size="small" style={{marginTop:12}} items={[{key:'sources',label:t('数据来源'),children:<><div>{t('来源（核对 {0}）：',[all[0]?.checkedAt||'—'])}<Space wrap size={[12,4]}>{sources.map(s=><Link key={s.id} href={s.url} target="_blank" rel="noreferrer">{t(s.title)}</Link>)}</Space></div>{rule?<div>{t('积分池规则（持卡人说明，核对 {0}）：',[rule.checkedAt])}<Space wrap size={[12,4]}>{knowledgeSources(rule.sourceIds).map(s=><Link key={s.id} href={s.url} target="_blank" rel="noreferrer">{t(s.title)}</Link>)}</Space></div>:null}</>}]}/></>;
 }
 export default function RewardsView({accounts,cards,count,hidden=false,collects=false}){
- useI18n();const render=r=><Col xs={24} md={12} xl={8} key={r.id}><Card className="reward-card" title={<BankIdentity bank={r.bank} label={r.label} flag={false}/>} extra={<RegionLabel region={r.region}/>}><Statistic value={r.amount} formatter={()=>count(r.amount)} suffix={r.unit==='USD'?t('美元现金奖励'):r.unit}/><ReadingValue reading={r} card={cards.find(c=>c.id===r.card)} hidden={hidden}/>{r.cardReading?<><div style={{marginTop:16}}><CardIdentity card={cards.find(c=>c.id===r.card)}/></div><div style={{marginTop:8,marginBottom:8}}><Note text={t(readingLines[poolingRuleForRow(r)?.pooling]||'共用关系未确认，不合计')} tip={t(POOLING_TEXT[poolingRuleForRow(r)?.pooling]?.reading||'卡片页面读数；共用积分池关系未确认，不合计。')}/></div><Tag color="success">{t('已读取积分')}</Tag></>:<div style={{marginTop:16}}><Note text={t('历史记录，未更新')} tip={t('历史记录；本次尚未取得更新读数。')}/></div>}<Text type="secondary">{t('采集于 ')}{r.date}</Text></Card></Col>;
+ useI18n();const render=r=><Col xs={24} md={12} xl={8} key={r.id}><Card className="reward-card" title={<BankIdentity bank={r.bank} label={r.label} flag={false}/>} extra={<RegionLabel region={r.region}/>}><Statistic value={r.amount} formatter={()=>count(r.amount)} suffix={r.unit==='USD'?t('美元现金奖励'):r.unit}/><ReadingValue reading={r} card={cards.find(c=>c.id===r.card)} hidden={hidden}/>{r.cardReading?<><div style={{marginTop:16}}><CardIdentity card={cards.find(c=>c.id===r.card)}/></div><div style={{marginTop:8,marginBottom:8}}><Note text={t(readingLines[poolingRuleForRow(r)?.pooling]||'共用关系未确认，不合计')} tip={t(POOLING_TEXT[poolingRuleForRow(r)?.pooling]?.reading||'卡片页面读数；共用积分池关系未确认，不合计。')}/></div>{r.source==='manual'?null:<Tag color="success">{t('已读取积分')}</Tag>}</>:<div style={{marginTop:16}}><Note text={t('历史记录，未更新')} tip={t('历史记录；本次尚未取得更新读数。')}/></div>}<Text type="secondary">{balanceDateLine(r)}</Text></Card></Col>;
  const tabs=transferProgrammes.filter(programme=>programme.tab!==false).map(programme=>({key:programme.id,label:<Space size={6}><RegionFlag region={programme.region} decorative/><ItemLogo programme={programme.id} size={14}/>{t(programme.label)} · {t(programme.region==='US'?'美国':'香港')}</Space>,children:<ProgrammePanel programme={programme} accounts={accounts} cards={cards} count={count} hidden={hidden}/>}));
  const {totals}=programmeTotals(accounts.current);
- const total=r=><Col xs={24} md={12} xl={8} key={r.ruleId}><Card className="reward-card" title={<BankIdentity bank={r.bank} label={`${t(r.label)} · ${t('合计')}`} flag={false}/>} extra={<RegionLabel region={r.region}/>}><Statistic value={r.amount} formatter={()=>count(r.amount)} suffix={r.unit}/><ReadingValue reading={{amount:r.amount,label:r.label,unit:r.unit,capturedAt:r.capturedAt}} card={cards.find(c=>r.cardIds.includes(c.id))} hidden={hidden}/><div style={{marginTop:8,marginBottom:8}}>{r.basis!=='record'?<Note text={t(totalLines[r.pooling])} tip={<><div>{t(POOLING_TEXT[r.pooling].total,[r.cardCount])}</div>{r.readingsSpanDays>0?<div>{t('各卡读数时间不同，采集日期按最早的读数。')}</div>:null}{r.notCounted?<div>{t('{0} 条没有对应卡片的历史记录未计入合计，避免重复计算。',[r.notCounted])}</div>:null}</>}/>:<Note text={t('历史记录，未更新')} tip={t('历史记录；本次尚未取得更新读数。')}/>}{r.readingsDiffer?<Note type="warning" text={t('同一积分池的卡读数不同')} tip={t('同一积分池的卡读数不同：新开的卡可能还没有关联到积分池，合计按最新读数。')}/>:null}</div><Text type="secondary">{t('采集于 ')}{r.date}</Text>{r.display==='combined-with-detail'&&r.breakdown?.length?<Collapse ghost size="small" style={{marginTop:8}} items={[{key:'cards',label:t('按卡查看'),children:<Space orientation="vertical" size={4} style={{width:'100%'}}>{r.breakdown.map(b=><Flex key={b.card} justify="space-between" gap={8}>{cards.some(c=>c.id===b.card)?<CardIdentity card={cards.find(c=>c.id===b.card)}/>:<Text type="secondary">{t('未识别的卡片')}</Text>}<Text>{count(b.amount)}</Text></Flex>)}</Space>}]}/>:null}</Card></Col>;
+ const total=r=><Col xs={24} md={12} xl={8} key={r.ruleId}><Card className="reward-card" title={<BankIdentity bank={r.bank} label={`${t(r.label)} · ${t('合计')}`} flag={false}/>} extra={<RegionLabel region={r.region}/>}><Statistic value={r.amount} formatter={()=>count(r.amount)} suffix={r.unit}/><ReadingValue reading={{amount:r.amount,label:r.label,unit:r.unit,capturedAt:r.capturedAt}} card={cards.find(c=>r.cardIds.includes(c.id))} hidden={hidden}/><div style={{marginTop:8,marginBottom:8}}>{r.basis!=='record'?<Note text={t(totalLines[r.pooling])} tip={<><div>{t(POOLING_TEXT[r.pooling].total,[r.cardCount])}</div>{r.readingsSpanDays>0?<div>{t('各卡读数时间不同，采集日期按最早的读数。')}</div>:null}{r.notCounted?<div>{t('{0} 条没有对应卡片的历史记录未计入合计，避免重复计算。',[r.notCounted])}</div>:null}</>}/>:<Note text={t('历史记录，未更新')} tip={t('历史记录；本次尚未取得更新读数。')}/>}{r.readingsDiffer?<Note type="warning" text={t('同一积分池的卡读数不同')} tip={t('同一积分池的卡读数不同：新开的卡可能还没有关联到积分池，合计按最新读数。')}/>:null}</div><Text type="secondary">{balanceDateLine(r)}</Text>{r.display==='combined-with-detail'&&r.breakdown?.length?<Collapse ghost size="small" style={{marginTop:8}} items={[{key:'cards',label:t('按卡查看'),children:<Space orientation="vertical" size={4} style={{width:'100%'}}>{r.breakdown.map(b=><Flex key={b.card} justify="space-between" gap={8}>{cards.some(c=>c.id===b.card)?<CardIdentity card={cards.find(c=>c.id===b.card)}/>:<Text type="secondary">{t('未识别的卡片')}</Text>}<Text>{count(b.amount)}{b.source==='manual'?<Text type="secondary"> · {t('你手动输入 · {0}',[b.date])}</Text>:null}</Text></Flex>)}</Space>}]}/>:null}</Card></Col>;
  // A shared pool or a combinable programme shows only its total entry; a per-card programme keeps each card (#204).
  const own=accounts.current.filter(r=>!shownInPooledEntry(r));
  return <>{totals.length?<Row gutter={[20,20]} style={{marginBottom:20}}>{totals.map(total)}</Row>:null}{own.length?<Row gutter={[20,20]}>{own.map(render)}</Row>:null}{!accounts.current.length&&<Empty description={collects?t('尚未读取积分，请刷新对应银行。'):t('尚未读取积分。')}/>} {!!accounts.historical.length&&<Collapse style={{marginTop:24}} items={[{key:'history',label:t('查看之前的积分记录'),children:<Row gutter={[16,16]}>{accounts.historical.map(r=>render({...r,historical:true}))}</Row>}]} />}

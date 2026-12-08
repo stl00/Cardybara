@@ -113,7 +113,12 @@
     "分别列出，不合计": "Listed apart, not summed",
     "经其他卡转出": "Transfers through another card",
     "这个读数不用于计算": "Reading not used in sums",
-    "转点通常不可撤销": "Transfers are usually final"
+    "转点通常不可撤销": "Transfers are usually final",
+    "手动输入余额": "Enter balance",
+    "积分余额": "Points balance",
+    "你手动输入 · {0}": "Entered by you · {0}",
+    "含手动输入 · 最早 {0}": "Includes balances you entered · oldest {0}",
+    "只记在钱包里，不会改动银行账户；之后读到更新的银行读数时以银行读数为准。": "Kept in your wallet only; nothing changes at the bank. A newer bank reading replaces it."
   },
   "zh-TW": {
     "美元现金奖励": "美元現金獎勵",
@@ -229,6 +234,11 @@
     "分别列出，不合计": "分別列出，不合計",
     "经其他卡转出": "經其他卡轉出",
     "这个读数不用于计算": "這個讀數不用於計算",
-    "转点通常不可撤销": "轉點通常不可撤銷"
+    "转点通常不可撤销": "轉點通常不可撤銷",
+    "手动输入余额": "手動輸入餘額",
+    "积分余额": "積分餘額",
+    "你手动输入 · {0}": "你手動輸入 · {0}",
+    "含手动输入 · 最早 {0}": "含手動輸入 · 最早 {0}",
+    "只记在钱包里，不会改动银行账户；之后读到更新的银行读数时以银行读数为准。": "只記在錢包裡，不會更動銀行帳戶；之後讀到更新的銀行讀數時以銀行讀數為準。"
   }
 }

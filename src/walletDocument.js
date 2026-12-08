@@ -11,6 +11,7 @@ import {LIVE_KEY} from './live.js';
 import {FORBIDDEN_KEYS} from '../gateway/src/walletSchema.js';
 import {readBankReadings,storeBankReadings,mergeBankReadings,cleanReadings,emptyReadings} from './bankReadings.js';
 import {REWARD_READINGS_KEY,readRewardReadings,storeRewardReadings,cleanRewardReadings,emptyRewardReadings} from './rewardReadings.js';
+import {MANUAL_BALANCES_KEY,readManualBalances,storeManualBalances,cleanManualBalances,emptyManualBalances} from './manualBalances.js';
 // plaidCards.js reaches this module back through plaidClient.js and walletSync.js, so nothing of it is read at load time.
 import {readPlaidLinks,savePlaidLinks,mergePlaidLinks,plaidLinksSection,normalizePlaidLinks} from './plaidCards.js';
 
@@ -18,7 +19,7 @@ import {readPlaidLinks,savePlaidLinks,mergePlaidLinks,plaidLinksSection,normaliz
 // The bank snapshot rows (cards, rewards, transactions ...) stay at the top level, as older backups have them, so an
 // older build can still read a file written here. Every other section is `{schema:1,...}` and is merged and
 // validated by the module that owns it; nothing here copies their rules.
-export const WALLET_FORMAT_VERSION=6;
+export const WALLET_FORMAT_VERSION=7;
 export const FAVORITES_KEY='cardybara-favorites',IMPORT_KEY='cardybara-import';
 /** Storage key (localStorage) or database (IndexedDB) -> the document section that carries it. */
 export const DOCUMENT_STORAGE={
@@ -29,6 +30,7 @@ export const DOCUMENT_STORAGE={
  [IMPORT_KEY]:'snapshot rows (top level)',
  [LIVE_KEY]:'bankReadings (allow-listed readings and read times only, bankReadings.js)',
  [REWARD_READINGS_KEY]:'rewardReadings (point balances per card and programme, rewardReadings.js)',
+ [MANUAL_BALANCES_KEY]:'manualBalances (point balances the user typed in, manualBalances.js)',
  'cardybara-personal':'personalBenefits (IndexedDB)','cardybara-account-ledger':'costLedger (IndexedDB)',
 };
 /**
@@ -62,7 +64,7 @@ export const DEVICE_ONLY={
  'cardybara-card-merge-state-v1':'undo records and sync-cycle counter of card merges (cardMergeFlow.js); an undo lasts one sync cycle on this device',
  'cardybara-account-session-v1':'account session token of this device, never exported',
 };
-const SECTIONS=['walletCards','cardEdits','cardProducts','paymentMarks','pointValues','reminderSettings','favorites','personalBenefits','costLedger','bankReadings','cardMerges','plaidLinks','rewardReadings'];
+const SECTIONS=['walletCards','cardEdits','cardProducts','paymentMarks','pointValues','reminderSettings','favorites','personalBenefits','costLedger','bankReadings','cardMerges','plaidLinks','rewardReadings','manualBalances'];
 const MAX_FAVORITES=200,MAX_REMOVED=200,MAX_CARDS=40;
 
 // formatVersion 0 is a backup from before the field existed: bank snapshot rows plus some of the sections.
@@ -77,16 +79,18 @@ const MAX_FAVORITES=200,MAX_REMOVED=200,MAX_CARDS=40;
 // build would drop when it merges; version 4 documents carry over unchanged and get an empty section.
 // 6 (#1001): point readings (rewardReadings) and the bank's statement date (in bankReadings) follow the wallet, which an
 // older build would drop when it merges; version 5 documents carry over unchanged and get an empty section.
+// 7 (#775): point balances typed in by the user (manualBalances) follow the wallet, which an older build would drop
+// when it merges; version 6 documents carry over unchanged and get an empty section.
 const toBarclays=doc=>({...doc,formatVersion:3,
  ...(Array.isArray(doc.cards)?{cards:rematchCards(doc.cards)}:{}),
  ...(plain(doc.walletCards)?{walletCards:{...doc.walletCards,cards:rematchCards(doc.walletCards.cards),removed:rematchRemovals(doc.walletCards.removed)}}:{}),
 });
-const MIGRATIONS={0:doc=>({...doc,formatVersion:1}),1:doc=>({...doc,formatVersion:2}),2:toBarclays,3:doc=>({...doc,formatVersion:4}),4:doc=>({...doc,formatVersion:5}),5:doc=>({...doc,formatVersion:6})};
+const MIGRATIONS={0:doc=>({...doc,formatVersion:1}),1:doc=>({...doc,formatVersion:2}),2:toBarclays,3:doc=>({...doc,formatVersion:4}),4:doc=>({...doc,formatVersion:5}),5:doc=>({...doc,formatVersion:6}),6:doc=>({...doc,formatVersion:7})};
 const EMPTY={
  walletCards:()=>({cards:[],removed:[]}),cardEdits:()=>({schema:1,edits:[]}),cardProducts:()=>({schema:1,choices:[]}),
  paymentMarks:()=>({schema:1,marks:[]}),pointValues:()=>storedPointValues([]),reminderSettings:()=>normalizeSettings(null),
  favorites:()=>[],personalBenefits:()=>({schema:1,events:[]}),costLedger:()=>({schema:1,events:[]}),bankReadings:emptyReadings,cardMerges:()=>({schema:1,declined:[]}),
- plaidLinks:()=>({schema:1,links:[]}),rewardReadings:emptyRewardReadings,
+ plaidLinks:()=>({schema:1,links:[]}),rewardReadings:emptyRewardReadings,manualBalances:emptyManualBalances,
 };
 const plain=v=>v&&typeof v==='object'&&!Array.isArray(v);
 
@@ -170,6 +174,7 @@ export async function readWalletDocument({storage,readBenefitEvents,readCostEven
   cardMerges:{schema:1,declined:readDeclined(storage)},
   plaidLinks:{schema:1,links:readPlaidLinks(storage)},
   rewardReadings:readRewardReadings(storage),
+  manualBalances:readManualBalances(storage),
  };
  return upload?withoutPageContent(doc):doc;
 }
@@ -219,6 +224,7 @@ export async function writeWalletDocument(raw,{storage,importBenefitEvents,impor
  // Readings a backup carries only add to or update this device's (the later reading of each field wins).
  storeBankReadings(storage,mergeBankReadings(readBankReadings(storage),doc.bankReadings));
  storeRewardReadings(storage,doc.rewardReadings);
+ storeManualBalances(storage,doc.manualBalances);
  return {doc,snapshot:snap};
 }
 
@@ -248,6 +254,7 @@ export async function replaceWalletDocument(raw,{storage,importBenefitEvents,imp
  savePlaidLinks(storage,links);
  storeBankReadings(storage,cleanReadings(doc.bankReadings),{replace:true});
  storeRewardReadings(storage,cleanRewardReadings(doc.rewardReadings),{replace:true});
+ storeManualBalances(storage,cleanManualBalances(doc.manualBalances),{replace:true});
  return doc;
 }
 
