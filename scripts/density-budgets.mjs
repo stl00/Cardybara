@@ -9,6 +9,10 @@
 // Metrics: buttons/tags/alerts = visible .ant-btn/.ant-tag/.ant-alert; paragraphs = secondary typography that is a
 // Paragraph, or runs to PARAGRAPH_CHARS characters of English; tagsPerRow/buttonsPerRow = the most in any one row
 // (`rows`, minus `rowButtonExclude`); filterRows = visible filter chip groups.
+// `paragraphExclude` (#1033): secondary text inside these is data, not an explanation, and is not a paragraph. On Credits:
+// the ledger's per-card amount lines (.wallet-ledger-figures, .wallet-ledger-offcycle). The one paragraph left is the page
+// subtitle; the fee-date caveat of a card sits behind its ⓘ. Baselines recorded 2026-12-08 before the change, counted
+// without the exclusion, as the issue measured them (5 and 8).
 // The ⓘ of InfoTip is not an .ant-btn and is not counted; the ⋯ of MoreMenu is, except per credit row. A wallet tile's ⋯
 // shows only on hover, keyboard focus or while its menu is open (#684), so at rest there is none to count.
 // primaries (#749) = visible .ant-btn-primary, minus NOT_PRIMARY: the ⋯ of MoreMenu and the ⌄ half of the add-card split
@@ -32,6 +36,7 @@
 export const PARAGRAPH_CHARS = 40;
 export const OVERDUE_TAG = 'Due date passed';
 export const NOT_PRIMARY = '.more-menu-trigger,.add-card-more';
+const LEDGER_AMOUNTS = '.wallet-ledger-figures,.wallet-ledger-offcycle';
 
 export const SCREENS = [
   {
@@ -50,9 +55,9 @@ export const SCREENS = [
     baseline: {buttons: 7, tags: 6, alerts: 0, primaries: 1},
   },
   {
-    id: 'credits', label: 'Credits', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', filters: '.credit-filters [role="group"]',
-    budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, buttons: 4, primaries: 1},
-    baseline: {tagsPerRow: 4, buttonsPerRow: 2, filterRows: 2, alerts: 0, buttons: 1, primaries: 0},
+    id: 'credits', label: 'Credits', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', filters: '.credit-filters [role="group"]', paragraphExclude: LEDGER_AMOUNTS,
+    budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, paragraphs: 1, buttons: 4, primaries: 1},
+    baseline: {tagsPerRow: 4, buttonsPerRow: 2, filterRows: 2, alerts: 0, paragraphs: 5, buttons: 1, primaries: 0},
   },
   {
     id: 'rewards', label: 'Rewards', mode: 'enforce', within: '.app-content',
@@ -112,9 +117,9 @@ export const SCREENS = [
     baseline: {buttons: 2, tags: 1, alerts: 0, primaries: 1},
   },
   {
-    id: 'credits-busy', label: 'Credits, busy', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', filters: '.credit-filters [role="group"]',
-    budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, buttons: 4, primaries: 1},
-    baseline: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, buttons: 1, primaries: 0},
+    id: 'credits-busy', label: 'Credits, busy', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', filters: '.credit-filters [role="group"]', paragraphExclude: LEDGER_AMOUNTS,
+    budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, paragraphs: 1, buttons: 4, primaries: 1},
+    baseline: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 8, buttons: 1, primaries: 0},
   },
 ];
 
@@ -126,6 +131,6 @@ SCREENS.push(
   extension('overview', 'enforce', {buttons: 15, tags: 4, alerts: 1, paragraphs: 1, primaries: 2}),
   extension('wallet', 'enforce', {tagsPerRow: 1, buttonsPerRow: 0, alerts: 0, buttons: 5, primaries: 1}),
   extension('drawer', 'enforce', {buttons: 3, tags: 0, alerts: 0, primaries: 1}),
-  extension('credits', 'enforce', {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, buttons: 6, primaries: 1}),
+  extension('credits', 'enforce', {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 5, buttons: 6, primaries: 1}),
   extension('rewards', 'enforce', {paragraphs: 0, alerts: 0, buttons: 2, primaries: 0}),
 );
