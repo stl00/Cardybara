@@ -6,6 +6,8 @@ name: Gateway cron heartbeat
 # merged at least 7 days before that report that the running Worker (its `Running version` commit) does not include,
 # and closes it once a report shows a commit that includes them. Built-in GITHUB_TOKEN only: no secret, no dependency install, no spend.
 # docs/GATEWAY.md ("Heartbeat") says what to check when it fires.
+# It also opens `Web alert: undeployed` (#1030) when a commit on main older than 6 hours has no successful web production
+# deploy (web-deploy.yml, read with actions: read); docs/RELEASE.md ("Web rollback") says what to do.
 # A pull request that changes this workflow or the script runs the read-only `dry-run` job instead: it reads the same
 # issues and logs the decision but cannot write (issues: read, --dry-run, and the script itself refuses to write on a
 # pull_request event). GitHub only dispatches workflows already on the default branch, so this is how a branch shows a
@@ -30,7 +32,8 @@ jobs:
       group: ops-heartbeat
       cancel-in-progress: false
     permissions:
-      # contents: read only to check out this public repository; issues: write is the only write.
+      # contents: read to check out and list commits, actions: read for web-deploy runs; issues: write is the only write.
+      actions: read
       contents: read
       issues: write
     steps:
@@ -40,7 +43,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
-      - name: Check the newest weekly report comment and undeployed gateway changes
+      - name: Check the weekly report, undeployed gateway changes and the web deploy
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -51,6 +54,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: read
       issues: read
     steps:

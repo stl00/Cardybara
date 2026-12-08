@@ -18,6 +18,9 @@
 //
 // The same run also raises `Assistant alert: undeployed` (#855) when `main` holds gateway changes that the running Worker
 // does not: see decideUndeployed below and docs/GATEWAY.md ("Heartbeat").
+//
+// It also raises `Web alert: undeployed` (#1030) when commits on `main` older than WEB_THRESHOLD_HOURS have no successful
+// web production deploy: see decideWebDeploy below and docs/RELEASE.md ("Web rollback").
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
@@ -88,7 +91,8 @@ export function isDryRun({argv=process.argv,env=process.env}={}){
  return argv.includes('--dry-run')||env.GITHUB_EVENT_NAME==='pull_request';
 }
 
-const gh=args=>execFileSync('gh',args,{encoding:'utf8'});
+// 100 workflow runs are well over execFileSync's 1 MiB default.
+const gh=args=>execFileSync('gh',args,{encoding:'utf8',maxBuffer:64*1024*1024});
 const json=s=>JSON.parse(s||'[]');
 
 /** Reads the comments of every `Assistant weekly report` issue (open or closed; the Worker opens a new one when none is open). */
@@ -280,11 +284,83 @@ export function checkUndeployed({repo,dryRun=false,now=Date.now(),run=gh,log=con
  return d;
 }
 
+// --- Undeployed web channel (#1030) ------------------------------------------------------------------------------------
+// Every green `main` commit deploys the web wallet by itself (web-deploy.yml). A workflow that stops starting runs (for
+// example invalid YAML) or a `Deploy production` job that keeps failing is otherwise silent. A deploy ships everything
+// before it, so only the commits after the newest successfully deployed one count. Reads GitHub's API only.
+export const WEB_TITLE='Web alert: undeployed';
+export const WEB_THRESHOLD_HOURS=6;
+export const WEB_WORKFLOW='web-deploy.yml';
+export const WEB_JOB='Deploy production';
+export const WEB_DOCS_URL='https://github.com/stl00/Cardybara/blob/main/docs/RELEASE.md#web-rollback';
+const HOUR=3600000;
+
+const webLine=c=>`- ${short(c.sha)}, merged ${day(c.at)}: ${c.run?`run ${c.run.conclusion||c.run.status||'unknown'}, ${c.run.url}`:'no workflow run'}`;
+
+/**
+ * Pure decision for the web signal. commits: `main` newest first, [{sha, at, deployed, run: {conclusion, status, url}|null}],
+ * at least down to the newest deployed one. open: the open web incident or null.
+ * Returns {action: 'none'|'open'|'comment'|'close', reason, commit?, stale, body?}; commit is the newest deployed one.
+ */
+export function decideWebDeploy({commits=[],open=null,now=Date.now()}){
+ const index=commits.findIndex(c=>c.deployed),commit=index<0?undefined:commits[index].sha;
+ const cutoff=now-WEB_THRESHOLD_HOURS*HOUR;
+ const stale=(index<0?commits:commits.slice(0,index)).filter(c=>Number.isFinite(c.at)&&c.at<=cutoff);
+ if(!stale.length){
+  // Nothing seen deployed and nothing old enough proves neither health nor failure.
+  if(!commit)return {action:'none',reason:'no_commit_past_threshold',stale};
+  return open?{action:'close',reason:'deployed',commit,stale,body:`Healthy again: every commit on ${BRANCH} older than ${WEB_THRESHOLD_HOURS} hours is in a successful web production deploy (newest deployed: ${short(commit)}); checked on ${day(now)}. ${WEB_DOCS_URL}`}:{action:'none',reason:'deployed',commit,stale};
+ }
+ const lines=[`These commits on ${BRANCH} were merged more than ${WEB_THRESHOLD_HOURS} hours before this check on ${day(now)} and have no successful \`${WEB_JOB}\` job (${commit?`newest deployed commit: ${short(commit)}`:`no deployed commit among the newest ${commits.length}`}):`,''];
+ lines.push(...stale.slice(0,MAX_LISTED).map(webLine));
+ if(stale.length>MAX_LISTED)lines.push(`- and ${stale.length-MAX_LISTED} more`);
+ lines.push('',`What to do: docs/RELEASE.md, "Web rollback": ${WEB_DOCS_URL}`);
+ const body=lines.join('\n');
+ if(!open)return {action:'open',reason:'undeployed',commit,stale,body};
+ const updated=Date.parse(open.updated_at||'');
+ if(Number.isFinite(updated)&&now-updated<COMMENT_EVERY_MS)return {action:'none',reason:'undeployed_commented_today',commit,stale};
+ return {action:'comment',reason:'undeployed',commit,stale,body:'Still undeployed.\n\n'+body};
+}
+
+/**
+ * The newest 100 commits on `main`, newest first, down to the first with a successful production job (any attempt of a
+ * push run). A failed read throws: an unreadable API must not look like a missing deploy or like health.
+ */
+export function readWebCommits({repo,run=gh}){
+ const api=path=>JSON.parse(run(['api','repos/'+repo+'/'+path]));
+ const list=api('commits?sha='+BRANCH+'&per_page=100');
+ const runs=api('actions/workflows/'+WEB_WORKFLOW+'/runs?branch='+BRANCH+'&event=push&per_page=100').workflow_runs;
+ const commits=[];
+ for(const c of list){
+  const mine=runs.filter(r=>r.head_sha===c.sha).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
+  const deployed=mine.some(r=>api('actions/runs/'+r.id+'/jobs?filter=all&per_page=100').jobs.some(j=>j.name===WEB_JOB&&j.conclusion==='success'));
+  const [newest]=mine;
+  commits.push({sha:c.sha,at:Date.parse(c?.commit?.committer?.date||''),deployed,run:newest?{conclusion:newest.conclusion,status:newest.status,url:newest.html_url}:null});
+  if(deployed)break;
+ }
+ return commits;
+}
+
+export function checkWebDeploy({repo,dryRun=false,now=Date.now(),run=gh,log=console.log}){
+ const commits=readWebCommits({repo,run});
+ const open=openIncident({repo,run,title:WEB_TITLE});
+ const d=decideWebDeploy({commits,open,now});
+ log('web: '+d.action+' ('+d.reason+(d.commit?', newest deployed commit '+short(d.commit):'')+(d.stale.length?', '+d.stale.length+' undeployed commit(s): '+d.stale.map(c=>short(c.sha)).join(' '):'')+')'+(dryRun?' [dry run]':''));
+ if(dryRun)return d;
+ if(d.action==='open')run(['issue','create','--repo',repo,'--title',WEB_TITLE,'--label',LABELS[0],'--label',LABELS[1],'--body',d.body]);
+ else if(d.action==='comment')run(['issue','comment',String(open.number),'--repo',repo,'--body',d.body]);
+ else if(d.action==='close')run(['issue','close',String(open.number),'--repo',repo,'--reason','completed','--comment',d.body]);
+ return d;
+}
+
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const arg=n=>(process.argv.find(a=>a.startsWith('--'+n+'='))||'').split('=')[1];
  const repo=arg('repo')||process.env.REPO;
  if(!repo){console.error('need --repo=owner/name or REPO');process.exit(2);}
- const dryRun=isDryRun(),comments=readComments({repo});
+ const dryRun=isDryRun();
+ // First and on its own, so neither the web nor the gateway signal can silence the other by failing.
+ try{checkWebDeploy({repo,dryRun});}catch(e){console.error('web: check failed: '+e.message);process.exitCode=1;}
+ const comments=readComments({repo});
  const version=needsVersion(comments)?await readVersion({origin:process.env.GATEWAY_ORIGIN||GATEWAY_ORIGIN}):undefined;
  check({repo,dryRun,comments,version});
  checkUndeployed({repo,dryRun,comments,version});
