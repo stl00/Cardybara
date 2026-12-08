@@ -224,7 +224,7 @@ export function queryCreditLedger({basis,yearPeriod='current'},{cards,events=[],
   const l=byId.get(card.id);if(!l)continue;
   const base={card:card.name,cardRegion:card.region,currency:l.currency,basis,yearPeriod};
   if(l.needsFeeDate&&basis==='card-year'){rows.push({...base,needsFeeDate:true,period:null,returned:null,nextStep:'The card has no annual fee date, so its card year is unknown. Ask the user to set it on the card; do not guess the card year or answer with the calendar year instead.'});continue;}
-  if(l.beforeCard){rows.push({...base,beforeCard:true,period:null,returned:null,nextStep:'The requested year is from before this card was opened (the year on its annual fee date), so there is nothing to total for it. Say so plainly; do not answer with zeros or with another year.'});continue;}
+  if(l.beforeCard){rows.push({...base,beforeCard:true,period:null,returned:null,nextStep:(basis==='card-year'?'The previous card year began before this card was opened':'The requested calendar year ended before this card was opened')+' (the year on its annual fee date), so there is nothing to total for it. Say so plainly; do not answer with zeros or with another year.'});continue;}
   rows.push(ledgerRow(base,l));
  }
  const listed=new Set(rows.map(r=>r.card));
