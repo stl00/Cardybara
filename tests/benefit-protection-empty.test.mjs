@@ -1,0 +1,34 @@
+// #1003: since #719 a protection question runs find_benefits beside find_protections, and a card named with its region
+// competes with "search in the same round". Offline: tool results and prompt text only; no model, no network, no key.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {runWalletTool} from '../src/walletAgent.js';
+import {SYSTEM} from '../src/chatProtocol.js';
+import {caseWallet} from '../evals/live-case.mjs';
+
+const call=args=>({id:'t',function:{name:'find_benefits',arguments:JSON.stringify(args)}});
+const wallet=caseWallet({heldProductIds:['amex-us-us-blue-cash-everyday'],expectTool:'find_protections'});
+
+test('an empty protection search says no record, never no coverage, and suggests no unrelated scenario', () => {
+ for(const query of ['航班延误 保障','flight delay insurance','trip delay']){
+  const r=runWalletTool(call({query,category:'protection',cardName:'Blue Cash Everyday'}),wallet);
+  assert.equal(r.rules.length,0,query);
+  assert.equal(r.suggestions,undefined,query);
+  const note=r.notFoundNote||r.unknownSubject?.note;
+  assert.match(note,/say no record was found/,query);
+  assert.match(note,/guide to benefits/,query);
+  assert.match(note,/Never say the card has no coverage/,query);
+  assert.doesNotMatch(note,/none of their cards lists/,query);
+ }
+});
+
+test('an empty search outside protection keeps its suggestions', () => {
+ const r=runWalletTool(call({query:'航班延误',cardName:'Blue Cash Everyday'}),wallet);
+ assert.equal(r.rules.length,0);
+ assert.equal(r.notFoundNote,undefined);
+ assert.ok(r.suggestions||r.unknownSubject);
+});
+
+test('a card named with its region is listed and restricted before the benefit search answers for it', () => {
+ assert.match(SYSTEM,/A card named with its country or region[^.]*call list_cards, then find_benefits with that card's region and listed cardName/);
+});

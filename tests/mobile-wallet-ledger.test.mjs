@@ -8,6 +8,7 @@ import {prepareWebTestBuild} from './helpers/web-test-build.mjs';
 import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
 import {GUIDE_KEY} from '../src/webFirstLaunch.js';
 import {benefitProfiles} from '../src/benefitRules.js';
+import {walletDay} from '../src/personalBenefits.js';
 
 let buildDir;
 const chrome = await findChrome().then(() => { buildDir = prepareWebTestBuild(); return withPhone(async () => true, {dir: buildDir}); }, () => false).then(ok => ok || false, err => {
@@ -28,11 +29,12 @@ const CARDS = [
 const EDITS = [['synthetic-plat', {month: 3, day: 15}], ['synthetic-csr', {month: 8, day: 1}], ['synthetic-hkd', {month: 6, day: 1}]].map(([cardId, feeDate]) => ({cardId, feeDate}));
 const WALLET = `localStorage.setItem('cardybara-wallet-cards-v1',${JSON.stringify(JSON.stringify(CARDS))});localStorage.setItem('cardybara-card-edits-v1',${JSON.stringify(JSON.stringify(EDITS))});`;
 const init = lang => `localStorage.setItem('cardybara-language',${JSON.stringify(lang)});localStorage.setItem(${JSON.stringify(GUIDE_KEY)},'1');${WALLET}`;
-// #950: a four-year credit (Global Entry on the synthetic Reserve) marked used two days ago adds the separate four-year / one-off line.
+// #950: a four-year credit (Global Entry on the synthetic Reserve) marked used today adds the separate four-year / one-off line.
 const GE = benefitProfiles.flatMap(p => p.benefits).find(b => b.knowledgeRuleId === 'rule.chase-us-sapphire-reserve.global-entry');
 const OFF_LINE = {'zh-CN': '四年期 / 一次性已用', 'zh-TW': '四年期 / 一次性已用', 'en-US': 'Four-year / one-off used'};
-const seedFourYear = (cardId, rule, usedOn) => `(async()=>{const db=await new Promise((res,rej)=>{const r=indexedDB.open('cardybara-personal',1);r.onupgradeneeded=()=>{r.result.createObjectStore('benefit-events',{keyPath:'id',autoIncrement:true}).createIndex('eventId','event.id',{unique:true})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});const now=new Date();const event={schema:1,id:crypto.randomUUID(),key:JSON.stringify([${JSON.stringify(cardId)},${JSON.stringify(rule.knowledgeRuleId)},'four-year']),status:'used',revisionId:${JSON.stringify(rule.revisionId)},at:now.toISOString(),usedOn:${usedOn}};await new Promise((res,rej)=>{const tx=db.transaction('benefit-events','readwrite');tx.objectStore('benefit-events').add({event});tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});db.close();window.dispatchEvent(new Event('cardybara-personal-change'));return true})()`;
-const seedGlobalEntry = seedFourYear('synthetic-csr', GE, 'new Date(Date.now()-2*864e5).toISOString().slice(0,10)');
+// usedOn is today on the wallet's calendar (America/Chicago), not the runner's: the app refuses a later date, which a UTC
+// runner would send for the first hours of each day, and an earlier one can fall before the card year starts.
+const seedFourYear = (cardId, rule) => `(async()=>{const db=await new Promise((res,rej)=>{const r=indexedDB.open('cardybara-personal',1);r.onupgradeneeded=()=>{r.result.createObjectStore('benefit-events',{keyPath:'id',autoIncrement:true}).createIndex('eventId','event.id',{unique:true})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});const now=new Date();const event={schema:1,id:crypto.randomUUID(),key:JSON.stringify([${JSON.stringify(cardId)},${JSON.stringify(rule.knowledgeRuleId)},'four-year']),status:'used',revisionId:${JSON.stringify(rule.revisionId)},at:now.toISOString(),usedOn:${JSON.stringify(walletDay())}};await new Promise((res,rej)=>{const tx=db.transaction('benefit-events','readwrite');tx.objectStore('benefit-events').add({event});tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});db.close();window.dispatchEvent(new Event('cardybara-personal-change'));return true})()`;
 const HINT = {'zh-CN': '填年费日', 'zh-TW': '填年費日', 'en-US': 'fee date'};
 const summary = c => c.evaluate(`document.querySelector('.wallet-ledger')?.innerText||''`);
 
@@ -49,7 +51,7 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
       const bare = await c.evaluate(`document.querySelectorAll('.wallet-ledger-row')[3]?.innerText||''`);
       assert.ok(bare.includes('US$'), `${lang}: the undated card has calendar-year figures (#833)`);
       assert.ok(!text.includes(OFF_LINE[lang]), `${lang}: no four-year line without a mark`);
-      await c.evaluate(seedGlobalEntry);
+      await c.evaluate(seedFourYear('synthetic-csr', GE));
       await c.until(`document.querySelector('.wallet-ledger')?.innerText.includes(${JSON.stringify(OFF_LINE[lang])})`, 'the four-year / one-off line');
       assert.equal((await c.evaluate(`document.querySelectorAll('.wallet-ledger-offcycle').length`)), 1, `${lang}: one row has the line`);
       assert.ok((await c.evaluate(`document.querySelector('.wallet-ledger-totals')?.innerText||''`)).includes(OFF_LINE[lang]), `${lang}: the USD total has the line`);
@@ -89,7 +91,7 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
     await withPhone(async c => {
       await c.goto('/#credits');
       await c.until(`document.querySelector('.wallet-ledger')`, 'the wallet credit summary');
-      await c.evaluate(seedFourYear('synthetic-venture', TT, 'new Date().toLocaleDateString("en-CA")'));
+      await c.evaluate(seedFourYear('synthetic-venture', TT));
       await c.until(`document.querySelector('.wallet-ledger-offcycle')`, 'the four-year / one-off line');
       assert.equal((await c.evaluate(`document.querySelectorAll('.wallet-ledger-figures').length`)), 0, `${lang}: no line of zeros`);
       const total = () => c.evaluate(`document.querySelector('.wallet-ledger-totals')?.innerText||''`);

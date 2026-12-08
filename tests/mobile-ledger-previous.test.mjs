@@ -7,6 +7,7 @@ import {PHONE, withPhone} from './helpers/mobile-chrome.mjs';
 import {prepareWebTestBuild} from './helpers/web-test-build.mjs';
 import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
 import {GUIDE_KEY} from '../src/webFirstLaunch.js';
+import {walletDay} from '../src/personalBenefits.js';
 
 let buildDir;
 const chrome = await findChrome().then(() => { buildDir = prepareWebTestBuild(); return withPhone(async () => true, {dir: buildDir}); }, () => false).then(ok => ok || false, err => {
@@ -20,7 +21,8 @@ const WALLET = `localStorage.setItem('cardybara-wallet-cards-v1',JSON.stringify(
 const init = lang => `localStorage.setItem('cardybara-language',${JSON.stringify(lang)});localStorage.setItem(${JSON.stringify(GUIDE_KEY)},'1');${WALLET}`;
 const TEXT = {'zh-CN': '上一期', 'zh-TW': '上一期', 'en-US': 'Previous period'};
 const ledgerText = c => c.evaluate(`document.querySelector('.credit-ledger')?.innerText||''`);
-const year = () => new Date().getFullYear();
+// The ledger counts years on the wallet's calendar (America/Chicago), which trails a UTC runner into the new year.
+const year = () => Number(walletDay().slice(0, 4));
 
 for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
   test(`${lang} 375 px: the previous-period step moves the ledger window back and does not overflow`, {timeout: 90000, skip}, async () => {
