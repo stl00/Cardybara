@@ -104,7 +104,7 @@ const SETUP = {settings: SETTINGS_SETUP, 'overview-empty': EMPTY_SETUP, 'wallet-
 
 // Runs in the page.
 const measureExpression = screen => `(()=>{
-  const cfg=${JSON.stringify({within: screen.within || null, rows: screen.rows || null, rowButtonExclude: screen.rowButtonExclude || null, filters: screen.filters || null, mustShow: screen.mustShow || null})};
+  const cfg=${JSON.stringify({within: screen.within || null, rows: screen.rows || null, rowButtonExclude: screen.rowButtonExclude || null, filters: screen.filters || null, paragraphExclude: screen.paragraphExclude || null, mustShow: screen.mustShow || null})};
   const root=cfg.within?document.querySelector(cfg.within):document.body;
   if(!root)return null;
   const rendered=el=>{const r=el.getBoundingClientRect();if(!(r.width>0&&r.height>0))return false;
@@ -113,7 +113,7 @@ const measureExpression = screen => `(()=>{
   const inView=el=>{const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;};
   const all=(sel,scope=root)=>[...scope.querySelectorAll(sel)].filter(rendered);
   const seen=sel=>all(sel).filter(inView);
-  const paragraphs=seen('.ant-typography-secondary').filter(e=>(e.tagName==='DIV'||e.innerText.trim().length>=${PARAGRAPH_CHARS})&&!e.parentElement.closest('.ant-typography-secondary'));
+  const paragraphs=seen('.ant-typography-secondary').filter(e=>(e.tagName==='DIV'||e.innerText.trim().length>=${PARAGRAPH_CHARS})&&!e.parentElement.closest('.ant-typography-secondary')&&!(cfg.paragraphExclude&&e.closest(cfg.paragraphExclude)));
   const out={buttons:seen('.ant-btn').length,primaries:seen('.ant-btn-primary').filter(b=>!b.matches(${JSON.stringify(NOT_PRIMARY)})).length,tags:seen('.ant-tag').length,alerts:seen('.ant-alert').length,paragraphs:paragraphs.length};
   if(cfg.rows){const rows=all(cfg.rows),most=f=>Math.max(0,...rows.map(f));out.rows=rows.length;
     out.tagsPerRow=most(r=>all('.ant-tag',r).length);

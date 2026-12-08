@@ -21,12 +21,11 @@ export default function WalletLedgerSummary({cards,events,day,hidden=false,onSet
   <Segmented size="small" className="wallet-ledger-period" value={previous?'previous':'current'} onChange={v=>setPrevious(v==='previous')} options={[{value:'current',label:t('本期')},{value:'previous',label:t('上一期')}]}/>
   {previous&&<div className="wallet-ledger-previous-note"><Text type="secondary" style={{overflowWrap:'anywhere'}}>{t('上一期：有年费日的卡看上一个持卡年度，没有年费日的卡看 {0} 年；这些周期都已结束。',[String(Number(day.slice(0,4))-1)])}</Text></div>}
   {rows.map(r=>{const card=cards.find(c=>c.id===r.cardId);return <div key={r.cardId} className="wallet-ledger-row" style={{padding:'6px 0'}}>
-   <div className="wallet-ledger-card"><CardIdentity card={card}/></div>
+   <div className="wallet-ledger-card" style={{display:'flex',flexWrap:'wrap',alignItems:'center',columnGap:4}}><CardIdentity card={card}/>{r.needsFeeDate&&<InfoTip hover={false} label={`${t('需要设置年费日期')} · ${card.name} ${card.tail||''}`.trim()} title={r.available==null?t('填年费日，周年福利才能算周期'):r.cardYearCreditsLeftOut?t('按日历年计算；周年福利要填年费日才计入'):t('按日历年计算；填年费日后按持卡年度计算')} action={onSetFeeDate&&{label:t('设置年费日'),onClick:()=>onSetFeeDate(card)}}/>}</div>
    {previous&&r.period&&<div className="wallet-ledger-period-range"><Text type="secondary" style={{overflowWrap:'anywhere'}}>{r.period.start} — {r.period.end}</Text></div>}
    {r.beforeCard&&<div><Text type="secondary" style={{overflowWrap:'anywhere'}}>{t('这张卡在上一个持卡年度还没开，没有账本。')}</Text></div>}
    {r.available!=null&&!(r.needsFeeDate&&offOnly(r))&&<div className="wallet-ledger-figures"><Text type="secondary" style={{overflowWrap:'anywhere'}}>{line(r,r.currency)}</Text></div>}
    {r.offCycleUsed>0&&<div className="wallet-ledger-offcycle"><Text type="secondary" style={{overflowWrap:'anywhere'}}>{offLine(r,r.currency)}</Text></div>}
-   {r.needsFeeDate&&<Text type="secondary" style={{overflowWrap:'anywhere'}}>{r.available==null?t('填年费日，周年福利才能算周期'):r.cardYearCreditsLeftOut?t('按日历年计算；周年福利要填年费日才计入'):t('按日历年计算；填年费日后按持卡年度计算')}{onSetFeeDate&&<> · <a onClick={()=>onSetFeeDate(card)}>{t('设置年费日')}</a></>}</Text>}
   </div>;})}
   {totals.length>0&&<div className="wallet-ledger-totals" style={{borderTop:'1px solid rgba(128,128,128,.25)',marginTop:8,paddingTop:8}}>
    {totals.map(x=><div key={x.currency}><Text strong style={{overflowWrap:'anywhere'}}>{x.currency} · {t('{0} 张卡',[x.cards])}：{offOnly(x)?offLine(x,x.currency):line(x,x.currency)}</Text>{x.offCycleUsed>0&&!offOnly(x)&&<div><Text type="secondary" style={{overflowWrap:'anywhere'}}>{offLine(x,x.currency)}</Text></div>}</div>)}

@@ -47,7 +47,13 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
       assert.equal((await c.evaluate(`document.querySelectorAll('.wallet-ledger-row').length`)), 4, `${lang}: one row per card`);
       assert.ok(text.includes('US$') && text.includes('HK$'), `${lang}: both currencies appear`);
       assert.equal((await c.evaluate(`document.querySelectorAll('.wallet-ledger-totals > div').length`)), 2, `${lang}: one total per currency`);
-      assert.ok(text.toLowerCase().includes(HINT[lang].toLowerCase()), `${lang}: the undated card shows the fee-date hint`);
+      assert.ok(!text.toLowerCase().includes(HINT[lang].toLowerCase()), `${lang}: no always-on fee-date caveat (#1033)`);
+      assert.equal((await c.evaluate(`document.querySelectorAll('.wallet-ledger-row .info-tip').length`)), 1, `${lang}: only the undated card has the ⓘ`);
+      await c.tap('.wallet-ledger-row .info-tip');
+      await c.until(`document.querySelector('.info-tip-content')?.innerText.toLowerCase().includes(${JSON.stringify(HINT[lang].toLowerCase())})`, 'the fee-date hint behind the ⓘ');
+      await c.settle();
+      assert.deepEqual((await c.audit()).overflow, [], `${lang}: the open ⓘ stays in the viewport`);
+      await c.tap('.wallet-ledger-row .info-tip');
       const bare = await c.evaluate(`document.querySelectorAll('.wallet-ledger-row')[3]?.innerText||''`);
       assert.ok(bare.includes('US$'), `${lang}: the undated card has calendar-year figures (#833)`);
       assert.ok(!text.includes(OFF_LINE[lang]), `${lang}: no four-year line without a mark`);
