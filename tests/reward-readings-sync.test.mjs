@@ -92,11 +92,11 @@ test('the other device shows each balance on its own card with the read date, po
 });
 
 test('format 6: a version 5 document upgrades with an empty rewardReadings section (#1001)',()=>{
- assert.equal(WALLET_FORMAT_VERSION,6);
+ assert.ok(WALLET_FORMAT_VERSION>=6);
  const v5={formatVersion:5,favorites:['a'],bankReadings:{schema:1,banks:{}},plaidLinks:{schema:1,links:[{key:'p:a',cardId:'amex-1'}]}};
  const doc=migrateWalletDocument(v5);
- assert.equal(doc.formatVersion,6);
+ assert.equal(doc.formatVersion,WALLET_FORMAT_VERSION);
  assert.deepEqual(doc.rewardReadings,emptyRewardReadings());
  for(const k of ['favorites','bankReadings','plaidLinks'])assert.deepEqual(doc[k],v5[k],k);
- assert.equal(isNewerWalletDocument({formatVersion:7}),true);
+ assert.equal(isNewerWalletDocument({formatVersion:WALLET_FORMAT_VERSION+1}),true);
 });

@@ -17,6 +17,7 @@
 //  - reminder settings: field by field, the newer side on a tie;
 //  - bank readings (#416): per card and field, the later reading wins (src/bankReadings.js);
 //  - point readings (#1001): per card and programme, the later reading wins (src/rewardReadings.js);
+//  - typed point balances (#775): per card and programme, the later entry wins, a cleared one included;
 //  - manual Plaid links (#803): by Plaid card key, the newer side on a tie, so an unlink on one device is honoured on
 //    all; a link to a removed card goes with it and one to a folded card follows it;
 //  - favourites: a set; bank snapshot rows: as one unit, the newer side on a tie.
@@ -27,6 +28,7 @@
 import {WALLET_FORMAT_VERSION,migrateWalletDocument} from './walletDocument.js';
 import {mergeBankReadings} from './bankReadings.js';
 import {mergeRewardReadings} from './rewardReadings.js';
+import {mergeManualBalances} from './manualBalances.js';
 // plaidCards.js reaches this module back through plaidClient.js, so only its hoisted functions are used here.
 import {normalizePlaidLinks} from './plaidCards.js';
 
@@ -40,7 +42,7 @@ export const PULL_INTERVAL_MS=5*60000;
 // Waits before the next try after a sync that ended in error or offline; the last one repeats.
 export const RETRY_DELAYS_MS=[30000,2*60000,10*60000];
 // Events the wallet's modules dispatch after writing their store.
-export const CHANGE_EVENTS=['cardybara-card-edits-change','cardybara-card-products-change','cardybara-payment-marks-change','cardybara-point-values-change','cardybara-reminder-settings-change','cardybara-personal-change','cardybara-cost-change','cardybara-bank-live-change','cardybara-plaid-links-change'];
+export const CHANGE_EVENTS=['cardybara-card-edits-change','cardybara-card-products-change','cardybara-payment-marks-change','cardybara-point-values-change','cardybara-reminder-settings-change','cardybara-personal-change','cardybara-cost-change','cardybara-bank-live-change','cardybara-plaid-links-change','cardybara-manual-balances-change'];
 
 const plain=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 /** JSON with object keys sorted, so two equal documents compare equal whatever order their keys were written in. */
@@ -94,7 +96,7 @@ function mergeKeyed(base,local,remote,keyOf,resolve){
 const later=(a,b)=>Date.parse(b.at)>Date.parse(a.at)?b:a;
 const unionPairs=(local,remote)=>{const m=new Map();for(const p of [...(remote||[]),...(local||[])])m.set(p.manualId+'\n'+p.bankId,p);return [...m.values()];};
 const union=(local,remote)=>{const m=new Map();for(const e of [...(remote||[]),...(local||[])])m.set(e.id,e);return [...m.values()];};
-const SECTIONS=new Set(['formatVersion','walletCards','cardEdits','cardProducts','paymentMarks','pointValues','reminderSettings','favorites','personalBenefits','costLedger','bankReadings','cardMerges','plaidLinks','rewardReadings']);
+const SECTIONS=new Set(['formatVersion','walletCards','cardEdits','cardProducts','paymentMarks','pointValues','reminderSettings','favorites','personalBenefits','costLedger','bankReadings','cardMerges','plaidLinks','rewardReadings','manualBalances']);
 const snapshotOf=doc=>Object.fromEntries(Object.entries(doc).filter(([k])=>!SECTIONS.has(k)));
 
 /**
@@ -164,6 +166,7 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
   bankReadings:mergeBankReadings(local.bankReadings,remote.bankReadings,id=>gone.has(id)?null:moveId(id)),
   // Point balances follow the same rule per card and programme.
   rewardReadings:mergeRewardReadings(local.rewardReadings,remote.rewardReadings,id=>gone.has(id)?null:moveId(id)),
+  manualBalances:mergeManualBalances(local.manualBalances,remote.manualBalances,id=>gone.has(id)?null:moveId(id)),
  };
 }
 
