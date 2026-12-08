@@ -173,9 +173,12 @@ test('Amex Gold protections carry the terms its product page states and the othe
  const rules=all.filter(r=>r.evidence.checkedAt==='2026-11-16');
  const by=t=>rules.find(r=>r.terms.coverage.type===t);
  assert.equal(rules.length,3);
- // 2026-11-17: the signed-out benefits page also names Purchase Protection (90 days, no amount stated).
- const pp=all.find(r=>r.terms.coverage.type==='purchase-protection');
- assert.equal(all.length,4);assert.equal(pp.evidence.checkedAt,'2026-11-17');assert.equal(pp.terms.amount,null);assert.match(pp.original.summary,/90 days/);
+ // 2026-12-08: the signed-out benefit guide says Purchase Protection also covers loss, and states Extended Warranty; no amounts.
+ const pp=all.find(r=>r.terms.coverage.type==='purchase-protection'),ew=all.find(r=>r.terms.coverage.type==='extended-warranty');
+ assert.equal(all.length,5);assert.equal(pp.revision,2);assert.match(pp.original.summary,/damaged, stolen or lost.*90 days/);
+ assert.equal(ew.revision,1);assert.match(ew.original.summary,/one extra year/);
+ for(const r of [pp,ew]){assert.equal(r.evidence.checkedAt,'2026-12-08');assert.equal(r.evidence.fullTermsReviewed,false);assert.equal(r.terms.amount,null);assert.equal(r.terms.coverage.basis,null);
+  assert.deepEqual(r.evidence.sourceIds,['card-amex-us-us-american-express-gold-card-explore-benefits']);}
  assert.equal(by('rental-car').revision,2);assert.equal(by('rental-car').terms.coverage.basis,'secondary');
  assert.deepEqual(by('rental-car').terms.coverage.exclusions,['Coverage is not available for vehicles rented in Australia, Italy, and New Zealand.']);
  assert.equal(by('trip-delay').revision,2);assert.match(by('trip-delay').original.summary,/12 hours.*\$300 per trip/);
