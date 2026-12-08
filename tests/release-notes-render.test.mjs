@@ -5,16 +5,20 @@ import {createRequire} from 'node:module';
 import {build} from 'esbuild';
 import release from '../release.json' with {type: 'json'};
 import {translations} from '../src/i18n/index.js';
+import {scopeSource} from '../scripts/build-scope.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
-let mod;
-async function load() {
-  if (mod) return mod;
-  const {outputFiles: [bundle]} = await build({stdin: {contents: `import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';import ReleaseNotes from './src/ReleaseNotes.jsx';import {activateLanguage} from './src/i18n-core.js';
+const mods = new Map();
+// `scope` is a release config: the bundle then carries that bank scope, as the packaged extension does.
+async function load(scope = null) {
+  if (mods.has(scope)) return mods.get(scope);
+  const plugins = scope ? [{name: 'scope', setup: b => b.onLoad({filter: /extension-next[\\/]build-scope\.js$/}, () => ({contents: scopeSource(scope), loader: 'js'}))}] : [];
+  const {outputFiles: [bundle]} = await build({plugins, stdin: {contents: `import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';import ReleaseNotes from './src/ReleaseNotes.jsx';import {activateLanguage} from './src/i18n-core.js';
 export const render=(props,lang)=>{activateLanguage(lang);return renderToStaticMarkup(React.createElement(ReleaseNotes,props));};`, resolveDir: root, loader: 'jsx'}, bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', loader: {'.css': 'empty', '.png': 'empty', '.svg': 'empty', '.webp': 'empty', '.jpg': 'empty'}, logLevel: 'silent'});
   const module = {exports: {}};
   new Function('module', 'exports', 'require', bundle.text)(module, module.exports, createRequire(new URL('../package.json', import.meta.url)));
-  return mod = module.exports;
+  mods.set(scope, module.exports);
+  return module.exports;
 }
 const LANGS = ['zh-CN', 'zh-TW', 'en-US'];
 const tr = (key, lang) => lang === 'zh-CN' ? key : translations[lang]?.[key] ?? key;
@@ -69,4 +73,27 @@ test('every web string exists in zh-TW and en-US', async () => {
   const keys = [...web.matchAll(/'([^']*[一-鿿][^']*)'/g)].map(m => m[1]);
   assert.ok(keys.length > 20);
   for (const k of keys) for (const lang of ['zh-TW', 'en-US']) assert.ok(translations[lang][k], `${lang}: ${k}`);
+});
+
+// #864: what the extension page actually renders is in the selected language. A missing translation falls back to the
+// Simplified Chinese key, so any rendered zh-CN piece must be absent from en-US, and present in zh-TW only when the
+// catalogue says both are written the same.
+const HAN = /[㐀-鿿]/;
+const SIMPLIFIED_ONLY = /[这个们时账单银钱数读传开关闭录设务为过发应还见问题种类积页证码连导删对话仅称费额实现从让请别处换给与么项图网统计报]/;
+// Text nodes and the attributes a user can see or hear.
+const pieces = html => [...html.split(/<[^>]+>/), ...[...html.matchAll(/\s(?:alt|title|aria-label|placeholder)="([^"]*)"/g)].map(m => m[1])]
+  .map(s => text(s).trim()).filter(s => HAN.test(s));
+
+test('every item on the extension page renders in the selected language', async () => {
+  // The version line is the one piece with a parameter whose Chinese wording both scripts share.
+  const shared = new Set(Object.entries(translations['zh-TW']).filter(([k, v]) => k === v).map(([k]) => k.replace('{0}', release.label)));
+  for (const [name, scope] of [['all banks', null], ['release scope', release]]) {
+    const {render} = await load(scope);
+    const source = new Set(pieces(render({collects: true}, 'zh-CN')));
+    assert.ok(source.size > EXTENSION_ITEMS, name);
+    assert.deepEqual(pieces(render({collects: true}, 'en-US')), [], `${name}: Chinese text on the en-US page`);
+    const left = pieces(render({collects: true}, 'zh-TW'))
+      .filter(s => SIMPLIFIED_ONLY.test(s) || (source.has(s) && !shared.has(s)));
+    assert.deepEqual(left, [], `${name}: Simplified Chinese on the zh-TW page`);
+  }
 });
