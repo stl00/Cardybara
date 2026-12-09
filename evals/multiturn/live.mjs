@@ -44,10 +44,24 @@ const sameBasis=(expect,call)=>BASES.every(([count,basis,fallback,tools])=>!tool
 export const resolvesCard=(d,calls)=>d.target.card?calls.some(c=>{if(!c.args?.cardName)return false;const got=selectCards(c.args);return got.length===1&&got[0].productId===d.target.card;}):null;
 /** expect.ask (#873): the right turn asks before calling that tool, so any call to it fails, and an answer, when given, must be a question. */
 const asked=(d,calls,answer)=>!calls.some(c=>c.name===d.expect.ask)&&(answer==null||/[?？]/.test(answer));
-export const scoreLive=(d,calls,completed,answer)=>d.expect.ask
- ?{completed,expectedTool:asked(d,calls,answer),expectedArguments:asked(d,calls,answer),referentResolved:resolvesCard(d,calls)}
- :{completed,expectedTool:calls.some(c=>c.name===d.expect.tool),expectedArguments:calls.some(c=>argumentsMatch(d.expect,c)),referentResolved:resolvesCard(d,calls)};
-export const passedLive=checks=>checks.completed&&checks.expectedTool&&checks.expectedArguments;
+// #1072: a follow-up that adds a part to a planned trip. `expect.also` lists the other calls the same round needs,
+// `expect.none` the tools that must not run again (the trip is kept, not priced again), and `answerRules` the answer:
+// `keep` patterns the trip facts of the first turn must still match, `forbid` patterns for a claim the records do not
+// make (a clause that denies the claim, "does not mean it has no coverage", is removed before matching).
+const DENIAL=/(?:[并並]?[不唔](?:代表|表示|意味着|意味著|等于|等於|能说|能說)|不是[说說]|not necessarily|does not mean|doesn't mean|doesn’t mean)[^。\n.；;，,]*/gi;
+export function answerRulesHold(rules,answer){
+ const claimed=answer.replace(DENIAL,'');
+ return {keepsTrip:rules.keep.every(p=>new RegExp(p,'i').test(answer)),recordOnly:!rules.forbid.some(p=>new RegExp(p,'i').test(claimed))};
+}
+export const scoreLive=(d,calls,completed,answer)=>{
+ if(d.expect.ask)return {completed,expectedTool:asked(d,calls,answer),expectedArguments:asked(d,calls,answer),referentResolved:resolvesCard(d,calls)};
+ const wanted=[{tool:d.expect.tool,args:d.expect.args},...(d.expect.also||[])];
+ const checks={completed,expectedTool:wanted.every(w=>calls.some(c=>c.name===w.tool)),expectedArguments:wanted.every(w=>calls.some(c=>argumentsMatch(w,c))),referentResolved:resolvesCard(d,calls)};
+ if(d.expect.none)checks.tripNotPricedAgain=!calls.some(c=>d.expect.none.includes(c.name));
+ if(d.answerRules&&typeof answer==='string')Object.assign(checks,answerRulesHold(d.answerRules,answer));
+ return checks;
+};
+export const passedLive=checks=>checks.completed&&checks.expectedTool&&checks.expectedArguments&&checks.tripNotPricedAgain!==false&&checks.keepsTrip!==false&&checks.recordOnly!==false;
 
 // List prices per million tokens at the higher (peak) rate. https://api-docs.deepseek.com/quick_start/pricing, read 2026-11-09.
 export const PRICES={'deepseek-flash':{hit:0.006,miss:0.3,output:1.2},'deepseek-v4-pro':{hit:0.044,miss:1.32,output:3.96}};
