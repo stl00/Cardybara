@@ -23,6 +23,9 @@
 // #682) are counted within the page body, like the empty screens of #740: the header's buttons (hide amounts, sign in) are
 // the same on every screen. Their baselines were recorded 2026-12-03 within the same body, before the change.
 //
+// #1052: wallet, wallet-busy, drawer, drawer-busy and their ext- mirrors have paragraphs: 1 (rule 4). Baselines recorded
+// 2026-12-09 before the change: 0 on every one, so no caveat moved; the budget keeps a future always-on caveat out.
+//
 // The busy screens (#750) measure the same pages with the busy synthetic wallet of scripts/density-check.mjs (an overdue
 // bill, a yearless due date, a stale bank reading, a credit balance, a Plaid-linked card), with the calm screen's budgets.
 // `mustShow` is the red line of #682: a row (`row`, optionally the one whose text has `rowText`) shows the tag `tag`,
@@ -48,13 +51,13 @@ export const SCREENS = [
   },
   {
     id: 'wallet', label: 'Wallet list', mode: 'enforce', within: '.app-content', rows: '.wallet-card',
-    budget: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, buttons: 4, primaries: 1},
-    baseline: {tagsPerRow: 4, buttonsPerRow: 2, alerts: 1, buttons: 5, primaries: 2},
+    budget: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 1, buttons: 4, primaries: 1},
+    baseline: {tagsPerRow: 4, buttonsPerRow: 2, alerts: 1, paragraphs: 0, buttons: 5, primaries: 2},
   },
   {
     id: 'drawer', label: 'Card drawer', mode: 'enforce', within: '.ant-drawer-open .ant-drawer-section',
-    budget: {buttons: 4, tags: 2, alerts: 0, primaries: 1},
-    baseline: {buttons: 7, tags: 6, alerts: 0, primaries: 1},
+    budget: {buttons: 4, tags: 2, alerts: 0, paragraphs: 1, primaries: 1},
+    baseline: {buttons: 7, tags: 6, alerts: 0, paragraphs: 0, primaries: 1},
   },
   {
     id: 'credits', label: 'Credits', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', filters: '.credit-filters [role="group"]', paragraphExclude: LEDGER_AMOUNTS,
@@ -122,14 +125,14 @@ export const SCREENS = [
   },
   {
     id: 'wallet-busy', label: 'Wallet list, busy', mode: 'enforce', within: '.app-content', rows: '.wallet-card',
-    budget: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, buttons: 4, primaries: 1},
-    baseline: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, buttons: 4, primaries: 1},
+    budget: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 1, buttons: 4, primaries: 1},
+    baseline: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 4, primaries: 1},
     mustShow: [{name: 'overdue tag on its tile', row: '.wallet-card', rowText: '•••• 1111', tag: OVERDUE_TAG}],
   },
   {
     id: 'drawer-busy', label: 'Card drawer, busy (overdue card)', mode: 'enforce', within: '.ant-drawer-open .ant-drawer-section',
-    budget: {buttons: 4, tags: 2, alerts: 0, primaries: 1},
-    baseline: {buttons: 2, tags: 1, alerts: 0, primaries: 1},
+    budget: {buttons: 4, tags: 2, alerts: 0, paragraphs: 1, primaries: 1},
+    baseline: {buttons: 2, tags: 1, alerts: 0, paragraphs: 0, primaries: 1},
   },
   {
     id: 'credits-busy', label: 'Credits, busy', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', filters: '.credit-filters [role="group"]', paragraphExclude: LEDGER_AMOUNTS,
@@ -151,8 +154,8 @@ SCREENS.push(
     budget: {alerts: 1, paragraphs: 1, buttons: 6, primaries: 1, tagsPerRow: 1},
     baseline: {alerts: 0, paragraphs: 3, buttons: 8, primaries: 3, tagsPerRow: 3}},
   extension('overview', 'enforce', {buttons: 15, tags: 4, alerts: 1, paragraphs: 1, primaries: 2}),
-  extension('wallet', 'enforce', {tagsPerRow: 1, buttonsPerRow: 0, alerts: 0, buttons: 5, primaries: 1}),
-  extension('drawer', 'enforce', {buttons: 3, tags: 0, alerts: 0, primaries: 1}),
+  extension('wallet', 'enforce', {tagsPerRow: 1, buttonsPerRow: 0, alerts: 0, paragraphs: 0, buttons: 5, primaries: 1}),
+  extension('drawer', 'enforce', {buttons: 3, tags: 0, alerts: 0, paragraphs: 0, primaries: 1}),
   extension('credits', 'enforce', {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 5, buttons: 6, primaries: 1}),
   extension('rewards', 'enforce', {paragraphs: 0, alerts: 0, buttons: 2, primaries: 0}),
   extension('advisor', 'enforce', {alerts: 0, paragraphs: 1, buttons: 7, primaries: 1, filterRows: 0}),

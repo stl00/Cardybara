@@ -188,3 +188,8 @@ test('CI runs the check after building the web app and the extension package', a
   assert.ok(workflow.indexOf('run: node scripts/density-check.mjs') > workflow.indexOf('run: npm run build:web'));
   assert.ok(workflow.indexOf('run: node scripts/density-check.mjs') > workflow.indexOf('run: npm run build:release'));
 });
+
+test('every enforced screen has a paragraphs budget, so no screen skips rule 4 (#1052)', () => {
+  for (const s of SCREENS.filter(x => x.mode === 'enforce')) assert.equal(typeof s.budget.paragraphs, 'number', s.id);
+  for (const s of SCREENS.filter(x => /^(ext-)?(wallet|drawer)(-busy)?$/.test(x.id))) assert.equal(s.budget.paragraphs, 1, s.id);
+});
