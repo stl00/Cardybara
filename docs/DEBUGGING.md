@@ -82,7 +82,7 @@ CARDYBARA_ALL_BANKS=1 npm run build:dev-extension
 
 - **读取不完整时**（部分失败、失败，或某张卡缺账单字段）：钱包“银行连接”页的 Citi 卡片上会出现“生成问题报告”。看完整份 JSON 后自己点“保存报告”。同一次读取的页面结构也会自动写进 `.debug/plugin-diagnostics/latest.json`。
 - **读取完整时**不会出现这个按钮，说明钱包已经认出了那句无需付款的写法，这本身就是确认。如果仍然想要页面结构：在“本地真实采集”的专用 Chrome 里打开同一页，运行 `npm run diagnose:bank`，报告写到 `.debug/structure/`。如果 Citi 拒绝了专用 Chrome，就不要用这条路，只用文字描述那句写法（不带金额）。
-- **报告记录哪些页：** 插件内的“生成问题报告”记录读取开始时的那一页（通常是卡片总览，在 `structure.rows`），以及这次读取打开的每张卡的详情页（Citi US 的卡片 dashboard，BOA 同理，在 `structure.cards`，#890）。详情页按这次读取打开的顺序记为 `card-1`、`card-2`……，不带尾号和卡名；最多保留 6 页、每页 300 行，超出时先丢最早的，整份报告有大小上限。所以只出现在详情页的无需付款或 AutoPay 写法，应该能在对应 `card-N` 下面找到。`diagnose:bank` 那条路仍只记录专用 Chrome 当前停在的一页。如果报告里还是找不到那句写法，就用文字描述（不带金额），并说明是第几张卡。
+- **报告记录哪些页：** 插件内的“生成问题报告”记录读取开始时的那一页（通常是卡片总览，在 `structure.rows`），以及这次读取打开的每张卡的详情页（Citi US 的卡片 dashboard，BOA 同理，在 `structure.cards`，#890）。详情页按这次读取打开的顺序记为 `card-1`、`card-2`……，不带尾号和卡名；最多保留 6 页、每页 300 行，超出时先丢最早的，整份报告有大小上限。所以只出现在详情页的无需付款或 AutoPay 写法，应该能在对应 `card-N` 下面找到。`npm run debug:bank -- --report <文件>` 会为每个 `card-N` 各写一个失败 fixture，文件名以 `-card-N` 结尾（`report-citi-us-<时间>-card-1.json`，来自 `card-1` 页的内容，`expected` 是该卡 `cards` 里 missing 的字段，对不上时是 `balance: __fill__`）；不带 `-card-N` 的那个仍是卡片总览页的 fixture。每张卡的 fixture 按该卡详情页填预期值。`diagnose:bank` 那条路仍只记录专用 Chrome 当前停在的一页。如果报告里还是找不到那句写法，就用文字描述（不带金额），并说明是第几张卡。
 - **报告应该是什么样：** 标签、通用词和月份名原样保留，例如 `No payment is required`、`AutoPay is on`、`Statement closing Dec ##, ####`；数字一律是 `#`，卡名、人名等词表外的词是 `[word]`。和通用词同名的卡名可能留下，发出前自己再看一遍。
 - 这份报告（或文字描述）就足够在后续 PR 里写一个合成 fixture，不需要真实金额。报告只在本机 `.debug/` 里，不进 Git，也不贴进 issue。
 
@@ -109,7 +109,7 @@ owner 在真机上做的检查清单和记录模板在 `docs/RELEASE.md` 的 "iP
 - `tests/out-of-sample.test.mjs` 在新的产品名或积分计划名进入 `extension-next/` 时失败；允许的名字逐个文件列出并说明理由。`npm run test:collector-chrome` 在真实 Chrome 里用生成的页面变化卡名、数量和顺序。
 - 发现卡片看账户名称行和掩码行：非卡账户和只是提到账号的文字会被跳过，并计入 `skipped`（钱包里暂未显示）。这是排除法，既可能把名单外的非卡账户当成卡，也可能漏掉名称里带这些词的真卡。没读到的卡可以手动添加。
 - 遇到没见过的页面：在专用 Chrome 打开该页，运行 `npm run diagnose:bank`。报告写到被忽略的 `.debug/structure/`，只保留元素结构、词表内的通用词和数值形状，其他词一律替换。与通用词相同的名字（例如 Cash Rewards）会留下，发出前请自己再看一遍。
-- 内测朋友的读取失败：发布包每次读取后把脱敏的页面结构存在本机（同一套 `extension-next/structure-report.js`，注入文件 `problem-structure.js` 由 `node scripts/build-problem-structure.mjs` 生成）。读取部分失败、失败或某张卡缺账单字段时，弹窗在这家银行旁边显示“生成问题报告”；测试者先看完整 JSON，再自己保存、自己发出，插件不发送任何东西。报告只有字段读到与否、任务状态和页面结构，数字一律换成 `#`。收到后运行 `npm run debug:bank -- --report <文件>`，它会在 `tests/fixtures/banks/` 写一个预期值为 `__fill__` 的失败 fixture，按页面实际应读到的值填好再修 reader。断开或清除这家银行时，存下的结构一起删掉。
+- 内测朋友的读取失败：发布包每次读取后把脱敏的页面结构存在本机（同一套 `extension-next/structure-report.js`，注入文件 `problem-structure.js` 由 `node scripts/build-problem-structure.mjs` 生成）。读取部分失败、失败或某张卡缺账单字段时，弹窗在这家银行旁边显示“生成问题报告”；测试者先看完整 JSON，再自己保存、自己发出，插件不发送任何东西。报告只有字段读到与否、任务状态和页面结构，数字一律换成 `#`。收到后运行 `npm run debug:bank -- --report <文件>`，它会在 `tests/fixtures/banks/` 写一个预期值为 `__fill__` 的失败 fixture（报告带卡片详情页时，另为每个 `card-N` 各写一个，见 Citi US 一节第 3 步；`--out <目录>` 可改写到别处），按页面实际应读到的值填好再修 reader。断开或清除这家银行时，存下的结构一起删掉。
 
 证据要分开报告：合成测试只覆盖想得到的布局。真实证据目前只来自一个开发账户，要说“其他账户可用”，每家银行至少要有一位持不同卡的测试者；测试者的真实数据不进仓库。
 

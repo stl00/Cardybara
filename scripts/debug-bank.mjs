@@ -18,10 +18,23 @@ if(reportArg>0){
  if(report.kind!=='cardybara-problem-report'||!report.bank)throw Error('not a Cardybara problem report: '+file);
  const missing=[...new Set((report.cards||[]).flatMap(c=>Object.entries(c.fields||{}).filter(([,v])=>v==='missing').map(([k])=>k)))];
  const locale=report.structure?.lang||({US:'en-US',HK:'en-HK'})[report.region]||'en-US',slug=(report.bank+'-'+(report.createdAt||runId)).toLowerCase().replace(/[^a-z0-9]+/g,'-');
- const fixture={id:'report-'+slug,provenance:'Replayed from a sanitized beta problem report: structure and label words only, every value synthetic. Set expected to what the page shows, then fix the reader.',bank:report.bank,locale,heading:'',
-  card:{id:'report-card-1',bank:report.bank,tail:'0000',currency:report.region==='HK'?'HKD':'USD'},text:replayText(report),expected:Object.fromEntries((missing.length?missing:['balance']).map(k=>[k,'__fill__']))};
- const out=path.join(root,'tests/fixtures/banks',fixture.id+'.json');fs.writeFileSync(out,JSON.stringify(fixture,null,1)+'\n');
- console.log(`Wrote failing fixture ${path.relative(root,out)} (expected: ${Object.keys(fixture.expected).join(', ')} = __fill__)`);
+ const provenance='Replayed from a sanitized beta problem report: structure and label words only, every value synthetic. Set expected to what the page shows, then fix the reader.';
+ const fill=keys=>Object.fromEntries((keys.length?keys:['balance']).map(k=>[k,'__fill__']));
+ const make=(id,text,keys,tailCard)=>({id,provenance,bank:report.bank,locale,heading:'',card:{id:tailCard,bank:report.bank,tail:'0000',currency:report.region==='HK'?'HKD':'USD'},text,expected:fill(keys)});
+ // The summary page, as before. With card pages (#890, Citi US / BOA) each also gets its own fixture, ending in its run position.
+ const fixtures=[make('report-'+slug,replayText(report),missing,'report-card-1')];
+ for(const page of (report.structure?.cards||[])){
+  if(!/^card-\d{1,3}$/.test(page.card))continue;
+  const entry=(report.cards||[]).find(c=>c.card===page.card),keys=entry?Object.entries(entry.fields||{}).filter(([,v])=>v==='missing').map(([k])=>k):[];
+  fixtures.push(make('report-'+slug+'-'+page.card,replayText(report,page.card),keys,'report-'+page.card));
+ }
+ const outArg=process.argv.indexOf('--out'),outDir=outArg>0?path.resolve(process.argv[outArg+1]||''):path.join(root,'tests/fixtures/banks');
+ if(outArg>0&&!process.argv[outArg+1])throw Error('--out needs a directory');
+ fs.mkdirSync(outDir,{recursive:true});
+ for(const fixture of fixtures){
+  const out=path.join(outDir,fixture.id+'.json');fs.writeFileSync(out,JSON.stringify(fixture,null,1)+'\n');
+  console.log(`Wrote failing fixture ${outArg>0?out:path.relative(root,out)} (expected: ${Object.keys(fixture.expected).join(', ')} = __fill__)`);
+ }
 }
 for(const file of fs.readdirSync(path.join(root,'tests/fixtures/banks')).filter(f=>f.endsWith('.json'))){
  const f=JSON.parse(fs.readFileSync(path.join(root,'tests/fixtures/banks',file),'utf8'));
