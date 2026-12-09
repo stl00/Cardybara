@@ -439,7 +439,7 @@ test('metrics: every account route writes one point with a fixed name, status, d
  const shape=(name,status,error='')=>{
   assert.deepEqual(last().indexes,['account']);
   assert.deepEqual(last().blobs,['account',name,error]);
-  assert.equal(last().doubles.length,3);
+  assert.equal(last().doubles.length,4);
   assert.equal(last().doubles[0],status);
   assert.ok(Number.isInteger(last().doubles[1])&&last().doubles[1]>=0);
  };
@@ -509,6 +509,31 @@ test('metrics: sign-up and a reset for an existing account each write mails_sent
  assert.ok(users.length>=1);
  const all=JSON.stringify(points);
  for(const secret of [EMAIL,OTHER,code,resetCode,v.body.token,...users,'example.test'])assert.ok(!all.includes(secret),'a data point carries '+secret);
+});
+// Stored wallet size (#1066): double4 `wallet_bytes` is the size of a wallet a successful PUT stored, and 0 otherwise.
+test('metrics: a successful wallet PUT writes its stored size as double4; a refused PUT, a stale one and a GET write 0',async()=>{
+ const points=[];
+ const t=await setup({vars:{WALLET_MAX_BYTES:'2048',AGENT_METRICS:{writeDataPoint:p=>points.push(structuredClone(p))}}});
+ const token=await account(t);
+ const last=()=>points[points.length-1];
+ const doc={cards:[{id:'card-synthetic-1',product:'synthetic-product'}]};
+ const put=(baseRevision,document)=>t.call('PUT',ROUTES.wallet,{baseRevision,formatVersion:1,document},token);
+ const ok=await json(await put(0,doc));
+ assert.equal(ok.status,200);
+ assert.deepEqual(last().blobs,['account','sync_push','']);
+ assert.equal(last().doubles.length,4);
+ assert.equal(last().doubles[3],new TextEncoder().encode(JSON.stringify(doc)).byteLength);
+ assert.equal(last().doubles[3],ok.body.size);
+ assert.equal((await put(0,doc)).status,409);assert.equal(last().doubles[3],0,'a stale push stores nothing');
+ assert.equal((await put(1,{cards:[1,2,3].map(()=>'x'.repeat(1000))})).status,413);
+ assert.deepEqual(last().blobs,['account','sync_push','too_large']);assert.equal(last().doubles[3],0,'a refused push writes no size');
+ assert.equal((await put(1,{cards:'not-a-list'})).status,422);assert.equal(last().doubles[3],0,'an invalid document writes no size');
+ await t.call('GET',ROUTES.wallet,undefined,token);
+ assert.deepEqual(last().blobs,['account','sync_pull','']);assert.equal(last().doubles[3],0,'a pull writes no size');
+ // Size only: no document content in any point.
+ const all=JSON.stringify(points);
+ for(const s of ['card-synthetic-1','synthetic-product'])assert.ok(!all.includes(s),'a data point carries '+s);
+ assert.ok(points.every(p=>p.blobs.length===3&&p.doubles.length===4));
 });
 test('metrics: a failed send still counts as one mail and answers mail_failed',async()=>{
  const points=[];

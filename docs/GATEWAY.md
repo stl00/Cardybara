@@ -166,12 +166,20 @@ Account routes (#571). Each request to an account route (`/v2/account/...`: sign
 | `double1` `status` | HTTP status |
 | `double2` `duration_ms` | whole request |
 | `double3` `mails_sent` | sign-in code mails this request sent or tried to send through Email Sending (#860): 1 for a sign-up (the code, or the notice to an already verified email), a resend and a reset for an existing account, also when the send failed (`mail_failed`); 0 for every other request, including a reset for an email with no account (`/forgot` answers 202 either way, so route counts cannot stand in for mails). Appended in #860: points written before it read 0, and queries on `double1`/`double2` are unchanged |
+| `double4` `wallet_bytes` | stored size in bytes of the wallet document a successful `PUT /v2/account/wallet` wrote (#1066), the same number as `size` in the answer; 0 for every other request, including a refused push (`too_large`, `invalid_document`, `stale_revision`, auth errors) and a pull. A number only: no section names, card counts or any content of the document. Appended in #1066: points written before it read 0 (a missing value), and queries on `double1`..`double3` are unchanged. Plaid and web push points have no such field |
 
 A point holds no email address, user id, session id, device id, address, code, password, token or wallet content. Month-to-date mails (the `mail` alert below):
 
 ```sql
 SELECT SUM(_sample_interval * double3) AS mails
 FROM cardybara_agent_metrics WHERE blob1 = 'account' AND timestamp >= toDateTime('<YYYY-MM>-01 00:00:00')
+```
+
+Largest and p95 stored wallet of the last 7 days against the cap (#1066; the weekly report has the same numbers):
+
+```sql
+SELECT MAX(double4) AS largest_bytes, quantileWeighted(0.95, double4, _sample_interval) AS p95_bytes
+FROM cardybara_agent_metrics WHERE blob1 = 'account' AND blob2 = 'sync_push' AND double4 > 0 AND timestamp > NOW() - INTERVAL '7' DAY
 ```
 
 Example, 5xx rate per route over the last hour (run once after the deploy that adds this):
@@ -398,6 +406,7 @@ A comment holds, for Monday 00:00 to the next Monday 00:00 UTC, every count weig
 - push sender runs, sent, failed and expired (`blob1` = `push`);
 - purge runs of expired account rows (`blob1` = `purge`), rows deleted per table (fixed table names), runs with a failed table and runs where a table hit the per-run cap;
 - sign-in code mails (#860): `mails_sent` of the account points summed over the week and from the start of the month to the time of the run, against the included monthly quota (`mailMonthlyIncluded` of KV `settings.alerts`, default 3000) and as a percentage of it: `Sign-in code mails: <week> last week, <month> month to date <YYYY-MM> of <included> included (<percent>%)`, numbers only;
+- stored wallet size (#1066): the largest and the p95 stored wallet of the week against `WALLET_MAX_BYTES` (the gateway's own variable, default 524288), as a percentage of the cap, from the `sync_push` points that wrote a size (`double4` > 0): `Stored wallet size: largest <bytes> bytes (<percent>% of the <cap> byte cap), p95 <bytes> bytes (<percent>%) over <n> wallet writes`, `Stored wallet size: no wallet writes` when the week has none (never zeros), and `; FLAG: ...` appended when the largest wallet is at least 75% of the cap, as an early warning before pushes fail with `too_large` (the `sync_refused` alert). Query `walletSize`: `SELECT SUM(_sample_interval) AS writes, MAX(double4) AS largest, quantileWeighted(0.95, double4, _sample_interval) AS p95 FROM cardybara_agent_metrics WHERE blob1 = 'account' AND blob2 = 'sync_push' AND double4 > 0 AND <week> FORMAT JSON`. Numbers only. Read apart from the others: if it fails the line is `Stored wallet size: n/a` and the rest of the report still posts. Points written before the deploy that adds `wallet_bytes` read 0 and do not count, so the line fills from the first week after that deploy;
 - Plaid Items (#861): Items held now (rows of `plaid_items`, counted when the report runs) against `plaidItemLimit` of KV `settings.alerts` (default 20), the counts per status, and the `plaid_limit` refusals of the week (Plaid points with `blob3` = `plaid_limit`): `Plaid Items: <held> held of <limit> limit (<percent>%), by status ok <n>, login_required <n>, pending_disconnect <n>, error <n>, revoked <n>; <n> plaid_limit refusals last week`, numbers and fixed status names only; without the `DB` binding or the Plaid secrets, or when the count fails, `Plaid Items: n/a (no DB or Plaid keys, or the count failed); <n> plaid_limit refusals last week`. The held count is a lower bound (the trial may also count removed Items);
 - requests and 5xx per account, Plaid and web push route, by the fixed route names of `ROUTE_NAMES` in `gateway/src/metrics.js` (any other name is dropped);
 - client channels and builds (#881): agent turns of the week per `client_channel` and `client_build`, the five most frequent builds per channel, then the rest as `other` and the unrecognised as `unknown`, e.g. `Clients: extension 0.9.3 12, 0.9.2 3, unknown 4; web 1b73d31 9` (`Clients: none` without turns). Only the three channel words and builds of the `client_build` shape reach the line; points from before #881 count as channel `other`, build `unknown`;
