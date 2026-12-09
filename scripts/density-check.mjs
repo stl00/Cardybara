@@ -58,6 +58,12 @@ const SETTINGS_SETUP = `(()=>{const real=window.fetch;window.fetch=async(url,ini
   + set('cardybara-account-session-v1', JSON.stringify({token: 'cbs_' + 'A'.repeat(43), expiresAt: 4000000000, email: 'synthetic.user@example.test'}))
   + set('cardybara-sync-v1', JSON.stringify({on: false})) + set('cardybara-plaid-cards-v1', JSON.stringify(PLAID));
 
+// #1051: the Account page, signed in with the same synthetic session, sync on, the last sync an hour ago. The gateway is not
+// reached (no network), so the page shows the signed-in card as stored.
+const SYNCED_AT = Date.parse(NOW) - 3600000;
+const ACCOUNT_SETUP = set('cardybara-account-session-v1', JSON.stringify({token: 'cbs_' + 'A'.repeat(43), expiresAt: 4000000000, email: 'synthetic.user@example.test'}))
+  + set('cardybara-sync-v1', JSON.stringify({on: true, revision: 1, changedAt: null, syncedAt: SYNCED_AT}));
+
 // #750: the busy wallet. The same five cards in the states that add tags, lines and banners, one per card: an overdue
 // bill (a), a Plaid-linked card (b, matched by issuer and last four), a due date the bank printed without a year (c), a
 // credit balance (d), and a sixth card found on a bank page whose last reading is weeks old (f). All made up.
@@ -96,11 +102,13 @@ export const ROUTES = {
   'drawer-busy': async c => { await ROUTES['wallet-busy'](c); await c.evaluate(`[...document.querySelectorAll('.wallet-card')].find(e=>e.innerText.includes('•••• ${BUSY_OVERDUE_TAIL}')).classList.add('density-target')`); await c.tap('.density-target .card-title'); await c.until(`document.querySelector('.ant-drawer-open .ant-drawer-section')`, 'the overdue card\'s drawer'); },
   'credits-busy': async c => { await ROUTES.credits(c); },
   advisor: async c => { await c.goto('/#advisor'); await c.until(`document.querySelector('.chat-sender-footer')&&document.querySelector('.chat-prompts')`, 'the Assistant'); },
+  account: async c => { await c.goto('/#account'); await c.until(`document.querySelector('.account-settings .account-sync-switch')`, 'the signed-in Account page'); },
+  'ext-connections': async c => { await c.goto('/#connections'); await c.until(`document.querySelector('.connection-card')`, 'the bank connection cards'); },
   settings: async c => { await c.goto('/#settings'); await c.until(`document.querySelector('.plaid-cards')?.innerText.includes('Synthetic Card 8')`, 'the connected cards'); },
 };
 // #740: the empty wallet, the first thing a new user sees. The same page with no cards stored.
 const EMPTY_SETUP = `localStorage.removeItem('cardybara-wallet-cards-v1');localStorage.removeItem('cardybara-card-edits-v1');localStorage.removeItem('cardybara-backup-nudge-v1');`;
-const SETUP = {settings: SETTINGS_SETUP, 'overview-empty': EMPTY_SETUP, 'wallet-empty': EMPTY_SETUP,
+const SETUP = {settings: SETTINGS_SETUP, account: ACCOUNT_SETUP, 'overview-empty': EMPTY_SETUP, 'wallet-empty': EMPTY_SETUP,
   'overview-busy': BUSY_SETUP, 'wallet-busy': BUSY_SETUP, 'drawer-busy': BUSY_SETUP, 'credits-busy': BUSY_SETUP};
 
 // Runs in the page.
