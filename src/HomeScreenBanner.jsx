@@ -23,7 +23,7 @@ export default function HomeScreenBanner(){
  },[]);
  const dismiss=()=>{try{store()?.setItem(HOME_BANNER_KEY,'1')}catch{/* it may show again next time */}setShow(false);};
  if(!show)return null;
- return <Alert className="home-screen-banner" type="info" showIcon closable onClose={dismiss} style={{marginBottom:20}}
+ return <Alert className="home-screen-banner" type="info" showIcon closable={{onClose:dismiss,'aria-label':t('关闭')}} style={{marginBottom:20}}
   title={t('这个主屏幕 App 和 Safari 是分开的。登录后，把你的钱包带到这里。')}
   action={<Button size="small" type="primary" onClick={()=>{dismiss();window.dispatchEvent(new Event(OPEN_ACCOUNT_EVENT));}}>{t('登录')}</Button>}/>;
 }

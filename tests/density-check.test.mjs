@@ -43,6 +43,18 @@ const overdueTile = withTag => `<!doctype html><meta charset="utf-8"><meta name=
 </div>`;
 await writeFile(join(dir, 'with-tag.html'), overdueTile(true));
 await writeFile(join(dir, 'without-tag.html'), overdueTile(false));
+// #1053: icon-only controls. The first page has five unnamed ones (a bare icon button, a link, a role=button, an icon whose own
+// aria-label is not a name, a title-less ant-btn) and every kind of name that does count; hidden, disabled and below-the-fold
+// ones count or not as the rule says. The second names the unnamed ones.
+const ICON = '<span class="anticon" role="img" aria-label="close"><svg width="10" height="10" aria-hidden="true"></svg></span>';
+const NAMED = `<button aria-label="Close">${ICON}</button><button title="Info">${ICON}</button><span id="lbl">Search</span><button aria-labelledby="lbl">${ICON}</button>
+  <button>Pay</button><button>${ICON}<span class="visually-hidden">More</span></button><a href="#x" aria-label="Home">${ICON}</a>`;
+const SKIPPED = `<button style="display:none">${ICON}</button><div aria-hidden="true"><button>${ICON}</button></div><button disabled>${ICON}</button><a>${ICON}</a>`;
+const unnamedPage = body => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><div id="root">${body}${SKIPPED}</div>`;
+await writeFile(join(dir, 'unnamed.html'), unnamedPage(`${NAMED}<button>${ICON}</button><a href="#y">${ICON}</a><div role="button" tabindex="0">${ICON}</div>
+  <button class="ant-btn ant-btn-icon-only">${ICON}</button><div style="margin-top:2000px"><button>${ICON}</button></div>`));
+await writeFile(join(dir, 'named.html'), unnamedPage(`${NAMED}<button aria-label="Add">${ICON}</button><a href="#y" aria-label="Back">${ICON}</a><div role="button" tabindex="0" aria-label="Open">${ICON}</div>
+  <button class="ant-btn ant-btn-icon-only" aria-label="Go">${ICON}</button><div style="margin-top:2000px"><button aria-label="End">${ICON}</button></div>`));
 await writeFile(join(dir, '_headers'), '/*\n');
 // #751: a minimal unpacked extension whose wallet page (index.html) is noisy. One of its buttons sits at x=1000, inside
 // the 1280x800 desktop viewport and outside a phone's 375.
@@ -68,7 +80,7 @@ const routes = {noisy: c => c.goto('/')};
 
 test('enforcing mode fails a noisy page; report mode only prints it', {timeout: 90000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
   const enforced = await runDensity({dir, screens: [noisy('enforce')], routes, init: ''});
-  assert.deepEqual(enforced.measured.noisy, {buttons: 3, primaries: 0, tags: 2, alerts: 1, paragraphs: 1, rows: 2, tagsPerRow: 3, buttonsPerRow: 1});
+  assert.deepEqual(enforced.measured.noisy, {buttons: 3, primaries: 0, tags: 2, alerts: 1, paragraphs: 1, unnamed: 0, rows: 2, tagsPerRow: 3, buttonsPerRow: 1});
   assert.equal(enforced.failed, true);
   assert.deepEqual(enforced.rows.filter(r => r.failed).map(r => r.metric), ['buttons', 'tags', 'alerts', 'paragraphs', 'tagsPerRow']);
   assert.match(formatTable(enforced), /\| Noisy \| buttons \| 3 \| <= 1 \| - \| enforce \| FAIL \|/);
@@ -163,7 +175,7 @@ test('the Assistant screens (#1050) stay in SCREENS and enforce, with the chips 
     const s = SCREENS.find(x => x.id === id);
     assert.ok(s, id + ' is measured');
     assert.equal(s.mode, 'enforce', id);
-    assert.deepEqual(s.budget, {alerts: 1, paragraphs: 1, buttons: 4, primaries: 1, filterRows: 1}, id);
+    assert.deepEqual(s.budget, {alerts: 1, paragraphs: 1, buttons: 4, primaries: 1, filterRows: 1, unnamed: 0}, id);
     assert.equal(s.buttonExclude, '.chat-prompts', id);
   }
   assert.equal(SCREENS.find(x => x.id === 'ext-advisor').runtime, 'extension');
@@ -192,4 +204,21 @@ test('CI runs the check after building the web app and the extension package', a
 test('every enforced screen has a paragraphs budget, so no screen skips rule 4 (#1052)', () => {
   for (const s of SCREENS.filter(x => x.mode === 'enforce')) assert.equal(typeof s.budget.paragraphs, 'number', s.id);
   for (const s of SCREENS.filter(x => /^(ext-)?(wallet|drawer)(-busy)?$/.test(x.id))) assert.equal(s.budget.paragraphs, 1, s.id);
+});
+
+test('an icon-only control without an accessible name fails an enforcing screen; naming it passes (#1053)', {timeout: 90000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
+  const screen = mode => ({id: 'names', label: 'Names', mode, budget: {unnamed: 0}});
+  const routes = {names: c => c.goto('/unnamed.html')};
+  const bad = await runDensity({dir, screens: [screen('enforce')], routes, init: ''});
+  assert.equal(bad.measured.names.unnamed, 5, 'five unnamed, including the one below the first viewport; hidden, disabled and href-less ones are not counted');
+  assert.equal(bad.failed, true);
+  assert.match(formatTable(bad), /\| Names \| unnamed \| 5 \| <= 0 \| - \| enforce \| FAIL \|/);
+  assert.equal((await runDensity({dir, screens: [screen('report')], routes, init: ''})).failed, false);
+  const good = await runDensity({dir, screens: [screen('enforce')], routes: {names: c => c.goto('/named.html')}, init: ''});
+  assert.equal(good.measured.names.unnamed, 0);
+  assert.equal(good.failed, false);
+});
+
+test('every screen budgets unnamed controls at 0 (#1053)', () => {
+  for (const s of SCREENS) assert.equal(s.budget.unnamed, 0, s.id);
 });
