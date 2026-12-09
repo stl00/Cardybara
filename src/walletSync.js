@@ -106,10 +106,12 @@ const snapshotOf=doc=>Object.fromEntries(Object.entries(doc).filter(([k])=>!SECT
 // The same card by its digits: equal, or a four-digit tail against the last four of a five-digit one (an Amex US page
 // shows five, Plaid's mask has four). Two five-digit tails that differ stay two cards (#580).
 const sameDigits=(a,b)=>!!a&&!!b&&(a===b||(a.length!==b.length&&Math.min(a.length,b.length)===4&&a.slice(-4)===b.slice(-4)));
-export function dedupeRegistry(cards){
+// A pair the user declined in the merge flow (`cardMerges.declined`, manual id + bank id) is two products and stays two cards.
+export function dedupeRegistry(cards,declined=[]){
  const kept=[],moved=new Map();
+ const isDeclined=(a,b)=>declined.some(d=>(d.manualId===a.id&&d.bankId===b.id)||(d.manualId===b.id&&d.bankId===a.id));
  for(const c of cards){
-  const i=kept.findIndex(o=>o.id===c.id||(o.bank===c.bank&&sameDigits(c.tail,o.tail)));
+  const i=kept.findIndex(o=>o.id===c.id||(o.bank===c.bank&&sameDigits(c.tail,o.tail)&&!isDeclined(o,c)));
   if(i<0){kept.push(c);continue;}
   const o=kept[i];
   if(o.id===c.id)continue;
@@ -132,7 +134,8 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
 
  const removed=mergeKeyed(...sec('walletCards','removed'),r=>r.id,newer);
  const gone=new Set(removed.map(r=>r.id));
- const registry=dedupeRegistry(mergeKeyed(...sec('walletCards','cards'),c=>c.id,tie).filter(c=>!gone.has(c.id)));
+ const declined=unionPairs(local.cardMerges?.declined,remote.cardMerges?.declined);
+ const registry=dedupeRegistry(mergeKeyed(...sec('walletCards','cards'),c=>c.id,tie).filter(c=>!gone.has(c.id)),declined);
  const moveId=id=>registry.moved.get(id)??id;
  // A row for a card that was folded into another follows it, unless the kept card has its own.
  const follow=(rows,key='cardId')=>{const out=new Map();for(const x of rows){const id=moveId(x[key]);if(!out.has(id)||x[key]===id)out.set(id,{...x,[key]:id});}return [...out.values()];};
@@ -159,7 +162,7 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
   reminderSettings:settings,
   favorites,
   plaidLinks:{schema:1,links},
-  cardMerges:{schema:1,declined:unionPairs(local.cardMerges?.declined,remote.cardMerges?.declined)},
+  cardMerges:{schema:1,declined},
   personalBenefits:{schema:1,events:union(local.personalBenefits?.events,remote.personalBenefits?.events)},
   costLedger:{schema:1,events:union(local.costLedger?.events,remote.costLedger?.events)},
   // Bank amounts: the later reading of each field wins; a removed card's readings go with it and a folded card's follow it.

@@ -155,6 +155,17 @@ test('a manual row wins over a bank-read copy of the same card, and the overlay 
  assert.deepEqual(m.cardEdits.edits,[{cardId:'hand-1',feeDate:{month:4,day:1}}]);
 });
 
+test('a declined merge pair stays two cards after sync; an undeclined same bank and tail still folds (#1083)',()=>{
+ const doc=over=>({formatVersion:1,walletCards:{cards:[],removed:[]},cardEdits:{schema:1,edits:[]},cardProducts:{schema:1,choices:[]},paymentMarks:{schema:1,marks:[]},pointValues:{schema:1,values:[]},reminderSettings:{},favorites:[],personalBenefits:{schema:1,events:[]},costLedger:{schema:1,events:[]},...over});
+ const read=()=>({...manual('Synthetic Read','4444','read-1'),identitySource:'bank-page'});
+ const local=doc({walletCards:{cards:[read()],removed:[]},cardMerges:{schema:1,declined:[{manualId:'hand-1',bankId:'read-1'}]}});
+ const remote=doc({walletCards:{cards:[manual('Synthetic Hand','4444','hand-1')],removed:[]}});
+ const m=mergeWalletDocuments({base:null,local,remote,localNewer:true});
+ assert.deepEqual(m.walletCards.cards.map(c=>c.id).sort(),['hand-1','read-1']);
+ const n=mergeWalletDocuments({base:null,local:{...local,cardMerges:{schema:1,declined:[]}},remote,localNewer:true});
+ assert.deepEqual(n.walletCards.cards.map(c=>c.id),['hand-1']);
+});
+
 test('both devices change the same field: the newer side wins; payment marks keep their later-mark rule',()=>{
  const base={formatVersion:1,walletCards:{cards:[manual('Synthetic','4444','c')],removed:[]},cardEdits:{schema:1,edits:[]},cardProducts:{schema:1,choices:[]},paymentMarks:{schema:1,marks:[]},pointValues:{schema:1,values:[]},reminderSettings:{billDays:3},favorites:[],personalBenefits:{schema:1,events:[]},costLedger:{schema:1,events:[]}};
  const key=JSON.stringify(['c','date','2026-12-01']);
