@@ -78,11 +78,13 @@ export async function collectReport(job,state,api=globalThis.chrome){
 }
 
 // Replay a report's page structure as synthetic text a reader can parse, for a failing fixture.
-// Each # becomes a digit from a counter so amounts differ; date shapes become 12 Dec 2030, which reads the same day-first or month-first.
+// Each # becomes a digit from a counter so amounts differ; date shapes (numeric, or with the page's month word) become the 12th of the month in 2030, which reads the same day-first or month-first.
 // With `card` ('card-2'), the page kept for that card in the run instead of the first page.
 export function replayText(report,card=null){
  let n=0;const digit=()=>String((n++%9)+1);
- const value=s=>s.replace(/(?<![#\d])#{1,2}\/#{1,2}\/#{4}(?![#\d])/g,'12/12/2030').replace(/(?<![#\d])#{4}-#{2}-#{2}(?![#\d])/g,'2030-12-12')
+ const MON='(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
+ const monthFirst=new RegExp(`\\b(${MON})\\.? #{1,2},? #{4}(?![#\\d])`,'gi'),dayFirst=new RegExp(`(?<![#\\d])#{1,2} (${MON})\\.?,? #{4}(?![#\\d])`,'gi');
+ const value=s=>s.replace(monthFirst,(_,m)=>m+' 12, 2030').replace(dayFirst,(_,m)=>'12 '+m+' 2030').replace(/(?<![#\d])#{1,2}\/#{1,2}\/#{4}(?![#\d])/g,'12/12/2030').replace(/(?<![#\d])#{4}-#{2}-#{2}(?![#\d])/g,'2030-12-12')
   .replace(/(?<![#\d,.])####(?![#\d,.])/g,'0000').replace(/#/g,digit).replace(/\[word\]/g,'Word').replace(/\[字\]/g,'字').replace(/\[x\]/g,'x');
  const rows=card?(report?.structure?.cards||[]).filter(p=>p.card===card).flatMap(p=>p.rows||[]):report?.structure?.rows||[];
  return rows.flatMap(r=>[r.aria,r.text].filter(Boolean)).map(value).join('\n');
