@@ -32,8 +32,50 @@
       "sourceIds": [
         "mr-us-multiple-cards",
         "omaat-mr-us-pooling-2026",
-        "upgradedpoints-mr-us-pooling-2026"
-      ]
+        "upgradedpoints-mr-us-pooling-2026",
+        "mr-us-terms"
+      ],
+      "closure": {
+        "checkedAt": "2026-12-09",
+        "lastCardClosed": {
+          "status": "stated",
+          "summary": "Amex 条款：取消或退出积分账户里最后一个关联产品时，账户里的积分立即作废；若最后一个关联产品是公司卡，可能还能在取消后最多 30 天内兑换。Amex 因任何原因取消你的产品，也会失去积分（纽约州持卡人可来电在 90 天内继续使用；因不活跃被取消有 90 天使用期）。",
+          "summaryEn": "Amex terms: points are lost immediately when you cancel or unenroll the last Product linked to the Rewards Account; if that last Product is a Corporate Card you may be able to redeem for up to 30 days. If Amex cancels your Product for any reason you also lose the points (New York Card Members can keep using points for 90 days by phone; a Card Account cancelled for inactivity gets 90 days).",
+          "productIds": null,
+          "sourceIds": [
+            "mr-us-terms"
+          ],
+          "checkedAt": "2026-12-09",
+          "reason": null
+        },
+        "closeWithOtherLinked": {
+          "status": "unknown",
+          "summary": null,
+          "summaryEn": null,
+          "productIds": null,
+          "sourceIds": [],
+          "checkedAt": "2026-12-09",
+          "reason": "条款只写明“取决于你是否还保留另一个关联产品”，并且只对最后一个关联产品写了积分立即作废；保留其他关联产品时积分如何处理，条款没有明说，不推断。"
+        },
+        "productChange": {
+          "status": "unknown",
+          "summary": null,
+          "summaryEn": null,
+          "productIds": null,
+          "sourceIds": [],
+          "checkedAt": "2026-12-09",
+          "reason": "2026-11 版 Membership Rewards 条款没有写产品变更（升级或降级到同计划另一张卡）时积分如何处理；不引用博客或其他计划。"
+        },
+        "expiry": {
+          "status": "unknown",
+          "summary": null,
+          "summaryEn": null,
+          "productIds": null,
+          "sourceIds": [],
+          "checkedAt": "2026-12-09",
+          "reason": "2026-11 版 Membership Rewards 条款没有写账户有效期间积分是否会到期；不引用博客或其他计划。"
+        }
+      }
     },
     {
       "id": "pooling.amex-mr-hk",
@@ -114,8 +156,67 @@
       ],
       "sourceIds": [
         "chase-combine-points",
-        "omaat-combine-ur"
-      ]
+        "omaat-combine-ur",
+        "ur-csp-agreement",
+        "ur-csr-agreement"
+      ],
+      "closure": {
+        "checkedAt": "2026-12-09",
+        "lastCardClosed": {
+          "status": "stated",
+          "summary": "Chase 计划协议（只核对了 Sapphire Preferred 和 Sapphire Reserve 两份）：账户因滥用、欺诈、不履行其他协议或可能无力还款（含破产）而关闭，积分立即作废；因其他原因关闭，至少有 30 天（自关闭日起）使用积分，逾期作废，法律限制时自动兑换为账单抵扣。协议按“账户”写，没有区分是否最后一张 UR 卡。",
+          "summaryEn": "Chase program agreements (only the Sapphire Preferred and Sapphire Reserve agreements were read): points are lost immediately if the account is closed for misuse, fraud, non-compliance with other Chase agreements or likely inability to pay (including bankruptcy); for any other closure there are at least 30 days from the closing date to use points, after which they are lost, or auto-redeemed as a statement credit where law limits forfeiture. The agreements speak of the account and do not distinguish a last UR card.",
+          "productIds": [
+            "chase-us-chase-sapphire-preferred-credit-card",
+            "chase-us-sapphire-reserve"
+          ],
+          "sourceIds": [
+            "ur-csp-agreement",
+            "ur-csr-agreement"
+          ],
+          "checkedAt": "2026-12-09",
+          "reason": null
+        },
+        "movePoints": {
+          "status": "stated",
+          "summary": "Chase 计划协议：可以把积分移到属于你或一位家庭成员的另一张有 Ultimate Rewards 的 Chase 卡；任一账户被禁止赚取或使用积分时不能移动。协议没有把这一条和关闭账户联系起来。",
+          "summaryEn": "Chase program agreements: points can be moved to another Chase card with Ultimate Rewards belonging to you or one household member; not allowed while either account is prohibited from earning or using points. The agreements do not tie this to closing an account.",
+          "productIds": [
+            "chase-us-chase-sapphire-preferred-credit-card",
+            "chase-us-sapphire-reserve"
+          ],
+          "sourceIds": [
+            "ur-csp-agreement",
+            "ur-csr-agreement"
+          ],
+          "checkedAt": "2026-12-09",
+          "reason": null
+        },
+        "productChange": {
+          "status": "unknown",
+          "summary": null,
+          "summaryEn": null,
+          "productIds": null,
+          "sourceIds": [],
+          "checkedAt": "2026-12-09",
+          "reason": "已核对的 Sapphire Preferred 和 Sapphire Reserve 计划协议没有写产品变更时积分如何处理；其他 UR 卡的协议尚未核对；不引用博客或其他计划。"
+        },
+        "expiry": {
+          "status": "stated",
+          "summary": "Chase 计划协议：只要账户保持开立，积分不会到期。",
+          "summaryEn": "Chase program agreements: points do not expire as long as the account is open.",
+          "productIds": [
+            "chase-us-chase-sapphire-preferred-credit-card",
+            "chase-us-sapphire-reserve"
+          ],
+          "sourceIds": [
+            "ur-csp-agreement",
+            "ur-csr-agreement"
+          ],
+          "checkedAt": "2026-12-09",
+          "reason": null
+        }
+      }
     },
     {
       "id": "pooling.bilt-rewards-us",
