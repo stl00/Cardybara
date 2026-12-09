@@ -334,6 +334,8 @@ export async function putWallet({env,body:b,token,now:ms,audit}){
   const cur=await one(env.DB,'SELECT revision FROM wallets WHERE user_id = ?',userId);
   fail('stale_revision',{revision:cur?.revision??0});
  }
+ // Only a stored wallet counts (#1066): the size for the account point's `wallet_bytes`, a number and nothing else.
+ audit.walletBytes=size;
  return {status:200,body:{revision:next,size}};
 }
 

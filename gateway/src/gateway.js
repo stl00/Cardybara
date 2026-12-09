@@ -417,6 +417,8 @@ function accountRoute(op,{body=true,plaid:needsPlaid=false,sameOrigin=false}={})
     if(Number.isInteger(audit.size))ctx.record.size=audit.size;
     // Mails sent or attempted by this request (#860): a count only, for the account point's `mails_sent`; not a log field.
     if(Number.isInteger(audit.mailsSent))ctx.mailsSent=audit.mailsSent;
+    // Stored wallet size of a successful push (#1066): a number only, for the account point's `wallet_bytes`; not a log field.
+    if(Number.isInteger(audit.walletBytes))ctx.walletBytes=audit.walletBytes;
     // Plaid: request_ids and error codes (support needs them), the Link session id; never a token.
     if(audit.plaid)ctx.record.plaid=audit.plaid.slice(0,20);
     for(const k of ['linkSessionId','linkError','linkStatus'])if(audit[k])ctx.record[k]=audit[k];

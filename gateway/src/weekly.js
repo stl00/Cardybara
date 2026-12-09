@@ -17,6 +17,7 @@
 import {readConfig,withSettings,callLedger,SETTINGS_KEY} from './gateway.js';
 import {readThresholds,itemsByStatus,cloudflareApi,githubApi} from './alerts.js';
 import {countItems,itemsCountable} from './plaid.js';
+import {walletMaxBytes} from './accounts.js';
 import {ROUTE_NAMES,CLIENT_CHANNELS,CLIENT_BUILD,ACCOUNT_ERRORS} from './metrics.js';
 import {PURGED_TABLES} from './purge.js';
 import {describeVersion} from './release.js';
@@ -97,6 +98,9 @@ export function queries(week,now){
   // Refusals (#915): 4xx answers of the account, Plaid and web push points with an error code (blob3), per family. Read
   // apart from the strict queries (readRefusalRows): a failure only turns the line into n/a.
   refusals:`SELECT blob1 AS family, blob3 AS code, SUM(_sample_interval) AS count FROM cardybara_agent_metrics WHERE ${ROUTES} AND double1 >= 400 AND double1 < 500 AND blob3 != '' AND ${w} GROUP BY family, code ORDER BY count DESC LIMIT 200 FORMAT JSON`,
+  // Stored wallet size (#1066): double4 = wallet_bytes of the successful wallet pushes (sync_push points) of the week. Read
+  // apart from the strict queries (readWalletRows): a failure only turns the line into n/a.
+  walletSize:`SELECT SUM(_sample_interval) AS writes, MAX(double4) AS largest, quantileWeighted(0.95, double4, _sample_interval) AS p95 FROM cardybara_agent_metrics WHERE blob1 = 'account' AND blob2 = 'sync_push' AND double4 > 0 AND ${w} FORMAT JSON`,
   // Plaid slots (#861): the 429 plaid_limit answers of POST /v2/plaid/link (Plaid points, blob3 the error code).
   plaidLimit:`SELECT SUM(_sample_interval) AS refusals FROM cardybara_agent_metrics WHERE blob1 = 'plaid' AND blob3 = 'plaid_limit' AND ${w} FORMAT JSON`,
  };
@@ -207,9 +211,30 @@ export async function readRefusalRows(env,fetch,week,now){
  try{return await sqlRows(env,fetch,queries(week,now).refusals);}catch{return null;}
 }
 
+export const WALLET_FLAG_PERCENT=75;
+/** Row of the walletSize query to {writes, largest, p95} in bytes, or null for no writes (or an unreadable row). */
+export function walletSize(rows){
+ const r=rows?.[0],writes=num(r?.writes),largest=num(r?.largest);
+ return writes>0&&largest>0?{writes,largest,p95:Math.min(num(r.p95),largest)}:null;
+}
+export async function readWalletRows(env,fetch,week,now){
+ try{return await sqlRows(env,fetch,queries(week,now).walletSize);}catch{return null;}
+}
+/**
+ * `Stored wallet size: largest 262144 bytes (50% of the 524288 byte cap), p95 131072 bytes (25%) over 12 wallet writes`
+ * (#1066). size: walletSize' result, null for no writes, undefined for an unreadable query (n/a). The flag is added when
+ * the largest wallet is at least WALLET_FLAG_PERCENT of the cap. Numbers only.
+ */
+export function walletLine(size,cap){
+ if(size===undefined)return 'Stored wallet size: n/a';
+ if(!size)return 'Stored wallet size: no wallet writes';
+ const pc=b=>n(100*b/cap),flag=100*size.largest>=WALLET_FLAG_PERCENT*cap?`; FLAG: the largest wallet is at least ${WALLET_FLAG_PERCENT}% of the cap, raise WALLET_MAX_BYTES or find what grew before pushes fail with too_large`:'';
+ return `Stored wallet size: largest ${n(size.largest)} bytes (${pc(size.largest)}% of the ${n(cap)} byte cap), p95 ${n(size.p95)} bytes (${pc(size.p95)}%) over ${n(size.writes)} wallet writes${flag}`;
+}
+
 /** Reads the week's figures; throws when any query fails, so a partial report is never posted. */
 export async function readFigures(env,fetch,week,now){
- const {tools:_tools,refusals:_refusals,tokens:_tokens,tokensPrev:_tokensPrev,...strict}=queries(week,now),rows=Object.fromEntries(await Promise.all(Object.entries(strict).map(async([k,v])=>[k,await sqlRows(env,fetch,v)])));
+ const {tools:_tools,walletSize:_walletSize,refusals:_refusals,tokens:_tokens,tokensPrev:_tokensPrev,...strict}=queries(week,now),rows=Object.fromEntries(await Promise.all(Object.entries(strict).map(async([k,v])=>[k,await sqlRows(env,fetch,v)])));
  const one=k=>rows[k][0]||{};
  const t=one('turns');
  // Only codes of the fixed shape reach the body; anything else is counted as `other`.
@@ -292,7 +317,7 @@ const usd=micros=>'$'+(micros/1e6).toFixed(2);
  * result or null (KV unreadable), f.tokenUsage: readTokenRows' result or null; f.tools: currentTools() when a tool is disabled; minTurns: the alert threshold below which latency is n/a (#882);
  * latencyAlert: {floorMs, ratio}, the latency alert's latencyP95FloorMs and latencyP95Ratio (#901).
  */
-export function reportBody(week,f,spend,running,mailIncluded=3000,plaidItemLimit=20,minTurns=20,latencyAlert={floorMs:15000,ratio:1.5}){
+export function reportBody(week,f,spend,running,mailIncluded=3000,plaidItemLimit=20,minTurns=20,latencyAlert={floorMs:15000,ratio:1.5},walletCap=524288){
  const lines=[marker(week.key),`## Week ${week.key} (${new Date(week.start).toISOString().slice(0,10)} to ${new Date(week.end-DAY).toISOString().slice(0,10)}, UTC)`,''];
  lines.push(`Agent turns: ${n(f.turns)}`);
  lines.push(`- error rate: ${pct(f.errors,f.turns)} (${n(f.errors)})`);
@@ -314,6 +339,7 @@ export function reportBody(week,f,spend,running,mailIncluded=3000,plaidItemLimit
  lines.push('','Account, Plaid and web push routes (requests / 5xx):');
  if(f.routes.length)for(const r of f.routes)lines.push(`- ${r.route}: ${n(r.requests)} / ${n(r.serverErrors)}`);else lines.push('- no requests');
  lines.push('',clientsLine(f.clients));
+ if('walletSize' in f)lines.push('',walletLine(f.walletSize,walletCap));
  if('refusals' in f)lines.push('',refusalsLine(f.refusals));
  if('tokenUsage' in f)lines.push('',tokensLine(f.tokenUsage,{week:f.turns,before:f.latency?.before?.turns},minTurns));
  if('toolUsage' in f)lines.push('',toolsLine(f.toolUsage));
@@ -389,11 +415,14 @@ export async function runWeeklyReport(env,{fetch=(...a)=>globalThis.fetch(...a),
   }catch{say('tools_unreadable');}}
   // Tokens per turn (#938): read apart too; a failure only blanks its line.
   figures.tokenUsage=await readTokenRows(env,fetch,week,t,readConfig(env).models);
+  // Stored wallet size (#1066): read apart too; a failure only blanks its line (undefined = n/a, null = no writes).
+  const walletRows=await readWalletRows(env,fetch,week,t);
+  figures.walletSize=walletRows?walletSize(walletRows):undefined;
   // Refusal codes (#915): read apart too; a failure only blanks its line.
   const refusalRows=await readRefusalRows(env,fetch,week,t);
   figures.refusals=refusalRows?refusalUsage(refusalRows):null;
   const target=issue||await gh.create(),{thresholds}=readThresholds(settings);
-  await gh.comment(target.number,reportBody(week,figures,spend,env.CF_VERSION_METADATA,thresholds.mailMonthlyIncluded,thresholds.plaidItemLimit,thresholds.minTurns,{floorMs:thresholds.latencyP95FloorMs,ratio:thresholds.latencyP95Ratio}));
+  await gh.comment(target.number,reportBody(week,figures,spend,env.CF_VERSION_METADATA,thresholds.mailMonthlyIncluded,thresholds.plaidItemLimit,thresholds.minTurns,{floorMs:thresholds.latencyP95FloorMs,ratio:thresholds.latencyP95Ratio},walletMaxBytes(env)));
   say({posted:week.key});
   return {posted:week.key};
  }catch(e){say({failed:String(e?.message||'error').slice(0,40)});return {failed:true};}

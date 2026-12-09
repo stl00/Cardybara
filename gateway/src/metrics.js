@@ -72,7 +72,9 @@ export const ACCOUNT_ERRORS=['bad_request','origin_forbidden','not_found','metho
 export const ACCOUNT_BLOBS=['route','name','error'];
 // `mails_sent` (#860, appended so older points and queries stay valid): sign-in code mails this request sent or tried to
 // send (0 or 1), set by the handler that calls env.EMAIL.send. Plaid and web push points keep the first two doubles.
-export const ACCOUNT_DOUBLES=['status','duration_ms','mails_sent'];
+// `wallet_bytes` (#1066, appended the same way): the stored size in bytes of the wallet a successful PUT /v2/account/wallet
+// wrote; 0 for every other request, a refused push included. A number only, never anything from the document.
+export const ACCOUNT_DOUBLES=['status','duration_ms','mails_sent','wallet_bytes'];
 export const PLAID_BLOBS=ACCOUNT_BLOBS;
 export const PLAID_DOUBLES=['status','duration_ms'];
 export const WEBPUSH_BLOBS=ACCOUNT_BLOBS;
@@ -87,7 +89,7 @@ const accountError=e=>!e?'':ACCOUNT_ERRORS.includes(e)?e:'other';
 export function metricsPoint(ctx,durationMs){
  const r=ctx.record,m=ctx.metrics||{};
  const account=ACCOUNT_NAMES[r.route+' '+ctx.request?.method];
- if(account)return {indexes:['account'],blobs:['account',account,accountError(r.error)],doubles:[count(r.status),count(durationMs),count(ctx.mailsSent)]};
+ if(account)return {indexes:['account'],blobs:['account',account,accountError(r.error)],doubles:[count(r.status),count(durationMs),count(ctx.mailsSent),count(ctx.walletBytes)]};
  let plaidName=PLAID_NAMES[r.route+' '+ctx.request?.method];
  if(plaidName==='link_page'&&isOAuthReturn(ctx.request))plaidName=PLAID_NAMES[OAUTH_RETURN_KEY];
  if(plaidName)return {indexes:['plaid'],blobs:['plaid',plaidName,accountError(r.error)],doubles:[count(r.status),count(durationMs)]};

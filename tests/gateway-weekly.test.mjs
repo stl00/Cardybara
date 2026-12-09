@@ -1,7 +1,7 @@
 // Weekly assistant operations digest (#774). Canned SQL rows and an in-memory GitHub only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {runWeeklyReport,previousWeek,isoWeek,queries,reportBody,toolUsage,refusalUsage,tokenUsage,TITLE,LABEL} from '../gateway/src/weekly.js';
+import {runWeeklyReport,previousWeek,isoWeek,queries,reportBody,toolUsage,refusalUsage,tokenUsage,walletLine,walletSize,TITLE,LABEL} from '../gateway/src/weekly.js';
 import {callLedger,SETTINGS_KEY} from '../gateway/src/gateway.js';
 import {localGateway,memoryD1} from '../gateway/src/local.mjs';
 import {readFileSync} from 'node:fs';
@@ -362,6 +362,34 @@ test('the tools line: none without tool turns, n/a when its query fails and the 
 });
 
 // --- Refusal codes per route family (#915).
+// --- Stored wallet size (#1066).
+test('the wallet size line: largest and p95 against the cap, a percentage of it, numbers only',async()=>{
+ const q=queries(previousWeek(NOW),NOW);
+ assert.match(q.walletSize,/MAX\(double4\) AS largest, quantileWeighted\(0\.95, double4, _sample_interval\) AS p95 .*blob1 = 'account' AND blob2 = 'sync_push' AND double4 > 0 AND timestamp >= toDateTime\('2026-11-23 00:00:00'\) AND timestamp < toDateTime\('2026-11-30 00:00:00'\)/);
+ const {body}=await postedWith(undefined,{...normal,walletSize:[{writes:12,largest:131072,p95:65536}]});
+ assert.equal(lineOf(body,'Stored wallet size'),'Stored wallet size: largest 131072 bytes (25% of the 524288 byte cap), p95 65536 bytes (12.5%) over 12 wallet writes');
+});
+test('the wallet size line follows WALLET_MAX_BYTES and flags a largest wallet at 75% of the cap or more',async()=>{
+ const rows={...normal,walletSize:[{writes:3,largest:400000,p95:300000}]};
+ const e=await env({vars:{WALLET_MAX_BYTES:'500000'}}),w=world(rows);await run(e,w);
+ const line=lineOf(w.issues[0].comments[0],'Stored wallet size');
+ assert.match(line,/^Stored wallet size: largest 400000 bytes \(80% of the 500000 byte cap\), p95 300000 bytes \(60%\) over 3 wallet writes; FLAG: /);
+ const under=await postedWith(undefined,{...normal,walletSize:[{writes:3,largest:300000,p95:200000}]});
+ assert.ok(!/FLAG/.test(lineOf(under.body,'Stored wallet size')));
+});
+test('the wallet size line: no rows reads no wallet writes, never zeros',async()=>{
+ assert.equal(lineOf((await postedWith(undefined)).body,'Stored wallet size'),'Stored wallet size: no wallet writes');
+ assert.equal(walletLine(walletSize([{writes:0,largest:0,p95:0}]),524288),'Stored wallet size: no wallet writes');
+ assert.equal(walletLine(walletSize([{writes:'synthetic.user@example.test',largest:-4}]),524288),'Stored wallet size: no wallet writes');
+});
+test('a failed wallet size query only blanks its line',async()=>{
+ const e=await env(),w=world();
+ const base=w.fetch;w.fetch=async(url,init={})=>url.includes('/analytics_engine/sql')&&init.body.includes('MAX(double4)')?new Response('x',{status:500}):base(url,init);
+ assert.deepEqual(await run(e,w),{posted:'2026-W48'});
+ const body=w.issues[0].comments[0];
+ assert.match(body,/Stored wallet size: n\/a/);assert.match(body,/Agent turns: 40/);
+});
+
 const REFUSALS='Refusals (account / plaid / webpush): ';
 test('the refusals line: codes per family sorted by count, none for a quiet family',async()=>{
  const q=queries(previousWeek(NOW),NOW);
