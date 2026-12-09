@@ -28,6 +28,7 @@ export const SEPARATE = {
   'tests/plaid-auto-add.test.mjs': 'test:web',
   'tests/pet-clearance.test.mjs': 'test:web',
   'tests/readings-phone.test.mjs': 'test:web',
+  'tests/card-merge-phone.test.mjs': 'test:web',
   'tests/friction-phone.test.mjs': 'test:web',
   'tests/push-after-sync-phone.test.mjs': 'test:web',
   'tests/web-update.test.mjs': 'test:web',
