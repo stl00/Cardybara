@@ -1,7 +1,7 @@
 // Hourly alert check and KV switches (stl00/Cardybara#259). Synthetic query results and an in-memory GitHub only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL,ERRORS_WINDOW_SQL,ACCOUNTS_WINDOW_SQL,ACCOUNTS_ROUTES_WINDOW_SQL,RATE_WINDOW_SQL,RATE_BASELINE_SQL,RATE_WINDOWS,LONG_WINDOW_COMMENT_MS,LABELS,SIGNALS,BLIND_SINCE_KEY,PURGE_FAILED_SQL,PURGE_CAPPED_SQL,mailSql,monthOf,PLAID_LIMIT_SQL,ABUSE_SQL,ABUSE_CODES,LATENCY_SQL,LATENCY_BASELINE_SQL,LATENCY_WINDOWS} from '../gateway/src/alerts.js';
+import {evaluate,readThresholds,runAlerts,DEFAULT_THRESHOLDS,HOUR_SQL,WEEK_SQL,SILENCE_SQL,PUSH_SQL,PUSH_RECENT_SQL,ACCOUNTS_SQL,ACCOUNTS_ROUTES_SQL,ERRORS_WINDOW_SQL,ACCOUNTS_WINDOW_SQL,ACCOUNTS_ROUTES_WINDOW_SQL,RATE_WINDOW_SQL,RATE_BASELINE_SQL,RATE_WINDOWS,LONG_WINDOW_COMMENT_MS,LABELS,SIGNALS,BLIND_SINCE_KEY,PURGE_FAILED_SQL,PURGE_CAPPED_SQL,mailSql,monthOf,PLAID_LIMIT_SQL,ABUSE_SQL,ABUSE_CODES,SYNC_REFUSED_SQL,LATENCY_SQL,LATENCY_BASELINE_SQL,LATENCY_WINDOWS} from '../gateway/src/alerts.js';
 import {parseSwitches,withoutDisabledTools,unavailableText} from '../gateway/src/switches.js';
 import {callLedger,SETTINGS_KEY} from '../gateway/src/gateway.js';
 import {localGateway} from '../gateway/src/local.mjs';
@@ -53,8 +53,8 @@ test('thresholds come from KV settings.alerts over the defaults; an invalid one 
 });
 
 // A fake GitHub and SQL API behind one fetch.
-function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:1000,repaired:0,fallbacks:0},recent={turns:100},push={runs:4,stuck:0,min_age:0},pushRecent={runs:12},accounts={requests:100,server_errors:0},accountRoutes=[],issues=[],errorsLonger={'24h':{turns:0,errors:0},'7d':{turns:0,errors:0}},accountsLonger={'24h':{requests:0,server_errors:0},'7d':{requests:0,server_errors:0}},accountRoutesLonger={'24h':[],'7d':[]},rateLonger=null,purge={runs:3,failed_runs:0},purgeDay={runs:24,capped_sessions:0,capped_email_codes:0,capped_passkey_challenges:0,capped_auth_limits:0},mail={mails:100},plaidLimit={refusals:0},latency=null,abuseRows=[]}={}){
- const w={abuseRows,hour,week,recent,push,pushRecent,accounts,accountRoutes,issues,purge,purgeDay,mail,plaidLimit,errorsLonger,accountsLonger,accountRoutesLonger,rateLonger:rateLonger||Object.fromEntries(['24h','7d','28d'].map(k=>[k,{current:{turns:0,repaired:0,fallbacks:0},baseline:{turns:0,repaired:0,fallbacks:0}}])),latency:latency||Object.fromEntries(['1h','24h','7d'].map(k=>[k,{current:{turns:0,p95:null},baseline:{turns:0,p95:null}}])),calls:[],failSql:false,now:NOW};
+function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:1000,repaired:0,fallbacks:0},recent={turns:100},push={runs:4,stuck:0,min_age:0},pushRecent={runs:12},accounts={requests:100,server_errors:0},accountRoutes=[],issues=[],errorsLonger={'24h':{turns:0,errors:0},'7d':{turns:0,errors:0}},accountsLonger={'24h':{requests:0,server_errors:0},'7d':{requests:0,server_errors:0}},accountRoutesLonger={'24h':[],'7d':[]},rateLonger=null,purge={runs:3,failed_runs:0},purgeDay={runs:24,capped_sessions:0,capped_email_codes:0,capped_passkey_challenges:0,capped_auth_limits:0},mail={mails:100},plaidLimit={refusals:0},latency=null,abuseRows=[],syncRow={}}={}){
+ const w={syncRow,abuseRows,hour,week,recent,push,pushRecent,accounts,accountRoutes,issues,purge,purgeDay,mail,plaidLimit,errorsLonger,accountsLonger,accountRoutesLonger,rateLonger:rateLonger||Object.fromEntries(['24h','7d','28d'].map(k=>[k,{current:{turns:0,repaired:0,fallbacks:0},baseline:{turns:0,repaired:0,fallbacks:0}}])),latency:latency||Object.fromEntries(['1h','24h','7d'].map(k=>[k,{current:{turns:0,p95:null},baseline:{turns:0,p95:null}}])),calls:[],failSql:false,now:NOW};
  const longer=(table,body)=>{for(const k of ['1h','24h','7d','28d'])if(table[k]===body)return k;return null;};
  w.fetch=async(url,init={})=>{
   w.calls.push(url);
@@ -62,6 +62,7 @@ function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:100
    if(w.failSql)return new Response('x',{status:500});
    assert.equal(init.headers.Authorization,'Bearer synthetic-sql-token');
    if(init.body===ABUSE_SQL)return Response.json({data:w.abuseRows});
+   if(init.body===SYNC_REFUSED_SQL)return Response.json({data:Object.keys(w.syncRow).length?[w.syncRow]:[]});
    if(init.body===ACCOUNTS_ROUTES_SQL)return Response.json({data:w.accountRoutes});
    let k;
    if((k=longer(ERRORS_WINDOW_SQL,init.body)))return Response.json({data:[w.errorsLonger[k]]});
@@ -990,11 +991,11 @@ test('abuse: an unreadable query is unknown and counts toward blind with the oth
  const r=await run(env,w,logs);
  assert.equal(state(r.results,'abuse'),'unknown');assert.ok(logs.some(l=>l.includes('abuse_metrics_unreadable')));
  assert.equal(state(r.results,'errors'),'ok','one failed query among readable ones is not blind');
- // Every metrics query failing (eleven groups) is blind.
+ // Every metrics query failing (twelve groups) is blind.
  const env2=await alertEnv(),w2=world();w2.failSql=true;const logs2=[];
  const r2=await run(env2,w2,logs2);
  assert.ok(logs2.some(l=>l.includes('abuse_metrics_unreadable')));
- assert.equal(await env2.INVITES.get(BLIND_SINCE_KEY)!==null,true,'all eleven groups failing starts a blind streak');
+ assert.equal(await env2.INVITES.get(BLIND_SINCE_KEY)!==null,true,'all twelve groups failing starts a blind streak');
 });
 test('abuse: abuseHourly is settable in KV; an invalid value is ignored and named in invalid',async()=>{
  const {thresholds,invalid}=readThresholds({alerts:{abuseHourly:200}});assert.deepEqual(invalid,[]);assert.equal(thresholds.abuseHourly,200);
@@ -1009,5 +1010,54 @@ test('abuse: abuseHourly is settable in KV; an invalid value is ignored and name
 test('abuse: docs/GATEWAY.md has the abuse row and the blind row lists the new query group',async()=>{
  const docs=readFileSync(new URL('../docs/GATEWAY.md',import.meta.url),'utf8').replace(/\s+/g,' ');
  assert.match(docs,/\| `abuse` \| .*abuseHourly.*webhook_invalid.*\| .*unknown/);
- assert.match(docs,/`metrics_unreadable`: .*latency and abuse queries, all eleven groups/);
+ assert.match(docs,/`metrics_unreadable`: .*latency, abuse and sync_refused queries, all twelve groups/);
+});
+
+// --- Sync refused (#1065): wallet PUT pushes refused as invalid_document or too_large.
+const syncRun=async(row,{settings}={})=>{const env=await alertEnv({settings}),w=world({syncRow:row}),logs=[],r=await run(env,w,logs);return {env,w,logs,r,v:r.results.find(x=>x.signal==='sync_refused')};};
+test('sync_refused: any invalid_document breaches, zero refusals is ok, no metrics source is unknown',async()=>{
+ assert.ok(SIGNALS.includes('sync_refused'));
+ assert.match(SYNC_REFUSED_SQL,/blob1 = 'account' AND blob2 = 'sync_push'/);assert.match(SYNC_REFUSED_SQL,/blob3 = 'invalid_document'/);assert.match(SYNC_REFUSED_SQL,/blob3 = 'too_large'/);assert.match(SYNC_REFUSED_SQL,/SUM\(_sample_interval/);
+ const bad=await syncRun({pushes_1h:10,invalid_document_1h:1,too_large_1h:0,pushes_24h:30,pushes_7d:90});
+ assert.equal(bad.v.state,'breach');assert.equal(bad.v.window,'1h');assert.equal(bad.v.figures.invalid_documentLastHour,1);assert.deepEqual(bad.r.done,['sync_refused:opened']);
+ const ok=await syncRun({pushes_1h:10,pushes_24h:30,pushes_7d:90});assert.equal(ok.v.state,'ok');assert.deepEqual(ok.w.issues,[]);
+ // A row of zeros and no row at all: no pushes anywhere is unknown, never ok.
+ assert.equal((await syncRun({})).v.state,'unknown');
+ assert.equal(evaluate({}).find(r=>r.signal==='sync_refused').state,'unknown');
+});
+test('sync_refused: too_large breaches only at the threshold',async()=>{
+ assert.equal(DEFAULT_THRESHOLDS.syncTooLarge,3);
+ assert.equal((await syncRun({pushes_1h:10,too_large_1h:2,pushes_24h:10,pushes_7d:10})).v.state,'ok');
+ assert.equal((await syncRun({pushes_1h:10,too_large_1h:3,pushes_24h:10,pushes_7d:10})).v.state,'breach');
+ const {thresholds,invalid}=readThresholds({alerts:{syncTooLarge:10,syncMinPushes:'x'}});
+ assert.equal(thresholds.syncTooLarge,10);assert.deepEqual(invalid,['syncMinPushes']);
+});
+test('sync_refused: a quiet hour uses the 24 hour, then the 7 day window',async()=>{
+ const day=await syncRun({pushes_1h:0,pushes_24h:5,invalid_document_24h:2,pushes_7d:50,invalid_document_7d:2});
+ assert.equal(day.v.state,'breach');assert.equal(day.v.window,'24h');assert.equal(day.v.figures.invalid_documentLast24Hours,2);
+ const week=await syncRun({pushes_1h:0,pushes_24h:0,pushes_7d:50,too_large_7d:4});
+ assert.equal(week.v.state,'breach');assert.equal(week.v.window,'7d');
+ // A busy hour decides alone: an old refusal in the longer windows does not count.
+ assert.equal((await syncRun({pushes_1h:4,pushes_24h:20,invalid_document_24h:3,pushes_7d:80,invalid_document_7d:3})).v.state,'ok');
+});
+test('sync_refused: the incident body has counts only and names the cause; a healthy run closes it',async()=>{
+ const env=await alertEnv(),w=world({syncRow:{pushes_1h:6,invalid_document_1h:6,pushes_24h:6,invalid_document_24h:6,pushes_7d:6,invalid_document_7d:6}});
+ const first=await run(env,w);assert.deepEqual(first.done,['sync_refused:opened']);
+ const body=w.issues[0].body;
+ assert.match(body,/Signal: wallet sync pushes refused as invalid_document.*undeployed gateway change.*too_large/);
+ for(const l of body.split('\n').filter(l=>l.startsWith('- ')))assert.match(l,/^- (window: 1h|[A-Za-z_0-9]+: \d+)$/,l);
+ w.syncRow={pushes_1h:6,pushes_24h:6,pushes_7d:6};
+ const second=await run(env,w);assert.deepEqual(second.done,['sync_refused:closed']);
+ assert.equal(w.issues[0].state,'closed');
+});
+test('sync_refused: an unreadable query is unknown and logged',async()=>{
+ const env=await alertEnv(),w=world(),logs=[],orig=w.fetch;
+ w.fetch=async(url,init={})=>init.body===SYNC_REFUSED_SQL?new Response('x',{status:500}):orig(url,init);
+ const r=await run(env,w,logs);
+ assert.equal(state(r.results,'sync_refused'),'unknown');assert.ok(logs.some(l=>l.includes('sync_refused_metrics_unreadable')));
+});
+test('sync_refused: docs/GATEWAY.md has the sync_refused row and thresholds',async()=>{
+ const docs=readFileSync(new URL('../docs/GATEWAY.md',import.meta.url),'utf8').replace(/\s+/g,' ');
+ assert.match(docs,/\| `sync_refused` \| .*invalid_document.*syncTooLarge.*\| .*unknown/);
+ assert.match(docs,/"syncTooLarge":3,"syncMinPushes":1/);
 });
