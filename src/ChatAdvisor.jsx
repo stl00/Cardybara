@@ -75,7 +75,7 @@ export default function ChatAdvisor({cards,events,day,balances}){
  <div className="chat-compose">
  {error&&<Alert type="warning" showIcon title={error} action={failed&&<Button size="small" disabled={busy} onClick={()=>ask(failed)}>{s.retry}</Button>} style={{marginBottom:12}}/>}
  <Sender disabled={aiReady!==true} ref={sender} value={question} placeholder={ui.placeholder} loading={busy} onChange={value=>{voice.typed();setQuestion(value.slice(0,4000))}} onSubmit={value=>ask(value)} onCancel={()=>controller.current?.abort()} submitType="enter" autoSize={{minRows:2,maxRows:7}} suffix={false} footer={(_, {components:{SendButton,LoadingButton}})=><div className="chat-sender-footer"><Text type="secondary">{ui.hint}</Text><div className="chat-sender-actions">{mic}{busy?<LoadingButton aria-label={s.stop} title={s.stop} shape="circle" icon={<StopOutlined/>}/>:<SendButton aria-label={s.send} title={s.send} shape="circle" icon={<ArrowUpOutlined/>} disabled={aiReady!==true||!question.trim()}/>}</div></div>}/>
- <div className="chat-under-composer">{empty?<div className="chat-prompts">{s.examples.map((q,i)=><Button key={q} disabled={aiReady!==true} icon={promptIcons[i]} onClick={()=>ask(q)}>{ui.chips[i]}</Button>)}</div>:<Text type="secondary">{ui.check}</Text>}</div>
+ <div className="chat-under-composer">{empty?<div className="chat-prompts" role="group" aria-label={t('示例问题')}>{s.examples.map((q,i)=><Button key={q} disabled={aiReady!==true} icon={promptIcons[i]} onClick={()=>ask(q)}>{ui.chips[i]}</Button>)}</div>:<Text type="secondary">{ui.check}</Text>}</div>
  </div></div>
  </div></section>;
 }

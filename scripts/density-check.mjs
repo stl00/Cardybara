@@ -95,6 +95,7 @@ export const ROUTES = {
   'wallet-busy': async c => { await c.goto('/#wallet'); await c.until(`document.querySelectorAll('.wallet-card').length===6`, 'six card tiles'); },
   'drawer-busy': async c => { await ROUTES['wallet-busy'](c); await c.evaluate(`[...document.querySelectorAll('.wallet-card')].find(e=>e.innerText.includes('•••• ${BUSY_OVERDUE_TAIL}')).classList.add('density-target')`); await c.tap('.density-target .card-title'); await c.until(`document.querySelector('.ant-drawer-open .ant-drawer-section')`, 'the overdue card\'s drawer'); },
   'credits-busy': async c => { await ROUTES.credits(c); },
+  advisor: async c => { await c.goto('/#advisor'); await c.until(`document.querySelector('.chat-sender-footer')&&document.querySelector('.chat-prompts')`, 'the Assistant'); },
   settings: async c => { await c.goto('/#settings'); await c.until(`document.querySelector('.plaid-cards')?.innerText.includes('Synthetic Card 8')`, 'the connected cards'); },
 };
 // #740: the empty wallet, the first thing a new user sees. The same page with no cards stored.
@@ -104,7 +105,7 @@ const SETUP = {settings: SETTINGS_SETUP, 'overview-empty': EMPTY_SETUP, 'wallet-
 
 // Runs in the page.
 const measureExpression = screen => `(()=>{
-  const cfg=${JSON.stringify({within: screen.within || null, rows: screen.rows || null, rowButtonExclude: screen.rowButtonExclude || null, filters: screen.filters || null, paragraphExclude: screen.paragraphExclude || null, mustShow: screen.mustShow || null})};
+  const cfg=${JSON.stringify({within: screen.within || null, rows: screen.rows || null, rowButtonExclude: screen.rowButtonExclude || null, buttonExclude: screen.buttonExclude || null, filters: screen.filters || null, paragraphExclude: screen.paragraphExclude || null, mustShow: screen.mustShow || null})};
   const root=cfg.within?document.querySelector(cfg.within):document.body;
   if(!root)return null;
   const rendered=el=>{const r=el.getBoundingClientRect();if(!(r.width>0&&r.height>0))return false;
@@ -114,7 +115,7 @@ const measureExpression = screen => `(()=>{
   const all=(sel,scope=root)=>[...scope.querySelectorAll(sel)].filter(rendered);
   const seen=sel=>all(sel).filter(inView);
   const paragraphs=seen('.ant-typography-secondary').filter(e=>(e.tagName==='DIV'||e.innerText.trim().length>=${PARAGRAPH_CHARS})&&!e.parentElement.closest('.ant-typography-secondary')&&!(cfg.paragraphExclude&&e.closest(cfg.paragraphExclude)));
-  const out={buttons:seen('.ant-btn').length,primaries:seen('.ant-btn-primary').filter(b=>!b.matches(${JSON.stringify(NOT_PRIMARY)})).length,tags:seen('.ant-tag').length,alerts:seen('.ant-alert').length,paragraphs:paragraphs.length};
+  const out={buttons:seen('.ant-btn').filter(b=>!cfg.buttonExclude||!b.closest(cfg.buttonExclude)).length,primaries:seen('.ant-btn-primary').filter(b=>!b.matches(${JSON.stringify(NOT_PRIMARY)})).length,tags:seen('.ant-tag').length,alerts:seen('.ant-alert').length,paragraphs:paragraphs.length};
   if(cfg.rows){const rows=all(cfg.rows),most=f=>Math.max(0,...rows.map(f));out.rows=rows.length;
     out.tagsPerRow=most(r=>all('.ant-tag',r).length);
     out.buttonsPerRow=most(r=>all('.ant-btn',r).filter(b=>!cfg.rowButtonExclude||!b.matches(cfg.rowButtonExclude)).length);}

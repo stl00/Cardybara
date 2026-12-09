@@ -119,6 +119,7 @@
     "已关闭": "Off",
     "删除后改用 Cardybara 托管服务。": "After deleting, the Cardybara hosted service is used.",
     "聊天助手已在设置里关闭，钱包其他功能不受影响。": "The chat assistant is turned off in Settings. The rest of the wallet works as usual.",
+    "示例问题": "Example questions",
     "打开设置": "Open Settings"
   },
   "zh-TW": {
@@ -241,6 +242,7 @@
     "已关闭": "已關閉",
     "删除后改用 Cardybara 托管服务。": "刪除後改用 Cardybara 託管服務。",
     "聊天助手已在设置里关闭，钱包其他功能不受影响。": "聊天助手已在設定中關閉，錢包其他功能不受影響。",
+    "示例问题": "示例問題",
     "打开设置": "開啟設定"
   }
 }
