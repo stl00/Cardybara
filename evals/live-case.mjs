@@ -60,6 +60,9 @@ export async function runLiveCase(c,{chat,turn=runAgentTurn}){
   if(c.expectAllTools)checks.expectedAllTools=c.expectAllTools.every(name=>calls.some(x=>x.name===name));
   // Tools this question must not reach for: the same trip is not priced a second time, and a budget-only question is not turned into a coverage one (#900).
   if(c.forbidTools)checks.avoidsTools=!calls.some(x=>c.forbidTools.includes(x.name));
+  // #1071: arguments of calls beyond the main tool (a rental car beside the trip: find_protections type rental-car, choose_card category car-rental), and tools that must run once, so the trip is not priced twice.
+  if(c.expectedCallArgs)checks.expectedCallArguments=Object.entries(c.expectedCallArgs).every(([name,want])=>calls.some(x=>x.name===name&&Object.entries(want).every(([k,v])=>x.args[k]===v)));
+  if(c.singleCallTools)checks.callsOnce=c.singleCallTools.every(name=>calls.filter(x=>x.name===name).length<=1);
   if(c.sameDateWords){const words=calls.filter(x=>['plan_flight','query_credits'].includes(x.name)).map(x=>x.args.when);checks.sameDateWords=words.length>=2&&words.every(w=>w===words[0]);}
   if(c.expectedTrip)checks.expectedTrip=r.memory.trip?.start===c.expectedTrip.start;
   if(c.answerPatterns)checks.coversNamedProgrammes=c.answerPatterns.every(pattern=>new RegExp(pattern,'i').test(r.answer));
