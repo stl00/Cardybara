@@ -20,7 +20,18 @@ if(reportArg>0){
  const locale=report.structure?.lang||({US:'en-US',HK:'en-HK'})[report.region]||'en-US',slug=(report.bank+'-'+(report.createdAt||runId)).toLowerCase().replace(/[^a-z0-9]+/g,'-');
  const provenance='Replayed from a sanitized beta problem report: structure and label words only, every value synthetic. Set expected to what the page shows, then fix the reader.';
  const fill=keys=>Object.fromEntries((keys.length?keys:['balance']).map(k=>[k,'__fill__']));
- const make=(id,text,keys,tailCard)=>({id,provenance,bank:report.bank,locale,heading:'',card:{id:tailCard,bank:report.bank,tail:'0000',currency:report.region==='HK'?'HKD':'USD'},text,expected:fill(keys)});
+ // #1091: Citi US, BOA and SC HK fixtures are read through reader.issuerBilling (billingRules: true), as every hand-written one is.
+ // That path alone returns due, statementDate and paymentStatus; Chase and Amex stay on their own schema.
+ const billingBanks=['Citi US','BOA','SC HK'],billing=billingBanks.includes(report.bank);
+ const NOTICE=/^(?:暫時毋須付款|暂时毋须付款|No payment (?:is )?(?:required|due)|Payment not required at this time|You (?:don['’]t|do not) have a payment due right now)(?:[。.!！])?$/im;
+ const make=(id,text,keys,tailCard)=>{
+  const extra=[];
+  if(billing){
+   if(report.bank==='Citi US'&&/^statement closing /im.test(text)&&!keys.includes('statementDate'))extra.push('statementDate');
+   if(NOTICE.test(text)&&!keys.includes('paymentStatus'))extra.push('paymentStatus');
+  }
+  return {id,provenance,...(billing?{billingRules:true}:{}),bank:report.bank,locale,heading:'',card:{id:tailCard,bank:report.bank,tail:'0000',currency:report.region==='HK'?'HKD':'USD'},text,expected:fill([...keys,...extra])};
+ };
  // The summary page, as before. With card pages (#890, Citi US / BOA) each also gets its own fixture, ending in its run position.
  const fixtures=[make('report-'+slug,replayText(report),missing,'report-card-1')];
  for(const page of (report.structure?.cards||[])){
@@ -36,8 +47,10 @@ if(reportArg>0){
   console.log(`Wrote failing fixture ${outArg>0?out:path.relative(root,out)} (expected: ${Object.keys(fixture.expected).join(', ')} = __fill__)`);
  }
 }
-for(const file of fs.readdirSync(path.join(root,'tests/fixtures/banks')).filter(f=>f.endsWith('.json'))){
- const f=JSON.parse(fs.readFileSync(path.join(root,'tests/fixtures/banks',file),'utf8'));
+// --fixtures <dir> replays another directory (the --report round-trip test uses it); the default is the checked-in set.
+const fixturesArg=process.argv.indexOf('--fixtures'),fixturesDir=fixturesArg>0?path.resolve(process.argv[fixturesArg+1]||''):path.join(root,'tests/fixtures/banks');
+for(const file of fs.readdirSync(fixturesDir).filter(f=>f.endsWith('.json'))){
+ const f=JSON.parse(fs.readFileSync(path.join(fixturesDir,file),'utf8'));
  const capturedAt=new Date().toISOString();
  const compare=(expected,actual)=>[...new Set([...Object.keys(expected),...Object.keys(actual)])].map(key=>({key,expected:expected[key]??null,actual:actual[key]??null,pass:Object.hasOwn(expected,key)&&(expected[key]===null?!Object.hasOwn(actual,key):actual[key]===expected[key])}));
  try{
