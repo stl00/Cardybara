@@ -26,6 +26,11 @@
 // #1052: wallet, wallet-busy, drawer, drawer-busy and their ext- mirrors have paragraphs: 1 (rule 4). Baselines recorded
 // 2026-12-09 before the change: 0 on every one, so no caveat moved; the budget keeps a future always-on caveat out.
 //
+// #1053: unnamed = visible, enabled button / [role="button"] / a[href] / .ant-btn on the whole screen (not just the first
+// viewport) with no accessible name: no text, aria-label, aria-labelledby or title (an antd icon's own aria-label is not text).
+// Budget 0 everywhere. Baselines recorded 2026-12-09 before the change: 1 on Overview (the Plaid offer's close button), Rewards,
+// Guide and Catalog (the Tabs overflow button; the catalog search button) and ext-rewards, 0 elsewhere.
+//
 // The busy screens (#750) measure the same pages with the busy synthetic wallet of scripts/density-check.mjs (an overdue
 // bill, a yearless due date, a stale bank reading, a credit balance, a Plaid-linked card), with the calm screen's budgets.
 // `mustShow` is the red line of #682: a row (`row`, optionally the one whose text has `rowText`) shows the tag `tag`,
@@ -46,72 +51,72 @@ const LEDGER_AMOUNTS = '.wallet-ledger-figures,.wallet-ledger-offcycle';
 export const SCREENS = [
   {
     id: 'overview', label: 'Overview', mode: 'enforce',
-    budget: {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1},
-    baseline: {buttons: 8, tags: 1, alerts: 1, paragraphs: 2, primaries: 2},
+    budget: {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
+    baseline: {buttons: 8, tags: 1, alerts: 1, paragraphs: 2, primaries: 2, unnamed: 1},
   },
   {
     id: 'wallet', label: 'Wallet list', mode: 'enforce', within: '.app-content', rows: '.wallet-card',
-    budget: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 1, buttons: 4, primaries: 1},
-    baseline: {tagsPerRow: 4, buttonsPerRow: 2, alerts: 1, paragraphs: 0, buttons: 5, primaries: 2},
+    budget: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 1, buttons: 4, primaries: 1, unnamed: 0},
+    baseline: {tagsPerRow: 4, buttonsPerRow: 2, alerts: 1, paragraphs: 0, buttons: 5, primaries: 2, unnamed: 0},
   },
   {
     id: 'drawer', label: 'Card drawer', mode: 'enforce', within: '.ant-drawer-open .ant-drawer-section',
-    budget: {buttons: 4, tags: 2, alerts: 0, paragraphs: 1, primaries: 1},
-    baseline: {buttons: 7, tags: 6, alerts: 0, paragraphs: 0, primaries: 1},
+    budget: {buttons: 4, tags: 2, alerts: 0, paragraphs: 1, primaries: 1, unnamed: 0},
+    baseline: {buttons: 7, tags: 6, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
   },
   {
     id: 'credits', label: 'Credits', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', filters: '.credit-filters [role="group"]', paragraphExclude: LEDGER_AMOUNTS,
-    budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, paragraphs: 1, buttons: 4, primaries: 1},
-    baseline: {tagsPerRow: 4, buttonsPerRow: 2, filterRows: 2, alerts: 0, paragraphs: 5, buttons: 1, primaries: 0},
+    budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, paragraphs: 1, buttons: 4, primaries: 1, unnamed: 0},
+    baseline: {tagsPerRow: 4, buttonsPerRow: 2, filterRows: 2, alerts: 0, paragraphs: 5, buttons: 1, primaries: 0, unnamed: 0},
   },
   {
     id: 'rewards', label: 'Rewards', mode: 'enforce', within: '.app-content',
-    budget: {paragraphs: 0, alerts: 1, buttons: 4, primaries: 1},
-    baseline: {paragraphs: 3, alerts: 0, buttons: 0, primaries: 0},
+    budget: {paragraphs: 0, alerts: 1, buttons: 4, primaries: 1, unnamed: 0},
+    baseline: {paragraphs: 3, alerts: 0, buttons: 0, primaries: 0, unnamed: 1},
   },
   {
     // #741: one banner and no always-on paragraph on Guide and Catalog. Recorded 2026-12-03 before the change.
     id: 'guide', label: 'Guide', mode: 'enforce', within: '.app-content',
-    budget: {alerts: 1, paragraphs: 0, buttons: 4, primaries: 1},
-    baseline: {alerts: 0, paragraphs: 0, buttons: 0, primaries: 0},
+    budget: {alerts: 1, paragraphs: 0, buttons: 4, primaries: 1, unnamed: 0},
+    baseline: {alerts: 0, paragraphs: 0, buttons: 0, primaries: 0, unnamed: 1},
   },
   {
     id: 'catalog', label: 'Catalog', mode: 'enforce', within: '.app-content',
-    budget: {alerts: 1, paragraphs: 0, buttons: 4, primaries: 1},
-    baseline: {alerts: 0, paragraphs: 0, buttons: 1, primaries: 0},
+    budget: {alerts: 1, paragraphs: 0, buttons: 4, primaries: 1, unnamed: 0},
+    baseline: {alerts: 0, paragraphs: 0, buttons: 1, primaries: 0, unnamed: 1},
   },
   {
     // #679: not in the table of #682; its rules (one tag per row, one banner) with the Overview's button budget. Measured
     // signed in with three Plaid cards; a row's own tap target is not an .ant-btn.
     id: 'settings', label: 'Settings', mode: 'enforce', rows: '.plaid-row',
-    budget: {buttons: 6, tags: 3, alerts: 1, paragraphs: 1, tagsPerRow: 1, buttonsPerRow: 0, primaries: 1},
-    baseline: {buttons: 4, tags: 0, alerts: 0, paragraphs: 4, tagsPerRow: 1, buttonsPerRow: 1, primaries: 1},
+    budget: {buttons: 6, tags: 3, alerts: 1, paragraphs: 1, tagsPerRow: 1, buttonsPerRow: 0, primaries: 1, unnamed: 0},
+    baseline: {buttons: 4, tags: 0, alerts: 0, paragraphs: 4, tagsPerRow: 1, buttonsPerRow: 1, primaries: 1, unnamed: 0},
   },
   {
     // #740: the empty wallet on the web build, 0 cards: one line and one action (the primary and its ⋯). Counted within
     // the page body; the header's own buttons (hide amounts, sign in) are the same on every screen and not the empty
     // state's. Recorded 2026-12-03 before the change, within the same body.
     id: 'overview-empty', label: 'Overview, no cards', mode: 'enforce', within: '.app-content',
-    budget: {buttons: 2, alerts: 1, paragraphs: 0, primaries: 1},
-    baseline: {buttons: 2, alerts: 1, paragraphs: 0, primaries: 1},
+    budget: {buttons: 2, alerts: 1, paragraphs: 0, primaries: 1, unnamed: 0},
+    baseline: {buttons: 2, alerts: 1, paragraphs: 0, primaries: 1, unnamed: 0},
   },
   {
     id: 'wallet-empty', label: 'Wallet, no cards', mode: 'enforce', within: '.app-content',
-    budget: {buttons: 2, alerts: 1, paragraphs: 0, primaries: 1},
-    baseline: {buttons: 3, alerts: 1, paragraphs: 0, primaries: 1},
+    budget: {buttons: 2, alerts: 1, paragraphs: 0, primaries: 1, unnamed: 0},
+    baseline: {buttons: 3, alerts: 1, paragraphs: 0, primaries: 1, unnamed: 0},
   },
   {
     // #1050: the Assistant's first viewport before anything is asked (no network: the hosted assistant is not called).
     id: 'advisor', label: 'Assistant', mode: 'enforce', within: '.app-content', filters: '.chat-prompts[role="group"]', buttonExclude: '.chat-prompts',
-    budget: {alerts: 1, paragraphs: 1, buttons: 4, primaries: 1, filterRows: 1},
-    baseline: {alerts: 0, paragraphs: 1, buttons: 7, primaries: 1, filterRows: 0},
+    budget: {alerts: 1, paragraphs: 1, buttons: 4, primaries: 1, filterRows: 1, unnamed: 0},
+    baseline: {alerts: 0, paragraphs: 1, buttons: 7, primaries: 1, filterRows: 0, unnamed: 0},
   },
   {
     // #1051: Account and sync (page 'account'), signed in, sync on, last sync in the past. Recorded 2026-12-09 before any change: the always-on
     // sync sentence and the export caveat were two paragraphs (the caveat now sits behind an ⓘ), five buttons, no banner.
     id: 'account', label: 'Account and sync', mode: 'enforce', within: '.app-content',
-    budget: {alerts: 1, paragraphs: 1, buttons: 6, primaries: 1},
-    baseline: {alerts: 0, paragraphs: 2, buttons: 5, primaries: 0},
+    budget: {alerts: 1, paragraphs: 1, buttons: 6, primaries: 1, unnamed: 0},
+    baseline: {alerts: 0, paragraphs: 2, buttons: 5, primaries: 0, unnamed: 0},
   },
   // #750: the busy wallet (see above), the calm screens' budgets and rows. Recorded 2026-12-03 before any change.
   // overview-busy: with the busy wallet the page's banner is the short "cannot judge" notice instead of the Plaid offer,
@@ -119,25 +124,25 @@ export const SCREENS = [
   // first payment row shows Mark handled as a button; on the others it is the first item of the row's ⋯.
   {
     id: 'overview-busy', label: 'Overview, busy', mode: 'enforce',
-    budget: {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1},
-    baseline: {buttons: 7, tags: 2, alerts: 1, paragraphs: 0, primaries: 1},
+    budget: {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
+    baseline: {buttons: 7, tags: 2, alerts: 1, paragraphs: 0, primaries: 1, unnamed: 0},
     mustShow: [{name: 'overdue row in first viewport', row: '.payment-row[data-state="overdue"]', tag: OVERDUE_TAG, firstViewport: true}],
   },
   {
     id: 'wallet-busy', label: 'Wallet list, busy', mode: 'enforce', within: '.app-content', rows: '.wallet-card',
-    budget: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 1, buttons: 4, primaries: 1},
-    baseline: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 4, primaries: 1},
+    budget: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 1, buttons: 4, primaries: 1, unnamed: 0},
+    baseline: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 4, primaries: 1, unnamed: 0},
     mustShow: [{name: 'overdue tag on its tile', row: '.wallet-card', rowText: '•••• 1111', tag: OVERDUE_TAG}],
   },
   {
     id: 'drawer-busy', label: 'Card drawer, busy (overdue card)', mode: 'enforce', within: '.ant-drawer-open .ant-drawer-section',
-    budget: {buttons: 4, tags: 2, alerts: 0, paragraphs: 1, primaries: 1},
-    baseline: {buttons: 2, tags: 1, alerts: 0, paragraphs: 0, primaries: 1},
+    budget: {buttons: 4, tags: 2, alerts: 0, paragraphs: 1, primaries: 1, unnamed: 0},
+    baseline: {buttons: 2, tags: 1, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
   },
   {
     id: 'credits-busy', label: 'Credits, busy', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', filters: '.credit-filters [role="group"]', paragraphExclude: LEDGER_AMOUNTS,
-    budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, paragraphs: 1, buttons: 4, primaries: 1},
-    baseline: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 8, buttons: 1, primaries: 0},
+    budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, paragraphs: 1, buttons: 4, primaries: 1, unnamed: 0},
+    baseline: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 8, buttons: 1, primaries: 0, unnamed: 0},
   },
 ];
 
@@ -151,12 +156,12 @@ SCREENS.push(
   // Recorded 2026-12-09 before any change: 3 paragraphs (subtitle, intro, the Plaid sign-in line), 8 buttons and 3 primaries
   // (Refresh all banks plus one Refresh bank per bank), 3 tags per bank row (status plus the two section tags).
   {id: 'ext-connections', label: 'Bank connections, extension 1280x800', route: 'ext-connections', runtime: 'extension', mode: 'enforce', within: '.app-content', rows: '.connection-card',
-    budget: {alerts: 1, paragraphs: 1, buttons: 6, primaries: 1, tagsPerRow: 1},
-    baseline: {alerts: 0, paragraphs: 3, buttons: 8, primaries: 3, tagsPerRow: 3}},
-  extension('overview', 'enforce', {buttons: 15, tags: 4, alerts: 1, paragraphs: 1, primaries: 2}),
-  extension('wallet', 'enforce', {tagsPerRow: 1, buttonsPerRow: 0, alerts: 0, paragraphs: 0, buttons: 5, primaries: 1}),
-  extension('drawer', 'enforce', {buttons: 3, tags: 0, alerts: 0, paragraphs: 0, primaries: 1}),
-  extension('credits', 'enforce', {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 5, buttons: 6, primaries: 1}),
-  extension('rewards', 'enforce', {paragraphs: 0, alerts: 0, buttons: 2, primaries: 0}),
-  extension('advisor', 'enforce', {alerts: 0, paragraphs: 1, buttons: 7, primaries: 1, filterRows: 0}),
+    budget: {alerts: 1, paragraphs: 1, buttons: 6, primaries: 1, tagsPerRow: 1, unnamed: 0},
+    baseline: {alerts: 0, paragraphs: 3, buttons: 8, primaries: 3, tagsPerRow: 3, unnamed: 0}},
+  extension('overview', 'enforce', {buttons: 15, tags: 4, alerts: 1, paragraphs: 1, primaries: 2, unnamed: 0}),
+  extension('wallet', 'enforce', {tagsPerRow: 1, buttonsPerRow: 0, alerts: 0, paragraphs: 0, buttons: 5, primaries: 1, unnamed: 0}),
+  extension('drawer', 'enforce', {buttons: 3, tags: 0, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0}),
+  extension('credits', 'enforce', {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 5, buttons: 6, primaries: 1, unnamed: 0}),
+  extension('rewards', 'enforce', {paragraphs: 0, alerts: 0, buttons: 2, primaries: 0, unnamed: 1}),
+  extension('advisor', 'enforce', {alerts: 0, paragraphs: 1, buttons: 7, primaries: 1, filterRows: 0, unnamed: 0}),
 );

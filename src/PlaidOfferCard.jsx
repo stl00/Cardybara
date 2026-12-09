@@ -28,8 +28,7 @@ export default function PlaidOfferCard({gateway,collects=false,gatewayConfigured
  },[active]);
  if(!showPlaidOffer({collects,hasPlaid:!!platform.plaid,gatewayConfigured,linked,dismissed,unavailable}))return null;
  // #749: Overview's one primary is the header's add-card button, so the offer's own button is a plain one.
- return <Alert className="plaid-offer" type="info" showIcon closable style={{marginBottom:20}}
-  onClose={()=>{dismissOffer();setDismissed(true);}}
+ return <Alert className="plaid-offer" type="info" showIcon closable={{onClose:()=>{dismissOffer();setDismissed(true);},'aria-label':t('关闭')}} style={{marginBottom:20}}
   title={t('连接美国信用卡（Plaid），自动填入余额和还款日。')}
   action={<Button size="small" className="plaid-offer-connect" loading={busy} onClick={press}>{signedIn()?t('连接信用卡'):t('登录并连接')}</Button>}/>;
 }

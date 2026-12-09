@@ -2,6 +2,7 @@ import React,{useState} from 'react';
 import {Alert,Button,Modal,Card,Row,Col,Statistic,Typography,Tag,Empty,Collapse,Grid,Select,Space,Table,Tabs,Flex} from 'antd';
 import NumberInput from './NumberInput.jsx';
 import InfoTip from './InfoTip.jsx';
+import {tabsMore} from './tabsMore.jsx';
 import {t,useI18n,currentLanguage} from './i18n';
 import {formatReadDate} from './i18n-core.js';
 import {BankIdentity,CardIdentity,RegionLabel,RegionFlag} from './Identity';
@@ -172,5 +173,5 @@ export default function RewardsView({accounts,cards,count,hidden=false,collects=
  const own=accounts.current.filter(r=>!shownInPooledEntry(r));
  return <>{totals.length?<Row gutter={[20,20]} style={{marginBottom:20}}>{totals.map(total)}</Row>:null}{own.length?<Row gutter={[20,20]}>{own.map(render)}</Row>:null}{!accounts.current.length&&<Empty description={collects?t('尚未读取积分，请刷新对应银行。'):t('尚未读取积分。')}/>} {!!accounts.historical.length&&<Collapse style={{marginTop:24}} items={[{key:'history',label:t('查看之前的积分记录'),children:<Row gutter={[16,16]}>{accounts.historical.map(r=>render({...r,historical:true}))}</Row>}]} />}
  <Flex align="center" gap={4} style={{marginTop:32,marginBottom:8}}><Typography.Title level={4} style={{margin:0}}>{t('积分能转到哪里')}</Typography.Title><InfoTip label={t('转点前请看')} title={<ul style={{margin:0,paddingInlineStart:18}}><li>{t('转点通常不可撤销，到账后积分不能退回。')}</li><li>{t('积分池按计划和地区记录：美国 MR 共用一个积分池；香港 MR 每张卡独立；Chase UR 每张卡独立，但可在同一持卡人的卡之间合并。')}</li><li>{t('Bilt Rewards 每人只有一个账户，卡、房租和合作商户的积分都进这个账户。')}</li><li>{t('结果只是按公布比例算出的数量，不代表每点价值，也不代表有可兑换的航班或房间。')}</li><li>{t('账号是否已关联、是否满足条件未核实；本页不会执行转点。')}</li></ul>}/></Flex>
- <Tabs items={tabs}/></>;
+ <Tabs items={tabs} more={tabsMore()}/></>;
 }

@@ -3,7 +3,8 @@
 // request is answered by an in-page stub), counts what is visible in the first viewport, and prints the table against
 // scripts/density-budgets.mjs. The `-busy` screens use a busier synthetic wallet (#750) and also check that the overdue
 // tag stays on screen. Exits 1 when an enforcing screen is over budget, a screen cannot be measured, or a must-show
-// item is missing.
+// item is missing. `unnamed` (#1053) counts visible, enabled button / [role=button] / a[href] / .ant-btn on the whole screen
+// with no accessible name (no text, aria-label, aria-labelledby or title; aria-hidden icons are not text).
 // The `ext-` screens (#751) measure the packaged extension's wallet page (release/, installed unpacked in a clean profile
 // the way scripts/e2e-extension.mjs does) at a 1280x800 desktop viewport, with the same wallet and clock; no bank page is
 // opened. They need release/ built: without it they are left out locally and fail on GitHub Actions.
@@ -124,6 +125,11 @@ const measureExpression = screen => `(()=>{
   const seen=sel=>all(sel).filter(inView);
   const paragraphs=seen('.ant-typography-secondary').filter(e=>(e.tagName==='DIV'||e.innerText.trim().length>=${PARAGRAPH_CHARS})&&!e.parentElement.closest('.ant-typography-secondary')&&!(cfg.paragraphExclude&&e.closest(cfg.paragraphExclude)));
   const out={buttons:seen('.ant-btn').filter(b=>!cfg.buttonExclude||!b.closest(cfg.buttonExclude)).length,primaries:seen('.ant-btn-primary').filter(b=>!b.matches(${JSON.stringify(NOT_PRIMARY)})).length,tags:seen('.ant-tag').length,alerts:seen('.ant-alert').length,paragraphs:paragraphs.length};
+  // #1053: the accessible name of every visible, focusable control on the whole screen (not only the first viewport).
+  const textOf=n=>n.nodeType===3?n.textContent:n.nodeType===1&&!n.matches('[aria-hidden="true"],script,style')?(n.tagName==='IMG'?n.getAttribute('alt')||'':[...n.childNodes].map(textOf).join(' ')):'';
+  const named=el=>{const labelled=(el.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>id&&document.getElementById(id)).filter(Boolean).map(textOf).join(' ');
+    return [el.getAttribute('aria-label'),labelled,textOf(el),el.getAttribute('title')].some(t=>t&&t.trim().length>0);};
+  out.unnamed=all('button,[role="button"],a[href],.ant-btn').filter(el=>!el.disabled&&el.getAttribute('aria-disabled')!=='true'&&!named(el)).length;
   if(cfg.rows){const rows=all(cfg.rows),most=f=>Math.max(0,...rows.map(f));out.rows=rows.length;
     out.tagsPerRow=most(r=>all('.ant-tag',r).length);
     out.buttonsPerRow=most(r=>all('.ant-btn',r).filter(b=>!cfg.rowButtonExclude||!b.matches(cfg.rowButtonExclude)).length);}
