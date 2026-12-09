@@ -13,6 +13,8 @@
 // the ledger's per-card amount lines (.wallet-ledger-figures, .wallet-ledger-offcycle). The one paragraph left is the page
 // subtitle; the fee-date caveat of a card sits behind its ⓘ. Baselines recorded 2026-12-08 before the change, counted
 // without the exclusion, as the issue measured them (5 and 8).
+// `buttonExclude` (#1050): buttons inside it are not counted in the screen's `buttons`; the Assistant's prompt chips, one
+// role="group" row counted as a filter row, like Credits. Baseline recorded 2026-12-09 before the change: 7 buttons, chips included.
 // The ⓘ of InfoTip is not an .ant-btn and is not counted; the ⋯ of MoreMenu is, except per credit row. A wallet tile's ⋯
 // shows only on hover, keyboard focus or while its menu is open (#684), so at rest there is none to count.
 // primaries (#749) = visible .ant-btn-primary, minus NOT_PRIMARY: the ⋯ of MoreMenu and the ⌄ half of the add-card split
@@ -95,6 +97,12 @@ export const SCREENS = [
     budget: {buttons: 2, alerts: 1, paragraphs: 0, primaries: 1},
     baseline: {buttons: 3, alerts: 1, paragraphs: 0, primaries: 1},
   },
+  {
+    // #1050: the Assistant's first viewport before anything is asked (no network: the hosted assistant is not called).
+    id: 'advisor', label: 'Assistant', mode: 'enforce', within: '.app-content', filters: '.chat-prompts[role="group"]', buttonExclude: '.chat-prompts',
+    budget: {alerts: 1, paragraphs: 1, buttons: 4, primaries: 1, filterRows: 1},
+    baseline: {alerts: 0, paragraphs: 1, buttons: 7, primaries: 1, filterRows: 0},
+  },
   // #750: the busy wallet (see above), the calm screens' budgets and rows. Recorded 2026-12-03 before any change.
   // overview-busy: with the busy wallet the page's banner is the short "cannot judge" notice instead of the Plaid offer,
   // so two payment rows fit in the first viewport; with Mark handled and ⋯ on each that was 7 buttons. Since #759 only the
@@ -133,4 +141,5 @@ SCREENS.push(
   extension('drawer', 'enforce', {buttons: 3, tags: 0, alerts: 0, primaries: 1}),
   extension('credits', 'enforce', {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 5, buttons: 6, primaries: 1}),
   extension('rewards', 'enforce', {paragraphs: 0, alerts: 0, buttons: 2, primaries: 0}),
+  extension('advisor', 'enforce', {alerts: 0, paragraphs: 1, buttons: 7, primaries: 1, filterRows: 0}),
 );

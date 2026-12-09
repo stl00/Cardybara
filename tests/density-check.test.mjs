@@ -98,12 +98,12 @@ test('an enforcing extension screen over budget fails (#751), measured at the de
 });
 
 test('the extension screens (#751) mirror the phone screens\' budgets; the ones left in report are named', () => {
-  for (const id of ['overview', 'wallet', 'drawer', 'credits', 'rewards']) {
+  for (const id of ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'advisor']) {
     const phone = SCREENS.find(s => s.id === id), ext = SCREENS.find(s => s.id === 'ext-' + id);
     assert.equal(ext.runtime, 'extension', id);
     assert.equal(ext.route, id);
     assert.deepEqual(ext.budget, phone.budget, id);
-    for (const k of ['within', 'rows', 'rowButtonExclude', 'filters', 'paragraphExclude']) assert.equal(ext[k], phone[k], `${id} ${k}`);
+    for (const k of ['within', 'rows', 'rowButtonExclude', 'buttonExclude', 'filters', 'paragraphExclude']) assert.equal(ext[k], phone[k], `${id} ${k}`);
   }
   assert.deepEqual(SCREENS.filter(s => s.runtime === 'extension' && s.mode === 'report').map(s => s.id), []);
 });
@@ -136,7 +136,7 @@ test('the busy screens (#750) have the calm budgets and check the overdue tag', 
   for (const id of ['overview', 'wallet', 'drawer', 'credits']) {
     const calm = SCREENS.find(s => s.id === id), busy = SCREENS.find(s => s.id === id + '-busy');
     assert.deepEqual(busy.budget, calm.budget, id);
-    for (const k of ['within', 'rows', 'rowButtonExclude', 'filters', 'paragraphExclude']) assert.equal(busy[k], calm[k], `${id} ${k}`);
+    for (const k of ['within', 'rows', 'rowButtonExclude', 'buttonExclude', 'filters', 'paragraphExclude']) assert.equal(busy[k], calm[k], `${id} ${k}`);
   }
   for (const id of ['overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy']) assert.equal(SCREENS.find(s => s.id === id).mode, 'enforce', id);
   assert.deepEqual(SCREENS.find(s => s.id === 'overview-busy').mustShow.map(m => [m.row, m.tag, m.firstViewport]), [['.payment-row[data-state="overdue"]', OVERDUE_TAG, true]]);
@@ -151,11 +151,22 @@ test('within budget passes; an enforcing screen that was not measured fails', ()
 });
 
 test('the budgets cover the screens of #683, each with today\'s numbers recorded', () => {
-  assert.deepEqual(SCREENS.map(s => s.id), ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy', 'ext-overview', 'ext-wallet', 'ext-drawer', 'ext-credits', 'ext-rewards']);
+  assert.deepEqual(SCREENS.map(s => s.id), ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'advisor', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy', 'ext-overview', 'ext-wallet', 'ext-drawer', 'ext-credits', 'ext-rewards', 'ext-advisor']);
   for (const s of SCREENS) {
     assert.ok(['report', 'enforce'].includes(s.mode), s.id);
     assert.deepEqual(Object.keys(s.baseline), Object.keys(s.budget), s.id);
   }
+});
+
+test('the Assistant screens (#1050) stay in SCREENS and enforce, with the chips as one filter row', () => {
+  for (const id of ['advisor', 'ext-advisor']) {
+    const s = SCREENS.find(x => x.id === id);
+    assert.ok(s, id + ' is measured');
+    assert.equal(s.mode, 'enforce', id);
+    assert.deepEqual(s.budget, {alerts: 1, paragraphs: 1, buttons: 4, primaries: 1, filterRows: 1}, id);
+    assert.equal(s.buttonExclude, '.chat-prompts', id);
+  }
+  assert.equal(SCREENS.find(x => x.id === 'ext-advisor').runtime, 'extension');
 });
 
 test('CI runs the check after building the web app and the extension package', async () => {
