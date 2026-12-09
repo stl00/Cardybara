@@ -103,6 +103,13 @@ export const SCREENS = [
     budget: {alerts: 1, paragraphs: 1, buttons: 4, primaries: 1, filterRows: 1},
     baseline: {alerts: 0, paragraphs: 1, buttons: 7, primaries: 1, filterRows: 0},
   },
+  {
+    // #1051: Account and sync (page 'account'), signed in, sync on, last sync in the past. Recorded 2026-12-09 before any change: the always-on
+    // sync sentence and the export caveat were two paragraphs (the caveat now sits behind an ⓘ), five buttons, no banner.
+    id: 'account', label: 'Account and sync', mode: 'enforce', within: '.app-content',
+    budget: {alerts: 1, paragraphs: 1, buttons: 6, primaries: 1},
+    baseline: {alerts: 0, paragraphs: 2, buttons: 5, primaries: 0},
+  },
   // #750: the busy wallet (see above), the calm screens' budgets and rows. Recorded 2026-12-03 before any change.
   // overview-busy: with the busy wallet the page's banner is the short "cannot judge" notice instead of the Plaid offer,
   // so two payment rows fit in the first viewport; with Mark handled and ⋯ on each that was 7 buttons. Since #759 only the
@@ -136,6 +143,13 @@ const extension = (route, mode, baseline) => {
   return {...phone, id: 'ext-' + route, label: phone.label + ', extension 1280x800', route, runtime: 'extension', mode, baseline};
 };
 SCREENS.push(
+  // #1051: the extension's Bank connections page (page 'connections'), 1280x800, the synthetic wallet, no bank page opened,
+  // the collector idle. Not a phone screen: the page exists only where the runtime collects. Each bank is one row (card).
+  // Recorded 2026-12-09 before any change: 3 paragraphs (subtitle, intro, the Plaid sign-in line), 8 buttons and 3 primaries
+  // (Refresh all banks plus one Refresh bank per bank), 3 tags per bank row (status plus the two section tags).
+  {id: 'ext-connections', label: 'Bank connections, extension 1280x800', route: 'ext-connections', runtime: 'extension', mode: 'enforce', within: '.app-content', rows: '.connection-card',
+    budget: {alerts: 1, paragraphs: 1, buttons: 6, primaries: 1, tagsPerRow: 1},
+    baseline: {alerts: 0, paragraphs: 3, buttons: 8, primaries: 3, tagsPerRow: 3}},
   extension('overview', 'enforce', {buttons: 15, tags: 4, alerts: 1, paragraphs: 1, primaries: 2}),
   extension('wallet', 'enforce', {tagsPerRow: 1, buttonsPerRow: 0, alerts: 0, buttons: 5, primaries: 1}),
   extension('drawer', 'enforce', {buttons: 3, tags: 0, alerts: 0, primaries: 1}),

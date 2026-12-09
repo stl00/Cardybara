@@ -151,7 +151,7 @@ test('within budget passes; an enforcing screen that was not measured fails', ()
 });
 
 test('the budgets cover the screens of #683, each with today\'s numbers recorded', () => {
-  assert.deepEqual(SCREENS.map(s => s.id), ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'advisor', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy', 'ext-overview', 'ext-wallet', 'ext-drawer', 'ext-credits', 'ext-rewards', 'ext-advisor']);
+  assert.deepEqual(SCREENS.map(s => s.id), ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'advisor', 'account', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy', 'ext-connections', 'ext-overview', 'ext-wallet', 'ext-drawer', 'ext-credits', 'ext-rewards', 'ext-advisor']);
   for (const s of SCREENS) {
     assert.ok(['report', 'enforce'].includes(s.mode), s.id);
     assert.deepEqual(Object.keys(s.baseline), Object.keys(s.budget), s.id);
@@ -167,6 +167,20 @@ test('the Assistant screens (#1050) stay in SCREENS and enforce, with the chips 
     assert.equal(s.buttonExclude, '.chat-prompts', id);
   }
   assert.equal(SCREENS.find(x => x.id === 'ext-advisor').runtime, 'extension');
+});
+
+test('the Account and extension Bank connections screens (#1051) stay in SCREENS and enforce', () => {
+  for (const id of ['account', 'ext-connections']) {
+    const s = SCREENS.find(x => x.id === id);
+    assert.ok(s, id + ' is measured');
+    assert.equal(s.mode, 'enforce', id);
+    for (const [metric, max] of Object.entries({alerts: 1, paragraphs: 1, primaries: 1, buttons: 6})) assert.equal(s.budget[metric], max, `${id} ${metric}`);
+  }
+  const connections = SCREENS.find(x => x.id === 'ext-connections');
+  assert.equal(connections.runtime, 'extension');
+  assert.equal(connections.rows, '.connection-card');
+  assert.equal(connections.budget.tagsPerRow, 1);
+  assert.equal(SCREENS.find(x => x.id === 'account').runtime, undefined, 'the Account page is measured on the phone web build');
 });
 
 test('CI runs the check after building the web app and the extension package', async () => {
