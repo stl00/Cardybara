@@ -2,7 +2,7 @@
 // i18n catalog (src/i18n/benefits.json), the rule title and condition through ruleField like the credits page, the
 // cycle through cycleLabel. Each event names its card (never a card number or tail), so the same credit on two cards
 // gives two distinguishable events. UIDs, alarm time and folding are unchanged, so a re-import updates in place.
-import {activeTasks,taskStatus,walletDayOf,fourYearReuse} from './personalBenefits.js';
+import {activeTasks,taskStatus,walletDayOf,fourYearReuse,creditTasks,offCycleRows} from './personalBenefits.js';
 import {translate,ruleField,currentLanguage} from './i18n-core.js';
 import {cycleLabel} from './creditCycle.js';
 import {cleanPageName} from './cardName.js';
@@ -31,7 +31,7 @@ export function creditCalendar(tasks,events,days=3,{now=new Date(),offCycle=[],c
  const cardOf=id=>names.get(id)||'';
  const summary=(title,card)=>'Cardybara · '+(card?`${title} · ${card}`:title);
  const rows=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Cardybara//Credits//EN','CALSCALE:GREGORIAN'];
- for(const task of activeTasks(tasks,events).filter(x=>['unknown','unused','partial'].includes(taskStatus(x,events,walletDayOf(now))))){
+ for(const task of activeTasks(tasks,events).filter(x=>x.period.end>=walletDayOf(now)).filter(x=>['unknown','unused','partial'].includes(taskStatus(x,events,walletDayOf(now))))){
   const day=new Date(Date.parse(task.period.end+'T00:00:00Z')-days*86400000).toISOString().slice(0,10).replaceAll('-','');
   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now),part=k=>parts.find(p=>p.type===k).value,localNow=part('year')+part('month')+part('day')+'T'+part('hour')+part('minute')+part('second');
   const starts=day+'T090000'<localNow?new Date(now.getTime()+600000).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''):day+'T090000';
@@ -48,4 +48,11 @@ export function creditCalendar(tasks,events,days=3,{now=new Date(),offCycle=[],c
   rows.push('BEGIN:VEVENT','UID:'+encodeURIComponent(row.key)+'-'+nextEligible+'@cardybara','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+nextEligible.replaceAll('-',''),'DTEND;VALUE=DATE:'+next,'SUMMARY:'+esc('Cardybara · '+(card?t('{0}（{1}）可再次使用',[title,card]):t('{0} 可再次使用',[title]))),'DESCRIPTION:'+esc(description),'END:VEVENT');
  }
  return rows.concat('END:VCALENDAR','').map(fold).join('\r\n');
+}
+
+/** The export behind the credits page menu (#1059): always the cycles of the wallet's current day, whichever month
+ * the page is showing, so looking back at a past month never turns its ended cycles into events. */
+export function currentCreditCalendar(cards,events,days=3,{now=new Date(),language}={}){
+ const day=walletDayOf(now);
+ return creditCalendar(creditTasks(cards,day),events,days,{now,offCycle:offCycleRows(cards,day),cards,...(language?{language}:{})});
 }
