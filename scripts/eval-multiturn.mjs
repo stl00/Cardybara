@@ -71,7 +71,8 @@ for(const d of rescore?[]:selected){
  const calls=[];let step=0;
  const finalRequest=dryRun
   // The dry run answers like a perfect model: the expected call, then a plain answer.
-  ?async()=>({message:step++||d.expect.ask?{role:'assistant',content:d.expect.ask?'(dry run)?':'(dry run)'}:{role:'assistant',content:'',tool_calls:[{id:'dry',type:'function',function:{name:d.expect.tool,arguments:JSON.stringify(d.expect.args)}}]}})
+  // A dialogue with `also` calls (#1072) makes them all in the one round, and may carry the answer a perfect model gives (`dryAnswer`).
+  ?async()=>({message:step++||d.expect.ask?{role:'assistant',content:d.expect.ask?'(dry run)?':d.dryAnswer||'(dry run)'}:{role:'assistant',content:'',tool_calls:[{tool:d.expect.tool,args:d.expect.args},...(d.expect.also||[])].map((w,i)=>({id:'dry'+i,type:'function',function:{name:w.tool,arguments:JSON.stringify(w.args)}}))}})
   // A call that reports no usage, or fails after it may have been billed, is charged its worst case.
   :async(payload,signal)=>{let metered=false;try{const message=await chatAgent(env,payload,fetch,signal,{onUsage:x=>{metered=true;spend.record(x);}});if(!metered)spend.unmetered();return {message};}catch(error){if(!metered)spend.unmetered();throw error;}};
  const start=Date.now();

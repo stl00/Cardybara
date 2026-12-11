@@ -10,7 +10,7 @@ import {handleClick,handlePush} from '../web/push-worker.js';
 import {dueNotifications,readSchedule} from '../extension-next/reminder-core.js';
 import {readFileSync} from 'node:fs';
 
-const asOf='2026-11-04',read='2026-11-03T15:00:00Z',now=Date.parse('2026-11-04T15:00:00Z');
+const asOf='2026-11-04',read='2026-11-03T15:00:00Z',now=Date.parse('2026-11-04T23:00:00Z');
 const card=(id,name,fields={})=>({id,bank:'Chase',name,currency:'USD',updated:'2026-11-03',fieldDates:Object.fromEntries(Object.keys(fields).map(k=>[k,read])),...fields});
 const cards=[card('a','Synthetic Alpha 9999',{due:'2026-11-05',statement:123.45,last4:'9999'}),card('b','Synthetic Beta',{due:'2026-11-06'}),card('c','Synthetic Gamma',{feeDate:{month:11,day:9}})];
 const settings={...DEFAULT_SETTINGS,enabled:true,billDays:7,feeDays:7};

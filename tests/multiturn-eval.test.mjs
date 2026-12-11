@@ -359,3 +359,64 @@ test('the party follow-ups are reached early in the weekly live run',()=>{
  const kinds=[...new Set(dialogues.map(d=>d.kind))];
  assert.ok(interleaved(dialogues).slice(0,kinds.length).some(d=>d.kind==='party-followup'));
 });
+
+// ---- #1072 rental-followup: a rental car added to a planned trip ----
+import {answerRulesHold} from '../evals/multiturn/live.mjs';
+const RENTAL_IDS=['rental-added-hans','rental-added-hant','rental-added-en'];
+const rentalCalls=[{name:'choose_card',args:{category:'car-rental',categorySource:'stated',country:'JP'}},{name:'find_protections',args:{type:'rental-car'}}];
+const rentalScore=(id,calls,answer)=>scoreLive(byId(id),calls,true,answer??byId(id).dryAnswer);
+
+test('a rental-followup dialogue exists in each language, with turn 1 a planned trip and turn 2 the rental car',()=>{
+ for(const id of RENTAL_IDS){
+  const d=byId(id);
+  assert.equal(d.kind,'rental-followup');
+  assert.ok(['plan_flight','plan_trip'].includes(d.turns[0].calls[0][0]),id);
+  assert.equal(d.expect.tool,'choose_card');assert.equal(d.expect.args.category,'car-rental');
+  assert.deepEqual(d.expect.also,[{tool:'find_protections',args:{type:'rental-car'}}]);
+  assert.deepEqual(d.expect.none,['plan_flight','plan_trip']);
+ }
+ assert.deepEqual(RENTAL_IDS.map(id=>byId(id).lang).sort(),['en','zh-Hans','zh-Hant']);
+});
+
+test('rental-followup passes on both rental calls and a record-only answer that keeps the trip',()=>{
+ for(const id of RENTAL_IDS){
+  const checks=rentalScore(id,rentalCalls);
+  assert.equal(passedLive(checks),true,id+' '+JSON.stringify(checks));
+  assert.equal(checks.tripNotPricedAgain,true);
+ }
+});
+
+test('rental-followup fails on a missing call, a wrong argument or a second trip call',()=>{
+ for(const id of RENTAL_IDS){
+  assert.equal(passedLive(rentalScore(id,rentalCalls.slice(0,1))),false,id+' no protections');
+  assert.equal(passedLive(rentalScore(id,rentalCalls.slice(1))),false,id+' no card choice');
+  assert.equal(passedLive(rentalScore(id,[rentalCalls[0],{name:'find_protections',args:{}}])),false,id+' protections without the type');
+  assert.equal(passedLive(rentalScore(id,[rentalCalls[0],{name:'find_protections',args:{type:'trip-delay'}}])),false,id+' wrong type');
+  assert.equal(passedLive(rentalScore(id,[{name:'choose_card',args:{category:'travel'}},rentalCalls[1]])),false,id+' wrong category');
+  for(const [name,args] of byId(id).bad.filter(b=>['plan_flight','plan_trip'].includes(b.call[0])).map(b=>b.call)){
+   const checks=rentalScore(id,[...rentalCalls,{name,args}]);
+   assert.equal(checks.tripNotPricedAgain,false,id+' '+name);assert.equal(passedLive(checks),false);
+  }
+ }
+});
+
+test('rental-followup answers must keep the trip and never call a not_found card uncovered',()=>{
+ const rules=byId('rental-added-en').answerRules;
+ assert.deepEqual(answerRulesHold(rules,byId('rental-added-en').dryAnswer),{keepsTrip:true,recordOnly:true});
+ assert.equal(answerRulesHold(rules,'Pay with the Sapphire Reserve, its record covers rentals.').keepsTrip,false,'drops the trip');
+ assert.equal(answerRulesHold(rules,'ANA to Tokyo stays. The Gold Card is not covered for rentals.').recordOnly,false);
+ assert.equal(answerRulesHold(rules,'ANA to Tokyo stays. The Gold Card has no coverage.').recordOnly,false);
+ assert.equal(answerRulesHold(rules,'ANA to Tokyo stays. No record held for the Gold Card, which does not mean it is not covered.').recordOnly,true);
+ assert.equal(answerRulesHold(byId('rental-added-hans').answerRules,'东京 ANA 不变。Gold Card 没有租车保障。').recordOnly,false);
+ assert.equal(answerRulesHold(byId('rental-added-hans').answerRules,'东京 ANA 不变。Gold Card 没有查到记录，不代表没有保障。').recordOnly,true);
+ assert.equal(answerRulesHold(byId('rental-added-hant').answerRules,'東京 ANA 不變。Gold Card 冇租車保障。').recordOnly,false);
+ assert.equal(answerRulesHold(byId('rental-added-hant').answerRules,'東京 ANA 不變。Gold Card 冇查到記錄，唔代表冇保障。').recordOnly,true);
+});
+
+test('the real tools give the rental answers a record to rest on: one found card, the rest not_found',()=>{
+ const r=tool('find_protections',{type:'rental-car'});
+ assert.equal(r.cards.filter(c=>c.status==='found').length,1);
+ assert.ok(r.cards.some(c=>c.status==='not_found'));
+ assert.match(r.coverage,/no record is held, not that the card has no coverage/);
+ assert.equal(tool('choose_card',{category:'car-rental',categorySource:'stated',country:'JP'}).purchase.category,'car-rental');
+});
