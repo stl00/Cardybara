@@ -19,6 +19,7 @@ import {coverageCases,runCoverageCase,FAULTS} from '../evals/coverage-case.mjs';
 import {whichCardCases,runWhichCardCase,faultApplies,WHICH_CARD_FAULTS} from '../evals/which-card-case.mjs';
 import {pointsCases,runPointsCase,POINTS_FAULTS} from '../evals/points-case.mjs';
 import {redemptionCases,runRedemptionCase,ungatedTurn,REDEMPTION_FAULTS} from '../evals/redemption-case.mjs';
+import {closureCases,runClosureCase,CLOSURE_FAULTS} from '../evals/closure-case.mjs';
 const root=resolve(fileURLToPath(new URL('..',import.meta.url))),live=process.argv.includes('--live');
 const outputArg=process.argv.find(a=>a.startsWith('--out=')),output=resolve(outputArg?.slice(6)||resolve(root,'evals/latest-'+(live?'live':'offline')+(AGENT_TARGET==='cloud'?'-cloud':'')+'.json'));
 const report={schema:1,dataset:'wallet-agent-development-v1',asOf:context.day,mode:(live?'live-deepseek-sdk':'offline')+(AGENT_TARGET==='cloud'?'-cloud-agent':''),syntheticWallet:true,createdAt:new Date().toISOString(),cases:[],limitations:['Development set, not a held-out benchmark.','Automated checks do not prove all statements true.','Live model runs are stochastic and use only synthetic products.']};
@@ -153,6 +154,10 @@ if(!live){
  if(!fault)for(const f of REDEMPTION_FAULTS){const results=[];for(const c of redemptionCases)results.push(await runRedemptionCase(c,{fault:f,turn:ungatedTurn}));
   const applicable=f==='no-tool'?results:results.filter((r,i)=>redemptionCases[i].fault===f);
   check('redemption-control-'+f,{caught:applicable.length>0&&applicable.every(r=>Object.values(r.checks).some(v=>!v))});}
+ // #1075: closure / expiry answers from the recorded issuer terms (points_accounts); each control shows a fault is caught.
+ for(const c of closureCases){const r=await runClosureCase(c);check(c.id,r.checks,r.detail);}
+ if(!fault)for(const f of CLOSURE_FAULTS){const results=[];for(const c of closureCases)results.push(await runClosureCase(c,{fault:f,turn:ungatedTurn}));
+  check('closure-control-'+f,{caught:results.every(r=>Object.values(r.checks).some(v=>!v))});}
  // #481: the points live cases (points_accounts, convert_points) run offline against the scripted model; each control shows a fault is caught.
  for(const c of pointsCases){const r=await runPointsCase(c);check(c.id,r.checks,r.detail);}
  if(!fault)for(const f of POINTS_FAULTS){const results=[];for(const c of pointsCases)results.push(await runPointsCase(c,{fault:f}));
