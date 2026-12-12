@@ -6,6 +6,7 @@ import {activeTasks,taskStatus,walletDayOf,fourYearReuse,creditTasks,offCycleRow
 import {translate,ruleField,currentLanguage} from './i18n-core.js';
 import {cycleLabel} from './creditCycle.js';
 import {cleanPageName} from './cardName.js';
+import {EARLY_CREDIT_CYCLES,EARLY_CREDIT_DAYS} from './reminders.js';
 
 const esc=s=>String(s).replace(/\\/g,'\\\\').replace(/\r/g,'').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
 const escapeRegExp=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -35,9 +36,13 @@ export function creditCalendar(tasks,events,days=3,{now=new Date(),offCycle=[],c
   const day=new Date(Date.parse(task.period.end+'T00:00:00Z')-days*86400000).toISOString().slice(0,10).replaceAll('-','');
   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now),part=k=>parts.find(p=>p.type===k).value,localNow=part('year')+part('month')+part('day')+'T'+part('hour')+part('minute')+part('second');
   const starts=day+'T090000'<localNow?new Date(now.getTime()+600000).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''):day+'T090000';
+  // Long cycles also alarm EARLY_CREDIT_DAYS before the end at 09:00 wallet time, like creditReminders (#1060): a
+  // second VALARM on the same event, relative to DTSTART (also 09:00), only while that moment is still ahead.
+  const earlyDay=new Date(Date.parse(task.period.end+'T00:00:00Z')-EARLY_CREDIT_DAYS*86400000).toISOString().slice(0,10).replaceAll('-','');
+  const early=EARLY_CREDIT_CYCLES.has(task.cycle)&&days<EARLY_CREDIT_DAYS&&earlyDay+'T090000'>localNow;
   const title=ruleField(task.title,task,'title',language),card=cardOf(task.cardId),cycle=cycleLabel(task.cycle);
   const description=[card&&t('卡片：{0}',[card]),cycle&&t('周期：{0}',[t(cycle)]),t('请在 {0} 前核对这笔 Credit。',[longDate(task.period.end,language)]),t('公开上限不是剩余额度。'),ruleField(task.condition,task,'summary',language)].filter(Boolean).join('\n');
-  rows.push('BEGIN:VEVENT','UID:'+encodeURIComponent(task.key)+'@cardybara','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),'DTSTART:'+starts,'SUMMARY:'+esc(summary(title,card)),'DESCRIPTION:'+esc(description),'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:'+esc(card?`${title} · ${card}`:title),'END:VALARM','END:VEVENT');
+  rows.push('BEGIN:VEVENT','UID:'+encodeURIComponent(task.key)+'@cardybara','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),'DTSTART:'+starts,'SUMMARY:'+esc(summary(title,card)),'DESCRIPTION:'+esc(description),'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:'+esc(card?`${title} · ${card}`:title),'END:VALARM',...(early?['BEGIN:VALARM','TRIGGER:-P'+(EARLY_CREDIT_DAYS-days)+'D','ACTION:DISPLAY','DESCRIPTION:'+esc(card?`${title} · ${card}`:title),'END:VALARM']:[]),'END:VEVENT');
  }
  const today=walletDayOf(now),stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
  for(const {row,nextEligible} of fourYearReuse(offCycle,events)){
