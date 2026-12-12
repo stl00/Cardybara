@@ -21,6 +21,9 @@
 //
 // It also raises `Web alert: undeployed` (#1030) when commits on `main` older than WEB_THRESHOLD_HOURS have no successful
 // web production deploy: see decideWebDeploy below and docs/RELEASE.md ("Web rollback").
+//
+// It also raises `CI alert: nightly` (#1092) when the newest two completed scheduled `ci.yml` runs on `main` both failed,
+// or none completed for more than NIGHTLY_STALE_HOURS: see decideNightly below and docs/GATEWAY.md ("Heartbeat").
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
@@ -353,13 +356,88 @@ export function checkWebDeploy({repo,dryRun=false,now=Date.now(),run=gh,log=cons
  return d;
 }
 
+// --- Nightly CI on main (#1092) ----------------------------------------------------------------------------------------
+// The scheduled run of ci.yml is the only place the extended checks (hosted chat checks, privacy negative controls) run
+// on `main`. Rule: open when the newest TWO completed scheduled runs both failed (one red night alone may be a flaky
+// runner), or when no scheduled run has completed for more than 72 hours (the nightly itself stopped). `cancelled` and
+// `skipped` runs say nothing either way and are ignored. Close when the newest completed scheduled run succeeded.
+export const NIGHTLY_TITLE='CI alert: nightly';
+export const NIGHTLY_WORKFLOW='ci.yml';
+export const NIGHTLY_STALE_HOURS=72;
+export const NIGHTLY_DOCS_URL='https://github.com/stl00/Cardybara/blob/main/docs/GATEWAY.md#heartbeat';
+
+const nightlyLine=r=>`- ${day(r.at)}, ${short(r.sha)}, ${r.url}: failed ${r.failed&&r.failed.length?r.failed.join('; '):'(no failed job or step names available)'}`;
+
+/**
+ * Pure decision for the nightly signal. runs: completed scheduled ci.yml runs on `main`, newest first,
+ * [{sha, at, conclusion, url, failed: [job or step names]}]; other conclusions than success/failure are ignored.
+ * Returns {action: 'none'|'open'|'comment'|'close', reason, body?}.
+ */
+export function decideNightly({runs=[],open=null,now=Date.now()}){
+ const counted=runs.filter(r=>r&&(r.conclusion==='success'||r.conclusion==='failure')&&Number.isFinite(r.at)).sort((a,b)=>b.at-a.at);
+ if(!counted.length)return {action:'none',reason:'no_runs'};
+ const [newest,previous]=counted;
+ let reason,lines;
+ if(now-newest.at>NIGHTLY_STALE_HOURS*HOUR){
+  reason='stopped';
+  lines=[`No scheduled \`${NIGHTLY_WORKFLOW}\` run on ${BRANCH} has completed for more than ${NIGHTLY_STALE_HOURS} hours (newest: ${day(newest.at)}, ${short(newest.sha)}, ${newest.url}, ${newest.conclusion}); checked on ${day(now)}.`];
+ }else if(newest.conclusion==='failure'&&previous&&previous.conclusion==='failure'){
+  reason='failing';
+  lines=[`The newest two completed scheduled \`${NIGHTLY_WORKFLOW}\` runs on ${BRANCH} both failed (checked on ${day(now)}):`,'',nightlyLine(newest),nightlyLine(previous)];
+ }else if(newest.conclusion==='success'){
+  return open?{action:'close',reason:'healthy',body:`Healthy again: the newest completed scheduled \`${NIGHTLY_WORKFLOW}\` run on ${BRANCH} succeeded (${day(newest.at)}, ${short(newest.sha)}, ${newest.url}); checked on ${day(now)}. ${NIGHTLY_DOCS_URL}`}:{action:'none',reason:'healthy'};
+ }else return {action:'none',reason:open?'one_failure_incident_open':'one_failure'};
+ lines.push('',`What to do: docs/GATEWAY.md, "Heartbeat": ${NIGHTLY_DOCS_URL}`);
+ const body=lines.join('\n');
+ if(!open)return {action:'open',reason,body};
+ const updated=Date.parse(open.updated_at||'');
+ if(Number.isFinite(updated)&&now-updated<COMMENT_EVERY_MS)return {action:'none',reason:reason+'_commented_today'};
+ return {action:'comment',reason,body:'Still failing.\n\n'+body};
+}
+
+/** Newest completed scheduled runs of ci.yml on main, with the names of failed jobs and steps for the two newest failures. */
+export function readNightlyRuns({repo,run=gh}){
+ const api=path=>JSON.parse(run(['api','repos/'+repo+'/'+path]));
+ const runs=api('actions/workflows/'+NIGHTLY_WORKFLOW+'/runs?branch='+BRANCH+'&event=schedule&status=completed&per_page=20').workflow_runs||[];
+ const out=runs.map(r=>({id:r.id,sha:r.head_sha,at:Date.parse(r.created_at||''),conclusion:r.conclusion,url:r.html_url,failed:[]}));
+ let looked=0;
+ for(const r of out.filter(r=>r.conclusion==='success'||r.conclusion==='failure')){
+  if(r.conclusion!=='failure'||looked>=2)break;
+  looked++;
+  for(const j of api('actions/runs/'+r.id+'/jobs?filter=latest&per_page=100').jobs||[]){
+   if(j.conclusion!=='failure')continue;
+   const steps=(j.steps||[]).filter(x=>x.conclusion==='failure').map(x=>x.name);
+   r.failed.push(steps.length?j.name+' > '+steps.join(', '):j.name);
+  }
+ }
+ return out;
+}
+
+export function checkNightly({repo,dryRun=false,now=Date.now(),run=gh,log=console.log}){
+ const runs=readNightlyRuns({repo,run});
+ const open=openIncident({repo,run,title:NIGHTLY_TITLE});
+ const d=decideNightly({runs,open,now});
+ log('nightly: '+d.action+' ('+d.reason+')'+(dryRun?' [dry run]':''));
+ if(dryRun)return d;
+ if(d.action==='open')run(['issue','create','--repo',repo,'--title',NIGHTLY_TITLE,'--label',LABELS[0],'--label',LABELS[1],'--body',d.body]);
+ else if(d.action==='comment')run(['issue','comment',String(open.number),'--repo',repo,'--body',d.body]);
+ else if(d.action==='close')run(['issue','close',String(open.number),'--repo',repo,'--reason','completed','--comment',d.body]);
+ return d;
+}
+
+/** Runs one signal on its own: a throw is logged and sets the exit code, and never stops the next signal. Returns true when it ran. */
+export function isolated(name,fn,{error=console.error,setFailed=()=>{process.exitCode=1;}}={}){
+ try{fn();return true;}catch(e){error(name+': check failed: '+e.message);setFailed();return false;}
+}
+
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const arg=n=>(process.argv.find(a=>a.startsWith('--'+n+'='))||'').split('=')[1];
  const repo=arg('repo')||process.env.REPO;
  if(!repo){console.error('need --repo=owner/name or REPO');process.exit(2);}
  const dryRun=isDryRun();
  // First and on its own, so neither the web nor the gateway signal can silence the other by failing.
- try{checkWebDeploy({repo,dryRun});}catch(e){console.error('web: check failed: '+e.message);process.exitCode=1;}
+ isolated('web',()=>checkWebDeploy({repo,dryRun}));
+ isolated('nightly',()=>checkNightly({repo,dryRun}));
  const comments=readComments({repo});
  const version=needsVersion(comments)?await readVersion({origin:process.env.GATEWAY_ORIGIN||GATEWAY_ORIGIN}):undefined;
  check({repo,dryRun,comments,version});
