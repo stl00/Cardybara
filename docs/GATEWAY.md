@@ -443,7 +443,17 @@ The same run raises a second signal, `undeployed` (#855): merged gateway changes
 
 When it fires: deploy the gateway from a clean `main` with the commit tag ("Deploy"; the next weekly report then shows the new commit and closes the incident), or, when a change is held back on purpose (waiting for a plugin release, a disabled tool), comment on the incident why and until when. It comments again daily while the report still shows the old commit.
 
-A pull request that changes the workflow or `scripts/ops-heartbeat.mjs` runs a separate `dry-run` job instead (`issues: read`, `--dry-run`): it reads the same issues and logs both decisions (`heartbeat: none (never_posted)` and `undeployed: none (never_posted)` until the first weekly report) but writes nothing. The script also forces a dry run on any `pull_request` event, whatever the flags. This is the branch's green run before merge, since GitHub only dispatches workflows that are already on the default branch.
+The same run raises a third, independent signal, `nightly` (#1092): the scheduled run of `ci.yml` (cron `17 19 * * *`) is the only place the extended checks (the hosted chat checks through the gateway and the privacy negative controls) run on `main`, and a red night used to be silent. It reads the newest completed `ci.yml` runs on `main` with `event=schedule` through the Actions API (`actions: read`, no new permission or secret) and applies this rule:
+
+- Open `CI alert: nightly` (labels `agent-incident` and `P1`) when the newest two completed scheduled runs both concluded `failure`. One red night alone may be a flaky runner, so it waits for the second. The body lists each run's date, short SHA, link and the names of the failed jobs and steps (no log content).
+- Also open it when the newest completed scheduled run is more than 72 hours old (the nightly itself stopped, for example a disabled workflow or invalid YAML).
+- `cancelled` and `skipped` runs are ignored; with no scheduled run at all it does nothing.
+- An open incident gets a "Still failing" comment at most once a day; it is closed with "Healthy again" when the newest completed scheduled run is `success`. One failure after a success opens nothing, and leaves an open incident as it is.
+- It runs on its own: a failure reading Actions for this signal is logged and never stops the web or gateway signals, and the other way round.
+
+When it fires: open the linked runs, read the failed job and step names in the incident, and fix or revert on `main`; if the run stopped, check the Actions tab for a disabled workflow (GitHub disables scheduled workflows after 60 days without repository activity) or a workflow file error, then run `ci.yml` by hand with `workflow_dispatch` on `main` to confirm. The incident closes itself after the next green nightly.
+
+A pull request that changes the workflow or `scripts/ops-heartbeat.mjs` runs a separate `dry-run` job instead (`issues: read`, `--dry-run`): it reads the same issues and logs the decisions (`heartbeat: none (never_posted)` and `undeployed: none (never_posted)` until the first weekly report) but writes nothing. The script also forces a dry run on any `pull_request` event, whatever the flags. This is the branch's green run before merge, since GitHub only dispatches workflows that are already on the default branch.
 
 ### KV switches
 
