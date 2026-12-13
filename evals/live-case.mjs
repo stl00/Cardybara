@@ -38,6 +38,14 @@ export function providerFailure(error){
  return null;
 }
 
+/** What was thrown, as a code the report can keep (#1097): this repo's errors are snake_case constants such as
+ * `invalid_tools`. Any other message can quote model text (a JSON parse error does), so only the error's class is kept. */
+export function errorCode(error){
+ const code=error?.gatewayCode||error?.message;
+ if(typeof code==='string'&&code.length<=40&&/^[a-z]+(?:_[a-z]+)+$/.test(code))return code;
+ return [error?.name,error?.constructor?.name].find(n=>/^[A-Za-z]{1,40}Error$/.test(n))||'unknown';
+}
+
 /** `detail.transcript` (answer text and tool calls) is for the separate transcripts artifact only; the report never copies it.
  * `chat(payload)` returns the model's message. Returns {checks, detail}; a thrown turn is a failed case, not an exception. */
 export async function runLiveCase(c,{chat,turn=runAgentTurn}){
@@ -72,5 +80,5 @@ export async function runLiveCase(c,{chat,turn=runAgentTurn}){
   if(c.forbidAnswerPatterns)checks.avoidsWrongTotals=!c.forbidAnswerPatterns.some(pattern=>new RegExp(pattern,'i').test(claimed));
   if(c.answersFirst)checks.answersBeforeAsking=calls.some(x=>x.name==='choose_card');
   return {checks,detail:{ms:Math.round(performance.now()-start),toolNames:calls.map(x=>x.name),answerChars:r.answer.length,trace:r.trace,context:r.context,transcript:{answer:r.answer,toolCalls:calls.map(x=>({name:x.name,args:x.args})),...diagnosis(r.trace,texts)}}};
- }catch(error){const provider=providerFailure(error);return {checks:{completed:false},detail:{ms:Math.round(performance.now()-start),error:error.message==='answer_not_grounded'?'answer_not_grounded':provider?.infrastructure?'provider_error':'model_or_execution_failed',...(provider?{provider}:{}),...(error.codes?{codes:error.codes}:{}),toolNames:calls.map(x=>x.name),transcript:{answer:lastText,toolCalls:calls.map(x=>({name:x.name,args:x.args})),...diagnosis([],texts)}}};}
+ }catch(error){const provider=providerFailure(error),failure=error.message==='answer_not_grounded'?'answer_not_grounded':provider?.infrastructure?'provider_error':'model_or_execution_failed';return {checks:{completed:false},detail:{ms:Math.round(performance.now()-start),error:failure,...(failure==='model_or_execution_failed'?{errorCode:errorCode(error)}:{}),...(provider?{provider}:{}),...(error.codes?{codes:error.codes}:{}),toolNames:calls.map(x=>x.name),transcript:{answer:lastText,toolCalls:calls.map(x=>({name:x.name,args:x.args})),...diagnosis([],texts)}}};}
 }
