@@ -56,6 +56,15 @@ for(const name of ['points_accounts','convert_points'])test(name+': the typed ba
  assert.ok(!wire.includes('4321.98')&&!wire.includes('7319')&&!wire.includes('synthetic-card-'),'no bank figure, tail or wallet id');
 });
 
+test('a points lookup too large to send asks to narrow it instead of failing the turn',async()=>{
+ const many=[0,1,2,3,4,5].flatMap(k=>cards.map(c=>({...c,id:c.id+'-'+k,tail:String(1000+k)})));
+ const g=await gateway([tools(call('convert_points')),say('Which card or region should I look at?')]);
+ const r=await g.turn({question:'Where can my points transfer?',context:{...context(balancesWith()),cards:many}});
+ assert.match(r.answer,/Which card/);
+ assert.equal(g.agentRequests[1].rounds[0].results.c1.error,'result_too_large');
+ assert.ok(!JSON.stringify([g.agentRequests,g.payloads]).includes(String(TYPED)));
+});
+
 test('a balance read from a bank is never sent: a newer reading of the pool replaces the typed figure',async()=>{
  const balances=balancesWith([{id:'read',card:amexUs.id,bank:'Amex US',region:'US',label:'Membership Rewards',amount:BANK_READ,unit:'points',date:'2026-10-27',capturedAt:'2026-10-27T08:00:00.000Z'}]);
  assert.deepEqual(balances,[]);
