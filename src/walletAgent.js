@@ -5,6 +5,7 @@ import {matchCardProduct} from './productCatalog.js';
 import {knowledgeSources,queryKnowledge,knowledgeEntities,ruleText,COVERAGE_TYPES,protectionChecks} from './knowledge.js';
 import {queryCredits,queryCreditLedger,CREDIT_USES,LEDGER_BASIS_CHOICES,LEDGER_PERIOD_CHOICES} from './creditQuery.js';
 import {transferOptions,pointsToReach,transferProgrammes,partnerMatches} from './transferRoutes.js';
+import {boundPlanLeg,PLAN_BOUNDS,TRIP_LEG_BOUNDS} from './planBounds.js';
 import {valuationFor,resolvePointValue} from './pointValues.js';
 import {cardProgramme,poolingRules,poolingExplanation,pointsReach} from './pointsPooling.js';
 import {redemptionOptions,heldProductIdsOf} from './redemptionOptions.js';
@@ -401,7 +402,8 @@ function runTool(call,ctx,sink){
   const credits=queryCredits({use:'airline',when:fa.when,destination:fa.destination},{cards:selected,events,day,trip});
   const cover=protectionRecords(selected,{types:BOOKING_PROTECTIONS.flight,day,language});
   const valuation=flightValuation(reaching,{stated:fa.pointValues||null,pointValues,marketDefaults});
-  return {kind:'flight-plan',asOf:day,
+  // #995: the long card and credit lists are bounded after every figure above is worked out on all of them.
+  return boundPlanLeg({kind:'flight-plan',asOf:day,
    coverage:'Published transfer rules, verified airline credits and manual credit marks only. Award seats, award prices and taxes are not checked; no transfer or booking is made.',
    route:{stated:fa.route||null,note:fa.route?'Repeated as the user said it; not looked up.':'No route was named: ask for it if it matters.'},
    dates:credits.needsDates?{needsDates:true,phrase:fa.when}:credits.window,
@@ -416,7 +418,7 @@ function runTool(call,ctx,sink){
    valuation,
    ...(fa.cashFare!=null?{cashComparison:flightCashComparison({args:fa,programmes,valuation,credits})}:{}),
    ...(fa.cashFare!=null&&fa.cashFareCurrency!=null?{payCash:flightPayCash({args:fa,cards:selected,events,day,pointValues,marketDefaults,language})}:{}),
-   protections:{scored:false,coverageTypes:BOOKING_PROTECTIONS.flight,note:'Separate facts, never part of the transfer, credit or cash comparison. The card\'s guide to benefits controls; this is not insurance advice. A card marked not_found has no record held, which is not proof it has no coverage. '+CHECKED_NOTE,cards:cover.byCard.map(c=>({name:c.name,region:c.region,status:c.status,...(c.checked?{checked:c.checked}:{}),coverage:c.own.map(r=>({type:r.coverageType,title:r.title,basis:r.basis,requiresCardPayment:r.requiresCardPayment,sources:r.sources}))}))}};
+   protections:{scored:false,coverageTypes:BOOKING_PROTECTIONS.flight,note:'Separate facts, never part of the transfer, credit or cash comparison. The card\'s guide to benefits controls; this is not insurance advice. A card marked not_found has no record held, which is not proof it has no coverage. '+CHECKED_NOTE,cards:cover.byCard.map(c=>({name:c.name,region:c.region,status:c.status,...(c.checked?{checked:c.checked}:{}),coverage:c.own.map(r=>({type:r.coverageType,title:r.title,basis:r.basis,requiresCardPayment:r.requiresCardPayment,sources:r.sources}))}))}},{...PLAN_BOUNDS,use:'airline'});
  }
  if(name==='plan_stay'){
   // #480: same rules as plan_flight. Transfer path and maths from verified rules, hotel credits from query_credits, booking
@@ -431,7 +433,7 @@ function runTool(call,ctx,sink){
   // #756: only with a cash rate the user stated does the plan value points and compare; without one, neither is returned.
   const statedRate=sa.cashRatePerNight!=null&&sa.cashRateCurrency!=null;
   const valuation=statedRate?flightValuation(reaching,{stated:sa.pointValues||null,pointValues,marketDefaults}):null;
-  return {kind:'stay-plan',asOf:day,
+  return boundPlanLeg({kind:'stay-plan',asOf:day,
    coverage:'Published transfer rules, verified hotel credits, manual credit marks and public protection summaries only. Room availability, nightly award prices and cash rates are not checked; no transfer or booking is made.',
    stay:{programme:sa.programme,nights:sa.nights,note:'Repeated as the user said it; no hotel is looked up.'},
    // No date words: the credit read falls back to today, which is not a stay window, so ask for the dates instead.
@@ -444,7 +446,7 @@ function runTool(call,ctx,sink){
     ...(sa.pointsPerNight==null?{pointsNote:'No award price per night was stated, so no points needed or shortfall can be worked out.'}:shared?{pointsNote:'The stated points were compared with each programme separately; ask which programme holds them. Never add programmes together.'}:{})},
    credits,
    ...(statedRate?{valuation,cashComparison:stayCashComparison({args:sa,programmes,valuation,credits}),payCash:stayPayCash({args:sa,cards:selected,events,day,pointValues,marketDefaults,language})}:{}),
-   protections:{scored:false,coverageTypes:BOOKING_PROTECTIONS.hotel,note:'Separate facts. The card\'s guide to benefits controls; this is not insurance advice. Cards in notFound have no record held (status not_found), which is not proof they have no coverage: call them not found, never uncovered. '+CHECKED_NOTE+' notFoundChecked groups the notFound positions by "outcome date"; a notFound card in no group was never read.',...stayProtectionCards(cover)}};
+   protections:{scored:false,coverageTypes:BOOKING_PROTECTIONS.hotel,note:'Separate facts. The card\'s guide to benefits controls; this is not insurance advice. Cards in notFound have no record held (status not_found), which is not proof they have no coverage: call them not found, never uncovered. '+CHECKED_NOTE+' notFoundChecked groups the notFound positions by "outcome date"; a notFound card in no group was never read.',...stayProtectionCards(cover)}},{...PLAN_BOUNDS,use:'hotel'});
  }
  if(name==='plan_trip'){
   // #811: one points budget across the flight and the stay. Each half is the plan_flight / plan_stay result itself, run
@@ -459,7 +461,9 @@ function runTool(call,ctx,sink){
   const cashLegs=[...(flight.cashComparison?['flight']:[]),...(stay.cashComparison?['stay']:[])];
   return {kind:'trip-plan',asOf:day,
    coverage:'The flight and stay plans as plan_flight and plan_stay return them, without booking protections (find_protections reads those), and one points budget computed in code. Award seats, room availability and prices are not checked; no transfer or booking is made.',
-   flight,stay,budget:tripBudget(flight,stay,{points:args.points??null,milesNeeded:flight.travellers?.total.milesNeeded??args.milesNeeded??null,pointsPerNight:stay.rooms?.total.pointsPerNight??args.pointsPerNight??null}),
+   // #995: the budget is worked out on the whole legs; only then are their long card and credit lists bounded, so on a
+   // wallet of many cards the plan still fits one chat message.
+   flight:boundPlanLeg(flight,{...TRIP_LEG_BOUNDS,use:'airline'}),stay:boundPlanLeg(stay,{...TRIP_LEG_BOUNDS,use:'hotel'}),budget:tripBudget(flight,stay,{points:args.points??null,milesNeeded:flight.travellers?.total.milesNeeded??args.milesNeeded??null,pointsPerNight:stay.rooms?.total.pointsPerNight??args.pointsPerNight??null}),
    ...(cashLegs.length?{cashNote:tripCashNote(cashLegs,args)}:{})};
  }
  if(name==='find_protections'){

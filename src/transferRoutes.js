@@ -72,8 +72,23 @@ export function readingsFor(transferProgramme,accounts,cards=[]){
  return (accounts?.current||[]).filter(r=>r.bank===transferProgramme.bank&&r.region===transferProgramme.region&&r.unit!=='USD'&&canonicalProgramme(r.label||'')===transferProgramme.reading&&Number.isFinite(r.amount)).map(r=>{const card=cards.find(c=>c.id===r.card)||null,match=card?matchCardProduct(card):null;return {...r,key:[r.id,r.card||'',r.label,r.historical?'historical':'current'].join('|'),usable:Number.isSafeInteger(r.amount),cardRecord:card,productId:match?.status==='matched'?match.product.id:null};});
 }
 const nameKey=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+const namesMatch=(p,key)=>[p?.name,...(p?.aliases||[])].some(x=>x&&nameKey(x).includes(key));
+// #995: a name given in two scripts or with a separator, such as "達美 Delta" or "Marriott / 万豪", is read part by part:
+// it is the programme every part names. A part that names no programme, or parts that name different programmes, match
+// nothing, so two programmes are never guessed into one.
+const NAME_PARTS=/[\s]*[\/|,，、;；()（）[\]［］]+[\s]*|(?<=\p{Script=Han})\s*(?=[^\p{Script=Han}\s])|(?<=[^\p{Script=Han}\s])\s*(?=\p{Script=Han})/u;
+const partIds=new Map();
+function namedByParts(named){
+ if(partIds.has(named))return partIds.get(named);
+ const parts=String(named).split(NAME_PARTS).map(nameKey).filter(Boolean);
+ let ids=null;
+ if(parts.length>1)for(const part of parts){const here=new Set(knowledgeEntities.programmes.filter(p=>namesMatch(p,part)).map(p=>p.id));ids=ids?new Set([...ids].filter(id=>here.has(id))):here;}
+ const found=ids?.size?ids:new Set();
+ if(partIds.size>500)partIds.clear();
+ partIds.set(named,found);return found;
+}
 /** Whether a partner programme is the one named, by name or alias in any language. */
-export const partnerMatches=(partnerId,named)=>{if(!named)return true;const p=programme(partnerId),n=nameKey(named);return !!n&&[p?.name,...(p?.aliases||[])].some(x=>x&&nameKey(x).includes(n));};
+export const partnerMatches=(partnerId,named)=>{if(!named)return true;const n=nameKey(named);if(!n)return false;return namesMatch(programme(partnerId),n)||namedByParts(named).has(partnerId);};
 const ROW_LIMIT=40;
 /** The assistant's answer to "where can my points go and how many is that?" for held cards (#72).
  * A card belongs to a programme when a transfer rule lists its product, or when the pooling rule (#192) makes it a member:
