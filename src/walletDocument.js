@@ -231,7 +231,8 @@ export async function writeWalletDocument(raw,{storage,importBenefitEvents,impor
 /**
  * Sync (walletSync.js): makes this device's stores equal to a merged document, deletions included, where an import
  * only adds. Validated as an import is, before the first write. The two event ledgers are unions in a merged
- * document, so adding what is missing makes them equal. Stored snapshot rows are left alone when the document has none.
+ * document whose records can have moved to another card id (a fold), so adding what is missing and accepting those
+ * moves makes them equal. Stored snapshot rows are left alone when the document has none.
  */
 export async function replaceWalletDocument(raw,{storage,importBenefitEvents,importCostEvents,knownCard}){
  const doc=migrateWalletDocument(raw);
@@ -245,8 +246,8 @@ export async function replaceWalletDocument(raw,{storage,importBenefitEvents,imp
  const marks=mergePaymentMarks([],doc.paymentMarks),values=mergePointValues([],doc.pointValues);
  const declined=mergeDeclinedPairs([],doc.cardMerges);
  const links=normalizePlaidLinks(plaidLinksSection(doc.plaidLinks));
- await importBenefitEvents(doc.personalBenefits);
- await importCostEvents(doc.costLedger);
+ await importBenefitEvents(doc.personalBenefits,{moves:true});
+ await importCostEvents(doc.costLedger,{moves:true});
  const set=(key,value)=>storage.setItem(key,JSON.stringify(value));
  if(snap)set(IMPORT_KEY,snap);
  set(WALLET_CARDS_KEY,doc.walletCards.cards);set(WALLET_REMOVED_KEY,doc.walletCards.removed);set(CARD_EDITS_KEY,edits);set(CARD_PRODUCT_KEY,choices);set(MERGE_DECLINED_KEY,{schema:1,declined});
