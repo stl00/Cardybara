@@ -335,22 +335,23 @@ function enteredBalances(balances,ruleIds,cards){
  });
  return rows.length?{enteredBalances:rows,enteredBalancesNote:'The user typed these balances into the wallet on the dates shown; they are not bank readings. Say entered by you with the date. This is not a programme total: balances read from a bank are not included. You may use one as points when the user asks about their own balance.'}:{};
 }
-const CLOSURE_TOPICS=['card-closed','last-card-closed','product-change','expiry'];
+// One statement per topic, keyed as points-pooling.json records it (#1068). The first three are reported for every
+// recorded programme; the other two only where the data has them (moving points, or closing one card of several).
+const CLOSURE_TOPICS=[['lastCardClosed','last-card-closed'],['productChange','product-change'],['expiry','expiry'],['closeWithOtherLinked','close-with-other-linked'],['movePoints','move-points']];
+const CORE_CLOSURE_KEYS=['lastCardClosed','productChange','expiry'];
 /** The recorded closure / change / expiry statements of one programme (#1070, data from #1068), for the products the user means.
- * A topic with no statement, or with value null, is unknown: never kept or lost. A statement that names products is returned
- * only when one of them is among `productIds`; it is never widened to the whole programme. */
+ * A topic with no statement, or one the terms do not make, is unknown: never kept or lost. A statement that names products
+ * is returned only when one of them is among `productIds`; it is never widened to the whole programme. */
 function closureTerms(rule,productIds){
- const block=rule.closure,list=Array.isArray(block?.statements)?block.statements:[];
- const topics=CLOSURE_TOPICS.map(topic=>{
-  const own=list.filter(s=>s.topic===topic),applies=own.filter(s=>!s.productIds?.length||s.productIds.some(id=>productIds.includes(id)));
-  if(!applies.length)return {topic,status:'not-recorded',answer:'The terms do not say.',...(own.length?{namesOtherProductsOnly:true}:{})};
-  return {topic,statements:applies.map(s=>{
-   const known=s.value!=null;
-   return {status:known?'recorded':'terms-do-not-say',value:known?s.value:null,...(known?{summary:s.summaryEn||s.summary,...(s.window?{window:s.window}:{})}:{reason:s.unknownReason||null,answer:'The terms do not say.'}),
-    ...(s.productIds?.length?{onlyForProducts:s.productIds}:{}),sources:knowledgeSources(s.sourceIds||[]),checkedAt:s.checkedAt||block.checkedAt||null};
-  })};
+ const block=rule.closure;
+ const topics=CLOSURE_TOPICS.filter(([key])=>!block||block[key]||CORE_CLOSURE_KEYS.includes(key)).map(([key,topic])=>{
+  const s=block?.[key],narrow=s?.productIds?.length?s.productIds:null,applies=s&&(!narrow||narrow.some(id=>productIds.includes(id)));
+  if(!applies)return {topic,status:'not-recorded',answer:'The terms do not say.',...(s?{namesOtherProductsOnly:true}:{})};
+  const known=s.status==='stated';
+  return {topic,status:known?'recorded':'terms-do-not-say',...(known?{summary:s.summaryEn||s.summary}:{reason:s.reason||null,answer:'The terms do not say.'}),
+   ...(narrow?{onlyForProducts:narrow}:{}),sources:knowledgeSources(s.sourceIds||[]),checkedAt:s.checkedAt||block.checkedAt||null};
  });
- return {note:'Recorded issuer terms on what happens to the points when a card is closed or changed, and whether they expire. Report only these. For a topic that is not-recorded or terms-do-not-say, say "the terms do not say": never that the points are kept, lost or granted a grace period, and never from another programme or from memory. Quote the source and the check date. A statement with onlyForProducts holds for those products alone.',topics};
+ return {note:'Recorded issuer terms on what happens to the points when a card is closed or changed, and whether they expire. Report only these, within the scope each summary states. For a topic that is not-recorded or terms-do-not-say, say "the terms do not say": never that the points are kept, lost or granted a grace period, and never from another programme or from memory. Quote the source and the check date. A statement with onlyForProducts holds for those products alone.',topics};
 }
 function runTool(call,ctx,sink){
  let {cards,events,day,trip,language,pointValues=[],marketDefaults=true}=ctx;
