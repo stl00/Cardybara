@@ -6,7 +6,8 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {decide,newestReport,check,isDryRun,MARKER,WEEKLY_TITLE,WEEKLY_LABEL,TITLE,LABELS,DOCS_URL,MAX_DAYS,
  decideUndeployed,checkUndeployed,deployedCommit,prNumber,isGatewayFile,GATEWAY_DIR,GATEWAY_FILES,UNDEPLOYED_TITLE,UNDEPLOYED_DAYS,readVersion,needsVersion,GATEWAY_ORIGIN,WEEKLY_COMMIT,includesWeeklyCode,
- decideWebDeploy,checkWebDeploy,WEB_TITLE,WEB_THRESHOLD_HOURS,WEB_DOCS_URL} from '../scripts/ops-heartbeat.mjs';
+ decideWebDeploy,checkWebDeploy,WEB_TITLE,WEB_THRESHOLD_HOURS,WEB_DOCS_URL,
+ decideNightly,checkNightly,readNightlyRuns,isolated,NIGHTLY_TITLE,NIGHTLY_STALE_HOURS} from '../scripts/ops-heartbeat.mjs';
 import {TITLE as WEEKLY_SOURCE_TITLE,LABEL as WEEKLY_SOURCE_LABEL,reportBody,previousWeek} from '../gateway/src/weekly.js';
 import {buildGateway} from '../scripts/build-gateway.mjs';
 import {LABELS as ALERT_LABELS} from '../gateway/src/alerts.js';
@@ -579,5 +580,132 @@ test('workflow: both jobs may read Actions runs, and the CLI keeps a web read fa
  const y=readFileSync(new URL('../.github/workflows/ops-heartbeat.yml',import.meta.url),'utf8');
  for(const name of ['heartbeat','dry-run'])assert.match(job(y,name),/actions: read/);
  const src=readFileSync(new URL('../scripts/ops-heartbeat.mjs',import.meta.url),'utf8');
- assert.match(src,/try\{checkWebDeploy\(\{repo,dryRun\}\);\}catch/);
+ assert.match(src,/isolated\('web',\(\)=>checkWebDeploy\(\{repo,dryRun\}\)\)/);
+});
+
+// --- Nightly CI on main (#1092) ---
+
+const nrun=(n,at,conclusion,failed=[])=>({sha:sha(n),at:Date.parse(at),conclusion,url:runUrl(n),failed});
+const N_NOW=Date.parse('2026-12-08T09:41:00Z');
+const night=(n,d,c,failed)=>nrun(n,'2026-12-0'+d+'T19:17:00Z',c,failed);
+
+test('nightly: two failures in a row open; the body has dates, short SHAs, links and failed job and step names only', ()=>{
+ const d=decideNightly({runs:[night(2,7,'failure',['Hosted chat checks > Run privacy negative controls']),night(1,6,'failure',['Verify'])],now:N_NOW});
+ assert.equal(d.action,'open');
+ assert.equal(d.reason,'failing');
+ assert.ok(d.body.includes('2026-12-07, '+'2'.repeat(12)+', '+runUrl(2)+': failed Hosted chat checks > Run privacy negative controls'));
+ assert.ok(d.body.includes('2026-12-06, '+'1'.repeat(12)));
+ assert.ok(d.body.includes('docs/GATEWAY.md'));
+});
+
+test('nightly: the 2026-12-06..12-08 failures, shaped as synthetic input, open on the second failure and not on the first', ()=>{
+ const first=night(1,6,'failure'),second=night(2,7,'failure'),third=night(3,8,'failure');
+ // Heartbeat runs daily at 09:41 UTC; the second red night (12-07 19:17) is first seen on 12-08 09:41.
+ assert.equal(decideNightly({runs:[first],now:Date.parse('2026-12-07T09:41:00Z')}).action,'none');
+ assert.equal(decideNightly({runs:[second,first],now:Date.parse('2026-12-08T09:41:00Z')}).action,'open');
+ assert.equal(decideNightly({runs:[third,second,first],now:Date.parse('2026-12-09T09:41:00Z'),open:{number:5,updated_at:'2026-12-08T09:42:00Z'}}).action,'comment');
+});
+
+test('nightly: one failure then success is nothing, and closes an open incident; one failure alone leaves an open one', ()=>{
+ const runs=[night(2,7,'failure'),night(1,6,'success')];
+ assert.deepEqual([decideNightly({runs,now:N_NOW}).action,decideNightly({runs,now:N_NOW}).reason],['none','one_failure']);
+ assert.equal(decideNightly({runs,now:N_NOW,open:{number:5,updated_at:'2026-12-01T00:00:00Z'}}).action,'none');
+ const ok=[night(2,7,'success'),night(1,6,'failure')];
+ assert.equal(decideNightly({runs:ok,now:N_NOW}).action,'none');
+ const c=decideNightly({runs:ok,now:N_NOW,open:{number:5,updated_at:'2026-12-01T00:00:00Z'}});
+ assert.equal(c.action,'close');
+ assert.match(c.body,/^Healthy again/);
+});
+
+test('nightly: newest run older than 72 hours opens; exactly 72 hours does not; a success that old still opens', ()=>{
+ const old=nrun(1,'2026-12-05T09:41:00Z','success');
+ assert.equal(NIGHTLY_STALE_HOURS,72);
+ assert.equal(decideNightly({runs:[old],now:N_NOW}).action,'none');
+ const d=decideNightly({runs:[old],now:N_NOW+1000});
+ assert.deepEqual([d.action,d.reason],['open','stopped']);
+ assert.ok(d.body.includes('more than 72 hours'));
+ assert.equal(decideNightly({runs:[nrun(1,'2026-12-05T09:41:00Z','failure')],now:N_NOW+1000}).reason,'stopped');
+});
+
+test('nightly: cancelled and skipped runs are ignored; no runs at all is nothing', ()=>{
+ const runs=[night(4,8,'cancelled'),night(3,8,'skipped'),night(2,7,'failure'),night(1,6,'failure')];
+ assert.equal(decideNightly({runs,now:N_NOW}).action,'open');
+ const flaky=[night(3,8,'cancelled'),night(2,7,'success'),night(1,6,'failure')];
+ assert.equal(decideNightly({runs:flaky,now:N_NOW}).action,'none');
+ assert.equal(decideNightly({runs:[night(3,8,'cancelled'),night(2,7,'skipped')],now:N_NOW}).action,'none');
+ assert.deepEqual([decideNightly({runs:[],now:N_NOW}).action,decideNightly({runs:[],now:N_NOW,open:{number:5,updated_at:'2026-12-01T00:00:00Z'}}).action],['none','none']);
+});
+
+test('nightly: an open incident gets at most one comment in 23 hours', ()=>{
+ const runs=[night(2,7,'failure'),night(1,6,'failure')];
+ assert.equal(decideNightly({runs,now:N_NOW,open:{number:5,updated_at:new Date(N_NOW-22*HOUR).toISOString()}}).action,'none');
+ assert.equal(decideNightly({runs,now:N_NOW,open:{number:5,updated_at:new Date(N_NOW-24*HOUR).toISOString()}}).action,'comment');
+});
+
+/** In-memory `gh` for the nightly check. runs: newest first, [n, date, conclusion, failed jobs: [[name,[failed steps]]]]. */
+function nightlyRepo(rows,{incidents=[]}={}){
+ const calls=[];
+ const run=args=>{
+  calls.push(args);
+  if(args[0]==='issue')return args[1]==='list'?JSON.stringify(incidents):'';
+  const path=args[1];
+  if(path.startsWith('repos/o/r/actions/workflows/ci.yml/runs?branch=main&event=schedule&status=completed'))return JSON.stringify({workflow_runs:rows.map(([n,d,c])=>({id:n,head_sha:sha(n),conclusion:c,html_url:runUrl(n),created_at:'2026-12-0'+d+'T19:17:00Z'}))});
+  const m=path.match(/^repos\/o\/r\/actions\/runs\/(\d+)\/jobs\?filter=latest/);
+  assert.ok(m,'unexpected gh call '+path);
+  const jobs=rows.find(r=>r[0]===Number(m[1]))[3]||[];
+  return JSON.stringify({jobs:[{name:'Verify',conclusion:'success',steps:[]},...jobs.map(([name,steps])=>({name,conclusion:'failure',steps:[{name:'Set up job',conclusion:'success'},...steps.map(x=>({name:x,conclusion:'failure'}))]}))]});
+ };
+ return {run,calls,writes:()=>calls.filter(a=>a[0]==='issue'&&a[1]!=='list')};
+}
+
+test('checkNightly: opens with the labels and the failed job and step names; reads jobs only for the two newest failures', ()=>{
+ const g=nightlyRepo([[3,8,'failure',[['Hosted chat',['Daily cap check']]]],[2,7,'failure',[['Build',[]]]],[1,6,'failure',[['Old',[]]]]]);
+ const d=checkNightly({repo:'o/r',now:N_NOW,run:g.run,log:()=>{}});
+ assert.equal(d.action,'open');
+ const [w]=g.writes();
+ assert.deepEqual(w.slice(0,10),['issue','create','--repo','o/r','--title',NIGHTLY_TITLE,'--label',LABELS[0],'--label',LABELS[1]]);
+ assert.ok(w[11].includes('Hosted chat > Daily cap check'));
+ assert.ok(w[11].includes('failed Build'));
+ assert.equal(g.calls.some(a=>a[1].includes('/runs/1/')),false);
+});
+
+test('checkNightly: a dry run logs and writes nothing; a green newest run closes only the nightly incident', ()=>{
+ const incidents=[{number:7,title:'Web alert: undeployed',updatedAt:'2026-12-01T00:00:00Z'},{number:12,title:NIGHTLY_TITLE,updatedAt:'2026-12-01T00:00:00Z'}];
+ const logs=[];
+ const dry=nightlyRepo([[2,7,'success'],[1,6,'failure',[['A',[]]]]],{incidents});
+ assert.equal(checkNightly({repo:'o/r',now:N_NOW,run:dry.run,log:l=>logs.push(l),dryRun:true}).action,'close');
+ assert.deepEqual(dry.writes(),[]);
+ assert.equal(logs[0],'nightly: close (healthy) [dry run]');
+ const g=nightlyRepo([[2,7,'success'],[1,6,'failure',[['A',[]]]]],{incidents});
+ checkNightly({repo:'o/r',now:N_NOW,run:g.run,log:()=>{}});
+ assert.deepEqual(g.writes()[0].slice(0,3),['issue','close','12']);
+});
+
+test('checkNightly: unreadable Actions throws instead of opening or closing', ()=>{
+ const writes=[];
+ assert.throws(()=>checkNightly({repo:'o/r',now:N_NOW,run:a=>{if(a[0]==='issue'){writes.push(a);return '[]';}throw Error('HTTP 502');},log:()=>{}}),/502/);
+ assert.deepEqual(writes,[]);
+ assert.equal(readNightlyRuns({repo:'o/r',run:()=>JSON.stringify({workflow_runs:[]})}).length,0);
+});
+
+test('isolated: one failing signal is logged, sets the exit code and does not stop the next; the CLI runs web, nightly and gateway each on their own', ()=>{
+ const seen=[],errors=[];let failed=0;
+ const o={error:m=>errors.push(m),setFailed:()=>{failed++;}};
+ assert.equal(isolated('nightly',()=>{throw Error('HTTP 502');},o),false);
+ assert.equal(isolated('web',()=>seen.push('web'),o),true);
+ assert.deepEqual([seen,errors,failed],[['web'],['nightly: check failed: HTTP 502'],1]);
+ const src=readFileSync(new URL('../scripts/ops-heartbeat.mjs',import.meta.url),'utf8');
+ const cli=src.slice(src.indexOf('if(process.argv[1]'));
+ const iw=cli.indexOf("isolated('web'"),inn=cli.indexOf("isolated('nightly'"),ig=cli.indexOf('readComments({repo})');
+ assert.ok(iw>=0&&inn>iw&&ig>inn,'web and nightly are isolated and run before the gateway reads');
+});
+
+test('workflow: nightly adds no permission, and the header and docs describe the rule', ()=>{
+ const y=readFileSync(new URL('../.github/workflows/ops-heartbeat.yml',import.meta.url),'utf8');
+ assert.match(job(y,'heartbeat'),/actions: read\n\s+contents: read\n\s+issues: write/);
+ assert.doesNotMatch(y,/secrets\./);
+ assert.match(y,/CI alert: nightly/);
+ const docs=readFileSync(new URL('../docs/GATEWAY.md',import.meta.url),'utf8');
+ assert.ok(docs.includes('`'+NIGHTLY_TITLE+'`'));
+ assert.match(docs,/more than 72 hours/);
 });
