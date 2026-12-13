@@ -72,7 +72,7 @@ test('the other screens say what it is, where data lives and what leaves the bro
  assert.match(await renderStep('what','desktop',false),/不需要账号、注册或银行登录/);
  assert.match(await renderStep('where','desktop',false),/只保存在你输入它的那个浏览器里，不上传/);
  const extras=await renderStep('extras','desktop',false);
- assert.match(extras,/通知权限/);assert.match(extras,/不含卡号、余额或账单/);
+ assert.match(extras,/通知权限/);assert.match(extras,/不含卡号、账单和从银行读到的余额；你手动输入的积分余额只在你问到积分时发送（引用它的回答会随对话前文一起发送）/);
 });
 
 test('every guide string exists in zh-TW and en-US, and the guide is wired into the web build only',()=>{

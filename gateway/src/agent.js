@@ -3,7 +3,8 @@
 // public knowledge (catalogue, benefit rules, transfer routes, point-value defaults, pooling rules) run here,
 // bundled from src/ at deploy time. Tools that read the user's wallet (WALLET_TOOLS) run in the extension: the
 // stream ends with a tool_request, the extension runs those calls locally and posts the same turn again with only
-// their results. The wallet itself never comes here; the agent sees a per-turn summary of held products.
+// their results. The wallet itself never comes here; the agent sees a per-turn summary of held products. A client
+// holding a points balance the user typed in asks (`?points=entered`) to run the points tools too (#1034).
 //
 // No conversation state is kept between requests. A continuation carries the turn's tool-call rounds, signed by
 // this Worker when it asked for them (HMAC, 10 minutes), so the extension can only answer calls the agent made, and
@@ -16,12 +17,13 @@ import {shortHash} from './metrics.js';
 import {validateMemory} from '../../src/agentContext.js';
 import {validateState} from '../../src/conversationState.js';
 import {validateToolCall} from '../../src/walletAgent.js';
-import {WALLET_TOOLS,validateWalletSummary,summaryCards,summaryContext} from '../../src/walletSummary.js';
+import {WALLET_TOOLS,POINTS_TOOLS,ENTERED_POINTS_PARAM,validateWalletSummary,summaryCards,summaryContext} from '../../src/walletSummary.js';
 import {trimHistory,validateHistory,validToolResult,sseEvents,MAX_ROUNDS} from '../../src/cloudProtocol.js';
 import {withoutDisabledTools,unavailableText} from './switches.js';
 import {Refusal,readJson,reserve,callProvider,sanitizeBody,worstCase,actualCost,readLimited,ERRORS} from './gateway.js';
 
 const REMOTE=new Set(WALLET_TOOLS);
+const REMOTE_WITH_POINTS=new Set([...WALLET_TOOLS,...POINTS_TOOLS]);
 const TURN_TTL_MS=10*60*1000;
 const encoder=new TextEncoder();
 // Errors of the agent loop the extension may see. Anything else is agent_failed.
@@ -42,7 +44,7 @@ async function signRounds(ctx,turn,messages,exp){return hmac(ctx.env,JSON.string
 function sameText(a,b){if(typeof a!=='string'||a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;}
 
 /** The request body as the agent accepts it, or a Refusal. Nothing beyond these fields is read. */
-export function parseTurn(body,now){
+export function parseTurn(body,now,remote=REMOTE){
  const bad=()=>{throw new Refusal('bad_request');};
  if(!plain(body)||Object.keys(body).some(k=>!['question','history','memory','summary','rounds','turn'].includes(k)))bad();
  const {question,history=[],memory={},summary,rounds,turn}=body;
@@ -60,7 +62,7 @@ export function parseTurn(body,now){
    if(m.role!=='assistant'||!Array.isArray(m.tool_calls)||!m.tool_calls.length||m.tool_calls.length>4)bad();
    try{m.tool_calls.forEach(validateToolCall);}catch{bad();}
    // Results only for this round's wallet calls, each once: nothing else from the wallet travels with a turn.
-   const wanted=m.tool_calls.filter(c=>REMOTE.has(c.function.name)).map(c=>c.id),given=Object.keys(r.results);
+   const wanted=m.tool_calls.filter(c=>remote.has(c.function.name)).map(c=>c.id),given=Object.keys(r.results);
    if(given.length!==wanted.length||given.some(id=>!wanted.includes(id))||Object.values(r.results).some(v=>!validToolResult(v)))bad();
   }
  }
@@ -134,7 +136,8 @@ const errorCode=e=>e instanceof Refusal?e.message:AGENT_ERRORS.has(e?.message)?e
 
 /** POST /v1/chat. Validates before anything streams; then the turn runs while its events stream out. */
 export async function agentRoute(ctx){
- const turn=parseTurn(await readJson(ctx),ctx.now());
+ const remote=ctx.url.searchParams.get(ENTERED_POINTS_PARAM.name)===ENTERED_POINTS_PARAM.value?REMOTE_WITH_POINTS:REMOTE;
+ const turn=parseTurn(await readJson(ctx),ctx.now(),remote);
  if(turn.rounds.length){
   if(!(turn.turn.exp>ctx.now()&&turn.turn.exp<=ctx.now()+TURN_TTL_MS))throw new Refusal('turn_expired');
   if(!sameText(turn.turn.sig,await signRounds(ctx,turn,turn.rounds.map(r=>r.message),turn.turn.exp)))throw new Refusal('turn_invalid');
@@ -160,7 +163,7 @@ export async function agentRoute(ctx){
    const result=await runAgentTurn({
     history:turn.history,memory:turn.memory,question:turn.question,signal:abort.signal,
     context:{cards:summaryCards(turn.summary),events:[],day:turn.summary.day,language:turn.summary.language,pointValues:turn.summary.pointValues},
-    rounds:turn.rounds.map(r=>({message:r.message,results:r.results})),remoteTools:REMOTE,
+    rounds:turn.rounds.map(r=>({message:r.message,results:r.results})),remoteTools:remote,
     onProgress:p=>{void emit({type:'progress',phase:p.phase,...(p.name?{tool:p.name}:{})});},
     request:(payload,signal,options={})=>modelCall(ctx,turn,payload,signal,options,emit),
    });
@@ -173,7 +176,7 @@ export async function agentRoute(ctx){
    }else{
     ctx.record.answered=true;
     ctx.metrics.repaired=result.trace.some(t=>t.type==='repair');ctx.metrics.fallback=result.trace.some(t=>t.type==='fallback');
-    ctx.metrics.tools=countNames(result.tools);ctx.metrics.publicToolCalls=result.tools.filter(n=>!REMOTE.has(n)).length;
+    ctx.metrics.tools=countNames(result.tools);ctx.metrics.publicToolCalls=result.tools.filter(n=>!remote.has(n)).length;
     // Only what the extension keeps for the next turn: no tool result goes back into its history.
     // The trace is the loop's own metadata (tool names, timings, check codes), for the wallet's diagnostics and tests.
     await emit({type:'done',answer:result.answer,memory:result.memory,history:trimHistory(result.messages),tools:result.tools,trace:result.trace,context:result.context});

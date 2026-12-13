@@ -45,9 +45,9 @@ export async function cloudGateway({request,vars={},log=()=>{},now}={}){
    let reply;try{reply=await request(payload,init.signal,{repair:!body.stream});}catch(error){thrown??=error;throw error;}
    return providerResponse(reply,{stream:body.stream,signal:init.signal});
   }});
- const post=async(body,{signal}={})=>{
+ const post=async(body,{signal,enteredPoints}={})=>{
   agentRequests.push(structuredClone(body));
-  const response=await g.handle(new Request('https://gateway.test/v1/chat',{method:'POST',headers:{Origin:ORIGIN,'Content-Type':'application/json'},body:JSON.stringify(body)}));
+  const response=await g.handle(new Request('https://gateway.test/v1/chat'+(enteredPoints?'?points=entered':''),{method:'POST',headers:{Origin:ORIGIN,'Content-Type':'application/json'},body:JSON.stringify(body)}));
   if(!response.ok){const code=(await response.json()).error?.code;throw Object.assign(Error(hostedError(code)),{gatewayCode:code});}
   return response.body;
  };

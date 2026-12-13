@@ -28,7 +28,7 @@ export function GuideStep({step,platform,standalone,onExport,installPrompt,headi
  if(step==='plaid')return <>{title}<Paragraph>{t('如果你有美国信用卡，可以登录后通过 Plaid 连接，自动读取余额、账单金额、最低还款和还款日。')}</Paragraph><Paragraph>{t('只读，银行密码只交给银行和 Plaid。在“总览”或“设置”里随时可以连接，也可以不连。')}</Paragraph></>;
  return <>{title}
   <Paragraph>{t('到期提醒需要你允许通知权限；在 iPhone 上还需要先添加到主屏幕。')}</Paragraph>
-  <Paragraph>{t('用卡助手会把你的问题、对话前文、持有的卡种、积分估值、是否填了年费日和助手请求的钱包查询结果发送到 Cardybara 服务来回答；不含卡号、余额或账单。')}</Paragraph></>;
+  <Paragraph>{t('用卡助手会把你的问题、对话前文、持有的卡种、积分估值、是否填了年费日和助手请求的钱包查询结果发送到 Cardybara 服务来回答；不含卡号、账单和从银行读到的余额；你手动输入的积分余额只在你问到积分时发送（引用它的回答会随对话前文一起发送）。')}</Paragraph></>;
 }
 // The modal: one screen, one primary action (#680). Everything the guide explains stays one tap away in the sections.
 // Skipping or closing counts as finished, so the caller records "seen" in `onClose`. With `plaidGateway` the primary
