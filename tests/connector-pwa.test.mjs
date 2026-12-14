@@ -135,7 +135,7 @@ test('the connector id derives from release.json\'s public key; overrides are va
  assert.throws(()=>buildId({CARDYBARA_CONNECTOR_ID:'Z'.repeat(32)},{}));
  assert.throws(()=>idFromKey('not base64!'));
  assert.throws(()=>idFromKey(Buffer.from('not a key').toString('base64')));
- // The committed config: no key yet (an owner step), so a production web build offers no bridge.
+ // The committed config: with no key a production web build offers no bridge; with one (set 2026-12-13) the id derives from it.
  const release=JSON.parse(readFileSync(new URL('../release.json',import.meta.url),'utf8'));
  if(release.connectorKey===undefined)assert.equal(buildId({},release),null);else assert.match(buildId({},release),/^[a-p]{32}$/);
 });
