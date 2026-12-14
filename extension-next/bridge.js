@@ -51,15 +51,21 @@ export function bridgeRequest(raw){
  if(size>MAX_REQUEST)throw Error('invalid_request');
  return request(raw);
 }
-const dropTab=job=>{if(!job||typeof job!=='object')return job;const {tabId,...rest}=job;return rest;};
-// The exposed engine state as the bridge sends it: no tab id (the PWA cannot use one) and no page evidence in the
-// assistant's records (the wallet page may show it; the bridge carries readings, not page text).
+// What a job may carry over the bridge: the fields publicState() (background.js) exposes for a run's jobs, minus tabId.
+export const JOB_FIELDS=['bank','status','received','finishedAt','guideExpiresAt','phase','sections','pages','rejected','rejectReasons','diagnostic','readError','cardErrors'];
+// The assistant's records the PWA may apply, and only their structured fields: no title (offer terms, transaction
+// descriptions and printed statements are page text), no evidence and no page address.
+export const RECORD_KINDS=['card','billing','reward'];
+export const RECORD_FIELDS=['kind','bank','cardId','key','value','currency','date','status','capturedAt','method','region'];
+const pick=(o,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(o,k)).map(k=>[k,o[k]]));
+const job=j=>j&&typeof j==='object'?pick(j,JOB_FIELDS):j;
+// The exposed engine state as the bridge sends it: jobs and the assistant's records projected through the lists above.
 export function bridgeState(s){
  if(!s||typeof s!=='object')return s;
  return {...s,
-  run:s.run?{...s.run,jobs:(s.run.jobs||[]).map(dropTab)}:null,
-  lastBankJobs:Object.fromEntries(Object.entries(s.lastBankJobs||{}).map(([bank,job])=>[bank,dropTab(job)])),
-  agentRecords:(s.agentRecords||[]).map(r=>{if(!r||typeof r!=='object')return r;const {evidence,...rest}=r;return rest;})};
+  run:s.run?{...s.run,jobs:(s.run.jobs||[]).map(job)}:null,
+  lastBankJobs:Object.fromEntries(Object.entries(s.lastBankJobs||{}).map(([bank,j])=>[bank,job(j)])),
+  agentRecords:(s.agentRecords||[]).filter(r=>r&&typeof r==='object'&&RECORD_KINDS.includes(r.kind)).map(r=>pick(r,RECORD_FIELDS))};
 }
 // Keys no bridge message may hold anywhere: page text and evidence, credentials and cookies, tab and document ids.
 export const FORBIDDEN_KEY=/^(?:tabId|documentId|frameId|evidence|cookies?|html|url|href)$|pass(?:word|code)|^pwd$|one[-_]?time|^otp$|session[-_]?token|auth(?:orization|[-_]?code)|^secret$|api[-_]?key|raw[-_]?(?:text|html|page)|page[-_]?text/i;
@@ -76,7 +82,10 @@ export function bridgeProblems(message){
   for(const [k,x] of Object.entries(v)){if(FORBIDDEN_KEY.test(k))problems.push(`${path}.${k}`);visit(x,`${path}.${k}`);}
  };
  visit(message,'message');
- for(const [bank,cards] of Object.entries(message?.state?.records||{}))for(const [id,fields] of Object.entries(cards||{}))for(const [key,field] of Object.entries(fields||{}))
+ const state=message?.state;
+ for(const j of [...(state?.run?.jobs||[]),...Object.values(state?.lastBankJobs||{})])for(const k of Object.keys(j||{}))if(!JOB_FIELDS.includes(k))problems.push(`job field ${k}`);
+ for(const r of state?.agentRecords||[])if(!RECORD_KINDS.includes(r?.kind)||Object.keys(r||{}).some(k=>!RECORD_FIELDS.includes(k)))problems.push(`assistant record ${r?.kind}`);
+ for(const [bank,cards] of Object.entries(state?.records||{}))for(const [id,fields] of Object.entries(cards||{}))for(const [key,field] of Object.entries(fields||{}))
   if(!FIELDS.includes(key)||typeof field?.value!=='number'||!Number.isFinite(field.value))problems.push(`reading ${bank}/${id}/${key}`);
  return problems;
 }

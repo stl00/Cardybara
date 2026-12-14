@@ -70,10 +70,29 @@ test('web.connect adds collection only after hello, and never a stub',async()=>{
  const saved=web.collection;
  try{
   delete web.collection;
-  await web.connect({id:ID,runtime:runtime(),timeoutMs:20});
+  await web.connect({id:ID,runtime:runtime(),timeoutMs:20},{retries:[]});
   assert.equal('collection' in web,false);
   await web.connect({id:ID,runtime:runtime({answer:ready})});
   assert.equal(typeof web.collection.start,'function');
+ }finally{if(saved===undefined)delete web.collection;else web.collection=saved;}
+});
+
+test('a connector that answers only after start-up is added later, once, and asking stops after the last retry',async()=>{
+ const saved=web.collection;
+ try{
+  delete web.collection;
+  // Silent at first, then it answers: the second retry finds it and `later` runs once.
+  let answering=false;const rt=runtime({answer:m=>answering?ready(m):null}),timers=[];let later=0;
+  await web.connect({id:ID,runtime:rt,timeoutMs:10},{later:()=>later++,retries:[1,2,3],wait:(fn,ms)=>timers.push([fn,ms])});
+  assert.equal('collection' in web,false);assert.deepEqual(timers.map(t=>t[1]),[1]);
+  await timers.shift()[0]();assert.equal('collection' in web,false);assert.deepEqual(timers.map(t=>t[1]),[2]);
+  answering=true;await timers.shift()[0]();
+  assert.equal(typeof web.collection.start,'function');assert.equal(later,1);assert.deepEqual(timers,[],'no more asking once found');
+  // Never answering: three retries, then nothing more.
+  delete web.collection;const never=[];
+  await web.connect({id:ID,runtime:runtime(),timeoutMs:10},{retries:[1,2,3],wait:(fn,ms)=>never.push(fn)});
+  for(let i=0;i<3;i++)await never.shift()();
+  assert.deepEqual(never,[]);assert.equal('collection' in web,false);
  }finally{if(saved===undefined)delete web.collection;else web.collection=saved;}
 });
 

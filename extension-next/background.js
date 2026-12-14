@@ -26,7 +26,9 @@ const bounded=(promise,ms=8000)=>{let timer;return Promise.race([promise,new Pro
 function publicState(s){return {schema:2,runtimeBuild:BUILD_ID,revision:s.revision,discoveredCards:s.discoveredCards||[],run:s.run?{id:s.run.id,status:s.run.status,startedAt:s.run.startedAt,jobs:s.run.jobs.map(({bank,status,received,finishedAt,guideExpiresAt,phase,sections,pages,rejected,rejectReasons,tabId,diagnostic,readError,cardErrors})=>({bank,status,received,finishedAt,guideExpiresAt,phase,sections,pages,rejected,rejectReasons,tabId,diagnostic,readError,cardErrors}))}:null,records:s.records,disabled:s.disabled,lastBankJobs:s.lastBankJobs||{},agentRecords:s.agentRecords||[]};}
 async function exposedState(s){const d=await chrome.storage.local.get('cardybara:last-capture-error');return {...publicState(s),lastCaptureError:d['cardybara:last-capture-error']||null};}
 // Sends over the bridge only a message that holds no tab id, evidence or page text (bridge.js); anything else is dropped.
-function bridgePost(port,message){if(!bridgeProblems(message).length)try{port.postMessage(message);}catch{}}
+// A message that fails the check is replaced by a bare error, so the PWA is told instead of waiting for a push that never comes.
+const bridgeSafe=message=>bridgeProblems(message).length?{type:'error',ok:false,...(typeof message?.requestId==='string'?{requestId:message.requestId}:{}),error:FAILED}:message;
+function bridgePost(port,message){try{port.postMessage(bridgeSafe(message));}catch{}}
 async function notify(s){
  if(s?.run&&ports.size){const m={channel:'cardybara-extension',type:'state',version:VERSION,state:bridgeState(await exposedState(s))};for(const port of ports)bridgePost(port,m);}
  if(s?.run&&!bridgedTab(s.run.owner))try{const tab=await bounded(chrome.tabs.get(s.run.owner),2000);if(isWallet(tab.url)){const m={channel:'cardybara-extension',type:'state',version:VERSION,state:await exposedState(s)};await bounded(tab.url.split('#')[0]===walletUrl()?chrome.runtime.sendMessage(m):chrome.tabs.sendMessage(tab.id,m),2000);}}catch{}}
@@ -158,6 +160,6 @@ chrome.runtime.onConnectExternal?.addListener(port=>{
 });
 chrome.runtime.onMessageExternal?.addListener((raw,sender,reply)=>{
  const m=bridged(raw,sender);if(!m)return false;
- void bridgeAnswer(m,sender).then(answer=>{if(!bridgeProblems(answer).length)reply(answer);});
+ void bridgeAnswer(m,sender).then(answer=>reply(bridgeSafe(answer)));
  return true;
 });

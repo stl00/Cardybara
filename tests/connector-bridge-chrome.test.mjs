@@ -29,7 +29,8 @@ const required = process.env.npm_lifecycle_event === 'test:web';
 const APP_HOST = new URL(APP_ORIGIN).hostname, BANK_HOST = 'secure.chase.com', OTHER_HOST = 'wallet.cardybara.test';
 const DESKTOP = {width: 1280, height: 900};
 const skip = (!required && !existsSync(RELEASE) && 'release/ is not built; npm run test:web runs this')
-  || await findChrome().then(() => false, () => 'no Chrome on this machine');
+  // Under `npm run test:web` a missing Chrome fails the test instead of skipping it.
+  || (!required && await findChrome().then(() => false, () => 'no Chrome on this machine'));
 
 async function setup(t) {
   const work = await mkdtemp(join(tmpdir(), 'cardybara-bridge-'));

@@ -68,8 +68,8 @@ test('a bridge request is validated exactly as the wallet page request, with a s
 });
 
 // A fake chrome with what the worker touches at start-up, and ports and senders a test drives.
-function fakeChrome(){
- const store={},on={},created=[];
+function fakeChrome(initial){
+ const store=initial?{'cardybara-state-v2':structuredClone(initial)}:{},on={},created=[];
  const listener=name=>({addListener:f=>(on[name]??=[]).push(f)});
  const chrome={
   runtime:{id:'connector-fixture',getURL:p=>'chrome-extension://connector-fixture/'+p,getManifest:()=>manifest,onMessage:listener('message'),onConnectExternal:listener('connect'),onMessageExternal:listener('external'),sendMessage:async()=>{}},
@@ -94,8 +94,16 @@ function port(sender,name=PORT_NAME){
 const settle=()=>new Promise(r=>setTimeout(r,30));
 async function until(fn,what){for(let i=0;i<200;i++){if(fn())return;await settle();}assert.fail('timed out waiting for '+what);}
 
+// Stored state with what must never cross: a tab id in a finished job, evidence and page text in the assistant's records.
+const AT='2026-12-13T09:00:00.000Z';
+const SEEDED={schema:2,revision:3,run:null,records:{Chase:{[CARD.id]:{balance:{value:10,currency:'USD',capturedAt:AT,source:{issuer:'Chase',region:'US',page:'account-overview'},locale:'en-US',adapterVersion:'1.1.0',status:'observed'}}}},disabled:[],
+ lastBankJobs:{Chase:{bank:'Chase',status:'updated',tabId:99,attemptId:'old-attempt',owned:true,navigation:4,deadline:1,cards:[CARD],excludedTails:['9999'],finishedAt:1}},
+ agentRecords:[
+  {kind:'reward',bank:'Chase',cardId:CARD.id,key:'Ultimate Rewards',title:'Ultimate Rewards',value:1000,currency:'points',date:'',status:'unknown',evidence:'[C1] Ultimate Rewards 1,000 pts',method:'rules',page:'https://secure.chase.com/web/auth/dashboard',region:'US',capturedAt:AT},
+  {kind:'transaction',bank:'Chase',cardId:CARD.id,key:'',title:'SYNTHETIC MERCHANT 42',value:12,currency:'USD',date:'2026-12-01',status:'posted',evidence:'SYNTHETIC MERCHANT 42 12.00',method:'ai',capturedAt:AT},
+  {kind:'offer',bank:'Chase',cardId:CARD.id,key:'',title:'Synthetic offer: 5% back',value:null,currency:'USD',date:'2026-12-31',status:'available',evidence:'Synthetic offer',method:'ai',capturedAt:AT}]};
 test('the worker answers an allowed PWA tab over a port and a one-shot message, and nothing else at all',async()=>{
- const fake=fakeChrome();globalThis.chrome=fake.chrome;
+ const fake=fakeChrome(SEEDED);globalThis.chrome=fake.chrome;
  await import('../extension-next/background.js?bridge');
  const connect=p=>fake.on.connect.forEach(f=>f(p));
  const external=(m,sender)=>{let replies=[],kept=false;for(const f of fake.on.external)kept=f(m,sender,r=>replies.push(r))||kept;return {kept,replies};};
@@ -106,6 +114,12 @@ test('the worker answers an allowed PWA tab over a port and a one-shot message, 
  await until(()=>pwa.sent.length,'the hello answer');
  assert.equal(pwa.sent[0].type,'ready');assert.equal(pwa.sent[0].ok,true);assert.equal(pwa.sent[0].requestId,'hello-1');
  assert.equal(pwa.sent[0].version,'1.1.0');assert.equal(pwa.sent[0].state.schema,2);
+ // The stored tab id, evidence, page address and page text did not cross; the reading and the points balance did.
+ const first=pwa.sent[0].state,text=JSON.stringify(first);
+ for(const never of ['"tabId"','evidence','secure.chase.com','SYNTHETIC MERCHANT','Synthetic offer','old-attempt','excludedTails'])assert.ok(!text.includes(never),never);
+ assert.equal(first.records.Chase[CARD.id].balance.value,10);
+ assert.deepEqual(first.agentRecords.map(r=>[r.kind,r.value]),[['reward',1000]]);
+ assert.deepEqual(first.lastBankJobs.Chase,{bank:'Chase',status:'updated',finishedAt:1});
 
  // Every hostile or wrong sender: disconnected at once, never a message, whatever it sends.
  const hostile={
@@ -173,7 +187,19 @@ test('the bridge state drops tab ids and page evidence and keeps the readings',a
  assert.equal(out.agentRecords[0].value,1000);
  assert.deepEqual(Object.keys(out.records.Chase[CARD.id]).filter(k=>!FIELDS.includes(k)),[]);
  // The check itself refuses what must never go out.
- for(const bad of [{tabId:1},{state:{run:{jobs:[{tabId:2}]}}},{evidence:'x'},{cookies:[]},{html:'<p>'},{pageText:'x'},{password:'x'},{url:'https://bank.example/'},{state:{records:{Chase:{c:{balance:{value:'1,234'}}}}}},{state:{records:{Chase:{c:{rawPage:{value:1}}}}}}])
+ for(const bad of [{state:{run:{jobs:[{bank:'Chase',attemptId:'a'}]}}},{state:{lastBankJobs:{Chase:{bank:'Chase',cards:[]}}}},{state:{agentRecords:[{kind:'transaction'}]}},{state:{agentRecords:[{kind:'reward',title:'x'}]}},{tabId:1},{state:{run:{jobs:[{tabId:2}]}}},{evidence:'x'},{cookies:[]},{html:'<p>'},{pageText:'x'},{password:'x'},{url:'https://bank.example/'},{state:{records:{Chase:{c:{balance:{value:'1,234'}}}}}},{state:{records:{Chase:{c:{rawPage:{value:1}}}}}}])
   assert.notDeepEqual(bridgeProblems(bad),[],JSON.stringify(bad));
  assert.notDeepEqual(bridgeProblems({channel:'x'.repeat(4000001)}),[]);
+});
+
+test('a state the bridge check refuses is replaced by a bare error, never sent as it is',async()=>{
+ // A stored reading under a key the protocol does not list (an older build's, say): the check refuses the whole state.
+ const fake=fakeChrome({...SEEDED,records:{Chase:{[CARD.id]:{rewardsText:{value:'1,000 pts'}}}}});globalThis.chrome=fake.chrome;
+ await import('../extension-next/background.js?bridge-refused');
+ const pwa=port(page());fake.on.connect.forEach(f=>f(pwa));
+ pwa.send({type:'hello',requestId:'hello-r'});
+ await until(()=>pwa.sent.length,'an answer');
+ assert.deepEqual(Object.keys(pwa.sent[0]).sort(),['error','ok','requestId','type']);
+ assert.equal(pwa.sent[0].type,'error');assert.equal(pwa.sent[0].requestId,'hello-r');
+ assert.ok(!JSON.stringify(pwa.sent).includes('1,000 pts'));
 });
