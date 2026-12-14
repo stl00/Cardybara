@@ -4,13 +4,15 @@
 //   1. CARDYBARA_BUILD_NUMBER, digits only, when set;
 //   2. else the number of commits reachable from HEAD (`git rev-list --count HEAD`): every squash merge adds one;
 //   3. else 0 when there is no git, so a build never fails for lack of git.
+// A checkout whose git cannot be read (a .git is there, or GIT_DIR is set, and `git rev-list` fails) is not "no git":
+// `strict` refuses it instead of shipping 1.0.0 (#1137 review); the dev server and tests still fall back to 0.
 // A shallow clone counts only the commits it fetched, a wrong small number. `strict` (the connector package and every
 // Vite build, which the web deploy is) refuses one unless the override is given; the dev server and tests fall back.
-// package.json "version" is not the product version; `npm run version` prints this one for the current checkout.
+// package.json "version" is not the product version; `npm run product-version` prints this one for the current checkout.
 // Python build scripts run this file (`node scripts/version.mjs [--strict]`), so there is one rule.
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {join} from 'node:path';
+import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -25,6 +27,15 @@ export function baseVersion(root = ROOT) {
   return version;
 }
 
+// Whether cwd is inside a git checkout, asked of the file system so it still answers when git itself cannot run.
+function inCheckout(cwd, env) {
+  if ((env.GIT_DIR ?? '').trim()) return true;
+  for (let dir = resolve(cwd); ; dir = dirname(dir)) {
+    if (existsSync(join(dir, '.git'))) return true;
+    if (dirname(dir) === dir) return false;
+  }
+}
+
 export function buildNumber({env = process.env, cwd = ROOT, strict = false} = {}) {
   const named = (env.CARDYBARA_BUILD_NUMBER ?? '').trim();
   if (named) {
@@ -32,9 +43,12 @@ export function buildNumber({env = process.env, cwd = ROOT, strict = false} = {}
     return String(BigInt(named));
   }
   const git = (...args) => execFileSync('git', args, {cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}).trim();
-  let count;
-  try { count = git('rev-list', '--count', 'HEAD'); } catch { return '0'; }
-  if (!/^\d+$/.test(count)) return '0';
+  let count = '';
+  try { count = git('rev-list', '--count', 'HEAD'); } catch {}
+  if (!/^\d+$/.test(count)) {
+    if (strict && inCheckout(cwd, env)) throw Error('This is a git checkout but `git rev-list --count HEAD` failed, so there is no build number. Fix git here (is it installed, is the repository readable and owned by this user?) or set CARDYBARA_BUILD_NUMBER.');
+    return '0';
+  }
   if (strict) {
     let shallow = 'false';
     try { shallow = git('rev-parse', '--is-shallow-repository'); } catch {}

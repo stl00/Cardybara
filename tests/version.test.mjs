@@ -57,6 +57,15 @@ test('without git the build number is 0, so a build never fails for lack of git'
   } finally { rmSync(outside, {recursive: true, force: true}); }
 });
 
+test('a checkout whose git cannot be read is refused by release and deploy builds, not shipped as build 0', t => {
+  const dir = repo(t, 2);
+  rmSync(join(dir, '.git', 'HEAD'));
+  assert.equal(buildNumber({cwd: dir, env: {}}), '0', 'the dev server and tests still fall back');
+  assert.throws(() => buildNumber({cwd: dir, env: {}, strict: true}), /git checkout[^]*failed[^]*CARDYBARA_BUILD_NUMBER/);
+  assert.throws(() => buildNumber({cwd: join(dir, '.git'), env: {}, strict: true}), /git checkout/, 'found from a folder below the checkout root');
+  assert.equal(buildNumber({cwd: dir, env: {CARDYBARA_BUILD_NUMBER: '7'}, strict: true}), '7');
+});
+
 test('a shallow clone is refused by release and deploy builds unless the number is given; dev falls back', t => {
   const full = repo(t, 4), shallow = join(full, 'shallow');
   execFileSync('git', ['clone', '-q', '--depth', '1', 'file://' + full, shallow], {stdio: 'ignore'});
