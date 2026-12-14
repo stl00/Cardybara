@@ -127,7 +127,13 @@ export function contextSources(sent){
 
 // A wording is tool-ready if using it as the expected call's query (or transfer programme) returns the record.
 function retrieves(d,wording,title){
- const tool=d.expect.tool,args=tool==='find_benefits'?{...d.expect.args,query:wording}:tool==='get_card_rules'&&d.expect.args.kind==='transfer-relationship'?{...d.expect.args,programme:wording}:tool==='convert_points'?{...d.expect.args,partner:wording}:null;
+ const tool=d.expect.tool;
+ // #1101: the hotel programme of plan_trip is tool-ready in another wording only if the tool returns the same result for it.
+ if(tool==='plan_trip'&&title===d.expect.args.programme){
+  const run=programme=>JSON.stringify(runWalletTool(toolCall(tool,{...d.expect.args,programme},'strict'),evalContext));
+  try{return run(wording).split(wording).join(title)===run(title);}catch{return false;}
+ }
+ const args=tool==='find_benefits'?{...d.expect.args,query:wording}:tool==='get_card_rules'&&d.expect.args.kind==='transfer-relationship'?{...d.expect.args,programme:wording}:tool==='convert_points'?{...d.expect.args,partner:wording}:null;
  if(!args)return false;
  try{return JSON.stringify(runWalletTool(toolCall(tool,args,'strict'),evalContext)).includes(title);}catch{return false;}
 }

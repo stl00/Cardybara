@@ -133,6 +133,22 @@ test('long-range "the second one from the first list" keeps the first list once 
  }
 });
 
+test('every dialogue target can be resolved from its own context (#1101)',async()=>{
+ // The CLI gate is --min=0.9, so one dialogue whose target never appears in its context would otherwise pass unnoticed.
+ const unresolved=[];
+ for(const d of dialogues){
+  const {sent}=await replay(d),r=resolvable(d.target,contextSources(sent),{regionGiven:!!d.regionInQuestion});
+  if(!r.resolvable)unresolved.push(`${d.id} (${r.missing.join('+')})`);
+ }
+ assert.deepEqual(unresolved,[]);
+});
+
+test('a plan_trip programme name is tool-ready only when the tool answers it the same way (#1101)',()=>{
+ const d=dialogues.find(x=>x.id==='trip-budget-nights-hans');
+ assert.deepEqual(strictTarget(d).item,['Marriott','万豪']);
+ assert.deepEqual(strictTarget({...d,target:{item:['Marriott','希尔顿','no such programme']}}).item,['Marriott']);
+});
+
 // ---- live run 2026-11-16 failures (#357) ----
 import {runWalletTool} from '../src/walletAgent.js';
 import {answerGrounding,separateLinks,statedOrdinals} from '../src/answerGrounding.js';
