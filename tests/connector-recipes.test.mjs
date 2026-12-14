@@ -1,0 +1,186 @@
+// Bank reading recipes as signed, versioned data (stl00/Cardybara#1125). Every key pair here is generated at test time
+// and thrown away; no real signing key exists in the repository.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PROVIDERS,allowed} from '../extension-next/providers.js';
+import {PACKAGED_RECIPES} from '../extension-next/recipes-packaged.js';
+import {RECIPE_PUBLIC_KEY} from '../extension-next/recipe-key.js';
+import {allowList,payloadProblems,verifySigned,STEP_TYPES} from '../extension-next/recipe-core.js';
+import {createRecipes,RECIPES_STORE,RECIPES_EVERY_MS,RECIPES_PATH} from '../extension-next/recipes.js';
+import {packagedRecipesSource} from '../scripts/build-recipes.mjs';
+import {signRecipes} from '../scripts/sign-recipes.mjs';
+import {handle,ROUTES} from '../gateway/src/gateway.js';
+import {RECIPES_KEY,signedRecipes} from '../gateway/src/recipes.js';
+
+const subtle=globalThis.crypto.subtle;
+const keyPair=async()=>{const p=await subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+ const {kty,crv,x,y}=await subtle.exportKey('jwk',p.publicKey);return {pub:{kty,crv,x,y},priv:await subtle.exportKey('jwk',p.privateKey)};};
+const clone=o=>structuredClone(o);
+const newer=(edit=p=>p)=>{const p=clone(PACKAGED_RECIPES);p.version=PACKAGED_RECIPES.version+1;return edit(p)||p;};
+// Signs without the script's checks, so a test can sign a document the connector must still reject.
+const rawSign=async(payload,priv)=>{const text=typeof payload==='string'?payload:JSON.stringify(payload);
+ const key=await subtle.importKey('jwk',priv,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+ const sig=new Uint8Array(await subtle.sign({name:'ECDSA',hash:'SHA-256'},key,new TextEncoder().encode(text)));
+ return {schema:1,payload:text,signature:Buffer.from(sig).toString('base64url')};};
+const memory=()=>{const data={};return {data,get:async k=>({[k]:data[k]}),set:async o=>{Object.assign(data,o);}};};
+const serve=(doc,status=200)=>{const calls=[];const f=async(url,init)=>{calls.push({url,init});if(doc instanceof Error)throw doc;
+ return new Response(doc==null?null:JSON.stringify(doc),{status:doc==null&&status===200?204:status});};f.calls=calls;return f;};
+const connector=(io)=>{const providers=clone(PROVIDERS);let t=io.t??1_000_000;
+ const r=createRecipes({storage:memory(),url:'https://gateway.test'+RECIPES_PATH,now:()=>t,providers,...io});
+ return {r,providers,tick:ms=>{t+=ms;}};};
+
+test('the packaged recipes are generated from recipes/recipes.json and pass their own checks',()=>{
+ assert.equal(readFileSync(new URL('../extension-next/recipes-packaged.js',import.meta.url),'utf8'),packagedRecipesSource(),'run node scripts/build-recipes.mjs');
+ assert.deepEqual(payloadProblems(PACKAGED_RECIPES,allowList(PACKAGED_RECIPES)),[]);
+ assert.deepEqual(STEP_TYPES,['openDetailsPage']);
+ // The allow-list never exceeds what the manifest lets the connector open.
+ const manifest=JSON.parse(readFileSync(new URL('../extension-next/manifest.json',import.meta.url),'utf8'));
+ for(const r of Object.values(PACKAGED_RECIPES.recipes))for(const h of r.hosts)assert.ok(manifest.host_permissions.includes(`https://${h}/*`),h);
+ // Every bank the connector reads has a recipe; PROVIDERS' navigation comes from it.
+ assert.deepEqual(Object.keys(PACKAGED_RECIPES.recipes).sort(),Object.keys(PROVIDERS).sort());
+ for(const [bank,r] of Object.entries(PACKAGED_RECIPES.recipes)){assert.deepEqual(PROVIDERS[bank].hosts,r.hosts);assert.equal(PROVIDERS[bank].url,r.entry);}
+ // The no-key default: the package ships no key and so reads with these recipes only.
+ assert.equal(RECIPE_PUBLIC_KEY,null);
+});
+
+test('navigation from data matches the behaviour the code had before (#1125 migration)',()=>{
+ assert.ok(allowed('Amex US','https://www.americanexpress.com/en-us/account/summary'));
+ assert.ok(!allowed('Amex US','https://www.americanexpress.com/zh-hk/account/summary'));
+ assert.ok(allowed('Amex HK','https://global.americanexpress.com/hk/x'));
+ assert.ok(allowed('Amex CA','https://www.americanexpress.com/fr-ca/x'));
+ assert.ok(!allowed('Chase','https://secure.chase.com/web/auth/logout'));
+ assert.ok(allowed('Chase','https://secure.chase.com/web/auth/dashboard'));
+ assert.ok(!allowed('Chase','https://evil.test/'));
+ const rp=PROVIDERS['SC HK'].readPage;
+ for(const p of ['landing','account_overview','card_summary'])assert.ok(rp.from.test(`/hk/nfs/ibank/${p}.htm`));
+ assert.ok(!rp.from.test('/hk/nfs/ibank/landingXhtm')&&!rp.from.test('/x/hk/nfs/ibank/landing.htm'));
+ assert.equal(rp.url,'https://retail.sc.com/hk/nfs/ibank/card_details.htm');
+ assert.equal(PROVIDERS.Chase.readPage,undefined);assert.equal(PROVIDERS.Chase.regionPath,undefined);
+});
+
+test('no public key in the package: nothing is fetched and the packaged recipes stay',async()=>{
+ const fetch=serve({});const {r,providers}=connector({publicKey:null,fetch});
+ assert.equal((await r.refresh()).reason,'no_key');assert.equal(fetch.calls.length,0);
+ assert.equal(r.version(),PACKAGED_RECIPES.version);assert.deepEqual(providers.Chase.hosts,PROVIDERS.Chase.hosts);
+});
+
+test('a valid, newer, signed recipe is applied, kept, and applied again on the next start',async()=>{
+ const {pub,priv}=await keyPair();
+ const payload=newer(p=>{p.recipes['SC HK'].steps[0].url='https://retail.sc.com/hk/nfs/ibank/card_details_v2.htm';
+  p.recipes['SC HK'].steps[0].fromPaths=['/hk/nfs/ibank/home.htm'];p.recipes.Chase.entry='https://secure.chase.com/web/auth/dashboard#/dashboard/summary';});
+ const doc=await signRecipes(JSON.stringify(payload),priv);
+ const fetch=serve(doc);const storage=memory();const {r,providers}=connector({publicKey:pub,fetch,storage});
+ assert.deepEqual(await r.refresh(),{ok:true,version:payload.version});
+ assert.equal(fetch.calls[0].url,'https://gateway.test/v1/connector/recipes');assert.equal(fetch.calls[0].init.credentials,'omit');
+ assert.equal(providers['SC HK'].readPage.url,'https://retail.sc.com/hk/nfs/ibank/card_details_v2.htm');
+ assert.ok(providers['SC HK'].readPage.from.test('/hk/nfs/ibank/home.htm')&&!providers['SC HK'].readPage.from.test('/hk/nfs/ibank/landing.htm'));
+ assert.equal(providers.Chase.url,'https://secure.chase.com/web/auth/dashboard#/dashboard/summary');
+ // Banks the document does not change keep their packaged recipe.
+ assert.deepEqual(providers['Amex US'].hosts,PROVIDERS['Amex US'].hosts);assert.equal(String(providers['Amex US'].regionPath),String(PROVIDERS['Amex US'].regionPath));
+ // A restarted service worker applies the stored document without the network.
+ const again=connector({publicKey:pub,fetch:serve(new Error('offline')),storage});await again.r.ready;
+ assert.equal(again.r.version(),payload.version);assert.equal(again.providers.Chase.url,'https://secure.chase.com/web/auth/dashboard#/dashboard/summary');
+ // ...but not under another key: a key change falls back to the packaged recipes.
+ const other=await keyPair();const third=connector({publicKey:other.pub,storage});await third.r.ready;
+ assert.equal(third.r.version(),PACKAGED_RECIPES.version);assert.equal(third.providers.Chase.url,PROVIDERS.Chase.url);
+});
+
+test('tampered, wrongly signed, older, schema-invalid or allow-list-breaking documents are rejected; packaged stays',async()=>{
+ const {pub,priv}=await keyPair(),stranger=await keyPair();
+ const good=await signRecipes(JSON.stringify(newer()),priv);
+ const tamper=d=>({...d,payload:d.payload.replace('secure.chase.com/web','secure.chase.com/wex')});
+ const cases={
+  tampered:[tamper(good),'signature'],
+  'other key':[await signRecipes(JSON.stringify(newer()),stranger.priv),'signature'],
+  'signature stripped':[{schema:1,payload:good.payload},'signature'],
+  'extra field on the envelope':[{...good,code:'x'},'signature'],
+  older:[await rawSign({...clone(PACKAGED_RECIPES),version:0},priv),'schema'],
+  'same version':[await rawSign(clone(PACKAGED_RECIPES),priv),'not_newer'],
+  'not JSON':[await rawSign('{not json',priv),'signature'],
+  'unknown top-level key':[await rawSign({...newer(),script:'fetch()'},priv),'schema'],
+  'version as text':[await rawSign({...newer(),version:'2'},priv),'schema'],
+  'unknown recipe key':[await rawSign(newer(p=>{p.recipes.Chase.selector='.x';}),priv),'schema'],
+  'regular expression in a path':[await rawSign(newer(p=>{p.recipes['Amex US'].regionPaths=['en-(us|ca)'];}),priv),'schema'],
+  'new host':[await rawSign(newer(p=>{p.recipes.Chase.hosts=['secure.chase.com','evil.test'];}),priv),'schema'],
+  'host of another bank':[await rawSign(newer(p=>{p.recipes.Chase.hosts=['secure.chase.com','www.citi.com'];}),priv),'schema'],
+  'entry off the hosts':[await rawSign(newer(p=>{p.recipes.Chase.entry='https://evil.test/';}),priv),'schema'],
+  'entry over http':[await rawSign(newer(p=>{p.recipes.Chase.entry='http://secure.chase.com/';}),priv),'schema'],
+  'entry is a sign-out link':[await rawSign(newer(p=>{p.recipes.Chase.entry='https://secure.chase.com/logout';}),priv),'schema'],
+  'new step type':[await rawSign(newer(p=>{p.recipes.Chase.steps=[{type:'click',selector:'#enroll'}];}),priv),'schema'],
+  'step with an extra field':[await rawSign(newer(p=>{p.recipes['SC HK'].steps[0].eval='1';}),priv),'schema'],
+  'step url off the hosts':[await rawSign(newer(p=>{p.recipes['SC HK'].steps[0].url='https://evil.test/x';}),priv),'schema'],
+  'new bank':[await rawSign(newer(p=>{p.recipes['Wells Fargo']={hosts:['www.wellsfargo.com'],entry:'https://www.wellsfargo.com/'};}),priv),'schema'],
+  'pausing an unknown bank':[await rawSign(newer(p=>{p.paused=['Nope'];}),priv),'schema'],
+ };
+ for(const [name,[doc,reason]] of Object.entries(cases)){
+  const storage=memory();const {r,providers}=connector({publicKey:pub,fetch:serve(doc),storage});
+  const result=await r.refresh();
+  assert.deepEqual(result,{ok:false,reason},name);
+  assert.equal(r.version(),PACKAGED_RECIPES.version,name);assert.equal(r.paused('Chase'),false,name);
+  assert.deepEqual(providers.Chase.hosts,PROVIDERS.Chase.hosts,name);assert.equal(providers.Chase.url,PROVIDERS.Chase.url,name);
+  assert.equal(storage.data[RECIPES_STORE].doc,undefined,name);
+ }
+ // An accepted version is the new floor: a later document with that version or lower is refused.
+ const {r}=connector({publicKey:pub,fetch:serve(good)});assert.equal((await r.refresh()).ok,true);
+ const v=JSON.parse(good.payload).version;
+ const {r:r2}=connector({publicKey:pub,fetch:serve(good)});await r2.refresh();
+ assert.deepEqual(await r2.refresh({force:true}),{ok:false,reason:'not_newer'});assert.equal(r2.version(),v);
+});
+
+test('gateway unreachable, erroring or empty: the packaged recipes stay',async()=>{
+ const {pub}=await keyPair();
+ for(const [fetch,reason] of [[serve(new Error('offline')),'unreachable'],[serve({error:{code:'gateway_busy'}},503),'unreachable'],[serve(null),'none'],[async()=>new Response('<html>',{status:200}),'unreachable']]){
+  const {r,providers}=connector({publicKey:pub,fetch});
+  assert.deepEqual(await r.refresh(),{ok:false,reason});
+  assert.equal(r.version(),PACKAGED_RECIPES.version);assert.equal(providers['SC HK'].readPage.url,PROVIDERS['SC HK'].readPage.url);
+ }
+});
+
+test('asks at most once a day',async()=>{
+ const {pub}=await keyPair();const fetch=serve(null);const c=connector({publicKey:pub,fetch});
+ await c.r.refresh();await c.r.refresh();assert.equal(fetch.calls.length,1);
+ c.tick(RECIPES_EVERY_MS-1);assert.equal((await c.r.refresh()).reason,'checked_today');assert.equal(fetch.calls.length,1);
+ c.tick(1);await c.r.refresh();assert.equal(fetch.calls.length,2);
+});
+
+test('the kill switch pauses a bank until a newer document lifts it',async()=>{
+ const {pub,priv}=await keyPair();const storage=memory();
+ const pause=await signRecipes(JSON.stringify(newer(p=>{p.paused=['Chase'];})),priv);
+ const c=connector({publicKey:pub,fetch:serve(pause),storage});await c.r.refresh();
+ assert.equal(c.r.paused('Chase'),true);assert.equal(c.r.paused('Amex US'),false);
+ const restart=connector({publicKey:pub,storage});await restart.r.ready;assert.equal(restart.r.paused('Chase'),true);
+ const lift=await signRecipes(JSON.stringify(newer(p=>{p.version+=1;})),priv);
+ const c2=connector({publicKey:pub,fetch:serve(lift),storage});await c2.r.refresh({force:true});
+ assert.equal(c2.r.paused('Chase'),false);
+});
+
+test('the background worker fails a paused bank closed before reading it',()=>{
+ const src=readFileSync(new URL('../extension-next/background.js',import.meta.url),'utf8');
+ assert.match(src,/await recipes\.ready;if\(recipes\.paused\(ctx\.bank\)\)\{await publish\(await engine\.fail\(ctx,'load_error',\{stage:'recipe',code:'reading_paused'\}\)\);return;\}\n if\(!guidedPage/);
+});
+
+test('the signing script refuses a document the connector would refuse, and never prints the key',async()=>{
+ const {pub,priv}=await keyPair();
+ await assert.rejects(signRecipes(JSON.stringify(PACKAGED_RECIPES),priv),/newer/);
+ await assert.rejects(signRecipes(JSON.stringify(newer(p=>{p.recipes.Chase.hosts=['evil.test'];})),priv),/host_not_allowed/);
+ await assert.rejects(signRecipes(JSON.stringify(newer()),{kty:'EC'}),e=>e.message==='signing key unusable');
+ const doc=await signRecipes(JSON.stringify(newer()),priv);
+ assert.deepEqual(await verifySigned(doc,pub),newer());assert.ok(!JSON.stringify(doc).includes(priv.d));
+});
+
+test('GET /v1/connector/recipes passes on the published document, or 204',async()=>{
+ const {priv}=await keyPair();const doc=await signRecipes(JSON.stringify(newer()),priv);
+ const get=async(value,headers={})=>{const env={INVITES:{get:async k=>k===RECIPES_KEY?value:null}};
+  return handle(new Request('https://gateway.test'+ROUTES.connectorRecipes,{headers}),env,{log:()=>{}});};
+ const r=await get(JSON.stringify(doc),{Origin:'chrome-extension://abcdefghijklmnopabcdefghijklmnop'});
+ assert.equal(r.status,200);assert.deepEqual(await r.json(),doc);assert.equal(r.headers.get('Cache-Control'),'no-store');
+ for(const value of [null,'','not json','[]',JSON.stringify({...doc,extra:1}),JSON.stringify({...doc,signature:'x'}),JSON.stringify({...doc,schema:2}),'x'.repeat(200000)]){
+  const res=await get(value);assert.equal(res.status,204,String(value).slice(0,30));assert.equal(await res.text(),'');
+ }
+ const broken=await handle(new Request('https://gateway.test'+ROUTES.connectorRecipes),{INVITES:{get:async()=>{throw Error('kv down');}}},{log:()=>{}});
+ assert.equal(broken.status,204);
+ assert.equal(signedRecipes(JSON.stringify(doc)).payload,doc.payload);
+ const post=await handle(new Request('https://gateway.test'+ROUTES.connectorRecipes,{method:'POST'}),{},{log:()=>{}});
+ assert.equal(post.status,405);
+});

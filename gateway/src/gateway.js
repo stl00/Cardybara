@@ -25,12 +25,15 @@ import * as passkeys from './passkeys.js';
 import * as plaid from './plaid.js';
 import {linkPage} from './plaidPage.js';
 import {versionInfo} from './release.js';
+import {readRecipes} from './recipes.js';
 let agent=null;
 const agentRoute=ctx=>(agent||=import('./agent.js')).then(m=>m.agentRoute(ctx),()=>{throw new Refusal('agent_unavailable');});
 
 // `/v1/invite` stays for extension builds from before 2026-11-16, which check a saved invite code there: it always
 // answers active. Those builds also send `Authorization: Bearer <code>` on every route; the header is ignored.
 export const ROUTES={chat:'/v1/chat/completions',agent:'/v1/chat',invite:'/v1/invite',push:'/v1/push',pushKey:'/v1/push/key',version:'/v1/version',
+ // The connector's signed bank reading recipes (#1125, recipes.js). Public, read-only, no credential.
+ connectorRecipes:'/v1/connector/recipes',
  // Accounts and the wallet copy (#412, accounts.js). New shapes live under /v2; the /v1 routes are unchanged.
  account:'/v2/account',signUp:'/v2/account/signup',verify:'/v2/account/verify',session:'/v2/account/session',sessionRenew:'/v2/account/session/renew',
  password:'/v2/account/password',forgot:'/v2/account/password/forgot',reset:'/v2/account/password/reset',wallet:'/v2/account/wallet',export:'/v2/account/export',
@@ -449,6 +452,8 @@ async function plaidPageRoute(ctx){
 }
 /** GET /v1/version (#962): the running commit, version id and upload time, from the version metadata binding only. No credential, no storage. */
 async function versionRoute(ctx){return respond(200,versionInfo(ctx.env?.CF_VERSION_METADATA),ctx.cors);}
+/** GET /v1/connector/recipes (#1125): the signed recipe document from KV, or 204 when none is published. No credential. */
+async function connectorRecipesRoute(ctx){const doc=await readRecipes(ctx.env);return respond(doc?200:204,doc,ctx.cors);}
 /** POST /v2/plaid/webhook: no Origin, no session, its own size cap; the signature is the credential. */
 async function plaidWebhookRoute(ctx){
  const audit={};
@@ -475,6 +480,7 @@ export const ROUTE_TABLE=[
  {path:ROUTES.pushKey,name:'push_key',method:'GET',handler:pushKeyRoute},
  // Public: release identity (any method other than GET answers 405, with or without an Origin).
  {path:ROUTES.version,name:'version',method:'GET',public:true,anyMethod:true,handler:versionRoute},
+ {path:ROUTES.connectorRecipes,name:'connector_recipes',method:'GET',public:true,anyMethod:true,limited:true,handler:connectorRecipesRoute},
  {path:ROUTES.signUp,name:'account_signup',method:'POST',handler:accountRoute(accounts.signUp)},
  {path:ROUTES.verify,name:'account_verify',method:'POST',handler:accountRoute(accounts.verify)},
  {path:ROUTES.session,name:'account_session',method:'POST',handler:accountRoute(accounts.signIn)},

@@ -11,6 +11,7 @@ import {trusted,request} from './protocol.js';
 import {PORT_NAME,bridgeOrigins,bridgeSender,bridgeUrl,bridgeRequest,bridgeState,bridgeProblems,bridgeReport} from './bridge.js';
 import {collectReport} from './problem-report.js';
 import {createReminderWorker} from './reminder-worker.js';
+import {connectorRecipes} from './recipes.js';
 createReminderWorker({chrome}).listen();
 export const engine=new Engine({load:async()=>(await chrome.storage.local.get(STATE_KEY))[STATE_KEY],save:s=>chrome.storage.local.set({[STATE_KEY]:s}),uuid:()=>crypto.randomUUID(),now:()=>Date.now()});
 const agent=createAgent({apply:items=>engine.approve(items),changed:async()=>notify(await engine.load())});
@@ -23,6 +24,8 @@ const ports=new Set();
 const bridgedTab=tabId=>[...ports].some(p=>p.sender?.tab?.id===tabId);
 const isWallet=url=>{try{return new URL(url).origin===ORIGIN||url.split('#')[0]===walletUrl()||bridgeUrl(url,BRIDGE);}catch{return false;}};
 export const ready=(async()=>{await chrome.storage.local.setAccessLevel({accessLevel:'TRUSTED_CONTEXTS'});await agent.recover();return engine.recover();})();
+// Bank reading recipes (#1125): the stored signed one, if any, applies before a read; a newer one is asked for at most daily.
+const recipes=connectorRecipes(chrome);void ready.then(()=>recipes.refresh()).catch(()=>{});
 const bounded=(promise,ms=8000)=>{let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('operation_timeout')),ms)})]).finally(()=>clearTimeout(timer));};
 function publicState(s){return {schema:2,runtimeBuild:BUILD_ID,revision:s.revision,discoveredCards:s.discoveredCards||[],run:s.run?{id:s.run.id,status:s.run.status,startedAt:s.run.startedAt,jobs:s.run.jobs.map(({bank,status,received,finishedAt,guideExpiresAt,phase,sections,pages,rejected,rejectReasons,tabId,diagnostic,readError,cardErrors})=>({bank,status,received,finishedAt,guideExpiresAt,phase,sections,pages,rejected,rejectReasons,tabId,diagnostic,readError,cardErrors}))}:null,records:s.records,disabled:s.disabled,lastBankJobs:s.lastBankJobs||{},agentRecords:s.agentRecords||[]};}
 async function exposedState(s){const d=await chrome.storage.local.get('cardybara:last-capture-error');return {...publicState(s),lastCaptureError:d['cardybara:last-capture-error']||null};}
@@ -57,6 +60,7 @@ const readPageTried=new Set();
 async function loaded(tabId,url){
  let stage='prepare';
  await ready;let ctx=await active(tabId);if(!ctx||ctx.status!=='navigating')return;
+ await recipes.ready;if(recipes.paused(ctx.bank)){await publish(await engine.fail(ctx,'load_error',{stage:'recipe',code:'reading_paused'}));return;}
  if(!guidedPage(ctx.bank,url)){await publish(await engine.fail(ctx,'navigation_changed'));return;}
  // Once per run for a bank, since a retry starts a new attempt: a server sending the details page back must not become a loop.
  const readPage=PROVIDERS[ctx.bank].readPage;if(readPage?.from.test(new URL(url).pathname)&&!readPageTried.has(ctx.runId+'|'+ctx.bank)){readPageTried.add(ctx.runId+'|'+ctx.bank);try{await bounded(chrome.tabs.update(tabId,{url:readPage.url,active:true}));}catch{await publish(await engine.fail(ctx,'load_error',{stage:'open_bank',code:'bank_tab_unavailable'}));}return;}
