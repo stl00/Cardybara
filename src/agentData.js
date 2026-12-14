@@ -19,7 +19,7 @@ export function applyAgentRecords(data,records=[]){
    if(i.value!==null||i.currency!==c.currency||!['due','autopay','paymentStatus','duePartial','statementDate'].includes(i.key))continue;
    // With its page evidence, as on the extension's page; without it only as the connector bridge sends it (#1117): checked
    // against the evidence by the connector, and a title of the fixed wording billingTitle allows, nothing else.
-   if(['paymentStatus','duePartial'].includes(i.key)&&!(Object.hasOwn(i,'evidence')?billingObservation(i):i.status==='unknown'&&!i.date&&billingTitle(i.key,i.title)))continue;
+   if(['paymentStatus','duePartial'].includes(i.key)&&!(Object.hasOwn(i,'evidence')?typeof i.evidence==='string'&&billingObservation(i):i.status==='unknown'&&!i.date&&billingTitle(i.key,i.title)))continue;
    if(['due','statementDate'].includes(i.key)&&!/^\d{4}-\d{2}-\d{2}$/.test(i.date))continue;
    if(i.key==='autopay'&&!['on','off'].includes(i.status))continue;
    // Only a value the card holds can be newer than this record. A balance reading moves `updated` (live.js) without

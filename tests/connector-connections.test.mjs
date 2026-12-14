@@ -87,6 +87,8 @@ test('the PWA applies those two records without evidence only in the checked sha
  // The extension page's records still carry evidence, and a mismatch still fails there.
  assert.equal(applyAgentRecords(data,[NO_PAYMENT]).cards[0].fieldSources.paymentStatus.evidence,NO_PAYMENT.evidence);
  assert.equal(applyAgentRecords(data,[{...NO_PAYMENT,evidence:'Minimum payment due $35.00'}]).cards[0].paymentStatus,undefined);
+ // Evidence that is there but not text is refused, not taken for the evidence-less shape, and does not throw.
+ for(const evidence of [null,undefined,42,{}])assert.equal(applyAgentRecords(data,[{...bridged(NO_PAYMENT),evidence}]).cards[0].paymentStatus,undefined,String(evidence));
 });
 
 // A structure as a bank page could give it, with what must never cross: names, tails, amounts, addresses.
@@ -135,15 +137,35 @@ test('the problem report crosses as the fixed-vocabulary structure only, and the
   ['an unknown bank',r=>{r.bank='Synthetic Bank';}],
   ['a build that is text',r=>{r.extension.build='John Smith';}],
   ['a capture time that is text',r=>{r.structure.capturedAt='Dec 19 John';}],
+  // Words with no digit in them are caught by shape, not by the digit rule: every run field, and a page with no rows.
+  ['a merchant as the read error',r=>{r.run.readError='Payment to Whole Foods Market';}],
+  ['a name as the status',r=>{r.run.status='John Smith';}],
+  ['a name as the phase',r=>{r.run.phase='Smith';}],
+  ['a name as a section',r=>{r.run.sections={'John Smith':{status:'partial'}};}],
+  ['a name as a section reason',r=>{r.run.sections.card.reason='Jane Doe';}],
+  ['a name in a section missing list',r=>{r.run.sections.card.missing=['Jane Doe'];}],
+  ['another key in a section',r=>{r.run.sections.card.text='Jane';}],
+  ['a name as a reject reason',r=>{r.run.rejectReasons={'Jane Doe':1};}],
+  ['another key on the run',r=>{r.run.note='Jane';}],
+  ['another key in the diagnostic',r=>{r.run.diagnostic.holder='Jane';}],
+  ['a name as the adapter build',r=>{r.run.diagnostic.adapterBuild='Jane Doe';}],
+  ['a name as the language',r=>{r.run.diagnostic.language='Jane Doe';}],
+  ['a title on a page with no rows',r=>{delete r.structure.rows;r.structure.title='Welcome back Jane';}],
+  ['a path on a page with no rows',r=>{delete r.structure.rows;r.structure.path='/users/jane';}],
+  ['a tag that carries a number',r=>{r.structure.rows[0].tag='x-acct-4321';}],
+  ['a tag that carries a name',r=>{r.structure.rows[0].tag='janedoe-widget-with-long-name';}],
+  ['a lang that is a name',r=>{r.structure.lang='JaneDoe';}],
+  ['a type that is a name',r=>{r.structure.rows[0].type='Jane';}],
+  ['circled letters in text',r=>{r.structure.rows[0].text='Ⓙⓐⓝⓔ';}],
  ];
  for(const [why,mutate] of bad){const r=structuredClone(sent);mutate(r);assert.notDeepEqual(reportProblems(r),[],why);refused({type:'ack',ok:true,requestId:'r',report:r},why);}
  for(const notObject of [null,'report',[],42])refused({type:'ack',report:notObject});
  // The projection itself turns what it can into placeholders, and drops the rest.
- const raw=structuredClone(report());raw.structure.rows.push({tag:'div',text:'Hello John Smith',url:'https://x.example/',role:'banner'});raw.structure.title='John';raw.run.readError='John 1234';raw.cards[0].other=['evidence','balance'];
+ const raw=structuredClone(report());raw.structure.rows.push({tag:'div',text:'Hello John Smith',url:'https://x.example/',role:'banner'});raw.structure.title='John';raw.run.readError='John 1234';raw.run.status='Jane Doe';raw.run.sections={'Jane Doe':{status:'partial'}};raw.structure.rows.push({tag:'x-acct-4321',type:'Jane',text:'x'});raw.cards[0].other=['evidence','balance'];
  const projected=bridgeReport(raw);
  assert.deepEqual(reportProblems(projected),[]);
- for(const never of ['John','x.example','1234','evidence'])assert.ok(!JSON.stringify(projected).includes(never),never);
- assert.equal(projected.structure.rows.at(-1).role,'banner');
+ for(const never of ['John','Jane','x.example','1234','4321','evidence'])assert.ok(!JSON.stringify(projected).includes(never),never);
+ assert.equal(projected.structure.rows.at(-2).role,'banner');assert.deepEqual(projected.structure.rows.at(-1),{text:'[word]'});
  assert.equal(bridgeReport({kind:'something else'}),null);
 });
 
@@ -151,7 +173,7 @@ test('redactedText and redactedIdentifier accept the redaction\'s own output and
  for(const line of ['Current balance $1,234.56','Minimum payment due Dec 19, 2030','積分 12,345 獎賞','You don\'t have a payment due right now.','Welcome back, John Smith','12ab'])
   assert.equal(redactedText(redactStructureText(line).replace(/\p{N}/gu,'#')),true,line);
  for(const id of ['accounts-name-link-button-100','acct-4111-balance','johnSmith','/account/4111/summary'])assert.equal(redactedIdentifier(redactStructureText(id,true).replace(/\p{N}/gu,'#')),true,id);
- for(const bad of ['John','Welcome John','$1,234.56','陳大文',42,null,'x'.repeat(121)])assert.equal(redactedText(bad),false,String(bad));
+ for(const bad of ['John','Welcome John','$1,234.56','陳大文','Ⓙⓐⓝⓔ','🅹🅰🅽🅴',42,null,'x'.repeat(121)])assert.equal(redactedText(bad),false,String(bad));
  for(const bad of ['johnSmith','acct-4111','/account/x/John',null])assert.equal(redactedIdentifier(bad),false,String(bad));
 });
 
@@ -218,11 +240,14 @@ test('the worker answers a problem-report request with the projected report, and
 });
 
 test('the PWA can have the connector only in a desktop Chromium; collection decides the rest',()=>{
- const nav=(brands,mobile)=>({userAgentData:{brands:brands.map(brand=>({brand,version:'131'})),mobile}});
+ const nav=(brands,mobile,platform='macOS')=>({userAgentData:{brands:brands.map(brand=>({brand,version:'131'})),mobile,platform}});
  assert.equal(connectorInstallable(nav(['Google Chrome','Chromium','Not_A Brand'],false)),true);
  assert.equal(connectorInstallable(nav(['Chromium','HeadlessChrome'],false)),true);
  assert.equal(connectorInstallable(nav(['Microsoft Edge','Chromium'],false)),true);
  assert.equal(connectorInstallable(nav(['Google Chrome','Chromium'],true)),false,'Chrome on a phone');
+ assert.equal(connectorInstallable(nav(['Google Chrome','Chromium'],false,'Android')),false,'a large Android tablet reports mobile:false');
+ for(const p of ['Windows','Linux','Chrome OS'])assert.equal(connectorInstallable(nav(['Google Chrome'],false,p)),true,p);
+ assert.equal(connectorInstallable(nav(['Google Chrome'],false,'')),false,'no platform');
  assert.equal(connectorInstallable({userAgent:'Mozilla/5.0 (Macintosh) AppleWebKit Safari/605'}),false,'Safari has no client hints');
  assert.equal(connectorInstallable({userAgent:'Mozilla/5.0 Firefox/133.0'}),false);
  assert.equal(connectorInstallable(undefined),false);

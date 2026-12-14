@@ -85,7 +85,13 @@ export function bridgeState(s){
 // once more here into a fixed shape, then checked by reportProblems: no page text, value, address or evidence crosses.
 const ARIA_ROLES=new Set('alert alertdialog application article banner button cell checkbox columnheader combobox complementary contentinfo definition dialog directory document feed figure form grid gridcell group heading img link list listbox listitem log main marquee math menu menubar menuitem menuitemcheckbox menuitemradio navigation none note option presentation progressbar radio radiogroup region row rowgroup rowheader scrollbar search searchbox separator slider spinbutton status switch tab table tablist tabpanel term textbox timer toolbar tooltip tree treegrid treeitem'.split(' '));
 const ISO=/^\d{4}-\d\d-\d\dT[\d:.]+Z$/;
-const RUN_TEXT=/^[A-Za-z_#.:\[\] -]{0,80}$/;
+// Run fields are our own lowercase codes (a page string the report redacted reads [word]); language tags, element
+// tags and input types have fixed shapes. A name has none of these shapes once it has a capital, a space or a digit.
+const CODE=/^(?:[a-z][a-z_]{0,39}|\[word\])$/;
+const LANG=/^(?:[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2})?$/;
+const TAG=/^(?:h[1-6]|[a-z]{1,15})$/;
+const ADAPTER=/^[a-z0-9#._-]{1,80}$/;
+const INPUT_TYPES=new Set('button checkbox color date datetime-local email file hidden image month number password radio range reset search select-multiple select-one submit tel text textarea time url week'.split(' '));
 const PLACEHOLDER=/\[word\]|\[字\]|\[x\]|#/g;
 const ROW_KEYS=['tag','role','id','aria','text','shadow','type'];
 const VERSION_SHAPE=/^\d{1,5}(?:\.\d{1,5}){0,3}$/,BUILD_SHAPE=/^[A-Za-z0-9._-]{1,80}$/;
@@ -94,32 +100,34 @@ const MAX_ROWS=1500,MAX_CARD_ROWS=300,MAX_CARD_PAGES=6;
 // (structure-report.js's fixed vocabulary). Anything else, a name or a merchant, fails.
 export function redactedText(v){
  if(typeof v!=='string'||v.length>120||/\p{N}/u.test(v))return false;
- return v.split(' ').every(token=>!/\p{L}/u.test(token.replace(PLACEHOLDER,''))||redactStructureText(token)===token);
+ // A token with no letter may hold only placeholders, punctuation and currency or math signs (not circled letters).
+ return v.split(' ').every(token=>{const rest=token.replace(PLACEHOLDER,'');return /\p{L}/u.test(rest)?redactStructureText(token)===token:/^[\p{P}\p{Sc}\p{Sm}®™©]*$/u.test(rest);});
 }
 // An element id, page path or hash: only vocabulary and generic page words, # for anything else.
 export const redactedIdentifier=v=>typeof v==='string'&&v.length<=160&&!/\p{N}/u.test(v)&&redactStructureText(v,true)===v;
 const text=v=>typeof v!=='string'?'':redactedText(v)?v:v.replace(/\p{N}/gu,'#').split(' ').map(t=>redactedText(t)?t:'[word]').join(' ').slice(0,120);
 const ident=v=>{const s=String(v??'').replace(/\p{N}/gu,'#').slice(0,160);return redactedIdentifier(s)?s:redactStructureText(s,true).replace(/\p{N}/gu,'#');};
-const tag=v=>String(v??'').replace(/[^a-z0-9-]/gi,'').slice(0,20).toLowerCase();
-const lang=v=>String(v??'').replace(/[^A-Za-z-]/g,'').slice(0,20);
-const row=r=>({...(r?.tag!=null?{tag:tag(r.tag)}:{}),...(ARIA_ROLES.has(r?.role)?{role:r.role}:{}),...(r?.id!=null?{id:ident(r.id)}:{}),...(r?.aria!=null?{aria:text(r.aria)}:{}),...(r?.text!=null?{text:text(r.text)}:{}),...(r?.shadow===true?{shadow:true}:{}),...(r?.type!=null?{type:lang(r.type)}:{})});
+const tag=v=>{const t=String(v??'').toLowerCase();return TAG.test(t)?t:undefined;};
+const lang=v=>{const l=String(v??'');return LANG.test(l)?l:'';};
+const inputType=v=>INPUT_TYPES.has(v)?v:undefined;
+const row=r=>({...(tag(r?.tag)?{tag:tag(r.tag)}:{}),...(ARIA_ROLES.has(r?.role)?{role:r.role}:{}),...(r?.id!=null?{id:ident(r.id)}:{}),...(r?.aria!=null?{aria:text(r.aria)}:{}),...(r?.text!=null?{text:text(r.text)}:{}),...(r?.shadow===true?{shadow:true}:{}),...(inputType(r?.type)?{type:r.type}:{})});
 const page=(p,max)=>({lang:lang(p?.lang),path:ident(p?.path),hashShape:ident(p?.hashShape),title:text(p?.title||''),rows:(Array.isArray(p?.rows)?p.rows:[]).slice(0,max).map(row)});
 const count=v=>Number.isInteger(v)&&v>=0&&v<=100000?v:null;
-const code=v=>typeof v==='string'&&RUN_TEXT.test(v)?v:null;
+const code=v=>typeof v==='string'&&CODE.test(v)?v:null;
 const codes=v=>Array.isArray(v)?v.map(code).filter(Boolean).slice(0,20):undefined;
 const shown=(o,keys)=>Object.fromEntries(keys.filter(k=>o?.[k]!==undefined).map(k=>[k,o[k]]));
 export function bridgeReport(r){
  if(!r||typeof r!=='object'||r.kind!=='cardybara-problem-report')return null;
  const run=r.run||{};
- const sections=Object.fromEntries(Object.entries(run.sections||{}).filter(([k])=>RUN_TEXT.test(k)).slice(0,10).map(([k,v])=>[k,shown({status:code(v?.status),reason:v?.reason===undefined?undefined:code(v.reason),missing:codes(v?.missing)},['status','reason','missing'])]));
- const structure=r.structure&&typeof r.structure==='object'?{capturedAt:ISO.test(r.structure.capturedAt)?r.structure.capturedAt:null,...(Array.isArray(r.structure.rows)?page(r.structure,MAX_ROWS):{}),
+ const sections=Object.fromEntries(Object.entries(run.sections||{}).filter(([k])=>CODE.test(k)).slice(0,10).map(([k,v])=>[k,shown({status:code(v?.status),reason:v?.reason===undefined?undefined:code(v.reason),missing:codes(v?.missing)},['status','reason','missing'])]));
+ const structure=r.structure&&typeof r.structure==='object'?{capturedAt:ISO.test(r.structure.capturedAt)?r.structure.capturedAt:null,...(['rows','lang','path','hashShape','title'].some(k=>r.structure[k]!==undefined)?page(r.structure,MAX_ROWS):{}),
   ...(Array.isArray(r.structure.cards)?{cards:r.structure.cards.filter(p=>/^card-\d{1,3}$/.test(p?.card)).slice(-MAX_CARD_PAGES).map(p=>({card:p.card,capturedAt:ISO.test(p.capturedAt)?p.capturedAt:null,...page(p,MAX_CARD_ROWS)}))}:{})}:null;
  return {schema:1,kind:'cardybara-problem-report',createdAt:ISO.test(r.createdAt)?r.createdAt:null,
   extension:{version:VERSION_SHAPE.test(r.extension?.version)?r.extension.version:null,build:BUILD_SHAPE.test(r.extension?.build)?r.extension.build:null},
   bank:Object.hasOwn(PROVIDERS,r.bank)?r.bank:null,region:['US','HK','CA'].includes(r.region)?r.region:null,
   run:{status:code(run.status),phase:code(run.phase),readError:code(run.readError),received:count(run.received),pages:count(run.pages),rejected:count(run.rejected),
-   rejectReasons:Object.fromEntries(Object.entries(run.rejectReasons||{}).filter(([k])=>RUN_TEXT.test(k)).slice(0,20).map(([k,v])=>[k,count(v)])),sections,
-   diagnostic:run.diagnostic?{adapterBuild:/^[A-Za-z0-9._#-]{1,80}$/.test(run.diagnostic.adapterBuild)?run.diagnostic.adapterBuild:null,language:lang(run.diagnostic.language)||null,locale:lang(run.diagnostic.locale)||null,cards:count(run.diagnostic.cards),fieldCount:count(run.diagnostic.fieldCount)}:null},
+   rejectReasons:Object.fromEntries(Object.entries(run.rejectReasons||{}).filter(([k])=>CODE.test(k)).slice(0,20).map(([k,v])=>[k,count(v)])),sections,
+   diagnostic:run.diagnostic?{adapterBuild:ADAPTER.test(run.diagnostic.adapterBuild)?run.diagnostic.adapterBuild:null,language:lang(run.diagnostic.language)||null,locale:lang(run.diagnostic.locale)||null,cards:count(run.diagnostic.cards),fieldCount:count(run.diagnostic.fieldCount)}:null},
   cards:(Array.isArray(r.cards)?r.cards:[]).slice(0,40).filter(c=>/^card-\d{1,3}$/.test(c?.card)).map(c=>({card:c.card,fields:Object.fromEntries(BILLING.map(k=>[k,['read','missing','not_due'].includes(c.fields?.[k])?c.fields[k]:'missing'])),other:(Array.isArray(c.other)?c.other:[]).filter(k=>FIELDS.includes(k))})),
   structure,privacy:PRIVACY_NOTE};
 }
@@ -138,27 +146,40 @@ export function reportProblems(r){
  // The connector's own version and build id (BUILD_ID), never anything from a page.
  if(r.extension?.version!==null&&!VERSION_SHAPE.test(r.extension?.version))bad('extension version');
  if(r.extension?.build!==null&&!BUILD_SHAPE.test(r.extension?.build))bad('extension build');
- // The run: our own codes (digits already #) and small counts. A string with a digit, or an amount, fails.
- const runValue=(v,path)=>{if(v===null||typeof v==='boolean')return;if(typeof v==='number'){if(count(v)===null)bad(path);return;}if(typeof v==='string'){if(!RUN_TEXT.test(v))bad(path);return;}
-  if(Array.isArray(v))return v.forEach((x,i)=>runValue(x,`${path}[${i}]`));if(typeof v==='object')for(const [k,x] of Object.entries(v)){if(!RUN_TEXT.test(k))bad(path+' key');runValue(x,`${path}.${k}`);}else bad(path);};
- only(r.run,['status','phase','readError','received','pages','rejected','rejectReasons','sections','diagnostic'],'run');runValue(r.run,'run');
+ // The run: each part with its exact keys, our own lowercase codes and small counts. Digit-free words, a name or a
+ // merchant, fail as surely as an amount.
+ const runCode=(v,what)=>{if(v!==null&&!(typeof v==='string'&&CODE.test(v)))bad(what);};
+ const runCount=(v,what)=>{if(v!==null&&count(v)===null)bad(what);};
+ const u=r.run;only(u,['status','phase','readError','received','pages','rejected','rejectReasons','sections','diagnostic'],'run');
+ if(u&&typeof u==='object'){
+  for(const k of ['status','phase','readError'])runCode(u[k],'run '+k);
+  for(const k of ['received','pages','rejected'])runCount(u[k],'run '+k);
+  if(!u.rejectReasons||typeof u.rejectReasons!=='object'||Array.isArray(u.rejectReasons))bad('run rejectReasons');
+  else for(const [k,v] of Object.entries(u.rejectReasons)){if(!CODE.test(k))bad('run rejectReasons key');runCount(v,'run rejectReasons');}
+  if(!u.sections||typeof u.sections!=='object'||Array.isArray(u.sections))bad('run sections');
+  else for(const [k,v] of Object.entries(u.sections)){if(!CODE.test(k))bad('run sections key');only(v,['status','reason','missing'],'run section');if(!v||typeof v!=='object')continue;
+   runCode(v.status??null,'run section status');if(v.reason!==undefined)runCode(v.reason,'run section reason');if(v.missing!==undefined&&(!Array.isArray(v.missing)||v.missing.some(x=>typeof x!=='string'||!CODE.test(x))))bad('run section missing');}
+  if(u.diagnostic!==null){const d=u.diagnostic;only(d,['adapterBuild','language','locale','cards','fieldCount'],'run diagnostic');
+   if(d&&typeof d==='object'){if(d.adapterBuild!==null&&!ADAPTER.test(d.adapterBuild))bad('run diagnostic adapterBuild');for(const k of ['language','locale'])if(d[k]!==null&&!(typeof d[k]==='string'&&d[k]&&LANG.test(d[k])))bad('run diagnostic '+k);runCount(d.cards,'run diagnostic cards');runCount(d.fieldCount,'run diagnostic fieldCount');}}
+ }
  if(!Array.isArray(r.cards)||r.cards.length>40)bad('cards');
  for(const c of Array.isArray(r.cards)?r.cards:[]){only(c,['card','fields','other'],'card');if(!/^card-\d{1,3}$/.test(c?.card))bad('card id');only(c?.fields,BILLING,'card fields');
   for(const v of Object.values(c?.fields||{}))if(!['read','missing','not_due'].includes(v))bad('card field');if(!Array.isArray(c?.other)||c.other.some(k=>!FIELDS.includes(k)))bad('card other');}
  const pageProblems=(p,max,what)=>{
-  if(typeof p.lang!=='string'||!/^[A-Za-z-]{0,20}$/.test(p.lang))bad(what+' lang');
+  if(typeof p.lang!=='string'||!LANG.test(p.lang))bad(what+' lang');
   for(const k of ['path','hashShape'])if(!redactedIdentifier(p[k]))bad(`${what} ${k}`);
   if(!redactedText(p.title))bad(what+' title');
   if(!Array.isArray(p.rows)||p.rows.length>max)return bad(what+' rows');
   p.rows.forEach((x,i)=>{const at=`${what} row ${i}`;only(x,ROW_KEYS,at);if(!x||typeof x!=='object')return;
-   if(x.tag!==undefined&&!/^[a-z0-9-]{0,20}$/.test(x.tag))bad(at+' tag');if(x.role!==undefined&&!ARIA_ROLES.has(x.role))bad(at+' role');if(x.type!==undefined&&!/^[A-Za-z-]{0,20}$/.test(x.type))bad(at+' type');
+   if(x.tag!==undefined&&!TAG.test(x.tag))bad(at+' tag');if(x.role!==undefined&&!ARIA_ROLES.has(x.role))bad(at+' role');if(x.type!==undefined&&!INPUT_TYPES.has(x.type))bad(at+' type');
    if(x.id!==undefined&&!redactedIdentifier(x.id))bad(at+' id');for(const k of ['aria','text'])if(x[k]!==undefined&&!redactedText(x[k]))bad(`${at} ${k}`);if(x.shadow!==undefined&&x.shadow!==true)bad(at+' shadow');});
  };
  if(r.structure!==null){
   const s=r.structure;only(s,['capturedAt','lang','path','hashShape','title','rows','cards'],'structure');
   if(s&&typeof s==='object'){
    if(s.capturedAt!==null&&!ISO.test(s.capturedAt))bad('structure capturedAt');
-   if(s.rows!==undefined)pageProblems(s,MAX_ROWS,'page');
+   // A page's fields are checked whenever any of them is there: title, path or lang cannot ride along without rows.
+   if(['rows','lang','path','hashShape','title'].some(k=>s[k]!==undefined))pageProblems(s,MAX_ROWS,'page');
    if(s.cards!==undefined){if(!Array.isArray(s.cards)||s.cards.length>MAX_CARD_PAGES)bad('card pages');else s.cards.forEach((p,i)=>{only(p,['card','capturedAt','lang','path','hashShape','title','rows'],'card page');if(!/^card-\d{1,3}$/.test(p?.card))bad('card page id');if(p?.capturedAt!==null&&!ISO.test(p?.capturedAt))bad('card page capturedAt');if(p&&typeof p==='object')pageProblems(p,MAX_CARD_ROWS,'card page '+i);});}
   }
  }

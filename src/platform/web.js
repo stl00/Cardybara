@@ -10,8 +10,10 @@ import {findConnector,bridgeCollection} from './connector.js';
 import {GATEWAY_ORIGIN,gatewayConfigured} from '../../extension-next/model-client.js';
 let push=null;
 // User-agent client hints exist only in Chromium; a browser without them (Safari, Firefox) cannot have the connector.
+// A large Android tablet reports mobile:false, so the platform must be a desktop one too.
+const DESKTOP=['Windows','macOS','Linux','Chrome OS'];
 export function connectorInstallable(nav=globalThis.navigator){
- try{const ua=nav?.userAgentData;return !!ua&&ua.mobile===false&&Array.isArray(ua.brands)&&ua.brands.some(b=>/^(?:Google Chrome|Chromium)$/.test(b?.brand));}catch{return false;}
+ try{const ua=nav?.userAgentData;return !!ua&&ua.mobile===false&&DESKTOP.includes(ua.platform)&&Array.isArray(ua.brands)&&ua.brands.some(b=>/^(?:Google Chrome|Chromium)$/.test(b?.brand));}catch{return false;}
 }
 // When the connector did not answer at start-up: ask again after these delays, then stop until the next page load.
 const RETRY_MS=[5000,15000,45000];
