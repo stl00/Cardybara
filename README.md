@@ -42,6 +42,8 @@ npm run build:release
 npm run check:release-package
 ```
 
+`npm run check:release` queues on one machine: its `precheck:release` hook (`scripts/release-lock.mjs`) waits while another run of it is in progress, because two at once time out each other's browser tests. The wait is printed once a minute; CI does not queue.
+
 Where new tests and strings go, so parallel changes do not edit the same lines:
 
 - **Tests:** add `tests/<feature>.test.mjs`. `npm run test:refresh` (`scripts/run-tests.mjs`) runs every `tests/**/*.test.mjs` except the few listed in that script's `SEPARATE`, each of which names the npm script that runs it instead; no `package.json` edit is needed. A narrower script such as `check:chase` still lists its own files.
