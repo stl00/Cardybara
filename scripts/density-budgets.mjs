@@ -191,8 +191,9 @@ SCREENS.push(
 for (const [id, rows] of [['ext-overview', '.payment-row'], ['ext-wallet', '.wallet-card'], ['ext-credits', '.credit-row']]) SCREENS.find(s => s.id === id).mustNotShow = noProvenance(rows);
 
 // #1079: every phone screen again in zh-CN, the wallet's source language, with the same budgets and must-show items. The
-// numbers are what zh-CN showed when it was first measured (2026-12-14), before any UI change. Overview shows 7 buttons
-// against 6, as the shorter Chinese Plaid offer lets a second payment row's menu into the first viewport: report until #1154.
+// numbers are what zh-CN showed when it was first measured (2026-12-14), before any UI change. Overview showed 7 buttons
+// against 6, as the shorter Chinese Plaid offer let a second payment row's menu into the first viewport. #1154 removed the
+// offer's button, which repeated the heading's "Add card", so every zh-CN screen enforces.
 const ZH_BASELINE = {
   overview: {buttons: 7, tags: 2, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
   wallet: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 4, primaries: 1, unnamed: 0},
@@ -211,6 +212,6 @@ const ZH_BASELINE = {
   'drawer-busy': {buttons: 2, tags: 1, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
   'credits-busy': {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 0, buttons: 1, primaries: 0, unnamed: 0},
 };
-const chinese = phone => ({...phone, id: phone.id + '-zh', label: phone.label + ', zh-CN', route: phone.id, language: 'zh-CN', mode: phone.id === 'overview' ? 'report' : 'enforce', baseline: ZH_BASELINE[phone.id],
+const chinese = phone => ({...phone, id: phone.id + '-zh', label: phone.label + ', zh-CN', route: phone.id, language: 'zh-CN', baseline: ZH_BASELINE[phone.id],
   ...(phone.mustShow && {mustShow: phone.mustShow.map(m => ({...m, tag: m.tag === OVERDUE_TAG ? OVERDUE_TAG_ZH : m.tag}))})});
 SCREENS.push(...SCREENS.filter(s => s.runtime !== 'extension').map(chinese));

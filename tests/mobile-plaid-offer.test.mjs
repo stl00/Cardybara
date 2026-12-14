@@ -1,9 +1,9 @@
 // #581: the Overview Plaid offer on a 375x812 phone, in real headless Chrome (dist/web, loopback only, synthetic wallet).
-// The gateway is an in-page stub, so no request leaves the machine. Signed-in wallet with no Plaid link: the card shows and
-// its button asks the gateway for a Link session and navigates to the page it returns. With a link, dismissed, or when the
-// gateway says plaid_unavailable: no card. Signed out: the button opens the sign-in sheet; a sign-in (simulated by storing
-// the session the gateway would hand out) then continues into Link. The extension build never shows it (the pure condition is
-// covered in tests/plaid-offer.test.mjs).
+// The gateway is an in-page stub, so no request leaves the machine. Signed-in wallet with no Plaid link: the card shows,
+// without a button of its own (#1154); the heading's "Add card" asks the gateway for a Link session and navigates to the
+// page it returns. With a link, dismissed, or when the gateway says plaid_unavailable: no card. Signed out: that button
+// opens the sign-in sheet; a sign-in (simulated by storing the session the gateway would hand out) then continues into Link.
+// The extension build never shows the card (the pure condition is covered in tests/plaid-offer.test.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PHONE, withPhone} from './helpers/mobile-chrome.mjs';
@@ -39,7 +39,7 @@ const run = (fn, opts) => withPhone(fn, {...opts, dir: buildDir, onEvent: msg =>
 const linkNav = nav => nav.filter(u => u.startsWith(GATEWAY + '/v2/plaid/link'));
 
 for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
-  test(`${lang} signed in, no Plaid link: the Overview card shows, fits the phone and its button opens Plaid Link`, {timeout: 90000, skip}, async () => {
+  test(`${lang} signed in, no Plaid link: the Overview card shows, fits the phone and the add button opens Plaid Link`, {timeout: 90000, skip}, async () => {
     const opts = {init: init(lang), nav: []};
     await run(async c => {
       await c.goto('/#overview');
@@ -49,7 +49,8 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
       assert.ok(a.scrollWidth <= PHONE.width, `${lang}: no horizontal scroll`);
       assert.deepEqual(a.overflow, [], `${lang}: nothing outside the viewport`);
       assert.deepEqual(a.small, [], `${lang}: controls under 44 px`);
-      await c.tap('.plaid-offer .ant-btn');
+      assert.equal(await c.evaluate(`document.querySelectorAll('.plaid-offer .ant-btn').length`), 0, `${lang}: the offer repeats no button (#1154)`);
+      await c.tap('.page-heading .add-card-plaid-primary');
       for (let i = 0; i < 100 && !linkNav(opts.nav).length; i++) await c.pause(50);
     }, opts);
     assert.equal(linkNav(opts.nav).length, 1, `${lang}: signed-in click went to the gateway's Link page`);
@@ -91,7 +92,7 @@ test('signed out: the button opens sign-in first, then continues into Plaid Link
   await run(async c => {
     await c.goto('/#overview');
     await c.until(`document.querySelector('.plaid-offer')`, 'the Plaid offer');
-    await c.tap('.plaid-offer .ant-btn');
+    await c.tap('.page-heading .add-card-plaid-primary');
     await c.until(`document.querySelector('.account-drawer.ant-drawer-open .account-sheet')`, 'the account sheet');
     assert.equal(linkNav(opts.nav).length, 0, 'nothing opens before sign-in');
     // The sign-in itself is the account flow's own test; here the session it would store arrives.
