@@ -40,6 +40,9 @@ export const web={
  // Chrome extension. A phone, Safari or Firefox cannot; there the wallet says bank reading needs the desktop connector.
  // Asked only while `collection` is absent: when the connector answered, the wallet shows the connections themselves.
  get connectorInstallable(){return connectorInstallable();},
+ // The wallet hand-over (#1118): the extension install a hand-over address names, if it answers hello; else null.
+ // Only for that one request: collection keeps using the connector this build knows.
+ handover:id=>findConnector({id})||Promise.resolve(null),
  // Called once before the wallet renders. Nothing to try (no connector id in this build, or a browser that gives the page no
  // extension port API, as when no extension lists this origin) answers undefined at once; otherwise a promise that
  // settles after the connector's hello, or after a short timeout without it, with `collection` added only on hello.

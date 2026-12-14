@@ -1,6 +1,9 @@
 // The Chrome extension's side of the platform: the only file in src/ that calls the browser extension API.
 // Shared code imports `platform` from './platform' and never reaches for it directly.
-import {signInUrl,sessionFromRedirect} from '../extensionSignIn.js';
+import {APP_ORIGIN,signInUrl,sessionFromRedirect} from '../extensionSignIn.js';
+import {handoverUrl} from '../walletHandover.js';
+// extension-next/bridge.js HANDOVER_KEY: the worker reads the offered wallet from here (a test keeps the two equal).
+export const HANDOVER_KEY='cardybara:wallet-handover';
 import {speechCapability} from './speech.js';
 const NOTIFICATIONS={permissions:['notifications']};
 export const extension={
@@ -45,6 +48,13 @@ export const extension={
  // wallet opens that page in a normal tab. The web wallet (web.js) goes there in its own window instead.
  plaid:{
   open:url=>chrome.tabs.create({url})
+ },
+ // The wallet hand-over to the PWA (#1118): `offer` stores what the wallet page hands over for the worker, which sends it
+ // only when the PWA asks over the bridge, then opens the PWA at an address naming this install's id. `read` answers
+ // what is stored (with the PWA's confirmation once it came), or null. Nothing here deletes the wallet page's storage.
+ handover:{
+  read:async()=>(await chrome.storage.local.get(HANDOVER_KEY))[HANDOVER_KEY]??null,
+  offer:async offer=>{const url=handoverUrl(APP_ORIGIN,chrome.runtime.id);if(!url)throw Error('no_extension_id');const kept=(await chrome.storage.local.get(HANDOVER_KEY))[HANDOVER_KEY];await chrome.storage.local.set({[HANDOVER_KEY]:{...offer,...(kept?.openedFor?{openedFor:kept.openedFor}:{})}});await chrome.tabs.create({url});}
  },
  // The extension background's assistant and parser: one request in, its answer out.
  assistant:{
