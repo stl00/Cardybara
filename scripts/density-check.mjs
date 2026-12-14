@@ -2,8 +2,8 @@
 // screen at 375x812 in headless Chrome with a synthetic 5-card wallet and a fixed clock (loopback only; every other
 // request is answered by an in-page stub), counts what is visible in the first viewport, and prints the table against
 // scripts/density-budgets.mjs. The `-busy` screens use a busier synthetic wallet (#750) and also check that the overdue
-// tag stays on screen. Exits 1 when an enforcing screen is over budget, a screen cannot be measured, or a must-show
-// item is missing. `unnamed` (#1053) counts visible, enabled button / [role=button] / a[href] / .ant-btn on the whole screen
+// tag stays on screen and that no row or page heading says where a figure came from (#1080). Exits 1 when an enforcing screen is over budget, a screen cannot be measured, or a must-show
+// item is missing, or a must-not-show one is there. `unnamed` (#1053) counts visible, enabled button / [role=button] / a[href] / .ant-btn on the whole screen
 // with no accessible name (no text, aria-label, aria-labelledby or title; aria-hidden icons are not text).
 // The `-zh` screens (#1079) are every phone screen again with the wallet in zh-CN.
 // The `ext-` screens (#751) measure the packaged extension's wallet page (release/, installed unpacked in a clean profile
@@ -115,7 +115,7 @@ const SETUP = {settings: SETTINGS_SETUP, account: ACCOUNT_SETUP, 'overview-empty
 
 // Runs in the page.
 const measureExpression = screen => `(()=>{
-  const cfg=${JSON.stringify({within: screen.within || null, rows: screen.rows || null, rowButtonExclude: screen.rowButtonExclude || null, buttonExclude: screen.buttonExclude || null, filters: screen.filters || null, paragraphExclude: screen.paragraphExclude || null, mustShow: screen.mustShow || null})};
+  const cfg=${JSON.stringify({within: screen.within || null, rows: screen.rows || null, rowButtonExclude: screen.rowButtonExclude || null, buttonExclude: screen.buttonExclude || null, filters: screen.filters || null, paragraphExclude: screen.paragraphExclude || null, mustShow: screen.mustShow || null, mustNotShow: screen.mustNotShow || null})};
   const root=cfg.within?document.querySelector(cfg.within):document.body;
   if(!root)return null;
   const rendered=el=>{const r=el.getBoundingClientRect();if(!(r.width>0&&r.height>0))return false;
@@ -137,6 +137,15 @@ const measureExpression = screen => `(()=>{
     out.buttonsPerRow=most(r=>all('.ant-btn',r).filter(b=>!cfg.rowButtonExclude||!b.matches(cfg.rowButtonExclude)).length);}
   if(cfg.filters)out.filterRows=all(cfg.filters).length;
   if(cfg.mustShow)out.shown=Object.fromEntries(cfg.mustShow.map(m=>[m.name,all(m.row).filter(r=>!m.rowText||r.innerText.includes(m.rowText)).some(r=>(!m.firstViewport||inView(r))&&all('.ant-tag',r).some(t=>t.innerText.trim()===m.tag&&(!m.firstViewport||inView(t))))]));
+  // #1080: text nodes, so a transparent or hidden child of a row is not read as visible.
+  const visibleText=el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let s='';
+    for(let n;(n=w.nextNode());)if(rendered(n.parentElement)&&inView(n.parentElement))s+=n.textContent;return s;};
+  if(cfg.mustNotShow)out.hidden=Object.fromEntries(cfg.mustNotShow.map(m=>{
+    const scope=sel=>[...document.querySelectorAll(sel)].filter(rendered);
+    if(m.collapsed){const found=scope(m.collapsed);return [m.name,found.length?found.filter(e=>e.querySelector('[aria-expanded="true"]')).length:null];}
+    // No row at all means the screen was not measured, so a renamed selector cannot pass quietly.
+    return [m.name,scope(m.rows).length?scope(m.in).filter(e=>new RegExp(m.phrase,'u').test(visibleText(e))).length:null];
+  }));
   return out;
 })()`;
 
@@ -167,6 +176,11 @@ export function judge(screens, measured) {
   for (const screen of screens) for (const m of screen.mustShow || []) {
     const shown = measured[screen.id]?.shown?.[m.name];
     rows.push({screen: screen.label, metric: m.name, count: shown === undefined ? null : shown ? 1 : 0, need: 1, mode: screen.mode, over: shown === false, failed: shown !== true});
+  }
+  // #1080: and what must not: `count` is the rows that show provenance, or the sections found open.
+  for (const screen of screens) for (const m of screen.mustNotShow || []) {
+    const count = measured[screen.id]?.hidden?.[m.name];
+    rows.push({screen: screen.label, metric: m.name, count: count ?? null, budget: 0, mode: screen.mode, over: count > 0, failed: count !== 0});
   }
   return {rows, failed: rows.some(r => r.failed)};
 }
@@ -218,5 +232,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const title = `First viewport: web ${PHONE.width}x${PHONE.height}, extension (ext-) ${DESKTOP.width}x${DESKTOP.height}; synthetic 5-card wallet (busy: 6 cards); en-US, -zh zh-CN`;
   console.log(`${title}\n\n${table}`);
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `### UI density\n\n${title}\n\n${table}\n`);
-  if (result.failed) { console.error('\ndensity-check: an enforcing screen is over its budget, or a must-show item is missing (scripts/density-budgets.mjs)'); process.exit(1); }
+  if (result.failed) { console.error('\ndensity-check: an enforcing screen is over its budget, a must-show item is missing or a must-not-show one is visible (scripts/density-budgets.mjs)'); process.exit(1); }
 }

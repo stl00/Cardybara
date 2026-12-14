@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {OVERDUE_TAG, OVERDUE_TAG_ZH, SCREENS} from '../scripts/density-budgets.mjs';
+import {OVERDUE_TAG, OVERDUE_TAG_ZH, PROVENANCE, SCREENS} from '../scripts/density-budgets.mjs';
 import {formatTable, judge, runDensity} from '../scripts/density-check.mjs';
 import {withPhone} from './helpers/mobile-chrome.mjs';
 import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
@@ -41,6 +41,18 @@ const overdueTile = withTag => `<!doctype html><meta charset="utf-8"><meta name=
   <div class="tile">•••• 1111 ${withTag ? `<span class="ant-tag">${OVERDUE_TAG}</span>` : '<span class="ant-tag">11/28 payment</span>'}<span class="ant-tag" style="display:none">${OVERDUE_TAG}</span></div>
   <div style="margin-top:2000px" class="tile">•••• 1111 <span class="ant-tag">${OVERDUE_TAG}</span></div>
 </div>`;
+// #1080: provenance on a tile or a row, and the same screen without it. The sentence in a hidden or transparent child, or
+// below the first viewport, or outside a row and the heading, is not on screen. The data source section open or closed.
+const provenance = (name, shown, expanded) => writeFile(join(dir, name + '.html'), `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><div id="root">
+  <div class="page-heading">Overview</div>
+  <div class="tile">•••• 1111 <span>Due 2026-11-28 (inferred)</span> <span>Not read</span>${shown}
+    <span style="display:none">Read 2026-11-08</span><span style="opacity:0">Balance updated 2026-11-08</span></div>
+  <p>From your bank · read 2026-11-08</p>
+  <div style="margin-top:2000px" class="tile">Year inferred from the read date</div>
+  <div class="card-data-source"><div role="button" aria-expanded="${expanded}">Data source</div></div>
+</div>`);
+await provenance('quiet', '', false);
+await provenance('noisy-row', '<span class="ant-tag">Balance updated 2026-11-08</span>', true);
 await writeFile(join(dir, 'with-tag.html'), overdueTile(true));
 await writeFile(join(dir, 'without-tag.html'), overdueTile(false));
 // #1053: icon-only controls. The first page has five unnamed ones (a bare icon button, a link, a role=button, an icon whose own
@@ -149,6 +161,32 @@ test('the red line: a missing overdue tag fails, in either mode', {timeout: 9000
     assert.match(formatTable(missing), /\| without \| overdue tag \| 0 \| >= 1 \| - \| \w+ \| FAIL \|/);
   }
   assert.equal(judge([screen('with', 'enforce')], {}).failed, true, 'not measured');
+});
+
+test('a provenance line on a tile or row, or an open data source, fails in either mode (#1080)', {timeout: 90000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
+  const screen = (id, mode) => ({id, label: id, mode, budget: {}, mustNotShow: [
+    {name: 'no provenance', in: '.tile,.page-heading', rows: '.tile', phrase: PROVENANCE.source},
+    {name: 'data source collapsed', collapsed: '.card-data-source'}]});
+  const routes = {quiet: c => c.goto('/quiet.html'), 'noisy-row': c => c.goto('/noisy-row.html')};
+  const quiet = await runDensity({dir, screens: [screen('quiet', 'enforce')], routes, init: ''});
+  assert.deepEqual(quiet.measured.quiet.hidden, {'no provenance': 0, 'data source collapsed': 0});
+  assert.equal(quiet.failed, false);
+  for (const mode of ['enforce', 'report']) {
+    const noisy = await runDensity({dir, screens: [screen('noisy-row', mode)], routes, init: ''});
+    assert.equal(noisy.failed, true, mode);
+    assert.match(formatTable(noisy), /\| noisy-row \| no provenance \| 1 \| <= 0 \| - \| \w+ \| FAIL \|/);
+    assert.match(formatTable(noisy), /\| noisy-row \| data source collapsed \| 1 \| <= 0 \| - \| \w+ \| FAIL \|/);
+  }
+  assert.equal(judge([screen('quiet', 'enforce')], {}).failed, true, 'not measured');
+});
+
+test('the provenance guard is on the busy screens, their zh-CN runs and the extension mirrors (#1080)', () => {
+  for (const id of ['overview-busy', 'wallet-busy', 'credits-busy', 'overview-busy-zh', 'wallet-busy-zh', 'credits-busy-zh', 'ext-overview', 'ext-wallet', 'ext-credits'])
+    assert.equal(SCREENS.find(s => s.id === id).mustNotShow?.[0].phrase, PROVENANCE.source, id);
+  for (const id of ['drawer-busy', 'drawer-busy-zh']) assert.equal(SCREENS.find(s => s.id === id).mustNotShow?.[0].collapsed, '.card-data-source', id);
+  for (const text of ['来自银行 · 读取于 11/08', '來自銀行 · 尚未讀取金額', 'Read 2026-11-08', '余额更新于 11/08', 'Balance updated Nov 8', '（年份按读取日期推断）', ' (year inferred from the read date)', '本地导入记录'])
+    assert.match(text, PROVENANCE);
+  for (const text of ['（推断）', ' (inferred)', 'Not read', '还款日未读取', 'Read time unknown', '2 cards were not read']) assert.doesNotMatch(text, PROVENANCE);
 });
 
 test('the busy screens (#750) have the calm budgets and check the overdue tag', () => {
