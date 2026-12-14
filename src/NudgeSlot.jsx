@@ -1,7 +1,7 @@
 import React from 'react';
 
 // Quiet UI (#682): one banner per screen. Highest priority first; errors outrank nudges.
-export const NUDGE_PRIORITY=['error','overdue','plaid','home-screen','backup','unjudged'];
+export const NUDGE_PRIORITY=['error','overdue','handover','plaid','home-screen','backup','unjudged'];
 
 export function orderNudges(nudges){
  const list=(nudges||[]).filter(n=>n&&n.node!=null&&n.node!==false);
