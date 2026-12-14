@@ -15,7 +15,8 @@
 // names, tool names of the switch rule and model names in ALLOWED_MODELS (an invalid switch shows as `invalid`) reach the body:
 // never a client id, question, answer, card or address. docs/GATEWAY.md ("Weekly report") describes it.
 import {readConfig,withSettings,callLedger,SETTINGS_KEY} from './gateway.js';
-import {readThresholds,itemsByStatus,cloudflareApi,githubApi} from './alerts.js';
+import {readThresholds,itemsByStatus,cloudflareApi,githubApi,bankReadCounts} from './alerts.js';
+import {HEALTH_OUTCOMES} from '../../extension-next/health-core.js';
 import {countItems,itemsCountable} from './plaid.js';
 import {walletMaxBytes} from './accounts.js';
 import {ROUTE_NAMES,CLIENT_CHANNELS,CLIENT_BUILD,ACCOUNT_ERRORS} from './metrics.js';
@@ -101,6 +102,9 @@ export function queries(week,now){
   // Stored wallet size (#1066): double4 = wallet_bytes of the successful wallet pushes (sync_push points) of the week. Read
   // apart from the strict queries (readWalletRows): a failure only turns the line into n/a.
   walletSize:`SELECT SUM(_sample_interval) AS writes, MAX(double4) AS largest, quantileWeighted(0.95, double4, _sample_interval) AS p95 FROM cardybara_agent_metrics WHERE blob1 = 'account' AND blob2 = 'sync_push' AND double4 > 0 AND ${w} FORMAT JSON`,
+  // Bank reads (#1132): the connector's read-health points of the week per bank and outcome. Read apart from the strict
+  // queries (readBankReadRows): a failure only turns the line into n/a.
+  bankReads:`SELECT blob2 AS bank, blob4 AS outcome, SUM(_sample_interval) AS count FROM cardybara_agent_metrics WHERE blob1 = 'health' AND ${w} GROUP BY bank, outcome FORMAT JSON`,
   // Plaid slots (#861): the 429 plaid_limit answers of POST /v2/plaid/link (Plaid points, blob3 the error code).
   plaidLimit:`SELECT SUM(_sample_interval) AS refusals FROM cardybara_agent_metrics WHERE blob1 = 'plaid' AND blob3 = 'plaid_limit' AND ${w} FORMAT JSON`,
  };
@@ -211,6 +215,21 @@ export async function readRefusalRows(env,fetch,week,now){
  try{return await sqlRows(env,fetch,queries(week,now).refusals);}catch{return null;}
 }
 
+export async function readBankReadRows(env,fetch,week,now){
+ try{return await sqlRows(env,fetch,queries(week,now).bankReads);}catch{return null;}
+}
+/**
+ * `Bank reads (connector read-health reports):` then one row per bank, `- Chase: 12 reads, ok 10, partial 1, ...` (#1132).
+ * banks: bankReadCounts' result, null when the query failed (`n/a`), empty for `none`. Registry names and fixed codes only.
+ */
+export function bankReadLines(banks){
+ const title='Bank reads (connector read-health reports):';
+ if(!banks)return [title+' n/a'];
+ const names=Object.keys(banks).sort();
+ if(!names.length)return [title+' none'];
+ return [title,...names.map(bank=>`- ${bank}: ${n(HEALTH_OUTCOMES.reduce((t,o)=>t+banks[bank][o],0))} reads, ${HEALTH_OUTCOMES.map(o=>`${o} ${n(banks[bank][o])}`).join(', ')}`)];
+}
+
 export const WALLET_FLAG_PERCENT=75;
 /** Row of the walletSize query to {writes, largest, p95} in bytes, or null for no writes (or an unreadable row). */
 export function walletSize(rows){
@@ -234,7 +253,7 @@ export function walletLine(size,cap){
 
 /** Reads the week's figures; throws when any query fails, so a partial report is never posted. */
 export async function readFigures(env,fetch,week,now){
- const {tools:_tools,walletSize:_walletSize,refusals:_refusals,tokens:_tokens,tokensPrev:_tokensPrev,...strict}=queries(week,now),rows=Object.fromEntries(await Promise.all(Object.entries(strict).map(async([k,v])=>[k,await sqlRows(env,fetch,v)])));
+ const {tools:_tools,walletSize:_walletSize,refusals:_refusals,tokens:_tokens,tokensPrev:_tokensPrev,bankReads:_bankReads,...strict}=queries(week,now),rows=Object.fromEntries(await Promise.all(Object.entries(strict).map(async([k,v])=>[k,await sqlRows(env,fetch,v)])));
  const one=k=>rows[k][0]||{};
  const t=one('turns');
  // Only codes of the fixed shape reach the body; anything else is counted as `other`.
@@ -339,6 +358,7 @@ export function reportBody(week,f,spend,running,mailIncluded=3000,plaidItemLimit
  lines.push('','Account, Plaid and web push routes (requests / 5xx):');
  if(f.routes.length)for(const r of f.routes)lines.push(`- ${r.route}: ${n(r.requests)} / ${n(r.serverErrors)}`);else lines.push('- no requests');
  lines.push('',clientsLine(f.clients));
+ if('bankReads' in f)lines.push('',...bankReadLines(f.bankReads));
  if('walletSize' in f)lines.push('',walletLine(f.walletSize,walletCap));
  if('refusals' in f)lines.push('',refusalsLine(f.refusals));
  if('tokenUsage' in f)lines.push('',tokensLine(f.tokenUsage,{week:f.turns,before:f.latency?.before?.turns},minTurns));
@@ -418,6 +438,9 @@ export async function runWeeklyReport(env,{fetch=(...a)=>globalThis.fetch(...a),
   // Stored wallet size (#1066): read apart too; a failure only blanks its line (undefined = n/a, null = no writes).
   const walletRows=await readWalletRows(env,fetch,week,t);
   figures.walletSize=walletRows?walletSize(walletRows):undefined;
+  // Bank reads (#1132): read apart too; a failure only blanks its line.
+  const bankRows=await readBankReadRows(env,fetch,week,t);
+  figures.bankReads=bankRows?bankReadCounts(bankRows):null;
   // Refusal codes (#915): read apart too; a failure only blanks its line.
   const refusalRows=await readRefusalRows(env,fetch,week,t);
   figures.refusals=refusalRows?refusalUsage(refusalRows):null;

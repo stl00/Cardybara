@@ -95,6 +95,12 @@ export function metricsPoint(ctx,durationMs){
  if(plaidName)return {indexes:['plaid'],blobs:['plaid',plaidName,accountError(r.error)],doubles:[count(r.status),count(durationMs)]};
  const webpushName=WEBPUSH_NAMES[r.route+' '+ctx.request?.method];
  if(webpushName)return {indexes:['webpush'],blobs:['webpush',webpushName,accountError(r.error)],doubles:[count(r.status),count(durationMs)]};
+ // A read-health report (#1132): the validated body's own fixed words, only when the route accepted it. No address,
+ // client id or build: nothing that says who sent it.
+ if(r.route==='connector_health'){
+  const h=r.status===204?m.health:null;
+  return h?{indexes:['health'],blobs:['health',h.bank,h.connector,h.outcome,h.read.join(','),h.duration],doubles:[h.recipe]}:null;
+ }
  if(r.route!=='agent'&&r.route!=='chat')return null;
  const answered=r.route==='agent'?!!r.answered:r.status===200&&!r.error;
  return {
@@ -120,6 +126,10 @@ export async function shortHash(value){
  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)));
  return [...bytes.slice(0,4)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
+
+/** A `health` data point (#1132; blob1 = 'health'): one per accepted read-health report of the connector. */
+export const HEALTH_BLOBS=['route','bank','connector','outcome','read','duration'];
+export const HEALTH_DOUBLES=['recipe'];
 
 /** Doubles of a `push` data point (route `push` is the only blob): one point per push sender run that was not skipped. */
 export const PUSH_DOUBLES=['due','sent','gone','failed','expired','devices','oldest_due_age_s'];

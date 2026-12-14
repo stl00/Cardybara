@@ -12,8 +12,12 @@ import {PORT_NAME,bridgeOrigins,bridgeSender,bridgeUrl,bridgeRequest,bridgeState
 import {collectReport} from './problem-report.js';
 import {createReminderWorker} from './reminder-worker.js';
 import {connectorRecipes} from './recipes.js';
+import {sendHealth,healthEnabled} from './health.js';
+import {HEALTH_SETTING} from './health-core.js';
 createReminderWorker({chrome}).listen();
-export const engine=new Engine({load:async()=>(await chrome.storage.local.get(STATE_KEY))[STATE_KEY],save:s=>chrome.storage.local.set({[STATE_KEY]:s}),uuid:()=>crypto.randomUUID(),now:()=>Date.now()});
+export const engine=new Engine({load:async()=>(await chrome.storage.local.get(STATE_KEY))[STATE_KEY],save:s=>chrome.storage.local.set({[STATE_KEY]:s}),uuid:()=>crypto.randomUUID(),now:()=>Date.now(),
+ // One content-free read-health line per finished bank read (#1132), unless switched off in the wallet's Settings.
+ ended:(job,{readBefore})=>void sendHealth(job,{readBefore,recipe:recipes.version()})});
 const agent=createAgent({apply:items=>engine.approve(items),changed:async()=>notify(await engine.load())});
 const ownPage=sender=>sender.id===chrome.runtime.id&&sender.url?.split('#')[0]===chrome.runtime.getURL('index.html');
 const walletUrl=()=>chrome.runtime.getURL('index.html');
@@ -28,7 +32,7 @@ export const ready=(async()=>{await chrome.storage.local.setAccessLevel({accessL
 const recipes=connectorRecipes(chrome);void ready.then(()=>recipes.refresh()).catch(()=>{});
 const bounded=(promise,ms=8000)=>{let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('operation_timeout')),ms)})]).finally(()=>clearTimeout(timer));};
 function publicState(s){return {schema:2,runtimeBuild:BUILD_ID,revision:s.revision,discoveredCards:s.discoveredCards||[],run:s.run?{id:s.run.id,status:s.run.status,startedAt:s.run.startedAt,jobs:s.run.jobs.map(({bank,status,received,finishedAt,guideExpiresAt,phase,sections,pages,rejected,rejectReasons,tabId,diagnostic,readError,cardErrors})=>({bank,status,received,finishedAt,guideExpiresAt,phase,sections,pages,rejected,rejectReasons,tabId,diagnostic,readError,cardErrors}))}:null,records:s.records,disabled:s.disabled,lastBankJobs:s.lastBankJobs||{},agentRecords:s.agentRecords||[]};}
-async function exposedState(s){const d=await chrome.storage.local.get('cardybara:last-capture-error');return {...publicState(s),lastCaptureError:d['cardybara:last-capture-error']||null};}
+async function exposedState(s){const d=await chrome.storage.local.get('cardybara:last-capture-error');return {...publicState(s),lastCaptureError:d['cardybara:last-capture-error']||null,healthReports:await healthEnabled(chrome)};}
 // Sends over the bridge only a message that holds no tab id, evidence or page text (bridge.js); anything else is dropped.
 // A message that fails the check is replaced by a bare error, so the PWA is told instead of waiting for a push that never comes.
 const bridgeSafe=message=>bridgeProblems(message).length?{type:'error',ok:false,...(typeof message?.requestId==='string'?{requestId:message.requestId}:{}),error:FAILED}:message;
@@ -133,6 +137,7 @@ async function perform(m,owner){
  let s;
   if(m.type==='refresh'){s=await engine.start(m,owner);void notify(s);void next();}
   else if(m.type==='focus-bank'){s=await engine.load();const job=s.run?.jobs.find(j=>j.bank===m.bank);if(!Number.isInteger(job?.tabId))throw Error('bank_tab_missing');const tab=await chrome.tabs.get(job.tabId);if(!guidedPage(m.bank,tab.url))throw Error('bank_tab_changed');await chrome.tabs.update(tab.id,{active:true});}
+  else if(m.type==='health-reports'){await chrome.storage.local.set({[HEALTH_SETTING]:m.enabled});s=await engine.load();}
   else if(m.type==='cancel'){s=await engine.cancel(owner);await notify(s);}
   else if(['disconnect','clear','connect'].includes(m.type)){s=await engine.bank(m.bank,m.type,owner);if(['clear','disconnect'].includes(m.type)){await agent.invalidate(m.bank);const k='cardybara:problem-structure',kept=(await chrome.storage.local.get(k))[k]||{};if(kept[m.bank]){delete kept[m.bank];await chrome.storage.local.set({[k]:kept});}}await publish(s);}
   else if(m.type==='remove-card'){s=await engine.removeCard(m,owner);await agent.invalidate(m.bank);await publish(s);}

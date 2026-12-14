@@ -12,7 +12,14 @@ export class Engine{
  serial(fn){const p=this.tail.then(fn);this.tail=p.catch(()=>{});return p;}
  approve(items){return this.serial(async()=>{const s=await this.load();if(items.some(i=>s.disabled.includes(i.bank)))throw Error('bank_disabled');const merged=mergeRecords(s.agentRecords||[],items);if(JSON.stringify(merged).length>2000000)throw Error('agent_storage_limit');s.agentRecords=merged;return this.save(s);});}
  async load(){const s=await this.io.load();if(!s)return blank();if(s.schema!==2)throw Error('unsupported_storage_version');return structuredClone(s);}
- async save(s){s.revision++;await this.io.save(s);return s;}
+ async save(s){
+  // A started read that just ended is told to io.ended once (#1132); `health` marks it and goes before the state is stored.
+  const ended=this.io.ended?(s.run?.jobs||[]).filter(j=>j.health&&!pending(j)):[];
+  for(const j of ended)delete j.health;
+  s.revision++;await this.io.save(s);
+  for(const j of ended)try{this.io.ended(structuredClone(j),{readBefore:Object.keys(s.records[j.bank]||{}).length>0});}catch{}
+  return s;
+ }
  recover(){return this.serial(async()=>{const s=await this.load();let migrated=false;for(const j of s.run?.jobs||[])if(j.sections?.reward?.status==='updated'&&!Number.isInteger(j.sections.reward.readCards)){j.sections.reward.status='partial';migrated=true;}if(migrated)await this.save(s);if(s.run?.status==='running'){for(const j of s.run.jobs)if(pending(j))j.status='interrupted';s.run.status='interrupted';await this.save(s);}return s;});}
  start(input,owner,{scheduled=false,manual=false}={}){return this.serial(async()=>{
   const m=request(input),s=await this.load();if(s.run?.status==='running')throw Error('busy');
@@ -26,7 +33,7 @@ export class Engine{
   if(scheduled&&manual)s.run.manual=true;
   await this.save(s);return s;
  });}
- claim(){return this.serial(async()=>{const s=await this.load();if(s.run?.status!=='running'||s.run.jobs.some(j=>pending(j)&&j.status!=='queued'))return null;const j=s.run.jobs.find(j=>j.status==='queued');if(!j)return null;j.status='opening';j.startedAt=this.io.now();j.deadline=j.startedAt+60000;await this.save(s);return {runId:s.run.id,generation:s.run.generation,...j};});}
+ claim(){return this.serial(async()=>{const s=await this.load();if(s.run?.status!=='running'||s.run.jobs.some(j=>pending(j)&&j.status!=='queued'))return null;const j=s.run.jobs.find(j=>j.status==='queued');if(!j)return null;j.status='opening';j.health=true;j.startedAt=this.io.now();j.deadline=j.startedAt+60000;await this.save(s);return {runId:s.run.id,generation:s.run.generation,...j};});}
  mutate(ctx,fn){return this.serial(async()=>{const s=await this.load(),r=s.run,j=r?.jobs.find(j=>j.attemptId===ctx.attemptId);if(r?.status!=='running'||r.generation!==ctx.generation||!j||!pending(j)||(ctx.navigation!==undefined&&j.navigation!==ctx.navigation))return null;await fn(j,s);if(r.jobs.every(j=>!pending(j)))r.status='complete';await this.save(s);return s;});}
  bind(ctx,tabId,owned){return this.mutate(ctx,j=>{if(j.status!=='opening')throw Error('invalid_phase');j.tabId=tabId;j.owned=owned;j.guideExpiresAt=this.io.now()+900000;j.status='navigating';j.loadStarted=false;});}
  loading(ctx){return this.mutate(ctx,j=>{if(j.status==='capturing'){j.navigation++;j.status='navigating';}if(j.status==='navigating')j.loadStarted=true;});}
@@ -34,7 +41,7 @@ export class Engine{
  current(ctx){return this.load().then(s=>s.run?.status==='running'&&s.run.generation===ctx.generation&&s.run.jobs.some(j=>j.attemptId===ctx.attemptId&&j.navigation===ctx.navigation&&pending(j)));}
  progress(ctx,phase,sections){return this.mutate(ctx,j=>{j.enriching=true;j.phase=phase;j.sections=sections;j.enrichmentStartedAt??=this.io.now();j.deadline=j.enrichmentStartedAt+600000;});}
  discover(ctx,rows){return this.mutate(ctx,(j,s)=>{
-  const cards=normalizeDiscoveredCards(j.bank,rows);s.discoveredCards??=[];
+  const cards=normalizeDiscoveredCards(j.bank,rows);s.discoveredCards??=[];j.identified=cards.length;
   for(const c of cards){
    if(j.cards.some(old=>old.tail===c.tail)||j.excludedTails?.includes(c.tail)||s.dismissedCards?.some(d=>d.bank===c.bank&&d.tail===c.tail))continue;
    const old=s.discoveredCards.find(old=>old.bank===c.bank&&old.tail===c.tail);
@@ -59,8 +66,8 @@ export class Engine{
   if(action!=='read')return s;
   if(r.jobs.some(x=>pending(x)))throw Error('busy');
   if(this.io.now()>(j.guideExpiresAt||r.startedAt+900000))throw Error('guide_expired');
-  j.guideExpiresAt=j.guideExpiresAt||r.startedAt+900000;j.attemptId=this.io.uuid();j.navigation++;j.status='navigating';j.loadStarted=true;
-  j.startedAt=this.io.now();j.deadline=j.startedAt+60000;for(const key of ['finishedAt','received','enriching','enrichmentStartedAt','phase','sections','pages','rejected','rejectReasons','diagnostic','cardErrors'])delete j[key];r.status='running';
+  j.guideExpiresAt=j.guideExpiresAt||r.startedAt+900000;j.attemptId=this.io.uuid();j.navigation++;j.status='navigating';j.loadStarted=true;j.health=true;
+  j.startedAt=this.io.now();j.deadline=j.startedAt+60000;for(const key of ['finishedAt','received','enriching','enrichmentStartedAt','phase','sections','pages','rejected','rejectReasons','diagnostic','cardErrors','identified'])delete j[key];r.status='running';
   return this.save(s);
  });}
  // Stops the run, including a job that waits at needs-login: it ends cancelled as a stop on its guide would. Only a
