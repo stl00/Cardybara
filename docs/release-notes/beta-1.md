@@ -1,4 +1,4 @@
-# Cardybara 0.2.0-beta.1 — friends beta / 朋友测试版
+# Cardybara — friends beta / 朋友测试版
 
 Status: **ready to tag**, checked against `main` on 2026-11-11 (see "Coverage" at the end). The in-extension page 关于这个版本 / About this version (`src/ReleaseNotes.jsx`) carries the same user-facing content; keep the two in step.
 

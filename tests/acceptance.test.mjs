@@ -6,17 +6,20 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {recheckLiveEval,findLiveEvalRun,openRegressionIssueCount} from '../scripts/live-eval-evidence.mjs';
-import {validateAcceptance,artifactBuildId,dueYearEvidenced,REQUIRED_CASES,REQUIRED_BANKS} from '../scripts/acceptance.mjs';
+import {validateAcceptance,artifactBuildId,artifactTag,dueYearEvidenced,REQUIRED_CASES,REQUIRED_BANKS} from '../scripts/acceptance.mjs';
 import {readZipEntry} from '../scripts/read-zip.mjs';
+import {productVersion} from '../scripts/version.mjs';
 import {BUILD_ID} from '../extension-next/build-info.js';
 const HOLDOUT=JSON.parse(readFileSync(new URL('../evals/holdout/manifest.json',import.meta.url),'utf8'));
 function fixture(){return {schema:1,artifactSha256:'a'.repeat(64),runtimeBuild:'fixture-build',verifiedAt:new Date().toISOString(),environment:{freshChromeProfile:true,oldBackupImported:false,developerServicesRequired:false,extensionId:'a'.repeat(32)},heldOutEval:{dataset:HOLDOUT.dataset,datasetSha256:HOLDOUT.sha256,mode:'offline',artifactSha256:'a'.repeat(64),runtimeBuild:'fixture-build',sourceCommit:'c'.repeat(40),ranAt:new Date().toISOString(),passed:HOLDOUT.caseCount,total:HOLDOUT.caseCount,failed:[]},liveEval:{runId:1234,headSha:'c'.repeat(40),conclusion:'success',finishedAt:new Date().toISOString()},cases:Object.fromEntries(REQUIRED_CASES.map(c=>[c,{status:'passed',mode:'real-chrome',evidence:'Synthetic validator test; not real acceptance.'}])),banks:Object.fromEntries(REQUIRED_BANKS.map(bank=>[bank,{status:'passed',cardCount:1,visibleCardCount:1,runtimeBuild:'fixture-build',capturedAt:new Date().toISOString(),cards:[{fields:Object.fromEntries(['reward','balance','statement','minimum','due'].map(f=>[f,{status:'observed',capturedAt:new Date().toISOString(),...(f==='due'?{date:'2030-01-15',yearEvidence:'Payment due January 15, 2030 (synthetic)'}:{})}]))}]}]))};}
 const options={sha256:'a'.repeat(64),runtimeBuild:'fixture-build',sourceCommit:'c'.repeat(40),openRegressionIssues:0};
-// A throwaway repository whose release tag stands in for the candidate's source commit.
+// A throwaway repository whose release tag stands in for the candidate's source commit. As for a real release (#1137),
+// the tag is v<product version> computed at the tagged commit, and the candidate ZIP's manifest carries that version.
 function taggedRepo(dir){
- const label=JSON.parse(readFileSync('release.json','utf8')).label,git=(...a)=>execFileSync('git',a,{cwd:dir,encoding:'utf8'}).trim();
- git('init','-q');git('-c','user.name=test','-c','user.email=test@example.invalid','-c','commit.gpgsign=false','commit','-q','--allow-empty','-m','candidate');git('-c','tag.gpgsign=false','tag','v'+label);
- return git('rev-parse','HEAD');
+ const git=(...a)=>execFileSync('git',a,{cwd:dir,encoding:'utf8'}).trim();
+ git('init','-q');git('-c','user.name=test','-c','user.email=test@example.invalid','-c','commit.gpgsign=false','commit','-q','--allow-empty','-m','candidate');
+ const version=productVersion({cwd:dir,env:{}});git('-c','tag.gpgsign=false','tag','v'+version);
+ return {source:git('rev-parse','HEAD'),version,manifest:JSON.stringify({manifest_version:3,version})};
 }
 test('release gate fails closed without actual installation and every bank field',()=>{
  assert.equal(validateAcceptance({},options).passed,false);const r=fixture();assert.equal(validateAcceptance(r,options).passed,true);
@@ -79,15 +82,23 @@ test('the artifact build is read from the packaged file',t=>{
  assert.throws(()=>readZipEntry(bytes,'missing.js'),/no missing\.js/);assert.throws(()=>artifactBuildId(Buffer.from('not a zip, just some synthetic bytes')),/Not a ZIP/);
  makeZip(zip,{'build-info.js':'export const OTHER=1;'});assert.throws(()=>artifactBuildId(readFileSync(zip)),/does not declare/);
 });
+test('the candidate names its release tag by the product version in its manifest',t=>{
+ const dir=mkdtempSync(path.join(tmpdir(),'cardybara-acceptance-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const zip=path.join(dir,'c.zip'),tag=manifest=>{makeZip(zip,{'manifest.json':JSON.stringify(manifest)});return artifactTag(readFileSync(zip));};
+ assert.equal(tag({version:'1.0.569'}),'v1.0.569');
+ // An old prerelease label, a two-part version or none is not a product version.
+ for(const manifest of [{version:'0.2.0',version_name:'0.2.0-beta.1'},{version:'0.2.0-beta.1'},{version:'1.0'},{version:1},{}])assert.throws(()=>tag(manifest),/no product version/,JSON.stringify(manifest));
+ makeZip(zip,{'build-info.js':'x'});assert.throws(()=>artifactTag(readFileSync(zip)),/no manifest\.json/);
+});
 test('promotion checks the build inside the ZIP, not the checkout',t=>{
  const dir=mkdtempSync(path.join(tmpdir(),'cardybara-acceptance-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
- const label=JSON.parse(readFileSync('release.json','utf8')).label,zip=path.join(dir,'candidate.zip'),evidence=path.join(dir,'report.json'),published=path.join(dir,'published');
- makeZip(zip,{'build-info.js':"export const BUILD_ID='zip-build';\n",'build-scope.js':'export const BUILD_BANKS=null;\n'});
+ const zip=path.join(dir,'candidate.zip'),evidence=path.join(dir,'report.json'),published=path.join(dir,'published');
+ const {source,version,manifest}=taggedRepo(dir);
+ makeZip(zip,{'build-info.js':"export const BUILD_ID='zip-build';\n",'build-scope.js':'export const BUILD_BANKS=null;\n','manifest.json':manifest});
  const sha256=createHash('sha256').update(readFileSync(zip)).digest('hex');
  // A stand-in gh: never reaches GitHub, reports a matching draft and records whether publishing was attempted.
- const draft=JSON.stringify({isDraft:true,tagName:'v'+label,assets:[{name:'candidate.zip',digest:'sha256:'+sha256}]});
+ const draft=JSON.stringify({isDraft:true,tagName:'v'+version,assets:[{name:'candidate.zip',digest:'sha256:'+sha256}]});
  writeFileSync(path.join(dir,'gh'),`#!/bin/sh\nif [ "$1" = "api" ] && echo "$2" | grep -q actions/runs; then cat '${path.join(dir,'live-run')}'; elif [ "$1" = "issue" ]; then cat '${path.join(dir,'issues')}'; elif [ "$1" = "api" ]; then cat '${path.join(dir,'remote-commit')}'; elif [ "$2" = "edit" ]; then touch '${published}'; else echo '${draft}'; fi\n`);chmodSync(path.join(dir,'gh'),0o755);
- const source=taggedRepo(dir);
  const liveRun=(change={})=>writeFileSync(path.join(dir,'live-run'),JSON.stringify({id:1234,head_sha:source,conclusion:'success',updated_at:liveAt,path:'.github/workflows/live-evals.yml',head_branch:'main',...change}));
  const liveAt=new Date().toISOString();liveRun();writeFileSync(path.join(dir,'issues'),'[]');
  const promote=(build,change={})=>{rmSync(published,{force:true});const r=fixture();r.artifactSha256=sha256;r.runtimeBuild=build;Object.assign(r.heldOutEval,{artifactSha256:sha256,runtimeBuild:build,sourceCommit:source},change);r.liveEval={runId:1234,headSha:source,conclusion:'success',finishedAt:liveAt};for(const bank of REQUIRED_BANKS)r.banks[bank].runtimeBuild=build;writeFileSync(evidence,JSON.stringify(r));return spawnSync(process.execPath,[path.resolve('scripts/promote-release.mjs'),zip,evidence,'--publish'],{cwd:dir,env:{...process.env,PATH:dir+path.delimiter+process.env.PATH},encoding:'utf8'});};
@@ -104,13 +115,13 @@ test('promotion checks the build inside the ZIP, not the checkout',t=>{
 });
 test('the acceptance command refuses a build that is not the one in the ZIP',t=>{
  const dir=mkdtempSync(path.join(tmpdir(),'cardybara-acceptance-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
- const zip=path.join(dir,'c.zip'),evidence=path.join(dir,'r.json');makeZip(zip,{'build-info.js':"export const BUILD_ID='zip-build';\n",'build-scope.js':'export const BUILD_BANKS=null;\n'});
- const source=taggedRepo(dir);
+ const {source,version,manifest}=taggedRepo(dir);
+ const zip=path.join(dir,'c.zip'),evidence=path.join(dir,'r.json');makeZip(zip,{'build-info.js':"export const BUILD_ID='zip-build';\n",'build-scope.js':'export const BUILD_BANKS=null;\n','manifest.json':manifest});
  writeFileSync(path.join(dir,'gh'),'#!/bin/sh\necho "[]"\n');chmodSync(path.join(dir,'gh'),0o755);
  const check=build=>{const r=fixture();r.artifactSha256=createHash('sha256').update(readFileSync(zip)).digest('hex');r.runtimeBuild=build;Object.assign(r.heldOutEval,{artifactSha256:r.artifactSha256,runtimeBuild:build,sourceCommit:source});r.liveEval.headSha=source;for(const bank of REQUIRED_BANKS)r.banks[bank].runtimeBuild=build;writeFileSync(evidence,JSON.stringify(r));return spawnSync(process.execPath,[path.resolve('scripts/acceptance.mjs'),zip,evidence,build],{cwd:dir,env:{...process.env,PATH:dir+path.delimiter+process.env.PATH},encoding:'utf8'});};
  const old=check('old-build');assert.equal(old.status,1);assert.match(old.stdout,/not the build in this artifact/);
  assert.equal(check('zip-build').status,0);
- const label=JSON.parse(readFileSync('release.json','utf8')).label;execFileSync('git',['tag','-d','v'+label],{cwd:dir,stdio:'ignore'});
+ assert.match(version,/^\d+\.\d+\.1$/,'one commit: build 1');execFileSync('git',['tag','-d','v'+version],{cwd:dir,stdio:'ignore'});
  const untagged=check('zip-build');assert.notEqual(untagged.status,0);assert.match(untagged.stderr,/Release tag v.* not found/);
 });
 test('the gate fails closed unless the frozen held-out assistant eval ran on this candidate',()=>{

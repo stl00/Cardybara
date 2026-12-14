@@ -37,7 +37,9 @@ if private:
  for n in paths:
   if private_scan.scannable(n) and private_scan.hit(private,(r/n).read_bytes()):raise SystemExit('Owner private value in: '+private.label(n))
 if '--package' in sys.argv:
- cfg=json.loads((r/'release.json').read_text());p=r/'release'/('cardybara-'+cfg['label']+'.zip')
+ cfg=json.loads((r/'release.json').read_text())
+ # The product version of this checkout (scripts/version.mjs, #1137) names the package and is its manifest version.
+ version=subprocess.run(['node',str(r/'scripts/version.mjs')],cwd=r,check=True,stdout=subprocess.PIPE,text=True).stdout.strip();p=r/'release'/('cardybara-'+version+'.zip')
  p=next((Path(a.split('=',1)[1]) for a in sys.argv if a.startswith('--package-file=')),p)
  if private:private_scan.scan_zip(private,p)
  with zipfile.ZipFile(p) as z:
@@ -53,7 +55,11 @@ if '--package' in sys.argv:
   # The bridge (#1114): only the PWA's origin may connect, and the key is release.json's or none.
   assert m.get('externally_connectable')=={'matches':['https://cardybara.dev/*']},'externally_connectable must list only the PWA origin'
   assert m.get('key')==cfg.get('connectorKey'),'manifest key differs from release.json connectorKey'
-  assert m['manifest_version']==3 and m['version']==cfg['version'];assert not m.get('content_scripts');assert 'notifications' not in m['permissions'] and 'notifications' in m['optional_permissions'],'Notifications must stay optional';assert not any(x.startswith('http:') for x in m['host_permissions'])
+  assert m['manifest_version']==3 and m['version']==version and 'version_name' not in m,'manifest version must be the product version '+version
+  # The wallet's About view shows the same version (src/version.js), so the two can never disagree.
+  shown=re.compile(rb'["\'`]'+re.escape(version.encode())+rb'["\'`]')
+  assert any(shown.search(z.read(n)) for n in names if n.startswith('assets/') and n.endswith('.js')),'wallet bundle does not show version '+version
+  assert not m.get('content_scripts');assert 'notifications' not in m['permissions'] and 'notifications' in m['optional_permissions'],'Notifications must stay optional';assert not any(x.startswith('http:') for x in m['host_permissions'])
   # The packaged worker's bank scope is release.json's, the same text the wallet bundle was built with.
   scope=cfg.get('banks') if isinstance(cfg.get('banks'),list) else None
   marker='cardybara-scope:'+(','.join(scope) if scope else 'all')

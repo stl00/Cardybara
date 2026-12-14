@@ -1,9 +1,9 @@
-// #767: the installed web app moves to a new deploy. Two `build:web` outputs that differ only in their commit SHA (A and
-// B) are served in turn from one loopback origin to headless Chrome at 375x812 with a synthetic wallet. A adds a card
+// #767: the installed web app moves to a new deploy. Two `build:web` outputs that differ only in their commit SHA and
+// build number (A and B) are served in turn from one loopback origin to headless Chrome at 375x812 with a synthetic wallet. A adds a card
 // and its worker caches the shell; the server then switches to B and the app is reopened. The page that opens is A's
 // (the shell is cache-first) while B's worker installs, takes control and deletes A's cache; the open page shows the
 // "new version" notice, and a lazily loaded file of the old build that is gone neither breaks the page nor throws.
-// The notice's reload then shows B: B's SHA on the About page, A's card still there, only B's cache left.
+// The notice's reload then shows B: B's product version on the About page (#1137), A's card still there, only B's cache left.
 // It runs in test:web, so in CI (its own `Web checks and mobile E2E` job, not the time-limited package job) and in the
 // web deploy gate.
 import test from 'node:test';
@@ -21,12 +21,15 @@ import {GUIDE_KEY} from '../src/webFirstLaunch.js';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const SHA = {A: 'aaaaaaa', B: 'bbbbbbb'};
+// A new deploy is a new commit, so its build number is one more (scripts/version.mjs).
+const BUILD = {aaaaaaa: '101', bbbbbbb: '102'};
+const {version: BASE} = JSON.parse(readFileSync(join(root, 'release.json'), 'utf8'));
 const TAIL = '4321';
 // A lazily loaded file of the old build that the new deploy no longer has.
 const GONE = '/assets/old-build-chunk-767.js';
 
 function build(sha, outDir) {
-  const r = spawnSync('npx', ['vite', 'build', '--mode', 'web', '--outDir', outDir, '--emptyOutDir', '--bypass-lock'], {cwd: root, encoding: 'utf8', env: {...process.env, CARDYBARA_COMMIT_SHA: sha}});
+  const r = spawnSync('npx', ['vite', 'build', '--mode', 'web', '--outDir', outDir, '--emptyOutDir', '--bypass-lock'], {cwd: root, encoding: 'utf8', env: {...process.env, CARDYBARA_COMMIT_SHA: sha, CARDYBARA_BUILD_NUMBER: BUILD[sha]}});
   assert.equal(r.status, 0, `build:web (${sha}) failed:\n` + r.stdout.slice(-2000) + r.stderr.slice(-2000));
   const sw = readFileSync(join(outDir, 'sw.js'), 'utf8');
   return {dir: outDir, cache: sw.match(/const CACHE = "([^"]+)"/)[1], entry: readFileSync(join(outDir, 'index.html'), 'utf8').match(/src="(\/assets\/index-[^"]+\.js)"/)[1]};
@@ -101,7 +104,7 @@ test('an installed web app moves from build A to build B: notice on the open pag
       assert.equal(await c.evaluate(`document.querySelectorAll('#cardybara-update').length`), 1, 'still one notice');
       assert.ok(await c.evaluate(`!!document.querySelector('#root > *')`), 'the wallet is still shown');
 
-      // Reload from the notice: B, with A's card, B's SHA on the About page and only B's cache.
+      // Reload from the notice: B, with A's card, B's version on the About page and only B's cache.
       await c.tap('#cardybara-update button');
       await c.until(`document.querySelector('#root > *')&&[...document.scripts].some(s=>(s.getAttribute('src')||'')===${JSON.stringify(B.entry)})`, 'B after the reload', 15000);
       await c.tap('.mobile-tabbar [data-nav-key="wallet"]');
@@ -110,7 +113,7 @@ test('an installed web app moves from build A to build B: notice on the open pag
       assert.equal(await c.evaluate(`!!document.getElementById('cardybara-update')`), false, 'no notice once B runs');
       await c.tap('.mobile-tabbar [data-nav-key="more"]');
       await c.tap('.more-links button', '关于 Cardybara');
-      await c.until(`document.querySelector('.ant-modal-container')?.innerText.includes('版本 ${SHA.B}')`, 'B\'s SHA on the About page');
+      await c.until(`document.querySelector('.ant-modal-container')?.innerText.includes('版本 ${BASE}.${BUILD[SHA.B]}')`, 'B\'s version on the About page');
       assert.deepEqual(await cacheKeys(), [B.cache]);
       const expected = `log: Failed to load resource: the server responded with a status of 404 (Not Found) (${origin}${GONE})`;
       assert.deepEqual(c.errors.filter(e => e !== expected), [], 'no uncaught exception or console error, the missing old file included');

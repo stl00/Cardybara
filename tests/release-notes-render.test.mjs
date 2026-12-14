@@ -9,11 +9,13 @@ import {scopeSource} from '../scripts/build-scope.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const mods = new Map();
+// What a build defines (scripts/version.mjs): both pages show the product version, MAJOR.MINOR.BUILD (#1137).
+const VERSION = '1.0.569';
 // `scope` is a release config: the bundle then carries that bank scope, as the packaged extension does.
 async function load(scope = null) {
   if (mods.has(scope)) return mods.get(scope);
   const plugins = scope ? [{name: 'scope', setup: b => b.onLoad({filter: /extension-next[\\/]build-scope\.js$/}, () => ({contents: scopeSource(scope), loader: 'js'}))}] : [];
-  const {outputFiles: [bundle]} = await build({plugins, stdin: {contents: `import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';import ReleaseNotes from './src/ReleaseNotes.jsx';import {activateLanguage} from './src/i18n-core.js';
+  const {outputFiles: [bundle]} = await build({plugins, define: {__PRODUCT_VERSION__: JSON.stringify(VERSION)}, stdin: {contents: `import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';import ReleaseNotes from './src/ReleaseNotes.jsx';import {activateLanguage} from './src/i18n-core.js';
 export const render=(props,lang)=>{activateLanguage(lang);return renderToStaticMarkup(React.createElement(ReleaseNotes,props));};`, resolveDir: root, loader: 'jsx'}, bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', loader: {'.css': 'empty', '.png': 'empty', '.svg': 'empty', '.webp': 'empty', '.jpg': 'empty'}, logLevel: 'silent'});
   const module = {exports: {}};
   new Function('module', 'exports', 'require', bundle.text)(module, module.exports, createRequire(new URL('../package.json', import.meta.url)));
@@ -60,7 +62,7 @@ test('the web page names none of the extension-only things and shows the web pri
     }
     assert.doesNotMatch(html, /bank-identity|ant-tag/, `${lang}: no supported-bank tags`);
     assert.match(html, /data-build-scope="cardybara-scope:/, 'the package audit marker stays on both pages');
-    assert.ok(body.includes(tr('版本 {0}', lang).replace('{0}', release.label)), `${lang}: version`);
+    assert.ok(body.includes(tr('版本 {0}', lang).replace('{0}', VERSION)), `${lang}: version`);
   }
   const en = text(render({collects: false}, 'en-US'));
   for (const s of ['Supported banks', 'Chrome Web Store', 'uninstalling the extension', 'Uninstalling the extension', 'Generate report', 'Create problem report']) assert.ok(!en.includes(s), s);
@@ -86,7 +88,7 @@ const pieces = html => [...html.split(/<[^>]+>/), ...[...html.matchAll(/\s(?:alt
 
 test('every item on the extension page renders in the selected language', async () => {
   // The version line is the one piece with a parameter whose Chinese wording both scripts share.
-  const shared = new Set(Object.entries(translations['zh-TW']).filter(([k, v]) => k === v).map(([k]) => k.replace('{0}', release.label)));
+  const shared = new Set(Object.entries(translations['zh-TW']).filter(([k, v]) => k === v).map(([k]) => k.replace('{0}', VERSION)));
   for (const [name, scope] of [['all banks', null], ['release scope', release]]) {
     const {render} = await load(scope);
     const source = new Set(pieces(render({collects: true}, 'zh-CN')));

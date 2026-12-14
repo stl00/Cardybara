@@ -8,6 +8,7 @@ import {join} from 'node:path';
 import {commitSha, webAppPlugin} from '../scripts/web-build.mjs';
 import {build} from 'esbuild';
 import release from '../release.json' with {type: 'json'};
+import {productVersionPlugin} from '../scripts/version.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 let mod;
@@ -25,11 +26,14 @@ export const render=(props,lang)=>{activateLanguage(lang);return renderToStaticM
   }
   return module.exports;
 }
-const load = async () => mod ??= await bundleAbout();
+// What every Vite build defines (scripts/version.mjs, #1137); the web build's commit stays defined beside it.
+const VERSION = '1.0.569';
+const define = {__PRODUCT_VERSION__: JSON.stringify(VERSION), __WEB_COMMIT__: '"abc1234"'};
+const load = async () => mod ??= await bundleAbout({define});
 const expected = {
-  'zh-CN': [`版本 ${release.label}`, '作者：Ollie Sun', '隐私说明', '安全问题反馈', '版本说明', '数据来源与说明', '当前 2 条卡片记录。'],
-  'zh-TW': [`版本 ${release.label}`, '作者：Ollie Sun', '私隱說明', '安全問題回報', '版本說明', '資料來源與說明'],
-  'en-US': [`Version ${release.label}`, 'Author: Ollie Sun', 'One wallet for your credit card', 'Privacy notice', 'Security reporting', 'Release notes', 'Sources and notes'],
+  'zh-CN': [`版本 ${VERSION}`, '作者：Ollie Sun', '隐私说明', '安全问题反馈', '版本说明', '数据来源与说明', '当前 2 条卡片记录。'],
+  'zh-TW': [`版本 ${VERSION}`, '作者：Ollie Sun', '私隱說明', '安全問題回報', '版本說明', '資料來源與說明'],
+  'en-US': [`Version ${VERSION}`, 'Author: Ollie Sun', 'One wallet for your credit card', 'Privacy notice', 'Security reporting', 'Release notes', 'Sources and notes'],
 };
 const text = html => html.replace(/<[^>]+>/g, '');
 
@@ -48,25 +52,31 @@ test('the data-source explanation follows whether this runtime reads bank pages'
   assert.doesNotMatch(render({collects: false, cardCount: 0}, 'en-US'), /Refreshing visits the bank website/);
 });
 
-// #666: the web build is identified by its commit, the extension by its release.json label.
+// #1137: the user sees one product version, MAJOR.MINOR.BUILD, in the web app and in the extension; never the commit.
 const version = async options => text((await bundleAbout(options)).render({collects: false, cardCount: 0, onRelease() {}}, 'en-US'));
-const define = {__WEB_COMMIT__: '"abc1234"'};
 
-test('the web About view shows the commit SHA instead of the release label', async () => {
+test('the web About view shows the product version, not the commit SHA', async () => {
   const shown = await version({define});
-  assert.ok(shown.includes('Version abc1234'), shown);
-  assert.ok(!shown.includes(release.label));
-});
-
-test('the extension About view keeps the release.json label', async () => {
-  const globals = {location: {protocol: 'chrome-extension:'}, chrome: {runtime: {id: 'synthetic'}}};
-  const shown = await version({define, globals});
-  assert.ok(shown.includes(`Version ${release.label}`), shown);
+  assert.ok(shown.includes(`Version ${VERSION}`), shown);
   assert.ok(!shown.includes('abc1234'));
 });
 
-test('a web build without a commit falls back to the release label', async () => {
-  assert.ok((await version({define: {__WEB_COMMIT__: '""'}})).includes(`Version ${release.label}`));
+test('the extension About view shows the same product version', async () => {
+  const globals = {location: {protocol: 'chrome-extension:'}, chrome: {runtime: {id: 'synthetic'}}};
+  const shown = await version({define, globals});
+  assert.ok(shown.includes(`Version ${VERSION}`), shown);
+  assert.ok(!shown.includes('abc1234'));
+});
+
+test('a bundle without the define shows release.json MAJOR.MINOR with build 0', async () => {
+  assert.match(release.version, /^\d+\.\d+$/);
+  assert.ok((await version({define: {__WEB_COMMIT__: '""'}})).includes(`Version ${release.version}.0`));
+});
+
+test('every Vite build defines the product version; the web build still defines its commit', () => {
+  const env = {CARDYBARA_BUILD_NUMBER: '569'};
+  assert.deepEqual(productVersionPlugin({root, env}).config({}, {command: 'build'}).define, {__PRODUCT_VERSION__: JSON.stringify(`${release.version}.569`)});
+  assert.match(readFileSync(new URL('../vite.config.mjs', import.meta.url), 'utf8'), /plugins:\[buildScopePlugin\(root\),productVersionPlugin\(\{root\}\),/);
 });
 
 test('the web build takes its SHA from the workflow, CI or git, and never fails without one', () => {

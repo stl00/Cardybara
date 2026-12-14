@@ -44,8 +44,9 @@ async function readKey(){
 }
 /**
  * This build, named on every request to the hosted service (#881) so the gateway's metrics can tell which builds still
- * call it before a tool schema changes: the web build's short commit (Vite defines __WEB_COMMIT__ there, as for its
- * About page, src/platform/web.js), else the extension's release.json label (the packaged manifest's version_name).
+ * call it before a tool schema changes: the web build's short commit (Vite defines __WEB_COMMIT__ there,
+ * src/platform/web.js), else the extension manifest's version_name (packages before #1137, e.g.
+ * 0.2.0-beta.1) or version (the product version, e.g. 1.0.569).
  * Only a value of the gateway's shape (gateway/src/metrics.js CLIENT_BUILD) is sent; anything else sends nothing.
  */
 const BUILD=/^[0-9][0-9A-Za-z.-]{0,31}$|^[0-9a-f]{7,12}$/;

@@ -9,6 +9,7 @@ import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {scopeSource,scopeBanks,buildScopePlugin} from '../scripts/build-scope.mjs';
 import {artifactBanks,validateAcceptance,REQUIRED_BANKS} from '../scripts/acceptance.mjs';
+import {productVersion} from '../scripts/version.mjs';
 import {BUILD_BANKS} from '../extension-next/build-scope.js';
 import {ACTIVE_BANKS,PROVIDERS,CONNECTABLE_BANKS,SCOPED,connectable,scopedBanks,bankOrder} from '../extension-next/providers.js';
 import {visibleConnections,selectableBanks,selectableRegions,defaultRefreshBanks} from '../src/walletRegistry.js';
@@ -35,8 +36,10 @@ test('source and tests keep every bank; only a build writes a scope',()=>{
 
 test('the beta release is scoped to Chase and Amex US, with its notes in the package',()=>{
  assert.equal(release.channel,'beta');assert.deepEqual(scopeBanks(release),BETA);
- assert.match(release.label,/^\d+\.\d+\.\d+-beta\.\d+$/);
- assert.ok(readFileSync(new URL('../'+release.notes,import.meta.url),'utf8').includes(release.label),'release notes name this label');
+ // "beta" is the channel, said in words; the version is MAJOR.MINOR.BUILD with no prerelease label (#1137).
+ assert.equal(release.label,undefined);assert.match(release.version,/^\d+\.\d+$/);assert.match(productVersion(),/^\d+\.\d+\.\d+$/);
+ const notes=readFileSync(new URL('../'+release.notes,import.meta.url),'utf8');
+ assert.match(notes.split('\n')[0],/^# Cardybara — friends beta \/ 朋友测试版$/,'the packaged notes are titled by channel');assert.doesNotMatch(notes,/0\.2\.0-beta/);
 });
 
 test('the release builder writes the same scope text as Vite and the dev extension builder',()=>{

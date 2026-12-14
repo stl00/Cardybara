@@ -4,6 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {confirmedOtherProgramme,requiredReward} from '../extension-next/mvp.js';
 import {readZipEntry} from './read-zip.mjs';
+import {VERSION_FORMAT} from './version.mjs';
 import {openRegressionIssueCount} from './live-eval-evidence.mjs';
 const HOLDOUT=JSON.parse(readFileSync(new URL('../evals/holdout/manifest.json',import.meta.url),'utf8'));
 export const REQUIRED_CASES=['install','coldStart','manualAdd','bankDiscovery','bankReadback','restartPersistence','exportRecovery','cancel','expiredSession','upgradePersistence'];
@@ -30,11 +31,18 @@ export function artifactBuildId(zipBytes){
  if(!match)throw Error('Artifact does not declare a build');
  return match[1];
 }
+// The candidate's release tag is v<its product version>, MAJOR.MINOR.BUILD computed at the tagged commit (#1137), and
+// that version is its manifest version: read from the packaged file, so the ZIP names its own tag.
+export function artifactTag(zipBytes){
+ const {version,version_name:name}=JSON.parse(readZipEntry(zipBytes,'manifest.json').toString('utf8'));
+ // A package from before #1137 has a separate prerelease label (version_name) and is not a product-version candidate.
+ if(typeof version!=='string'||!VERSION_FORMAT.test(version)||name!==undefined&&name!==version)throw Error('Artifact manifest has no product version');
+ return 'v'+version;
+}
 // The candidate's source is the commit its release tag points at: CI builds the draft from that tag.
-export function candidateSourceCommit(cwd=process.cwd()){
- const label=JSON.parse(readFileSync(new URL('../release.json',import.meta.url),'utf8')).label;
- try{return execFileSync('git',['rev-parse','--verify','--quiet',`v${label}^{commit}`],{cwd,encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();}
- catch{throw Error(`Release tag v${label} not found in this checkout`);}
+export function candidateSourceCommit(tag,cwd=process.cwd()){
+ try{return execFileSync('git',['rev-parse','--verify','--quiet',`${tag}^{commit}`],{cwd,encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();}
+ catch{throw Error(`Release tag ${tag} not found in this checkout`);}
 }
 export function validateAcceptance(report,{sha256,runtimeBuild,sourceCommit,banks=REQUIRED_BANKS,openRegressionIssues,now=Date.now()}){
  const errors=[];const need=(ok,why)=>{if(!ok)errors.push(why);};
@@ -79,7 +87,7 @@ export function validateAcceptance(report,{sha256,runtimeBuild,sourceCommit,bank
 function regressionIssues(){try{return openRegressionIssueCount();}catch{return undefined;}}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [zip,evidence,build]=process.argv.slice(2);if(!zip||!evidence||!build){console.error('Usage: node scripts/acceptance.mjs CANDIDATE.zip PRIVATE-ACCEPTANCE.json RUNTIME-BUILD');process.exit(1);}
- const bytes=readFileSync(zip),result=validateAcceptance(JSON.parse(readFileSync(evidence,'utf8')),{sha256:createHash('sha256').update(bytes).digest('hex'),runtimeBuild:build,sourceCommit:candidateSourceCommit(),banks:artifactBanks(bytes),openRegressionIssues:regressionIssues()});
+ const bytes=readFileSync(zip),result=validateAcceptance(JSON.parse(readFileSync(evidence,'utf8')),{sha256:createHash('sha256').update(bytes).digest('hex'),runtimeBuild:build,sourceCommit:candidateSourceCommit(artifactTag(bytes)),banks:artifactBanks(bytes),openRegressionIssues:regressionIssues()});
  if(artifactBuildId(bytes)!==build){result.passed=false;result.errors.push('runtime build is not the build in this artifact');}
  console.log(JSON.stringify(result,null,2));if(!result.passed)process.exitCode=1;
 }

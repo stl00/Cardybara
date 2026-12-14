@@ -20,6 +20,7 @@ import {staticHandler} from '../scripts/web-chrome.mjs';
 import {locateZip, extractPackage} from '../scripts/e2e-extension.mjs';
 import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
 import {idFromKey} from '../scripts/connector-id.mjs';
+import {productVersion} from '../scripts/version.mjs';
 import {APP_ORIGIN} from '../src/extensionSignIn.js';
 import {GUIDE_KEY} from '../src/webFirstLaunch.js';
 
@@ -36,9 +37,8 @@ async function setup(t) {
   const work = await mkdtemp(join(tmpdir(), 'cardybara-bridge-'));
   t.after(() => rm(work, {recursive: true, force: true, maxRetries: 5, retryDelay: 200}));
   // The packaged connector, as released, with a test key: a fixed id without a production key.
-  // The package release.json names (a local release/ may also hold older ones).
-  const {label} = JSON.parse(await readFile(join(root, 'release.json'), 'utf8'));
-  const {zip, sums} = await locateZip(join(RELEASE, `cardybara-${label}.zip`));
+  // The package this checkout builds, named by its product version (a local release/ may also hold older ones).
+  const {zip, sums} = await locateZip(join(RELEASE, `cardybara-${productVersion()}.zip`));
   const ext = await extractPackage(zip, sums, join(work, 'connector'));
   const manifest = JSON.parse(await readFile(join(ext, 'manifest.json'), 'utf8'));
   assert.deepEqual(manifest.externally_connectable, {matches: [APP_ORIGIN + '/*']}, 'the package answers the PWA origin only');
