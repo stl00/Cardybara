@@ -210,9 +210,11 @@ function port(sender){
 const settle=()=>new Promise(r=>setTimeout(r,30));
 async function until(fn,what){for(let i=0;i<200;i++){if(fn())return;await settle();}assert.fail('timed out waiting for '+what);}
 
+// The bank tab's id, searched for in the whole answer: long enough that no timestamp in it can hold it by chance.
+const BANK_TAB=918273645;
 test('the worker answers a problem-report request with the projected report, and a bank with no read with an error',async()=>{
  const state={schema:2,revision:1,run:null,records:{Chase:{[CARD.id]:{balance:{value:1234.56,currency:'USD',capturedAt:AT,source:{issuer:'Chase',region:'US',page:'account-overview'},locale:'en-US',adapterVersion:'1.1.0',status:'observed'}}}},disabled:[],
-  lastBankJobs:{Chase:{bank:'Chase',status:'partial',tabId:77,finishedAt:1,phase:'complete',sections:{card:{status:'partial'}}}},agentRecords:[NO_PAYMENT]};
+  lastBankJobs:{Chase:{bank:'Chase',status:'partial',tabId:BANK_TAB,finishedAt:1,phase:'complete',sections:{card:{status:'partial'}}}},agentRecords:[NO_PAYMENT]};
  const fake=fakeChrome(state,{[STRUCTURE_KEY]:{Chase:RAW},'cardybara:last-read-diagnostic':{bank:'Chase',adapterBuild:'chase-2026.11',language:'en',locale:'en-US',cards:2,fieldCount:5}});
  globalThis.chrome=fake.chrome;
  await import('../extension-next/background.js?problem-report');
@@ -228,7 +230,7 @@ test('the worker answers a problem-report request with the projected report, and
  // The report holds none of the page's words or values; the state beside it holds the reading, as every state push does.
  const text=JSON.stringify(answer.report);
  for(const never of NEVER)assert.ok(!text.includes(never),never);
- for(const never of ['"tabId"','evidence','secure.chase.com','77'])assert.ok(!JSON.stringify(answer).includes(never),never);
+ for(const never of ['"tabId"','evidence','secure.chase.com',String(BANK_TAB)])assert.ok(!JSON.stringify(answer).includes(never),never);
  assert.equal(answer.state.lastBankJobs.Chase.hasTab,true);
  // A bank this wallet never read: an error, no report.
  pwa.send({type:'problem-report',requestId:'report-2',bank:'Amex US'});
