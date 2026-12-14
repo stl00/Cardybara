@@ -167,7 +167,7 @@ export const GATEWAY_FILES=[
  'src/data/knowledge/sources.json','src/data/knowledge/taxonomy.json','src/data/point-valuations.json',
  'src/decisionAnswer.js','src/feeDate.js','src/fixedRedemptions.js','src/heldCards.js','src/i18n/about.json',
  'src/i18n/account.json','src/i18n/app.json','src/i18n/assistant.json','src/i18n/banks.json','src/i18n/benefits.json',
- 'src/i18n/cards.json','src/i18n/common.json','src/i18n/extension.json','src/i18n/index.js',
+ 'src/i18n/cards.json','src/i18n/common.json','src/i18n/extension.json','src/i18n/handover.json','src/i18n/index.js',
  'src/i18n/knowledge-rules.json','src/i18n/knowledge.json','src/i18n/onboarding.json','src/i18n/payments.json',
  'src/i18n/plaid.json','src/i18n/purchase.json','src/i18n/rewards.json','src/i18n/web.json','src/knowledge.js',
  'src/manualBanks.js','src/namedProduct.js','src/personalBenefits.js','src/planBounds.js','src/pointValues.js','src/pointsPooling.js',
