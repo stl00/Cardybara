@@ -11,6 +11,8 @@ name: Gateway cron heartbeat
 # It also opens `CI alert: nightly` (#1092) when the newest two completed scheduled ci.yml runs on main both failed (one red
 # night alone may be a flaky runner) or none has completed for more than 72 hours; cancelled and skipped runs are ignored,
 # and a successful newest run closes it (actions: read). docs/GATEWAY.md ("Heartbeat") says what to do.
+# It also opens `Live eval alert: not running` (#1102) when the newest two scheduled live-evals.yml runs on main could
+# not be made, or none has run the eval for more than 72 hours; off unless LIVE_EVALS_ENABLED is "true".
 # A pull request that changes this workflow or the script runs the read-only `dry-run` job instead: it reads the same
 # issues and logs the decision but cannot write (issues: read, --dry-run, and the script itself refuses to write on a
 # pull_request event). GitHub only dispatches workflows already on the default branch, so this is how a branch shows a
@@ -50,6 +52,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          LIVE_EVALS_ENABLED: ${{ vars.LIVE_EVALS_ENABLED }}
         run: node scripts/ops-heartbeat.mjs
   dry-run:
     name: Check the weekly report heartbeat (dry run, read-only)
@@ -71,4 +74,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          LIVE_EVALS_ENABLED: ${{ vars.LIVE_EVALS_ENABLED }}
         run: node scripts/ops-heartbeat.mjs --dry-run

@@ -453,6 +453,15 @@ The same run raises a third, independent signal, `nightly` (#1092): the schedule
 
 When it fires: open the linked runs, read the failed job and step names in the incident, and fix or revert on `main`; if the run stopped, check the Actions tab for a disabled workflow (GitHub disables scheduled workflows after 60 days without repository activity) or a workflow file error, then run `ci.yml` by hand with `workflow_dispatch` on `main` to confirm. The incident closes itself after the next green nightly.
 
+The same run raises a fourth, independent signal, `live-eval` (#1102): the daily live assistant eval (`live-evals.yml`) opens an issue only for a regression, so a run that cannot be made (provider outage, revoked or empty `DEEPSEEK_API_KEY`, spend cap, crash) or stops happening was silent. It does nothing unless the repository variable `LIVE_EVALS_ENABLED` is `true`. It reads the completed scheduled `live-evals.yml` runs on `main` and each one's `Live eval` job. A run could not be made when that job failed and its "Open or update the regression issue" step was skipped; a regression runs that step and is not this signal's business.
+
+- Open `Live eval alert: not running` (labels `agent-incident` and `P1`) when the newest two runs could not be made. The body lists each run's date, short SHA, link and failed step name (no log text, no model output).
+- Also open it when no scheduled run has run the eval for more than 72 hours.
+- Skipped and cancelled `Live eval` jobs are ignored.
+- An open incident gets a "Still not running" comment at most once a day; it is closed with "Healthy again" when the newest run was made (good or regression).
+
+When it fires: open the linked runs and read the step summary of "Run the pinned cases on the real model" (it names the provider error category), check the key and balance of the provider account and the `live-evals` environment, and check the Actions tab for a disabled workflow. Then run `live-evals.yml` by hand to confirm (it spends money, within the cap in `evals/live/config.json`); the incident closes after the next scheduled run that is made.
+
 A pull request that changes the workflow or `scripts/ops-heartbeat.mjs` runs a separate `dry-run` job instead (`issues: read`, `--dry-run`): it reads the same issues and logs the decisions (`heartbeat: none (never_posted)` and `undeployed: none (never_posted)` until the first weekly report) but writes nothing. The script also forces a dry run on any `pull_request` event, whatever the flags. This is the branch's green run before merge, since GitHub only dispatches workflows that are already on the default branch.
 
 ### KV switches

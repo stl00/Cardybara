@@ -24,6 +24,8 @@
 //
 // It also raises `CI alert: nightly` (#1092) when the newest two completed scheduled `ci.yml` runs on `main` both failed,
 // or none completed for more than NIGHTLY_STALE_HOURS: see decideNightly below and docs/GATEWAY.md ("Heartbeat").
+//
+// And `Live eval alert: not running` (#1102) when the daily live eval cannot run or stops running: see decideLiveEval.
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
@@ -425,6 +427,81 @@ export function checkNightly({repo,dryRun=false,now=Date.now(),run=gh,log=consol
  return d;
 }
 
+// --- Daily live eval on main (#1102) -----------------------------------------------------------------------------------
+// live-evals.yml reports only a regression. A run that could not be made (exit 2: provider outage, missing key, spend
+// cap, crash) leaves no report or issue, and a run that stops happening leaves nothing. Rule: a run "could not be made"
+// when its `Live eval` job failed and the step that writes the regression issue was skipped. Open when the newest TWO
+// made-or-not runs could not be made, or none has completed for more than 72 hours; close when the newest one was made
+// (good or regression: a regression has its own `live-eval-regression` issue). Skipped and cancelled jobs are ignored.
+// Does nothing unless the repository variable LIVE_EVALS_ENABLED is "true".
+export const LIVE_TITLE='Live eval alert: not running';
+export const LIVE_WORKFLOW='live-evals.yml';
+export const LIVE_JOB='Live eval';
+export const LIVE_REPORT_STEP='Open or update the regression issue';
+export const LIVE_STALE_HOURS=72;
+export const LIVE_DOCS_URL='https://github.com/stl00/Cardybara/blob/main/docs/GATEWAY.md#heartbeat';
+
+const liveLine=r=>`- ${day(r.at)}, ${short(r.sha)}, ${r.url}: failed ${r.failed||'(no failed step name available)'}`;
+
+/**
+ * Pure decision for the live-eval signal. runs: completed scheduled live-evals.yml runs on `main` whose `Live eval` job
+ * was neither skipped nor cancelled, [{sha, at, made, url, failed}]. since: the oldest listed run's time, used only when
+ * no run counts. Returns {action: 'none'|'open'|'comment'|'close', reason, body?}.
+ */
+export function decideLiveEval({enabled,runs=[],since,open=null,now=Date.now()}){
+ if(!enabled)return {action:'none',reason:'disabled'};
+ const counted=runs.filter(r=>r&&Number.isFinite(r.at)).sort((a,b)=>b.at-a.at);
+ const [newest,previous]=counted;
+ const last=newest?newest.at:since;
+ if(!Number.isFinite(last))return {action:'none',reason:'no_runs'};
+ let reason,lines;
+ if(now-last>LIVE_STALE_HOURS*HOUR){
+  reason='stopped';
+  lines=[`No scheduled \`${LIVE_WORKFLOW}\` run on ${BRANCH} has run the live eval for more than ${LIVE_STALE_HOURS} hours (${newest?`newest: ${day(newest.at)}, ${short(newest.sha)}, ${newest.url}`:`none since ${day(since)}`}); checked on ${day(now)}.`];
+ }else if(!newest)return {action:'none',reason:'no_runs'};
+ else if(newest.made){
+  return open?{action:'close',reason:'healthy',body:`Healthy again: the newest scheduled \`${LIVE_WORKFLOW}\` run on ${BRANCH} made its report (${day(newest.at)}, ${short(newest.sha)}, ${newest.url}); checked on ${day(now)}. ${LIVE_DOCS_URL}`}:{action:'none',reason:'healthy'};
+ }else if(previous&&!previous.made){
+  reason='could_not_run';
+  lines=[`The newest two scheduled \`${LIVE_WORKFLOW}\` runs on ${BRANCH} could not be made (checked on ${day(now)}):`,'',liveLine(newest),liveLine(previous)];
+ }else return {action:'none',reason:open?'one_miss_incident_open':'one_miss'};
+ lines.push('',`What to do: docs/GATEWAY.md, "Heartbeat": ${LIVE_DOCS_URL}`);
+ const body=lines.join('\n');
+ if(!open)return {action:'open',reason,body};
+ const updated=Date.parse(open.updated_at||'');
+ if(Number.isFinite(updated)&&now-updated<COMMENT_EVERY_MS)return {action:'none',reason:reason+'_commented_today'};
+ return {action:'comment',reason,body:'Still not running.\n\n'+body};
+}
+
+/** The two newest counted runs (newest first) and the oldest listed run's time. Reads jobs only until two count. */
+export function readLiveEvalRuns({repo,run=gh}){
+ const api=path=>JSON.parse(run(['api','repos/'+repo+'/'+path]));
+ const listed=api('actions/workflows/'+LIVE_WORKFLOW+'/runs?branch='+BRANCH+'&event=schedule&status=completed&per_page=20').workflow_runs||[];
+ const runs=[];
+ for(const r of listed){
+  if(runs.length>=2)break;
+  const job=(api('actions/runs/'+r.id+'/jobs?filter=latest&per_page=100').jobs||[]).find(j=>j.name===LIVE_JOB);
+  if(!job||job.conclusion==='skipped'||job.conclusion==='cancelled')continue;
+  const steps=job.steps||[],report=steps.find(x=>x.name===LIVE_REPORT_STEP);
+  const made=job.conclusion==='success'||!!report&&report.conclusion!=='skipped';
+  runs.push({sha:r.head_sha,at:Date.parse(r.created_at||''),made,url:r.html_url,failed:steps.find(x=>x.conclusion==='failure')?.name});
+ }
+ const since=listed.length?Date.parse(listed[listed.length-1].created_at||''):undefined;
+ return {runs,since};
+}
+
+export function checkLiveEval({repo,enabled,dryRun=false,now=Date.now(),run=gh,log=console.log}){
+ const read=enabled?readLiveEvalRuns({repo,run}):{runs:[]};
+ const open=enabled?openIncident({repo,run,title:LIVE_TITLE}):null;
+ const d=decideLiveEval({enabled,...read,open,now});
+ log('live-eval: '+d.action+' ('+d.reason+')'+(dryRun?' [dry run]':''));
+ if(dryRun)return d;
+ if(d.action==='open')run(['issue','create','--repo',repo,'--title',LIVE_TITLE,'--label',LABELS[0],'--label',LABELS[1],'--body',d.body]);
+ else if(d.action==='comment')run(['issue','comment',String(open.number),'--repo',repo,'--body',d.body]);
+ else if(d.action==='close')run(['issue','close',String(open.number),'--repo',repo,'--reason','completed','--comment',d.body]);
+ return d;
+}
+
 /** Runs one signal on its own: a throw is logged and sets the exit code, and never stops the next signal. Returns true when it ran. */
 export function isolated(name,fn,{error=console.error,setFailed=()=>{process.exitCode=1;}}={}){
  try{fn();return true;}catch(e){error(name+': check failed: '+e.message);setFailed();return false;}
@@ -438,6 +515,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
  // First and on its own, so neither the web nor the gateway signal can silence the other by failing.
  isolated('web',()=>checkWebDeploy({repo,dryRun}));
  isolated('nightly',()=>checkNightly({repo,dryRun}));
+ isolated('live-eval',()=>checkLiveEval({repo,dryRun,enabled:process.env.LIVE_EVALS_ENABLED==='true'}));
  const comments=readComments({repo});
  const version=needsVersion(comments)?await readVersion({origin:process.env.GATEWAY_ORIGIN||GATEWAY_ORIGIN}):undefined;
  check({repo,dryRun,comments,version});

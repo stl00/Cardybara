@@ -7,7 +7,8 @@ import {join} from 'node:path';
 import {decide,newestReport,check,isDryRun,MARKER,WEEKLY_TITLE,WEEKLY_LABEL,TITLE,LABELS,DOCS_URL,MAX_DAYS,
  decideUndeployed,checkUndeployed,deployedCommit,prNumber,isGatewayFile,GATEWAY_DIR,GATEWAY_FILES,UNDEPLOYED_TITLE,UNDEPLOYED_DAYS,readVersion,needsVersion,GATEWAY_ORIGIN,WEEKLY_COMMIT,includesWeeklyCode,
  decideWebDeploy,checkWebDeploy,WEB_TITLE,WEB_THRESHOLD_HOURS,WEB_DOCS_URL,
- decideNightly,checkNightly,readNightlyRuns,isolated,NIGHTLY_TITLE,NIGHTLY_STALE_HOURS} from '../scripts/ops-heartbeat.mjs';
+ decideNightly,checkNightly,readNightlyRuns,isolated,NIGHTLY_TITLE,NIGHTLY_STALE_HOURS,
+ decideLiveEval,checkLiveEval,readLiveEvalRuns,LIVE_TITLE,LIVE_JOB,LIVE_REPORT_STEP,LIVE_STALE_HOURS} from '../scripts/ops-heartbeat.mjs';
 import {TITLE as WEEKLY_SOURCE_TITLE,LABEL as WEEKLY_SOURCE_LABEL,reportBody,previousWeek} from '../gateway/src/weekly.js';
 import {buildGateway} from '../scripts/build-gateway.mjs';
 import {LABELS as ALERT_LABELS} from '../gateway/src/alerts.js';
@@ -708,4 +709,84 @@ test('workflow: nightly adds no permission, and the header and docs describe the
  const docs=readFileSync(new URL('../docs/GATEWAY.md',import.meta.url),'utf8');
  assert.ok(docs.includes('`'+NIGHTLY_TITLE+'`'));
  assert.match(docs,/more than 72 hours/);
+});
+
+// --- Daily live eval on main (#1102) ---
+
+const lrun=(n,d,made)=>({...nrun(n,'2026-12-0'+d+'T09:43:00Z'),made,failed:'Fail on a regression or a run that could not be made'});
+const old={number:5,updated_at:'2026-12-01T00:00:00Z'};
+const live=o=>decideLiveEval({enabled:true,now:N_NOW,...o});
+
+test('live-eval: two runs that could not be made open; one miss does not; a made run closes', ()=>{
+ const d=live({runs:[lrun(2,8,false),lrun(1,7,false)]});
+ assert.deepEqual([d.action,d.reason],['open','could_not_run']);
+ assert.ok(d.body.includes('2026-12-08, '+'2'.repeat(12)+', '+runUrl(2)+': failed Fail on a regression'));
+ assert.equal(live({runs:[lrun(2,8,false),lrun(1,7,true)]}).action,'none');
+ assert.equal(live({runs:[lrun(2,8,false),lrun(1,7,true)],open:old}).action,'none');
+ assert.equal(live({runs:[lrun(2,8,true),lrun(1,7,false)]}).action,'none');
+ assert.equal(live({runs:[lrun(2,8,true),lrun(1,7,false)],open:old}).action,'close');
+});
+
+test('live-eval: more than 72 hours without a run opens; disabled and no runs do nothing', ()=>{
+ assert.equal(LIVE_STALE_HOURS,72);
+ const stale=[lrun(1,5,true)];
+ assert.equal(live({runs:stale,now:stale[0].at+72*HOUR}).action,'none');
+ assert.equal(live({runs:stale,now:stale[0].at+72*HOUR+1}).reason,'stopped');
+ assert.equal(live({since:Date.parse('2026-12-01T00:00:00Z')}).reason,'stopped');
+ assert.equal(live({}).action,'none');
+ assert.deepEqual([live({enabled:false,runs:[lrun(2,8,false),lrun(1,7,false)]}).action,live({enabled:undefined}).reason],['none','disabled']);
+});
+
+test('live-eval: an open incident gets at most one comment in 23 hours', ()=>{
+ const runs=[lrun(2,8,false),lrun(1,7,false)];
+ assert.equal(live({runs,open:{number:5,updated_at:new Date(N_NOW-22*HOUR).toISOString()}}).action,'none');
+ assert.equal(live({runs,open:{number:5,updated_at:new Date(N_NOW-24*HOUR).toISOString()}}).action,'comment');
+});
+
+/** In-memory `gh`. rows: newest first, [n, day, job conclusion, report step conclusion]. */
+function liveRepo(rows){
+ const calls=[];
+ const run=args=>{
+  calls.push(args);
+  if(args[0]==='issue')return args[1]==='list'?'[]':'';
+  const path=args[1];
+  if(path.startsWith('repos/o/r/actions/workflows/live-evals.yml/runs?branch=main&event=schedule&status=completed'))return JSON.stringify({workflow_runs:rows.map(([n,d])=>({id:n,head_sha:sha(n),html_url:runUrl(n),created_at:'2026-12-0'+d+'T09:43:00Z'}))});
+  const [,,job,report]=rows.find(r=>r[0]===Number(path.match(/runs\/(\d+)\/jobs/)[1]));
+  return JSON.stringify({jobs:[{name:'Weekly multi-turn run check',conclusion:'success'},{name:LIVE_JOB,conclusion:job,steps:[{name:LIVE_REPORT_STEP,conclusion:report},{name:'Fail',conclusion:job==='failure'?'failure':'skipped'}]}]});
+ };
+ return {run,calls,writes:()=>calls.filter(a=>a[0]==='issue'&&a[1]!=='list')};
+}
+
+test('live-eval: a regression run counts as made; skipped and cancelled jobs are ignored', ()=>{
+ const g=liveRepo([[5,8,'skipped'],[4,8,'cancelled'],[3,8,'failure','skipped'],[2,7,'failure','success'],[1,6,'failure','skipped']]);
+ const {runs}=readLiveEvalRuns({repo:'o/r',run:g.run});
+ assert.deepEqual(runs.map(r=>r.made),[false,true]);
+ assert.equal(g.calls.some(a=>a[1].includes('/runs/1/')),false);
+ assert.equal(live({runs}).action,'none');
+});
+
+test('checkLiveEval: opens with the labels; a dry run writes nothing; disabled makes no call', ()=>{
+ const rows=[[2,8,'failure','skipped'],[1,7,'failure','skipped']];
+ const g=liveRepo(rows);
+ checkLiveEval({repo:'o/r',enabled:true,now:N_NOW,run:g.run,log:()=>{}});
+ assert.deepEqual(g.writes()[0].slice(0,10),['issue','create','--repo','o/r','--title',LIVE_TITLE,'--label',LABELS[0],'--label',LABELS[1]]);
+ const dry=liveRepo(rows);
+ assert.equal(checkLiveEval({repo:'o/r',enabled:true,dryRun:true,now:N_NOW,run:dry.run,log:()=>{}}).action,'open');
+ assert.deepEqual(dry.writes(),[]);
+ const off=liveRepo(rows);
+ checkLiveEval({repo:'o/r',enabled:false,run:off.run,log:()=>{}});
+ assert.deepEqual(off.calls,[]);
+});
+
+test('live-eval: isolated in the CLI, both jobs get the variable, job and step names match live-evals.yml, docs name it', ()=>{
+ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+ const cli=read('scripts/ops-heartbeat.mjs').split('if(process.argv[1]')[1];
+ const i=cli.indexOf("isolated('live-eval'");
+ assert.ok(i>0&&i<cli.indexOf('readComments({repo})'));
+ const y=read('.github/workflows/ops-heartbeat.yml');
+ for(const name of ['heartbeat','dry-run'])assert.match(job(y,name),/LIVE_EVALS_ENABLED: \$\{\{ vars\.LIVE_EVALS_ENABLED \}\}/);
+ const evals=read('.github/workflows/live-evals.yml');
+ assert.ok(evals.includes('\n    name: '+LIVE_JOB+'\n'));
+ assert.ok(evals.includes('- name: '+LIVE_REPORT_STEP+'\n'));
+ for(const p of ['docs/GATEWAY.md','evals/README.md'])assert.ok(read(p).includes('`'+LIVE_TITLE+'`'),p);
 });
