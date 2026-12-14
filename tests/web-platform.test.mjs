@@ -11,9 +11,10 @@ import {build} from 'esbuild';
 const root=new URL('..',import.meta.url).pathname;
 const walk=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(join(dir,e.name)):[join(dir,e.name)]);
 
-test('only src/platform/extension.js calls the browser extension API',()=>{
- const hits=walk(join(root,'src')).filter(f=>/\.(jsx?|mjs|json|css|html)$/.test(f)&&/chrome\./.test(readFileSync(f,'utf8'))).map(f=>relative(root,f));
- assert.deepEqual(hits,['src/platform/extension.js']);
+// The connector bridge (#1114) adds src/platform/connector.js, which uses chrome.runtime.connect only (tests/connector-pwa.test.mjs).
+test('only the platform adapters call the browser extension API: extension.js, and connector.js for the bridge',()=>{
+ const hits=walk(join(root,'src')).filter(f=>/\.(jsx?|mjs|json|css|html)$/.test(f)&&/chrome\./.test(readFileSync(f,'utf8'))).map(f=>relative(root,f)).sort();
+ assert.deepEqual(hits,['src/platform/connector.js','src/platform/extension.js']);
 });
 
 const bundle=async(source)=>{

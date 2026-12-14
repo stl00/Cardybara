@@ -8,6 +8,7 @@ import {renderCreditAnswers} from './creditAnswer.js';
 import {renderChoiceAnswer} from './decisionAnswer.js';
 import {creditNamesForCards} from './creditQuery.js';
 import {MAX_MESSAGE_CHARS} from './chatProtocol.js';
+export const RESULT_TOO_LARGE='This lookup covered too many cards to send. Say so, and ask which card or region to look at; then call the tool again with cardName or region. Give no figures from it.';
 /**
  * One assistant turn. The same loop runs in the extension (developer own-key mode) and in the hosted agent
  * (gateway/src/agent.js, stl00/Cardybara#210). For the hosted agent, tools named in remoteTools read the user's
@@ -84,7 +85,7 @@ export async function runAgentTurn({history,question,context,request,memory={},o
    // #709: a result longer than one chat message fails the next model request and with it the whole turn. The model is
    // told to narrow the lookup instead; the oversized result is neither sent nor used as evidence.
    const fullChars=JSON.stringify(full).length,tooLarge=fullChars>MAX_MESSAGE_CHARS;
-   const result=tooLarge?{tool:call.function.name,error:'result_too_large',note:'This lookup covered too many cards to send. Say so, and ask which card or region to look at; then call the tool again with cardName or region. Give no figures from it.'}:full;
+   const result=tooLarge?{tool:call.function.name,error:'result_too_large',note:RESULT_TOO_LARGE}:full;
    evidence.push(result,args);
    // A flight plan's credits and transfer rows are checked exactly as query_credits and convert_points results are.
    if(!tooLarge&&call.function.name==='plan_stay')evidence.push(result.credits,result.transfers,result.protections,...(result.cashComparison?[result.cashComparison]:[]));

@@ -28,7 +28,11 @@ def compare(dev):
  if set(h for h in d['host_permissions'] if not h.startswith('http:'))!=set(m['host_permissions']):problems.append('bank hosts differ')
  if d.get('content_scripts') or m.get('content_scripts'):problems.append('a content script is present')
  # Every other manifest key must match, so a page policy or exposed resource can't differ unnoticed.
- labels={'name','version','version_name','description','background','action','permissions','host_permissions','optional_host_permissions','content_scripts'}
+ labels={'name','version','version_name','description','background','action','permissions','host_permissions','optional_host_permissions','content_scripts','externally_connectable','key'}
+ # The bridge (#1114): the dev build answers the package's PWA origin plus loopback, nothing else; it keeps no release key.
+ dev_matches=(d.get('externally_connectable') or {}).get('matches',[]);rel_matches=(m.get('externally_connectable') or {}).get('matches',[])
+ if [h for h in dev_matches if h not in ['http://127.0.0.1/*','http://localhost/*']]!=rel_matches:problems.append('manifest differs: externally_connectable')
+ if 'key' in d:problems.append('the dev build carries a manifest key')
  for key in (set(d)|set(m))-labels:
   if d.get(key)!=m.get(key):problems.append('manifest differs: '+key)
  # The dev build gives up only the package's localhost permission, so no local server can feed a read.

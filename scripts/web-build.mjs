@@ -7,6 +7,7 @@ import {createHash} from 'node:crypto';
 import {extname, join} from 'node:path';
 import {build as esbuild} from 'esbuild';
 import {GATEWAY_ORIGIN, gatewayConfigured} from '../extension-next/model-client.js';
+import {connectorId} from './connector-id.mjs';
 
 export const WEB_OUT = 'dist/web';
 const IMAGES = new Set(['.png', '.jpg', '.jpeg', '.svg', '.webp', '.ico']);
@@ -151,8 +152,8 @@ export function webAppPlugin({root, env = process.env}) {
     name: 'cardybara-web-app',
     apply: 'build',
     enforce: 'pre',
-    // Read by src/platform/web.js only.
-    config: () => ({define: {__WEB_COMMIT__: JSON.stringify(commitSha(env, rootDir))}}),
+    // Read by src/platform/web.js and src/platform/connector.js only. The connector id is null until release.json names a key.
+    config: () => ({define: {__WEB_COMMIT__: JSON.stringify(commitSha(env, rootDir)), __CONNECTOR_ID__: JSON.stringify(connectorId(env))}}),
     configResolved(config) { outDir = config.build.outDir.startsWith('/') ? config.build.outDir : join(config.root, config.build.outDir); },
     transformIndexHtml: {
       order: 'pre',

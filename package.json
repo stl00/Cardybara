@@ -39,10 +39,11 @@
     "check:release-source": "python3 scripts/audit-release.py",
     "build:web": "vite build --mode web",
     "check:web": "node scripts/check-web.mjs",
-    "test:web": "node scripts/warm-chrome.mjs && node scripts/run-test-files.mjs tests/web-app.test.mjs tests/mobile-first-run.test.mjs tests/mobile-offline-wallet.test.mjs tests/mobile-nav.test.mjs tests/web-chat.test.mjs tests/extension-sync.test.mjs tests/phone-sheets.test.mjs tests/account-header.test.mjs tests/mobile-home-banner.test.mjs tests/pet-clearance.test.mjs tests/plaid-auto-add.test.mjs tests/readings-phone.test.mjs tests/card-merge-phone.test.mjs tests/friction-phone.test.mjs tests/push-after-sync-phone.test.mjs tests/web-update.test.mjs tests/sign-in-elsewhere-phone.test.mjs tests/reminder-promise-phone.test.mjs tests/first-launch-language-phone.test.mjs tests/back-layer-phone.test.mjs",
+    "test:web": "node scripts/warm-chrome.mjs && node scripts/run-test-files.mjs tests/web-app.test.mjs tests/mobile-first-run.test.mjs tests/mobile-offline-wallet.test.mjs tests/mobile-nav.test.mjs tests/web-chat.test.mjs tests/extension-sync.test.mjs tests/phone-sheets.test.mjs tests/account-header.test.mjs tests/mobile-home-banner.test.mjs tests/pet-clearance.test.mjs tests/plaid-auto-add.test.mjs tests/readings-phone.test.mjs tests/card-merge-phone.test.mjs tests/friction-phone.test.mjs tests/push-after-sync-phone.test.mjs tests/web-update.test.mjs tests/sign-in-elsewhere-phone.test.mjs tests/reminder-promise-phone.test.mjs tests/first-launch-language-phone.test.mjs tests/back-layer-phone.test.mjs tests/connector-bridge-chrome.test.mjs",
     "build:release": "vite build && python3 scripts/build-release.py",
     "build:dev-extension": "node scripts/build-dev-extension.mjs",
     "check:release-package": "python3 scripts/audit-release.py --package",
+    "precheck:release": "node scripts/release-lock.mjs",
     "check:release": "npm run check:release-source && npm run check:fixtures && npm run test:refresh && npm run check:agent && npm run check:coupons && npm run build:release && npm run check:release-package && npm run check:dev-parity && npm run build:web && npm run check:web",
     "check:dev-parity": "python3 scripts/check-dev-parity.py",
     "check:acceptance": "node scripts/acceptance.mjs",
@@ -65,7 +66,7 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "fake-indexeddb": "^6.2.8",
+    "fake-indexeddb": "^6.2.9",
     "vite": "^8.4.1",
     "ws": "^8.23.1"
   }
