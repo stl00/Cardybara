@@ -7,13 +7,14 @@ import InfoTip from './InfoTip.jsx';
 import MoreMenu from './MoreMenu.jsx';
 import {walletDay} from './personalBenefits';
 import {PAYMENT_MARKS_KEY,paymentGroup,paymentView,readPaymentMarks,withPaymentMark,withoutPaymentMark} from './paymentStates';
+import {writeStored} from './walletStorage.js';
 const {Text}=Typography;
 export const PAYMENT_MARKS_CHANGE='cardybara-payment-marks-change';
 const CHANGE=PAYMENT_MARKS_CHANGE;
 const SEARCH_FROM=6;
 
 export function loadPaymentMarks(){try{return readPaymentMarks(localStorage);}catch{return []}}
-export function savePaymentMarks(marks){localStorage.setItem(PAYMENT_MARKS_KEY,JSON.stringify(marks));window.dispatchEvent(new Event(CHANGE));}
+export function savePaymentMarks(marks){if(!writeStored(PAYMENT_MARKS_KEY,marks))return false;window.dispatchEvent(new Event(CHANGE));return true;}
 export function usePaymentMarks(){
  const [marks,setMarks]=useState(loadPaymentMarks);
  useEffect(()=>{const load=()=>setMarks(loadPaymentMarks());window.addEventListener(CHANGE,load);window.addEventListener('storage',load);return()=>{window.removeEventListener(CHANGE,load);window.removeEventListener('storage',load)}},[]);
@@ -94,12 +95,11 @@ export default function PaymentAssistant({cards,hidden=false,urls,onDetail}){
   if(hidden)return '••••';
   return `${value<0?'-':''}${({USD:'$',HKD:'HK$',CAD:'CA$',CNY:'CN¥'})[currency]||currency+' '}${Math.abs(Number(value)).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`;
  };
- const save=next=>{try{savePaymentMarks(next);return true}catch{message.error(t('保存失败，刚才的标记没有生效。'));return false}};
  const onMark=item=>{
-  if(!save(withPaymentMark(marks,item.key)))return;
-  message.open({key:'payment-mark',type:'success',duration:6,content:<Space>{t('已标记本期已处理；钱包没有付款。')}<Button type="link" size="small" onClick={()=>{save(withoutPaymentMark(loadPaymentMarks(),item.key,item.legacyKey));message.destroy('payment-mark')}}>{t('撤销')}</Button></Space>});
+  if(!savePaymentMarks(withPaymentMark(marks,item.key)))return;
+  message.open({key:'payment-mark',type:'success',duration:6,content:<Space>{t('已标记本期已处理；钱包没有付款。')}<Button type="link" size="small" onClick={()=>{savePaymentMarks(withoutPaymentMark(loadPaymentMarks(),item.key,item.legacyKey));message.destroy('payment-mark')}}>{t('撤销')}</Button></Space>});
  };
- const onUndo=item=>save(withoutPaymentMark(marks,item.key,item.legacyKey));
+ const onUndo=item=>savePaymentMarks(withoutPaymentMark(marks,item.key,item.legacyKey));
  const row=(item,index,lead=false)=><PaymentRow key={item.card.id} item={item} money={money} urls={urls} onDetail={onDetail} onMark={onMark} onUndo={onUndo} lead={lead}/>;
  const counts={all:view.rest.length+view.handled.length,handled:view.handled.length};
  for(const item of view.rest){const group=paymentGroup(item);counts[group]=(counts[group]||0)+1;}

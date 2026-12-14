@@ -11,10 +11,12 @@ import {matchCardProduct} from './productCatalog.js';
 import {withCardProductChoice} from './cardProductChoice.js';
 import {loadCardProductChoices,saveCardProductChoices} from './CardProductPicker.jsx';
 import {walletDay} from './personalBenefits.js';
+import {writeStored} from './walletStorage.js';
 const {Text,Paragraph}=Typography;
-const CHANGE='cardybara-card-edits-change';
+export const CARD_EDITS_CHANGE='cardybara-card-edits-change';
+const CHANGE=CARD_EDITS_CHANGE;
 export function loadCardEdits(){try{return readCardEdits(localStorage)}catch{return []}}
-export function saveCardEdits(edits){localStorage.setItem(CARD_EDITS_KEY,JSON.stringify(edits));window.dispatchEvent(new Event(CHANGE));}
+export function saveCardEdits(edits){if(!writeStored(CARD_EDITS_KEY,edits))return false;window.dispatchEvent(new Event(CHANGE));return true;}
 export function useCardEdits(){
  const [edits,setEdits]=useState(loadCardEdits);
  useEffect(()=>{const load=()=>setEdits(loadCardEdits());window.addEventListener(CHANGE,load);window.addEventListener('storage',load);return()=>{window.removeEventListener(CHANGE,load);window.removeEventListener('storage',load)}},[]);
@@ -23,16 +25,18 @@ export function useCardEdits(){
 /**
  * Renames one card from its drawer title (#678). A manual card is renamed where the wallet keeps it; a bank-page card
  * gets an overlay, and the bank's own words clear it. A card type recognised only from the old name is kept.
+ * Answers false when the device refused to save the name.
  */
 export function renameCard(card,name,{onManualEdit}){
  if(!validCardName(name))throw Error('invalid_card_name');
- const next=name.trim();if(next===card.name)return;
+ const next=name.trim();if(next===card.name)return true;
  if(card.identitySource!=='bank-page'&&/^\d{4,5}$/.test(card.tail||'')){
   const before=matchCardProduct(card);
   const lost=!card.productChosen&&before.status==='matched'&&matchCardProduct({...card,name:next}).product?.id!==before.product.id;
-  onManualEdit(card,{name:next});
+  if(onManualEdit(card,{name:next})===false)return false;
   if(lost)saveCardProductChoices(withCardProductChoice(loadCardProductChoices(),card,before.product.id));
- }else saveCardEdits(withCardEdit(loadCardEdits(),card,{name:card.detected?.name===next?null:next}));
+ }else return saveCardEdits(withCardEdit(loadCardEdits(),card,{name:card.detected?.name===next?null:next}));
+ return true;
 }
 /** Credits on this card that reset on the account anniversary and are in force today. */
 export function anniversaryCredits(card,asOf=walletDay()){
@@ -58,7 +62,7 @@ export function CardEditSection({card,cards,onSave,onManualEdit,openFeeDate=fals
  useI18n();const {message}=App.useApp(),[open,setOpen]=useState(false),[form]=Form.useForm(),[busy,setBusy]=useState(false);
  const manual=card.identitySource!=='bank-page',set=f=>card.userSet?.includes(f),day=walletDay(),credits=anniversaryCredits(card,day);
  const period=anniversaryPeriod(card.feeDate,day),banks=manual?regionBanks(card.detected?.bank??card.bank):[];
- const save=patch=>{try{saveCardEdits(withCardEdit(loadCardEdits(),card,patch));onSave?.();return true;}catch{message.error(t('保存失败，刚才的设置没有生效。'));return false;}};
+ const save=patch=>{try{if(!saveCardEdits(withCardEdit(loadCardEdits(),card,patch)))return false;onSave?.();return true;}catch{message.error(t('保存失败，刚才的设置没有生效。'));return false;}};
  const reset=field=>{if(save({[field]:null}))message.success(t('已恢复为银行读取的值。'));};
  const edit=()=>{form.setFieldsValue({name:card.name,tail:card.tail||'',bank:card.bank,feeDate:card.feeDate||null});setOpen(true);};
  // Arriving from a credit row that asks for the fee date opens the editor straight away, once per card.
@@ -78,7 +82,7 @@ export function CardEditSection({card,cards,onSave,onManualEdit,openFeeDate=fals
   const overlay=manual?('feeDate' in patch?{feeDate:patch.feeDate}:{}):patch;
   setBusy(true);
   try{
-   if(Object.keys(own).length)onManualEdit(card,own);
+   if(Object.keys(own).length&&onManualEdit(card,own)===false)return;
    if(!Object.keys(overlay).length||save(overlay)){setOpen(false);if(Object.keys(patch).length)message.success(t(card.bank!==(own.bank??card.bank)?'卡片信息已保存；换了地区，请重新选择卡种。':'卡片信息已保存。'));}
   }catch(e){message.error(t(e.message==='duplicate_card'?'这家银行的同一尾号卡片已经在钱包里。':'保存失败，刚才的设置没有生效。'));}finally{setBusy(false)}
  };

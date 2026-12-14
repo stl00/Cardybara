@@ -42,7 +42,7 @@ function ManualBalance({rule,cards,hidden}){
  const write=amount=>{try{
    // A pool entry stays on the card that already holds it.
    const cardIds=!shared?[target]:amount===null?ids:[entry(saved,null)?.card??ids[0]];
-   setManualBalance(localStorage,{cardIds,programmeId:rule.programmeId,amount});window.dispatchEvent(new Event(MANUAL_BALANCES_EVENT));setOpen(false);
+   if(!setManualBalance(localStorage,{cardIds,programmeId:rule.programmeId,amount}))return;window.dispatchEvent(new Event(MANUAL_BALANCES_EVENT));setOpen(false);
   }catch{setFailed(true);}};
  const current=entry(saved,target);
  return <><Button onClick={start}>{t('手动输入余额')}</Button>

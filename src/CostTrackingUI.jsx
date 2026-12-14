@@ -17,7 +17,8 @@ function migrateFeeDates(events){
   let done=[];try{done=JSON.parse(localStorage.getItem(FEE_DATE_MIGRATION_KEY))||[]}catch{}
   const edits=loadCardEdits(),out=migrateFeeDatesOnce(edits,feeCycles(events).map(e=>({cardId:e.cardId,start:e.value.start})),done);
   if(!out.changed)return;
-  if(out.edits!==edits)saveCardEdits(out.edits);
+  // Not marked done unless the dates were saved, so the next load tries again.
+  if(out.edits!==edits&&!saveCardEdits(out.edits))return;
   localStorage.setItem(FEE_DATE_MIGRATION_KEY,JSON.stringify(out.done));
  }catch{}
 }
