@@ -3,6 +3,8 @@
 //                  `badge` sets the installed web app's icon badge (web only)
 //   collection     read bank pages: the extension, dev, and the web once the connector answered (connect(), #1114)
 //   connect        web only: ask the connector once before the first render; undefined when there is nothing to ask
+//   connectorInstallable  web only: this browser could install the connector (desktop Chromium); asked while collection is absent
+//   localService   dev only: the local debugging service (parser) can be connected in settings
 //   assistant      the extension's assistant and parser transport; absent on the web
 //   speech         voice input through the browser's recognizer; absent where the browser has none
 //   commit         the web build's short commit SHA; absent elsewhere, where release.json's label is the version

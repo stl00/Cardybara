@@ -8,7 +8,8 @@ import {createAgent} from './agent-runtime.js';
 import {Engine,STATE_KEY} from './engine.js';
 import {ORIGIN,PROVIDERS,VERSION,allowed,guidedPage} from './providers.js';
 import {trusted,request} from './protocol.js';
-import {PORT_NAME,bridgeOrigins,bridgeSender,bridgeUrl,bridgeRequest,bridgeState,bridgeProblems} from './bridge.js';
+import {PORT_NAME,bridgeOrigins,bridgeSender,bridgeUrl,bridgeRequest,bridgeState,bridgeProblems,bridgeReport} from './bridge.js';
+import {collectReport} from './problem-report.js';
 import {createReminderWorker} from './reminder-worker.js';
 createReminderWorker({chrome}).listen();
 export const engine=new Engine({load:async()=>(await chrome.storage.local.get(STATE_KEY))[STATE_KEY],save:s=>chrome.storage.local.set({[STATE_KEY]:s}),uuid:()=>crypto.randomUUID(),now:()=>Date.now()});
@@ -134,6 +135,9 @@ async function perform(m,owner){
   else s=await engine.load();
  return s;
 }
+// The redacted problem report for one bank's last job (#196): only as the answer to a problem-report request, which a
+// person's click makes; it is never sent on its own. Over the bridge it is projected again (bridge.js bridgeReport, #1117).
+async function problemReport(bank,s){const job=s.run?.jobs.find(j=>j.bank===bank)||s.lastBankJobs?.[bank];if(!job)throw Error('no_job');return collectReport({...job,bank},await exposedState(s));}
 chrome.runtime.onMessage.addListener((raw,sender,reply)=>{
  if(['guide-state','guide-read','guide-stop','guide-wallet'].includes(raw?.type)){void(async()=>{await ready;reply(await guideCommand(raw,sender));})().catch(()=>reply({ok:false,error:'本次引导已结束或账户正在读取，请重试。'}));return true;}
  if(raw?.type?.startsWith('parser-')){if(!ownPage(sender))return false;void(async()=>{await ready;if(raw.type==='parser-state'){reply({ok:true,result:{...await parserStatus(),settings:(await chrome.storage.local.get(PARSER_SETTINGS))[PARSER_SETTINGS]||{}}});return;}if(raw.type==='parser-config'&&typeof raw.enabled==='boolean'&&typeof raw.cloudConsent==='boolean'){await chrome.storage.local.set({[PARSER_SETTINGS]:{enabled:raw.enabled,cloudConsent:raw.cloudConsent,scope:raw.scope==='full'?'full':'mvp'}});reply({ok:true,result:{...await parserStatus(),settings:{enabled:raw.enabled,cloudConsent:raw.cloudConsent,scope:raw.scope==='full'?'full':'mvp'}}});return;}reply({ok:false,error:'invalid_parser_request'});})().catch(()=>reply({ok:false,error:'parser_unavailable'}));return true;}
@@ -142,14 +146,14 @@ chrome.runtime.onMessage.addListener((raw,sender,reply)=>{
  if(!trusted(sender)&&!popup&&!ownPage(sender))return false;
  void(async()=>{await ready;let ownerTab=sender.tab?.id;if(ownPage(sender)){const tab=await chrome.tabs.get(raw.ownerTabId);if(!isWallet(tab.url))throw Error('invalid_owner');ownerTab=tab.id;}const {ownerTabId,...body}=raw;const m=request(body);if(popup&&m.type==='refresh')throw Error('dashboard_required');const owner=popup?(await engine.load()).run?.owner??-1:ownerTab;
   const s=await perform(m,owner);
-  reply({ok:true,requestId:m.requestId,version:VERSION,state:await exposedState(s)});
+  reply({ok:true,requestId:m.requestId,version:VERSION,state:await exposedState(s),...(m.type==='problem-report'?{report:await problemReport(m.bank,s)}:{})});
  })().catch(()=>reply({ok:false,error:FAILED}));
  return true;
 });
 // The bridge (#1114). A sender that is not the top frame of a tab on an allowed origin gets no reply at all, and neither does
 // a request protocol.js refuses. The answer and every later state push have the shape the wallet page's relay emits.
 async function bridgeAnswer(m,sender){
- try{await ready;const s=await perform(m,sender.tab.id);return {type:m.type==='hello'?'ready':'ack',ok:true,requestId:m.requestId,version:VERSION,state:bridgeState(await exposedState(s))};}
+ try{await ready;const s=await perform(m,sender.tab.id);return {type:m.type==='hello'?'ready':'ack',ok:true,requestId:m.requestId,version:VERSION,state:bridgeState(await exposedState(s)),...(m.type==='problem-report'?{report:bridgeReport(await problemReport(m.bank,s))}:{})};}
  catch{return {type:'error',ok:false,requestId:m.requestId,error:FAILED};}
 }
 const bridged=(raw,sender)=>{if(!bridgeSender(sender,BRIDGE))return null;try{return bridgeRequest(raw);}catch{return null;}};

@@ -11,7 +11,8 @@ export const NAV = {
   ],
   more: [
     {key: 'rewards', label: '积分账户', short: '积分', icon: 'wallet'},
-    // Reading bank pages exists only where the platform can collect (the extension and the dev server).
+    // Where the platform can collect bank pages (the extension, the dev server, the PWA with the connector), and on the web
+    // where the connector could be installed, to say how (#1117). `collects` in the options below means that.
     {key: 'connections', label: '银行连接', short: '银行', icon: 'link', needs: 'collection'},
     {key: 'catalog', label: '卡片资料库', short: '卡片库', icon: 'book'},
     {key: 'guide', label: '福利资料库', short: '福利库', icon: 'read'},

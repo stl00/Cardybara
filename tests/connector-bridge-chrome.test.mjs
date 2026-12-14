@@ -3,8 +3,12 @@
 // connector opens and reads the bank page, and the PWA shows the fixture amounts. No extension page is ever opened.
 // The package is the release ZIP with only a test `key` added to its manifest (generated at run time, so the test does not depend on release.json's
 // connector key); the PWA is built with that key, so the id both sides derive is the one Chrome gives the extension.
-// Negative controls: the same PWA without the connector, and the connector with the PWA on another origin, have no collection.
+// #1117: the PWA's own Connections page drives the whole flow: connect, stop a run, read, back to the bank tab and the problem
+// report (which the connector builds; only its redacted structure crosses). A no-payment notice reaches the card as its wording.
+// Negative controls: the same PWA without the connector, and the connector with the PWA on another origin, have no collection;
+// on a desktop Chrome they show the install entry instead, and on a phone Settings says reading needs the computer's connector.
 // Synthetic data only; no bank, no network beyond loopback. Runs in CI's `npm run test:web`, where release/ is built.
+// CARDYBARA_BRIDGE_SHOTS=<dir> also saves screenshots of the Connections area (for a PR; synthetic values only).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync, execFileSync} from 'node:child_process';
@@ -22,6 +26,7 @@ import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
 import {idFromKey} from '../scripts/connector-id.mjs';
 import {APP_ORIGIN} from '../src/extensionSignIn.js';
 import {GUIDE_KEY} from '../src/webFirstLaunch.js';
+import {INSTALL_GUIDE} from '../src/connectorInstall.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const RELEASE = join(root, 'release');
@@ -72,9 +77,18 @@ const opts = (env, extra) => ({dir: env.web, args: env.args, viewport: DESKTOP, 
 const bankWords = `['连接银行','連接銀行','Connect bank']`;
 // The wallet's own Chase connect button on its connections page, which exists only with collection.
 const clickConnect = `(()=>{const want=${bankWords};const card=[...document.querySelectorAll('.account-connection')].find(c=>c.querySelector('.ant-card-head')?.textContent.includes('Chase'));const b=card&&[...card.querySelectorAll('button')].find(b=>want.includes(b.textContent.trim()));if(!b)return false;b.click();return true;})()`;
-const hasConnections = `!!document.querySelector('.account-connection')||[...document.querySelectorAll('.ant-menu-item,.mobile-tab')].some(e=>/银行连接|銀行連接|Bank connections/.test(e.textContent))`;
+const hasConnections = `!!document.querySelector('.account-connection')`;
+const navHasConnections = `[...document.querySelectorAll('.ant-menu-item,.mobile-tab')].some(e=>/银行连接|銀行連接|Bank connections/.test(e.textContent))`;
+// Clicks the visible button whose text includes `text` (inside `scope`), if there is one.
+const clickButton = (text, scope = 'body') => `(()=>{const b=[...document.querySelectorAll(${JSON.stringify(scope + ' button')})].find(b=>b.offsetParent&&b.textContent.includes(${JSON.stringify(text)}));if(!b||b.disabled)return false;b.click();return true;})()`;
+const buttonShown = text => `[...document.querySelectorAll('button')].some(b=>b.offsetParent&&b.textContent.includes(${JSON.stringify(text)}))`;
+// Every button and link in the entry does something: none disabled, every link has a target.
+const deadControls = scope => `[...document.querySelectorAll(${JSON.stringify(scope + ' button,' + scope + ' a')})].filter(e=>e.disabled||e.getAttribute('aria-disabled')==='true'||(e.tagName==='A'&&!e.getAttribute('href'))).map(e=>e.outerHTML.slice(0,80))`;
+const shots = process.env.CARDYBARA_BRIDGE_SHOTS;
+const shot = async (c, name) => { if (!shots) return; await c.pause(800); await c.shot(join(shots, name + '.png')); };
+const connectionsArea = `document.querySelector('.connector-entry,.connection-intro')?.scrollIntoView({block:'start',behavior:'instant'})`;
 
-test('the PWA reads the synthetic bank through the packaged connector, with no extension page', {skip, timeout: 180000}, async t => {
+test('the PWA connects, stops, reads, shows the bank tab and makes a problem report through the packaged connector, with no extension page', {skip, timeout: 240000}, async t => {
   const env = await setup(t);
   const targets = [];
   await withPhone(async c => {
@@ -82,21 +96,33 @@ test('the PWA reads the synthetic bank through the packaged connector, with no e
     await c.browser('Target.setDiscoverTargets', {discover: true});
     await c.goto('/');
     assert.equal(await c.evaluate('location.origin'), APP_ORIGIN);
+    const pwaTarget = async () => (await c.browser('Target.getTargets')).targetInfos.find(x => x.type === 'page' && x.url.startsWith(APP_ORIGIN)).targetId;
+    const bankTargets = async () => (await c.browser('Target.getTargets')).targetInfos.filter(x => x.type === 'page' && new URL(x.url || 'about:blank').hostname === BANK_HOST);
+    const attachBank = async () => {
+      let bank;
+      for (let i = 0; i < 200 && !bank; i++) { bank = (await bankTargets()).at(-1); if (!bank) await c.pause(100); }
+      assert.ok(bank, 'the connector opened the bank tab');
+      const {sessionId} = await c.browser('Target.attachToTarget', {targetId: bank.targetId, flatten: true});
+      return async expression => (await c.browser('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true}, sessionId)).result.value;
+    };
+    const waitOnBank = async (onBank, expression, what) => { for (let i = 0; i < 200; i++) { if (await onBank(expression)) return; await c.pause(100); } assert.fail('timed out on the bank page waiting for ' + what); };
     // platform.collection exists: the connections page shows the bank cards, and Chase connects from it.
     await c.evaluate('location.hash="connections"');
     await c.until(clickConnect, 'the Chase connect button on the PWA connections page', 20000);
     // The connector opens the bank; the synthetic page asks for a sign-in, which the owner would do.
-    let bank;
-    for (let i = 0; i < 200 && !bank; i++) { bank = (await c.browser('Target.getTargets')).targetInfos.find(x => x.type === 'page' && new URL(x.url || 'about:blank').hostname === BANK_HOST); if (!bank) await c.pause(100); }
-    assert.ok(bank, 'the connector opened the bank tab');
-    const {sessionId} = await c.browser('Target.attachToTarget', {targetId: bank.targetId, flatten: true});
-    const onBank = async expression => (await c.browser('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true}, sessionId)).result.value;
-    for (let i = 0; i < 200 && !await onBank('!!document.getElementById("sign-in")'); i++) await c.pause(100);
-    for (let i = 0; i < 200 && !await onBank('!!document.getElementById("cardybara-bank-guide")'); i++) await c.pause(100);
-    assert.equal(await onBank('!!document.getElementById("cardybara-bank-guide")'), true, 'the connector shows its guide on the bank page');
-    await onBank('document.getElementById("sign-in").click()');
+    let onBank = await attachBank();
+    await waitOnBank(onBank, '!!document.getElementById("sign-in")', 'the sign-in form');
+    await waitOnBank(onBank, '!!document.getElementById("cardybara-bank-guide")', 'the guide');
+    // Stop: the PWA's own stop button cancels the run while the bank waits for the sign-in.
+    await c.until(clickButton('停止本轮刷新'), 'the stop button on the PWA', 20000);
+    await c.until(`!(${buttonShown('停止本轮刷新')})&&document.querySelector('.page-connections')?.innerText.includes('已取消')`, 'the run stopped, shown as cancelled', 20000);
+    // Connect again; the owner signs in this time.
+    await c.until(clickConnect, 'the Chase connect button again', 20000);
+    onBank = await attachBank();
+    await waitOnBank(onBank, '!!document.getElementById("cardybara-bank-guide")', 'the guide of the second run');
+    await waitOnBank(onBank, `(()=>{const b=document.getElementById("sign-in");if(b)b.click();return sessionStorage.getItem('synthetic-signed-in')==='1';})()`, 'the sign-in');
     // The readings reach the PWA's own wallet through the bridge: the fixture amounts are on its wallet page.
-    await c.browser('Target.activateTarget', {targetId: (await c.browser('Target.getTargets')).targetInfos.find(x => x.type === 'page' && x.url.startsWith(APP_ORIGIN)).targetId});
+    await c.browser('Target.activateTarget', {targetId: await pwaTarget()});
     await c.evaluate('location.hash="wallet"');
     await c.until(`document.body.innerText.includes('1,234.56')&&document.body.innerText.includes('67.89')`, 'the fixture amounts on the PWA wallet', 60000);
     // They are in the PWA's local store (signed out), where account sync would carry them on.
@@ -104,6 +130,40 @@ test('the PWA reads the synthetic bank through the packaged connector, with no e
     const stored = JSON.stringify(live);
     assert.ok(stored.includes('1234.56'), 'the live store holds the reading: ' + stored.slice(0, 300));
     assert.ok(!/"tabId"|evidence/.test(stored), 'no tab id or evidence reached the PWA');
+    assert.equal(live.Chase?.hasTab, true, 'only whether the bank tab is there');
+    // The card whose page says no payment is due shows that notice (#1117: checked by the connector, sent as its wording).
+    await c.evaluate(`[...document.querySelectorAll('.page-wallet *')].find(e=>!e.children.length&&e.textContent.includes('Synthetic Cash')).click()`);
+    await c.until(`!!document.querySelector('.ant-drawer-open .card-drawer .card-no-payment')`, 'the no-payment notice on the card', 20000);
+    await c.evaluate(`document.querySelector('.ant-drawer-open .card-drawer .ant-drawer-close')?.click()`);
+    // Back to the bank tab: the PWA asks, the connector brings forward the tab it holds.
+    await c.evaluate('location.hash="connections"');
+    await c.until(buttonShown('返回银行页面'), 'the back-to-bank button', 20000);
+    // Headless Chrome shows every tab as visible, so which tab is in front is asked of the connector's own worker.
+    const worker = (await c.browser('Target.getTargets')).targetInfos.find(x => x.type === 'service_worker' && x.url.startsWith(`chrome-extension://${c.connectorId}/`));
+    assert.ok(worker, 'the connector worker is running');
+    const {sessionId: workerSession} = await c.browser('Target.attachToTarget', {targetId: worker.targetId, flatten: true});
+    const activeHost = async () => (await c.browser('Runtime.evaluate', {expression: `chrome.tabs.query({active:true}).then(t=>t.map(x=>x.url?new URL(x.url).hostname:'another tab').join())`, awaitPromise: true, returnByValue: true}, workerSession)).result.value;
+    await c.browser('Target.activateTarget', {targetId: await pwaTarget()});
+    // (The connector sees only the bank tab's address: its host permissions do not cover the PWA's.)
+    for (let i = 0; i < 50 && await activeHost() === BANK_HOST; i++) await c.pause(100);
+    assert.notEqual(await activeHost(), BANK_HOST, 'the PWA is in front, the bank tab behind it');
+    await shot(c, 'desktop-connector-present');
+    await c.until(clickButton('返回银行页面'), 'a click on back-to-bank');
+    for (let i = 0; i < 100 && await activeHost() !== BANK_HOST; i++) await c.pause(100);
+    assert.equal(await activeHost(), BANK_HOST, 'the connector brought the bank tab to the front');
+    // The problem report: the connector holds the page structure and builds it; the PWA shows it for the person to save.
+    await c.browser('Target.activateTarget', {targetId: await pwaTarget()});
+    await c.until(clickButton('生成问题报告'), 'the problem report button', 20000);
+    await c.until(`document.querySelector('.problem-report-json')?.textContent.includes('cardybara-problem-report')`, 'the report preview', 20000);
+    const shown = JSON.parse(await c.evaluate(`document.querySelector('.problem-report-json').textContent`));
+    assert.equal(shown.bank, 'Chase');
+    assert.ok(shown.structure?.rows?.length > 0, 'the page structure came from the connector: ' + JSON.stringify(shown).slice(0, 300));
+    const report = JSON.stringify(shown);
+    for (const never of ['1,234.56', '1234', '67.89', '5678', 'Synthetic Rewards', 'Synthetic Cash', 'secure.chase.com', 'evidence', 'tabId']) assert.ok(!report.includes(never), never + ' in the report');
+    assert.match(await c.evaluate(`document.querySelector('.ant-modal-wrap:not([style*="display: none"]) .ant-modal-body')?.innerText||''`), /不会自动发送/);
+    // Closed without saving: the report stays in this page and is gone with the preview.
+    await c.evaluate(`document.querySelector('.ant-modal-wrap .ant-modal-close').click()`);
+    await c.until(`!document.querySelector('.problem-report-json')||!document.querySelector('.problem-report-json').offsetParent`, 'the preview closed without saving', 20000);
     targets.push(...(await c.browser('Target.getTargets')).targetInfos);
     assert.deepEqual(c.errors.filter(e => !/favicon|ERR_NAME_NOT_RESOLVED|net::/.test(e)), [], 'no page errors');
   }, opts(env, {origin: APP_ORIGIN, connector: env.ext, onEvent: m => { if (m.method === 'Target.targetCreated') targets.push(m.params.targetInfo); }}));
@@ -112,23 +172,66 @@ test('the PWA reads the synthetic bank through the packaged connector, with no e
   assert.deepEqual(extensionPages.map(x => x.type + ' ' + x.url), [], 'no extension page was opened');
 });
 
-test('negative controls: no connector, or the PWA on another origin, leave collection absent', {skip, timeout: 180000}, async t => {
+test('negative controls: no connector, or the PWA on another origin, leave collection absent and show the install entry', {skip, timeout: 180000}, async t => {
   const env = await setup(t);
-  // The same PWA build with no extension installed: no bridge, no connections page, no bank read.
-  await withPhone(async c => {
+  const installEntry = async (c, what) => {
     await c.goto('/');
     await c.until(`!!document.querySelector('.ant-layout')`, 'the wallet', 20000);
     assert.equal(await c.evaluate(`typeof chrome==='object'&&!!chrome.runtime?.connect`), false);
-    await c.evaluate('location.hash="connections"');await c.pause(1500);
-    assert.equal(await c.evaluate(hasConnections), false, 'no connections page without the connector');
-  }, opts(env, {origin: APP_ORIGIN}));
+    // Desktop Chrome could have the connector: the Connections page is there, with one entry saying how to get it.
+    assert.equal(await c.evaluate(navHasConnections), true, what + ': Connections in the menu');
+    await c.evaluate('location.hash="connections"');
+    await c.until(`!!document.querySelector('.page-connections .connector-install')`, what + ': the install entry', 20000);
+    assert.equal(await c.evaluate(hasConnections), false, what + ': no bank connections without the connector');
+    assert.equal(await c.evaluate(`document.querySelectorAll('.page-connections .connector-entry').length`), 1, 'one entry');
+    const entry = await c.evaluate(`document.querySelector('.connector-install').innerText`);
+    assert.match(entry, /桌面 Chrome 扩展/); assert.match(entry, /余额、账单金额、最低还款、还款日和积分/); assert.match(entry, /只读/); assert.match(entry, /还没有应用商店版本/);
+    assert.equal(await c.evaluate(`document.querySelector('.connector-install a.connector-install-guide').href`), INSTALL_GUIDE, 'the install guide, no store URL');
+    assert.equal(await c.evaluate(`document.querySelector('.connector-install a.connector-install-guide').target`), '_blank');
+    assert.deepEqual(await c.evaluate(deadControls('.connector-entry')), [], 'no dead or disabled control');
+    // Nothing on the page starts a bank read: no connect or refresh button anywhere.
+    for (const word of ['连接银行', '刷新银行', '刷新全部银行', '停止本轮刷新']) assert.equal(await c.evaluate(buttonShown(word)), false, word);
+    await shot(c, what === 'no connector' ? 'desktop-connector-absent' : 'desktop-other-origin');
+    // "Installed, reload" reloads the page (where web.connect asks the connector again).
+    await c.evaluate('window.__beforeReload=1');
+    assert.equal(await c.evaluate(clickButton('已安装，重新载入', '.connector-install')), true);
+    await c.until(`window.__beforeReload===undefined&&!!document.querySelector('.connector-install')`, what + ': the reloaded page', 20000);
+    assert.deepEqual(c.errors.filter(e => !/favicon|ERR_NAME_NOT_RESOLVED|net::/.test(e)), [], 'no page errors');
+  };
+  // The same PWA build with no extension installed: no bridge, no bank read, the install entry.
+  await withPhone(c => installEntry(c, 'no connector'), opts(env, {origin: APP_ORIGIN}));
   // The connector installed, the PWA on an origin it does not list: Chrome offers the page no bridge.
+  await withPhone(c => installEntry(c, 'another origin'), opts(env, {origin: 'https://' + OTHER_HOST, connector: env.ext}));
+  assert.ok(!env.requests.some(r => r.startsWith(BANK_HOST)), 'no bank page was requested');
+});
+
+test('on a phone, Settings says bank reading needs the connector on a computer, beside Plaid, and there is no Connections page', {skip, timeout: 120000}, async t => {
+  const env = await setup(t);
   await withPhone(async c => {
+    // A phone's Chrome: client hints say mobile, so this browser cannot have the connector.
+    await c.page('Emulation.setUserAgentOverride', {userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+      userAgentMetadata: {brands: [{brand: 'Google Chrome', version: '131'}, {brand: 'Chromium', version: '131'}], platform: 'Android', platformVersion: '14', architecture: '', model: 'Pixel 8', mobile: true}});
     await c.goto('/');
-    await c.until(`!!document.querySelector('.ant-layout')`, 'the wallet', 20000);
-    assert.equal(await c.evaluate(`typeof chrome==='object'&&!!chrome.runtime?.connect`), false);
-    await c.evaluate('location.hash="connections"');await c.pause(1500);
-    assert.equal(await c.evaluate(hasConnections), false, 'no connections page on another origin');
-  }, opts(env, {origin: 'https://' + OTHER_HOST, connector: env.ext}));
+    await c.until(`!!document.querySelector('.mobile-tabbar')`, 'the phone wallet', 20000);
+    assert.equal(await c.evaluate('navigator.userAgentData.mobile'), true);
+    await c.evaluate('location.hash="connections"'); await c.pause(800);
+    assert.equal(await c.evaluate(`!!document.querySelector('.page-connections')`), false, 'no Connections page on a phone');
+    await c.evaluate('location.hash="settings"');
+    await c.until(`!!document.querySelector('.page-settings .connector-desktop-hint')`, 'the desktop hint in Settings', 20000);
+    const hint = await c.evaluate(`document.querySelector('.connector-desktop-hint').innerText`);
+    assert.match(hint, /读取银行页面需要电脑上的连接器/); assert.match(hint, /只读取余额、账单金额、最低还款、还款日和积分/);
+    assert.doesNotMatch(hint, /Chrome/, 'the phone hint names no browser product');
+    // Beside Plaid, when this build offers Plaid: the hint is the next card after it.
+    const plaid = await c.evaluate(`(()=>{const p=document.querySelector('.page-settings .plaid-cards');if(!p)return null;return p.nextElementSibling?.classList.contains('connector-desktop-hint');})()`);
+    if (plaid !== null) assert.equal(plaid, true, 'the hint follows the Plaid entry');
+    assert.equal(await c.evaluate(`document.querySelector('.connector-desktop-hint a.connector-install-guide').href`), INSTALL_GUIDE);
+    assert.deepEqual(await c.evaluate(deadControls('.connector-entry')), [], 'no dead or disabled control');
+    assert.equal(await c.evaluate(`document.querySelectorAll('.connector-desktop-hint button').length`), 0, 'no button: there is nothing to do on the phone');
+    await c.evaluate(`document.querySelector('.connector-desktop-hint').scrollIntoView({block:'center',behavior:'instant'})`); await c.pause(300);
+    const audit = await c.audit();
+    assert.deepEqual(audit.overflow.filter(o => /connector/.test(o)), [], 'the hint fits the phone screen');
+    await shot(c, 'phone-settings-hint');
+    assert.deepEqual(c.errors.filter(e => !/favicon|ERR_NAME_NOT_RESOLVED|net::/.test(e)), [], 'no page errors');
+  }, {dir: env.web, args: env.args, origin: APP_ORIGIN, init: `localStorage.setItem(${JSON.stringify(GUIDE_KEY)},'1')`});
   assert.ok(!env.requests.some(r => r.startsWith(BANK_HOST)), 'no bank page was requested');
 });

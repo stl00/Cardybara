@@ -47,7 +47,7 @@ export function applyLive(base,live={}){
  return {...base,asOf:[base.asOf,...cards.map(c=>c.updated)].filter(Boolean).sort().at(-1),cards,connections:base.connections.map(c=>{
   const entry=live[c.bank];if(!entry?.attemptedAt||entry.attemptedAt<(c.lastAttemptAt||''))return c;
   const received=entry.receivedCount??entry.patches?.length??0,updated=received>0&&['updated','partial'].includes(entry.status);
-  return {...c,lastAttemptAt:entry.attemptedAt,liveStatus:entry.status,liveTabId:entry.tabId,liveCount:received,
+  return {...c,lastAttemptAt:entry.attemptedAt,liveStatus:entry.status,liveHasTab:entry.hasTab===true||Number.isInteger(entry.tabId),liveCount:received,
    ...(updated?{status:'partial',outcome:'live_partial',note:`本机 Chrome 已读取 ${received} 张卡的可见字段；其他金额、积分与账单保留各自原采集日期。`}:{outcome:'live_failed',note:'本次未读取新数据；保留此前成功读取的字段和原采集日期。'} )};
  })};
 }

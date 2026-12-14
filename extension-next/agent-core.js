@@ -47,9 +47,25 @@ export function evidenceDate(date,evidence,dateOrder){
  const months=['Jan(?:uary)?','Feb(?:ruary)?','Mar(?:ch)?','Apr(?:il)?','May','Jun(?:e)?','Jul(?:y)?','Aug(?:ust)?','Sep(?:tember)?','Oct(?:ober)?','Nov(?:ember)?','Dec(?:ember)?'];
  return new RegExp(`(?:\\b${months[m-1]}\\s+0?${d},?\\s*${y}\\b|\\b0?${d}\\s+${months[m-1]}\\s+${y}\\b|\\b0?${d}\\s+0?${m}月\\s+${y}\\b)`,'i').test(text);
 }
+// The only wording a no-payment notice or a yearless due date may have: one of a few fixed phrases, or a month and day
+// ("Nov 19", "11月19日"). Used with the page evidence below, and alone where that evidence was already checked: the
+// connector bridge (#1117) sends these two records to the PWA with this title and without the evidence.
+const NO_PAYMENT_TITLE=/^(?:暫時毋須付款|暂时毋须付款|No payment (?:is )?(?:required|due)|Payment not required at this time|You (?:don['’]t|do not) have a payment due right now)(?:[。.!！])?$/i;
+const MONTH_DAYS=[31,29,31,30,31,30,31,31,30,31,30,31];
+export function billingTitle(key,title){
+ if(typeof title!=='string'||title.length>60)return false;
+ if(key==='paymentStatus')return NO_PAYMENT_TITLE.test(title);
+ if(key!=='duePartial')return false;
+ const en=title.match(/^(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?) (\d{1,2})$/i);
+ if(en){const day=Number(en[2]);return day>=1&&day<=MONTH_DAYS[['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(en[1].slice(0,3).toLowerCase())];}
+ const zh=title.match(/^(\d{1,2})月\s*(\d{1,2})日$/);if(!zh)return false;
+ const month=Number(zh[1]),day=Number(zh[2]);
+ return month>=1&&month<=12&&day>=1&&day<=MONTH_DAYS[month-1];
+}
 // Incomplete dates are display-only observations. They never enter date arithmetic.
 export function billingObservation(item){
  if(item.kind!=='billing'||item.value!==null||item.date||item.status!=='unknown')return false;
+ if(!billingTitle(item.key,item.title))return false;
  const evidence=item.evidence.replace(/^\[C\d+\]\n/,'');
  if(item.key==='paymentStatus')return /^(?:暫時毋須付款|暂时毋须付款|No payment (?:is )?(?:required|due)|Payment not required at this time|You (?:don['’]t|do not) have a payment due right now)(?:[。.!！])?$/i.test(item.title)&&canonicalEvidence(evidence)===canonicalEvidence(item.title);
  if(item.key!=='duePartial')return false;

@@ -4,12 +4,15 @@
 // passes the same protocol.js validation as the extension's own wallet page; and what goes back is the same exposed
 // engine state, minus tab ids and page evidence.
 import {request} from './protocol.js';
-import {FIELDS} from './providers.js';
+import {FIELDS,PROVIDERS} from './providers.js';
+import {billingObservation,billingTitle} from './agent-core.js';
+import {redactStructureText} from './structure-report.js';
+import {BILLING,PRIVACY_NOTE} from './problem-report.js';
 // The PWA's origin (src/extensionSignIn.js APP_ORIGIN; a test keeps the two equal). No wildcard, no other host.
 export const APP_ORIGIN='https://cardybara.dev';
 export const PORT_NAME='cardybara-connector';
 const LOOPBACK=['127.0.0.1','localhost'];
-const TYPES=['hello','refresh','cancel','export','connect','disconnect','clear','focus-bank','remove-card'];
+const TYPES=['hello','refresh','cancel','export','connect','disconnect','clear','focus-bank','remove-card','problem-report'];
 export const MAX_REQUEST=16000;
 // The origins this build answers. Chrome exposes the bridge only to pages the manifest's externally_connectable lists;
 // of those, the code accepts only the PWA's origin and, when the manifest lists it (the local dev build), loopback.
@@ -52,20 +55,114 @@ export function bridgeRequest(raw){
  return request(raw);
 }
 // What a job may carry over the bridge: the fields publicState() (background.js) exposes for a run's jobs, minus tabId.
-export const JOB_FIELDS=['bank','status','received','finishedAt','guideExpiresAt','phase','sections','pages','rejected','rejectReasons','diagnostic','readError','cardErrors'];
-// The assistant's records the PWA may apply, and only their structured fields: no title (offer terms, transaction
-// descriptions and printed statements are page text), no evidence and no page address.
+// In its place `hasTab` says only whether the job still has a bank tab, so the PWA can offer "back to the bank page"
+// (the focus-bank request, which the worker resolves to the tab itself) without learning which tab it is (#1117).
+export const JOB_FIELDS=['bank','status','received','finishedAt','guideExpiresAt','phase','sections','pages','rejected','rejectReasons','diagnostic','readError','cardErrors','hasTab'];
+// The assistant's records the PWA may apply, and only their structured fields: no evidence, no page address, and no
+// title (offer terms, transaction descriptions and printed statements are page text) with one exception below.
 export const RECORD_KINDS=['card','billing','reward'];
 export const RECORD_FIELDS=['kind','bank','cardId','key','value','currency','date','status','capturedAt','method','region'];
+// The exception (#1117): a no-payment notice or a yearless due date is its printed wording, and the wallet shows it as
+// printed. The worker checks it against its evidence here (agent-core.js billingObservation) and sends only a title of
+// the fixed shape billingTitle allows: one of a few phrases, or a month and day. A record that fails is not sent.
+export const TITLED=['paymentStatus','duePartial'];
+const titled=r=>r.kind==='billing'&&TITLED.includes(r.key);
 const pick=(o,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(o,k)).map(k=>[k,o[k]]));
-const job=j=>j&&typeof j==='object'?pick(j,JOB_FIELDS):j;
+const job=j=>j&&typeof j==='object'?{...pick(j,JOB_FIELDS.filter(k=>k!=='hasTab')),hasTab:Number.isInteger(j.tabId)}:j;
+const checked=r=>{try{return billingObservation(r)&&billingTitle(r.key,r.title);}catch{return false;}};
+const record=r=>titled(r)?{...pick(r,RECORD_FIELDS),title:r.title}:pick(r,RECORD_FIELDS);
 // The exposed engine state as the bridge sends it: jobs and the assistant's records projected through the lists above.
 export function bridgeState(s){
  if(!s||typeof s!=='object')return s;
  return {...s,
   run:s.run?{...s.run,jobs:(s.run.jobs||[]).map(job)}:null,
   lastBankJobs:Object.fromEntries(Object.entries(s.lastBankJobs||{}).map(([bank,j])=>[bank,job(j)])),
-  agentRecords:(s.agentRecords||[]).filter(r=>r&&typeof r==='object'&&RECORD_KINDS.includes(r.kind)).map(r=>pick(r,RECORD_FIELDS))};
+  agentRecords:(s.agentRecords||[]).filter(r=>r&&typeof r==='object'&&RECORD_KINDS.includes(r.kind)&&(!titled(r)||checked(r))).map(record)};
+}
+
+// The problem report (#1117), sent only as the answer to the PWA's problem-report request, which a person's click
+// makes. It is the redacted structure report problem-report.js builds (fixed vocabulary, # for every digit), projected
+// once more here into a fixed shape, then checked by reportProblems: no page text, value, address or evidence crosses.
+const ARIA_ROLES=new Set('alert alertdialog application article banner button cell checkbox columnheader combobox complementary contentinfo definition dialog directory document feed figure form grid gridcell group heading img link list listbox listitem log main marquee math menu menubar menuitem menuitemcheckbox menuitemradio navigation none note option presentation progressbar radio radiogroup region row rowgroup rowheader scrollbar search searchbox separator slider spinbutton status switch tab table tablist tabpanel term textbox timer toolbar tooltip tree treegrid treeitem'.split(' '));
+const ISO=/^\d{4}-\d\d-\d\dT[\d:.]+Z$/;
+const RUN_TEXT=/^[A-Za-z_#.:\[\] -]{0,80}$/;
+const PLACEHOLDER=/\[word\]|\[字\]|\[x\]|#/g;
+const ROW_KEYS=['tag','role','id','aria','text','shadow','type'];
+const VERSION_SHAPE=/^\d{1,5}(?:\.\d{1,5}){0,3}$/,BUILD_SHAPE=/^[A-Za-z0-9._-]{1,80}$/;
+const MAX_ROWS=1500,MAX_CARD_ROWS=300,MAX_CARD_PAGES=6;
+// Page text as the redaction leaves it: no digit, and every word either a placeholder or a word the redaction keeps
+// (structure-report.js's fixed vocabulary). Anything else, a name or a merchant, fails.
+export function redactedText(v){
+ if(typeof v!=='string'||v.length>120||/\p{N}/u.test(v))return false;
+ return v.split(' ').every(token=>!/\p{L}/u.test(token.replace(PLACEHOLDER,''))||redactStructureText(token)===token);
+}
+// An element id, page path or hash: only vocabulary and generic page words, # for anything else.
+export const redactedIdentifier=v=>typeof v==='string'&&v.length<=160&&!/\p{N}/u.test(v)&&redactStructureText(v,true)===v;
+const text=v=>typeof v!=='string'?'':redactedText(v)?v:v.replace(/\p{N}/gu,'#').split(' ').map(t=>redactedText(t)?t:'[word]').join(' ').slice(0,120);
+const ident=v=>{const s=String(v??'').replace(/\p{N}/gu,'#').slice(0,160);return redactedIdentifier(s)?s:redactStructureText(s,true).replace(/\p{N}/gu,'#');};
+const tag=v=>String(v??'').replace(/[^a-z0-9-]/gi,'').slice(0,20).toLowerCase();
+const lang=v=>String(v??'').replace(/[^A-Za-z-]/g,'').slice(0,20);
+const row=r=>({...(r?.tag!=null?{tag:tag(r.tag)}:{}),...(ARIA_ROLES.has(r?.role)?{role:r.role}:{}),...(r?.id!=null?{id:ident(r.id)}:{}),...(r?.aria!=null?{aria:text(r.aria)}:{}),...(r?.text!=null?{text:text(r.text)}:{}),...(r?.shadow===true?{shadow:true}:{}),...(r?.type!=null?{type:lang(r.type)}:{})});
+const page=(p,max)=>({lang:lang(p?.lang),path:ident(p?.path),hashShape:ident(p?.hashShape),title:text(p?.title||''),rows:(Array.isArray(p?.rows)?p.rows:[]).slice(0,max).map(row)});
+const count=v=>Number.isInteger(v)&&v>=0&&v<=100000?v:null;
+const code=v=>typeof v==='string'&&RUN_TEXT.test(v)?v:null;
+const codes=v=>Array.isArray(v)?v.map(code).filter(Boolean).slice(0,20):undefined;
+const shown=(o,keys)=>Object.fromEntries(keys.filter(k=>o?.[k]!==undefined).map(k=>[k,o[k]]));
+export function bridgeReport(r){
+ if(!r||typeof r!=='object'||r.kind!=='cardybara-problem-report')return null;
+ const run=r.run||{};
+ const sections=Object.fromEntries(Object.entries(run.sections||{}).filter(([k])=>RUN_TEXT.test(k)).slice(0,10).map(([k,v])=>[k,shown({status:code(v?.status),reason:v?.reason===undefined?undefined:code(v.reason),missing:codes(v?.missing)},['status','reason','missing'])]));
+ const structure=r.structure&&typeof r.structure==='object'?{capturedAt:ISO.test(r.structure.capturedAt)?r.structure.capturedAt:null,...(Array.isArray(r.structure.rows)?page(r.structure,MAX_ROWS):{}),
+  ...(Array.isArray(r.structure.cards)?{cards:r.structure.cards.filter(p=>/^card-\d{1,3}$/.test(p?.card)).slice(-MAX_CARD_PAGES).map(p=>({card:p.card,capturedAt:ISO.test(p.capturedAt)?p.capturedAt:null,...page(p,MAX_CARD_ROWS)}))}:{})}:null;
+ return {schema:1,kind:'cardybara-problem-report',createdAt:ISO.test(r.createdAt)?r.createdAt:null,
+  extension:{version:VERSION_SHAPE.test(r.extension?.version)?r.extension.version:null,build:BUILD_SHAPE.test(r.extension?.build)?r.extension.build:null},
+  bank:Object.hasOwn(PROVIDERS,r.bank)?r.bank:null,region:['US','HK','CA'].includes(r.region)?r.region:null,
+  run:{status:code(run.status),phase:code(run.phase),readError:code(run.readError),received:count(run.received),pages:count(run.pages),rejected:count(run.rejected),
+   rejectReasons:Object.fromEntries(Object.entries(run.rejectReasons||{}).filter(([k])=>RUN_TEXT.test(k)).slice(0,20).map(([k,v])=>[k,count(v)])),sections,
+   diagnostic:run.diagnostic?{adapterBuild:/^[A-Za-z0-9._#-]{1,80}$/.test(run.diagnostic.adapterBuild)?run.diagnostic.adapterBuild:null,language:lang(run.diagnostic.language)||null,locale:lang(run.diagnostic.locale)||null,cards:count(run.diagnostic.cards),fieldCount:count(run.diagnostic.fieldCount)}:null},
+  cards:(Array.isArray(r.cards)?r.cards:[]).slice(0,40).filter(c=>/^card-\d{1,3}$/.test(c?.card)).map(c=>({card:c.card,fields:Object.fromEntries(BILLING.map(k=>[k,['read','missing','not_due'].includes(c.fields?.[k])?c.fields[k]:'missing'])),other:(Array.isArray(c.other)?c.other:[]).filter(k=>FIELDS.includes(k))})),
+  structure,privacy:PRIVACY_NOTE};
+}
+// Problems with a report about to cross the bridge; the worker sends it only with none (fail closed: a bare error).
+export function reportProblems(r){
+ const problems=[],bad=what=>problems.push('report '+what);
+ if(!r||typeof r!=='object'||Array.isArray(r))return ['report not an object'];
+ const only=(o,keys,what)=>{if(!o||typeof o!=='object'||Array.isArray(o))return bad(what);for(const k of Object.keys(o))if(!keys.includes(k))bad(`${what}.${k}`);};
+ only(r,['schema','kind','createdAt','extension','bank','region','run','cards','structure','privacy'],'');
+ if(r.schema!==1||r.kind!=='cardybara-problem-report')bad('kind');
+ if(r.createdAt!==null&&!ISO.test(r.createdAt))bad('createdAt');
+ if(r.privacy!==PRIVACY_NOTE)bad('privacy');
+ if(r.bank!==null&&!Object.hasOwn(PROVIDERS,r.bank))bad('bank');
+ if(r.region!==null&&!['US','HK','CA'].includes(r.region))bad('region');
+ only(r.extension,['version','build'],'extension');
+ // The connector's own version and build id (BUILD_ID), never anything from a page.
+ if(r.extension?.version!==null&&!VERSION_SHAPE.test(r.extension?.version))bad('extension version');
+ if(r.extension?.build!==null&&!BUILD_SHAPE.test(r.extension?.build))bad('extension build');
+ // The run: our own codes (digits already #) and small counts. A string with a digit, or an amount, fails.
+ const runValue=(v,path)=>{if(v===null||typeof v==='boolean')return;if(typeof v==='number'){if(count(v)===null)bad(path);return;}if(typeof v==='string'){if(!RUN_TEXT.test(v))bad(path);return;}
+  if(Array.isArray(v))return v.forEach((x,i)=>runValue(x,`${path}[${i}]`));if(typeof v==='object')for(const [k,x] of Object.entries(v)){if(!RUN_TEXT.test(k))bad(path+' key');runValue(x,`${path}.${k}`);}else bad(path);};
+ only(r.run,['status','phase','readError','received','pages','rejected','rejectReasons','sections','diagnostic'],'run');runValue(r.run,'run');
+ if(!Array.isArray(r.cards)||r.cards.length>40)bad('cards');
+ for(const c of Array.isArray(r.cards)?r.cards:[]){only(c,['card','fields','other'],'card');if(!/^card-\d{1,3}$/.test(c?.card))bad('card id');only(c?.fields,BILLING,'card fields');
+  for(const v of Object.values(c?.fields||{}))if(!['read','missing','not_due'].includes(v))bad('card field');if(!Array.isArray(c?.other)||c.other.some(k=>!FIELDS.includes(k)))bad('card other');}
+ const pageProblems=(p,max,what)=>{
+  if(typeof p.lang!=='string'||!/^[A-Za-z-]{0,20}$/.test(p.lang))bad(what+' lang');
+  for(const k of ['path','hashShape'])if(!redactedIdentifier(p[k]))bad(`${what} ${k}`);
+  if(!redactedText(p.title))bad(what+' title');
+  if(!Array.isArray(p.rows)||p.rows.length>max)return bad(what+' rows');
+  p.rows.forEach((x,i)=>{const at=`${what} row ${i}`;only(x,ROW_KEYS,at);if(!x||typeof x!=='object')return;
+   if(x.tag!==undefined&&!/^[a-z0-9-]{0,20}$/.test(x.tag))bad(at+' tag');if(x.role!==undefined&&!ARIA_ROLES.has(x.role))bad(at+' role');if(x.type!==undefined&&!/^[A-Za-z-]{0,20}$/.test(x.type))bad(at+' type');
+   if(x.id!==undefined&&!redactedIdentifier(x.id))bad(at+' id');for(const k of ['aria','text'])if(x[k]!==undefined&&!redactedText(x[k]))bad(`${at} ${k}`);if(x.shadow!==undefined&&x.shadow!==true)bad(at+' shadow');});
+ };
+ if(r.structure!==null){
+  const s=r.structure;only(s,['capturedAt','lang','path','hashShape','title','rows','cards'],'structure');
+  if(s&&typeof s==='object'){
+   if(s.capturedAt!==null&&!ISO.test(s.capturedAt))bad('structure capturedAt');
+   if(s.rows!==undefined)pageProblems(s,MAX_ROWS,'page');
+   if(s.cards!==undefined){if(!Array.isArray(s.cards)||s.cards.length>MAX_CARD_PAGES)bad('card pages');else s.cards.forEach((p,i)=>{only(p,['card','capturedAt','lang','path','hashShape','title','rows'],'card page');if(!/^card-\d{1,3}$/.test(p?.card))bad('card page id');if(p?.capturedAt!==null&&!ISO.test(p?.capturedAt))bad('card page capturedAt');if(p&&typeof p==='object')pageProblems(p,MAX_CARD_ROWS,'card page '+i);});}
+  }
+ }
+ return problems;
 }
 // Keys no bridge message may hold anywhere: page text and evidence, credentials and cookies, tab and document ids.
 export const FORBIDDEN_KEY=/^(?:tabId|documentId|frameId|evidence|cookies?|html|url|href)$|pass(?:word|code)|^pwd$|one[-_]?time|^otp$|session[-_]?token|auth(?:orization|[-_]?code)|^secret$|api[-_]?key|raw[-_]?(?:text|html|page)|page[-_]?text/i;
@@ -84,8 +181,11 @@ export function bridgeProblems(message){
  visit(message,'message');
  const state=message?.state;
  for(const j of [...(state?.run?.jobs||[]),...Object.values(state?.lastBankJobs||{})])for(const k of Object.keys(j||{}))if(!JOB_FIELDS.includes(k))problems.push(`job field ${k}`);
- for(const r of state?.agentRecords||[])if(!RECORD_KINDS.includes(r?.kind)||Object.keys(r||{}).some(k=>!RECORD_FIELDS.includes(k)))problems.push(`assistant record ${r?.kind}`);
+ for(const r of state?.agentRecords||[])if(!RECORD_KINDS.includes(r?.kind)||Object.keys(r||{}).some(k=>!RECORD_FIELDS.includes(k)&&!(k==='title'&&titled(r))))problems.push(`assistant record ${r?.kind}`);
  for(const [bank,cards] of Object.entries(state?.records||{}))for(const [id,fields] of Object.entries(cards||{}))for(const [key,field] of Object.entries(fields||{}))
   if(!FIELDS.includes(key)||typeof field?.value!=='number'||!Number.isFinite(field.value))problems.push(`reading ${bank}/${id}/${key}`);
+ for(const j of [...(state?.run?.jobs||[]),...Object.values(state?.lastBankJobs||{})])if(j&&Object.hasOwn(j,'hasTab')&&typeof j.hasTab!=='boolean')problems.push('job hasTab');
+ for(const r of state?.agentRecords||[])if(r&&Object.hasOwn(r,'title')&&!(titled(r)&&r.value===null&&billingTitle(r.key,r.title)))problems.push(`assistant record title ${r.kind}/${r.key}`);
+ if(message&&typeof message==='object'&&Object.hasOwn(message,'report'))problems.push(...reportProblems(message.report));
  return problems;
 }

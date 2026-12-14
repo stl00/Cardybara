@@ -9,6 +9,10 @@ import {speechCapability} from './speech.js';
 import {findConnector,bridgeCollection} from './connector.js';
 import {GATEWAY_ORIGIN,gatewayConfigured} from '../../extension-next/model-client.js';
 let push=null;
+// User-agent client hints exist only in Chromium; a browser without them (Safari, Firefox) cannot have the connector.
+export function connectorInstallable(nav=globalThis.navigator){
+ try{const ua=nav?.userAgentData;return !!ua&&ua.mobile===false&&Array.isArray(ua.brands)&&ua.brands.some(b=>/^(?:Google Chrome|Chromium)$/.test(b?.brand));}catch{return false;}
+}
 // When the connector did not answer at start-up: ask again after these delays, then stop until the next page load.
 const RETRY_MS=[5000,15000,45000];
 export const web={
@@ -30,6 +34,10 @@ export const web={
  plaid:{
   open:url=>{location.assign(url);}
  },
+ // Whether this browser could have the connector (#1117): desktop Chrome or another desktop Chromium, which can install a
+ // Chrome extension. A phone, Safari or Firefox cannot; there the wallet says bank reading needs the desktop connector.
+ // Asked only while `collection` is absent: when the connector answered, the wallet shows the connections themselves.
+ get connectorInstallable(){return connectorInstallable();},
  // Called once before the wallet renders. Nothing to try (no connector id in this build, or a browser that gives the page no
  // extension port API, as when no extension lists this origin) answers undefined at once; otherwise a promise that
  // settles after the connector's hello, or after a short timeout without it, with `collection` added only on hello.
@@ -48,6 +56,8 @@ export const web={
 export const dev={
  ...web,
  kind:'dev',
+ // The local debugging service (the parser, connected in settings) exists only beside `npm run dev`.
+ localService:true,
  connect:undefined,
  notifications:{worker:false},
  collection:{start(){}}
