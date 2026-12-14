@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const ORIGIN=process.argv[3]||'http://127.0.0.1:8776';
 let receive;let store={};
 const listeners={};const listener=name=>({addListener:f=>listeners[name]=f});let failStore=false;let bankHref='https://secure.chase.com/web/auth/dashboard#/dashboard/overview';
-globalThis.chrome={runtime:{id:'artifact-test',getURL:p=>`chrome-extension://artifact-test/${p}`,onMessage:{addListener:f=>receive=f}},storage:{local:{get:async key=>({[key]:store[key]}),set:async s=>{if(failStore)throw Error('quota');Object.assign(store,structuredClone(s));},remove:async key=>{delete store[key];},setAccessLevel:async()=>{}}},tabs:{onUpdated:listener('updated'),onRemoved:listener('removed'),query:async()=>[],create:async({url})=>({id:20,url}),update:async(id,options)=>{assert.ok([1,20].includes(id));assert.equal(options.active,true);if(options.url)bankHref=options.url;return {id,url:bankHref};},reload:async()=>{for(const status of (process.env.CARDY_SMOKE_LOAD_ONLY?['complete','loading']:['complete','loading','complete','complete']))listeners.updated(20,{status},{id:20,url:bankHref});},get:async id=>({id,url:id===1?ORIGIN+'/':bankHref,status:'complete'}),sendMessage:async()=>{}},scripting:{executeScript:async o=>o.files?[{documentId:'document-one'}]:o.func?.name==='amexClickReadLink'?[{result:false}]:o.func?.name==='renderedBankPage'?[{result:{href:bankHref,ready:true}}]:o.func?.name==='capturePage'?[{documentId:'document-one',result:{error:'no_financial_text'}}]:['chaseCards','amexCards','amexReadMenu'].includes(o.func?.name)?[{documentId:'document-one',result:[]}]:o.args?.length===3?[{documentId:'document-one',result:{status:'updated',patches:[{id:'card-one',fields:{balance:0},locale:'en-US',capturedAt:new Date().toISOString()}]}}]:[{documentId:'document-one',result:true}]},alarms:{onAlarm:listener('alarm'),create:async()=>{}}};
+globalThis.chrome={runtime:{id:'artifact-test',getURL:p=>`chrome-extension://artifact-test/${p}`,onMessage:{addListener:f=>receive=f}},storage:{local:{get:async key=>({[key]:store[key]}),set:async s=>{if(failStore)throw Error('quota');Object.assign(store,structuredClone(s));},remove:async key=>{delete store[key];},setAccessLevel:async()=>{}}},tabs:{onUpdated:listener('updated'),onRemoved:listener('removed'),query:async()=>[],create:async({url})=>({id:20,url}),update:async(id,options)=>{assert.ok([1,20].includes(id));assert.equal(options.active,true);if(options.url)bankHref=options.url;return {id,url:bankHref};},reload:async()=>{for(const status of (process.env.CARDY_SMOKE_LOAD_ONLY?['complete','loading']:['complete','loading','complete','complete']))listeners.updated(20,{status},{id:20,url:bankHref});},get:async id=>({id,url:id===1?ORIGIN+'/':bankHref,status:'complete'}),sendMessage:async()=>{}},scripting:{executeScript:async o=>o.files?[{documentId:'document-one'}]:o.func?.name==='amexClickReadLink'?[{result:false}]:o.func?.name==='renderedBankPage'?[{result:{href:bankHref,ready:true}}]:o.func?.name==='capturePage'?[{documentId:'document-one',result:{error:'no_financial_text'}}]:['chaseCards','amexCards','amexReadMenu'].includes(o.func?.name)?[{documentId:'document-one',result:[]}]:o.args?.length===4&&Array.isArray(o.args[1])?[{documentId:'document-one',result:{status:'updated',patches:[{id:'card-one',fields:{balance:0},locale:'en-US',capturedAt:new Date().toISOString()}]}}]:[{documentId:'document-one',result:true}]},alarms:{onAlarm:listener('alarm'),create:async()=>{}}};
 chrome.storage.session=chrome.storage.local;
 chrome.permissions={contains:async()=>false};
 await import(pathToFileURL(process.argv[2]).href);
@@ -39,7 +39,7 @@ store={};failStore=false;
 const originalScript=chrome.scripting.executeScript;
 chrome.scripting.executeScript=async o=>{
  if(o.func?.name==='discoverVisibleCards')return [{documentId:'document-one',result:{status:'found',cards:[{name:'Sapphire Reserve (...1234)',tail:'1234'}]}}];
- if(o.args?.length===3&&typeof o.args[0]==='string'&&Array.isArray(o.args[1]))return [{documentId:'document-one',result:{status:'updated',patches:[{id:o.args[1][0].id,fields:{balance:23},locale:'en-US',capturedAt:new Date().toISOString()}]}}];
+ if(o.args?.length===4&&Array.isArray(o.args[1])&&typeof o.args[0]==='string'&&Array.isArray(o.args[1]))return [{documentId:'document-one',result:{status:'updated',patches:[{id:o.args[1][0].id,fields:{balance:23},locale:'en-US',capturedAt:new Date().toISOString()}]}}];
  return originalScript(o);
 };
 assert.equal((await ask({type:'refresh',requestId:'fresh-wallet',banks:['Chase'],cards:[],ownerTabId:1},own)).ok,true);
@@ -57,7 +57,7 @@ store={};let loggedIn=false;
 const signedInScript=chrome.scripting.executeScript;
 chrome.scripting.executeScript=async o=>{
  if(!loggedIn&&o.func?.name==='discoverVisibleCards')return [{documentId:'document-one',result:{status:'needs_login',cards:[]}}];
- if(!loggedIn&&o.args?.length===3&&typeof o.args[0]==='string'&&Array.isArray(o.args[1]))return [{documentId:'document-one',result:{status:'needs_login',patches:[]}}];
+ if(!loggedIn&&o.args?.length===4&&Array.isArray(o.args[1])&&typeof o.args[0]==='string'&&Array.isArray(o.args[1]))return [{documentId:'document-one',result:{status:'needs_login',patches:[]}}];
  return signedInScript(o);
 };
 await ask({type:'refresh',requestId:'login-then-discover',banks:['Chase'],cards:[],ownerTabId:1},own);
