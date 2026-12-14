@@ -570,6 +570,20 @@ Email and password accounts and one server copy of the wallet document per user 
   | `GET /v2/account/export` | bearer | `200 {account, credentials, wallet, sessions, pendingEmailCodes}`: everything the server holds for this user (the password hash is named, not shown) |
   | `DELETE /v2/account` | bearer, `{password}` | `200`: every row of the user in every table deleted |
 
+- **How big a wallet gets (`WALLET_MAX_BYTES`, #1063):** a synthetic heavy-use wallet does **not** fit. It measures 667,901 bytes as a stored document (667,949 as the `PUT` body), 127% of the 524,288 byte cap, so the server would answer `413 too_large`. The same document passes the schema, but uses 19,181 of its 20,000 values (`MAX_NODES`, `gateway/src/walletSchema.js`), so raising the byte cap alone would not be enough for long. The cap and the stored data are unchanged for now. `tests/wallet-size.test.mjs` fails if this wallet grows by more than 10%, and prints the sizes below.
+
+  | Section | Bytes | Of the cap |
+  | --- | --- | --- |
+  | `personalBenefits` (1,080 marks) | 378,023 | 72% |
+  | `paymentMarks` (1,080) | 117,742 | 22% |
+  | `costLedger` (90 fee and 30 account records) | 45,953 | 9% |
+  | `rewardReadings` (200 rows, the cap) | 38,595 | 7% |
+  | `bankReadings` (30 cards) | 38,402 | 7% |
+  | `manualBalances` (200 rows, the cap) | 29,421 | 6% |
+  | `walletCards`, `cardEdits`, `cardProducts`, `plaidLinks`, `pointValues`, `favorites`, `cardMerges`, `reminderSettings` | 20,514 together | 4% |
+
+  Assumptions of the generator (`tests/heavy-wallet.mjs`): 30 bank-page cards spread over Chase, Amex US, BOA, Citi US, Amex HK, HSBC HK and SC HK, and 10 removed cards; for 36 months, one benefit mark and one handled bill per card per month (every fourth benefit mark also records an amount used; rule ids are 50 characters, the average of the knowledge data); a fee record per card for each of 3 years and one credit limit record; every bank reading field except the yearless due date and the no-payment statement; point readings and manual balances at their row caps; a Plaid link for each of the 18 US cards; a nickname, fee date, typed-in bill, card type and favourite for every card; every point value set; 5 declined card merges. It has no imported snapshot rows (an imported backup's transactions and offers would add to these figures). At this rate the byte cap is reached after about two years of marks. A card with several monthly credits marked separately gets there sooner.
+
 - **Passwords:** at least 10 characters, PBKDF2-SHA256 through WebCrypto with a random 16-byte salt per user and 100,000 iterations (the most Workers' WebCrypto allows; the count is stored per user so a later raise can rehash on sign-in). An unknown email still spends one hash so its answer takes as long as a wrong password.
 - **Email codes:** 6 digits, uniform; stored only as an HMAC keyed by the secret `ACCOUNT_SECRET`; 10 minutes; one use; deleted after 5 wrong tries (`code_invalid`, `code_expired`).
 - **Sessions:** 32 random bytes; only their SHA-256 is stored; 30 days from sign-in or from the last renewal (`POST /v2/account/session/renew`, which the wallet calls at start when less than 15 days are left), with an absolute cap of 365 days from sign-in, after which the user signs in again (#766). Older builds that never renew keep the fixed 30 days.
