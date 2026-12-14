@@ -1,6 +1,6 @@
 # Cardybara · 卡疲扒拉
 
-A credit-card wallet and benefits organizer delivered as a PWA, with a conversational assistant and an experimental read-only bank connector (a Chrome extension that feeds the PWA). React, Ant Design and Manifest V3.
+A credit-card wallet and benefits organizer delivered as a PWA, with an optional conversational assistant (DeepSeek) and an experimental read-only bank connector (a Chrome extension that feeds the PWA). React, Ant Design and Manifest V3.
 
 **Direction (2026-12-13, #1112):** the PWA is the only interface. The extension is becoming a headless connector with no wallet or popup of its own. Until that work merges, the extension package described below still contains the wallet; sections that describe it are the current state, not the target.
 
