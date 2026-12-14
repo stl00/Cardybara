@@ -110,7 +110,16 @@
     "{0} 连接不读取这张卡：发卡行页面说它在 {1} 管理。账单字段仍可手动填写，已通过 Plaid 绑定的卡也可由 Plaid 提供。": "The {0} connection does not read this card: its issuer page says it is managed on {1}. Billing fields can still be entered by hand, or come from Plaid where the card is linked.",
     "以下卡片不在此连接的读取范围，不算读取失败": "These cards are outside what this connection reads, so they are not failed reads",
     "发卡行页面说这张卡在 {0} 管理，{1} 连接不读取。": "The issuer's page says this card is managed on {0}; the {1} connection does not read it.",
-    "不在此连接读取范围": "Outside this connection"
+    "不在此连接读取范围": "Outside this connection",
+    "卡疲扒拉连接器是一个桌面 Chrome 扩展，没有自己的页面。你在银行官网自己登录后，它读取余额、账单金额、最低还款、还款日和积分，交给这个钱包。": "The Cardybara connector is a desktop Chrome extension with no page of its own. After you sign in to your bank's website yourself, it reads balances, statement amounts, minimum payments, due dates and points, and hands them to this wallet.",
+    "只读：不付款、不转账、不改银行设置；密码和验证码只交给银行。": "Read-only: no payments, no transfers, no changes to bank settings. Passwords and verification codes go only to your bank.",
+    "安装卡疲扒拉连接器": "Install the Cardybara connector",
+    "目前还没有应用商店版本，请按安装指南在 Chrome 加载。装好后重新载入此页，银行连接会出现在这里。": "There is no store version yet: load it in Chrome as the install guide describes. Once it is installed, reload this page and your bank connections appear here.",
+    "查看安装指南": "Open the install guide",
+    "已安装，重新载入": "Installed, reload",
+    "读取银行页面需要电脑上的连接器": "Reading bank pages needs the connector on a computer",
+    "卡疲扒拉连接器是电脑浏览器上的一个扩展，只读取余额、账单金额、最低还款、还款日和积分；密码和验证码只交给银行。": "The Cardybara connector is an extension for a browser on a computer. It reads only balances, statement amounts, minimum payments, due dates and points; passwords and verification codes go only to your bank.",
+    "在电脑上打开这个钱包并安装连接器。登录同一账户并开启同步后，电脑读取的数据也会出现在这台设备上。": "Open this wallet on a computer and install the connector there. Sign in to the same account with sync on, and what the computer reads also appears on this device."
   },
   "zh-TW": {
     "银行页面没有显示这张卡的入口": "銀行頁面沒有顯示這張卡的入口",
@@ -223,6 +232,15 @@
     "{0} 连接不读取这张卡：发卡行页面说它在 {1} 管理。账单字段仍可手动填写，已通过 Plaid 绑定的卡也可由 Plaid 提供。": "{0} 連線不讀取這張卡：發卡行頁面說它在 {1} 管理。帳單欄位仍可手動填寫，已透過 Plaid 綁定的卡也可由 Plaid 提供。",
     "以下卡片不在此连接的读取范围，不算读取失败": "以下卡片不在此連線的讀取範圍，不算讀取失敗",
     "发卡行页面说这张卡在 {0} 管理，{1} 连接不读取。": "發卡行頁面說這張卡在 {0} 管理，{1} 連線不讀取。",
-    "不在此连接读取范围": "不在此連線讀取範圍"
+    "不在此连接读取范围": "不在此連線讀取範圍",
+    "卡疲扒拉连接器是一个桌面 Chrome 扩展，没有自己的页面。你在银行官网自己登录后，它读取余额、账单金额、最低还款、还款日和积分，交给这个钱包。": "卡疲扒拉連接器是一個桌面 Chrome 擴充功能，沒有自己的頁面。你在銀行官網自行登入後，它讀取餘額、帳單金額、最低還款、還款日和積分，交給這個錢包。",
+    "只读：不付款、不转账、不改银行设置；密码和验证码只交给银行。": "唯讀：不付款、不轉帳、不改銀行設定；密碼和驗證碼只交給銀行。",
+    "安装卡疲扒拉连接器": "安裝卡疲扒拉連接器",
+    "目前还没有应用商店版本，请按安装指南在 Chrome 加载。装好后重新载入此页，银行连接会出现在这里。": "目前還沒有應用程式商店版本，請按安裝指南在 Chrome 載入。裝好後重新載入此頁，銀行連線會出現在這裡。",
+    "查看安装指南": "查看安裝指南",
+    "已安装，重新载入": "已安裝，重新載入",
+    "读取银行页面需要电脑上的连接器": "讀取銀行頁面需要電腦上的連接器",
+    "卡疲扒拉连接器是电脑浏览器上的一个扩展，只读取余额、账单金额、最低还款、还款日和积分；密码和验证码只交给银行。": "卡疲扒拉連接器是電腦瀏覽器上的一個擴充功能，只讀取餘額、帳單金額、最低還款、還款日和積分；密碼和驗證碼只交給銀行。",
+    "在电脑上打开这个钱包并安装连接器。登录同一账户并开启同步后，电脑读取的数据也会出现在这台设备上。": "在電腦上開啟這個錢包並安裝連接器。登入同一帳戶並開啟同步後，電腦讀取的資料也會出現在這部裝置上。"
   }
 }

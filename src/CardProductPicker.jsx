@@ -7,6 +7,7 @@ import {productDisplayName} from './cardName';
 import {CARD_PRODUCT_KEY,readCardProductChoices,withCardProductChoice} from './cardProductChoice';
 import {AUTO_SUGGEST_KEY,SUGGESTION_KEY,needsSuggestion,readSuggestions,requestSuggestion,suggestInExtension,suggestionFor,suggestionKey,withSuggestion} from './productSuggestion';
 import {isModelReady,completeJSON} from '../extension-next/model-client.js';
+import platform from './platform';
 const {Text,Paragraph}=Typography;
 const CHANGE='cardybara-card-products-change';
 export function loadCardProductChoices(){try{return readCardProductChoices(localStorage)}catch{return []}}
@@ -18,14 +19,18 @@ export function useSuggestions(){
  useEffect(()=>{const load=()=>setRows(loadSuggestions());window.addEventListener(SUGGESTED,load);window.addEventListener('storage',load);return()=>{window.removeEventListener(SUGGESTED,load);window.removeEventListener('storage',load)}},[]);
  return rows;
 }
-const extensionPage=()=>location.protocol==='chrome-extension:'&&!!globalThis.chrome?.runtime?.id;
+// Which model can suggest a product: the extension's own (the platform with an `assistant`, the owner's key), or the local
+// debugging service beside `npm run dev` (`localService`). The web wallet has neither, so it asks nothing (#1117: a card the
+// connector read must not make the PWA probe a local service that is not there).
+const extensionModel=()=>!!platform.assistant;
 async function modelReady(){
- if(extensionPage())return isModelReady();
+ if(extensionModel())return isModelReady();
+ if(!platform.localService)return false;
  const r=await fetch('/api/parser/status',{signal:AbortSignal.timeout(2500)});return r.ok&&(await r.json()).configured===true;
 }
 /** Asks the user's own model about unrecognised cards, one at a time. Without a configured model it does nothing. */
 // The extension calls the provider with the owner's key; the source wallet asks the local server.
-const suggest=card=>extensionPage()?suggestInExtension(card,{completeJSON}):requestSuggestion('',card);
+const suggest=card=>extensionModel()?suggestInExtension(card,{completeJSON}):requestSuggestion('',card);
 const saveSuggestion=(card,productId)=>{localStorage.setItem(SUGGESTION_KEY,JSON.stringify(withSuggestion(loadSuggestions(),card,productId)));window.dispatchEvent(new Event(SUGGESTED));};
 export function autoSuggestOn(){try{return localStorage.getItem(AUTO_SUGGEST_KEY)==='on'}catch{return false}}
 export function setAutoSuggest(on){localStorage.setItem(AUTO_SUGGEST_KEY,on?'on':'off');window.dispatchEvent(new Event(SUGGESTED));}

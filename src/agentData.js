@@ -1,4 +1,4 @@
-import {billingObservation} from '../extension-next/agent-core.js';
+import {billingObservation,billingTitle} from '../extension-next/agent-core.js';
 import {formatReadDate} from './i18n-core.js';
 import {canonicalProgramme} from '../extension-next/bank-adapters.js';
 import {inferDueDate} from './dueYear.js';
@@ -17,13 +17,15 @@ export function applyAgentRecords(data,records=[]){
   }
   if(i.kind==='billing'){
    if(i.value!==null||i.currency!==c.currency||!['due','autopay','paymentStatus','duePartial','statementDate'].includes(i.key))continue;
-   if(['paymentStatus','duePartial'].includes(i.key)&&!billingObservation(i))continue;
+   // With its page evidence, as on the extension's page; without it only as the connector bridge sends it (#1117): checked
+   // against the evidence by the connector, and a title of the fixed wording billingTitle allows, nothing else.
+   if(['paymentStatus','duePartial'].includes(i.key)&&!(Object.hasOwn(i,'evidence')?typeof i.evidence==='string'&&billingObservation(i):i.status==='unknown'&&!i.date&&billingTitle(i.key,i.title)))continue;
    if(['due','statementDate'].includes(i.key)&&!/^\d{4}-\d{2}-\d{2}$/.test(i.date))continue;
    if(i.key==='autopay'&&!['on','off'].includes(i.status))continue;
    // Only a value the card holds can be newer than this record. A balance reading moves `updated` (live.js) without
    // holding billing fields, so that date must not hide a record for a field the card has nothing in (#626, as #585).
    const old=c[i.key]!=null?c.fieldDates?.[i.key]||c.updated:null;if(old&&Date.parse(old)>Date.parse(i.capturedAt))continue;
-   c[i.key]=['due','statementDate'].includes(i.key)?i.date:['paymentStatus','duePartial'].includes(i.key)?i.title:i.status;(c.fieldDates??={})[i.key]=i.capturedAt;(c.fieldSources??={})[i.key]={method:i.method==='rules'?'rules-evidence-validated':'ai-evidence-validated',page:i.page,region:i.region,...(['paymentStatus','duePartial'].includes(i.key)?{evidence:i.evidence}: {})};
+   c[i.key]=['due','statementDate'].includes(i.key)?i.date:['paymentStatus','duePartial'].includes(i.key)?i.title:i.status;(c.fieldDates??={})[i.key]=i.capturedAt;(c.fieldSources??={})[i.key]={method:i.method==='rules'?'rules-evidence-validated':'ai-evidence-validated',page:i.page,region:i.region,...(['paymentStatus','duePartial'].includes(i.key)&&Object.hasOwn(i,'evidence')?{evidence:i.evidence}: {})};
   }
   if(i.kind==='reward'){
    // A programme name does not prove two cards share the same rewards account.

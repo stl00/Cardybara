@@ -36,6 +36,7 @@ const code=v=>String(v??'').replace(/[^A-Za-z0-9-]/g,'').slice(0,20);
 const tagLike=v=>String(v??'').replace(/[^A-Za-z-]/g,'').slice(0,20);
 const shapeOnly=v=>typeof v==='string'?v.replace(/\p{N}/gu,'#'):Array.isArray(v)?v.map(shapeOnly):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[shapeOnly(k),shapeOnly(x)])):v;
 
+export const PRIVACY_NOTE='Amounts, card numbers, names, dates and free text are replaced by placeholders: # for each digit, [word] or [字] for other words. Only generic label words remain.';
 export function buildReport({build,version,bank,job,records,structure,diagnostic,createdAt=new Date().toISOString()}){
  const sections=Object.fromEntries(Object.entries(job?.sections||{}).map(([k,v])=>[k,{status:v?.status||null,...(v?.reason?{reason:v.reason}:{}),...(Array.isArray(v?.missing)?{missing:v.missing}:{})}]));
  const run={status:job?.status||null,phase:job?.phase||null,readError:job?.readError?clean(job.readError):null,received:job?.received??null,pages:job?.pages??null,rejected:job?.rejected??null,
@@ -47,7 +48,7 @@ export function buildReport({build,version,bank,job,records,structure,diagnostic
   .map(p=>({card:p.card,capturedAt:/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(p.capturedAt)?p.capturedAt:null,...pageShape(p.report,MAX_CARD_ROWS)}));
  const report={schema:1,kind:'cardybara-problem-report',createdAt,extension:{version:version||null,build:build||null},bank,region:REGION[bank]||null,
   run:shapeOnly(run),cards:cardFields(records),structure:page||cards.length?{capturedAt:structure.capturedAt||null,...(page||{}),...(cards.length?{cards}:{})}:null,
-  privacy:'Amounts, card numbers, names, dates and free text are replaced by placeholders: # for each digit, [word] or [字] for other words. Only generic label words remain.'};
+  privacy:PRIVACY_NOTE};
  // The whole report stays within the size cap: the oldest card pages go first, the first page stays.
  while(report.structure?.cards?.length&&JSON.stringify(report).length>REPORT_MAX_CHARS){report.structure.cards.shift();if(!report.structure.cards.length)delete report.structure.cards;}
  return report;

@@ -126,6 +126,6 @@ test('beta screens never ask for a model key or name a model provider',()=>{
   for(const s of [...text.matchAll(/t\((['"])((?:(?!\1).)*)\1/g)].map(m=>m[2]))assert.doesNotMatch(s,/密钥|服务商|DeepSeek|API|[^a-z]key\b/i,`${file}: ${s}`);
  }
  const connections=read('BankConnections.jsx');
- assert.match(connections,/\{!internal\(\)&&<Paragraph[^>]*>\{t\('本机调试服务可在设置中连接，无需在扩展填写密钥。'\)\}/,'the local-service note is only for the localhost dev page');
+ assert.match(connections,/\{localService&&<Paragraph[^>]*>\{t\('本机调试服务可在设置中连接，无需在扩展填写密钥。'\)\}/,'the local-service note is only for the localhost dev page');
  assert.doesNotMatch(connections,/statuses=\{[^}]*密钥/,'bank status text names no key');
 });

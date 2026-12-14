@@ -15,7 +15,7 @@ export const runActive=(run,now=Date.now())=>!!run&&(run.status==='running'||(ru
 export function request(m){
  if(!object(m)||JSON.stringify(m).length>16000||!token(m.requestId))throw Error('invalid_request');
  if(['hello','cancel','export'].includes(m.type)){if(!keys(m,['type','requestId','channel']))throw Error('invalid_request');return m;}
- if(['disconnect','connect','clear','focus-bank'].includes(m.type)){
+ if(['disconnect','connect','clear','focus-bank','problem-report'].includes(m.type)){
   if(!keys(m,['type','requestId','bank','channel'])||!Object.hasOwn(PROVIDERS,m.bank))throw Error('invalid_bank');
   // Turning a bank on is connecting it; a build that doesn't offer the bank refuses. Turning off and clearing stay open.
   if(m.type==='connect'&&!connectable(m.bank))throw Error('bank_not_offered');return m;

@@ -19,6 +19,9 @@ function addBilling(live,s,cards){
   entry.attemptedAt??=patch.capturedAt;
  }
 }
+// Whether a job still has a bank tab the wallet can bring forward (focus-bank). The extension's state carries the tab id;
+// the connector bridge carries only `hasTab` (#1117). The live store keeps the boolean, never a tab id.
+const hasTab=job=>Number.isInteger(job?.tabId)||job?.hasTab===true||undefined;
 export function collectorSnapshot(s,cards){
  if(!s||s.schema!==2||!Number.isSafeInteger(s.revision)||s.revision<0||!s.records||Array.isArray(s.records)||JSON.stringify(s).length>3000000||!Array.isArray(s.disabled)||s.disabled.some(b=>!Object.hasOwn(PROVIDERS,b)))throw Error('invalid_snapshot');
  if(s.run&&(!/^[a-zA-Z0-9-]{1,64}$/.test(s.run.id)||!['running','complete','interrupted','cancelled'].includes(s.run.status)||!Array.isArray(s.run.jobs)||s.run.jobs.length>7||s.run.jobs.some(j=>!Object.hasOwn(PROVIDERS,j.bank)||!statuses.includes(j.status))))throw Error('invalid_run');
@@ -36,9 +39,9 @@ export function collectorSnapshot(s,cards){
    }
    if(Object.keys(values).length)patches.push({id,fields:values,fieldCapturedAt:dates,fieldSources:sources,capturedAt:Object.values(dates).sort().at(-1)});
   }
-  const job=s.run?.jobs.find(j=>j.bank===bank),settled=job&&setAsideOffSite(job,cards,Object.keys(records)).job;live[bank]={patches,tabId:Number.isInteger(job?.tabId)?job.tabId:undefined,status:settled?.status||'partial',receivedCount:job?.received??patches.length,attemptedAt:job?.finishedAt?new Date(job.finishedAt).toISOString():patches.map(p=>p.capturedAt).sort().at(-1)};
+  const job=s.run?.jobs.find(j=>j.bank===bank),settled=job&&setAsideOffSite(job,cards,Object.keys(records)).job;live[bank]={patches,hasTab:hasTab(job),status:settled?.status||'partial',receivedCount:job?.received??patches.length,attemptedAt:job?.finishedAt?new Date(job.finishedAt).toISOString():patches.map(p=>p.capturedAt).sort().at(-1)};
  }
  addBilling(live,s,cards);
- for(const job of s.run?.jobs||[])if(!live[job.bank])live[job.bank]={patches:[],tabId:Number.isInteger(job.tabId)?job.tabId:undefined,receivedCount:0,status:job.status,attemptedAt:job.finishedAt?new Date(job.finishedAt).toISOString():undefined};
+ for(const job of s.run?.jobs||[])if(!live[job.bank])live[job.bank]={patches:[],hasTab:hasTab(job),receivedCount:0,status:job.status,attemptedAt:job.finishedAt?new Date(job.finishedAt).toISOString():undefined};
  return live;
 }

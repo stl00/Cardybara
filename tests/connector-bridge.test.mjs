@@ -119,7 +119,7 @@ test('the worker answers an allowed PWA tab over a port and a one-shot message, 
  for(const never of ['"tabId"','evidence','secure.chase.com','SYNTHETIC MERCHANT','Synthetic offer','old-attempt','excludedTails'])assert.ok(!text.includes(never),never);
  assert.equal(first.records.Chase[CARD.id].balance.value,10);
  assert.deepEqual(first.agentRecords.map(r=>[r.kind,r.value]),[['reward',1000]]);
- assert.deepEqual(first.lastBankJobs.Chase,{bank:'Chase',status:'updated',finishedAt:1});
+ assert.deepEqual(first.lastBankJobs.Chase,{bank:'Chase',status:'updated',finishedAt:1,hasTab:true},'only whether a bank tab exists (#1117)');
 
  // Every hostile or wrong sender: disconnected at once, never a message, whatever it sends.
  const hostile={

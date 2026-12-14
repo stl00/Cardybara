@@ -57,6 +57,6 @@ test('every label and short label is translated, and the assistant has its own n
 
 test('the wallet builds its sider from the config, not an inline list', () => {
   const main = readFileSync(new URL('../src/main.jsx', import.meta.url), 'utf8');
-  assert.match(main, /items=\{siderItems\(\{collects\}/);
+  assert.match(main, /items=\{siderItems\(\{collects(?::connectionsPage)?\}/);
   assert.doesNotMatch(main, /sider-bottom/);
 });
