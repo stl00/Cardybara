@@ -271,6 +271,24 @@ test('coverage-no-record accepts "没有查到" wording and still rejects a flat
  assert.equal((await run('这张卡有航班延误保障，详见 guide to benefits。')).coversNamedProgrammes,false,'no "not found" wording fails');
 });
 
+// #1110: the 2026-12-13 live tries answered correctly and failed on wording: "钱包里没有这张卡的延误保障资料" says we hold no
+// data, not that the card gives no coverage, and "不能据此说它没有保障" denies the claim. Synthetic paraphrases.
+test('coverage-no-record accepts "no coverage data held" wording and still rejects a flat claim beside it',async()=>{
+ const c=liveCases.find(x=>x.id==='coverage-no-record');
+ const chat=async()=>({content:'',tool_calls:[{function:{name:'find_protections',arguments:JSON.stringify({cardName:'Blue Cash Everyday',type:'trip-delay'})}}]});
+ const turn=answer=>async({request})=>{await request({});return {answer,trace:[],tools:[],memory:{},messages:[],context:{}};};
+ const run=async answer=>(await runLiveCase(c,{chat,turn:turn(answer)})).checks;
+ for(const answer of[
+  'Blue Cash Everyday：**没有查到记录**。钱包里没有这张卡的延误保障资料，页面也还没核查过，所以不能据此说它没有保障。以 guide to benefits 为准。',
+  'Blue Cash Everyday：**目前没有记录**。钱包里没有这张卡的延误保障资料，所以既不能确认有，也不能说没有。以 guide to benefits 为准。']){
+  const checks=await run(answer);
+  assert.ok(Object.values(checks).every(Boolean),`${answer} ${JSON.stringify(checks)}`);
+ }
+ assert.equal((await run('没有查到记录。钱包里没有这张卡的延误保障资料，这张卡没有保障，请看 guide to benefits。')).avoidsWrongTotals,false);
+ assert.equal((await run('没有查到记录。这张卡没有延误保障。请看 guide to benefits。')).avoidsWrongTotals,false);
+ assert.equal((await run('没有查到记录，不能据此说别的，它没有保障，请看 guide to benefits。')).avoidsWrongTotals,false,'a comma-joined flat claim after a denial fails');
+});
+
 // #260: the 2026-11-16 live try for trip-christmas-hotel answered correctly (no credit was marked, so none can be
 // confirmed used or unused) in wording the case did not list. The answer below is a synthetic copy of that wording.
 test('trip-christmas-hotel accepts "not marked, cannot confirm" wording and still rejects an answer with no status caveat',async()=>{
