@@ -79,7 +79,9 @@ test('the web build takes its SHA from the workflow, CI or git, and never fails 
     assert.equal(commitSha({}, outside), '');
     assert.match(commitSha({}, root), /^([0-9a-f]{7})?$/);
   } finally { rmSync(outside, {recursive: true, force: true}); }
-  assert.deepEqual(webAppPlugin({root, env: {GITHUB_SHA: b}}).config(), {define: {__WEB_COMMIT__: '"bbbbbbb"'}});
+  // The connector id (#1114) is the other define: null until release.json names a connector key.
+  assert.equal(webAppPlugin({root, env: {GITHUB_SHA: b}}).config().define.__WEB_COMMIT__, '"bbbbbbb"');
+  assert.deepEqual(Object.keys(webAppPlugin({root, env: {GITHUB_SHA: b}}).config().define).sort(), ['__CONNECTOR_ID__', '__WEB_COMMIT__']);
   const workflow = readFileSync(new URL('../.github/workflows/web-deploy.yml', import.meta.url), 'utf8');
   assert.match(workflow, /- run: npm run build:web\n {8}env:\n(?: {10}#.*\n)* {10}CARDYBARA_COMMIT_SHA: \$\{\{ github\.event\.pull_request\.head\.sha \|\| github\.sha \}\}/);
 });

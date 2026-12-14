@@ -90,16 +90,19 @@ export const AUDIT = `(()=>{
 // default pins zh-CN, which is what the tests written before that assumed).
 // `extension`: an unpacked extension directory to install instead of serving `dir`; the origin is then its
 // chrome-extension:// origin, and `goto('/#page')` opens its wallet page, index.html#page.
-export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external = '', args = [], onEvent, viewport = PHONE, mobile = true, extension = '', language = 'zh-CN'} = {}) {
+// `connector`: an unpacked extension directory to install beside the served page, which keeps its own origin (#1114); its id
+// is `ctl.connectorId`. `ctl.browser(method, params, sessionId)` sends a browser-level DevTools command.
+export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external = '', args = [], onEvent, viewport = PHONE, mobile = true, extension = '', connector = '', language = 'zh-CN'} = {}) {
   const work = await mkdtemp(join(tmpdir(), 'cardybara-phone-'));
   let server, child;
   try {
     if (!external && !extension) server = await serve(dir);
     let origin = external || (server ? `http://127.0.0.1:${server.address().port}` : '');
-    const extensionArgs = extension ? ['--enable-unsafe-extension-debugging', '--disable-sync', '--disable-component-update'] : [];
+    const extensionArgs = extension || connector ? ['--enable-unsafe-extension-debugging', '--disable-sync', '--disable-component-update'] : [];
     child = spawn(await findChrome(), ['--user-data-dir=' + join(work, 'profile'), '--remote-debugging-pipe', '--headless=new', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--force-color-profile=srgb', ...extensionArgs, ...SANDBOX_SAFE_ARGS, ...args, 'about:blank'], {stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
     const send = cdpPipe(child);
     if (extension) origin = 'chrome-extension://' + (await send('Extensions.loadUnpacked', {path: extension})).id;
+    const connectorId = connector ? (await send('Extensions.loadUnpacked', {path: connector})).id : null;
     if (onEvent) send.on(onEvent);
     // Every uncaught exception, console.error and error-level browser log of the session, as `ctl.errors` (#610).
     const collected = errorCollector();
@@ -121,7 +124,7 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
       return r.result.value;
     };
     const ctl = {
-      origin, evaluate, page, errors: collected.errors,
+      origin, evaluate, page, errors: collected.errors, connectorId, browser: send,
       // Takes the static server away for good (a phone with no network): only the service worker's cache can answer after this.
       stopServer: async () => { if (!server) throw Error('stopServer needs the built-in static server'); await new Promise(r => server.close(r)); server.closeAllConnections?.(); },
       goto: async path => { await page('Page.navigate', {url: origin + (extension && path.startsWith('/#') ? '/index.html' + path.slice(1) : path)}); await ctl.until(`!!document.querySelector('#root > *')`); },

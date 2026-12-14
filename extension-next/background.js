@@ -8,18 +8,28 @@ import {createAgent} from './agent-runtime.js';
 import {Engine,STATE_KEY} from './engine.js';
 import {ORIGIN,PROVIDERS,VERSION,allowed,guidedPage} from './providers.js';
 import {trusted,request} from './protocol.js';
+import {PORT_NAME,bridgeOrigins,bridgeSender,bridgeUrl,bridgeRequest,bridgeState,bridgeProblems} from './bridge.js';
 import {createReminderWorker} from './reminder-worker.js';
 createReminderWorker({chrome}).listen();
 export const engine=new Engine({load:async()=>(await chrome.storage.local.get(STATE_KEY))[STATE_KEY],save:s=>chrome.storage.local.set({[STATE_KEY]:s}),uuid:()=>crypto.randomUUID(),now:()=>Date.now()});
 const agent=createAgent({apply:items=>engine.approve(items),changed:async()=>notify(await engine.load())});
 const ownPage=sender=>sender.id===chrome.runtime.id&&sender.url?.split('#')[0]===chrome.runtime.getURL('index.html');
 const walletUrl=()=>chrome.runtime.getURL('index.html');
-const isWallet=url=>{try{return new URL(url).origin===ORIGIN||url.split('#')[0]===walletUrl();}catch{return false;}};
+// The PWA's origins this build answers over the bridge (#1114): the manifest's externally_connectable, narrowed by bridge.js.
+const BRIDGE=bridgeOrigins(chrome.runtime.getManifest?.());
+// Open bridge ports, one per PWA tab that connected. Each gets the engine state as it changes.
+const ports=new Set();
+const bridgedTab=tabId=>[...ports].some(p=>p.sender?.tab?.id===tabId);
+const isWallet=url=>{try{return new URL(url).origin===ORIGIN||url.split('#')[0]===walletUrl()||bridgeUrl(url,BRIDGE);}catch{return false;}};
 export const ready=(async()=>{await chrome.storage.local.setAccessLevel({accessLevel:'TRUSTED_CONTEXTS'});await agent.recover();return engine.recover();})();
 const bounded=(promise,ms=8000)=>{let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('operation_timeout')),ms)})]).finally(()=>clearTimeout(timer));};
 function publicState(s){return {schema:2,runtimeBuild:BUILD_ID,revision:s.revision,discoveredCards:s.discoveredCards||[],run:s.run?{id:s.run.id,status:s.run.status,startedAt:s.run.startedAt,jobs:s.run.jobs.map(({bank,status,received,finishedAt,guideExpiresAt,phase,sections,pages,rejected,rejectReasons,tabId,diagnostic,readError,cardErrors})=>({bank,status,received,finishedAt,guideExpiresAt,phase,sections,pages,rejected,rejectReasons,tabId,diagnostic,readError,cardErrors}))}:null,records:s.records,disabled:s.disabled,lastBankJobs:s.lastBankJobs||{},agentRecords:s.agentRecords||[]};}
 async function exposedState(s){const d=await chrome.storage.local.get('cardybara:last-capture-error');return {...publicState(s),lastCaptureError:d['cardybara:last-capture-error']||null};}
-async function notify(s){if(s?.run)try{const tab=await bounded(chrome.tabs.get(s.run.owner),2000);if(isWallet(tab.url)){const m={channel:'cardybara-extension',type:'state',version:VERSION,state:await exposedState(s)};await bounded(tab.url.split('#')[0]===walletUrl()?chrome.runtime.sendMessage(m):chrome.tabs.sendMessage(tab.id,m),2000);}}catch{}}
+// Sends over the bridge only a message that holds no tab id, evidence or page text (bridge.js); anything else is dropped.
+function bridgePost(port,message){if(!bridgeProblems(message).length)try{port.postMessage(message);}catch{}}
+async function notify(s){
+ if(s?.run&&ports.size){const m={channel:'cardybara-extension',type:'state',version:VERSION,state:bridgeState(await exposedState(s))};for(const port of ports)bridgePost(port,m);}
+ if(s?.run&&!bridgedTab(s.run.owner))try{const tab=await bounded(chrome.tabs.get(s.run.owner),2000);if(isWallet(tab.url)){const m={channel:'cardybara-extension',type:'state',version:VERSION,state:await exposedState(s)};await bounded(tab.url.split('#')[0]===walletUrl()?chrome.runtime.sendMessage(m):chrome.tabs.sendMessage(tab.id,m),2000);}}catch{}}
 async function publish(s){if(s){await notify(s);for(const j of s.run?.jobs||[])if(j.tabId!=null)void showGuide({...j,runId:s.run.id});void next();}}
 export async function next(){
  await ready;const ctx=await engine.claim();if(!ctx)return;
@@ -110,20 +120,44 @@ if(ctx.enriching)return;
 if(change.status==='loading'){const state=await engine.loading(ctx);if(state){const current=await bounded(chrome.tabs.get(tabId));if(current.status==='complete')void loaded(tabId,current.url);}return;}if(change.status==='complete'&&ctx.loadStarted)void loaded(tabId,tab.url);}).catch(()=>{});});
 chrome.tabs.onRemoved.addListener(tabId=>{void(async()=>{await ready;const ctx=await active(tabId);if(ctx)await publish(await engine.fail(ctx,'tab_closed'));})().catch(()=>{});});
 chrome.alarms.onAlarm.addListener(alarm=>{if(!alarm.name.startsWith('cardybara:'))return;void(async()=>{await ready;const s=await engine.load(),j=s.run?.jobs.find(j=>j.attemptId===alarm.name.slice(10));if(j&&s.run.status==='running')await publish(await engine.fail({...j,generation:s.run.generation},'timeout'));})().catch(()=>{});});
-chrome.runtime.onMessage.addListener((raw,sender,reply)=>{
- if(['guide-state','guide-read','guide-stop','guide-wallet'].includes(raw?.type)){void(async()=>{await ready;reply(await guideCommand(raw,sender));})().catch(()=>reply({ok:false,error:'本次引导已结束或账户正在读取，请重试。'}));return true;}
- if(raw?.type?.startsWith('parser-')){if(!ownPage(sender))return false;void(async()=>{await ready;if(raw.type==='parser-state'){reply({ok:true,result:{...await parserStatus(),settings:(await chrome.storage.local.get(PARSER_SETTINGS))[PARSER_SETTINGS]||{}}});return;}if(raw.type==='parser-config'&&typeof raw.enabled==='boolean'&&typeof raw.cloudConsent==='boolean'){await chrome.storage.local.set({[PARSER_SETTINGS]:{enabled:raw.enabled,cloudConsent:raw.cloudConsent,scope:raw.scope==='full'?'full':'mvp'}});reply({ok:true,result:{...await parserStatus(),settings:{enabled:raw.enabled,cloudConsent:raw.cloudConsent,scope:raw.scope==='full'?'full':'mvp'}}});return;}reply({ok:false,error:'invalid_parser_request'});})().catch(()=>reply({ok:false,error:'parser_unavailable'}));return true;}
- if(raw?.type?.startsWith('agent-')){if(!ownPage(sender))return false;void(async()=>{await ready;reply({ok:true,result:await agent.handle(raw)});})().catch(error=>reply({ok:false,error:['needs_login','card_not_identified','no_financial_text','document_changed','wrong_bank_page','agent_busy','preview_required','review_required','model_permission_required','step_limit','no_next_page','page_loading'].includes(error.message)?error.message:'agent_action_failed'}));return true;}
- const popup=sender.id===chrome.runtime.id&&sender.url===chrome.runtime.getURL('popup.html');
- if(!trusted(sender)&&!popup&&!ownPage(sender))return false;
- void(async()=>{await ready;let ownerTab=sender.tab?.id;if(ownPage(sender)){const tab=await chrome.tabs.get(raw.ownerTabId);if(!isWallet(tab.url))throw Error('invalid_owner');ownerTab=tab.id;}const {ownerTabId,...body}=raw;const m=request(body);if(popup&&m.type==='refresh')throw Error('dashboard_required');const owner=popup?(await engine.load()).run?.owner??-1:ownerTab;let s;
+const FAILED='操作未完成，请检查扩展状态或重试。';
+// One validated request (protocol.js request()) from the run's owner: the wallet page's tab, or a PWA tab over the bridge.
+async function perform(m,owner){
+ let s;
   if(m.type==='refresh'){s=await engine.start(m,owner);void notify(s);void next();}
   else if(m.type==='focus-bank'){s=await engine.load();const job=s.run?.jobs.find(j=>j.bank===m.bank);if(!Number.isInteger(job?.tabId))throw Error('bank_tab_missing');const tab=await chrome.tabs.get(job.tabId);if(!guidedPage(m.bank,tab.url))throw Error('bank_tab_changed');await chrome.tabs.update(tab.id,{active:true});}
   else if(m.type==='cancel'){s=await engine.cancel(owner);await notify(s);}
   else if(['disconnect','clear','connect'].includes(m.type)){s=await engine.bank(m.bank,m.type,owner);if(['clear','disconnect'].includes(m.type)){await agent.invalidate(m.bank);const k='cardybara:problem-structure',kept=(await chrome.storage.local.get(k))[k]||{};if(kept[m.bank]){delete kept[m.bank];await chrome.storage.local.set({[k]:kept});}}await publish(s);}
   else if(m.type==='remove-card'){s=await engine.removeCard(m,owner);await agent.invalidate(m.bank);await publish(s);}
   else s=await engine.load();
+ return s;
+}
+chrome.runtime.onMessage.addListener((raw,sender,reply)=>{
+ if(['guide-state','guide-read','guide-stop','guide-wallet'].includes(raw?.type)){void(async()=>{await ready;reply(await guideCommand(raw,sender));})().catch(()=>reply({ok:false,error:'本次引导已结束或账户正在读取，请重试。'}));return true;}
+ if(raw?.type?.startsWith('parser-')){if(!ownPage(sender))return false;void(async()=>{await ready;if(raw.type==='parser-state'){reply({ok:true,result:{...await parserStatus(),settings:(await chrome.storage.local.get(PARSER_SETTINGS))[PARSER_SETTINGS]||{}}});return;}if(raw.type==='parser-config'&&typeof raw.enabled==='boolean'&&typeof raw.cloudConsent==='boolean'){await chrome.storage.local.set({[PARSER_SETTINGS]:{enabled:raw.enabled,cloudConsent:raw.cloudConsent,scope:raw.scope==='full'?'full':'mvp'}});reply({ok:true,result:{...await parserStatus(),settings:{enabled:raw.enabled,cloudConsent:raw.cloudConsent,scope:raw.scope==='full'?'full':'mvp'}}});return;}reply({ok:false,error:'invalid_parser_request'});})().catch(()=>reply({ok:false,error:'parser_unavailable'}));return true;}
+ if(raw?.type?.startsWith('agent-')){if(!ownPage(sender))return false;void(async()=>{await ready;reply({ok:true,result:await agent.handle(raw)});})().catch(error=>reply({ok:false,error:['needs_login','card_not_identified','no_financial_text','document_changed','wrong_bank_page','agent_busy','preview_required','review_required','model_permission_required','step_limit','no_next_page','page_loading'].includes(error.message)?error.message:'agent_action_failed'}));return true;}
+ const popup=sender.id===chrome.runtime.id&&sender.url===chrome.runtime.getURL('popup.html');
+ if(!trusted(sender)&&!popup&&!ownPage(sender))return false;
+ void(async()=>{await ready;let ownerTab=sender.tab?.id;if(ownPage(sender)){const tab=await chrome.tabs.get(raw.ownerTabId);if(!isWallet(tab.url))throw Error('invalid_owner');ownerTab=tab.id;}const {ownerTabId,...body}=raw;const m=request(body);if(popup&&m.type==='refresh')throw Error('dashboard_required');const owner=popup?(await engine.load()).run?.owner??-1:ownerTab;
+  const s=await perform(m,owner);
   reply({ok:true,requestId:m.requestId,version:VERSION,state:await exposedState(s)});
- })().catch(()=>reply({ok:false,error:'操作未完成，请检查扩展状态或重试。'}));
+ })().catch(()=>reply({ok:false,error:FAILED}));
+ return true;
+});
+// The bridge (#1114). A sender that is not the top frame of a tab on an allowed origin gets no reply at all, and neither does
+// a request protocol.js refuses. The answer and every later state push have the shape the wallet page's relay emits.
+async function bridgeAnswer(m,sender){
+ try{await ready;const s=await perform(m,sender.tab.id);return {type:m.type==='hello'?'ready':'ack',ok:true,requestId:m.requestId,version:VERSION,state:bridgeState(await exposedState(s))};}
+ catch{return {type:'error',ok:false,requestId:m.requestId,error:FAILED};}
+}
+const bridged=(raw,sender)=>{if(!bridgeSender(sender,BRIDGE))return null;try{return bridgeRequest(raw);}catch{return null;}};
+chrome.runtime.onConnectExternal?.addListener(port=>{
+ if(port.name!==PORT_NAME||!bridgeSender(port.sender,BRIDGE)){port.disconnect();return;}
+ ports.add(port);port.onDisconnect.addListener(()=>ports.delete(port));
+ port.onMessage.addListener(raw=>{const m=bridged(raw,port.sender);if(m)void bridgeAnswer(m,port.sender).then(answer=>bridgePost(port,answer));});
+});
+chrome.runtime.onMessageExternal?.addListener((raw,sender,reply)=>{
+ const m=bridged(raw,sender);if(!m)return false;
+ void bridgeAnswer(m,sender).then(answer=>{if(!bridgeProblems(answer).length)reply(answer);});
  return true;
 });

@@ -72,12 +72,13 @@ test('a report says why fields are missing, counting each card once and naming n
  for(const secret of ['31415','27182','Quokka','Payment not required','discovered'])assert.ok(!text.includes(secret),secret);
  assert.equal(validReport(report),true);
 });
-test('the dev build has no way in from localhost, and never touches a credential',()=>{
+// The one way in from a loopback page is the connector bridge (#1114): requests validated as the package's, readings out, no page text.
+test('the dev build has no way in from localhost but the bridge, and never touches a credential',()=>{
  const dir=mkdtempSync(join(tmpdir(),'cardybara-dev-build-'));
  try{
   const r=spawnSync(process.execPath,['scripts/build-dev-extension.mjs','--no-wallet'],{cwd:root,encoding:'utf8',env:{...process.env,CARDYBARA_DEV_EXTENSION_DIR:join(dir,'ext')}});assert.equal(r.status,0,r.stderr);
   const m=JSON.parse(readFileSync(join(dir,'ext/manifest.json'),'utf8'));
-  assert.equal(m.content_scripts,undefined);assert.equal(m.externally_connectable,undefined);assert.equal(m.background.service_worker,'background-dev.js');
+  assert.equal(m.content_scripts,undefined);assert.deepEqual(m.externally_connectable,{matches:['https://cardybara.dev/*','http://127.0.0.1/*','http://localhost/*']});assert.equal(m.background.service_worker,'background-dev.js');
   assert.ok(!m.permissions.includes('idle'),'no idle permission');assert.deepEqual(m.host_permissions.filter(h=>h.startsWith('http:')),['http://127.0.0.1:8776/*']);assert.deepEqual((m.optional_host_permissions||[]).filter(h=>h.startsWith('http:')),[]);
   assert.ok(!readdirSync(join(dir,'ext')).includes('dashboard.js'));
   writeFileSync(join(dir,'keep.txt'),'x');const refused=spawnSync(process.execPath,['scripts/build-dev-extension.mjs','--no-wallet'],{cwd:root,encoding:'utf8',env:{...process.env,CARDYBARA_DEV_EXTENSION_DIR:dir}});assert.notEqual(refused.status,0,'a folder it did not build is not replaced');assert.ok(readdirSync(dir).includes('keep.txt'));
@@ -108,7 +109,7 @@ test('the parity check fails when the dev build runs different code from the rel
  const dir=mkdtempSync(join(tmpdir(),'cardybara-parity-test-'));
  try{
   const built=spawnSync(process.execPath,['scripts/build-dev-extension.mjs','--no-wallet'],{cwd:root,encoding:'utf8',env:{...process.env,CARDYBARA_DEV_EXTENSION_DIR:join(dir,'ext')}});assert.equal(built.status,0,built.stderr);
-  const manifest=JSON.parse(readFileSync(join(dir,'ext/manifest.json'),'utf8')),release={...manifest,permissions:manifest.permissions,host_permissions:manifest.host_permissions.filter(h=>!h.startsWith('http:'))};
+  const manifest=JSON.parse(readFileSync(join(dir,'ext/manifest.json'),'utf8')),release={...manifest,permissions:manifest.permissions,host_permissions:manifest.host_permissions.filter(h=>!h.startsWith('http:')),externally_connectable:{matches:manifest.externally_connectable.matches.filter(h=>!h.startsWith('http:'))}};
   writeFileSync(join(dir,'m.json'),JSON.stringify(release));
   // A package holding every shared file, as the real one does.
   const make=(name,source)=>spawnSync('python3',['-c',"import sys,zipfile,pathlib\nz=zipfile.ZipFile(sys.argv[1],'w')\nroot=pathlib.Path(sys.argv[4])\nfor f in root.rglob('*'):\n if f.is_file() and f.name not in ['manifest.json','reader.js','background-dev.js','read-core.js','dev-popup.html','dev-popup.js','dev-build-info.js','build-stamp.json','dev-structure-report.js']:z.write(f,f.relative_to(root).as_posix())\nz.writestr('manifest.json',open(sys.argv[2]).read());z.writestr('reader.js',open(sys.argv[3]).read());z.close()",join(dir,name),join(dir,'m.json'),source,join(dir,'ext')]);

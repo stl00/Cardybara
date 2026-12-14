@@ -19,6 +19,15 @@ for folder in ['assets','brand']:
  for p in (r/'dist'/folder).rglob('*'):
   if p.is_file() and 'archive' not in p.parts and p.suffix in ['.js','.css','.svg','.png','.jpg','.jpeg','.webp','.ico','.json']:files[str(p.relative_to(r/'dist'))]=p.read_bytes()
 m=json.loads(files['manifest.json']);m.update(name='Cardybara · 卡疲扒拉 '+channel.capitalize(),version=cfg['version'],version_name=cfg['label'],description=('Local card wallet with read-only bank collection. Friends beta: reads '+' and '.join(scope)+'. The assistant needs no invite code.') if channel=='beta' and scope else 'Local card wallet with read-only bank collection. Alpha: empty-wallet setup and read-only bank collection; coverage varies. Optional AI requires setup.')
+# The connector's stable id (#1114): release.json's public key, when the owner has set one; the web build derives the same id.
+key=cfg.get('connectorKey')
+if key is not None:
+ import base64,binascii
+ try:
+  if not isinstance(key,str) or not key or base64.b64encode(base64.b64decode(key,validate=True)).decode()!=key:raise ValueError
+ except (ValueError,binascii.Error):raise SystemExit('release.json connectorKey must be base64 DER of the public key')
+ m['key']=key
+# externally_connectable (the PWA's origin only) is kept as the source manifest has it.
 m['host_permissions']=[x for x in m['host_permissions'] if not x.startswith('http://127.0.0.1')];m.pop('content_scripts',None);m['action']['default_title']='Open Cardybara';files['manifest.json']=(json.dumps(m,ensure_ascii=False,indent=2)+'\n').encode()
 blank=json.loads((r/'public/data.example.json').read_text());files['data.json']=json.dumps(blank,ensure_ascii=False).encode()
 files['README.md']=(r/'README.md').read_bytes();files['RELEASE-NOTES.txt']=(r/cfg.get('notes','docs/RELEASE.md')).read_bytes();files['CHECKSUMS.json']=json.dumps({n:hashlib.sha256(b).hexdigest() for n,b in sorted(files.items())},indent=2).encode()
