@@ -246,29 +246,32 @@
   if(!id||identify(text,cards)!==id||text.length>100000)return null;
   return parseAccount(text,cards.find(c=>c.id===id).bank||'Amex HK',cards.find(c=>c.id===id),locale,capturedAt,100000);
  }
- function chaseBindings(bindings,cards,capturedAt){
-  const patches=[];
+ // closingLabel: the recipe's label for a statement figure that is the closing balance (#1142, fieldLabels).
+ function chaseBindings(bindings,cards,capturedAt,closingLabel=''){
+  const patches=[],closing=t=>!!closingLabel&&t.toLowerCase().startsWith(closingLabel.toLowerCase())&&(t.length===closingLabel.length||!/[A-Za-z0-9_]/.test(t[closingLabel.length]));
   for(const card of cards){
    if(cards.filter(c=>c.tail===card.tail).length!==1)continue;
    const matches=bindings.filter(b=>new RegExp(`\\(\\.\\.\\.${card.tail}\\)`).test(b.name));if(matches.length!==1)continue;
    const fields={};
    for(const [key,text]of Object.entries(matches[0].fields)){
     if(!Object.hasOwn(labels,key)||typeof text!=='string')continue;
-    const values=[...new Set(text.split('\n').map(line=>money(line,card.currency,'en-US')).filter(v=>v!==null))];if(values.length===1)fields[key==='statement'&&/^Last statement balance\b/i.test(text.trim())?'statementClosing':key]=values[0];
+    const values=[...new Set(text.split('\n').map(line=>money(line,card.currency,'en-US')).filter(v=>v!==null))];if(values.length===1)fields[key==='statement'&&closing(text.trim())?'statementClosing':key]=values[0];
    }
    if(Object.keys(fields).length)patches.push({id:card.id,fields,locale:'en-US',capturedAt});
   }
   return {status:patches.length?'updated':'no_data',patches};
  }
- function readChase(doc,cards){
-  // Confirmed against the live Chase overview DOM. IDs stay transient in this tab.
-  const suffix={balance:'currentBalance',available:'availableCredit',statement:'remainingStatementBalance',statementClosing:'lastStatementBalance',minimum:'minimumPaymentDue'};
-  const bindings=[...doc.querySelectorAll('[id^="accounts-name-link-button-"]')].filter(shown).map(button=>{
-   const internal=button.id.slice('accounts-name-link-button-'.length),fields={};if(!/^\d+$/.test(internal))return {name:'',fields};
-   for(const [key,part]of Object.entries(suffix)){const n=doc.getElementById(`${internal}-${part}-dataItem`);if(shown(n))fields[key]=n.innerText;}
+ function readChase(doc,cards,page){
+  // Confirmed against the live Chase overview DOM. IDs stay transient in this tab. The selectors, id parts and the
+  // closing-balance label come from the recipe's page data (#1142); without them this path reads nothing.
+  const button=page?.selectors?.overview?.accountButton,ids=page?.labels?.accountIds,suffix=page?.labels?.fieldIds;
+  if(typeof button!=='string'||typeof ids?.buttonPrefix!=='string'||typeof ids.fieldSuffix!=='string'||!suffix)return {status:'no_data',patches:[]};
+  const bindings=[...doc.querySelectorAll(button)].filter(shown).map(button=>{
+   const internal=button.id.startsWith(ids.buttonPrefix)?button.id.slice(ids.buttonPrefix.length):'',fields={};if(!/^\d+$/.test(internal))return {name:'',fields};
+   for(const [key,part]of Object.entries(suffix)){if(!Object.hasOwn(labels,key))continue;const n=doc.getElementById(`${internal}-${part}${ids.fieldSuffix}`);if(shown(n))fields[key]=n.innerText;}
    return {name:button.innerText,fields};
   });
-  return chaseBindings(bindings,cards,new Date().toISOString());
+  return chaseBindings(bindings,cards,new Date().toISOString(),page.labels.fieldLabels?.statementClosing||'');
  }
  function readHsbcDetails(doc,cards,locale){
   // The page repeats some ids on a hidden copy, so only the shown one counts.
@@ -286,14 +289,14 @@
   const patch=parseAccount(text,'HSBC HK',card,locale,new Date().toISOString());
   return {status:patch?'updated':'no_data',patches:patch?[patch]:[]};
  }
- function read(bank,cards,locales){
+ function read(bank,cards,locales,page=null){
   let locale=document.documentElement.lang;
   if([...document.querySelectorAll('input[type=password]')].some(shown))return {status:'needs_login',patches:[]};
   if(bank.startsWith('Amex ')&&!locales.some(l=>l.toLowerCase()===(locale||'').replaceAll('_','-').split('-').filter(p=>p.length!==4).join('-').toLowerCase()))return {status:'ambiguous',patches:[]};
   const rawLanguage=locale;locale=resolveLocale(locale,locales);
   self.CardyReader.lastDiagnostic={adapterBuild:'reader-2026-10-26-7',language:rawLanguage||'(empty)',locale:locale||'(unsupported)',cards:cards.length};
   if(!locale)return {status:'no_data',patches:[]};
-  if(bank==='Chase'&&locale==='en-US'){const structured=readChase(document,cards);if(structured.patches.length)return structured;}
+  if(bank==='Chase'&&locale==='en-US'){const structured=readChase(document,cards,page);if(structured.patches.length)return structured;}
   const docs=[document];
   for(let i=0;i<docs.length&&i<8;i++)for(const f of docs[i].querySelectorAll('iframe')){try{if(shown(f)&&f.contentDocument?.body&&!docs.includes(f.contentDocument)&&docs.length<8)docs.push(f.contentDocument);}catch{}}
   const patches=new Map(),conflicts=new Set();let status='no_data';
@@ -324,10 +327,10 @@
   }
   const result=[...patches.values()].filter(p=>!conflicts.has(p.id));return {status:result.length?'updated':conflicts.size?'ambiguous':status,patches:result};
  }
- async function observe(bank,cards,locales){
-  let current=read(bank,cards,locales);if(current.patches.length||['needs_login','needs_confirmation','load_error'].includes(current.status))return current;
+ async function observe(bank,cards,locales,page=null){
+  let current=read(bank,cards,locales,page);if(current.patches.length||['needs_login','needs_confirmation','load_error'].includes(current.status))return current;
   // DOM readiness is event driven; this bounded observation does not hold the worker alive.
-  return new Promise(resolve=>{let timer,debounce;const finish=()=>{observer.disconnect();clearTimeout(timer);clearTimeout(debounce);resolve(read(bank,cards,locales));};const observer=new MutationObserver(()=>{clearTimeout(debounce);debounce=setTimeout(()=>{current=read(bank,cards,locales);if(current.patches.length||current.status!=='no_data')finish();},150);});observer.observe(document.documentElement,{childList:true,subtree:true,characterData:true});timer=setTimeout(finish,10000);});
+  return new Promise(resolve=>{let timer,debounce;const finish=()=>{observer.disconnect();clearTimeout(timer);clearTimeout(debounce);resolve(read(bank,cards,locales,page));};const observer=new MutationObserver(()=>{clearTimeout(debounce);debounce=setTimeout(()=>{current=read(bank,cards,locales,page);if(current.patches.length||current.status!=='no_data')finish();},150);});observer.observe(document.documentElement,{childList:true,subtree:true,characterData:true});timer=setTimeout(finish,10000);});
  }
  // Billing for issuers with no dedicated adapter yet. Reads one card's scoped text by label; product names play no part.
  // Our own number must appear in a masked form. Hyphens count only after a non-digit, so a phone number or date never does.

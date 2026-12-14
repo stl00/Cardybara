@@ -7,7 +7,7 @@
 // screen issue flips its own screen to 'enforce' once it meets the budget.
 //
 // Metrics: buttons/tags/alerts = visible .ant-btn/.ant-tag/.ant-alert; paragraphs = secondary typography that is a
-// Paragraph, or runs to PARAGRAPH_CHARS characters of English; tagsPerRow/buttonsPerRow = the most in any one row
+// Paragraph, or runs to PARAGRAPH_CHARS characters of English (CJK_WEIGHT per Chinese character); tagsPerRow/buttonsPerRow = the most in any one row
 // (`rows`, minus `rowButtonExclude`); filterRows = visible filter chip groups.
 // `paragraphExclude` (#1033): secondary text inside these is data, not an explanation, and is not a paragraph. On Credits:
 // the ledger's per-card amount lines (.wallet-ledger-figures, .wallet-ledger-offcycle). The one paragraph left is the page
@@ -44,8 +44,25 @@
 // unjudged-bills notice leaves refreshing to the heading's Refresh all banks, View all is behind the credit card's ⓘ, and
 // a payment row's ⋯ and a credit row's actions show on hover or keyboard focus; so does a row's ⋯ on Credits.
 export const PARAGRAPH_CHARS = 40;
+// A Chinese character or full-width mark counts as three English ones, so a one-line caveat of 14 or more is a paragraph
+// and a date or a short label is not. English text has none, so its counts do not change (#1079).
+export const CJK_CHAR = /[\p{sc=Han}\u3000-\u303f\uff00-\uffef]/gu;
+export const CJK_WEIGHT = 3;
 export const OVERDUE_TAG = 'Due date passed';
+export const OVERDUE_TAG_ZH = '还款日已过';
 export const NOT_PRIMARY = '.more-menu-trigger,.add-card-more';
+// #1080, rule 5 of #682: where a figure came from is detail, not headline. `mustNotShow` is its guard: no text matching
+// `phrase` is visible, in the first viewport, in any of `in` (a row or the page heading). `collapsed` names a section that
+// is there and closed when the screen opens. Like `mustShow`, a failure fails the check in either mode.
+export const PROVENANCE = new RegExp([
+  '来自银行', '來自銀行', 'From your bank',
+  '读取于', '讀取於', '\\bRead (?:\\d|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\b)',
+  '余额更新于', '餘額更新於', 'Balance updated',
+  '年份按读取日期推断', '年份按讀取日期推斷', '[Yy]ear inferred',
+  '本地导入记录', '本地匯入記錄', 'Locally imported',
+].join('|'));
+const noProvenance = rows => [{name: 'no provenance on a row or the heading', in: `${rows},.page-heading`, rows, phrase: PROVENANCE.source}];
+const DATA_SOURCE_CLOSED = [{name: 'data source collapsed', collapsed: '.card-data-source'}];
 const LEDGER_AMOUNTS = '.wallet-ledger-figures,.wallet-ledger-offcycle';
 
 export const SCREENS = [
@@ -127,22 +144,26 @@ export const SCREENS = [
     budget: {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
     baseline: {buttons: 7, tags: 2, alerts: 1, paragraphs: 0, primaries: 1, unnamed: 0},
     mustShow: [{name: 'overdue row in first viewport', row: '.payment-row[data-state="overdue"]', tag: OVERDUE_TAG, firstViewport: true}],
+    mustNotShow: noProvenance('.payment-row'),
   },
   {
     id: 'wallet-busy', label: 'Wallet list, busy', mode: 'enforce', within: '.app-content', rows: '.wallet-card',
     budget: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 1, buttons: 4, primaries: 1, unnamed: 0},
     baseline: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 4, primaries: 1, unnamed: 0},
     mustShow: [{name: 'overdue tag on its tile', row: '.wallet-card', rowText: '•••• 1111', tag: OVERDUE_TAG}],
+    mustNotShow: noProvenance('.wallet-card'),
   },
   {
     id: 'drawer-busy', label: 'Card drawer, busy (overdue card)', mode: 'enforce', within: '.ant-drawer-open .ant-drawer-section',
     budget: {buttons: 4, tags: 2, alerts: 0, paragraphs: 1, primaries: 1, unnamed: 0},
     baseline: {buttons: 2, tags: 1, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
+    mustNotShow: DATA_SOURCE_CLOSED,
   },
   {
     id: 'credits-busy', label: 'Credits, busy', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', filters: '.credit-filters [role="group"]', paragraphExclude: LEDGER_AMOUNTS,
     budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, paragraphs: 1, buttons: 4, primaries: 1, unnamed: 0},
     baseline: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 8, buttons: 1, primaries: 0, unnamed: 0},
+    mustNotShow: noProvenance('.credit-row'),
   },
 ];
 
@@ -165,3 +186,31 @@ SCREENS.push(
   extension('rewards', 'enforce', {paragraphs: 0, alerts: 0, buttons: 2, primaries: 0, unnamed: 1}),
   extension('advisor', 'enforce', {alerts: 0, paragraphs: 1, buttons: 7, primaries: 1, filterRows: 0, unnamed: 0}),
 );
+
+// #1080: the extension screens that mirror a guarded busy screen carry the same provenance guard.
+for (const [id, rows] of [['ext-overview', '.payment-row'], ['ext-wallet', '.wallet-card'], ['ext-credits', '.credit-row']]) SCREENS.find(s => s.id === id).mustNotShow = noProvenance(rows);
+
+// #1079: every phone screen again in zh-CN, the wallet's source language, with the same budgets and must-show items. The
+// numbers are what zh-CN showed when it was first measured (2026-12-14), before any UI change. Overview shows 7 buttons
+// against 6, as the shorter Chinese Plaid offer lets a second payment row's menu into the first viewport: report until #1154.
+const ZH_BASELINE = {
+  overview: {buttons: 7, tags: 2, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
+  wallet: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 4, primaries: 1, unnamed: 0},
+  drawer: {buttons: 2, tags: 0, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
+  credits: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 0, buttons: 1, primaries: 0, unnamed: 0},
+  rewards: {paragraphs: 0, alerts: 0, buttons: 1, primaries: 0, unnamed: 0},
+  guide: {alerts: 0, paragraphs: 0, buttons: 0, primaries: 0, unnamed: 0},
+  catalog: {alerts: 0, paragraphs: 0, buttons: 0, primaries: 0, unnamed: 0},
+  settings: {buttons: 6, tags: 3, alerts: 1, paragraphs: 0, tagsPerRow: 1, buttonsPerRow: 0, primaries: 1, unnamed: 0},
+  'overview-empty': {buttons: 2, alerts: 1, paragraphs: 0, primaries: 1, unnamed: 0},
+  'wallet-empty': {buttons: 2, alerts: 1, paragraphs: 0, primaries: 1, unnamed: 0},
+  advisor: {alerts: 0, paragraphs: 0, buttons: 4, primaries: 1, filterRows: 1, unnamed: 0},
+  account: {alerts: 0, paragraphs: 1, buttons: 5, primaries: 0, unnamed: 0},
+  'overview-busy': {buttons: 6, tags: 2, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
+  'wallet-busy': {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 4, primaries: 1, unnamed: 0},
+  'drawer-busy': {buttons: 2, tags: 1, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
+  'credits-busy': {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 0, buttons: 1, primaries: 0, unnamed: 0},
+};
+const chinese = phone => ({...phone, id: phone.id + '-zh', label: phone.label + ', zh-CN', route: phone.id, language: 'zh-CN', mode: phone.id === 'overview' ? 'report' : 'enforce', baseline: ZH_BASELINE[phone.id],
+  ...(phone.mustShow && {mustShow: phone.mustShow.map(m => ({...m, tag: m.tag === OVERDUE_TAG ? OVERDUE_TAG_ZH : m.tag}))})});
+SCREENS.push(...SCREENS.filter(s => s.runtime !== 'extension').map(chinese));

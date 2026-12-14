@@ -64,7 +64,7 @@ export default function PlaidCards({gateway,walletCards=[],pairs=[],onAddCard}){
  const walletOf=c=>{const id=pairs.find(([,p])=>p.accountId===c.accountId)?.[0];return id?walletCards.find(w=>w.id===id)||null:null;};
  const cardLabel=w=>w.name+(w.tail?` ••${w.tail}`:'');
  const link=(c,cardId)=>{try{savePlaidLinks(store(),withPlaidLink(readPlaidLinks(store()),c,cardId));}catch{toast.error(t('这张卡缺少尾号信息，不能手动对应。'));}};
- const addToWallet=c=>{const spec=plaidWalletCard(c);if(!spec)return;try{onAddCard(spec);setPlaidDismissed(store(),c,false);}catch(e){toast.error(e?.message==='duplicate_card'?t('钱包里已经有同一发卡行、同一尾号的卡。'):t('添加失败，钱包没有变化。'));}};
+ const addToWallet=c=>{const spec=plaidWalletCard(c);if(!spec)return;try{if(onAddCard(spec)===false)return;setPlaidDismissed(store(),c,false);}catch(e){toast.error(e?.message==='duplicate_card'?t('钱包里已经有同一发卡行、同一尾号的卡。'):t('添加失败，钱包没有变化。'));}};
  const walletRow=c=>{
   const w=walletOf(c);
   if(w)return <Flex align="center" wrap gap={8}><Text type="secondary">{t('对应钱包里的卡：{0}',[cardLabel(w)])}</Text>

@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "version": 1,
+  "paused": [],
+  "recipes": {
+    "Amex US": {
+      "hosts": ["www.americanexpress.com", "global.americanexpress.com"],
+      "entry": "https://www.americanexpress.com/en-us/account/login",
+      "regionPaths": ["en-us", "/us/"]
+    },
+    "Amex HK": {
+      "hosts": ["www.americanexpress.com", "global.americanexpress.com"],
+      "entry": "https://www.americanexpress.com/zh-hk/account/login",
+      "regionPaths": ["zh-hk", "en-hk", "/hk/"]
+    },
+    "Amex CA": {
+      "hosts": ["www.americanexpress.com", "global.americanexpress.com"],
+      "entry": "https://www.americanexpress.com/en-ca/account/login",
+      "regionPaths": ["en-ca", "fr-ca", "/canada/"]
+    },
+    "Chase": {
+      "hosts": ["secure.chase.com"],
+      "entry": "https://secure.chase.com/web/auth/dashboard#/dashboard/overview",
+      "steps": [
+        {"type": "pathAllowList", "name": "dashboard", "paths": ["/web/auth/dashboard"]},
+        {"type": "pathAllowList", "name": "overviewRoute", "paths": ["#/dashboard/overview"]},
+        {
+          "type": "selectorList",
+          "name": "overview",
+          "selectors": {
+            "accountButton": "[id^=\"accounts-name-link-button-\"]",
+            "cardGroup": "#CARD_ACCOUNTS",
+            "heading": "h1,[role=\"heading\"][aria-level=\"1\"]",
+            "paymentNotice": "[id=\"title-focus-target\"]"
+          }
+        },
+        {"type": "labelSet", "name": "accountIds", "labels": {"buttonPrefix": "accounts-name-link-button-", "fieldSuffix": "-dataItem"}},
+        {
+          "type": "labelSet",
+          "name": "fieldIds",
+          "labels": {
+            "balance": "currentBalance",
+            "available": "availableCredit",
+            "statement": "remainingStatementBalance",
+            "statementClosing": "lastStatementBalance",
+            "minimum": "minimumPaymentDue"
+          }
+        },
+        {"type": "labelSet", "name": "fieldLabels", "labels": {"statementClosing": "Last statement balance"}},
+        {"type": "labelSet", "name": "clickTargets", "labels": {"offersLink": "Chase Offers", "benefitsMenu": "Benefits & travel", "benefitsLink": "Benefits"}}
+      ]
+    },
+    "BOA": {
+      "hosts": ["secure.bankofamerica.com", "www.bankofamerica.com"],
+      "entry": "https://secure.bankofamerica.com/myaccounts/brain/redirect.go"
+    },
+    "HSBC HK": {
+      "hosts": ["www.hsbc.com.hk", "www.ebanking.hsbc.com.hk", "www.security.online-banking.hsbc.com.hk"],
+      "entry": "https://www.hsbc.com.hk/online/dashboard/"
+    },
+    "Citi US": {
+      "hosts": ["www.citi.com", "online.citi.com"],
+      "entry": "https://www.citi.com/"
+    },
+    "SC HK": {
+      "hosts": ["retail.sc.com", "www.sc.com"],
+      "entry": "https://retail.sc.com/hk/nfs/login.htm",
+      "steps": [
+        {
+          "type": "openDetailsPage",
+          "fromPaths": ["/hk/nfs/ibank/landing.htm", "/hk/nfs/ibank/account_overview.htm", "/hk/nfs/ibank/card_summary.htm"],
+          "url": "https://retail.sc.com/hk/nfs/ibank/card_details.htm"
+        }
+      ]
+    }
+  }
+}

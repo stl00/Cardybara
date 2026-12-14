@@ -9,6 +9,7 @@ import {SYNTHETIC_ARGS,SYNTHETIC_METHODS} from '../scripts/dev-collector/cdp.mjs
 import {openBrowser,parseActivePort} from '../scripts/dev-collector/chrome-launcher.mjs';
 import {createChromeAdapter,hostPermissions} from '../scripts/dev-collector/chrome-adapter.mjs';
 import {syntheticPrepareTab} from '../scripts/dev-collector/synthetic-bank.mjs';
+import {PROVIDERS} from '../extension-next/providers.js';
 import {chaseCards} from '../extension-next/chase-navigation.js';
 import {amexCards,boaCards,citiCards} from '../extension-next/card-navigation.js';
 import {validateModel} from '../extension-next/agent-core.js';
@@ -95,7 +96,7 @@ test('a no-payment banner left over from the previous card does not land on the 
   await until(()=>events.slice(mark).some(e=>e.status==='complete'));await until(()=>exec(()=>!!document.getElementById('accounts-name-link-button-300')));
   await exec(()=>{});await chrome.scripting.executeScript({target:{tabId:tab.id},files:['reader.js']});
   const cards=[{id:'cash',bank:'Chase',tail:'5678',currency:'USD'},{id:'plain',bank:'Chase',tail:'9012',currency:'USD'}];
-  const read=async(tail,id)=>{assert.deepEqual(await exec(chaseCards,['select',tail,cards]),[tail]);const raw=await exec(capturePage,['Chase',cards,[id]]);assert.equal(raw.error,undefined);return raw.observations.map(i=>i.key);};
+  const read=async(tail,id)=>{assert.deepEqual(await exec(chaseCards,['select',tail,cards,PROVIDERS.Chase.page]),[tail]);const raw=await exec(capturePage,['Chase',cards,[id]]);assert.equal(raw.error,undefined);return raw.observations.map(i=>i.key);};
   const back=()=>exec(()=>{location.hash='#/dashboard/overview';});
   assert.ok((await read('5678','cash')).includes('paymentStatus'),'the card that shows the banner keeps it');
   await back();await until(()=>exec(()=>!!document.getElementById('accounts-name-link-button-300')));
@@ -117,11 +118,11 @@ test('generated Chase pages read the same however cards are named, counted or or
    const mark=events.length;await exec(json=>{sessionStorage.setItem('synthetic-signed-in','1');sessionStorage.setItem('synthetic-cards',json);location.hash='#/dashboard/overview';location.reload();},[JSON.stringify(rows)]);
    await until(()=>events.slice(mark).some(e=>e.status==='complete'));await until(()=>exec(()=>/\/overview/.test(location.hash)&&!!document.getElementById('CARD_ACCOUNTS')));
    await chrome.scripting.executeScript({target:{tabId:tab.id},files:['reader.js']});
-   const found=await exec(discoverVisibleCards,['Chase',['en-US']]);
+   const found=await exec(discoverVisibleCards,['Chase',['en-US'],PROVIDERS.Chase.page]);
    assert.deepEqual(found.cards.map(c=>c.tail),rows.map(r=>r.tail),name+': found every card and no checking account');
    const cards=rows.map(r=>({id:'c'+r.tail,bank:'Chase',tail:r.tail,currency:'USD'}));
    for(const row of rows.slice(0,3)){
-    assert.deepEqual(await exec(chaseCards,['select',row.tail,cards]),[row.tail],name);
+    assert.deepEqual(await exec(chaseCards,['select',row.tail,cards,PROVIDERS.Chase.page]),[row.tail],name);
     const raw=await exec(capturePage,['Chase',cards,['c'+row.tail]]);assert.equal(raw.error,undefined,name);
     const got=Object.fromEntries(raw.observations.filter(i=>i.kind==='card').map(i=>[i.key,i.value]));
     assert.deepEqual(got,{balance:Number(row.balance.replace('$','')),statement:4.25,statementClosing:6,minimum:2},name+' '+row.tail);

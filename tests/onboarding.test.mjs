@@ -64,9 +64,9 @@ test('DOM discovery ignores login fields, full numbers, deposit accounts and wro
  const el=text=>({innerText:text,getClientRects:()=>[{}]});let login=false;
  globalThis.getComputedStyle=()=>({visibility:'visible'});
  globalThis.document={documentElement:{lang:'en-US'},querySelectorAll:selector=>selector==='input[type=password]'?(login?[el('')]:[]):selector==='*'?[]:[el('Sapphire Reserve (...1234)'),el('Checking (...9999)'),el('Credit card 1234567890123456 •••• 1111')]};
- assert.deepEqual(discoverVisibleCards('Chase',['en-US']),{status:'found',cards:[{tail:'1234',name:'Sapphire Reserve (...1234)'}],skipped:1});
+ assert.deepEqual(discoverVisibleCards('Chase',['en-US'],PROVIDERS.Chase.page),{status:'found',cards:[{tail:'1234',name:'Sapphire Reserve (...1234)'}],skipped:1});
  assert.equal(discoverVisibleCards('Amex HK',['en-HK']).status,'ambiguous');
- login=true;assert.equal(discoverVisibleCards('Chase',['en-US']).status,'needs_login');
+ login=true;assert.equal(discoverVisibleCards('Chase',['en-US'],PROVIDERS.Chase.page).status,'needs_login');
  delete globalThis.document;delete globalThis.getComputedStyle;
 });
 test('extension bridge correlates failed worker replies so the refresh button can recover',async()=>{
@@ -84,8 +84,8 @@ test('extension bridge correlates failed worker replies so the refresh button ca
 test('Chase discovers every product in the credit-card group, including IHG and nicknames, but never deposits',()=>{
  const el=text=>({innerText:text,getClientRects:()=>[{}]});const credits=[el('IHG Premier (...2345)'),el('My daily spending (...3456)')];
  globalThis.getComputedStyle=()=>({visibility:'visible'});
- globalThis.document={documentElement:{lang:'en-US'},getElementById:id=>id==='CARD_ACCOUNTS'?{}:null,querySelectorAll:s=>s==='input[type=password]'||s==='*'?[]:s.startsWith('#CARD_ACCOUNTS')?credits:[...credits,el('CHASE CHECKING (...4567)')]};
- assert.deepEqual(discoverVisibleCards('Chase',['en-US']).cards.map(c=>c.tail),['2345','3456']);
+ globalThis.document={documentElement:{lang:'en-US'},querySelector:s=>s==='#CARD_ACCOUNTS'?{}:null,querySelectorAll:s=>s==='input[type=password]'||s==='*'?[]:s.startsWith('#CARD_ACCOUNTS')?credits:[...credits,el('CHASE CHECKING (...4567)')]};
+ assert.deepEqual(discoverVisibleCards('Chase',['en-US'],PROVIDERS.Chase.page).cards.map(c=>c.tail),['2345','3456']);
  delete globalThis.document;delete globalThis.getComputedStyle;
 });
 test('bank guide resumes a new wallet after login without already knowing its card tails',()=>{

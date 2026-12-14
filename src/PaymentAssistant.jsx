@@ -7,13 +7,14 @@ import InfoTip from './InfoTip.jsx';
 import MoreMenu from './MoreMenu.jsx';
 import {walletDay} from './personalBenefits';
 import {PAYMENT_MARKS_KEY,paymentGroup,paymentView,readPaymentMarks,withPaymentMark,withoutPaymentMark} from './paymentStates';
+import {writeStored} from './walletStorage.js';
 const {Text}=Typography;
 export const PAYMENT_MARKS_CHANGE='cardybara-payment-marks-change';
 const CHANGE=PAYMENT_MARKS_CHANGE;
 const SEARCH_FROM=6;
 
 export function loadPaymentMarks(){try{return readPaymentMarks(localStorage);}catch{return []}}
-export function savePaymentMarks(marks){localStorage.setItem(PAYMENT_MARKS_KEY,JSON.stringify(marks));window.dispatchEvent(new Event(CHANGE));}
+export function savePaymentMarks(marks){if(!writeStored(PAYMENT_MARKS_KEY,marks))return false;window.dispatchEvent(new Event(CHANGE));return true;}
 export function usePaymentMarks(){
  const [marks,setMarks]=useState(loadPaymentMarks);
  useEffect(()=>{const load=()=>setMarks(loadPaymentMarks());window.addEventListener(CHANGE,load);window.addEventListener('storage',load);return()=>{window.removeEventListener(CHANGE,load);window.removeEventListener('storage',load)}},[]);
@@ -26,15 +27,15 @@ function dueText(item){
  if(state==='nothing_billed')return t('读到的账单没有应付金额');
  if(cycle?.kind==='yearless')return t('还款日 {0}（银行未提供年份）',[cycle.label]);
  if(!cycle)return t('还款日未读取');
- if(cycle.inferred)return `${dueDayText(cycle,days)}${t('（年份按读取日期推断）')}`;
- return dueDayText(cycle,days);
+ // Quiet UI (#1080): the headline only marks an inferred year; the sentence that explains it is in the row's ⓘ.
+ return dueDayText(cycle.inferred?`${cycle.date}${t('（推断）')}`:cycle.date,days);
 }
-function dueDayText(cycle,days){
- if(days===-1)return t('还款日 {0} · 昨天',[cycle.date]);
- if(days<0)return t('还款日 {0} · 已过 {1} 天',[cycle.date,-days]);
- if(days===0)return t('还款日 {0} · 今天到期',[cycle.date]);
- if(days===1)return t('还款日 {0} · 明天到期',[cycle.date]);
- return t('还款日 {0} · 还有 {1} 天',[cycle.date,days]);
+function dueDayText(date,days){
+ if(days===-1)return t('还款日 {0} · 昨天',[date]);
+ if(days<0)return t('还款日 {0} · 已过 {1} 天',[date,-days]);
+ if(days===0)return t('还款日 {0} · 今天到期',[date]);
+ if(days===1)return t('还款日 {0} · 明天到期',[date]);
+ return t('还款日 {0} · 还有 {1} 天',[date,days]);
 }
 // One tag per row (#682): the single most urgent fact.
 function StateTag({item}){
@@ -61,7 +62,7 @@ function note(item){
 function PaymentRow({item,money,urls,onDetail,onMark,onUndo,lead=false}){
  const {card,state}=item,paid=state==='no_payment',bank=urls[card.bank],hint=!item.handled&&note(item);
  const autopay=item.autopay==='on'?t('已开启'):item.autopay==='off'?t('未开启'):t('未读取');
- const about=<>{hint&&<div>{hint}</div>}{!paid&&<div>{t('最低 {0}',[money(card.minimum,card.currency)])}</div>}<div>{t('自动还款 {0}',[autopay])}</div><div>{item.readAt?t('读取于 {0}',[item.readAt]):t('读取时间未知')}</div></>;
+ const about=<>{hint&&<div>{hint}</div>}{!paid&&state!=='nothing_billed'&&item.cycle?.inferred&&<div>{t('年份按读取日期推断')}</div>}{!paid&&<div>{t('最低 {0}',[money(card.minimum,card.currency)])}</div>}<div>{t('自动还款 {0}',[autopay])}</div><div>{item.readAt?t('读取于 {0}',[item.readAt]):t('读取时间未知')}</div></>;
  const mark=item.handled?{key:'undo',label:t('撤销')}:item.canMark?{key:'mark',label:t('标记已处理')}:null;
  const button=mark&&lead&&<Button size="small" onClick={()=>mark.key==='undo'?onUndo(item):onMark(item)}>{mark.label}</Button>;
  return <div className="payment-row" data-state={state}>
@@ -94,12 +95,11 @@ export default function PaymentAssistant({cards,hidden=false,urls,onDetail}){
   if(hidden)return '••••';
   return `${value<0?'-':''}${({USD:'$',HKD:'HK$',CAD:'CA$',CNY:'CN¥'})[currency]||currency+' '}${Math.abs(Number(value)).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`;
  };
- const save=next=>{try{savePaymentMarks(next);return true}catch{message.error(t('保存失败，刚才的标记没有生效。'));return false}};
  const onMark=item=>{
-  if(!save(withPaymentMark(marks,item.key)))return;
-  message.open({key:'payment-mark',type:'success',duration:6,content:<Space>{t('已标记本期已处理；钱包没有付款。')}<Button type="link" size="small" onClick={()=>{save(withoutPaymentMark(loadPaymentMarks(),item.key,item.legacyKey));message.destroy('payment-mark')}}>{t('撤销')}</Button></Space>});
+  if(!savePaymentMarks(withPaymentMark(marks,item.key)))return;
+  message.open({key:'payment-mark',type:'success',duration:6,content:<Space>{t('已标记本期已处理；钱包没有付款。')}<Button type="link" size="small" onClick={()=>{savePaymentMarks(withoutPaymentMark(loadPaymentMarks(),item.key,item.legacyKey));message.destroy('payment-mark')}}>{t('撤销')}</Button></Space>});
  };
- const onUndo=item=>save(withoutPaymentMark(marks,item.key,item.legacyKey));
+ const onUndo=item=>savePaymentMarks(withoutPaymentMark(marks,item.key,item.legacyKey));
  const row=(item,index,lead=false)=><PaymentRow key={item.card.id} item={item} money={money} urls={urls} onDetail={onDetail} onMark={onMark} onUndo={onUndo} lead={lead}/>;
  const counts={all:view.rest.length+view.handled.length,handled:view.handled.length};
  for(const item of view.rest){const group=paymentGroup(item);counts[group]=(counts[group]||0)+1;}

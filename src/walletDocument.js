@@ -9,6 +9,7 @@ import {MERGE_DECLINED_KEY,MERGE_STATE_KEY,readDeclined,mergeDeclinedPairs} from
 import {validateCostBackup} from './costStore.js';
 import {LIVE_KEY} from './live.js';
 import {FORBIDDEN_KEYS} from '../gateway/src/walletSchema.js';
+import {expandWalletWire,sortedLedgers} from './walletWire.js';
 import {readBankReadings,storeBankReadings,mergeBankReadings,cleanReadings,emptyReadings} from './bankReadings.js';
 import {REWARD_READINGS_KEY,readRewardReadings,storeRewardReadings,cleanRewardReadings,emptyRewardReadings} from './rewardReadings.js';
 import {MANUAL_BALANCES_KEY,readManualBalances,storeManualBalances,cleanManualBalances,emptyManualBalances} from './manualBalances.js';
@@ -19,7 +20,7 @@ import {readPlaidLinks,savePlaidLinks,mergePlaidLinks,plaidLinksSection,normaliz
 // The bank snapshot rows (cards, rewards, transactions ...) stay at the top level, as older backups have them, so an
 // older build can still read a file written here. Every other section is `{schema:1,...}` and is merged and
 // validated by the module that owns it; nothing here copies their rules.
-export const WALLET_FORMAT_VERSION=7;
+export const WALLET_FORMAT_VERSION=8;
 export const FAVORITES_KEY='cardybara-favorites',IMPORT_KEY='cardybara-import';
 /** Storage key (localStorage) or database (IndexedDB) -> the document section that carries it. */
 export const DOCUMENT_STORAGE={
@@ -83,11 +84,15 @@ const MAX_FAVORITES=200,MAX_REMOVED=200,MAX_CARDS=40;
 // older build would drop when it merges; version 5 documents carry over unchanged and get an empty section.
 // 7 (#775): point balances typed in by the user (manualBalances) follow the wallet, which an older build would drop
 // when it merges; version 6 documents carry over unchanged and get an empty section.
+// 8 (#1145): sync may send benefit marks and handled-bill marks in the shorter form of walletWire.js, which an older
+// build would read as empty sections and then overwrite the server copy with; it reads a version 8 copy without writing
+// and asks for a reload instead. A version 8 document is expanded here, so the rest of the app only sees the full form;
+// version 7 documents carry over unchanged. Benefit events and payment marks are kept in id and key order (sets).
 const toBarclays=doc=>({...doc,formatVersion:3,
  ...(Array.isArray(doc.cards)?{cards:rematchCards(doc.cards)}:{}),
  ...(plain(doc.walletCards)?{walletCards:{...doc.walletCards,cards:rematchCards(doc.walletCards.cards),removed:rematchRemovals(doc.walletCards.removed)}}:{}),
 });
-const MIGRATIONS={0:doc=>({...doc,formatVersion:1}),1:doc=>({...doc,formatVersion:2}),2:toBarclays,3:doc=>({...doc,formatVersion:4}),4:doc=>({...doc,formatVersion:5}),5:doc=>({...doc,formatVersion:6}),6:doc=>({...doc,formatVersion:7})};
+const MIGRATIONS={0:doc=>({...doc,formatVersion:1}),1:doc=>({...doc,formatVersion:2}),2:toBarclays,3:doc=>({...doc,formatVersion:4}),4:doc=>({...doc,formatVersion:5}),5:doc=>({...doc,formatVersion:6}),6:doc=>({...doc,formatVersion:7}),7:doc=>({...doc,formatVersion:8})};
 const EMPTY={
  walletCards:()=>({cards:[],removed:[]}),cardEdits:()=>({schema:1,edits:[]}),cardProducts:()=>({schema:1,choices:[]}),
  paymentMarks:()=>({schema:1,marks:[]}),pointValues:()=>storedPointValues([]),reminderSettings:()=>normalizeSettings(null),
@@ -102,9 +107,10 @@ export function migrateWalletDocument(raw){
  let doc=raw;const from=raw.formatVersion===undefined?0:raw.formatVersion;
  if(!Number.isInteger(from)||from<0)throw Error('invalid_wallet_document');
  if(from>WALLET_FORMAT_VERSION){const e=Error('wallet_format_newer');e.version=from;throw e;}
+ if(from>=8)doc=expandWalletWire(doc);
  for(let v=from;v<WALLET_FORMAT_VERSION;v++)doc=MIGRATIONS[v](doc);
  const out={...doc};for(const k of SECTIONS)if(out[k]===undefined)out[k]=EMPTY[k]();
- return out;
+ return sortedLedgers(out);
 }
 /** True when the file comes from a newer build: the page must not write and should ask for a reload. */
 export const isNewerWalletDocument=raw=>plain(raw)&&Number.isInteger(raw.formatVersion)&&raw.formatVersion>WALLET_FORMAT_VERSION;

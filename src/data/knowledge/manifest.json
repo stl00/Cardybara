@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.2.0",
-  "snapshotId": "cardybara-public-knowledge-2026-12-08.amex-gold-explore-benefits-1",
-  "asOf": "2026-12-08",
+  "snapshotId": "cardybara-public-knowledge-2026-12-14.amex-business-terms-protections-1",
+  "asOf": "2026-12-14",
   "locale": "zh-CN",
   "files": [
     "taxonomy.json",
@@ -2913,16 +2913,6 @@
       "checked": "2026-11-16",
       "ref": "#358"
     },
-    "amex-us-us-business-gold-card": {
-      "outcome": "not-readable-signed-out",
-      "checked": "2026-11-17",
-      "ref": "#440"
-    },
-    "amex-us-us-blue-business-plus-credit-card": {
-      "outcome": "not-readable-signed-out",
-      "checked": "2026-11-17",
-      "ref": "#440"
-    },
     "citi-us-citi-aadvantage-platinum-select-card": {
       "outcome": "names-none",
       "checked": "2026-11-16",
@@ -2935,11 +2925,6 @@
       ],
       "checked": "2026-11-16",
       "ref": "#354"
-    },
-    "amex-us-us-hilton-honors-business-card": {
-      "outcome": "not-readable-signed-out",
-      "checked": "2026-11-17",
-      "ref": "#440"
     },
     "chase-us-ihg-one-rewards-business-credit-card": {
       "outcome": "not-readable-signed-out",
@@ -2970,26 +2955,6 @@
       "outcome": "not-readable-signed-out",
       "checked": "2026-12-07",
       "ref": "#1020"
-    },
-    "amex-us-us-blue-business-cash-card": {
-      "outcome": "not-readable-signed-out",
-      "checked": "2026-11-17",
-      "ref": "#440"
-    },
-    "amex-us-us-marriott-bonvoy-business-card": {
-      "outcome": "not-readable-signed-out",
-      "checked": "2026-11-17",
-      "ref": "#440"
-    },
-    "amex-us-us-business-green-rewards-card": {
-      "outcome": "not-readable-signed-out",
-      "checked": "2026-11-17",
-      "ref": "#440"
-    },
-    "amex-us-us-graphite-business-cash-unlimited-card": {
-      "outcome": "not-readable-signed-out",
-      "checked": "2026-11-17",
-      "ref": "#440"
     },
     "chase-us-disney-inspire-visa-card": {
       "outcome": "not-readable-signed-out",
@@ -3133,8 +3098,8 @@
     },
     "amex-us-us-green-card": {
       "outcome": "not-readable-signed-out",
-      "checked": "2026-11-17",
-      "ref": "#440"
+      "checked": "2026-12-14",
+      "ref": "#447"
     },
     "wells-fargo-us-choice-privileges-mastercard": {
       "outcome": "names-only-unrecordable",

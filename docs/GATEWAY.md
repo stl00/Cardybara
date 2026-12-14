@@ -570,6 +570,22 @@ Email and password accounts and one server copy of the wallet document per user 
   | `GET /v2/account/export` | bearer | `200 {account, credentials, wallet, sessions, pendingEmailCodes}`: everything the server holds for this user (the password hash is named, not shown) |
   | `DELETE /v2/account` | bearer, `{password}` | `200`: every row of the user in every table deleted |
 
+- **How big a wallet gets (`WALLET_MAX_BYTES`, #1063, #1145):** sync sends the wallet in a shorter form (`src/walletWire.js`, wallet format 8): benefit marks are grouped by card, rule and rule revision, and handled-bill marks by card, each mark one row of fixed-shape parts (`"<id> <first day> <last day> <status> <marked at>"`, `"<date|yearless> <marked at> <bill date or label>"`). Nothing is dropped and no history is compacted away; free text (a credit's usage, card and rule ids) stays a JSON value under a named key, so the schema's forbidden-key check still applies; there is no compression or base64. A mark that does not fit the row shape exactly is sent as it was. Every reader expands the form first (`migrateWalletDocument`), so backups and older documents still import; a build from before format 8 meets a version 8 server copy as "newer", reads without writing and asks for a reload. The gateway is unchanged: it stores any version and the short form passes `validWalletDocument` as it is.
+
+  Measured with the synthetic heavy-use wallet (`tests/wallet-size.test.mjs` prints these): **357,502 bytes as the `PUT` body, 68% of the 524,288 byte cap, and 11,053 of the 20,000 schema values** (`MAX_NODES`), down from 667,949 bytes (127%) and 19,181 values in format 7. The test fails above 70% of the cap or 60% of the values. #1145's target of half the cap is not reached yet: what is left is mostly sections with a row cap (bank and point readings, typed balances) and the cost ledger, tracked in #1163.
+
+  | Section (as sent) | Bytes | Of the cap |
+  | --- | --- | --- |
+  | `personalBenefits` (1,080 marks) | 137,105 | 26% |
+  | `paymentMarks` (1,080) | 48,213 | 9% |
+  | `costLedger` (90 fee and 30 account records) | 45,953 | 9% |
+  | `rewardReadings` (200 rows, the cap) | 38,595 | 7% |
+  | `bankReadings` (30 cards) | 38,402 | 7% |
+  | `manualBalances` (200 rows, the cap) | 29,421 | 6% |
+  | `walletCards`, `cardEdits`, `cardProducts`, `plaidLinks`, `pointValues`, `favorites`, `cardMerges`, `reminderSettings` | 20,514 together | 4% |
+
+  Assumptions of the generator (`tests/heavy-wallet.mjs`): 30 bank-page cards spread over Chase, Amex US, BOA, Citi US, Amex HK, HSBC HK and SC HK, and 10 removed cards; for 36 months, one benefit mark and one handled bill per card per month (every fourth benefit mark also records an amount used; rule ids are 50 characters, the average of the knowledge data); a fee record per card for each of 3 years and one credit limit record; every bank reading field except the yearless due date and the no-payment statement; point readings and manual balances at their row caps; a Plaid link for each of the 18 US cards; a nickname, fee date, typed-in bill, card type and favourite for every card; every point value set; 5 declined card merges. It has no imported snapshot rows (an imported backup's transactions and offers would add to these figures). At this rate the marks add about 62,000 bytes a year, so the short form reaches the byte cap after roughly another two and a half years; a card with several monthly credits marked separately gets there sooner.
+
 - **Passwords:** at least 10 characters, PBKDF2-SHA256 through WebCrypto with a random 16-byte salt per user and 100,000 iterations (the most Workers' WebCrypto allows; the count is stored per user so a later raise can rehash on sign-in). An unknown email still spends one hash so its answer takes as long as a wrong password.
 - **Email codes:** 6 digits, uniform; stored only as an HMAC keyed by the secret `ACCOUNT_SECRET`; 10 minutes; one use; deleted after 5 wrong tries (`code_invalid`, `code_expired`).
 - **Sessions:** 32 random bytes; only their SHA-256 is stored; 30 days from sign-in or from the last renewal (`POST /v2/account/session/renew`, which the wallet calls at start when less than 15 days are left), with an absolute cap of 365 days from sign-in, after which the user signs in again (#766). Older builds that never renew keep the fixed 30 days.

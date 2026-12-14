@@ -3,6 +3,7 @@ import {WALLET_CARDS_KEY} from './walletRegistry.js';
 import {CARD_EDITS_KEY,readCardEdits} from './cardEdits.js';
 import {CARD_PRODUCT_KEY,readCardProductChoices} from './cardProductChoice.js';
 import {copyManualBalances,uncopyManualBalances} from './manualBalances.js';
+import {writeStored,writeStoredAll} from './walletStorage.js';
 // The wallet-side flow of the card merge engine (stl00/Cardybara#457): reads the stores, plans, applies the merges
 // that are unambiguous, saves everything the engine changed, and keeps the undo record and the pairs the user declined.
 // `io` is {readCostEvents, readBenefitEvents, rewriteCostEvents, rewriteBenefitEvents}, so tests can pass fakes.
@@ -15,7 +16,7 @@ const read=(storage,key)=>{try{return JSON.parse(storage.getItem(key))}catch{ret
 const pair=p=>p&&typeof p.manualId==='string'&&p.manualId.length<=100&&typeof p.bankId==='string'&&p.bankId.length<=100;
 const cleanDeclined=rows=>Array.isArray(rows)?rows.filter(pair).slice(-MAX_DECLINED).map(({manualId,bankId})=>({manualId,bankId})):[];
 export const readDeclined=storage=>{const d=read(storage,MERGE_DECLINED_KEY);return d?.schema===1?cleanDeclined(d.declined):[]};
-const writeDeclined=(storage,declined)=>storage.setItem(MERGE_DECLINED_KEY,JSON.stringify({schema:1,declined:cleanDeclined(declined)}));
+const writeDeclined=(storage,declined)=>writeStored(MERGE_DECLINED_KEY,{schema:1,declined:cleanDeclined(declined)},storage);
 /** Backup and sync: the union of declined pairs. A backup with a malformed section is refused whole. */
 export function mergeDeclinedPairs(declined,backup){
  if(backup?.schema!==1||!Array.isArray(backup.declined)||backup.declined.length>MAX_DECLINED||cleanDeclined(backup.declined).length!==backup.declined.length)throw Error('invalid_card_merges_backup');
@@ -28,26 +29,26 @@ export function readMergeState(storage){
  const undos=Array.isArray(s?.undos)?s.undos.filter(u=>u&&pair(u)&&Number.isInteger(u.cycle)&&u.manual&&Array.isArray(u.moved)).slice(-MAX_UNDOS):[];
  return {cycle,endedRun:typeof s?.endedRun==='string'?s.endedRun:null,undos};
 }
-const writeMergeState=(storage,s)=>storage.setItem(MERGE_STATE_KEY,JSON.stringify(s));
+const writeMergeState=(storage,s)=>writeStored(MERGE_STATE_KEY,s,storage);
 /** The collector run `runId` has ended: that is one sync cycle. An undo is dropped once the cycle after its own has ended. */
 export function endSyncCycle(storage,runId){
  const s=readMergeState(storage);
  if(!runId||s.endedRun===runId)return s;
  const cycle=s.cycle+1,next={cycle,endedRun:runId,undos:s.undos.filter(u=>undoAvailable(u,cycle))};
- writeMergeState(storage,next);return next;
+ return writeMergeState(storage,next)?next:s;
 }
 async function load(storage,io){
  const registry=read(storage,WALLET_CARDS_KEY);
  return {registry:Array.isArray(registry)?registry:[],edits:readCardEdits(storage),choices:readCardProductChoices(storage),costEvents:await io.readCostEvents(),benefitEvents:await io.readBenefitEvents()};
 }
 // The ledgers go first: they can refuse (an overlapping fee year), and then nothing else has changed.
-async function save(storage,io,state,moved){
- const ids=new Set(moved);
- await io.rewriteCostEvents(state.costEvents.filter(e=>ids.has(e.id)));
- await io.rewriteBenefitEvents(state.benefitEvents.filter(e=>ids.has(e.id)));
- storage.setItem(WALLET_CARDS_KEY,JSON.stringify(state.registry));
- storage.setItem(CARD_EDITS_KEY,JSON.stringify(state.edits));
- storage.setItem(CARD_PRODUCT_KEY,JSON.stringify(state.choices));
+async function save(storage,io,state,moved,before){
+ const ids=new Set(moved),rewrite=async s=>{await io.rewriteCostEvents(s.costEvents.filter(e=>ids.has(e.id)));await io.rewriteBenefitEvents(s.benefitEvents.filter(e=>ids.has(e.id)));};
+ await rewrite(state);
+ if(writeStoredAll([[WALLET_CARDS_KEY,state.registry],[CARD_EDITS_KEY,state.edits],[CARD_PRODUCT_KEY,state.choices]],storage))return true;
+ // The device refused the wallet's own stores: the moved records go back to the card they were on.
+ try{await rewrite(before);}catch{}
+ return false;
 }
 /** The question for one bank card the engine could not decide alone, with the cards a user can pick from. */
 const question=(state,{bankId,manualIds})=>{
@@ -65,7 +66,7 @@ export async function runCardMerges({storage,io}){
  const ms=readMergeState(storage),applied=[];
  for(const {manualId,bankId} of plan.merges){
   const bank=state.registry.find(c=>c.id===bankId);if(!bank)continue;
-  try{const r=applyCardMerge(state,manualId,bank,ms.cycle+1);await save(storage,io,r.state,r.undo.moved);copyManualBalances(storage,manualId,bankId);state=r.state;applied.push(r.undo);}catch{}
+  try{const r=applyCardMerge(state,manualId,bank,ms.cycle+1);if(!await save(storage,io,r.state,r.undo.moved,state))continue;copyManualBalances(storage,manualId,bankId);state=r.state;applied.push(r.undo);}catch{}
  }
  if(applied.length)writeMergeState(storage,{...ms,undos:[...ms.undos,...applied].slice(-MAX_UNDOS)});
  return {applied,open:questions(state,plan.ambiguous)};
@@ -76,7 +77,7 @@ export async function answerMerge({storage,io,bankId,manualId,candidates}){
  const state=await load(storage,io),bank=state.registry.find(c=>c.id===bankId);
  if(!bank)return null;
  const ms=readMergeState(storage),r=applyCardMerge(state,manualId,bank,ms.cycle+1);
- await save(storage,io,r.state,r.undo.moved);
+ if(!await save(storage,io,r.state,r.undo.moved,state))throw Error('not_saved');
  copyManualBalances(storage,manualId,bankId);
  // The others were not it: they stay as they are and are not offered for this card again.
  writeDeclined(storage,[...readDeclined(storage),...candidates.filter(id=>id!==manualId).map(id=>({manualId:id,bankId}))]);
@@ -87,8 +88,8 @@ export async function answerMerge({storage,io,bankId,manualId,candidates}){
 export async function undoMerge({storage,io,bankId,manualId}){
  const ms=readMergeState(storage),undo=ms.undos.find(u=>u.bankId===bankId&&u.manualId===manualId);
  if(!undo)throw Error('merge_undo_expired');
- const r=undoCardMerge(await load(storage,io),undo,ms.cycle);
- await save(storage,io,r.state,undo.moved);
+ const state=await load(storage,io),r=undoCardMerge(state,undo,ms.cycle);
+ if(!await save(storage,io,r.state,undo.moved,state))throw Error('not_saved');
  uncopyManualBalances(storage,manualId,bankId);
  writeDeclined(storage,[...readDeclined(storage),r.declined]);
  writeMergeState(storage,{...ms,undos:ms.undos.filter(u=>u!==undo&&!(u.bankId===bankId&&u.manualId===manualId))});
