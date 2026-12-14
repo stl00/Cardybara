@@ -13,7 +13,7 @@
 //    rows for one bank and tail become one (no duplicate card); a card removed on either side stays removed;
 //  - card edits (the overlay on bank cards) and card types: by card id, field by field, the newer side on a tie;
 //  - payment marks and point values: by key, the later `at` (their backup rule);
-//  - benefit and cost events: a union by id;
+//  - benefit and cost events: a union by id; a folded card's records move to the card that stayed (#1100);
 //  - reminder settings: field by field, the newer side on a tie;
 //  - bank readings (#416): per card and field, the later reading wins (src/bankReadings.js);
 //  - point readings (#1001): per card and programme, the later reading wins (src/rewardReadings.js);
@@ -31,6 +31,8 @@ import {mergeRewardReadings} from './rewardReadings.js';
 import {mergeManualBalances} from './manualBalances.js';
 // plaidCards.js reaches this module back through plaidClient.js, so only its hoisted functions are used here.
 import {normalizePlaidLinks} from './plaidCards.js';
+import {remapLedgers} from './cardMerge.js';
+import {checkFeeOverlap,latestCosts} from './costTracking.js';
 
 export const SYNC_STATE_KEY='cardybara-sync-v1';
 // The account panel's "Sync now" button (#977); heard only while sync is running for this page.
@@ -95,7 +97,28 @@ function mergeKeyed(base,local,remote,keyOf,resolve){
 }
 const later=(a,b)=>Date.parse(b.at)>Date.parse(a.at)?b:a;
 const unionPairs=(local,remote)=>{const m=new Map();for(const p of [...(remote||[]),...(local||[])])m.set(p.manualId+'\n'+p.bankId,p);return [...m.values()];};
-const union=(local,remote)=>{const m=new Map();for(const e of [...(remote||[]),...(local||[])])m.set(e.id,e);return [...m.values()];};
+// One event per id. This device's copy wins, unless only the other one names a card the merged wallet holds: a fold moved
+// it there, and this copy still names the dropped id.
+const union=(local,remote,cardOf,held)=>{const m=new Map((remote||[]).map(e=>[e.id,e]));for(const e of local||[]){const o=m.get(e.id);if(!o||held.has(cardOf(e))||!held.has(cardOf(o)))m.set(e.id,e);}return [...m.values()];};
+const benefitCard=e=>{try{return JSON.parse(e.key)[0]}catch{return null}};
+/**
+ * Moves the cost and benefit records of folded cards to the card that stayed, keys included. Fee records that would
+ * overlap a fee year the kept card already has stay where they are: the cost ledger refuses overlapping years, and a
+ * refused write would stop every later sync.
+ */
+function moveRecords(costEvents,benefitEvents,ids,moveId){
+ let cost=costEvents,benefit=benefitEvents;
+ for(const from of [...ids].sort()){
+  const to=moveId(from);
+  benefit=remapLedgers({benefitEvents:benefit},from,to).benefitEvents;
+  for(const key of [...new Set(cost.filter(e=>e.cardId===from).map(e=>e.key))].sort()){
+   const moved=new Map(remapLedgers({costEvents:cost.filter(e=>e.key===key)},from,to).costEvents.map(e=>[e.id,e]));
+   const next=cost.map(e=>moved.get(e.id)??e),latest=latestCosts(next).filter(e=>moved.has(e.id));
+   try{for(const e of latest)checkFeeOverlap(next,e);cost=next;}catch{}
+  }
+ }
+ return {cost,benefit};
+}
 const SECTIONS=new Set(['formatVersion','walletCards','cardEdits','cardProducts','paymentMarks','pointValues','reminderSettings','favorites','personalBenefits','costLedger','bankReadings','cardMerges','plaidLinks','rewardReadings','manualBalances']);
 const snapshotOf=doc=>Object.fromEntries(Object.entries(doc).filter(([k])=>!SECTIONS.has(k)));
 
@@ -136,7 +159,8 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
  const gone=new Set(removed.map(r=>r.id));
  const declined=unionPairs(local.cardMerges?.declined,remote.cardMerges?.declined);
  const registry=dedupeRegistry(mergeKeyed(...sec('walletCards','cards'),c=>c.id,tie).filter(c=>!gone.has(c.id)),declined);
- const moveId=id=>registry.moved.get(id)??id;
+ // A card can be folded into one that is itself folded later, so follow the chain.
+ const moveId=id=>{while(registry.moved.has(id))id=registry.moved.get(id);return id;};
  // A row for a card that was folded into another follows it, unless the kept card has its own.
  const follow=(rows,key='cardId')=>{const out=new Map();for(const x of rows){const id=moveId(x[key]);if(!out.has(id)||x[key]===id)out.set(id,{...x,[key]:id});}return [...out.values()];};
 
@@ -151,6 +175,10 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
  let snapshot=pick3(base?snapshotOf(base):undefined,snapshotOf(local),snapshotOf(remote));
  if(snapshot===CONFLICT)snapshot=newer(snapshotOf(local),snapshotOf(remote));
 
+ const held=new Set(registry.cards.map(c=>c.id));
+ const records=moveRecords(union(local.costLedger?.events,remote.costLedger?.events,e=>e.cardId,held),
+  union(local.personalBenefits?.events,remote.personalBenefits?.events,benefitCard,held),registry.moved.keys(),moveId);
+
  return {
   ...snapshot,
   formatVersion:WALLET_FORMAT_VERSION,
@@ -163,8 +191,8 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
   favorites,
   plaidLinks:{schema:1,links},
   cardMerges:{schema:1,declined},
-  personalBenefits:{schema:1,events:union(local.personalBenefits?.events,remote.personalBenefits?.events)},
-  costLedger:{schema:1,events:union(local.costLedger?.events,remote.costLedger?.events)},
+  personalBenefits:{schema:1,events:records.benefit},
+  costLedger:{schema:1,events:records.cost},
   // Bank amounts: the later reading of each field wins; a removed card's readings go with it and a folded card's follow it.
   bankReadings:mergeBankReadings(local.bankReadings,remote.bankReadings,id=>gone.has(id)?null:moveId(id)),
   // Point balances follow the same rule per card and programme.
