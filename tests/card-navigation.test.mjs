@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {amexCards} from '../extension-next/card-navigation.js';
+import {PROVIDERS} from '../extension-next/providers.js';
 function fixture(){
  let expanded=false,selected=null,financialClicks=0;
  const node=(text,attrs,click)=>({innerText:text,getAttribute:k=>attrs[k]??null,getClientRects:()=>[{}],click});
@@ -71,8 +72,8 @@ test('Chase selection waits for overview and selected shadow heading instead of 
  const button={innerText:'Test Card (...1234)',getClientRects:()=>[{}],click:()=>{clicked++;location.hash='#/dashboard/summary/account/CARD/BAC';setTimeout(()=>{title='Test Card (...1234)';},30);}};
  const shadow={querySelectorAll:s=>s.startsWith('h1')?[heading]:[]},host={shadowRoot:shadow};
  globalThis.document={querySelectorAll:s=>s==='*'?[host]:s.startsWith('[id^=')&&location.hash.endsWith('/overview')?[button]:[]};
- setTimeout(()=>{location.hash='#/dashboard/overview';},20);assert.deepEqual(await chaseCards('select','1234',[{bank:'Chase',tail:'1234'}]),['1234']);assert.equal(clicked,1);assert.equal(title,'Test Card (...1234)');
- assert.deepEqual(await chaseCards('select','5555',[{bank:'Chase',tail:'1234'}]),[]);assert.equal(clicked,1);
+ setTimeout(()=>{location.hash='#/dashboard/overview';},20);assert.deepEqual(await chaseCards('select','1234',[{bank:'Chase',tail:'1234'}],PROVIDERS.Chase.page),['1234']);assert.equal(clicked,1);assert.equal(title,'Test Card (...1234)');
+ assert.deepEqual(await chaseCards('select','5555',[{bank:'Chase',tail:'1234'}],PROVIDERS.Chase.page),[]);assert.equal(clicked,1);
 });
 
 import {amexClickReadLink} from '../extension-next/card-navigation.js';
@@ -95,10 +96,10 @@ test('Chase detail rendering has a fresh bounded budget after a slow overview an
  const button={innerText:'Synthetic (...1234)',getClientRects:()=>[{}],click:()=>{clickedAt=time;location.hash='#/dashboard/summary/synthetic/CARD/BAC';}};
  globalThis.document={querySelectorAll:s=>s==='*'?[host]:s.startsWith('[id^=')&&time>=8000?[button]:[]};
  try{
-  assert.deepEqual(await chaseCards('select','1234',[{bank:'Chase',tail:'1234'}]),['1234']);assert.equal(clickedAt,8000);assert.equal(time,23000);
+  assert.deepEqual(await chaseCards('select','1234',[{bank:'Chase',tail:'1234'}],PROVIDERS.Chase.page),['1234']);assert.equal(clickedAt,8000);assert.equal(time,23000);
   time=0;clickedAt=null;renderTitle=false;location.hash='#/dashboard/overview';
-  assert.deepEqual(await chaseCards('select','1234',[{bank:'Chase',tail:'1234'}]),{error:'chase_detail_timeout'});assert.equal(time,33000);
+  assert.deepEqual(await chaseCards('select','1234',[{bank:'Chase',tail:'1234'}],PROVIDERS.Chase.page),{error:'chase_detail_timeout'});assert.equal(time,33000);
   time=0;clickedAt=null;location.hash='#/dashboard/summary/other/CARD/BAC';
-  assert.deepEqual(await chaseCards('select','1234',[{bank:'Chase',tail:'1234'}]),{error:'chase_account_button_timeout'});assert.equal(time,12000);
+  assert.deepEqual(await chaseCards('select','1234',[{bank:'Chase',tail:'1234'}],PROVIDERS.Chase.page),{error:'chase_account_button_timeout'});assert.equal(time,12000);
  }finally{globalThis.Date=previousDate;globalThis.setTimeout=previousTimeout;globalThis.location=previousLocation;globalThis.document=previousDocument;}
 });

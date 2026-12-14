@@ -69,7 +69,7 @@ async function loaded(tabId,url){
   await notify(s);stage='inject_reader';const injection=await bounded(chrome.scripting.executeScript({target:{tabId},files:['reader.js']}));
   const doc=injection[0]?.documentId;if(!doc)throw Error('missing_document');
   stage='discover_cards';
-  const identities=await bounded(chrome.scripting.executeScript({target:{tabId,documentIds:[doc]},func:discoverVisibleCards,args:[ctx.bank,PROVIDERS[ctx.bank].locales]}));
+  const identities=await bounded(chrome.scripting.executeScript({target:{tabId,documentIds:[doc]},func:discoverVisibleCards,args:[ctx.bank,PROVIDERS[ctx.bank].locales,PROVIDERS[ctx.bank].page||null]}));
   const discovery=identities[0]?.result;
   if(identities[0]?.documentId===doc&&discovery?.status==='found'){
    if(ctx.bank.startsWith('Amex ')){
@@ -79,7 +79,7 @@ async function loaded(tabId,url){
    const discovered=await engine.discover(ctx,discovery.cards);if(!discovered)return;
    ctx={...ctx,...discovered.run.jobs.find(j=>j.attemptId===ctx.attemptId)};await notify(discovered);
   }
-  stage='read_page';const results=await bounded(chrome.scripting.executeScript({target:{tabId,documentIds:[doc]},func:async(bank,cards,locales)=>self.CardyReader.observe(bank,cards,locales),args:[ctx.bank,ctx.cards,PROVIDERS[ctx.bank].locales]}),15000);
+  stage='read_page';const results=await bounded(chrome.scripting.executeScript({target:{tabId,documentIds:[doc]},func:async(bank,cards,locales,page)=>self.CardyReader.observe(bank,cards,locales,page),args:[ctx.bank,ctx.cards,PROVIDERS[ctx.bank].locales,PROVIDERS[ctx.bank].page||null]}),15000);
   if(results.length!==1||results[0].documentId!==doc)throw Error('document_changed');
   const current=await bounded(chrome.tabs.get(tabId));if(!guidedPage(ctx.bank,current.url))throw Error('navigation_changed');
   const diag=await bounded(chrome.scripting.executeScript({target:{tabId,documentIds:[doc]},func:()=>self.CardyReader?.lastDiagnostic||null}));if(diag[0]?.result)await chrome.storage.local.set({'cardybara:last-read-diagnostic':{bank:ctx.bank,...diag[0].result}});

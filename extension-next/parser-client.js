@@ -74,13 +74,13 @@ export async function enrichBank(ctx,io){
   while(switchTails.length){
    // Amex switches cards in place from a card page, with no page load.
    if(tabUrl!==overviewUrl&&!(ctx.bank.startsWith('Amex ')&&/^\/dashboard\/?$/.test(new URL(tabUrl).pathname)))await io.navigate(overviewUrl);
-   const tail=switchTails.shift();cardOrdinal++;const selected=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:navigator,args:['select',tail,ctx.cards]});let selection=selected[0]?.result;
+   const tail=switchTails.shift();cardOrdinal++;const selected=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:navigator,args:['select',tail,ctx.cards,PROVIDERS[ctx.bank].page||null]});let selection=selected[0]?.result;
    if(typeof selection?.arriving==='string'&&guidedPage(ctx.bank,selection.arriving)){await io.arrive(selection.arriving);selection=[tail];}else if(typeof selection?.href==='string'&&guidedPage(ctx.bank,selection.href)){await io.navigate(selection.href);selection=[tail];}
    if(!Array.isArray(selection)||!selection.includes(tail)){const code=ctx.bank==='Chase'&&['chase_account_button_timeout','chase_detail_timeout','chase_navigation_changed'].includes(selection?.error)?selection.error:'card_not_identified';cardErrors.push({cardIds:ctx.cards.filter(c=>c.tail===tail).map(c=>c.id),error:code});tabUrl=(await chrome.tabs.get(ctx.tabId)).url;continue;}
    currentIds=ctx.cards.filter(c=>c.tail===tail).map(c=>c.id);queue.clear();seen.clear();perCardPages=0;savedOffersRead=false;moreDetailsRead=false;chaseOffersRead=false;chaseBenefitsRead=false;return true;
   }
   return false;};
- if(canSwitch)await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:navigator,args:['close',null,ctx.cards]}).catch(()=>{});
+ if(canSwitch)await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:navigator,args:['close',null,ctx.cards,PROVIDERS[ctx.bank].page||null]}).catch(()=>{});
  if(ctx.bank==='HSBC HK'){const first=ctx.cards.find(c=>c.bank==='HSBC HK');if(first)await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:hsbcCards,args:['select',first.tail,ctx.cards]}).catch(()=>{});}
  try{
   if(ctx.bank==='Citi US'){const initial=await chrome.tabs.get(ctx.tabId);if(!/^\/US\/ag\/dashboard\/summary\/?$/.test(new URL(initial.url).pathname)){await check();await io.navigate('https://online.citi.com/US/ag/dashboard/summary');}}
@@ -100,7 +100,7 @@ export async function enrichBank(ctx,io){
    if(raw.aliases?.length===1)currentIds=raw.aliases.map(a=>a.cardId);
    for(const e of raw.empty||[])if(ctx.cards.some(c=>c.id===e.cardId)&&['offer','transaction'].includes(e.kind)&&!empty.some(x=>x.kind===e.kind&&x.cardId===e.cardId))empty.push(e);
    const url=new URL(tab.url),links=[];
-   if(canSwitch&&!overviewUrl&&(ctx.bank==='Citi US'?/^\/US\/ag\/dashboard\/summary\/?$/.test(url.pathname):ctx.bank==='BOA'?/^\/accounts-home\/?$/.test(url.pathname):ctx.bank==='HSBC HK'?/^(?:\/[a-z]{2}-[a-z]{2})?\/online\/dashboard\/?$/.test(url.pathname):ctx.bank==='Chase'?/^#\/dashboard\/overview(?:[/?]|$)/.test(url.hash):/^\/(?:dashboard|overview)\/?$/.test(url.pathname))){overviewUrl=tab.url;const found=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:navigator,args:['list',null,ctx.cards]});// BOA's overview has no billing fields, so even a single card must open its detail page.
+   if(canSwitch&&!overviewUrl&&(ctx.bank==='Citi US'?/^\/US\/ag\/dashboard\/summary\/?$/.test(url.pathname):ctx.bank==='BOA'?/^\/accounts-home\/?$/.test(url.pathname):ctx.bank==='HSBC HK'?/^(?:\/[a-z]{2}-[a-z]{2})?\/online\/dashboard\/?$/.test(url.pathname):ctx.bank==='Chase'?/^#\/dashboard\/overview(?:[/?]|$)/.test(url.hash):/^\/(?:dashboard|overview)\/?$/.test(url.pathname))){overviewUrl=tab.url;const found=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:navigator,args:['list',null,ctx.cards,PROVIDERS[ctx.bank].page||null]});// BOA's overview has no billing fields, so even a single card must open its detail page.
 switchTails=(found[0]?.result||[]).filter(t=>ctx.cards.some(c=>c.tail===t&&(['BOA','Citi US'].includes(ctx.bank)||ctx.bank==='Amex US'&&/^\/overview\/?$/.test(url.pathname)||!currentIds.includes(c.id))));if(ctx.bank==='Chase')chaseAllTails=[...switchTails];}
    if(ctx.bank==='Amex HK'){const menu=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:amexReadMenu});raw.links=[...(raw.links||[]),...(Array.isArray(menu[0]?.result)?menu[0].result:[])];}
    // BOA, SC HK and Citi billing is on the detail page already read; their rewards and statements links add nothing in scope.
@@ -125,7 +125,7 @@ switchTails=(found[0]?.result||[]).filter(t=>ctx.cards.some(c=>c.tail===t&&(['BO
    // Save this document's validated observations before any subsequent navigation.
    if(!mvp&&ctx.bank.startsWith('Amex ')&&url.pathname.startsWith('/offers')&&!savedOffersRead){savedOffersRead=true;const saved=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:amexSavedOffers});if(saved[0]?.result)continue;}
    if(ctx.bank==='HSBC HK'&&currentIds.length===1&&!moreDetailsRead){moreDetailsRead=true;const panel=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:hsbcMoreDetails});if(panel[0]?.result)continue;}
-   if(!mvp&&ctx.bank==='Chase'&&!chaseReadingDetails&&currentIds.length===1){const tail=ctx.cards.find(c=>c.id===currentIds[0])?.tail;if(!chaseOffersRead){chaseOffersRead=true;const action=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:chaseOpenSection,args:['offers',tail]});if(action[0]?.result)continue;}if(!chaseBenefitsRead){chaseBenefitsRead=true;const action=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:chaseOpenSection,args:['benefits',tail]});if(action[0]?.result)continue;}}
+   if(!mvp&&ctx.bank==='Chase'&&!chaseReadingDetails&&currentIds.length===1){const tail=ctx.cards.find(c=>c.id===currentIds[0])?.tail;if(!chaseOffersRead){chaseOffersRead=true;const action=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:chaseOpenSection,args:['offers',tail,PROVIDERS.Chase.page||null]});if(action[0]?.result)continue;}if(!chaseBenefitsRead){chaseBenefitsRead=true;const action=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:chaseOpenSection,args:['benefits',tail,PROVIDERS.Chase.page||null]});if(action[0]?.result)continue;}}
    if(perCardPages>=6)next=null;
    if(!next){if(!mvp&&ctx.bank==='Chase'&&chaseReadingDetails&&!switchTails.length&&overviewUrl){chaseReadingDetails=false;switchTails=[...chaseAllTails];}if(!switchTails.length||!overviewUrl||n===39)break;if(!await advanceCard(tab.url))break;continue;}
    if(n===39)break;

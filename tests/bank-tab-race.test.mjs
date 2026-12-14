@@ -23,7 +23,7 @@ async function run(name,{early=false,url='https://secure.chase.com/web/auth/dash
    if(gone(o))throw Error('Frame with ID 0 was removed.');
    if(o.files)return [{documentId:'doc'+doc}];
    if(o.func?.name==='discoverVisibleCards')return [{documentId:'doc'+doc,result:{status:'no_data',cards:[]}}];
-   if(o.args?.length===3)return [{documentId:'doc'+doc,result:{status:'needs_login',patches:[]}}];
+   if(o.args?.length===4&&Array.isArray(o.args[1]))return [{documentId:'doc'+doc,result:{status:'needs_login',patches:[]}}];
    return [{documentId:'doc'+doc,result:null}];
   }}};
  chrome.storage.session=chrome.storage.local;

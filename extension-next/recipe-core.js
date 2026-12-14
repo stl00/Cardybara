@@ -5,20 +5,39 @@
 export const RECIPE_SCHEMA=1;
 // The step types a recipe may use. Each one is behaviour the packaged connector already has; a recipe can only
 // reorder or retarget it within the bank's packaged hosts. A new step type needs a new package.
-export const STEP_TYPES=['openDetailsPage'];
+// The page data types (#1142) hold the labels, selectors and paths a bank's page code reads. Each is a named set: a
+// remote recipe may change the values of a set the packaged recipe already has, never add a set or a key to one.
+export const STEP_TYPES=['openDetailsPage','labelSet','selectorList','pathAllowList'];
+const DATA_TYPES={labelSet:'labels',selectorList:'selectors',pathAllowList:'paths'};
 const RECIPE_KEYS=['hosts','entry','regionPaths','steps'];
-const STEP_KEYS={openDetailsPage:['type','fromPaths','url']};
+const STEP_KEYS={openDetailsPage:['type','fromPaths','url'],labelSet:['type','name','labels'],selectorList:['type','name','selectors'],pathAllowList:['type','name','paths']};
 const PAYLOAD_KEYS=['schema','version','paused','recipes'];
 export const MAX_PAYLOAD_BYTES=65536;
 const PATH_PART=/^[a-z0-9/_.-]{1,80}$/;
+const NAME=/^[a-z][A-Za-z0-9]{0,39}$/;
+// Visible text a page shows (a button's name, a field's label, an id part): no quotes, backslashes, angle brackets or
+// control characters, so a label can never close the attribute selector it may be placed in.
+const LABEL=/^[^"\\<>\u0000-\u001f\u007f]{1,80}$/u;
+// A CSS selector from a small character set: ids, classes, attribute tests and combinators. No backslash escapes,
+// no braces, no at-rules, no single quotes; the page code only ever passes it to querySelectorAll.
+const SELECTOR=/^[A-Za-z0-9 _#.\-\[\]="^$*~|:,()>+]{1,200}$/;
+// A page path or a hash route, matched by the page code as an exact string or a route prefix.
+const PAGE_PATH=/^[#]?\/[A-Za-z0-9/_.-]{0,79}$/;
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const plain=o=>!!o&&typeof o==='object'&&!Array.isArray(o)&&Object.getPrototypeOf(o)===Object.prototype;
 const onlyKeys=(o,keys)=>plain(o)&&Object.keys(o).every(k=>keys.includes(k));
 const strings=(a,test,max=20)=>Array.isArray(a)&&a.length>=1&&a.length<=max&&a.every(s=>typeof s==='string'&&test(s))&&new Set(a).size===a.length;
+const dataKeys=step=>step.type!=='pathAllowList'&&plain(step[DATA_TYPES[step.type]])?Object.keys(step[DATA_TYPES[step.type]]).sort():[];
+// A named set of strings keyed by identifiers, every value passing `test`.
+const keyed=(o,test)=>plain(o)&&Object.keys(o).length>=1&&Object.keys(o).length<=20&&Object.entries(o).every(([k,v])=>NAME.test(k)&&typeof v==='string'&&v===v.trim()&&test(v));
 
-/** The allow-list a remote recipe is held to: per bank, the hosts of the packaged recipe. No new bank, no new host. */
+/**
+ * The allow-list a remote recipe is held to: per bank, the hosts of the packaged recipe and its named page data sets
+ * (type and keys). No new bank, no new host, no new set and no new key.
+ */
 export function allowList(packaged){
- return Object.fromEntries(Object.entries(packaged.recipes).map(([bank,r])=>[bank,{hosts:[...r.hosts]}]));
+ return Object.fromEntries(Object.entries(packaged.recipes).map(([bank,r])=>[bank,{hosts:[...r.hosts],
+  sets:Object.fromEntries((Array.isArray(r.steps)?r.steps:[]).filter(s=>plain(s)&&own(DATA_TYPES,s.type)&&typeof s.name==='string').map(s=>[s.name,{type:s.type,keys:dataKeys(s)}]))}]));
 }
 
 // An https URL with no credentials or port, on one of the given hosts, not a sign-out link.
@@ -39,14 +58,22 @@ export function recipeProblems(bank,recipe,allow){
  if(!safeUrl(recipe.entry,hosts))problems.push('entry_not_allowed');
  if(own(recipe,'regionPaths')&&!strings(recipe.regionPaths,s=>PATH_PART.test(s)))problems.push('schema');
  if(own(recipe,'steps')){
-  if(!Array.isArray(recipe.steps)||recipe.steps.length>10)problems.push('schema');
-  else for(const step of recipe.steps){
+  if(!Array.isArray(recipe.steps)||recipe.steps.length>16)problems.push('schema');
+  else for(const [index,step] of recipe.steps.entries()){
    if(!plain(step)||typeof step.type!=='string'){problems.push('schema');continue;}
    if(!STEP_TYPES.includes(step.type)){problems.push('step_not_allowed');continue;}
    if(!onlyKeys(step,STEP_KEYS[step.type]))problems.push('schema');
    else if(step.type==='openDetailsPage'){
     if(!strings(step.fromPaths,s=>PATH_PART.test(s)&&s.startsWith('/')))problems.push('schema');
     if(!safeUrl(step.url,hosts))problems.push('entry_not_allowed');
+   }
+   else{
+    const values=step[DATA_TYPES[step.type]];
+    const valid=NAME.test(step.name||'')&&(step.type==='labelSet'?keyed(values,v=>LABEL.test(v)):step.type==='selectorList'?keyed(values,v=>SELECTOR.test(v)):strings(values,v=>PAGE_PATH.test(v)));
+    if(!valid){problems.push('schema');continue;}
+    if(recipe.steps.findIndex(s=>plain(s)&&s.name===step.name&&own(DATA_TYPES,s.type))!==index)problems.push('schema');
+    const set=limit.sets&&own(limit.sets,step.name)?limit.sets[step.name]:null;
+    if(!set||set.type!==step.type||set.keys.join('\n')!==dataKeys(step).join('\n'))problems.push('step_not_allowed');
    }
   }
  }
@@ -64,12 +91,21 @@ export function payloadProblems(payload,allow){
 }
 
 const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-/** The navigation fields of a PROVIDERS entry, built from a recipe that passed recipeProblems. */
+/**
+ * The navigation fields of a PROVIDERS entry, built from a recipe that passed recipeProblems. A recipe with page data
+ * sets also gives `page`: {hosts, labels, selectors, paths}, each keyed by set name; page code receives it as an
+ * argument (it runs in the bank tab and cannot import), and fails closed without it.
+ */
 export function navigation(recipe){
  const fields={hosts:[...recipe.hosts],url:recipe.entry};
  if(recipe.regionPaths)fields.regionPath=new RegExp(recipe.regionPaths.map(escape).join('|'),'i');
  const details=(recipe.steps||[]).find(s=>s.type==='openDetailsPage');
  if(details)fields.readPage={from:new RegExp('^(?:'+details.fromPaths.map(escape).join('|')+')$'),url:details.url};
+ const data=(recipe.steps||[]).filter(s=>own(DATA_TYPES,s.type));
+ if(data.length){
+  fields.page={hosts:[...recipe.hosts],labels:{},selectors:{},paths:{}};
+  for(const s of data){const kind=DATA_TYPES[s.type];fields.page[kind][s.name]=Array.isArray(s[kind])?[...s[kind]]:{...s[kind]};}
+ }
  return fields;
 }
 
