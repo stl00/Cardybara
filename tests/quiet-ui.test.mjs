@@ -40,8 +40,8 @@ test('MoreMenu is a labelled ⋯ button, and nothing without an action', () => {
   assert.equal(html('MoreMenu', {items: [false, {type: 'divider'}]}), '');
 });
 
-test('NudgeSlot orders error > overdue > Plaid > home screen > backup > unjudged', () => {
-  assert.deepEqual(NUDGE_PRIORITY, ['error', 'overdue', 'plaid', 'home-screen', 'backup', 'unjudged']);
+test('NudgeSlot orders error > overdue > wallet hand-over > Plaid > home screen > backup > unjudged', () => {
+  assert.deepEqual(NUDGE_PRIORITY, ['error', 'overdue', 'handover', 'plaid', 'home-screen', 'backup', 'unjudged']);
   const given = [...NUDGE_PRIORITY].reverse().map(kind => ({kind, node: kind}));
   assert.deepEqual(orderNudges(given).map(n => n.kind), NUDGE_PRIORITY);
   assert.deepEqual(orderNudges([{kind: 'backup', node: 'b'}, {kind: 'error', node: false}, null]).map(n => n.kind), ['backup']);
