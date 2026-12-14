@@ -8,7 +8,7 @@ const section=doc.split('## iPhone Home Screen device check')[1]?.split(/\n## /)
 
 test('device check section names each step issue',()=>{
  assert.ok(section,'section exists');
- for(const n of ['#878','#816','#791','#582','#758','#862'])assert.ok(section.includes(n),n);
+ for(const n of ['#878','#816','#791','#582','#758','#862','#1111'])assert.ok(section.includes(n),n);
  for(const w of ['pass','fail','not_run','iOS version','screenshots'])assert.ok(section.includes(w),w);
 });
 
