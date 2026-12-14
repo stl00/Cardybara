@@ -10,7 +10,7 @@ import {ACCOUNT_CHANGE_EVENT,OPEN_ACCOUNT_EVENT,SYNC_CHANGE_EVENT,SYNC_STATUS_EV
 // modal (signed out) or popover (signed in) on desktop.
 const noStore={getItem:()=>null,setItem:()=>{},removeItem:()=>{}};
 const store=()=>typeof localStorage==='undefined'?noStore:localStorage;
-const DOT={synced:'synced',syncing:'syncing',offline:'offline',error:'error',signed_out:'error',newer:'error'};
+const DOT={synced:'synced',syncing:'syncing',offline:'offline',error:'error',signed_out:'error',newer:'error',too_large:'error',invalid_document:'error'};
 
 export default function AccountEntry({gateway,phone,onSettings}){
  useI18n();

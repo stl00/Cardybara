@@ -3,7 +3,7 @@ import {Alert,App,Button,Card,Flex,Input,Modal,Segmented,Switch,Typography} from
 import {t,useI18n} from './i18n';
 import platform from './platform';
 import {CapybaraMark} from './NavIcon.jsx';
-import {syncLine,canSyncNow,latestSyncStatus} from './syncStatus.js';
+import {syncLine,canSyncNow,syncWarns,latestSyncStatus} from './syncStatus.js';
 import {accountExportFileName,saveJsonFile} from './accountExport.js';
 import InfoTip from './InfoTip.jsx';
 import RightOutlined from '@ant-design/icons/es/icons/RightOutlined';
@@ -46,6 +46,8 @@ const lineText=({kind,at})=>({
  offline:()=>t('离线：恢复网络后会自动同步。'),
  signed_out:()=>t('登录已失效，请重新登录。'),
  newer:()=>t('另一台设备用了更新版本。请重新加载页面更新。'),
+ too_large:()=>t('钱包太大，无法同步。改动仍保存在这台设备上，请导出一份备份。'),
+ invalid_document:()=>t('这个版本暂时无法同步。钱包在这台设备上照常使用。'),
 })[kind]();
 
 // Server-side rendering (tests) has no localStorage; the screens then read as signed out.
@@ -157,7 +159,7 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
   return <Card className="account-row-card" style={{marginBottom:20}} styles={{body:{padding:0}}}>
    <button type="button" className="settings-row account-row" onClick={onSettings}>
     <span className="settings-row-main"><strong>{account?t('账号与同步'):t('登录')}</strong>
-     <span className="settings-row-sub">{account?<><span className="account-email">{account.email||t('（邮箱未记录）')}</span> · <span className={'account-sync-status'+(!on||status==='error'||status==='signed_out'?' is-warning':'')}>{line}</span></>:t('账号与同步')}</span></span>
+     <span className="settings-row-sub">{account?<><span className="account-email">{account.email||t('（邮箱未记录）')}</span> · <span className={'account-sync-status'+(!on||syncWarns(status)?' is-warning':'')}>{line}</span></>:t('账号与同步')}</span></span>
     <RightOutlined aria-hidden="true"/>
    </button>
    {syncNow&&<div className="account-row-actions">{syncNow}</div>}
@@ -167,7 +169,7 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
   body=<Flex vertical gap={12} className="account-sheet-signed-in">
    <div><Text type="secondary">{t('已登录')}</Text><div className="account-email"><Text strong>{maskEmail(account.email)||t('（邮箱未记录）')}</Text></div></div>
    <Flex align="center" justify="space-between" gap={8} wrap>
-    <Text className="account-sync-status" type={on&&(status==='error'||status==='signed_out')?'danger':'secondary'}>{on?lineText(syncLine({on,status,syncedAt})):t('同步已关闭')}</Text>
+    <Text className="account-sync-status" type={on&&syncWarns(status)?'danger':'secondary'}>{on?lineText(syncLine({on,status,syncedAt})):t('同步已关闭')}</Text>
     {syncNow}
    </Flex>
    <Button onClick={onSettings} className="account-open-settings">{t('账号设置')}</Button>
@@ -179,7 +181,7 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
     <label className="account-sync-switch"><Switch aria-label={t('在设备间同步钱包')} checked={on} onChange={toggle}/><Text strong>{t('在设备间同步钱包')}</Text>{on&&<InfoTip title={t('钱包的一份副本存在 Cardybara 服务器上，同一账号的其他设备会合并成同一个钱包。关闭后不再同步，服务器上的副本保留，直到你删除账号。')}/>}</label>
     <Paragraph type="secondary" className="account-sync-copy" style={{marginTop:8,marginBottom:0}}>{syncCopy(on)}</Paragraph>
     {!on&&<Text className="account-sync-status" type="warning">{lineText(syncLine({on,status,syncedAt}))}</Text>}
-    {on&&<Text className="account-sync-status" type={status==='error'||status==='signed_out'?'danger':'secondary'}>{lineText(syncLine({on,status,syncedAt}))}</Text>}
+    {on&&<Text className="account-sync-status" type={syncWarns(status)?'danger':'secondary'}>{lineText(syncLine({on,status,syncedAt}))}</Text>}
    </div>
    {pkOk&&!platform.account?.passkeySignIn&&<div className="account-passkeys">
     <div className="settings-title" style={{marginBottom:8}}><Text strong>{t('通行密钥')}</Text><InfoTip title={t('用指纹、面容或设备锁登录。邮箱和密码仍然可用，丢了通行密钥也不会被锁在外面。')}/></div>
