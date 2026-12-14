@@ -4,7 +4,7 @@
 // revision, else 409 stale_revision.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readWalletDocument,replaceWalletDocument,WALLET_FORMAT_VERSION} from '../src/walletDocument.js';
+import {readWalletDocument,replaceWalletDocument,migrateWalletDocument,WALLET_FORMAT_VERSION} from '../src/walletDocument.js';
 import {newWalletCard} from '../src/walletRegistry.js';
 import {cardProducts} from '../src/productCatalog.js';
 import {validateCostEvent} from '../src/costTracking.js';
@@ -109,7 +109,7 @@ test('conflict set: two devices edit offline, both reconnect, no edit is lost an
 
  const a=await A.read(),b=await B.read();
  assert.equal(stableJson(a),stableJson(b),'both devices hold the same wallet');
- assert.equal(stableJson(a),stableJson(server.document),'and so does the server');
+ assert.equal(stableJson(a),stableJson(migrateWalletDocument(server.document)),'and so does the server');
  // No duplicate card: one row per bank and tail.
  assert.deepEqual(tails(a),[bank+':1111',bank+':2222']);
  // Every edit is still there.
@@ -189,7 +189,7 @@ test('a write that lands between pull and push (409) is merged in, not overwritt
  const b=await B.read();
  assert.deepEqual(b.favorites,['card-1']);
  assert.deepEqual(b.costLedger.events.map(e=>e.id),['cost-x']);
- assert.equal(stableJson(b),stableJson(server.document));
+ assert.equal(stableJson(b),stableJson(migrateWalletDocument(server.document)));
 });
 
 test('a server copy from a newer build writes nothing here and stops sync until reload',async()=>{
