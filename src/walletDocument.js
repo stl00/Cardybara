@@ -39,6 +39,7 @@ export const DOCUMENT_STORAGE={
  */
 export const DEVICE_ONLY={
  'cardybara-language':'display language',
+ 'cardybara-dev-connector-id':'a developer\'s connector id for a local preview, read on loopback pages only (#1114)',
  'cardybara-voice-cloud-v1':'whether the user let this browser\'s speech service recognise voice input; each browser asks for itself',
  'cardybara-plaid-cards-v1':'cache of the Plaid-linked cards; the gateway holds them for the account and the wallet reads them again',
  'cardybara-plaid-dismissed-v1':'Plaid cards whose auto-added wallet card was removed on this device; other devices learn of the removal from the synced removal list',

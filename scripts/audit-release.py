@@ -50,6 +50,9 @@ if '--package' in sys.argv:
   assert 'manifest.json' in names and 'index.html' in names
   m=json.loads(z.read('manifest.json'));
   if m['background']['service_worker']!='background.js' or m['action'].get('default_popup')=='dev-popup.html' or 'idle' in m['permissions']:raise SystemExit('Dev-only read-now build in package: manifest.json')
+  # The bridge (#1114): only the PWA's origin may connect, and the key is release.json's or none.
+  assert m.get('externally_connectable')=={'matches':['https://cardybara.dev/*']},'externally_connectable must list only the PWA origin'
+  assert m.get('key')==cfg.get('connectorKey'),'manifest key differs from release.json connectorKey'
   assert m['manifest_version']==3 and m['version']==cfg['version'];assert not m.get('content_scripts');assert 'notifications' not in m['permissions'] and 'notifications' in m['optional_permissions'],'Notifications must stay optional';assert not any(x.startswith('http:') for x in m['host_permissions'])
   # The packaged worker's bank scope is release.json's, the same text the wallet bundle was built with.
   scope=cfg.get('banks') if isinstance(cfg.get('banks'),list) else None

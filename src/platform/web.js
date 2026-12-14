@@ -1,12 +1,16 @@
-// The plain web app, and `npm run dev`. A capability the web lacks is absent, not faked: there is no `collection`, no
-// `assistant` and no extension notification worker here. Reminders reach a closed wallet through Web Push (#381):
+// The plain web app, and `npm run dev`. A capability the web lacks is absent, not faked: there is no `assistant` and no
+// extension notification worker here, and `collection` exists only once the user's Cardybara extension (the connector)
+// answered hello over the bridge (#1114): `connect()` asks once at startup and adds it. Reminders reach a closed wallet through Web Push (#381):
 // `notifications.push` (src/webPush.js) is made on first use, so nothing touches the browser at import time.
 import {createWebPush} from '../webPush.js';
 import {mirrorArea} from '../pushMirror.js';
 import {applyBadge,pageBadgeEnv} from '../appBadge.js';
 import {speechCapability} from './speech.js';
+import {findConnector,bridgeCollection} from './connector.js';
 import {GATEWAY_ORIGIN,gatewayConfigured} from '../../extension-next/model-client.js';
 let push=null;
+// When the connector did not answer at start-up: ask again after these delays, then stop until the next page load.
+const RETRY_MS=[5000,15000,45000];
 export const web={
  kind:'web',
  // The short commit SHA of a `npm run build:web` build (scripts/web-build.mjs); undefined in any other build.
@@ -25,6 +29,18 @@ export const web={
  // to `#plaid-added` after a new link (src/plaidLanding.js), else to the settings page.
  plaid:{
   open:url=>{location.assign(url);}
+ },
+ // Called once before the wallet renders. Nothing to try (no connector id in this build, or a browser that gives the page no
+ // extension port API, as when no extension lists this origin) answers undefined at once; otherwise a promise that
+ // settles after the connector's hello, or after a short timeout without it, with `collection` added only on hello.
+ // Without a hello it asks again a few times in the background (a worker can start slowly); `later` is called if one
+ // of those answers, after `collection` was added.
+ connect(options,{later,retries=RETRY_MS,wait=(fn,ms)=>setTimeout(fn,ms)}={}){
+  const found=findConnector(options);
+  if(!found)return undefined;
+  const add=connector=>{web.collection=bridgeCollection(connector);};
+  const retry=([ms,...rest])=>{if(ms!==undefined)wait(async()=>{const connector=await findConnector(options);if(connector){add(connector);later?.();}else retry(rest);},ms);};
+  return found.then(connector=>{if(connector)add(connector);else retry(retries);});
  }
 };
 // `npm run dev` serves the same page with a bridge script the dev server injects, so collection exists but needs no start-up here.
@@ -32,6 +48,7 @@ export const web={
 export const dev={
  ...web,
  kind:'dev',
+ connect:undefined,
  notifications:{worker:false},
  collection:{start(){}}
 };

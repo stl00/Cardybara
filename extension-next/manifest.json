@@ -39,6 +39,11 @@
       "run_at": "document_idle"
     }
   ],
+  "externally_connectable": {
+    "matches": [
+      "https://cardybara.dev/*"
+    ]
+  },
   "minimum_chrome_version": "106",
   "action": {
     "default_popup": "popup.html",

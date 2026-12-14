@@ -1,7 +1,8 @@
 // One platform for the whole page, chosen once at startup. Shared code asks it what the channel can do:
 //   notifications  reminder permission and test notification; `worker` says whether a background worker fires them;
 //                  `badge` sets the installed web app's icon badge (web only)
-//   collection     read bank pages (extension and dev only); absent on the web
+//   collection     read bank pages: the extension, dev, and the web once the connector answered (connect(), #1114)
+//   connect        web only: ask the connector once before the first render; undefined when there is nothing to ask
 //   assistant      the extension's assistant and parser transport; absent on the web
 //   speech         voice input through the browser's recognizer; absent where the browser has none
 //   commit         the web build's short commit SHA; absent elsewhere, where release.json's label is the version
