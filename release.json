@@ -4,5 +4,6 @@
   "channel": "beta",
   "banks": ["Chase", "Amex US"],
   "notes": "docs/release-notes/beta-1.md",
-  "storeSubmissionReady": false
+  "storeSubmissionReady": false,
+  "connectorKey": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA425/T7yrNr4I2IOuVBRhcU05obsfjm4kfdvK9uPb1P2IRHHz9M0/yuWubDrGiEXuTKaTGwkNBNk1nEgnPvW3FzkyM2nS61rRAw1URQza419WC8KsSNzb3+qcVDo57YJJLmhfUAO9fwhqayNfLzC9fr0RvrPXbn+B7Zy5I+RGSSH5YgBVaVj1CsmxRK69/+IRYWFerltLz23bNG6ZciP5CtWmUeu9QzAWXBgurHxeiffBlj8X0YQQcohT3jtEwq1OsW+Y/ZLgVkwayZiSbu158Z6v/KvaRfm1L5wkrHMZVpAO3s201GHAXbefEQtG3OUurDp7le0VmipXTGMh3bq6VwIDAQAB"
 }
