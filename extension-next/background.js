@@ -3,7 +3,8 @@ import {discoverVisibleCards} from './discovery.js';
 import {BUILD_ID} from './build-info.js';
 import {waitBankPage,renderedBankPage} from './bank-page-wait.js';
 import {chooseBankTab} from './bank-tabs.js';
-import {enrichBank,parserStatus,PARSER_SETTINGS} from './parser-client.js';
+import {enrichBank} from './parser-client.js';
+import {retireOwnKey} from './model-client.js';
 import {createAgent} from './agent-runtime.js';
 import {Engine,STATE_KEY} from './engine.js';
 import {ORIGIN,PROVIDERS,VERSION,allowed,guidedPage} from './providers.js';
@@ -12,6 +13,9 @@ import {PORT_NAME,bridgeOrigins,bridgeSender,bridgeUrl,bridgeRequest,bridgeState
 import {collectReport} from './problem-report.js';
 import {createReminderWorker} from './reminder-worker.js';
 createReminderWorker({chrome}).listen();
+// #1130: an own model key, the developer flag and the parser's model consent from an older build are deleted on update
+// (idempotent, so every worker start runs it); the wallet then shows its one notice (model-client.js takeAssistantNotice).
+void retireOwnKey().catch(()=>{});
 export const engine=new Engine({load:async()=>(await chrome.storage.local.get(STATE_KEY))[STATE_KEY],save:s=>chrome.storage.local.set({[STATE_KEY]:s}),uuid:()=>crypto.randomUUID(),now:()=>Date.now()});
 const agent=createAgent({apply:items=>engine.approve(items),changed:async()=>notify(await engine.load())});
 const ownPage=sender=>sender.id===chrome.runtime.id&&sender.url?.split('#')[0]===chrome.runtime.getURL('index.html');
@@ -140,7 +144,6 @@ async function perform(m,owner){
 async function problemReport(bank,s){const job=s.run?.jobs.find(j=>j.bank===bank)||s.lastBankJobs?.[bank];if(!job)throw Error('no_job');return collectReport({...job,bank},await exposedState(s));}
 chrome.runtime.onMessage.addListener((raw,sender,reply)=>{
  if(['guide-state','guide-read','guide-stop','guide-wallet'].includes(raw?.type)){void(async()=>{await ready;reply(await guideCommand(raw,sender));})().catch(()=>reply({ok:false,error:'本次引导已结束或账户正在读取，请重试。'}));return true;}
- if(raw?.type?.startsWith('parser-')){if(!ownPage(sender))return false;void(async()=>{await ready;if(raw.type==='parser-state'){reply({ok:true,result:{...await parserStatus(),settings:(await chrome.storage.local.get(PARSER_SETTINGS))[PARSER_SETTINGS]||{}}});return;}if(raw.type==='parser-config'&&typeof raw.enabled==='boolean'&&typeof raw.cloudConsent==='boolean'){await chrome.storage.local.set({[PARSER_SETTINGS]:{enabled:raw.enabled,cloudConsent:raw.cloudConsent,scope:raw.scope==='full'?'full':'mvp'}});reply({ok:true,result:{...await parserStatus(),settings:{enabled:raw.enabled,cloudConsent:raw.cloudConsent,scope:raw.scope==='full'?'full':'mvp'}}});return;}reply({ok:false,error:'invalid_parser_request'});})().catch(()=>reply({ok:false,error:'parser_unavailable'}));return true;}
  if(raw?.type?.startsWith('agent-')){if(!ownPage(sender))return false;void(async()=>{await ready;reply({ok:true,result:await agent.handle(raw)});})().catch(error=>reply({ok:false,error:['needs_login','card_not_identified','no_financial_text','document_changed','wrong_bank_page','agent_busy','preview_required','review_required','model_permission_required','step_limit','no_next_page','page_loading'].includes(error.message)?error.message:'agent_action_failed'}));return true;}
  const popup=sender.id===chrome.runtime.id&&sender.url===chrome.runtime.getURL('popup.html');
  if(!trusted(sender)&&!popup&&!ownPage(sender))return false;

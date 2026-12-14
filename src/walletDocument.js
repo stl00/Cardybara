@@ -57,6 +57,7 @@ export const DEVICE_ONLY={
  'cardybara-agent-v1':'assistant conversation of this device',
  'cardybara-agent-session':'assistant session of this device',
  'cardybara-parser-settings':'parser settings of this device',
+ 'cardybara-assistant-hosted-notice':'whether this extension still owes its one notice that a deleted own model key was replaced by the hosted service (#1130)',
  'cardybara-state-v2':'collector state of this device',
  'cardybara.webGuideSeen':'first-launch guide seen',
  'cardybara-push-mirror':'reminder plan for this browser\'s service worker (IndexedDB)',

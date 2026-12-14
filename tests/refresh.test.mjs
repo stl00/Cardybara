@@ -1,36 +1,38 @@
 import test from 'node:test';
-import './helpers/provider-fake.mjs';
 import assert from 'node:assert/strict';
 import {enrichBank,sectionSummary,PARSER_SETTINGS} from '../extension-next/parser-client.js';
+// #1130: bank parsing is rule-based only. The tests that went through the retired model parser now feed the same
+// synthetic records as rule observations of the captured page; any request to a network host is counted and must be 0.
 import {Engine} from '../extension-next/engine.js';
 const cards=[{id:'card-one',bank:'Amex HK',tail:'12345',currency:'HKD'}];
 const ctx={bank:'Amex HK',cards,tabId:2};
 const modelItem={kind:'reward',cardId:'C1',key:'Membership Rewards',title:'Membership Rewards',value:123,currency:'points',date:'',status:'unknown',evidence:'[C1] Membership Rewards 123 points'};
-function harness({enabled=true,consent=true,permission=true,failSecond=false}={}){
+function harness({enabled=true,consent=true,permission=true,failSecond=false,rules=true,onCapture=()=>{}}={}){
  let href='https://global.americanexpress.com/overview',reads=0,modelCalls=0,cancelled=false;
  const checkpoints=[],phases=[],navigations=[];
  globalThis.chrome={permissions:{contains:async()=>permission},storage:{local:{get:async()=>({[PARSER_SETTINGS]:{scope:'full',enabled,cloudConsent:consent}})}},tabs:{get:async()=>({url:href,id:2,status:'complete'})},scripting:{executeScript:async o=>{
   if(o.files)return [{documentId:'injected'}];
   if(o.func?.name==='amexReadMenu')return [{result:[]}];
   if(o.func?.name==='amexCards')return [{documentId:'doc'+reads,result:[]}];
-  if(o.target.documentIds)return [{documentId:'doc'+reads,result:true}];reads++;
-  return [{documentId:'doc'+reads,result:{blocks:[{id:'B1',text:'[C1] Membership Rewards 123 points'}],aliases:[{id:'C1',cardId:'card-one',currency:'HKD'}],links:reads===1?[{label:'Rewards',href:'https://global.americanexpress.com/rewards'}]:[],capturedAt:new Date().toISOString()}}];
+  if(o.target.documentIds)return [{documentId:'doc'+reads,result:true}];reads++;onCapture(reads);
+  if(failSecond&&reads===2)throw Error('synthetic capture failure');
+  return [{documentId:'doc'+reads,result:{blocks:[{id:'B1',text:'[C1] Membership Rewards 123 points'}],aliases:[{id:'C1',cardId:'card-one',currency:'HKD'}],...(rules?{observations:[modelItem]}:{}),links:reads===1?[{label:'Rewards',href:'https://global.americanexpress.com/rewards'}]:[],capturedAt:new Date().toISOString()}}];
  }}};
- globalThis.fetch=async(url,options)=>{if(url.endsWith('/status'))return {ok:true,json:async()=>({configured:true,provider:'deepseek'})};modelCalls++;if(failSecond&&modelCalls===2)return {ok:false};return {ok:true,json:async()=>({raw:{items:[modelItem],nextLinkId:modelCalls===1?'L1':null}})};};
+ globalThis.fetch=async()=>{modelCalls++;return {ok:false,status:599,json:async()=>({})};};
  const io={current:async()=>!cancelled,progress:async p=>phases.push(p),checkpoint:async items=>checkpoints.push(structuredClone(items)),navigate:async url=>{navigations.push(url);href=url;}};
  return {io,checkpoints,phases,navigations,cancel:()=>cancelled=true,calls:()=>modelCalls};
 }
-test('unified refresh reads and checkpoints model records before moving to the next safe bank page',async()=>{
- const h=harness();const result=await enrichBank(ctx,h.io);assert.equal(result.pages,2);assert.equal(result.items.length,1);assert.equal(result.sections.reward.status,'updated');assert.equal(result.sections.offer.status,'not_found');assert.equal(h.checkpoints.length,2);assert.equal(h.navigations.length,2);assert.ok(h.phases.includes('reading_next_page'));
+test('unified refresh reads and checkpoints rule records before moving to the next safe bank page',async()=>{
+ const h=harness();const result=await enrichBank(ctx,h.io);assert.equal(h.calls(),0);assert.equal(result.pages,2);assert.equal(result.items.length,1);assert.equal(result.sections.reward.status,'updated');assert.equal(result.sections.offer.status,'not_found');assert.equal(h.checkpoints.length,2);assert.equal(h.navigations.length,2);assert.ok(h.phases.includes('reading_next_page'));
 });
-test('missing model permission and consent never send bank data and give a truthful partial reason',async()=>{
- for(const options of [{permission:false},{consent:false},{enabled:false}]){const h=harness(options),result=await enrichBank(ctx,h.io);assert.equal(h.calls(),0);assert.equal(result.items.length,0);assert.notEqual(result.sections.reward.status,'updated');}
+test('no stored parser setting sends bank data anywhere; with no rule match the reason stays a truthful partial',async()=>{
+ for(const options of [{permission:false},{consent:false},{enabled:false},{}]){const h=harness({...options,rules:false}),result=await enrichBank(ctx,h.io);assert.equal(h.calls(),0);assert.equal(result.items.length,0);assert.notEqual(result.sections.reward.status,'updated');}
 });
-test('cancellation after model completion rejects late data and blocks navigation',async()=>{
- const h=harness();const oldFetch=globalThis.fetch;globalThis.fetch=async(...args)=>{const response=await oldFetch(...args);if(args[0].endsWith('/parse'))h.cancel();return response;};const r=await enrichBank(ctx,h.io);assert.equal(r.error,'cancelled');assert.equal(h.checkpoints.length,0);assert.equal(h.navigations.length,0);
+test('cancellation after the page is captured rejects its data and blocks navigation',async()=>{
+ let h;h=harness({onCapture:()=>h.cancel()});const r=await enrichBank(ctx,h.io);assert.equal(r.error,'cancelled');assert.equal(h.checkpoints.length,0);assert.equal(h.navigations.length,0);assert.equal(h.calls(),0);
 });
 test('later-page failure retains already checkpointed observations and reports missing categories',async()=>{
- const h=harness({failSecond:true}),r=await enrichBank(ctx,h.io);assert.equal(r.items.length,1);assert.equal(r.sections.reward.status,'updated');assert.equal(r.sections.transaction.status,'parser_unavailable');assert.equal(h.checkpoints.length,1);
+ const h=harness({failSecond:true}),r=await enrichBank(ctx,h.io);assert.equal(r.items.length,1);assert.equal(r.sections.reward.status,'updated');assert.equal(r.sections.transaction.status,'page_read_failed');assert.equal(h.checkpoints.length,1);assert.equal(h.calls(),0);
 });
 test('zero records do not imply a verified zero balance or empty offers list',()=>{
  const s=sectionSummary([]);assert.equal(s.card.count,0);assert.equal(s.card.status,'not_found');assert.equal(s.offer.status,'not_found');
@@ -72,22 +74,15 @@ test('verified empty categories require explicit observations from every registe
  assert.equal(sectionSummary([],'not_found',cs.map(c=>({kind:'offer',cardId:c.id})),cs).offer.status,'checked_empty');
 });
 
-import {snapshotBatches} from '../extension-next/parser-client.js';
-test('long offer pages split into bounded evidence-preserving requests',()=>{
- const blocks=Array.from({length:26},(_,i)=>({id:'B'+i,text:'x'.repeat(900)}));
- const result=snapshotBatches({bank:'Amex HK',aliases:[],links:[],blocks});
- assert.equal(result.length,6);assert.deepEqual(result.flatMap(s=>s.blocks),blocks);
- assert.ok(result.every(s=>s.blocks.reduce((n,b)=>n+b.text.length,0)<=5000));
-});
 test('one bank refresh visits both registered Amex cards and retains separate points observations',async()=>{
  const two=[...cards,{...cards[0],id:'card-two',tail:'67890'}];let selected=0,href='https://global.americanexpress.com/dashboard',doc=0;
  globalThis.chrome={permissions:{contains:async()=>true},storage:{local:{get:async()=>({[PARSER_SETTINGS]:{scope:'full',enabled:true,cloudConsent:true}})}},tabs:{get:async()=>({url:href})},scripting:{executeScript:async o=>{
   if(o.files)return [{documentId:'injected'}];
   if(o.func?.name==='amexReadMenu')return [{result:[]}];
   if(o.func?.name==='amexCards'){if(o.args[0]==='close')return [{result:[]}];if(o.args[0]==='list')return [{result:['12345','67890']}];selected=1;return [{result:['67890']}];}
-  if(o.target.documentIds)return [{documentId:'d'+doc,result:true}];doc++;return [{documentId:'d'+doc,result:{aliases:[{id:'C1',cardId:two[selected].id,currency:'HKD'}],blocks:[{id:'B1',text:`[C1] Membership Rewards ${selected?456:123} points`}],links:[],capturedAt:new Date().toISOString()}}];
+  if(o.target.documentIds)return [{documentId:'d'+doc,result:true}];doc++;return [{documentId:'d'+doc,result:{aliases:[{id:'C1',cardId:two[selected].id,currency:'HKD'}],blocks:[{id:'B1',text:`[C1] Membership Rewards ${selected?456:123} points`}],observations:[{...modelItem,value:selected?456:123,evidence:`[C1] Membership Rewards ${selected?456:123} points`}],links:[],capturedAt:new Date().toISOString()}}];
  }}};
- globalThis.fetch=async url=>({ok:true,json:async()=>url.endsWith('/status')?{configured:true}:{raw:{items:[{...modelItem,value:selected?456:123,evidence:`[C1] Membership Rewards ${selected?456:123} points`}],nextLinkId:null}}});
+ globalThis.fetch=async()=>assert.fail('nothing is sent to a network host');
  const result=await enrichBank({...ctx,cards:two},{current:async()=>true,progress:async()=>{},checkpoint:async()=>{},navigate:async u=>{href=u;}});
  assert.equal(result.pages,2);assert.deepEqual(result.items.map(i=>[i.cardId,i.value]),[['card-one',123],['card-two',456]]);
 });

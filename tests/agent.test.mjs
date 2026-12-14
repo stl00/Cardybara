@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readLink,redact,validateModel,modelRequest,mergeRecords} from '../extension-next/agent-core.js';
+import {readLink,redact,validateModel,mergeRecords} from '../extension-next/agent-core.js';
+import {modelRequest} from '../scripts/dev-model-request.mjs';
 import {applyAgentRecords} from '../src/agentData.js';
 import {createAgent} from '../extension-next/agent-runtime.js';
 const snapshot=(bank='Amex HK')=>({bank,region:'HK',page:'https://global.americanexpress.com/overview',capturedAt:'2026-10-23T17:00:00Z',aliases:[{id:'C1',cardId:'card-one',currency:'HKD'}],blocks:[{text:'[C1] Membership Rewards 12,345 points\nMerchant 2026-10-22 HKD 50.00 posted\nOffer Shop: spend HKD 100.00 get HKD 10.00. Available.'}],links:[{id:'L1',label:'Rewards',href:'https://global.americanexpress.com/rewards'}]});
@@ -49,22 +50,24 @@ function harness(){
  const local={},session={};let validDocument=true;let response;let release;
  const io=store=>({get:async k=>({[k]:structuredClone(store[k])}),set:async v=>Object.assign(store,structuredClone(v)),remove:async k=>delete store[k],setAccessLevel:async()=>{}});
  globalThis.chrome={runtime:{id:'test'},storage:{local:io(local),session:io(session)},permissions:{contains:async()=>true},tabs:{get:async()=>({id:2,url:'https://global.americanexpress.com/overview',status:'complete'}),query:async()=>[],update:async()=>{}},scripting:{executeScript:async args=>{if(args.target.documentIds){if(!validDocument)throw Error('document_changed');return [{documentId:'doc',result:true}]}return [{documentId:'doc',result:{...snapshot(),links:[]}}]}}};
- globalThis.fetch=async()=>{if(release)await new Promise(r=>response=r);return {ok:true,text:async()=>JSON.stringify({choices:[{message:{content:JSON.stringify({items:[item()],nextLinkId:null})}}]})}};
+ const requests=[];globalThis.fetch=async url=>{requests.push(String(url));throw Error('no network in this test');};
  const applied=[];const runtime=createAgent({apply:async items=>applied.push(...items),changed:async()=>{}});
- return {runtime,local,session,applied,stale:()=>validDocument=false,delay:()=>release=true,resume:()=>response?.()};
+ return {runtime,local,session,applied,requests,stale:()=>validDocument=false};
 }
-async function prepare(h){await h.runtime.recover();await h.runtime.handle({type:'agent-config',provider:'deepseek',model:'deepseek-flash',key:'SECRET-KEY'});return h.runtime.handle({type:'agent-preview',bank:'Amex HK',cards:[{id:'card-one',bank:'Amex HK',tail:'12345',currency:'HKD'}],tabId:2})}
-test('runtime previews, parses, requires explicit review, saves and never persists API key',async()=>{
- const h=harness(),s=await prepare(h);assert.equal(s.configured,true);assert.equal(s.status,'preview');
- const parsed=await h.runtime.handle({type:'agent-run',id:s.id});assert.equal(parsed.status,'review');assert.equal(h.applied.length,0);
- await h.runtime.handle({type:'agent-apply',id:s.id,indices:[0]});assert.equal(h.applied.length,1);assert.ok(!JSON.stringify(h.local).includes('SECRET-KEY'));assert.ok(!JSON.stringify(await h.runtime.handle({type:'agent-state'})).includes('SECRET-KEY'));
+const preview=h=>h.runtime.handle({type:'agent-preview',bank:'Amex HK',cards:[{id:'card-one',bank:'Amex HK',tail:'12345',currency:'HKD'}],tabId:2});
+// #1130: the model step of the page-preview agent is retired with the own model key; nothing reaches a provider.
+test('runtime refuses a session API key and a model run, and sends nothing to a model provider',async()=>{
+ const h=harness();await h.runtime.recover();
+ await assert.rejects(()=>h.runtime.handle({type:'agent-config',provider:'deepseek',model:'deepseek-flash',key:'SECRET-KEY'}),/invalid_agent_action/);
+ const s=await preview(h);assert.equal(s.status,'preview');assert.equal(s.configured,false);
+ await assert.rejects(()=>h.runtime.handle({type:'agent-run',id:s.id}),/invalid_agent_action/);
+ await assert.rejects(()=>h.runtime.handle({type:'agent-apply',id:s.id,indices:[0]}),/review_required/);
+ assert.deepEqual(h.requests,[]);assert.equal(h.applied.length,0);assert.ok(!JSON.stringify(h.local).includes('SECRET-KEY'));assert.ok(!JSON.stringify(h.session).includes('SECRET-KEY'));
 });
-test('cancellation prevents a late model result from reviving or saving a task',async()=>{
- const h=harness(),s=await prepare(h);h.delay();const pending=h.runtime.handle({type:'agent-run',id:s.id});await new Promise(r=>setTimeout(r,5));await h.runtime.handle({type:'agent-cancel'});h.resume();const done=await pending;assert.equal(done.status,'cancelled');assert.equal(h.applied.length,0);assert.deepEqual(done.items,[]);
-});
-test('stale bank document cannot be saved; worker recovery marks unfinished parsing interrupted',async()=>{
- const h=harness(),s=await prepare(h);await h.runtime.handle({type:'agent-run',id:s.id});h.stale();await assert.rejects(()=>h.runtime.handle({type:'agent-apply',id:s.id,indices:[0]}));assert.equal(h.applied.length,0);
- h.local['cardybara-agent-v1'].status='running';await h.runtime.recover();assert.equal(h.local['cardybara-agent-v1'].status,'interrupted');
+test('worker recovery removes a session key an older build stored and marks unfinished parsing interrupted',async()=>{
+ const h=harness();h.session['cardybara-agent-session']={provider:'deepseek',model:'deepseek-flash',key:'SECRET-KEY'};
+ await preview(h);h.local['cardybara-agent-v1'].status='running';await h.runtime.recover();
+ assert.equal(h.local['cardybara-agent-v1'].status,'interrupted');assert.equal(h.session['cardybara-agent-session'],undefined);assert.deepEqual(h.requests,[]);
 });
 
 test('Amex HK split point grouping and Chinese programme merge into the existing pool',()=>{

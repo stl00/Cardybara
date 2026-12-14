@@ -13,7 +13,6 @@ import {loadPointValues} from './PointValueSettings.jsx';
 import {requestAdvisor} from './advisorTransport';
 import {isModelReady,hostedReady,setModelEnabled} from '../extension-next/model-client.js';
 import platform from './platform';
-import {extensionChat} from './extensionChat.js';
 import {turnJudge} from './judgeClient.js';
 import {runCloudTurn} from './cloudChat.js';
 const {Text}=Typography;
@@ -31,7 +30,7 @@ export default function ChatAdvisor({cards,events,day,balances}){
  const {language}=useI18n(),s=strings[language]||strings['zh-CN'],{message}=App.useApp();
  const ui=language==='en-US'?{copy:'Copy answer',copied:'Copied',copyFailed:'Copy unavailable',down:'Jump to latest',details:'Privacy and model',placeholder:'Message Cardybara',chips:['Choose a card','Hotel benefits','This cycle’s credits'],hint:'Enter to send · Shift + Enter for a new line',check:'Cardybara can make mistakes. Check important details.'}:language==='zh-TW'?{copy:'複製回答',copied:'已複製',copyFailed:'暫時無法複製',down:'回到最新訊息',details:'模型與隱私',placeholder:'傳訊息給卡疲扒拉',chips:['這筆刷哪張','酒店與會籍','本期 Credit'],hint:'Enter 傳送 · Shift + Enter 換行',check:'卡疲扒拉也可能出錯，重要資訊請核實。'}:{copy:'复制回答',copied:'已复制',copyFailed:'暂时无法复制',down:'回到最新消息',details:'模型与隐私',placeholder:'发消息给卡疲扒拉',chips:['这笔刷哪张','酒店与会籍','本期 Credit'],hint:'Enter 发送 · Shift + Enter 换行',check:'卡疲扒拉也可能出错，重要信息请核实。'};
  const [aiReady,setAiReady]=useState(null),[hosted,setHosted]=useState(false),[draft,setDraft]=useState('');
- // By default the assistant runs on the Cardybara gateway, with no invite code (stl00/Cardybara#210); the developer own-key mode runs it here.
+ // The assistant runs on the Cardybara gateway, with no invite code (stl00/Cardybara#210); only the dev server runs it here (#1130 retired the own key).
  const [probed,setProbed]=useState(0);
  // The web wallet turns the assistant on where it is asked about (#680); if that fails, Settings explains why.
  const turnOn=async()=>{try{await setModelEnabled(true);setAiReady(null);setProbed(n=>n+1)}catch{location.hash='settings'}};
@@ -54,7 +53,7 @@ export default function ChatAdvisor({cards,events,day,balances}){
   const turn={history:fresh?[]:session.history,memory:fresh?{}:session.memory||{},question:q,context:{cards,events,day,language,balances,pointValues:loadPointValues(),...(location.protocol==='chrome-extension:'?{judge:turnJudge(q)}:{})},signal:controller.current.signal,onProgress:p=>{if(mounted.current)setProgress(s[p.name]||s[p.phase]||s.thinking)}};
   // The hosted agent streams its draft; a new model call (after a tool, or a checked rewrite) starts it again, and only the final checked answer is kept.
   const cloud=hostedChannel()&&await hostedReady();
-  try{const result=cloud?await runCloudTurn({...turn,onDelta:text=>{if(mounted.current)setDraft(d=>text===null?'':(d+text).slice(0,20000))}}):await runAgentTurn({...turn,request:async(payload,signal)=>{const bounded=AbortSignal.any([signal,AbortSignal.timeout(50000)]);return location.protocol==='chrome-extension:'?extensionChat(payload,bounded):requestAdvisor('',payload,bounded);}});
+  try{const result=cloud?await runCloudTurn({...turn,onDelta:text=>{if(mounted.current)setDraft(d=>text===null?'':(d+text).slice(0,20000))}}):await runAgentTurn({...turn,request:async(payload,signal)=>{const bounded=AbortSignal.any([signal,AbortSignal.timeout(50000)]);return requestAdvisor('',payload,bounded);}});
    if(!mounted.current)return;session={held,memory:result.memory,history:result.messages,turns:[...session.turns,{role:'user',content:q},{role:'assistant',content:result.answer,tools:result.tools}]};setTurns(session.turns);
   }catch(e){if(mounted.current){setTurns(session.turns);setError(e.name==='AbortError'?s.cancelled:e.message==='model_auth_failed'?t('AI 服务拒绝了请求，请在设置里检查 AI 服务。'):e.message==='hosted_over_cap'?t('已达到托管服务的用量上限，请稍后再试。'):e.message==='hosted_client_cap'?t('今天从这个网络使用托管服务的次数已到上限，请明天再试。'):e.message==='tool_limit'?s.limit:e.message==='model_rate_limited'?t('AI 服务暂时繁忙，请稍后再问。'):e.message==='model_not_ready'?t('聊天助手已在设置里关闭，钱包其他功能不受影响。'):e.message==='answer_not_grounded'?(language==='en-US'?'I could not verify this answer against wallet data. Try a more specific question.':language==='zh-TW'?'這次回答未通過資料核對，請換個更具體的問法。':'这次回答未通过资料核对，请换个更具体的问法。'):s.error);setFailed(q);setQuestion(q)}}finally{if(mounted.current){setBusy(false);setProgress('');setDraft('')}}
  };

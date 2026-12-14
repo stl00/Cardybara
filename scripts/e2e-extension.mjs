@@ -562,9 +562,8 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
    note('PASS: a refresh waiting at needs-login stops from the wallet header and does not read after a sign-in');
   }
   if(chat){
-   // 9. The assistant chat UI on the packaged extension with a scripted model. Own key: the user pastes a
-   // test-only key in settings and saves it with a real click, which asks for the provider's host permission.
-   // Hosted: nothing to set up; settings show the hosted service ready with no code field, and the extension holds
+   // 9. The assistant chat UI on the packaged extension with a scripted model, through the hosted gateway (the own
+   // key was retired, #1130). Nothing to set up; settings show the hosted service ready with no code field, and the extension holds
    // no permission for the gateway host (plain CORS requests). Then the user asks a question; the answer comes from
    // the scripted provider through the packaged client, and with --hosted through the gateway.
    bank.model.script=chatScript;
@@ -584,48 +583,8 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
     if(await evaluate('worker',`chrome.permissions.contains({origins:['https://${host}/*']})`))throw new StepError('the extension holds the gateway host permission; hosted mode must work without it');
     note('settings: the hosted service is ready out of the box, no code field, no stored credential, no gateway permission');
    }else{
-    const what='key';
-    await allowModelHost(access,host);
-    // An own key is a developer-only mode behind a storage flag no wallet UI sets; the harness sets it the way a
-    // developer would, from DevTools.
-    await evaluate('worker',`chrome.storage.local.set({'cardybara-dev-own-key':true}).then(()=>true)`);
-    // Leave and re-enter settings so the page reads the flag afresh.
-    await evaluate('wallet','location.hash="wallet"');await sleep(200);
-    await evaluate('wallet','location.hash="settings"');
-    await openAdvanced();
-    await until('the own-key button',()=>clickText('wallet','button','使用自己的 key'));
-    const keyBox=await until('the '+what+' field',()=>evaluate('wallet',`(()=>{const el=${secretFields('粘贴你的 API 密钥')}[0];if(!el)return false;el.focus();return true;})()`));
-    if(!keyBox)throw new StepError('no '+what+' field on the settings page');
-    await cdp.send('Input.insertText',{text:chatKey},sessions.wallet);
-    await cdp.send('Target.activateTarget',{targetId:walletTarget}).catch(()=>{});
-    // A real mouse click: Chrome only asks for the host permission from a user gesture.
-    // A click that lands is seen as the button going busy or as the check reaching the service; a
-    // click that missed (the page still settling) is sent again.
-    await until('the save click to take effect',async()=>{
-     const checks=bank.model.requests.length;
-     if(!await realClick('wallet','button',words('保存密钥')))return false;
-     const end=Date.now()+2000;
-     while(Date.now()<end){if(bank.model.requests.length>checks||await evaluate('wallet',`!!document.querySelector('.ant-btn-loading')||!${secretFields('粘贴你的 API 密钥')}.length`))return true;await sleep(100);}
-     note('the save click did not take effect; clicking again');return false;
-    });
-    note('pasted a test-only',what,'and pressed save');
-    await until('the '+what+' to be saved and ready',async()=>{
-     const t=await pageText('wallet');
-     for(const zh of ['没有获得访问服务商的权限，密钥未保存。','服务商拒绝了这个密钥，请检查是否复制完整或已过期。'])if(JSON.parse(words(zh)).some(w=>t.includes(w)))throw new StepError(`the ${what} was not saved: `+zh);
-     // The hosted service already shows ready before anything is saved, so wait for the own key to be in storage.
-     const saved=await evaluate('worker',`chrome.storage.local.get('cardybara-model-key').then(r=>r['cardybara-model-key']?.provider||null)`);
-     return saved==='deepseek'&&JSON.parse(words('已就绪')).some(w=>t.includes(w));
-    });
-    const stored=await evaluate('worker',`chrome.storage.local.get('cardybara-model-key').then(r=>r['cardybara-model-key']||null)`);
-    if(stored?.key!==chatKey||stored?.provider!=='deepseek')throw new StepError(`the saved ${what} is not the one pasted`);
-    if(!await evaluate('worker',`chrome.permissions.contains({origins:['https://${host}/*']})`))throw new StepError('the provider host permission was not granted');
-    await restoreSiteAccess(access);
-    // The permission the save button obtained is the extension's own and stays; the bank hosts are back.
-    for(const h of [host,BANK_HOST])if(!await evaluate('worker',`chrome.permissions.contains({origins:['https://${h}/*']})`))throw new StepError(`no host permission for ${h} after site access went back to all sites`);
-    if(!bank.model.requests.some(r=>r.method==='GET'&&r.path==='/models'))throw new StepError(`the ${what} was saved without a check against the provider`);
-    note(what,'saved with the host permission after one check');
-    // The page must not show the credential in full once saved.
-    if((await pageText('wallet')).includes(chatKey))throw new StepError(`the settings page shows the saved ${what} in full`);
+    // The own-key mode was retired (owner decision 2026-12-13, #1115, #1130): --chat always runs on the hosted gateway.
+    throw new StepError('--chat without the hosted gateway is no longer a mode');
    }
 
    await evaluate('wallet','location.hash="advisor"');
@@ -1209,10 +1168,9 @@ export const BROKEN_CANCEL={
  'a guide stop that is never sent':[/timed out waiting for the job to be cancelled from the guide/,{stopGuide:async()=>{}}],
  'a wallet stop at needs-login that is never sent':[/timed out waiting for the job to be cancelled from the wallet/,{stopWaiting:async()=>{}}],
 };
-// With --chat: a key the provider rejects is never saved, and a model that never answers leaves no answer;
-// the check must notice either.
+// With --chat (always through the hosted gateway since #1130): a model that never answers leaves no answer; the check
+// must notice.
 export const BROKEN_CHAT={
- 'a key the provider rejects':[/the key was not saved/,{chatKey:'e2e-rejected-'+'1'.repeat(24)}],
  'a model that never gives the answer':[/the chat failed instead of answering|timed out waiting for the scripted answer/,{chatScript:[()=>({content:'',tool_calls:[toolCall('e2e-1','list_cards')]})]}],
 };
 // With --chat --hosted: a client over its daily cap cannot finish a chat; the check must notice.
@@ -1292,7 +1250,7 @@ export async function negativeControls(input,{out,restart=false,expiredLogin=fal
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const valued=['--out','--upgrade-from'];
  const args=process.argv.slice(2),take=flag=>{const i=args.indexOf(flag);if(i<0)return undefined;if(valued.includes(flag)&&!args[i+1]){console.error(flag+' needs a path');process.exit(2);}return args.splice(i,valued.includes(flag)?2:1).at(-1);};
- const outArg=take('--out'),upgradeFrom=take('--upgrade-from')||null,controls=take('--negative-controls'),restart=!!take('--restart'),expiredLogin=!!take('--expired-login'),cancel=!!take('--cancel'),chat=!!take('--chat'),hosted=!!take('--hosted'),cards=!!take('--cards'),citi=!!take('--citi');
+ const outArg=take('--out'),upgradeFrom=take('--upgrade-from')||null,controls=take('--negative-controls'),restart=!!take('--restart'),expiredLogin=!!take('--expired-login'),cancel=!!take('--cancel'),chat=!!take('--chat'),hosted=!!take('--hosted')||chat,cards=!!take('--cards'),citi=!!take('--citi');
  if(!args[0]){console.error('usage: node scripts/e2e-extension.mjs <release-dir-or-zip> [--out <dir>] [--negative-controls] [--restart] [--expired-login] [--cancel] [--chat [--hosted]] [--cards] [--citi] [--upgrade-from <previous-release-dir-or-zip>]');process.exit(2);}
  const out=resolve(outArg||join(root,'.debug/e2e'));
  (controls?negativeControls(args[0],{out,restart,expiredLogin,cancel,chat,hosted,cards,citi,upgradeFrom}):run(args[0],{out,restart,expiredLogin,cancel,chat,hosted,cards,citi,upgradeFrom})).then(()=>process.exit(0),e=>{console.error(e.message);process.exit(1);});

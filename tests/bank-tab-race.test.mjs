@@ -1,7 +1,6 @@
 // A bank page that finishes loading before the extension's own reload must not end the run (#123).
 // Synthetic tabs only: the fake replays the event order Chrome produced with an instant synthetic bank.
 import test from 'node:test';
-import './helpers/provider-fake.mjs';
 import assert from 'node:assert/strict';
 import {STATE_KEY} from '../extension-next/engine.js';
 
