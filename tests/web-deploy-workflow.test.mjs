@@ -1,4 +1,4 @@
-// The web channel deploys itself (stl00/Cardybara#393, CLAUDE.md "One source, two channels"). These tests read
+// The web channel deploys itself (stl00/Cardybara#393, CLAUDE.md "One product, one connector"). These tests read
 // .github/workflows/web-deploy.yml by indentation, like tests/ci-coverage.test.mjs, and fail when a red line breaks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
