@@ -279,8 +279,8 @@ test('every phone screen is measured in zh-CN with the same budgets and must-sho
     for (const k of ['within', 'rows', 'rowButtonExclude', 'buttonExclude', 'filters', 'paragraphExclude', 'runtime']) assert.equal(zh[k], en[k], `${id} ${k}`);
     assert.deepEqual((zh.mustShow || []).map(m => [m.name, m.row, m.rowText, m.tag]), (en.mustShow || []).map(m => [m.name, m.row, m.rowText, OVERDUE_TAG_ZH]), id);
   }
-  // The one screen over budget in Chinese, followed up in #1154.
-  assert.deepEqual(SCREENS.filter(s => s.language && s.mode === 'report').map(s => s.id), ['overview-zh']);
+  // #1154 brought the Overview within budget, so no Chinese screen is left in report.
+  assert.deepEqual(SCREENS.filter(s => s.language && s.mode !== 'enforce').map(s => s.id), []);
 });
 
 test('a one-line Chinese caveat is a paragraph; a short label or a date is not, and English counts by characters (#1079)', {timeout: 90000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
