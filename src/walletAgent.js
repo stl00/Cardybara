@@ -5,7 +5,7 @@ import {matchCardProduct} from './productCatalog.js';
 import {knowledgeSources,queryKnowledge,knowledgeEntities,ruleText,COVERAGE_TYPES,protectionChecks} from './knowledge.js';
 import {queryCredits,queryCreditLedger,CREDIT_USES,LEDGER_BASIS_CHOICES,LEDGER_PERIOD_CHOICES} from './creditQuery.js';
 import {transferOptions,pointsToReach,transferProgrammes,partnerMatches} from './transferRoutes.js';
-import {boundPlanLeg,PLAN_BOUNDS,TRIP_LEG_BOUNDS} from './planBounds.js';
+import {boundPlanLeg,boundTripLegs,PLAN_BOUNDS} from './planBounds.js';
 import {valuationFor,resolvePointValue} from './pointValues.js';
 import {cardProgramme,poolingRules,poolingExplanation,pointsReach} from './pointsPooling.js';
 import {redemptionOptions,heldProductIdsOf} from './redemptionOptions.js';
@@ -463,7 +463,7 @@ function runTool(call,ctx,sink){
    coverage:'The flight and stay plans as plan_flight and plan_stay return them, without booking protections (find_protections reads those), and one points budget computed in code. Award seats, room availability and prices are not checked; no transfer or booking is made.',
    // #995: the budget is worked out on the whole legs; only then are their long card and credit lists bounded, so on a
    // wallet of many cards the plan still fits one chat message.
-   flight:boundPlanLeg(flight,{...TRIP_LEG_BOUNDS,use:'airline'}),stay:boundPlanLeg(stay,{...TRIP_LEG_BOUNDS,use:'hotel'}),budget:tripBudget(flight,stay,{points:args.points??null,milesNeeded:flight.travellers?.total.milesNeeded??args.milesNeeded??null,pointsPerNight:stay.rooms?.total.pointsPerNight??args.pointsPerNight??null}),
+   ...boundTripLegs(flight,stay),budget:tripBudget(flight,stay,{points:args.points??null,milesNeeded:flight.travellers?.total.milesNeeded??args.milesNeeded??null,pointsPerNight:stay.rooms?.total.pointsPerNight??args.pointsPerNight??null}),
    ...(cashLegs.length?{cashNote:tripCashNote(cashLegs,args)}:{})};
  }
  if(name==='find_protections'){

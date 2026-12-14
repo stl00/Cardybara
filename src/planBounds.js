@@ -40,7 +40,8 @@ export function boundPayCash(payCash,max){
  if(!Array.isArray(payCash?.rows))return payCash;
  const cutRows=payCash.rows.length>max,rows=cutRows?payCash.rows.slice(0,max):payCash.rows;
  const used=new Set([payCash.choice?.pointValue?.programme,...rows.map(r=>r.earn?.programme)].filter(Boolean));
- const values=Array.isArray(payCash.pointValues)?payCash.pointValues.filter(v=>used.has(v.programme)):payCash.pointValues,cutValues=values?.length!==payCash.pointValues?.length;
+ // A short list of values is left whole, so on a small wallet the leg is the single-leg tool's payCash unchanged.
+ const values=Array.isArray(payCash.pointValues)&&payCash.pointValues.length>2*max?payCash.pointValues.filter(v=>used.has(v.programme)):payCash.pointValues,cutValues=values?.length!==payCash.pointValues?.length;
  if(!cutRows&&!cutValues)return payCash;
  return {...payCash,rows,...(cutValues?{pointValues:values,pointValuesNote:'Only the point values of the programmes the choice and these rows earn are listed.'}:{}),
   ...(cutRows?{rowsNote:`Only the top ${max} of ${payCash.rows.length} cards as choose_card ranks them; call choose_card for the full list.`}:{})};
@@ -51,5 +52,16 @@ export const boundPlanLeg=(leg,{credits,cards,payCashRows,use})=>({...leg,transf
 
 /** plan_flight and plan_stay on their own: at most this many credits, and this many names in each transfer card list. */
 export const PLAN_BOUNDS={credits:12,cards:24};
-/** Per leg of plan_trip: at most this many credits, this many names in each transfer card list and this many payCash rows. */
-export const TRIP_LEG_BOUNDS={credits:4,cards:12,payCashRows:3};
+/** Per leg of plan_trip, tightest last: at most this many credits, this many names in each transfer card list and, at the
+ * last step only, this many payCash rows. The first step whose two legs fit TRIP_LEGS_CHARS is used, so a small wallet's legs
+ * are the single-leg tools' results unchanged. */
+export const TRIP_LEG_BOUNDS=[{credits:8,cards:12},{credits:4,cards:12,payCashRows:3}];
+export const TRIP_LEGS_CHARS=52000;
+export function boundTripLegs(flight,stay){
+ let legs;
+ for(const bounds of TRIP_LEG_BOUNDS){
+  legs={flight:boundPlanLeg(flight,{...bounds,use:'airline'}),stay:boundPlanLeg(stay,{...bounds,use:'hotel'})};
+  if(JSON.stringify(legs).length<=TRIP_LEGS_CHARS)break;
+ }
+ return legs;
+}
