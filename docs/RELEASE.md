@@ -22,6 +22,7 @@ Owner-run checklist for the phone steps of the #577 epic. Agents cannot do these
 3. **Reminders and icon badge** (#791). Turn reminders on in the Home Screen app, allow notifications, and send "test notification". Pass: the test notification arrives, and the icon badge count equals the number of bills still to pay.
 4. **Bank app link per bank** (#582, #758). For each bank below, open a card detail: with the bank app installed the button opens the app; with the app not installed it opens the bank website (sign-in page). Pass: both cases behave as stated for every bank listed.
 5. **Plaid Link with an OAuth bank** (#862). Run one Plaid Link flow with an OAuth bank from the Home Screen app. Record whether the return comes back into the Home Screen app or opens Safari, and whether the message shown matches the one #862 added.
+6. **Save the credit calendar from the Home Screen app** (#1111). In the Home Screen app, export the credit calendar. Pass: the share sheet or a calendar import opens and the events appear in the iPhone calendar.
 
 Banks for step 4, kept in step with `src/bankAppLinks.js` (`tests/iphone-device-check-doc.test.mjs` fails when a bank with an app link is missing here or one listed here has none):
 
@@ -45,6 +46,7 @@ iOS version: <version>
 3 reminders and badge (#791): pass | fail | not_run - <note>
 4 bank app link (#582, #758): pass | fail | not_run - <note; per bank only the bank name and installed / not installed>
 5 Plaid OAuth return (#862): pass | fail | not_run - <returned to Home Screen app | opened Safari>
+6 save the credit calendar (#1111): pass | fail | not_run - <note>
 ```
 
 Never put in GitHub: amounts, card tails, card names or which cards are held, screenshots of the wallet or a bank, emails, or account identifiers.
