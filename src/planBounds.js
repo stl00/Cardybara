@@ -65,3 +65,23 @@ export function boundTripLegs(flight,stay){
  }
  return legs;
 }
+
+// #1108: plan_flight on its own lists booking protections per held card and, with a stated fare, ranks every card in
+// payCash; on a wallet of many cards that alone passed the message limit. Only a plan over FLIGHT_PLAN_CHARS is cut, so a
+// smaller wallet's result is unchanged, and every figure is worked out before the cut.
+export const FLIGHT_PLAN_CHARS=45000;
+export const FLIGHT_BOUNDS={found:12,notFound:12,payCashRows:3};
+/** A protections section listing at most `found` cards with a record and `notFound` cards without, in wallet order. */
+export function boundProtectionCards(protections,{found,notFound}){
+ const cards=protections?.cards;
+ if(!cards)return protections;
+ const room={found,not_found:notFound},omitted={found:0,not_found:0};
+ const shown=cards.filter(c=>{if(room[c.status]-->0)return true;omitted[c.status]++;return false;});
+ if(shown.length===cards.length)return protections;
+ return {...protections,cards:shown,omittedCards:{found:omitted.found,notFound:omitted.not_found},
+  omittedCardsNote:`Only ${shown.length} of ${cards.length} cards are listed here: omittedCards gives how many with a protection record (found) and how many without (notFound) were left out. A card left out is not shown, which says nothing about its coverage, and it may list types the shown cards do not. Say the list was cut; to see those cards, call find_protections narrowed by cardName or region.`};
+}
+export function fitFlightPlan(plan){
+ if(JSON.stringify(plan).length<=FLIGHT_PLAN_CHARS)return plan;
+ return {...plan,protections:boundProtectionCards(plan.protections,FLIGHT_BOUNDS),...(plan.payCash?{payCash:boundPayCash(plan.payCash,FLIGHT_BOUNDS.payCashRows)}:{})};
+}
