@@ -7,7 +7,7 @@
 // screen issue flips its own screen to 'enforce' once it meets the budget.
 //
 // Metrics: buttons/tags/alerts = visible .ant-btn/.ant-tag/.ant-alert; paragraphs = secondary typography that is a
-// Paragraph, or runs to PARAGRAPH_CHARS characters of English; tagsPerRow/buttonsPerRow = the most in any one row
+// Paragraph, or runs to PARAGRAPH_CHARS characters of English (CJK_WEIGHT per Chinese character); tagsPerRow/buttonsPerRow = the most in any one row
 // (`rows`, minus `rowButtonExclude`); filterRows = visible filter chip groups.
 // `paragraphExclude` (#1033): secondary text inside these is data, not an explanation, and is not a paragraph. On Credits:
 // the ledger's per-card amount lines (.wallet-ledger-figures, .wallet-ledger-offcycle). The one paragraph left is the page
@@ -44,7 +44,12 @@
 // unjudged-bills notice leaves refreshing to the heading's Refresh all banks, View all is behind the credit card's ⓘ, and
 // a payment row's ⋯ and a credit row's actions show on hover or keyboard focus; so does a row's ⋯ on Credits.
 export const PARAGRAPH_CHARS = 40;
+// A Chinese character or full-width mark counts as three English ones, so a one-line caveat of 14 or more is a paragraph
+// and a date or a short label is not. English text has none, so its counts do not change (#1079).
+export const CJK_CHAR = /[\p{sc=Han}\u3000-\u303f\uff00-\uffef]/gu;
+export const CJK_WEIGHT = 3;
 export const OVERDUE_TAG = 'Due date passed';
+export const OVERDUE_TAG_ZH = '还款日已过';
 export const NOT_PRIMARY = '.more-menu-trigger,.add-card-more';
 const LEDGER_AMOUNTS = '.wallet-ledger-figures,.wallet-ledger-offcycle';
 
@@ -165,3 +170,28 @@ SCREENS.push(
   extension('rewards', 'enforce', {paragraphs: 0, alerts: 0, buttons: 2, primaries: 0, unnamed: 1}),
   extension('advisor', 'enforce', {alerts: 0, paragraphs: 1, buttons: 7, primaries: 1, filterRows: 0, unnamed: 0}),
 );
+
+// #1079: every phone screen again in zh-CN, the wallet's source language, with the same budgets and must-show items. The
+// numbers are what zh-CN showed when it was first measured (2026-12-14), before any UI change. Overview shows 7 buttons
+// against 6, as the shorter Chinese Plaid offer lets a second payment row's menu into the first viewport: report until #1154.
+const ZH_BASELINE = {
+  overview: {buttons: 7, tags: 2, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
+  wallet: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 4, primaries: 1, unnamed: 0},
+  drawer: {buttons: 2, tags: 0, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
+  credits: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 0, buttons: 1, primaries: 0, unnamed: 0},
+  rewards: {paragraphs: 0, alerts: 0, buttons: 1, primaries: 0, unnamed: 0},
+  guide: {alerts: 0, paragraphs: 0, buttons: 0, primaries: 0, unnamed: 0},
+  catalog: {alerts: 0, paragraphs: 0, buttons: 0, primaries: 0, unnamed: 0},
+  settings: {buttons: 6, tags: 3, alerts: 1, paragraphs: 0, tagsPerRow: 1, buttonsPerRow: 0, primaries: 1, unnamed: 0},
+  'overview-empty': {buttons: 2, alerts: 1, paragraphs: 0, primaries: 1, unnamed: 0},
+  'wallet-empty': {buttons: 2, alerts: 1, paragraphs: 0, primaries: 1, unnamed: 0},
+  advisor: {alerts: 0, paragraphs: 0, buttons: 4, primaries: 1, filterRows: 1, unnamed: 0},
+  account: {alerts: 0, paragraphs: 1, buttons: 5, primaries: 0, unnamed: 0},
+  'overview-busy': {buttons: 6, tags: 2, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
+  'wallet-busy': {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 4, primaries: 1, unnamed: 0},
+  'drawer-busy': {buttons: 2, tags: 1, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
+  'credits-busy': {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 0, buttons: 1, primaries: 0, unnamed: 0},
+};
+const chinese = phone => ({...phone, id: phone.id + '-zh', label: phone.label + ', zh-CN', route: phone.id, language: 'zh-CN', mode: phone.id === 'overview' ? 'report' : 'enforce', baseline: ZH_BASELINE[phone.id],
+  ...(phone.mustShow && {mustShow: phone.mustShow.map(m => ({...m, tag: m.tag === OVERDUE_TAG ? OVERDUE_TAG_ZH : m.tag}))})});
+SCREENS.push(...SCREENS.filter(s => s.runtime !== 'extension').map(chinese));
