@@ -63,6 +63,6 @@ test('the wallet shows the inferred date with its note in three languages',()=>{
  assert.match(tile,/tileDue\(card,/,'card list');assert.match(tile,/cardDue\(card\)\?\.inferred&&line\('year',t\('年份按读取日期推断'\)\)/,'data source');
  assert.deepEqual(tileDue({id:'s',bank:'Amex US',currency:'USD',updated:'2026-12-20',duePartial:'Jan 15',fieldDates:{duePartial:'2026-12-20T18:00:00Z'}},[],'2026-12-21'),{kind:'date',date:'2027-01-15'});
 // The drawer's key numbers say next to the date that its year was inferred (#687).
- assert.match(main,/<CardDetail /,'card details');assert.match(drawer,/cardDue\(card\)\?\.inferred&&t\('（年份按读取日期推断）'\)/,'card details');assert.match(pay,/cycle\.inferred/,'payment assistant');
- for(const key of ['（年份按读取日期推断）','年份按读取日期推断'])for(const lang of ['en-US','zh-TW'])assert.ok(catalog[lang][key],`${lang}: ${key}`);
+ assert.match(main,/<CardDetail /,'card details');assert.match(drawer,/cardDue\(card\)\?\.inferred&&t\('（年份按读取日期推断）'\)/,'card details');assert.match(pay,/cycle\.inferred\?`\$\{cycle\.date\}\$\{t\('（推断）'\)\}`/,'payment assistant marker');assert.match(pay,/t\('年份按读取日期推断'\)/,'payment assistant ⓘ');
+ for(const key of ['（年份按读取日期推断）','年份按读取日期推断','（推断）'])for(const lang of ['en-US','zh-TW'])assert.ok(catalog[lang][key],`${lang}: ${key}`);
 });
