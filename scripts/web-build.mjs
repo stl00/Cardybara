@@ -32,9 +32,9 @@ export function webGatewayOrigin(env = process.env) {
   return gatewayOrigin(env) ?? (gatewayConfigured ? GATEWAY_ORIGIN : null);
 }
 
-// The web build is identified by its commit (stl00/Cardybara#666). The deploy workflow names it in
-// CARDYBARA_COMMIT_SHA, other CI runs have GITHUB_SHA, and a local build asks git. With none of these the build
-// still succeeds: the answer is '' and the About view shows the release.json label.
+// The gateway and ops identify the web build by its commit (stl00/Cardybara#666); the user sees the product version
+// instead (scripts/version.mjs, #1137). The deploy workflow names the commit in CARDYBARA_COMMIT_SHA, other CI runs
+// have GITHUB_SHA, and a local build asks git. With none of these the build still succeeds: the answer is ''.
 export function commitSha(env = process.env, cwd = process.cwd()) {
   const short = value => /^[0-9a-f]{7,40}$/i.test((value || '').trim()) ? value.trim().slice(0, 7).toLowerCase() : '';
   const named = short(env.CARDYBARA_COMMIT_SHA) || short(env.GITHUB_SHA);

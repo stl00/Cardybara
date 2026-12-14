@@ -10,8 +10,9 @@ PACKAGE_ONLY={'README.md','RELEASE-NOTES.txt','CHECKSUMS.json','manifest.json'}
 DEV_DROPS={'dashboard.js'}
 DEV_ONLY={'background-dev.js','read-core.js','dev-popup.html','dev-popup.js','dev-build-info.js','build-stamp.json','dev-structure-report.js'}
 args=dict(a.split('=',1) for a in sys.argv[1:] if '=' in a)
-cfg=json.loads((r/'release.json').read_text())
-package=Path(args.get('--package-file',r/'release'/('cardybara-'+cfg['label']+'.zip')))
+# The package this checkout builds is named by its product version (scripts/version.mjs, #1137).
+version=subprocess.run(['node',str(r/'scripts/version.mjs')],cwd=r,check=True,stdout=subprocess.PIPE,text=True).stdout.strip()
+package=Path(args.get('--package-file',r/'release'/('cardybara-'+version+'.zip')))
 def compare(dev):
  with zipfile.ZipFile(package) as z:
   names=set(z.namelist());problems=[]

@@ -1,10 +1,11 @@
 {
   "name": "cardybara",
-  "version": "0.1.2",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "product-version": "node scripts/version.mjs",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 8776",
     "test:collector": "node --test tests/collector.test.mjs tests/live.test.mjs",

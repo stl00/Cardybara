@@ -88,9 +88,10 @@ jobs:
       # fails when an enforcing screen is over its budget.
       - name: UI density budgets
         run: node scripts/density-check.mjs
-      - name: Check tag matches release metadata
+      # A connector release tag is v<product version> computed at the tagged commit, e.g. v1.0.569 (scripts/version.mjs).
+      - name: Check tag matches the product version
         if: startsWith(github.ref, 'refs/tags/')
-        run: node -e 'if(process.env.GITHUB_REF_NAME !== "v"+JSON.parse(require("fs").readFileSync("release.json")).label) process.exit(1)'
+        run: test "$GITHUB_REF_NAME" = "v$(node scripts/version.mjs --strict)"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cardybara-extension

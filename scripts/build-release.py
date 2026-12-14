@@ -10,6 +10,9 @@ if os.environ.get('CARDYBARA_ALL_BANKS')=='1':raise SystemExit('CARDYBARA_ALL_BA
 scope=cfg.get('banks') if isinstance(cfg.get('banks'),list) else None
 scope_source=('export const BUILD_BANKS='+json.dumps(scope,separators=(',',':'),ensure_ascii=False)+';\nexport const BUILD_SCOPE='+json.dumps('cardybara-scope:'+(','.join(scope) if scope else 'all'),ensure_ascii=False)+';\n').encode()
 channel=cfg.get('channel','alpha')
+# The product version, MAJOR.MINOR.BUILD (#1137): one rule, scripts/version.mjs; strict refuses a shallow clone's count.
+version=subprocess.run(['node',str(r/'scripts/version.mjs'),'--strict'],cwd=r,check=True,stdout=subprocess.PIPE,text=True).stdout.strip()
+if not re.fullmatch(r'(0|[1-9]\d*)(\.(0|[1-9]\d*)){2}',version) or any(int(n)>65535 for n in version.split('.')):raise SystemExit('Not a valid Chrome manifest version: '+version)
 for p in (r/'extension-next').rglob('*'):
  if p.is_file() and not any(x.startswith('.') for x in p.relative_to(r/'extension-next').parts) and p.suffix in ['.js','.json','.html','.css','.svg','.png','.txt','.md'] and p.name!='CHECKSUMS.json':
   files[str(p.relative_to(r/'extension-next'))]=p.read_bytes()
@@ -18,7 +21,7 @@ for name in ['index.html','cardybara.svg']:files[name]=(r/'dist'/name).read_byte
 for folder in ['assets','brand']:
  for p in (r/'dist'/folder).rglob('*'):
   if p.is_file() and 'archive' not in p.parts and p.suffix in ['.js','.css','.svg','.png','.jpg','.jpeg','.webp','.ico','.json']:files[str(p.relative_to(r/'dist'))]=p.read_bytes()
-m=json.loads(files['manifest.json']);m.update(name='Cardybara · 卡疲扒拉 '+channel.capitalize(),version=cfg['version'],version_name=cfg['label'],description=('Local card wallet with read-only bank collection. Friends beta: reads '+' and '.join(scope)+'. The assistant needs no invite code.') if channel=='beta' and scope else 'Local card wallet with read-only bank collection. Alpha: empty-wallet setup and read-only bank collection; coverage varies. Optional AI requires setup.')
+m=json.loads(files['manifest.json']);m.pop('version_name',None);m.update(name='Cardybara · 卡疲扒拉 '+channel.capitalize(),version=version,description=('Local card wallet with read-only bank collection. Friends beta: reads '+' and '.join(scope)+'. The assistant needs no invite code.') if channel=='beta' and scope else 'Local card wallet with read-only bank collection. Alpha: empty-wallet setup and read-only bank collection; coverage varies. Optional AI requires setup.')
 # The connector's stable id (#1114): release.json's public key, when the owner has set one; the web build derives the same id.
 key=cfg.get('connectorKey')
 if key is not None:
@@ -35,7 +38,7 @@ with tempfile.TemporaryDirectory(prefix='cardybara-release-smoke-') as tmp:
  for n,b in files.items():
   p=Path(tmp)/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b)
  subprocess.run(['node',str(r/'scripts/smoke-extension.mjs'),str(Path(tmp)/'background.js'),'http://127.0.0.1:8776'],check=True)
-o=r/'release';o.mkdir(exist_ok=True);target=o/('cardybara-'+cfg['label']+'.zip')
+o=r/'release';o.mkdir(exist_ok=True);target=o/('cardybara-'+version+'.zip')
 with zipfile.ZipFile(target,'w',zipfile.ZIP_DEFLATED) as z:
  for n,b in sorted(files.items()):
   i=zipfile.ZipInfo(n,date_time=(2026,1,1,0,0,0));i.compress_type=zipfile.ZIP_DEFLATED;i.external_attr=0o100644<<16;z.writestr(i,b)

@@ -105,6 +105,8 @@ test('the extension sends its release.json label (the packaged manifest version_
   for(const url of seen)assert.equal(buildOf(url),'0.2.0-beta.1');
   // An unpacked source build has only `version`; a label of the wrong shape sends nothing.
   globalThis.chrome.runtime.getManifest=()=>({version:'1.1.0'});assert.equal(clientBuild(),'1.1.0');
+  // A package from #1137 on has only the product version, MAJOR.MINOR.BUILD.
+  globalThis.chrome.runtime.getManifest=()=>({version:'1.0.569'});assert.equal(clientBuild(),'1.0.569');
   globalThis.chrome.runtime.getManifest=()=>({version:'x',version_name:'Beta <1>'});
   assert.equal(clientBuild(),null);assert.equal(withBuild(GATEWAY_ORIGIN+'/v1/chat'),GATEWAY_ORIGIN+'/v1/chat');
   globalThis.chrome.runtime.getManifest=()=>{throw Error('no runtime');};assert.equal(clientBuild(),null);

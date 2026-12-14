@@ -4,7 +4,7 @@ import {ACTIVE_BANKS,BUILD_SCOPE,CONNECTABLE_BANKS,SCOPED,bankOrder} from '../ex
 import release from '../release.json' with {type:'json'};
 import {BankIdentity,bankName} from './Identity';
 import {t,useI18n} from './i18n';
-import platform from './platform';
+import {productVersion} from './version.js';
 const {Paragraph,Text}=Typography;
 // "关于这个版本": what this build reads, what the user enters, what the assistant can do and where data goes.
 // docs/release-notes/ holds the same notes for each release; keep the two in step.
@@ -15,7 +15,7 @@ const ENTERED=['年费日（持卡周年日）：银行页面不显示，用来�
 const ALSO=['总览里的“这笔消费，用哪张卡？”：选消费类别，直接给出建议用的卡和其他选择，按你的持卡规则和积分估值计算，不含限时优惠。','卡片详情和添加卡片时，从带卡面的列表里选卡种，可以搜索卡名或品牌。','Chase 和大部分 American Express 美国卡种显示发卡机构公开的卡面图片。'];
 function WebReleaseNotes(){
  return <Space orientation="vertical" size={20} style={{width:'100%'}} className="release-notes" data-build-scope={BUILD_SCOPE}>
-  <Alert type="info" showIcon title={t('版本 {0}',[platform.commit??release.label])} description={t('这是网页版钱包的测试版，功能可能变化。遇到问题请告诉分享链接给你的人。')}/>
+  <Alert type="info" showIcon title={t('版本 {0}',[productVersion])} description={t('这是网页版钱包的测试版，功能可能变化。遇到问题请告诉分享链接给你的人。')}/>
   <Card title={t('网页版能做什么')}>
    <List items={['手动添加卡片，填写余额、账单金额、最低还款和还款日。','登录账号后，可以通过 Plaid 只读连接美国信用卡，读取余额、账单和还款日；其他银行和地区的卡片手动填写。','还款提醒：开启后，钱包关闭时也能通过浏览器推送收到提醒；在 iPhone 或 iPad 上要先把 Cardybara 添加到主屏幕。','登录账号后，钱包在登录同一账号的设备之间同步。','网页版不读取银行网页，也不需要安装扩展。']}/>
   </Card>
@@ -45,7 +45,7 @@ export default function ReleaseNotes({collects=true}={}){
  if(!collects)return <WebReleaseNotes/>;
  const others=bankOrder(ACTIVE_BANKS).filter(b=>!CONNECTABLE_BANKS.includes(b));
  return <Space orientation="vertical" size={20} style={{width:'100%'}} className="release-notes" data-build-scope={BUILD_SCOPE}>
-  <Alert type="info" showIcon title={t('版本 {0}',[release.label])} description={release.channel==='beta'?t('这是给朋友试用的测试版，不是 Chrome 应用商店版本。功能和银行页面都可能变化，遇到问题请告诉我们。'):t('这是内部测试版，不是 Chrome 应用商店版本。')}/>
+  <Alert type="info" showIcon title={t('版本 {0}',[productVersion])} description={release.channel==='beta'?t('这是给朋友试用的测试版，不是 Chrome 应用商店版本。功能和银行页面都可能变化，遇到问题请告诉我们。'):t('这是内部测试版，不是 Chrome 应用商店版本。')}/>
   <Card title={t('支持的银行')}>
    <Space wrap>{bankOrder(CONNECTABLE_BANKS).map(b=><Tag key={b}><BankIdentity bank={b} size={20}/></Tag>)}</Space>
    {SCOPED&&others.length>0&&<Paragraph type="secondary" style={{marginTop:12,marginBottom:0}}>{t('这个版本不提供连接：{0}。这些银行的卡片可以手动添加到钱包，但余额和账单不会自动读取。',[others.map(bankName).join(t('、'))])}</Paragraph>}
