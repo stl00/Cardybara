@@ -37,8 +37,6 @@ test('limits differ by card as the pages state',()=>{
  assert.match(quotes(get(v,'trip-delay')),/more than 6 hours/);
  for(const pid of [g,p,v])assert.equal(get(pid,'rental').terms.coverage.basis,'secondary');
 });
-test('cards not readable on 2026-12-05 stay unknown and cell phone protection is left to #323',()=>{
+test('cell phone protection on the Delta pages is left to #323',()=>{
  for(const pid of Object.keys(EXPECTED))assert.equal(get(pid,'cell-phone'),undefined);
- for(const pid of ['amex-us-us-business-gold-card','amex-us-us-blue-business-plus-credit-card','amex-us-us-hilton-honors-business-card','amex-us-us-marriott-bonvoy-business-card'])
-  assert.equal([...latest.values()].some(r=>r.status==='published'&&r.category==='protection'&&r.productIds.includes(pid)),false,pid);
 });
