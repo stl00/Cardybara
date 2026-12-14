@@ -8,7 +8,8 @@ import {mkdir,readFile,stat,writeFile} from 'node:fs/promises';
 import {validReport} from '../extension-dev/read-core.js';
 import {resolve,extname,sep} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {modelRequest,validateModel} from '../extension-next/agent-core.js';
+import {validateModel} from '../extension-next/agent-core.js';
+import {modelRequest} from './dev-model-request.mjs';
 const root=resolve(fileURLToPath(new URL('..',import.meta.url))),dist=resolve(root,'dist');
 const env={};for(const line of (await readFile(process.env.CARDYBARA_MODEL_CONFIG||resolve(root,'.env.local'),'utf8').catch(()=>'')).split('\n')){const m=line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);if(m)env[m[1]]=m[2].replace(/^(['"])(.*)\1$/,'$2');}
 async function receiveDiagnostics(req,json){

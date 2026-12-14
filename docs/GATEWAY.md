@@ -1,13 +1,13 @@
 # Hosted gateway and assistant
 
-Beta testers chat without their own model key and without an invite code (invite codes were dropped by the owner on 2026-11-16). A Cloudflare Worker holds the owner's provider key and:
+Users chat without a model key of their own and without an invite code (invite codes were dropped by the owner on 2026-11-16). A Cloudflare Worker holds the owner's provider key and:
 
 - runs the **assistant agent** (`POST /v1/chat`, stl00/Cardybara#210): the agent loop, system prompt, model calls and the tools over public knowledge run in the Worker and stream the answer; the tools that read the wallet run in the extension, which posts back only their results (below);
 - relays **single completions** (`POST /v1/chat/completions`, stl00/Cardybara#208), used for AI card-type suggestions.
 
 The wallet is not uploaded by the assistant routes; only the optional `/v2/account` sync (#410) holds a copy of it, and only after the user turns it on; a signed-in user's Plaid connection (`/v2/plaid`) also keeps that connection's card data on the gateway (see PRIVACY.md). Prompt, model and knowledge changes ship by redeploying the Worker, without an extension release.
 
-**Beta UI:** the hosted service is the only mode testers see, and it is on out of the box: Settings → AI service shows it ready with a switch to turn AI off, and no code, model key field or provider choice; there is no model-assisted bank parsing. The extension sends no credential, and needs no host permission for the gateway: its requests are plain CORS requests the gateway answers for extension origins. A setting saved by an older build that still holds an invite code is rewritten without the code the first time it is read. An own provider key is a developer-only mode (local development and the owner's live evals), switched on by setting `chrome.storage.local` `cardybara-dev-own-key: true` from the extension's DevTools; no wallet UI sets it, and `saveKey` refuses an own key without it.
+**Beta UI:** the hosted service is the only mode testers see, and it is on out of the box: Settings → AI service shows it ready with a switch to turn AI off, and no code, model key field or provider choice; there is no model-assisted bank parsing. The extension sends no credential, and needs no host permission for the gateway: its requests are plain CORS requests the gateway answers for extension origins. A setting saved by an older build that still holds an invite code is rewritten without the code the first time it is read. There is no own provider key (owner decision 2026-12-13, #1115, #1130): the extension and the PWA send nothing to a model provider directly. On update, the extension deletes an own key, the developer flag and the parser's model consent an older build stored, keeps the on/off choice, and the wallet shows one notice that the assistant now uses the hosted service.
 
 Production URL: `https://cardybara-gateway.cardybara.workers.dev` (`GATEWAY_ORIGIN` in `extension-next/model-client.js`; a test keeps the manifest's optional host permission equal to it).
 
@@ -32,7 +32,7 @@ Code: `gateway/src/gateway.js` (router, middleware, model proxy and the `UsageLe
 
 **Log line** (one per request): time, route, status, error code (and, for a cap, `limit`: `client_requests`, `client_tokens`, `daily_budget` or `monthly_budget`), `model_calls`, summed prompt and completion tokens, `rounds_replayed`, `wallet_results`, `wallet_calls`, `answered`. Never a question, answer, card, summary or result.
 
-**Own key.** The developer-only own-key mode keeps running the same agent code (`src/agentSession.js`) in the extension against the provider directly, so local development and the owner's live evals need no Worker. One loop, two transports; the beta UI offers only the hosted service.
+**No own key.** The own-key transport was retired with #1130. The same agent code (`src/agentSession.js`) still runs against the local server beside `npm run dev`, which reads its key from `.env.local`, so local development needs no Worker; live evals call the provider from Node (`scripts/deepseek-client.mjs`).
 
 ## What the gateway does
 

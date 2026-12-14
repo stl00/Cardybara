@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const TEXTS = [
   ['src/ChatAdvisor.jsx', 'assistant', '由 Cardybara 服务回答'],
-  ['src/ModelKeySettings.jsx', 'assistant', '聊天助手在 Cardybara 服务上运行'],
+  ['src/AssistantSettings.jsx', 'assistant', '聊天助手在 Cardybara 服务上运行'],
   ['src/WalletOnboarding.jsx', 'onboarding', '从卡种目录里选一张卡'],
 ];
 // What each language must say: the device is only the default, and sync is what sends a copy to the server.
