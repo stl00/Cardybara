@@ -26,6 +26,7 @@ import * as plaid from './plaid.js';
 import {linkPage} from './plaidPage.js';
 import {versionInfo} from './release.js';
 import {readRecipes} from './recipes.js';
+import {HEALTH_PATH,MAX_HEALTH_BYTES,healthProblems} from '../../extension-next/health-core.js';
 let agent=null;
 const agentRoute=ctx=>(agent||=import('./agent.js')).then(m=>m.agentRoute(ctx),()=>{throw new Refusal('agent_unavailable');});
 
@@ -34,6 +35,8 @@ const agentRoute=ctx=>(agent||=import('./agent.js')).then(m=>m.agentRoute(ctx),(
 export const ROUTES={chat:'/v1/chat/completions',agent:'/v1/chat',invite:'/v1/invite',push:'/v1/push',pushKey:'/v1/push/key',version:'/v1/version',
  // The connector's signed bank reading recipes (#1125, recipes.js). Public, read-only, no credential.
  connectorRecipes:'/v1/connector/recipes',
+ // The connector's content-free read-health report (#1132). Extension origins only, no credential.
+ connectorHealth:HEALTH_PATH,
  // Accounts and the wallet copy (#412, accounts.js). New shapes live under /v2; the /v1 routes are unchanged.
  account:'/v2/account',signUp:'/v2/account/signup',verify:'/v2/account/verify',session:'/v2/account/session',sessionRenew:'/v2/account/session/renew',
  password:'/v2/account/password',forgot:'/v2/account/password/forgot',reset:'/v2/account/password/reset',wallet:'/v2/account/wallet',export:'/v2/account/export',
@@ -454,6 +457,17 @@ async function plaidPageRoute(ctx){
 async function versionRoute(ctx){return respond(200,versionInfo(ctx.env?.CF_VERSION_METADATA),ctx.cors);}
 /** GET /v1/connector/recipes (#1125): the signed recipe document from KV, or 204 when none is published. No credential. */
 async function connectorRecipesRoute(ctx){const doc=await readRecipes(ctx.env);return respond(doc?200:204,doc,ctx.cors);}
+/**
+ * POST /v1/connector/health (#1132): one read-health report, held to the allow-list of health-core.js (an unknown key or
+ * value refuses it). Only the metrics point (metrics.js) keeps it; the log line carries no field of the body.
+ */
+async function connectorHealthRoute(ctx){
+ if(!ctx.request.headers.get('Origin').startsWith('chrome-extension://'))throw new Refusal('origin_forbidden');
+ const body=await readJson(ctx,MAX_HEALTH_BYTES);
+ if(healthProblems(body).length)throw new Refusal('bad_request');
+ ctx.metrics.health=body;
+ return respond(204,null,ctx.cors);
+}
 /** POST /v2/plaid/webhook: no Origin, no session, its own size cap; the signature is the credential. */
 async function plaidWebhookRoute(ctx){
  const audit={};
@@ -481,6 +495,7 @@ export const ROUTE_TABLE=[
  // Public: release identity (any method other than GET answers 405, with or without an Origin).
  {path:ROUTES.version,name:'version',method:'GET',public:true,anyMethod:true,handler:versionRoute},
  {path:ROUTES.connectorRecipes,name:'connector_recipes',method:'GET',public:true,anyMethod:true,limited:true,handler:connectorRecipesRoute},
+ {path:ROUTES.connectorHealth,name:'connector_health',method:'POST',handler:connectorHealthRoute},
  {path:ROUTES.signUp,name:'account_signup',method:'POST',handler:accountRoute(accounts.signUp)},
  {path:ROUTES.verify,name:'account_verify',method:'POST',handler:accountRoute(accounts.verify)},
  {path:ROUTES.session,name:'account_session',method:'POST',handler:accountRoute(accounts.signIn)},

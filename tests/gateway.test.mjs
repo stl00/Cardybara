@@ -313,7 +313,7 @@ test('the router lists each route once per method; the agent route sits beside t
  // The /v1 routes are unchanged (older builds keep working); the account routes (#412) are all under /v2/account and
  // the Plaid routes (PLAID_PLAN.md) under /v2/plaid. Only Plaid's link page, its own calls and the webhook, GET /v1/version (#962) and GET /v1/connector/recipes (#1125), are public.
  const v1=ROUTE_TABLE.filter(r=>r.path.startsWith('/v1/')),v2=ROUTE_TABLE.filter(r=>!r.path.startsWith('/v1/'));
- assert.deepEqual(v1.map(r=>[r.path,r.method]),[[ROUTES.invite,'POST'],[ROUTES.agent,'POST'],[ROUTES.chat,'POST'],[ROUTES.push,'PUT'],[ROUTES.push,'DELETE'],[ROUTES.pushKey,'GET'],[ROUTES.version,'GET'],[ROUTES.connectorRecipes,'GET']]);
+ assert.deepEqual(v1.map(r=>[r.path,r.method]),[[ROUTES.invite,'POST'],[ROUTES.agent,'POST'],[ROUTES.chat,'POST'],[ROUTES.push,'PUT'],[ROUTES.push,'DELETE'],[ROUTES.pushKey,'GET'],[ROUTES.version,'GET'],[ROUTES.connectorRecipes,'GET'],[ROUTES.connectorHealth,'POST']]);
  assert.ok(v2.length&&v2.every(r=>r.path===ROUTES.account||r.path.startsWith(ROUTES.account+'/')||r.path.startsWith('/v2/plaid/')));
  assert.deepEqual(ROUTE_TABLE.filter(r=>r.public).map(r=>r.name).sort(),['connector_recipes','plaid_link_complete','plaid_link_exit','plaid_link_page','plaid_link_token','plaid_webhook','version']);
  assert.equal(new Set(ROUTE_TABLE.map(r=>r.path+' '+r.method)).size,ROUTE_TABLE.length);

@@ -109,7 +109,10 @@
     "已安装，重新载入": "Installed, reload",
     "读取银行页面需要电脑上的连接器": "Reading bank pages needs the connector on a computer",
     "卡疲扒拉连接器是电脑浏览器上的一个扩展，只读取余额、账单金额、最低还款、还款日和积分；密码和验证码只交给银行。": "The Cardybara connector is an extension for a browser on a computer. It reads only balances, statement amounts, minimum payments, due dates and points; passwords and verification codes go only to your bank.",
-    "在电脑上打开这个钱包并安装连接器。登录同一账户并开启同步后，电脑读取的数据也会出现在这台设备上。": "Open this wallet on a computer and install the connector there. Sign in to the same account with sync on, and what the computer reads also appears on this device."
+    "在电脑上打开这个钱包并安装连接器。登录同一账户并开启同步后，电脑读取的数据也会出现在这台设备上。": "Open this wallet on a computer and install the connector there. Sign in to the same account with sync on, and what the computer reads also appears on this device.",
+    "读取健康报告": "Read-health reports",
+    "发送读取健康报告": "Send read-health reports",
+    "每读完一家银行，连接器发给卡疲扒拉服务一行：银行名称、连接器版本、读取规则版本、结果代码、读到了哪类内容（账单、积分、优惠）和耗时区间；不含卡号、金额、优惠内容、页面文字或账户信息。": "After each bank read the connector sends the Cardybara service one line: the bank name, connector version, reading-recipe version, outcome code, which kinds of content were read (statement, points, offers) and a duration range. No card numbers, amounts, offer details, page text or account information."
   },
   "zh-TW": {
     "银行页面没有显示这张卡的入口": "銀行頁面沒有顯示這張卡的入口",
@@ -221,6 +224,9 @@
     "已安装，重新载入": "已安裝，重新載入",
     "读取银行页面需要电脑上的连接器": "讀取銀行頁面需要電腦上的連接器",
     "卡疲扒拉连接器是电脑浏览器上的一个扩展，只读取余额、账单金额、最低还款、还款日和积分；密码和验证码只交给银行。": "卡疲扒拉連接器是電腦瀏覽器上的一個擴充功能，只讀取餘額、帳單金額、最低還款、還款日和積分；密碼和驗證碼只交給銀行。",
-    "在电脑上打开这个钱包并安装连接器。登录同一账户并开启同步后，电脑读取的数据也会出现在这台设备上。": "在電腦上開啟這個錢包並安裝連接器。登入同一帳戶並開啟同步後，電腦讀取的資料也會出現在這部裝置上。"
+    "在电脑上打开这个钱包并安装连接器。登录同一账户并开启同步后，电脑读取的数据也会出现在这台设备上。": "在電腦上開啟這個錢包並安裝連接器。登入同一帳戶並開啟同步後，電腦讀取的資料也會出現在這部裝置上。",
+    "读取健康报告": "讀取健康報告",
+    "发送读取健康报告": "傳送讀取健康報告",
+    "每读完一家银行，连接器发给卡疲扒拉服务一行：银行名称、连接器版本、读取规则版本、结果代码、读到了哪类内容（账单、积分、优惠）和耗时区间；不含卡号、金额、优惠内容、页面文字或账户信息。": "每讀完一家銀行，連接器傳給卡疲扒拉服務一行：銀行名稱、連接器版本、讀取規則版本、結果代碼、讀到了哪類內容（帳單、積分、優惠）和耗時區間；不含卡號、金額、優惠內容、頁面文字或帳戶資訊。"
   }
 }

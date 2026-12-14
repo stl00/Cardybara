@@ -12,7 +12,7 @@ import {BILLING,PRIVACY_NOTE} from './problem-report.js';
 export const APP_ORIGIN='https://cardybara.dev';
 export const PORT_NAME='cardybara-connector';
 const LOOPBACK=['127.0.0.1','localhost'];
-const TYPES=['hello','refresh','cancel','export','connect','disconnect','clear','focus-bank','remove-card','problem-report','wallet-handover','wallet-handover-done'];
+const TYPES=['hello','refresh','cancel','export','connect','disconnect','clear','focus-bank','remove-card','problem-report','wallet-handover','wallet-handover-done','health-reports'];
 export const MAX_REQUEST=16000;
 // The origins this build answers. Chrome exposes the bridge only to pages the manifest's externally_connectable lists;
 // of those, the code accepts only the PWA's origin and, when the manifest lists it (the local dev build), loopback.

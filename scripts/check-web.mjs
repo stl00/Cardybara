@@ -153,6 +153,8 @@ export function checkWeb(dir, {gateway = null} = {}) {
     for (const re of SECRETS) if (re.test(body)) add(`${f}: credential-like value or personal path`);
     if (ext === '.js' && f !== 'sw.js') {
       if (LOADS.test(body)) add(`${f}: requests a third-party URL`);
+      // Read-health reports (#1132) are the connector's alone: the web wallet only sets the switch over the bridge.
+      if (body.includes('/v1/connector/health')) add(`${f}: the web wallet sends no read-health report`);
       if (/\/v2\/account/.test(body) && !hasGatewayConnect) add(`${f}: talks to /v2/account but the CSP connect-src names no gateway origin`);
       continue;
     }

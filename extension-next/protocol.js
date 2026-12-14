@@ -14,6 +14,8 @@ export const guideOpen=(run,job,now=Date.now())=>!!run&&!['cancelled','interrupt
 export const runActive=(run,now=Date.now())=>!!run&&(run.status==='running'||(run.status==='complete'&&run.jobs.some(j=>guideOpen(run,j,now))));
 export function request(m){
  if(!object(m)||JSON.stringify(m).length>16000||!token(m.requestId))throw Error('invalid_request');
+ // The read-health switch in the wallet's Settings (#1132).
+ if(m.type==='health-reports'){if(!keys(m,['type','requestId','enabled','channel'])||typeof m.enabled!=='boolean')throw Error('invalid_request');return m;}
  if(['hello','cancel','export'].includes(m.type)){if(!keys(m,['type','requestId','channel']))throw Error('invalid_request');return m;}
  // The wallet hand-over (#1118): the PWA asks for the wallet the extension's page offered, then confirms how many cards it holds.
  if(m.type==='wallet-handover'){if(!keys(m,['type','requestId','channel']))throw Error('invalid_request');return m;}
