@@ -6,8 +6,10 @@ import {mkdtempSync, mkdirSync, readFileSync, utimesSync, writeFileSync} from 'n
 import {spawnSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {MAX_AGE_MS, holder, npmAncestor, tryAcquire, wait} from '../scripts/release-lock.mjs';
 
+const HOOK = fileURLToPath(new URL('../scripts/release-lock.mjs', import.meta.url));
 const fresh = () => join(mkdtempSync(join(tmpdir(), 'release-lock-')), 'lock');
 const me = process.pid, other = process.ppid;          // two live processes
 const dead = spawnSync(process.execPath, ['-e', '']).pid; // has exited
@@ -60,23 +62,38 @@ test('waiting gets the lock once the holder is gone, and gives up without failin
 });
 
 test('the hook exits 0 when the lock path cannot be written, in CI, and when the caller holds the lock', () => {
-  const run = env => spawnSync(process.execPath, ['scripts/release-lock.mjs'], {env: {PATH: process.env.PATH, ...env}, encoding: 'utf8'});
+  const run = env => spawnSync(process.execPath, [HOOK], {env: {PATH: process.env.PATH, ...env}, encoding: 'utf8'});
   const bad = run({CARDYBARA_RELEASE_LOCK: '/nonexistent-dir/lock'});
   assert.equal(bad.status, 0);
   assert.match(bad.stderr, /machine lock skipped/);
   const lock = fresh();
   tryAcquire(me, lock);   // held by this test: a hook that queued would wait for an hour
   for (const env of [{CI: '1'}, {CARDYBARA_RELEASE_LOCK_HELD: '1'}]) {
-    const r = spawnSync(process.execPath, ['scripts/release-lock.mjs'], {env: {PATH: process.env.PATH, CARDYBARA_RELEASE_LOCK: lock, ...env}, encoding: 'utf8', timeout: 5000});
+    const r = spawnSync(process.execPath, [HOOK], {env: {PATH: process.env.PATH, CARDYBARA_RELEASE_LOCK: lock, ...env}, encoding: 'utf8', timeout: 5000});
     assert.equal(r.status, 0);
     assert.equal(holder(lock), me);
   }
+});
+
+test('a waiter that moves a live lock aside by mistake puts it back', () => {
+  // Waiter B judged the lock stale from an old look at it; waiter A took it over before B's rename. B's stale view
+  // is modelled by a `seenAt` far in the future (over-age), while the re-check after the rename uses the real clock.
+  const lock = fresh();
+  assert.equal(tryAcquire(other, lock), true);
+  assert.equal(tryAcquire(me, lock, Date.now() + MAX_AGE_MS + 1000, Date.now()), false);
+  assert.equal(holder(lock), other, 'the live lock is back in place');
+});
+
+test('a lock path whose parent is missing throws, so the hook fails open instead of waiting', () => {
+  const gone = join(mkdtempSync(join(tmpdir(), 'release-lock-')), 'missing', 'lock');
+  assert.throws(() => tryAcquire(me, gone), {code: 'ENOENT'});
 });
 
 test('the owner is the npm process above the hook', () => {
   const table = {[process.ppid]: '  700 sh -c node scripts/release-lock.mjs', 700: '  1 npm run check:release'};
   assert.equal(npmAncestor(pid => table[pid] || ''), 700);
   assert.equal(npmAncestor(() => ''), process.ppid);
+  assert.equal(npmAncestor(() => { throw new Error('ps: not found'); }), process.ppid);
 });
 
 test('check:release has the hook and its own steps are unchanged in shape', () => {

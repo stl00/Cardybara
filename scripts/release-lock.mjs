@@ -30,16 +30,29 @@ export function holder(lock = LOCK, now = Date.now()) {
   }
 }
 
-export function tryAcquire(owner, lock = LOCK, now = Date.now()) {
-  const h = holder(lock, now);
+// `seenAt` is when the caller's view of the lock was taken; it differs from `now` only when time passed in between.
+export function tryAcquire(owner, lock = LOCK, seenAt = Date.now(), now = seenAt) {
+  const h = holder(lock, seenAt);
   if (h === owner) return true;
   if (h) return false;
   if (h === null) {   // stale: move it aside first, so two waiters cannot both delete and both create
     const aside = `${lock}.stale.${process.pid}`;
-    try { renameSync(lock, aside); rmSync(aside, {recursive: true, force: true}); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    try { renameSync(lock, aside); } catch (e) { if (e.code === 'ENOENT') return false; throw e; }
+    // Another waiter may have taken the stale lock over between the check and the rename: what was moved is then
+    // its live lock, and it goes back.
+    if (holder(aside, now)) {
+      try { renameSync(aside, lock); } catch { rmSync(aside, {recursive: true, force: true}); }
+      return false;
+    }
+    rmSync(aside, {recursive: true, force: true});
   }
-  try { mkdirSync(lock); } catch (e) { if (e.code === 'EEXIST') return false; throw e; }
-  writeFileSync(`${lock}/owner.json`, JSON.stringify({pid: owner, at: now}));
+  try { mkdirSync(lock); } catch (e) { if (e.code === 'EEXIST') return false; throw e; }   // a missing parent throws: fail open
+  try { writeFileSync(`${lock}/owner.json`, JSON.stringify({pid: owner, at: now})); } catch (e) {
+    // A waiter moved the new directory aside before the owner file was written; it puts nothing back, so try again
+    // on the next poll.
+    if (e.code === 'ENOENT') return false;
+    throw e;
+  }
   return true;
 }
 
@@ -47,7 +60,8 @@ export function tryAcquire(owner, lock = LOCK, now = Date.now()) {
 export function npmAncestor(ps = pid => execFileSync('ps', ['-o', 'ppid=,args=', '-p', String(pid)], {encoding: 'utf8'})) {
   let pid = process.ppid;
   for (let i = 0; i < 4 && pid > 1; i++) {
-    const m = /^\s*(\d+)\s+(.*)$/s.exec(ps(pid));
+    let m = null;
+    try { m = /^\s*(\d+)\s+(.*)$/s.exec(ps(pid)); } catch { /* no ps, or the process is gone: use the parent */ }
     if (!m) break;
     if (/\bnpm\b/.test(m[2])) return pid;
     pid = Number(m[1]);
@@ -73,7 +87,8 @@ export async function wait({owner, lock = LOCK, maxWait = MAX_WAIT_MS, poll = PO
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   // CI runs one job per machine; a caller that already holds the lock (the acceptance watcher) says so.
-  if (!process.env.CI && !process.env.CARDYBARA_RELEASE_LOCK_HELD) {
+  const on = v => Boolean(v) && v !== '0' && v !== 'false';
+  if (!on(process.env.CI) && !on(process.env.CARDYBARA_RELEASE_LOCK_HELD)) {
     try { await wait({owner: npmAncestor()}); } catch (e) { console.error(`check:release: machine lock skipped (${e.code || e.message})`); }
   }
 }
