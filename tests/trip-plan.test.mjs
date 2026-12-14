@@ -120,6 +120,8 @@ test('a whole trip with the hotel paid in cash keeps plan_flight + query_credits
  const rule=SYSTEM.slice(anchor,SYSTEM.indexOf('. In a plan_trip call',anchor));
  assert.match(rule,/plan_flight, query_credits with use hotel and find_protections/);
  assert.match(rule,/never plan_trip or plan_stay/);
+ // #1110: the model read the chain name in "住凯悦" as a hotel programme paid with points and called plan_trip.
+ assert.match(rule,/naming only the hotel or its chain \(住凯悦, stay at a Hyatt\) is not naming hotel points/);
  assert.equal(SYSTEM.split('A stay paid in cash keeps the route above').length,2,'said once, where "the route above" is the whole-trip route');
  const cash=SYSTEM.indexOf('when the user also states a cash fare or a nightly cash rate for a leg');
  assert.ok(cash>anchor,'cash per leg is said after the cash-stay rule, inside a plan_trip call');
