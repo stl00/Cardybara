@@ -7,10 +7,10 @@ import cardProducts from './data/card-products.json' with {type:'json'};
 
 // Redemptions that only a named card can use. Other dependsOn values (a points boost, select cards) are conditions
 // the wallet cannot verify, so they are given as words with eligibility "unknown".
-const NEEDS_PRODUCT={'mr-business-checking-deposit-business-platinum':['amex-us-us-business-platinum-card']};
+const NEEDS_PRODUCT={'mr-business-checking-deposit-business-platinum':['amex-us-us-business-platinum-card'],'mr-schwab-deposit-schwab-platinum':['amex-us-us-schwab-platinum-card']};
 // Deposits move in blocks of 1,000 points; a leftover is never rounded up.
 const BLOCK={deposit:1000};
-const ANNUAL_CAP={'mr-business-checking-deposit-business-platinum':1000000};
+const ANNUAL_CAP={'mr-business-checking-deposit-business-platinum':1000000,'mr-schwab-deposit-schwab-platinum':1000000};
 const BOOST_NOTE='Each limit is an "up to" ceiling that the held card\'s own public page states for a Points Boost offer, not what a booking will give. Quote it as "up to", with its source; give no dollar amount for the stated points from it.';
 const productName=id=>cardProducts.products.find(p=>p.id===id)?.name||id;
 // Points Boost ceilings (#534) for the held cards only. Never a value: the record stays "varies".

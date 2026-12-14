@@ -102,6 +102,7 @@ export function topicItems({name,result},cards){
   items.push({...(rule?{rule}:{}),...(card?{card}:{})});
  }
  if(name==='plan_stay')return [...topicItems({name:'convert_points',result:result.transfers},cards),...topicItems({name:'query_credits',result:result.credits},cards)];
+ if(name==='plan_trip')return [...topicItems({name:'plan_flight',result:result.flight},cards),...topicItems({name:'plan_stay',result:result.stay},cards)];
  if(name==='plan_flight')return [...topicItems({name:'convert_points',result:result.transfers},cards),...topicItems({name:'query_credits',result:result.credits},cards)];
  if(name==='convert_points')for(const g of result.programmes||[])for(const c of g.cards||[]){const card=heldProduct(cards,c.name,c.region);if(card)items.push({card});}
  if(name==='choose_card')for(const row of result.rows||[]){const card=heldProduct(cards,row.card,row.cardRegion);if(card)items.push({card});}
@@ -148,7 +149,9 @@ const reducers={
  trip:(previous,{name,result})=>{
   // A flight plan reads credits for its dates the same way, so its resolved dates are remembered too.
   if(name==='plan_flight'||name==='plan_stay')result=result?.credits;
-  const w=(name==='query_credits'||name==='plan_flight'||name==='plan_stay')&&result?.window;
+  // #811: the trip plan's flight half reads credits for the shared date words, so its dates are the trip's.
+  if(name==='plan_trip')result=result?.flight?.credits;
+  const w=(name==='query_credits'||name==='plan_flight'||name==='plan_stay'||name==='plan_trip')&&result?.window;
   if(!w||w.precision==='current-cycle')return previous;
   return {...(result.use?{use:result.use}:{}),start:w.start,end:w.end,precision:w.precision,...(result.destination?{destination:result.destination}:{}),...(w.assumptions.some(a=>a!=='dates-remembered-from-earlier-turn')?{assumed:true}:{})};
  },

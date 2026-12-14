@@ -528,7 +528,21 @@
    "page": "citi-us-citi-aadvantage-globe-card",
    "issuer": "Citi",
    "url": "https://www.citi.com/credit-cards/citi-aadvantage-globe-mastercard",
-   "feeUnknown": true,
+   "extraSources": {
+    "aa": {
+     "page": "aa-citi-globe-card",
+     "url": "https://creditcards.aa.com/credit-cards/citi-globe-card-american-airlines-direct/",
+     "zh": "American Airlines · Citi / AAdvantage Globe 卡片页（含年费）",
+     "en": "American Airlines · Citi / AAdvantage Globe card page (with the annual fee)"
+    }
+   },
+   "fee": {
+    "amount": 350,
+    "currency": "USD",
+    "source": "aa",
+    "checkedAt": "2026-12-04",
+    "quote": "The annual fee for this credit card is $350."
+   },
    "earning": [
     {
      "zh": "American Airlines 消费",
@@ -824,10 +838,6 @@
    ],
    "unknown": [
     {
-     "zh": "公开页面的年费金额未渲染，主卡年费未知。",
-     "en": "The public page does not render the annual fee amount, so the primary fee is unknown."
-    },
-    {
      "zh": "开户奖励和免息期等限时优惠未录入。",
      "en": "The new-account bonus and intro APR offers are not recorded."
     }
@@ -838,7 +848,21 @@
    "page": "citi-us-citi-aadvantage-business-card",
    "issuer": "Citi",
    "url": "https://www.citi.com/credit-cards/citi-aadvantage-business-credit-card",
-   "feeUnknown": true,
+   "extraSources": {
+    "aa": {
+     "page": "aa-citi-business-card",
+     "url": "https://creditcards.aa.com/citi-business-card-american-airlines-direct",
+     "zh": "American Airlines · Citi / AAdvantage Business 卡片页（含年费）",
+     "en": "American Airlines · Citi / AAdvantage Business card page (with the annual fee)"
+    }
+   },
+   "fee": {
+    "amount": 99,
+    "currency": "USD",
+    "source": "aa",
+    "checkedAt": "2026-12-04",
+    "quote": "The annual fee for this credit card is $99."
+   },
    "additionalFee": {
     "amount": 0,
     "currency": "USD",
@@ -1022,10 +1046,6 @@
     }
    ],
    "unknown": [
-    {
-     "zh": "公开页面写明首年免年费，但之后的年费金额未渲染，主卡年费未知。",
-     "en": "The public page says the fee is waived for the first year but does not render the later amount, so the primary fee is unknown."
-    },
     {
      "zh": "开户奖励和免息期等限时优惠未录入。",
      "en": "The new-account bonus and intro APR offers are not recorded."

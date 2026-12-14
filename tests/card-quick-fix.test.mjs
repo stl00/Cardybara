@@ -26,8 +26,12 @@ test('an unknown issuer card takes any US product; a known issuer still takes on
   assert.throws(() => withCardProductChoice([], {...generic, bank: 'Chase', genericBank: undefined}, amex.id), /invalid_card_product/);
 });
 
-test('a name alone never matches an unknown issuer card', () => {
-  assert.equal(matchCardProduct({...generic, name: COBRAND.name}).status, 'unknown');
+test('a name alone matches an unknown issuer card only when it is an exact catalogue name (#838)', () => {
+  const exact = matchCardProduct({...generic, name: COBRAND.name});
+  assert.equal(exact.status, 'matched');
+  assert.equal(exact.product.id, COBRAND.id);
+  assert.equal(matchCardProduct({...generic, name: 'Chase ' + COBRAND.name + ' Visa Signature'}).status, 'unknown', 'loose steps never cross issuers');
+  assert.equal(matchCardProduct(generic).status, 'unknown');
 });
 
 test('the AI is asked with the issuer and Plaid account name only', async () => {

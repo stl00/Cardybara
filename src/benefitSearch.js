@@ -96,7 +96,22 @@ const askedThing=question=>{
 const QUESTION_WORDS=new Set(['give','gives','offer','offers','free','money','charge','charges','paid','pays','reimbursed','reimburse','refund','refunds','rebate','rebates','buying','buy','using','tickets','ticket','service','services','something','anything','there','insurance','office','passes','pass','car','购票','保险']);
 const absentWords=(question,asOf)=>(toSimplified(norm(question)).replace(/[^\p{L}\p{N}\s]/gu,' ').match(/[a-z][a-z]{3,}/g)||[])
  .filter(w=>!WEAK.has(w)&&!KIND_WORDS.has(w)&&!EN_STOP.has(w)&&!STOP.has(w)&&!QUESTION_WORDS.has(w)&&!wordStats(w,hasTerm(w),asOf).df&&!typoFixes(w,asOf).length);
+// Scenario and category are hints the model picks, and often too narrowly (#719): a filtered search that finds a few
+// rules but fewer than the page holds is topped up with the same search without them, ranked after every filtered
+// rule, at most WIDEN_MAX of them (most widened rules are off topic; on dev the right ones were in the first three).
+// Only a non-empty filtered result is widened, so a question with no answer gains no new rules; a widened rule is
+// marked, and the answer judge's gate reads only the filtered ones. Programme, card and region stay hard filters.
+const WIDEN_MAX=3;
 export function searchBenefitKnowledge(question,cards,asOf,filters={}){
+ const found=searchOnce(question,cards,asOf,filters),limit=Math.max(1,Math.min(24,filters.limit||12));
+ if(!(filters.scenarioId||filters.category)||!found.rules.length||found.rules.length>=limit||!found.wordMatches)return found;
+ const wide=searchOnce(question,cards,asOf,{...filters,scenarioId:undefined,category:undefined});
+ if(!wide.rules.length||wide.unknownSubject||wide.unheldProduct)return found;
+ const seen=new Set(found.rules.map(r=>r.id)),extra=wide.rules.filter(r=>!seen.has(r.id)&&r.retrieval.lexical).slice(0,Math.min(WIDEN_MAX,limit-found.rules.length));
+ if(!extra.length)return found;
+ return {...found,rules:[...found.rules,...extra.map(r=>({...r,retrieval:{...r.retrieval,widened:true}}))],total:found.total+extra.length,widened:extra.length};
+}
+function searchOnce(question,cards,asOf,filters){
  // A product the wallet doesn't hold has no benefits here; the rest of the words must not pull in other cards' rules.
  const unheld=unheldProduct(question,cards,asOf);
  if(unheld)return {rules:[],total:0,wordMatches:0,truncated:false,unheldProduct:unheld,method:'structured-filter+multilingual-idf-ranking',asOf};

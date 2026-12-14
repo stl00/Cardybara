@@ -138,3 +138,25 @@ test('the wallet offers 生成问题报告 on a bank whose read was partial or m
  assert.ok(module.exports.render(props([{bank:'Chase',status:'partial'}],{}),'en-US').includes('Create problem report'));
  assert.ok(module.exports.render(props([{bank:'Chase',status:'partial'}],{}),'zh-TW').includes('產生問題報告'));
 });
+
+test('month-name dates replay as valid synthetic dates and Citi reads due and statement date (#1082)',()=>{
+ const ctx={self:{}};vm.createContext(ctx);vm.runInContext(fs.readFileSync(new URL('../extension-next/reader.js',import.meta.url),'utf8'),ctx);
+ const rep=texts=>buildReport({bank:'Citi US',job:{status:'partial'},records:{},structure:{capturedAt:'T',report:{lang:'en-US',rows:texts.map(text=>({tag:'div',text}))}}});
+ const replay=t=>replayText(rep([t]));
+ assert.equal(replay('Payment due on Dec ##, ####'),'Payment due on Dec 12, 2030');
+ assert.equal(replay('Statement closing Nov ##, ####'),'Statement closing Nov 12, 2030');
+ assert.equal(replay('Statement closing November #, ####'),'Statement closing November 12, 2030');
+ assert.equal(replay('Due ## Dec ####'),'Due 12 Dec 2030');
+ assert.equal(replay('Card ending in ####'),'Card ending in 0000');
+ assert.equal(replay('Date ##/##/#### and ####-##-##'),'Date 12/12/2030 and 2030-12-12');
+ for(const m of ['Jan','February','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'])assert.ok(!/\b(2[9]|3\d)\b/.test(replay(`${m} ##, ####`)),m);
+ const real=JSON.parse(fs.readFileSync(new URL('banks/citi-card-details.json',dir),'utf8'));
+ const text=replayText(rep(lines(real.text).map(x=>redactStructureText(x))));
+ assert.match(text,/Payment due on Dec 12, 2030/);assert.match(text,/Statement closing Nov 12, 2030/);
+ const card={...real.card,tail:'0000'},R=ctx.self.CardyReader;
+ const r=R.parseAccount(text,'Citi US',card,'en-US','2030-11-01T00:00:00Z');
+ assert.ok(r&&r.fields.minimum>0,'minimum still reads: '+text);
+ // due and statement date are billing items, read by issuerBilling (parseAccount carries amounts only)
+ const dates=Object.fromEntries(JSON.parse(JSON.stringify(R.issuerBilling(text,'Citi US',card))).filter(i=>i.date).map(i=>[i.key,i.date]));
+ assert.equal(dates.due,'2030-12-12');assert.equal(dates.statementDate,'2030-11-12');
+});

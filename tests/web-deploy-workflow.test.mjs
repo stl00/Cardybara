@@ -1,4 +1,4 @@
-// The web channel deploys itself (stl00/Cardybara#393, CLAUDE.md "One source, two channels"). These tests read
+// The web channel deploys itself (stl00/Cardybara#393, CLAUDE.md "One product, one connector"). These tests read
 // .github/workflows/web-deploy.yml by indentation, like tests/ci-coverage.test.mjs, and fail when a red line breaks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -51,6 +51,20 @@ test('no workflow uses pull_request_target', () => {
   assert.match(workflow, /^ {2}pull_request:\s*$/m);
 });
 
+// GitHub rejects a whole workflow file that is not valid YAML and runs none of its jobs. The easy way to get there
+// is a one-line `run:` left unquoted with ": " in it, which YAML reads as a nested mapping (#1017). No YAML parser is
+// in the dependency tree, so look for that shape.
+const unquotedRuns = text => text.split('\n').filter(line => /^\s*(?:- )?run: +(?![|>'" ]).*:(?:\s|$)/.test(line));
+
+test('no workflow has an unquoted one-line run command that YAML reads as a mapping', () => {
+  for (const file of readdirSync(dir).filter(f => /\.ya?ml$/.test(f))) {
+    assert.deepEqual(unquotedRuns(readFileSync(new URL(file, dir), 'utf8')), [], file);
+  }
+  assert.equal(unquotedRuns('        run: echo "preview: https://example.test" >> "$GITHUB_STEP_SUMMARY"').length, 1);
+  assert.equal(unquotedRuns('      - run: echo done:').length, 1);
+  assert.deepEqual(unquotedRuns('        run: |\n          echo "preview: ok"\n      - run: npm run test:web'), []);
+});
+
 test('production deploy needs the build and the web checks and runs only for main pushes', () => {
   const p = all.production;
   assert.deepEqual([...p.needs].sort(), ['build', 'web-tests']);
@@ -58,6 +72,41 @@ test('production deploy needs the build and the web checks and runs only for mai
   assert.ok(all['web-tests'].text.includes('npm run test:web'));
   assert.ok(all.build.text.includes('npm run build:web') && all.build.text.includes('npm run check:web'));
   assert.ok(!/continue-on-error/.test(workflow));
+});
+
+// Problems with the production gate's test:web: every shard 1..N of the matrix runs `--test-shard=k/N`, the whole
+// test:web runs in no other way, and production needs the web-tests job (stl00/Cardybara#797).
+function webGateProblems(text) {
+  const js = jobs(text);
+  const problems = [];
+  const web = js['web-tests'];
+  if (!web) return ['no web-tests job'];
+  if (!js.production?.needs.includes('web-tests')) problems.push('production does not need web-tests');
+  const shards = (/^ {8}shard: \[(.+)\]$/m.exec(web.text)?.[1] ?? '').split(',').map(s => Number(s.trim())).filter(Boolean);
+  const runs = [...web.text.matchAll(/^ {6}- run: npm run test:web(.*)$/gm)].map(m => m[1]);
+  if (runs.length !== 1) problems.push(`web-tests runs test:web ${runs.length} times`);
+  const shard = /^ -- --test-shard=\$\{\{ matrix\.shard \}\}\/(\d+)$/.exec(runs[0] ?? '');
+  if (!shard) problems.push('web-tests does not shard test:web by matrix.shard');
+  else if (shards.length !== Number(shard[1]) || !shards.every((s, i) => s === i + 1)) {
+    problems.push(`web-tests shards test:web in ${shard[1]} but runs shards [${shards}]`);
+  }
+  if (!/^ {6}fail-fast: false$/m.test(web.text)) problems.push('web-tests shards cancel each other');
+  return problems;
+}
+
+test('the production gate runs every test:web shard and production needs it', () => {
+  assert.deepEqual(webGateProblems(workflow), []);
+  assert.match(all['web-tests'].text, /timeout-minutes: 15\n/);
+  const bad = (from, to) => {
+    assert.ok(workflow.includes(from), from);
+    return webGateProblems(workflow.replace(from, to)).join('; ');
+  };
+  assert.match(bad('shard: [1, 2, 3]', 'shard: [1, 2]'), /shards test:web in 3 but runs shards \[1,2\]/);
+  assert.match(bad('shard: [1, 2, 3]', 'shard: [1, 2, 4]'), /shards test:web in 3/);
+  assert.match(bad('matrix.shard }}/3', 'matrix.shard }}/4'), /shards test:web in 4/);
+  assert.match(bad('npm run test:web -- --test-shard=${{ matrix.shard }}/3', 'npm run test:web'), /does not shard/);
+  assert.match(bad('needs: [build, web-tests]', 'needs: [build]'), /production does not need web-tests/);
+  assert.match(bad('      fail-fast: false\n', ''), /cancel each other/);
 });
 
 test('the preview is for pull requests of this repository only and needs the build', () => {

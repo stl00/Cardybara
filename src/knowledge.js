@@ -11,6 +11,8 @@ const copy=value=>structuredClone(value);
 // A programme's transfer rule reaches every card the catalogue links to that programme.
 const rules=storedRules.map(r=>r.terms?.appliesTo==='linked-products'?{...r,productIds:[...new Set([...r.productIds,...cardProducts.filter(p=>p.transferProgrammeId===r.terms.fromProgrammeId).map(p=>p.id)])]}:r);
 export const knowledgeManifest=copy(manifest);
+// #956: per product id, what reading the issuer's public page for protections found (outcome, checked date, ref).
+export const protectionChecks=copy(manifest.protectionChecks||{});
 export const knowledgeTaxonomy=copy(taxonomy);
 export const knowledgeEntities=copy(entities);
 const isDate=value=>typeof value==='string'&&/^20\d{2}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;

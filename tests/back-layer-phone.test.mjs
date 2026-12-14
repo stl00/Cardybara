@@ -1,0 +1,146 @@
+// #967: on a phone, Back closes the open card, sheet or dialog and stays on the page. Real headless Chrome at 375x812
+// (dist/web, loopback only, synthetic cards). history.back() stands in for the Android gesture.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {openManualAdd, withPhone} from './helpers/mobile-chrome.mjs';
+import {prepareWebTestBuild} from './helpers/web-test-build.mjs';
+import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
+import {GUIDE_KEY} from '../src/webFirstLaunch.js';
+
+let buildDir;
+const chrome = await findChrome().then(() => { buildDir = prepareWebTestBuild(); return withPhone(async () => true, {dir: buildDir}); }, () => false).then(ok => ok || false, err => {
+  if (process.env.GITHUB_ACTIONS) throw err;
+  console.warn('Chrome found but cannot start here, phone tests skipped: ' + err.message);
+  return false;
+});
+const skip = !chrome && 'no working Chrome on this machine';
+
+const CARDS = [{id: 'synthetic-known', bank: 'Amex US', name: 'The Platinum Card', tail: '1111', currency: 'USD', identitySource: 'manual'}];
+const init = `localStorage.setItem('cardybara-language','en-US');localStorage.setItem(${JSON.stringify(GUIDE_KEY)},'1');
+if(!localStorage.getItem('cardybara-wallet-cards-v1'))localStorage.setItem('cardybara-wallet-cards-v1',${JSON.stringify(JSON.stringify(CARDS))});`;
+
+const open = selector => `[...document.querySelectorAll(${JSON.stringify(selector)})].some(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'})`;
+const CARD = '.ant-drawer-open .card-drawer';
+const MORE = '.more-drawer .ant-drawer-section';
+const PICKER = '.product-picker-modal .ant-modal-container';
+const FORM = '.add-card-modal .ant-modal-container';
+const EDIT = '.card-edit-modal .ant-modal-container';
+const hash = c => c.evaluate('location.hash');
+const appears = async (c, selector) => { await c.until(open(selector), selector, 15000); await c.settle(); };
+const gone = async (c, selector) => { await c.until(`!(${open(selector)})`, selector + ' to close', 15000); await c.settle(); };
+const back = async c => { await c.evaluate('history.back()'); await c.pause(300); await c.settle(); };
+const start = async c => {
+  await c.goto('/#overview');
+  await c.pause(500);
+  await c.tap('.mobile-tabbar [data-nav-key="wallet"]');
+  await c.until(`location.hash==='#wallet'&&document.querySelector('.wallet-tile, .page-wallet')`, 'the wallet page');
+  await c.pause(300);
+};
+const openCard = async c => {
+  await c.evaluate(`[...document.querySelectorAll('.page-wallet *')].find(e=>!e.children.length&&e.textContent.includes('Platinum')).click()`);
+  await appears(c, CARD);
+};
+// The account sheet asks the gateway about passkeys: no name resolves here, so nothing leaves the machine.
+const args = ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'];
+const phone = (name, fn) => test(name, {timeout: 120000, skip}, () => withPhone(async c => {
+  await fn(c);
+  assert.deepEqual(c.errors.filter(e => !e.includes('/v2/account/passkey/status')), []);
+}, {dir: buildDir, init, args}));
+
+phone('Back closes the card and stays on the wallet; the next Back goes to the previous page', async c => {
+  await start(c);
+  await openCard(c);
+  await back(c);
+  await gone(c, CARD);
+  assert.equal(await hash(c), '#wallet');
+  await back(c);
+  assert.equal(await hash(c), '#overview');
+});
+
+phone('closing with the close button leaves no entry behind', async c => {
+  await start(c);
+  await openCard(c);
+  await c.tap('.card-drawer .ant-drawer-close');
+  await gone(c, CARD);
+  assert.equal(await hash(c), '#wallet');
+  await back(c);
+  assert.equal(await hash(c), '#overview');
+});
+
+phone('Back closes the More sheet; leaving through it needs only one Back to return', async c => {
+  await start(c);
+  await c.tap('.mobile-tabbar [data-nav-key="more"]');
+  await appears(c, MORE);
+  await back(c);
+  await gone(c, MORE);
+  assert.equal(await hash(c), '#wallet');
+
+  await c.tap('.mobile-tabbar [data-nav-key="more"]');
+  await appears(c, MORE);
+  await c.tap('.more-drawer [data-nav-key="rewards"]');
+  await gone(c, MORE);
+  assert.equal(await hash(c), '#rewards');
+  await back(c);
+  assert.equal(await hash(c), '#wallet');
+  await back(c);
+  assert.equal(await hash(c), '#overview');
+});
+
+phone('Back closes the add-card catalogue and form and keeps the page', async c => {
+  await start(c);
+  await openManualAdd(c, '.page-heading');
+  await appears(c, PICKER);
+  await back(c);
+  await gone(c, PICKER);
+  assert.equal(await hash(c), '#wallet');
+
+  await openManualAdd(c, '.page-heading');
+  await appears(c, PICKER);
+  await c.tap('.product-picker-modal .product-tile');
+  await appears(c, FORM);
+  await c.tap('.add-card-modal .add-card-change');
+  await appears(c, PICKER);
+  await back(c);
+  await gone(c, PICKER);
+  assert.ok(await c.evaluate(open(FORM)), 'Back from the catalogue returns to the form');
+  await back(c);
+  await gone(c, FORM);
+  assert.equal(await hash(c), '#wallet');
+  await back(c);
+  assert.equal(await hash(c), '#overview');
+});
+
+phone('Back closes a dialog over the card first, then the card', async c => {
+  await start(c);
+  await openCard(c);
+  await c.tap(`${CARD} .card-section-edit .ant-collapse-header`);
+  await c.until(`document.querySelector('${CARD} .card-section-edit.ant-collapse-item-active .ant-collapse-body button')`, 'the edit section');
+  await c.settle();
+  await c.tap(`${CARD} .card-section-edit .ant-collapse-body button`, 'Edit');
+  await appears(c, EDIT);
+  await back(c);
+  await gone(c, EDIT);
+  assert.ok(await c.evaluate(open(CARD)), 'the card stays open');
+  await back(c);
+  await gone(c, CARD);
+  assert.equal(await hash(c), '#wallet');
+});
+
+phone('the push deep link opens the card; Back closes it and shows the overview', async c => {
+  await c.goto('/#card/synthetic-known');
+  await appears(c, CARD);
+  await back(c);
+  await gone(c, CARD);
+  assert.equal(await hash(c), '#overview');
+});
+
+phone('Back closes the account sheet and keeps the page', async c => {
+  await start(c);
+  await c.tap('.app-header .account-entry');
+  await appears(c, '.account-drawer .ant-drawer-section');
+  await back(c);
+  await gone(c, '.account-drawer .ant-drawer-section');
+  assert.equal(await hash(c), '#wallet');
+  await back(c);
+  assert.equal(await hash(c), '#overview');
+});

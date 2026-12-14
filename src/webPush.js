@@ -4,6 +4,11 @@
 // plan the page keeps in IndexedDB (pushMirror.js). No browser APIs are touched at import time.
 export const PUSH_STATE_KEY='cardybara-web-push-v1';
 export const MAX_TIMES=200,DEBOUNCE_MS=20000;
+/** An unchanged list is sent again once the last send is this old: the gateway drops a device whose push service
+ * answered 400/403/404/410 (gateway/src/push.js), and nothing else would ever bring the record back (#768). */
+export const RESEND_MS=24*3600000;
+/** Dispatched on `win` when this browser's subscription was found gone and could not be renewed (Settings re-reads active()). */
+export const PUSH_CHANGE_EVENT='cardybara-push-change';
 const DAY=86400,MARGIN=3600,MAX_AHEAD=400*DAY;
 const B64URL=/^[A-Za-z0-9_-]+$/;
 
@@ -26,7 +31,7 @@ export const keyBytes=text=>{const s=atob(text.replace(/-/g,'+').replace(/_/g,'/
 /** A random 22 character base64url id (16 bytes), the shape the gateway accepts. */
 export function newDeviceId(random=n=>crypto.getRandomValues(new Uint8Array(n))){return b64u(random(16));}
 
-export function readState(storage){try{const v=JSON.parse(storage.getItem(PUSH_STATE_KEY));return v&&typeof v.device==='string'?{device:v.device,subscribed:v.subscribed===true,sent:typeof v.sent==='string'?v.sent:null}:null;}catch{return null}}
+export function readState(storage){try{const v=JSON.parse(storage.getItem(PUSH_STATE_KEY));return v&&typeof v.device==='string'?{device:v.device,subscribed:v.subscribed===true,sent:typeof v.sent==='string'?v.sent:null,at:Number.isFinite(v.at)?v.at:null,lost:v.lost===true}:null;}catch{return null}}
 function writeState(storage,state){try{if(state)storage.setItem(PUSH_STATE_KEY,JSON.stringify(state));else storage.removeItem(PUSH_STATE_KEY);}catch{/* the next sync just sends again */}}
 
 /**
@@ -56,8 +61,11 @@ export function watchSupport(recheck,{doc=globalThis.document,win=globalThis.win
  return()=>{doc?.removeEventListener?.('visibilitychange',onVisible);win?.removeEventListener?.('pageshow',recheck);};
 }
 
-/** One debounced runner: the last call within `ms` wins. */
-export function debounce(fn,ms=DEBOUNCE_MS,timers={set:setTimeout,clear:clearTimeout}){
+/**
+ * One debounced runner: the last call within `ms` wins. The browser's timer functions are called plainly, never as
+ * methods of `timers`: called on another object they throw "Illegal invocation", and no list was ever sent (#744).
+ */
+export function debounce(fn,ms=DEBOUNCE_MS,timers={set:(f,wait)=>setTimeout(f,wait),clear:id=>clearTimeout(id)}){
  let id=null;
  const wrapped=(...args)=>{if(id!=null)timers.clear(id);id=timers.set(()=>{id=null;fn(...args);},ms);};
  wrapped.cancel=()=>{if(id!=null)timers.clear(id);id=null;};
@@ -72,31 +80,52 @@ export function createWebPush({gateway,fetchFn=(...a)=>globalThis.fetch(...a),st
   return r;
  };
  const registration=()=>nav.serviceWorker.ready;
+ const gatewayKey=async()=>{
+  const {publicKey}=await (await send('GET','/v1/push/key')).json();
+  if(typeof publicKey!=='string'||!B64URL.test(publicKey))throw Error('push_key');
+  return keyBytes(publicKey);
+ };
+ // The subscription is gone (iOS dropped it, or the user cleared site data). Subscribe again only where that needs no
+ // gesture: permission still granted and the browser lets it through. A failed key request throws (tried again on the
+ // next open); a refused subscribe means push is off, so Settings offers to turn it on again and never shows it as on.
+ const renew=async(reg,state)=>{
+  if(Notification?.permission==='granted'){
+   const applicationServerKey=await gatewayKey();
+   try{return await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey});}catch{/* not allowed without a gesture */}
+  }
+  writeState(storage,{...state,subscribed:false,sent:null,at:null,lost:true});
+  try{win?.dispatchEvent?.(new Event(PUSH_CHANGE_EVENT));}catch{/* Settings re-reads active() when shown again */}
+  return null;
+ };
  return {
   support:()=>gateway?pushSupport({nav,win,Notification}):'unsupported',
   /** True once this browser has a subscription the gateway was told about (or will be on the next sync). */
   active:()=>readState(storage)?.subscribed===true,
+  /** True when reminders for a closed wallet stopped because the subscription was lost and could not be renewed. */
+  lost:()=>readState(storage)?.lost===true,
   /** Must run from a click: asks permission (when not yet granted), subscribes with the gateway's key. Throws when refused. */
   async enable(){
    if(Notification.permission!=='granted'&&await Notification.requestPermission()!=='granted')throw Error('push_denied');
-   const reg=await registration(),{publicKey}=await (await send('GET','/v1/push/key')).json();
-   if(typeof publicKey!=='string'||!B64URL.test(publicKey))throw Error('push_key');
-   const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(publicKey)});
+   const reg=await registration(),sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:await gatewayKey()});
    const before=readState(storage);
-   writeState(storage,{device:before?.device||newDeviceId(random),subscribed:true,sent:null});
+   writeState(storage,{device:before?.device||newDeviceId(random),subscribed:true,sent:null,at:null});
    return sub;
   },
-  /** Sends the full list (PUT replaces the device's record). Skips the request when nothing changed since the last one. */
-  async sync(times){
+  /**
+   * Sends the full list (PUT replaces the device's record). Skips the request when nothing changed since the last one,
+   * unless that send is older than RESEND_MS or `force` is set (the service worker saw the subscription change).
+   */
+  async sync(times,{now=Date.now(),force=false}={}){
    const state=readState(storage);
    if(!state?.subscribed)return false;
-   const sub=await (await registration()).pushManager.getSubscription();
+   const reg=await registration();
+   const sub=await reg.pushManager.getSubscription()||await renew(reg,state);
    if(!sub)return false;
    const json=sub.toJSON(),body={device:state.device,subscription:{endpoint:json.endpoint,keys:{p256dh:json.keys?.p256dh,auth:json.keys?.auth}},times};
    const digest=JSON.stringify(body);
-   if(digest===state.sent)return false;
+   if(!force&&digest===state.sent&&state.at!=null&&now>=state.at&&now-state.at<RESEND_MS)return false;
    await send('PUT','/v1/push',body);
-   writeState(storage,{...state,sent:digest});
+   writeState(storage,{device:state.device,subscribed:true,sent:digest,at:now});
    return true;
   },
   /** Removes the device from the gateway but keeps the subscription: used when no card is left. */
@@ -104,7 +133,7 @@ export function createWebPush({gateway,fetchFn=(...a)=>globalThis.fetch(...a),st
    const state=readState(storage);
    if(!state?.subscribed||state.sent==null)return false;
    await send('DELETE','/v1/push',{device:state.device});
-   writeState(storage,{...state,sent:null});
+   writeState(storage,{...state,sent:null,at:null});
    return true;
   },
   /** Reminders off: unsubscribes this browser and tells the gateway to delete the device. */

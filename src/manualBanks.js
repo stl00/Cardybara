@@ -4,13 +4,13 @@
 import {PROVIDERS} from '../extension-next/providers.js';
 
 const us=(issuer,url)=>({issuer,region:'US',currency:'USD',url});
-// US issuers the catalogue knows that have no bank adapter.
+// US issuers the catalogue knows that have no bank adapter. The url is the bank's public sign-in page (checked 2026-12-03, #758).
 export const MANUAL_BANKS={
- 'Capital One':us('Capital One','https://www.capitalone.com/'),
- Discover:us('Discover','https://www.discover.com/'),
- 'U.S. Bank':us('U.S. Bank','https://www.usbank.com/'),
- 'Wells Fargo':us('Wells Fargo','https://www.wellsfargo.com/'),
- Bilt:us('Bilt','https://www.bilt.com/'),
+ 'Capital One':us('Capital One','https://verified.capitalone.com/auth/signin'),
+ Discover:us('Discover','https://www.discover.com/login/'),
+ 'U.S. Bank':us('U.S. Bank','https://onlinebanking.usbank.com/auth/login/'),
+ 'Wells Fargo':us('Wells Fargo','https://connect.secure.wellsfargo.com/auth/login/present'),
+ Bilt:us('Bilt','https://www.bilt.com/login'),
  Barclays:us('Barclays','https://cards.barclaycardus.com/'),
 };
 export const MANUAL_BANK_NAMES=Object.keys(MANUAL_BANKS);

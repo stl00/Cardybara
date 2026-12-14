@@ -36,6 +36,12 @@ const T=zh?{
  failed:'The connection did not finish.',retry:'Try again',unavailable:'The connection service is unavailable. Please try again later.',
  limit:'All Plaid connection slots are in use, so no new bank can be added right now. Cards already connected keep syncing.',back:'Back to Cardybara',backDone:'Connected. Going back to Cardybara…'
 };
+// An OAuth return that finds no handle (#862): on iOS a bank can send the user back into Safari, whose storage is not
+// the Home Screen app's, so nothing expired; say where to finish instead. Traditional Chinese only for this message.
+T.lost=/^zh-(tw|hk|mo)|^zh-hant/i.test(navigator.language||'')
+ ?'銀行把你送回了另一個瀏覽器視窗，所以這次沒有連接任何卡。請從主畫面打開卡疲扒拉（或回到你開始新增的那個分頁），再點一次「新增信用卡」。'
+ :zh?'银行把你送回了另一个浏览器窗口，所以这次没有连接任何卡。请从主屏幕打开卡疲扒拉（或回到你开始添加的那个标签页），再点一次「添加信用卡」。'
+ :'Your bank sent you back to a different browser window, so nothing was connected. Open Cardybara from your Home Screen (or the tab where you started) and press Add a credit card again.';
 const $=id=>document.getElementById(id);
 document.documentElement.lang=zh?'zh':'en';
 $('title').textContent=T.title;$('lead').textContent=T.lead;$('only').textContent=T.only;
@@ -70,7 +76,7 @@ const post=async(path,body)=>{
 let handler=null,mode='new';
 async function start(){
  button.disabled=true;say(T.loading);
- if(!handle){say(T.expired,'error');return;}
+ if(!handle){say(oauthReturn?T.lost:T.expired,'error');return;}
  let r;
  try{r=await post('/v2/plaid/link/token',{handle});}catch{say(T.unavailable,'error');return;}
  if(!r.ok){if(r.data?.error?.code==='link_expired'){forget();say(T.expired,'error');}else if(isLimit(r.data?.error?.code))say(T.limit,'error');else say(T.unavailable,'error');return;}

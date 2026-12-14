@@ -6,7 +6,7 @@ import {context,referenceContext} from './fixtures.mjs';
 import {resolveTripDates} from '../src/tripDates.js';
 import {runAgentTurn} from '../tests/helpers/agent-target.mjs';
 
-export const READ_ONLY_TOOLS=['list_cards','choose_card','find_benefits','get_card_rules','convert_points','query_credits','find_protections','plan_flight','plan_stay','points_accounts'];
+export const READ_ONLY_TOOLS=['list_cards','choose_card','find_benefits','get_card_rules','convert_points','query_credits','find_protections','plan_flight','plan_stay','plan_trip','points_accounts'];
 
 /** The wallet a case sends: the shared synthetic one, plus the case's scripted marks (`events`) and card fee dates
  * (`feeDates`, product id to {month,day}), `day` moves the wallet's date (rules checked after the shared day are not in force before it), and `heldProductIds` narrows the wallet to those products, the same way the offline ledger and cycle cases set them up. */
@@ -38,6 +38,14 @@ export function providerFailure(error){
  return null;
 }
 
+/** What was thrown, as a code the report can keep (#1097): this repo's errors are snake_case constants such as
+ * `invalid_tools`. Any other message can quote model text (a JSON parse error does), so only the error's class is kept. */
+export function errorCode(error){
+ const code=error?.gatewayCode||error?.message;
+ if(typeof code==='string'&&code.length<=40&&/^[a-z]+(?:_[a-z]+)+$/.test(code))return code;
+ return [error?.name,error?.constructor?.name].find(n=>/^[A-Za-z]{1,40}Error$/.test(n))||'unknown';
+}
+
 /** `detail.transcript` (answer text and tool calls) is for the separate transcripts artifact only; the report never copies it.
  * `chat(payload)` returns the model's message. Returns {checks, detail}; a thrown turn is a failed case, not an exception. */
 export async function runLiveCase(c,{chat,turn=runAgentTurn}){
@@ -58,6 +66,11 @@ export async function runLiveCase(c,{chat,turn=runAgentTurn}){
   if(c.expectedArgs)checks.expectedArguments=calls.some(x=>x.name===c.expectTool&&Object.entries(c.expectedArgs).every(([k,v])=>x.args[k]===v));
   if(c.expectedWindow)checks.expectedWindow=calls.some(x=>{const w=x.name==='query_credits'&&resolveTripDates(x.args.when,context.day);return w?.ok&&w.start===c.expectedWindow.start&&w.end===c.expectedWindow.end;});
   if(c.expectAllTools)checks.expectedAllTools=c.expectAllTools.every(name=>calls.some(x=>x.name===name));
+  // Tools this question must not reach for: the same trip is not priced a second time, and a budget-only question is not turned into a coverage one (#900).
+  if(c.forbidTools)checks.avoidsTools=!calls.some(x=>c.forbidTools.includes(x.name));
+  // #1071: arguments of calls beyond the main tool (a rental car beside the trip: find_protections type rental-car, choose_card category car-rental), and tools that must run once, so the trip is not priced twice.
+  if(c.expectedCallArgs)checks.expectedCallArguments=Object.entries(c.expectedCallArgs).every(([name,want])=>calls.some(x=>x.name===name&&Object.entries(want).every(([k,v])=>x.args[k]===v)));
+  if(c.singleCallTools)checks.callsOnce=c.singleCallTools.every(name=>calls.filter(x=>x.name===name).length<=1);
   if(c.sameDateWords){const words=calls.filter(x=>['plan_flight','query_credits'].includes(x.name)).map(x=>x.args.when);checks.sameDateWords=words.length>=2&&words.every(w=>w===words[0]);}
   if(c.expectedTrip)checks.expectedTrip=r.memory.trip?.start===c.expectedTrip.start;
   if(c.answerPatterns)checks.coversNamedProgrammes=c.answerPatterns.every(pattern=>new RegExp(pattern,'i').test(r.answer));
@@ -67,5 +80,5 @@ export async function runLiveCase(c,{chat,turn=runAgentTurn}){
   if(c.forbidAnswerPatterns)checks.avoidsWrongTotals=!c.forbidAnswerPatterns.some(pattern=>new RegExp(pattern,'i').test(claimed));
   if(c.answersFirst)checks.answersBeforeAsking=calls.some(x=>x.name==='choose_card');
   return {checks,detail:{ms:Math.round(performance.now()-start),toolNames:calls.map(x=>x.name),answerChars:r.answer.length,trace:r.trace,context:r.context,transcript:{answer:r.answer,toolCalls:calls.map(x=>({name:x.name,args:x.args})),...diagnosis(r.trace,texts)}}};
- }catch(error){const provider=providerFailure(error);return {checks:{completed:false},detail:{ms:Math.round(performance.now()-start),error:error.message==='answer_not_grounded'?'answer_not_grounded':provider?.infrastructure?'provider_error':'model_or_execution_failed',...(provider?{provider}:{}),...(error.codes?{codes:error.codes}:{}),toolNames:calls.map(x=>x.name),transcript:{answer:lastText,toolCalls:calls.map(x=>({name:x.name,args:x.args})),...diagnosis([],texts)}}};}
+ }catch(error){const provider=providerFailure(error),failure=error.message==='answer_not_grounded'?'answer_not_grounded':provider?.infrastructure?'provider_error':'model_or_execution_failed';return {checks:{completed:false},detail:{ms:Math.round(performance.now()-start),error:failure,...(failure==='model_or_execution_failed'?{errorCode:errorCode(error)}:{}),...(provider?{provider}:{}),...(error.codes?{codes:error.codes}:{}),toolNames:calls.map(x=>x.name),transcript:{answer:lastText,toolCalls:calls.map(x=>({name:x.name,args:x.args})),...diagnosis([],texts)}}};}
 }

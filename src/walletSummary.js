@@ -1,7 +1,8 @@
 // The per-turn wallet summary the extension sends to the hosted agent (stl00/Cardybara#210). It says which
 // products the user holds, so "my Platinum" resolves without a tool call, and nothing else about the wallet:
 // no amounts, card tails, statement or payment data, credit marks or dates. Numbers reach the agent only as
-// the results of wallet tools it asks for, which run in the extension (WALLET_TOOLS).
+// the results of wallet tools it asks for, which run in the extension (WALLET_TOOLS; POINTS_TOOLS too when the
+// user typed in a points balance, #1034).
 //
 // Built in the extension and validated again in the Worker, field by field, so a client that sends more is
 // refused rather than trusted.
@@ -13,7 +14,15 @@ import {valuationProgramme} from './pointValues.js';
 import {cardProgramme,poolingExplanation} from './pointsPooling.js';
 
 /** Tools that read the user's own wallet (credit marks, fee dates, point values): they run in the extension. */
-export const WALLET_TOOLS=Object.freeze(['choose_card','query_credits','plan_flight','plan_stay']);
+export const WALLET_TOOLS=Object.freeze(['choose_card','query_credits','plan_flight','plan_stay','plan_trip']);
+/**
+ * The two points tools. They run on the gateway, except in a turn of a wallet holding a points balance the user typed
+ * in (#1034): the request then says so (`?points=entered` on /v1/chat) and they run in the extension, so that balance
+ * travels only inside their results. A query parameter, not a body field: a gateway from before this ignores it and
+ * runs them itself, and a client from before this never sends it.
+ */
+export const POINTS_TOOLS=Object.freeze(['points_accounts','convert_points']);
+export const ENTERED_POINTS_PARAM=Object.freeze({name:'points',value:'entered'});
 export const SUMMARY_SCHEMA=1;
 export const SUMMARY_LANGUAGES=['zh-CN','zh-TW','en-US'];
 const REGIONS=['US','HK','CA'];
@@ -47,12 +56,17 @@ export function toolCardName(card){
  return product&&/\p{Nd}/u.test(product)?product:assistantCardName(card);
 }
 
-/** The summary for one turn: held cards only (a hidden card is not held), in a fixed shape. */
-export function buildWalletSummary({cards,day,language,pointValues=[]}){
+/** The wallet's cards in the summary, in its order: summaryCards(summary)[i] stands for summaryHeld(cards)[i]. */
+export function summaryHeld(cards){
  // A card of an unknown issuer goes along once the user gave it a card type, under that product's bank; its
  // institution name is not sent.
- const held=heldCards(cards).map(c=>c.genericBank&&matchCardProduct(c).product?{...c,bank:matchCardProduct(c).product.bank,genericBank:undefined}:c)
+ return heldCards(cards).map(c=>c.genericBank&&matchCardProduct(c).product?{...c,bank:matchCardProduct(c).product.bank,genericBank:undefined}:c)
   .filter(c=>BANKS.has(c.bank)&&REGIONS.includes(c.region)).slice(0,MAX_CARDS);
+}
+
+/** The summary for one turn: held cards only (a hidden card is not held), in a fixed shape. */
+export function buildWalletSummary({cards,day,language,pointValues=[]}){
+ const held=summaryHeld(cards);
  return {
   schema:SUMMARY_SCHEMA,
   day,

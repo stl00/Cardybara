@@ -127,10 +127,14 @@ for (const down of [false, true]) test(`one reminder switch asks permission and 
   await withPhone(async c => {
     await loaded(c);
     await c.evaluate(`window.__pushDown=${down}`);
+    assert.equal(await c.evaluate(`localStorage.getItem('cardybara-reminders-v1')`), null, 'nothing is on before the switch');
     await c.tap('.reminder-settings button[role=switch]');
     await c.until(down ? `document.querySelector('.reminder-settings .ant-alert-warning')` : `document.querySelector('.reminder-settings').innerText.includes('Web Push')`, 'the result of the one switch', 15000);
     assert.equal(await c.evaluate('window.__asked'), 1, 'permission asked once');
     assert.equal(await c.evaluate(`${SWITCH}.getAttribute('aria-checked')`), 'true');
+    // #704: the one switch is the only choice; bill reminders come with it, 3 days ahead.
+    const settings = await c.evaluate(`JSON.parse(localStorage.getItem('cardybara-reminders-v1'))`);
+    assert.deepEqual({enabled: settings.enabled, bills: settings.bills, billDays: settings.billDays}, {enabled: true, bills: true, billDays: 3});
     assert.ok((await c.evaluate('window.__calls')).includes('GET /v1/push/key'));
     assert.equal(await c.evaluate(`[...document.querySelectorAll('.reminder-settings button')].some(b=>/closed/i.test(b.innerText)&&/Turn on/i.test(b.innerText))`), down, 'the separate button is only for a failed enable');
   }, {dir: buildDir, init: init(true) + PUSH});

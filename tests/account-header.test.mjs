@@ -37,6 +37,7 @@ window.fetch=async(url,init={})=>{url=String(url);if(!url.includes('/v2/account'
  if(path==='/v2/account/passkey/login/verify')return J(200,{...token(),email:${JSON.stringify(EMAIL)}});
  if(path==='/v2/account/passkey')return J(200,{passkeys:[]});
  if(path==='/v2/account/session')return method==='DELETE'?J(200,{status:'signed_out'}):body?.password===${JSON.stringify(PASSWORD)}?J(200,token()):J(401,{error:{code:'invalid_credentials'}});
+ if(path==='/v2/account/wallet'&&window.__walletFails>0){window.__walletFails--;return J(500,{error:{code:'error'}});}
  if(path==='/v2/account/wallet')return method==='GET'?J(200,{revision:0,formatVersion:null,document:null,updatedAt:null}):J(200,{revision:1,size:10});
  return J(400,{error:{code:'bad_request'}});};
 const buf=n=>new Uint8Array(n).buffer;
@@ -81,7 +82,7 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
       await c.tap('.app-header .account-avatar');
       await c.until(`document.querySelector('.account-drawer.ant-drawer-open .account-open-settings')`, 'the account sheet');
       await c.pause(400);
-      assert.equal(await c.evaluate(`document.querySelectorAll('.account-drawer .ant-btn').length`), 1, `${lang}: one action`);
+      assert.equal(await c.evaluate(`document.querySelectorAll('.account-drawer .ant-btn:not(.account-sync-now)').length`), 1, `${lang}: one action besides Sync now (#977)`);
       assert.equal(await c.evaluate(`!!document.querySelector('.account-drawer .ant-switch,.account-drawer .account-signout')`), false, `${lang}: no switch or sign out in the sheet`);
       assert.equal(await c.evaluate(`JSON.parse(localStorage.getItem('cardybara-sync-v1')).on`), true, `${lang}: sync is on`);
       for (const s of ['offline', 'error', 'synced']) {
@@ -120,6 +121,51 @@ test('phone: email sign-in from the header sheet, with the existing error text f
     await c.until(`document.querySelector('.app-header .account-avatar')`, 'the avatar after an email sign-in');
     const a = await c.audit();
     assert.ok(a.scrollWidth <= PHONE.width, 'no horizontal scroll');
+  }, {init: init('en-US')});
+});
+
+// #977: a Home Screen app has no reload button, so a failed sync can be retried from the account sheet.
+test('phone: after a failed sync, Sync now in the sheet ends synced without a reload', {timeout: 60000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
+  ensureBuild();
+  await withPhone(async c => {
+    await c.goto('/#overview');
+    await c.pause(1000);
+    await c.evaluate(`window.__walletFails=1;window.__samePage=true`);
+    await c.tap('.app-header .account-entry');
+    await c.until(`document.querySelector('.account-drawer.ant-drawer-open input[type=email]')`, 'the email form');
+    await c.pause(400);
+    await c.type('.account-drawer input[type=email]', EMAIL);
+    await c.type('.account-drawer input[autocomplete=current-password]', PASSWORD);
+    await c.tap('.account-drawer .account-email-submit');
+    await c.until(`document.querySelector('.app-header .account-avatar[data-sync=error]')`, 'the failed sync');
+    await c.pause(500);
+    // The sheet is mounted after the run ended: it still says how it ended.
+    await c.tap('.app-header .account-avatar');
+    await c.until(`document.querySelector('.account-drawer.ant-drawer-open .account-sync-now')`, 'Sync now in the sheet');
+    await c.pause(400);
+    const line = () => c.evaluate(`document.querySelector('.account-drawer .account-sync-status').innerText`);
+    assert.match(await line(), /Sync didn't work/);
+    const a = await c.audit();
+    assert.ok(a.scrollWidth <= PHONE.width, 'no horizontal scroll');
+    assert.deepEqual(a.small.filter(s => s.includes('account-sync-now')), [], 'a 44 px target');
+    await c.tap('.account-drawer .account-sync-now');
+    await c.until(`/^Synced/.test(document.querySelector('.account-drawer .account-sync-status').innerText)`, 'the line to end synced');
+    assert.equal(await c.evaluate(`window.__samePage`), true, 'no reload');
+
+    // The Settings row has the same button beside (not inside) the row that opens the account page.
+    await c.evaluate(`document.querySelector('.account-drawer .ant-drawer-mask').click();location.hash='settings'`);
+    await c.until(`!document.querySelector('.account-drawer.ant-drawer-open')&&document.querySelector('.account-row-card .account-sync-now')`, 'Sync now on the Settings row');
+    await c.pause(600);
+    const row = await c.audit();
+    assert.ok(row.scrollWidth <= PHONE.width, 'no horizontal scroll on Settings');
+    assert.deepEqual(row.small.filter(s => s.includes('account-sync-now')), [], 'a 44 px target on Settings');
+    const wallet = () => c.evaluate(`window.__calls.filter(x=>x.endsWith('/v2/account/wallet')).length`);
+    const before = await wallet();
+    await c.evaluate(`document.querySelector('.account-row-card .account-sync-now').scrollIntoView({block:'center'})`);
+    await c.pause(300);
+    await c.tap('.account-row-card .account-sync-now');
+    await c.until(`window.__calls.filter(x=>x.endsWith('/v2/account/wallet')).length>${before}`, 'a wallet request from the row');
+    assert.equal(await c.evaluate(`location.hash`), '#settings', 'the button does not open the account page');
   }, {init: init('en-US')});
 });
 

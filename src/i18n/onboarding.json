@@ -37,7 +37,7 @@
     "现在导出备份": "Export a backup now",
     "可选功能": "Optional extras",
     "到期提醒需要你允许通知权限；在 iPhone 上还需要先添加到主屏幕。": "Due-date reminders need your permission for notifications; on iPhone the app must be on the Home Screen first.",
-    "用卡助手会把你的问题、对话前文、持有的卡种、积分估值、是否填了年费日和助手请求的钱包查询结果发送到 Cardybara 服务来回答；不含卡号、余额或账单。": "To answer, the assistant sends your question, earlier turns of the conversation, the card products you hold, point valuations, whether each card has an annual fee date and the wallet lookups it asks for to the Cardybara service; never card numbers, balances or statements.",
+    "用卡助手会把你的问题、对话前文、持有的卡种、积分估值、是否填了年费日和助手请求的钱包查询结果发送到 Cardybara 服务来回答；不含卡号、账单和从银行读到的余额；你手动输入的积分余额只在你问到积分时发送（引用它的回答会随对话前文一起发送）。": "To answer, the assistant sends your question, earlier turns of the conversation, the card products you hold, point valuations, whether each card has an annual fee date and the wallet lookups it asks for to the Cardybara service; never card numbers, statements or balances read from a bank; a points balance you typed in is sent only when you ask about points (an answer that quotes it then travels with the earlier turns of the conversation).",
     "关闭": "Close",
     "跳过": "Skip",
     "上一步": "Back",
@@ -53,7 +53,8 @@
     "连接卡片": "Connect a card",
     "记下你的信用卡，就能看到福利、额度和年费日。数据默认只保存在这个浏览器里。": "Add your credit cards to see their benefits, credits and annual fee dates. By default the data stays in this browser.",
     "查看": "View",
-    "开启": "Turn on"
+    "开启": "Turn on",
+    "已经在别的设备用 Cardybara？": "Already use Cardybara on another device?"
   },
   "zh-TW": {
     "添加卡片": "新增卡片",
@@ -93,7 +94,7 @@
     "现在导出备份": "現在匯出備份",
     "可选功能": "可選功能",
     "到期提醒需要你允许通知权限；在 iPhone 上还需要先添加到主屏幕。": "到期提醒需要你允許通知權限；在 iPhone 上還需要先加到主畫面。",
-    "用卡助手会把你的问题、对话前文、持有的卡种、积分估值、是否填了年费日和助手请求的钱包查询结果发送到 Cardybara 服务来回答；不含卡号、余额或账单。": "用卡助手會把你的問題、對話前文、持有的卡種、積分估值、是否填了年費日和助手要求的錢包查詢結果傳送到 Cardybara 服務來回答；不含卡號、餘額或帳單。",
+    "用卡助手会把你的问题、对话前文、持有的卡种、积分估值、是否填了年费日和助手请求的钱包查询结果发送到 Cardybara 服务来回答；不含卡号、账单和从银行读到的余额；你手动输入的积分余额只在你问到积分时发送（引用它的回答会随对话前文一起发送）。": "用卡助手會把你的問題、對話前文、持有的卡種、積分估值、是否填了年費日和助手要求的錢包查詢結果傳送到 Cardybara 服務來回答；不含卡號、帳單和從銀行讀到的餘額；你手動輸入的積分餘額只在你問到積分時傳送（引用它的回答會隨對話前文一起傳送）。",
     "关闭": "關閉",
     "跳过": "跳過",
     "上一步": "上一步",
@@ -109,6 +110,7 @@
     "连接卡片": "連接卡片",
     "记下你的信用卡，就能看到福利、额度和年费日。数据默认只保存在这个浏览器里。": "記下你的信用卡，就能看到福利、額度和年費日。資料預設只保存在這個瀏覽器裡。",
     "查看": "查看",
-    "开启": "開啟"
+    "开启": "開啟",
+    "已经在别的设备用 Cardybara？": "已經在其他裝置使用 Cardybara？"
   }
 }

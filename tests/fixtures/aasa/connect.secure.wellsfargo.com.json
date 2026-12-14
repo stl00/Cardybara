@@ -1,0 +1,27 @@
+{
+ "applinks": {
+  "apps": [],
+  "details": [
+   {
+    "appIDs": [
+     "EAPVXQ657P.com.wf.enterprise.phone",
+     "4E5S3W9PH8.com.wf.mobilebanking"
+    ],
+    "paths": [
+     "/auth/login/ulink/*",
+     "/auth/login/p2pAmount/*",
+     "/services/wallet/paypal/return/*",
+     "/transferandpay/api/digitalwallets/v1/return/*",
+     "/transferandpay/selfpay/finicity/*",
+     "/xapi/product-service-research/explore/v1/router/ulink"
+    ]
+   }
+  ]
+ },
+ "webcredentials": {
+  "apps": [
+   "EAPVXQ657P.com.wf.enterprise.phone",
+   "4E5S3W9PH8.com.wf.mobilebanking"
+  ]
+ }
+}

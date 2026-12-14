@@ -1,4 +1,4 @@
-import React,{useSyncExternalStore} from 'react';
+import React from 'react';
 import {Button,Drawer,Segmented} from 'antd';
 import DownloadOutlined from '@ant-design/icons/es/icons/DownloadOutlined';
 import UploadOutlined from '@ant-design/icons/es/icons/UploadOutlined';
@@ -7,13 +7,10 @@ import RightOutlined from '@ant-design/icons/es/icons/RightOutlined';
 import EllipsisOutlined from '@ant-design/icons/es/icons/EllipsisOutlined';
 import {t,tx} from './i18n';
 import NavIcon,{CapybaraMark} from './NavIcon.jsx';
+import {usePhone} from './usePhone.js';
+import {useBackLayer} from './backLayer.js';
 
-// Phones are below antd's `md` (768 px). Read from matchMedia so the first render already knows, rather than
-// Grid.useBreakpoint, which reports nothing until after mount and would flash the desktop sider.
-const PHONE_QUERY='(max-width: 767px)';// the same edge as style.css's phone rules
-const subscribe=fn=>{if(typeof window==='undefined'||!window.matchMedia)return ()=>{};const m=window.matchMedia(PHONE_QUERY);m.addEventListener('change',fn);return ()=>m.removeEventListener('change',fn)};
-const phoneNow=()=>typeof window!=='undefined'&&!!window.matchMedia?.(PHONE_QUERY).matches;
-export function usePhone(){return useSyncExternalStore(subscribe,phoneNow,()=>false)}
+export {usePhone};
 
 // The phone tab bar (#498): the config's primary group with the assistant raised in the centre, then "More".
 export function MobileTabBar({groups,page,onGo,onMore,moreOpen=false,over=moreOpen}){
@@ -31,6 +28,7 @@ const LANGUAGE_OPTIONS=[{value:'zh-CN',label:'简'},{value:'zh-TW',label:'繁'},
 // The phone "More" sheet (#499): the config's more pages as tiles, backup, language and settings, then the footer links.
 // It opens above the tab bar, so the bar stays tappable (More closes it again) and nothing overlaps.
 export function MoreDrawer({open,onClose,afterOpenChange,...sheet}){
+ useBackLayer(open,onClose);
  return <Drawer rootClassName="more-drawer" placement="bottom" size="auto" open={open} onClose={onClose} afterOpenChange={afterOpenChange} closable={false} title={null} aria-label={t('更多')}><MoreSheet {...sheet}/></Drawer>;
 }
 // The drawer's contents, separate so it can be rendered and tested without the portal.

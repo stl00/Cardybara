@@ -1,6 +1,7 @@
 // #375: the wallet runs on a plain web origin with no `chrome` global. Bank collection, the parser and the extension-only
 // controls are absent there (manual entry only), the extension behaves as before, and every browser-extension call
 // lives in src/platform/extension.js.
+import './helpers/pin-language.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync,readFileSync} from 'node:fs';

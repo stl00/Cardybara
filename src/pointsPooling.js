@@ -81,12 +81,15 @@ export function programmeTotals(rows=[]){
   if(rule.pooling==='shared'){
    const newest=[...perCard,...records].sort((a,b)=>time(b)-time(a))[0];
    // Cards of one pool show one balance; different amounts mean a card may not be linked yet (the caveat).
-   return {...base,amount:newest.amount,date:newest.date,capturedAt:newest.capturedAt||null,basis:newest.card?'pool-reading':'record',readingsDiffer:new Set(perCard.map(r=>r.amount)).size>1};
+   return {...base,amount:newest.amount,date:newest.date,capturedAt:newest.capturedAt||null,basis:newest.card?'pool-reading':'record',...(newest.source==='manual'?{source:'manual'}:{}),
+    // A typed balance (#775) is not a card's reading, so it says nothing about whether the cards are linked.
+    readingsDiffer:new Set(perCard.filter(r=>r.source!=='manual').map(r=>r.amount)).size>1};
   }
   if(!perCard.length)return {...base,amount:records[0].amount,date:records[0].date,capturedAt:records[0].capturedAt||null,basis:'record',notCounted:records.slice(1).length};
   // A sum is only as fresh as its oldest card reading, so that date is the one shown.
   const ordered=perCard.toSorted((a,b)=>time(a)-time(b)),oldest=ordered[0];
-  return {...base,breakdown:perCard.map(r=>({card:r.card,amount:r.amount,date:r.date})),amount:perCard.reduce((n,r)=>n+r.amount,0),date:oldest.date,capturedAt:oldest.capturedAt||null,basis:'sum-of-cards',notCounted:records.length,readingsSpanDays:Math.round((time(ordered.at(-1))-time(oldest))/86400000)};
+  const manualCount=perCard.filter(r=>r.source==='manual').length;
+  return {...base,...(manualCount?{manualCount}:{}),breakdown:perCard.map(r=>({card:r.card,amount:r.amount,date:r.date,...(r.source==='manual'?{source:'manual'}:{})})),amount:perCard.reduce((n,r)=>n+r.amount,0),date:oldest.date,capturedAt:oldest.capturedAt||null,basis:'sum-of-cards',notCounted:records.length,readingsSpanDays:Math.round((time(ordered.at(-1))-time(oldest))/86400000)};
  });
  return {totals,covered};
 }

@@ -1,0 +1,46 @@
+{
+ "webcredentials": {
+  "apps": [
+   "EJYWG5SDM6.com.usbank.OmniMobileApp.dev",
+   "27AEX5C46Q.com.usbank.OmniMobileApp",
+   "9CG52YBRAY.com.usbank.icmobilebanking",
+   "E8DED973AB.com.usbank.icmobilebanking"
+  ]
+ },
+ "applinks": {
+  "apps": [],
+  "details": [
+   {
+    "appID": "EJYWG5SDM6.com.usbank.OmniMobileApp.dev",
+    "paths": [
+     "/deeplinks/modules/paypal/*",
+     "/authentify/authorize",
+     "/authentify/authorize/*"
+    ]
+   },
+   {
+    "appID": "27AEX5C46Q.com.usbank.OmniMobileApp",
+    "paths": [
+     "/deeplinks/modules/paypal/*",
+     "/authentify/authorize",
+     "/authentify/authorize/*"
+    ]
+   },
+   {
+    "appID": "9CG52YBRAY.com.usbank.icmobilebanking",
+    "paths": [
+     "/deeplinks/modules/paypal/*",
+     "/authentify/authorize",
+     "/authentify/authorize/*"
+    ]
+   },
+   {
+    "appID": "E8DED973AB.com.usbank.icmobilebanking",
+    "paths": [
+     "/authentify/authorize",
+     "/authentify/authorize/*"
+    ]
+   }
+  ]
+ }
+}

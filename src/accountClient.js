@@ -8,12 +8,16 @@ import {redirectWithSession} from './extensionSignIn.js';
 
 export const SYNC_CHANGE_EVENT='cardybara-sync-change';
 export const SYNC_STATUS_EVENT='cardybara-sync-status';
+export {SYNC_NOW_EVENT} from './walletSync.js';
 // Fired on this page whenever the stored session is written or dropped, so every account view (Settings, the header) agrees.
 export const ACCOUNT_CHANGE_EVENT='cardybara-account-change';
 // Asks the header's account entry to open its sign-in sheet (the Home Screen banner uses it).
 export const OPEN_ACCOUNT_EVENT='cardybara-open-account';
 const accountChanged=()=>{try{globalThis.window?.dispatchEvent?.(new Event(ACCOUNT_CHANGE_EVENT));}catch{}};
 export const PASSWORD_MIN=10;
+// Sliding sessions (#766): the gateway renews a session that has less than this left (half its 30-day window), so the
+// client asks only then. The gateway also caps a session at 365 days from sign-in.
+export const RENEW_WINDOW_SECONDS=15*86400;
 
 /** Gateway error codes the screens know, each with its own message (src/i18n/account.json); anything else is 'error'. */
 const KNOWN=new Set(['bad_request','weak_password','code_invalid','code_expired','invalid_credentials','email_unverified','account_locked','too_many_codes','mail_failed','account_unavailable','unauthorized','too_large','passkey_invalid','challenge_expired','passkey_unavailable']);
@@ -141,6 +145,36 @@ export function createAccountClient({gateway,storage=globalThis.localStorage,fet
   forgot:email=>call('POST','/v2/account/password/forgot',{email:norm(email)}),
   reset:async(email,code,password)=>keep(await call('POST','/v2/account/password/reset',{email:norm(email),code:norm(code),password}),norm(email)),
   changePassword:(currentPassword,newPassword)=>call('POST','/v2/account/password',{currentPassword,newPassword},{auth:true}),
+  /**
+   * Keeps a device in use signed in (#766): when the stored session has less than RENEW_WINDOW_SECONDS left, one
+   * POST /v2/account/session/renew, and the new expiry is written here and to the platform mirror like a sign-in.
+   * Signed out, expired or outside the window: no request. A refusal (401 included) leaves the stored session as it
+   * is, so the next signed-in call takes today's signed-out path.
+   */
+  async renewIfDue(){
+   let v=null;try{v=JSON.parse(storage.getItem(ACCOUNT_SESSION_KEY));}catch{/* unreadable */}
+   if(typeof v?.token!=='string'||!v.token||!Number.isFinite(v.expiresAt))return {ok:false,code:'unauthorized'};
+   const left=v.expiresAt-now()/1000;
+   if(left<=0)return {ok:false,code:'unauthorized'};
+   if(left>=RENEW_WINDOW_SECONDS)return {ok:true,renewed:false,expiresAt:v.expiresAt};
+   const r=await call('POST','/v2/account/session/renew',undefined,{auth:true});
+   if(!r.ok)return r;
+   if(!Number.isFinite(r.expiresAt))return {ok:false,code:'error'};
+   // Only if the stored session is still the one renewed (a sign-out or another sign-in may have happened meanwhile).
+   if(tokenOf(storage)!==v.token)return {ok:false,code:'unauthorized'};
+   if(r.expiresAt!==v.expiresAt)writeSession(storage,{token:v.token,expiresAt:r.expiresAt},typeof v.email==='string'?v.email:'',mirror);
+   return {ok:true,renewed:r.expiresAt>v.expiresAt,expiresAt:r.expiresAt};
+  },
+  /**
+   * Everything the server holds for this account (#802): GET /v2/account/export with the bearer token and no body.
+   * Answers `{ok:true,data}` with the gateway's JSON body, or the usual `{ok:false,code}` (401 is 'unauthorized').
+   */
+  async exportAccount(){
+   const r=await call('GET','/v2/account/export',undefined,{auth:true});
+   if(!r.ok)return r;
+   const {ok:_ok,...data}=r;
+   return {ok:true,data};
+  },
   /** Signs out on the server when it can be reached; the session is dropped here either way. Local data is untouched. */
   async signOut(){
    const r=await call('DELETE','/v2/account/session',undefined,{auth:true});

@@ -10,11 +10,11 @@ export function popupLanguage(stored=readStored(),browser=globalThis.navigator?.
 function readStored(){try{return globalThis.localStorage?.getItem(LANGUAGE_KEY);}catch{return null;}}
 export const fill=(text,...values)=>values.reduce((out,v,i)=>out.replaceAll('{'+i+'}',v),text);
 // The same files the wallet's BankMark uses; a bank with none gets its initial.
-const MARKS={'Amex US':'amex.svg','Amex HK':'amex.svg','Amex CA':'amex.svg',Chase:'chase.ico','HSBC HK':'hsbc.png','SC HK':'sc.png',BOA:'boa.png'};
+const MARKS={'Amex US':'amex.svg','Amex HK':'amex.svg','Amex CA':'amex.svg',Chase:'chase.ico','HSBC HK':'hsbc.png','SC HK':'sc.png',BOA:'boa.png','Citi US':'citi.png'};
 const NAMES={
- 'zh-CN':{'Amex US':'Amex 美国','Amex HK':'Amex 香港','Amex CA':'Amex 加拿大','HSBC HK':'香港汇丰','SC HK':'香港渣打','BOA':'Bank of America'},
- 'zh-TW':{'Amex US':'Amex 美國','Amex HK':'Amex 香港','Amex CA':'Amex 加拿大','HSBC HK':'香港滙豐','SC HK':'香港渣打','BOA':'Bank of America'},
- 'en-US':{'Amex US':'Amex US','Amex HK':'Amex Hong Kong','Amex CA':'Amex Canada','HSBC HK':'HSBC Hong Kong','SC HK':'SC Hong Kong','BOA':'Bank of America'}
+ 'zh-CN':{'Amex US':'Amex 美国','Amex HK':'Amex 香港','Amex CA':'Amex 加拿大','HSBC HK':'香港汇丰','SC HK':'香港渣打','BOA':'Bank of America','Citi US':'Citi'},
+ 'zh-TW':{'Amex US':'Amex 美國','Amex HK':'Amex 香港','Amex CA':'Amex 加拿大','HSBC HK':'香港滙豐','SC HK':'香港渣打','BOA':'Bank of America','Citi US':'Citi'},
+ 'en-US':{'Amex US':'Amex US','Amex HK':'Amex Hong Kong','Amex CA':'Amex Canada','HSBC HK':'HSBC Hong Kong','SC HK':'SC Hong Kong','BOA':'Bank of America','Citi US':'Citi'}
 };
 export const bankName=(bank,language)=>NAMES[language]?.[bank]||bank;
 export function bankMark(bank,doc=document){

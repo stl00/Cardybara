@@ -44,6 +44,13 @@
    "title": "Chase · Sapphire Reserve for Business card page (Points Boost offer details)",
    "authority": "official",
    "checkedAt": "2026-11-18"
+  },
+  {
+   "id": "amex-schwab-platinum-terms",
+   "url": "https://www.americanexpress.com/us/credit-cards/card-application/apply/partner/print/personal-card/csb/charles-schwab-platinum-card/ep-ADAP?print=false",
+   "title": "American Express · Platinum Card Exclusively for Charles Schwab, application terms (Invest with Rewards)",
+   "authority": "official",
+   "checkedAt": "2026-12-03"
   }
  ],
  "redemptions": [
@@ -203,6 +210,20 @@
    "checkedAt": "2026-11-16",
    "textEn": "American Express Business Checking Account with a linked Business Platinum Card = 1,000 points for a $10 deposit up to the first 1,000,000 points per calendar year, then 1,000 points for an $8 deposit.",
    "textZh": "美国 Business Checking 账户且关联 Business Platinum 卡：每年前 100 万点按 1,000 点兑 10 美元存入，超出部分按 1,000 点兑 8 美元。"
+  },
+  {
+   "id": "mr-schwab-deposit-schwab-platinum",
+   "programmeId": "programme.amex-membership-rewards-us",
+   "region": "US",
+   "kind": "deposit",
+   "centsPerPoint": 1.1,
+   "dependsOn": "eligible-schwab-account-with-schwab-platinum",
+   "sourceIds": [
+    "amex-schwab-platinum-terms"
+   ],
+   "checkedAt": "2026-12-03",
+   "textEn": "Invest with Rewards: the Basic Card Member of the Platinum Card Exclusively for Charles Schwab can redeem points for deposits to an eligible Schwab account at 10,000 points for a $110 deposit for up to 1,000,000 points per calendar year, then 10,000 points for an $80 deposit.",
+   "textZh": "Invest with Rewards：Schwab Platinum 卡的主卡持卡人可把点数存入符合条件的 Schwab 账户，每个自然年前 100 万点按 10,000 点兑 110 美元，超出部分按 10,000 点兑 80 美元。"
   },
   {
    "id": "mr-checking-deposit-standard",

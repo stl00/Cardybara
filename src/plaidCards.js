@@ -1,5 +1,6 @@
 // Plaid-linked credit cards in the wallet (PLAID_PLAN.md). A Plaid card fills a wallet card's billing-cycle fields when it
-// is the same card: either the user said so in the Plaid panel (a manual link, kept in PLAID_LINKS_KEY), or, failing
+// is the same card: either the user said so in the Plaid panel (a manual link, kept in PLAID_LINKS_KEY and synced with the wallet,
+// #803), or, failing
 // that, the same issuer (from the institution's name) and the same last four digits. Each field is taken only when
 // Plaid's read is newer than what the card already holds, and is marked with the source {method:'plaid'} so the card
 // details say where it came from. A Plaid card that matches no wallet card is added to the wallet as a manual card on its
@@ -15,6 +16,8 @@
 
 import {PLAID_CHANGE_EVENT} from './plaidClient.js';
 import {genericBankName,BARCLAYS_US} from './manualBanks.js';
+import {matchCardProduct} from './productCatalog.js';
+import {cleanPageName} from './cardName.js';
 
 // Issuer from the institution name: the US issuers the catalogue knows. Anything else matches none of them. The names that
 // are also common words are matched only at the start.
@@ -50,12 +53,31 @@ export function plaidCardKey(p){
  const inst=p?.institutionId||p?.institution;
  return typeof inst==='string'&&inst&&typeof p?.mask==='string'&&p.mask?['m',inst,p.mask,p.subtype||''].join('|'):null;
 }
-const cleanLinks=v=>(Array.isArray(v)?v:[]).filter(l=>l&&typeof l.key==='string'&&l.key.length<=300&&typeof l.cardId==='string'&&/^[a-zA-Z0-9-]{1,64}$/.test(l.cardId)).slice(-100);
+// A link holds the Plaid card's key and the wallet card's id, nothing else: it follows the wallet to other devices
+// (document section plaidLinks, #803), so no amount, token or other Plaid id is ever kept with it.
+const MAX_LINKS=100;
+const validLink=l=>!!l&&typeof l.key==='string'&&l.key.length>0&&l.key.length<=300&&typeof l.cardId==='string'&&/^[a-zA-Z0-9-]{1,64}$/.test(l.cardId);
+const cleanLinks=v=>(Array.isArray(v)?v:[]).filter(validLink).map(({key,cardId})=>({key,cardId})).slice(-MAX_LINKS);
+/** Fired after this device's links change, so sync pushes them (walletSync.js CHANGE_EVENTS). */
+export const PLAID_LINKS_CHANGE_EVENT='cardybara-plaid-links-change';
 export function readPlaidLinks(storage){try{return cleanLinks(JSON.parse(storage.getItem(PLAID_LINKS_KEY)));}catch{return [];}}
 export function savePlaidLinks(storage,links,win=globalThis.window){
  try{storage.setItem(PLAID_LINKS_KEY,JSON.stringify(cleanLinks(links)));}catch{}
- try{win?.dispatchEvent?.(new Event(PLAID_CHANGE_EVENT));}catch{}
+ for(const ev of [PLAID_CHANGE_EVENT,PLAID_LINKS_CHANGE_EVENT])try{win?.dispatchEvent?.(new Event(ev));}catch{}
 }
+/** One link per Plaid card and per wallet card; a later row wins over an earlier one for either. */
+export function normalizePlaidLinks(links){
+ const out=[];
+ for(const l of cleanLinks(links)){const i=out.findIndex(o=>o.key===l.key||o.cardId===l.cardId);if(i>=0)out.splice(i,1);out.push(l);}
+ return out;
+}
+/** The document section's rows, checked whole: a malformed section is refused before anything is written. */
+export function plaidLinksSection(section){
+ if(section?.schema!==1||!Array.isArray(section.links)||section.links.length>MAX_LINKS||!section.links.every(validLink))throw Error('invalid_plaid_links_backup');
+ return cleanLinks(section.links);
+}
+/** Import: this device's links with the backup's added; the backup's link wins for a Plaid card or wallet card both link. */
+export const mergePlaidLinks=(links,section)=>normalizePlaidLinks([...cleanLinks(links),...plaidLinksSection(section)]);
 /** The links with this Plaid card linked to `cardId` (null removes its link). A wallet card takes one Plaid card at most. */
 export function withPlaidLink(links,plaidCard,cardId){
  const key=plaidCardKey(plaidCard);if(!key)throw Error('invalid_plaid_card');
@@ -89,10 +111,28 @@ export function matchPlaidCards(walletCards,plaidCards,links=[]){
  return pairs;
 }
 
-/** Plaid's account name without long digit runs (newWalletCard refuses anything that could be a card number), or ''. */
+const cleanName=n=>typeof n==='string'?n.replace(/(?:\d[ -]?){5,}/g,'').replace(/\s+/g,' ').trim():'';
+const usableName=n=>!!n&&n.length<=100&&!/[<>\u0000-\u001f]/.test(n);
+/**
+ * Plaid's account name without long digit runs (newWalletCard refuses anything that could be a card number), or ''.
+ * Plaid gives two names (`name`, `officialName`); the order is the issuer's usual one, except that when exactly one of the
+ * two is a catalogue match for the card's bank (matchCardProduct, as today) that one is used (#923). Both matching, or
+ * neither, keeps the usual order.
+ */
 export function plaidAccountName(p){
- return (NAME_FIRST.has(issuerOf(p?.institution))?[p?.name,p?.officialName]:[p?.officialName,p?.name]).map(n=>typeof n==='string'?n.replace(/(?:\d[ -]?){5,}/g,'').replace(/\s+/g,' ').trim():'').find(n=>n&&n.length<=100&&!/[<>\u0000-\u001f]/.test(n))||'';
+ const issuer=issuerOf(p?.institution),usual=(NAME_FIRST.has(issuer)?[p?.name,p?.officialName]:[p?.officialName,p?.name]).map(cleanName).filter(usableName);
+ if(usual.length>1&&usual[0]!==usual[1]){
+  const bank=issuer||genericBankName(p?.institution);
+  if(bank){
+   const hit=n=>matchCardProduct({bank,region:'US',name:cleanPageName(n)||n,...(issuer?{}:{genericBank:true})}).status==='matched';
+   const [a,b]=usual.map(hit);
+   if(a!==b)return a?usual[0]:usual[1];
+  }
+ }
+ return usual[0]||'';
 }
+/** Both of Plaid's cleaned names: a wallet card still carrying either one was named by Plaid, not by the user. */
+export const plaidNames=p=>[p?.name,p?.officialName].map(cleanName).filter(usableName);
 
 /**
  * The new manual wallet card for an unmatched Plaid card ({bank,name,tail} for newWalletCard, with genericBank for an
@@ -157,7 +197,9 @@ export function applyPlaid(wallet,plaidCards,{links=[],pairs}={}){
   const p=byId.get(card.id);
   if(!p||!Number.isFinite(p.readAt))return card;
   const readAt=new Date(p.readAt*1000).toISOString();
-  const next={...card,fieldDates:{...card.fieldDates},fieldSources:{...card.fieldSources},plaid:{itemId:p.itemId,accountId:p.accountId,accountName:plaidAccountName(p),aprs:p.aprs||[],statementDate:p.statementDate,isOverdue:p.isOverdue}};
+  // A card added under Plaid's other name (#923) and never renamed by the user takes the chosen name, so it reads like a new one.
+  const accountName=plaidAccountName(p),renamed=card.identitySource!=='bank-page'&&!card.userSet?.includes('name')&&accountName&&card.name!==accountName&&plaidNames(p).includes(card.name);
+  const next={...card,...(renamed?{name:accountName}:{}),fieldDates:{...card.fieldDates},fieldSources:{...card.fieldSources},plaid:{itemId:p.itemId,accountId:p.accountId,accountName,aprs:p.aprs||[],statementDate:p.statementDate,isOverdue:p.isOverdue}};
   for(const [k,from] of FIELDS){
    const v=p[from];
    if(v==null)continue;

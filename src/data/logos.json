@@ -317,7 +317,11 @@
   "服装零售品牌": "shopping",
   "Microsoft 数字商店": "shopping",
   "外卖配送": "dining",
-  "网络、流媒体、电话和电视": "entertainment"
+  "网络、流媒体、电话和电视": "entertainment",
+  "Holland America Line 消费": "travel",
+  "Princess 消费": "travel",
+  "Priceline 预订": "travel",
+  "Avis 和 Budget 租车": "ground-transport"
  },
  "brands": [
   {

@@ -1,5 +1,23 @@
+import {parseMonthDay,readDayOf} from './dueYear.js';
 export const LIVE_KEY='cardybara-bank-live-v1';
 const numeric=['balance','available','statement','statementClosing','minimum','creditLimit','bankRawBalance','offers'];
+// The bank statements that nothing needs paying, the only text a no-payment reading may hold.
+export const NO_PAYMENT=/^(?:暫時毋須付款|暂时毋须付款|No payment (?:is )?(?:required|due)|Payment not required at this time|You (?:don['’]t|do not) have a payment due right now)(?:[。.!！])?$/i;
+// The non-numeric readings (#721), each with the one format it may take; anything else is not a reading.
+const TEXT_READINGS={
+ due:v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&readDayOf(v)===v,
+ // Month and day as printed: no year is added here, the wallet infers it from the read day (cardDue).
+ duePartial:v=>v.length<=20&&v===v.trim()&&!/[\r\n]/.test(v)&&parseMonthDay(v)!==null,
+ autopay:v=>v==='on'||v==='off',
+ paymentStatus:v=>NO_PAYMENT.test(v),
+ // The statement closing date a bank prints with its year (Citi, #788).
+ statementDate:v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&readDayOf(v)===v,
+};
+export const TEXT_READING_FIELDS=Object.keys(TEXT_READINGS);
+// Readings kept on this device only, not in the synced wallet: a field an older build would drop when it merges waits here
+// for the next wallet format bump (a test enforces it). The statement date (#788) joined the synced readings with format 6.
+export const LOCAL_ONLY_READINGS=[];
+export const validReading=(key,v)=>numeric.includes(key)?typeof v==='number'&&Number.isFinite(v):Object.hasOwn(TEXT_READINGS,key)&&typeof v==='string'&&TEXT_READINGS[key](v);
 export function mergeBankResult(previous,result){
  const map=new Map((previous?.patches||[]).map(p=>[p.id,p]));
  for(const patch of result.patches||[]){
@@ -13,12 +31,13 @@ export function applyLive(base,live={}){
  const cards=base.cards.map(card=>{
   const entry=live[card.bank],patch=entry?.patches?.find(p=>p.id===card.id);
   if(!patch||!Number.isFinite(Date.parse(patch.capturedAt)))return card;
-  const next={...card,fieldDates:{...Object.fromEntries(['balance','available','statement','statementClosing','minimum','creditLimit','due','autopay','offers'].filter(k=>card[k]!=null).map(k=>[k,card.updated+'T00:00:00Z'])),...card.fieldDates}};
+  const next={...card,fieldDates:{...Object.fromEntries(['balance','available','statement','statementClosing','minimum','creditLimit','due','autopay','offers','statementDate'].filter(k=>card[k]!=null).map(k=>[k,card.updated+'T00:00:00Z'])),...card.fieldDates}};
   for(const [k,v]of Object.entries(patch.fields||{})){
-   if(!numeric.includes(k)||!Number.isFinite(v))continue;
-   // A card the bank page found has no seed date (`updated`), so any reading is newer than what it holds.
-   const oldDate=card.fieldDates?.[k]||(card.updated?card.updated+'T00:00:00Z':''),fieldTime=patch.fieldCapturedAt?.[k]||patch.capturedAt;
-   if(!Number.isFinite(Date.parse(fieldTime))||fieldTime<oldDate)continue;
+   if(!validReading(k,v))continue;
+   // A card the bank page found has no seed date (`updated`), so any reading is newer than what it holds. For a date,
+   // autopay or payment status only a value the card holds can be newer: `updated` moves with the balance (#585, #626).
+   const held=numeric.includes(k)||card[k]!=null,oldDate=held?card.fieldDates?.[k]||(card.updated?card.updated+'T00:00:00Z':''):'',fieldTime=patch.fieldCapturedAt?.[k]||patch.capturedAt;
+   if(!Number.isFinite(Date.parse(fieldTime))||(oldDate&&Date.parse(fieldTime)<Date.parse(oldDate)))continue;
    next[k]=v;next.fieldDates[k]=fieldTime;
    if(patch.fieldSources?.[k])next.fieldSources={...next.fieldSources,[k]:patch.fieldSources[k]};
   }

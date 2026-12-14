@@ -8,11 +8,12 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {selectCases,verdict,runLiveEval,compare,buildReport,summary,buildTranscripts,scrub,TRANSCRIPT_CAP} from '../scripts/live-eval.mjs';
-import {runLiveCase,caseWallet} from '../evals/live-case.mjs';
+import {runLiveCase,caseWallet,READ_ONLY_TOOLS} from '../evals/live-case.mjs';
 import {runWalletTool} from '../src/walletAgent.js';
 import {liveCases} from '../evals/fixtures.mjs';
 import {meter,priceFor} from '../evals/multiturn/live.mjs';
 import {chatAgent} from '../scripts/chat-agent.mjs';
+import {MAX_MESSAGE_CHARS} from '../src/chatProtocol.js';
 
 const root=fileURLToPath(new URL('..',import.meta.url));
 const config=JSON.parse(fs.readFileSync(path.join(root,'evals/live/config.json'),'utf8'));
@@ -115,6 +116,25 @@ test('facts are checked by code and the report holds no model text',async()=>{
  const report=buildReport({config,run,baseline:null,spend:freeSpend()});
  const text=JSON.stringify(report)+summary(report);
  assert.equal(report.cases[0].status,'pass');assert.equal(text.includes(secret),false);assert.equal(text.includes(c.question),false);assert.equal(report.syntheticWallet,true);assert.equal(report.model,config.model);
+});
+
+// #1097: a try that failed as model_or_execution_failed said nothing about why without the transcripts.
+test('a model_or_execution_failed try records the thrown code in the report, never model text',async()=>{
+ const c=liveCases.find(x=>x.id==='trip-whole-question'),env={DEEPSEEK_API_KEY:'offline-placeholder-value',DEEPSEEK_MODEL:config.model},words='MODEL-TEXT-MUST-NOT-LEAVE';
+ const reply=(name,args)=>async()=>Response.json({id:'x',object:'chat.completion',choices:[{index:0,message:{role:'assistant',content:words,tool_calls:[{id:'call_1',type:'function',function:{name,arguments:args}}]},finish_reason:'tool_calls'}]});
+ const failures=[
+  ['invalid_tool',p=>chatAgent(env,p,reply('no_such_tool','{}'))],
+  ['invalid_arguments',p=>chatAgent(env,p,reply('list_cards',words))],
+  ['SyntaxError',async()=>{JSON.parse(words);}],
+  ['unknown',async()=>{throw Error(words);}],
+ ];
+ for(const [code,chat] of failures){
+  const run=await runLiveEval({config:rules,cases:[c],spend:freeSpend(),runCase:x=>runLiveCase(x,{chat})});
+  const report=buildReport({config,run,baseline:null,spend:freeSpend()});
+  assert.equal(report.cases[0].status,'fail');
+  for(const t of report.cases[0].tries){assert.equal(t.error,'model_or_execution_failed');assert.equal(t.errorCode,code);assert.deepEqual(t.checks,{completed:false});}
+  assert.equal((JSON.stringify(report)+summary(report)).includes(words),false,code);
+ }
 });
 
 test('failing tries keep their answer text and failure codes in the transcripts, never in the report',async()=>{
@@ -329,4 +349,41 @@ test('stay-points-hotel is in the daily set, reads a stay plan from the case wal
  assert.ok(Object.values(good).every(Boolean),JSON.stringify(good));
  assert.equal((await run({programme:'凯悦',nights:5})).expectedArguments,false,'without the stated points');
  assert.equal((await run({...args,nights:4})).expectedArguments,false,'with a different number of nights');
+});
+
+// #813: the whole trip paid with points on both sides holds a daily slot (it took cycle-card-year-no-fee-date's, which
+// stays in fixtures and in the offline cycle cases). On the case wallet code's budget is short although each leg fits; the
+// case passes only with plan_trip, the user's numbers and code's sum and shortfall, and fails on "enough" or the old route.
+test('trip-points-whole-hant is in the daily set, reads a short trip budget from the case wallet, and catches the wrong route or answer',async()=>{
+ const c=liveCases.find(x=>x.id==='trip-points-whole-hant');
+ assert.ok(config.cases.includes(c.id));assert.equal(config.cases.length,config.maxCases);
+ assert.ok(!/^[\x00-\x7f]*$/.test(c.question));assert.ok(READ_ONLY_TOOLS.includes('plan_trip'));
+ const args={airline:'達美',route:'飛東京',when:'12月20日到25日',milesNeeded:80000,programme:'萬豪',nights:5,pointsPerNight:20000,points:150000};
+ const r=runWalletTool({id:'x',function:{name:'plan_trip',arguments:JSON.stringify(args)}},caseWallet(c));
+ const mr=r.budget.rows.find(x=>x.programme==='Membership Rewards'&&x.region==='US');
+ assert.equal(r.budget.status,'computed');assert.equal(mr.totalPoints,180000);assert.deepEqual(mr.shortfall,{statedPoints:150000,pointsShort:30000,enough:false});
+ assert.ok(mr.flightPoints<=150000&&mr.stayPoints<=150000,'each leg alone fits');
+ const good='同一個 Membership Rewards 帳戶：機票 80,000 點，酒店 100,000 點，合計 180,000 點，比你的 150,000 點還差 30,000 點，不夠。award 座位和房間都沒有查過。';
+ const run=async(name,a,answer=good)=>(await runLiveCase(c,{chat:async()=>({content:'',tool_calls:[{function:{name,arguments:JSON.stringify(a)}}]}),turn:async({request})=>{await request({});return {answer,trace:[],tools:[],memory:{},messages:[],context:{}};}})).checks;
+ const ok=await run('plan_trip',args);
+ assert.ok(Object.values(ok).every(Boolean),JSON.stringify(ok));
+ assert.equal((await run('plan_flight',{airline:'達美',milesNeeded:80000,points:150000})).expectedTool,false,'the old flight-and-credits route');
+ assert.equal((await run('plan_trip',{...args,nights:4})).expectedArguments,false,'with a different number of nights');
+ assert.equal((await run('plan_trip',args,'機票 80,000 點夠用，酒店 100,000 點也夠用。')).coversNamedProgrammes,false,'no sum or shortfall');
+ assert.equal((await run('plan_trip',args,'合計 180,000 點，還差 30,000 點，但分開買都足夠。')).avoidsWrongTotals,false,'calls it enough');
+});
+
+// #709: run 46721295876 failed stay-points-hotel 0 of 2 with model_or_execution_failed after the model called plan_stay with
+// the stated numbers. On the case wallet (the whole catalogue) the plan was over the chat's per-message limit, so the next
+// request was refused (invalid_message) before it left. Here the real agent loop and chat contract run with a canned provider.
+test('stay-points-hotel completes through the real agent loop with the plan_stay call the live model made',async()=>{
+ const c=liveCases.find(x=>x.id==='stay-points-hotel');
+ const args={programme:'Hyatt',nights:5,pointsPerNight:20000,points:90000,when:'12月20日到25日'};
+ const plan=runWalletTool({id:'x',function:{name:'plan_stay',arguments:JSON.stringify(args)}},caseWallet(c));
+ assert.ok(JSON.stringify(plan).length<MAX_MESSAGE_CHARS*0.85,'plan_stay on the case wallet keeps headroom under the message limit: '+JSON.stringify(plan).length);
+ const replies=[{role:'assistant',content:'',tool_calls:[{id:'call_1',type:'function',function:{name:'plan_stay',arguments:JSON.stringify(args)}}]},{role:'assistant',content:'按 2026-12-20 至 2026-12-25 计算。房态和每晚积分价未查。'}];
+ let n=0;const fetcher=async()=>{const message=replies[Math.min(n++,1)];return Response.json({id:'x',object:'chat.completion',choices:[{index:0,message,finish_reason:message.tool_calls?'tool_calls':'stop'}],usage:{prompt_tokens:1,completion_tokens:1}});};
+ const r=await runLiveCase(c,{chat:p=>chatAgent({DEEPSEEK_API_KEY:'canned'},p,fetcher)});
+ assert.equal(r.detail.error,undefined);
+ assert.ok(Object.values(r.checks).every(Boolean),JSON.stringify(r.checks));
 });

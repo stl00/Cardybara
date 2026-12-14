@@ -1,5 +1,5 @@
 -- Accounts and the server copy of the wallet (stl00/Cardybara#412). Applied with
--- `npx wrangler@4.150.0 d1 migrations apply cardybara-accounts --config gateway/wrangler.jsonc` (docs/GATEWAY.md "Accounts").
+-- `npx wrangler@4.155.0 d1 migrations apply cardybara-accounts --config gateway/wrangler.jsonc` (docs/GATEWAY.md "Accounts").
 -- Every table that can hold a user's row is listed in TABLES in gateway/src/accounts.js; deleting an account empties each.
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,

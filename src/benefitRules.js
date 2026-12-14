@@ -1,11 +1,18 @@
-import {benefitProfileView,benefitSourceView,hsbcRewardCashView} from './knowledge.js';
+import {benefitProfileView,benefitSourceView,hsbcRewardCashView,knowledgeManifest} from './knowledge.js';
 const data={profiles:benefitProfileView(),sources:benefitSourceView,hsbcRewardCash:hsbcRewardCashView};
 import {matchCardProduct} from './productCatalog.js';
 import {anniversaryPeriod,feeMonthPeriod} from './feeDate.js';
 export const benefitProfiles=data.profiles;
 export const benefitSources=data.sources;
 export const hsbcRewardCash=data.hsbcRewardCash;
-export function profileForCard(card){const m=matchCardProduct(card);return m.status==='matched'?data.profiles.find(p=>p.productId===m.product.id)||null:null;}
+const profilesAt=new Map();
+/** The profile of a card's product. `asOf` resolves the knowledge as of that day instead of the shipped manifest day (tests, and a wallet read after a later-dated revision starts). */
+export function profileForCard(card,{asOf}={}){
+ const m=matchCardProduct(card);if(m.status!=='matched')return null;
+ let profiles=data.profiles;
+ if(asOf&&asOf!==knowledgeManifest.asOf){if(!profilesAt.has(asOf))profilesAt.set(asOf,benefitProfileView({asOf}));profiles=profilesAt.get(asOf);}
+ return profiles.find(p=>p.productId===m.product.id)||null;
+}
 const isDate=value=>typeof value==='string'&&/^20\d{2}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
 /** account.feeDate is the annual fee date the user set on the card; only it gives an anniversary cycle. */
 export function benefitPeriod(rule,asOf,account={}){

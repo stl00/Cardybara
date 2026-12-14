@@ -1,0 +1,106 @@
+{
+ "applinks": {
+  "apps": [],
+  "details": [
+   {
+    "appID": "LX2JP43HTV.com.barclaycardus.iphonesvc",
+    "paths": [
+     "/score/*",
+     "/balancetransfer/*",
+     "/register/*",
+     "/openApp",
+     "/payment/*",
+     "/mystatements/*",
+     "/digitalwallets/*",
+     "/easypay/howitworks/*",
+     "/myrewards/*",
+     "/rewardscenter/*",
+     "/accountsummary/*",
+     "/activate/*",
+     "/myactivity/*",
+     "/managecard/*",
+     "/documents/*",
+     "/rewardsactivity/*",
+     "/alerts/*",
+     "/gopaperless/*",
+     "/repeat/*",
+     "/adduser/*",
+     "/ratesale/*",
+     "/controlcard/*",
+     "/checkmyrate/*",
+     "/fundnow/*",
+     "/paymentactivity/*",
+     "/spendtracker/*",
+     "/mytravel/*",
+     "/ordercard/*",
+     "/chat/*",
+     "/spendoffer/*",
+     "/smt/*",
+     "/upload/*",
+     "/refer/*",
+     "/easypayEnrolledTransactions/*",
+     "/easypayEligibleTransactions/*",
+     "/SCRABenefits/*",
+     "/makepayment/*",
+     "/paymentprogram/*",
+     "/managepin/*",
+     "/income/*"
+    ]
+   },
+   {
+    "appID": "DBUTFWAU2B.com.barclaycardusenterprise.iphonesvc",
+    "paths": [
+     "/score/*",
+     "/balancetransfer/*",
+     "/register/*",
+     "/openApp",
+     "/payment/*",
+     "/mystatements/*",
+     "/digitalwallets/*",
+     "/easypay/howitworks/*",
+     "/myrewards/*",
+     "/rewardscenter/*",
+     "/accountsummary/*",
+     "/activate/*",
+     "/myactivity/*",
+     "/managecard/*",
+     "/documents/*",
+     "/rewardsactivity/*",
+     "/alerts/*",
+     "/gopaperless/*",
+     "/repeat/*",
+     "/adduser/*",
+     "/ratesale/*",
+     "/controlcard/*",
+     "/checkmyrate/*",
+     "/fundnow/*",
+     "/paymentactivity/*",
+     "/spendtracker/*",
+     "/mytravel/*",
+     "/ordercard/*",
+     "/chat/*",
+     "/spendoffer/*",
+     "/smt/*",
+     "/upload/*",
+     "/refer/*",
+     "/easypayEnrolledTransactions/*",
+     "/easypayEligibleTransactions/*",
+     "/SCRABenefits/*",
+     "/makepayment/*",
+     "/paymentprogram/*",
+     "/managepin/*",
+     "/income/*"
+    ]
+   }
+  ]
+ },
+ "webcredentials": {
+  "apps": [
+   "LX2JP43HTV.com.barclaycardus.iphonesvc",
+   "DBUTFWAU2B.com.barclaycardusenterprise.iphonesvc"
+  ]
+ },
+ "appclips": {
+  "apps": []
+ }
+}

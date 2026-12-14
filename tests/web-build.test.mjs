@@ -183,3 +183,92 @@ test('the audit fails on a loose Content-Security-Policy', () => {
   assert.match(problems(csp(base.replace("connect-src 'self'", "connect-src https://a.example"))).join(), /connect-src must include/);
   assert.match(problems(csp(base.replace("connect-src 'self'", "connect-src 'self' https://evil.example"), ), {gateway: 'https://gateway.example'}).join(), /only the gateway origin/);
 });
+
+// #767: a new worker takes over an open page. Plain stubs for the page, its document and its service worker container.
+function updateStage({controller = {id: 'A'}, hidden = false, language = null} = {}) {
+  const on = target => { const l = {}; target.addEventListener = (t, f) => { (l[t] ??= []).push(f); }; target.fire = (t, e = {}) => (l[t] || []).forEach(f => f(e)); return target; };
+  const el = tag => { const e = {tagName: tag.toUpperCase(), children: [], attrs: {}, listeners: {}, style: {}, setAttribute(k, v) { e.attrs[k] = v; }, getAttribute: k => e.attrs[k], append(...c) { e.children.push(...c); }, appendChild(c) { e.children.push(c); return c; }, addEventListener(t, f) { e.listeners[t] = f; }}; return e; };
+  const body = el('body'), head = el('head');
+  const all = () => { const out = []; const visit = n => { out.push(n); (n.children || []).forEach(visit); }; visit(body); return out; };
+  const doc = on({head, body, visibilityState: hidden ? 'hidden' : 'visible', activeElement: body, createElement: el,
+    getElementById: id => all().find(n => n.id === id) || null, querySelectorAll: sel => all().filter(n => sel.split(',').some(s => (n.className || '').split(' ').includes(s.slice(1))))});
+  const sw = on({controller});
+  const win = on({});
+  const store = {getItem: k => k === 'cardybara-language' ? language : null};
+  const stage = {doc, sw, win, reloads: 0, events: []};
+  shell.watchForUpdates({nav: {serviceWorker: sw}, doc, win, store, reload: () => { stage.reloads++; }, onUpdate: e => stage.events.push(e)});
+  stage.notice = () => doc.getElementById(shell.UPDATE_NOTICE_ID);
+  stage.takeOver = () => { sw.controller = {id: 'B'}; sw.fire('controllerchange'); };
+  return stage;
+}
+
+test('a new worker taking over an open page shows one quiet notice whose button reloads', () => {
+  const s = updateStage();
+  s.takeOver();
+  const notice = s.notice();
+  assert.ok(notice, 'the notice is shown');
+  assert.equal(notice.attrs.role, 'status');
+  assert.equal(notice.children[0].textContent, '新版本已就绪，重新加载即可使用。');
+  assert.equal(s.reloads, 0, 'a visible page is never reloaded under the user');
+  s.takeOver();
+  assert.deepEqual(s.events, ['notice'], 'shown once');
+  notice.children[1].listeners.click();
+  assert.equal(s.reloads, 1);
+});
+
+test('the notice is translated', () => {
+  for (const [language, text, button] of [['en-US', 'A new version is ready. Reload to use it.', 'Reload'], ['zh-TW', '新版本已就緒，重新載入即可使用。', '重新載入']]) {
+    const s = updateStage({language});
+    s.takeOver();
+    assert.equal(s.notice().children[0].textContent, text, language);
+    assert.equal(s.notice().children[1].textContent, button, language);
+  }
+});
+
+test('a first install is not an update', () => {
+  const s = updateStage({controller: null});
+  s.takeOver();
+  assert.equal(s.notice(), null);
+  assert.equal(s.reloads, 0);
+  s.takeOver();
+  assert.ok(s.notice(), 'a later takeover is');
+});
+
+test('a hidden page with nothing being edited reloads by itself; one being edited gets the notice', () => {
+  const idle = updateStage({hidden: true});
+  idle.takeOver();
+  assert.equal(idle.reloads, 1);
+  assert.equal(idle.notice(), null);
+  const typing = updateStage({hidden: true});
+  typing.doc.activeElement = {tagName: 'INPUT'};
+  typing.takeOver();
+  assert.equal(typing.reloads, 0, 'a focused field is never reloaded away');
+  assert.ok(typing.notice());
+  const dialog = updateStage({hidden: true});
+  dialog.doc.body.appendChild({className: 'ant-modal-wrap', style: {}, children: []});
+  dialog.takeOver();
+  assert.equal(dialog.reloads, 0, 'an open dialog is never reloaded away');
+});
+
+test('a page showing the notice reloads once it is hidden with nothing being edited', () => {
+  const s = updateStage();
+  s.takeOver();
+  s.doc.visibilityState = 'hidden';
+  s.doc.fire('visibilitychange');
+  assert.equal(s.reloads, 1);
+});
+
+test('a lazily loaded file of the old build that is gone shows the notice instead of an uncaught error', () => {
+  const s = updateStage();
+  let prevented = false;
+  s.win.fire('unhandledrejection', {reason: new TypeError('Failed to fetch dynamically imported module: https://wallet.example/assets/old.js'), preventDefault: () => { prevented = true; }});
+  assert.ok(prevented, 'the error is handled');
+  assert.ok(s.notice());
+  let other = false;
+  updateStage().win.fire('unhandledrejection', {reason: new Error('something else'), preventDefault: () => { other = true; }});
+  assert.equal(other, false, 'any other rejection is left alone');
+  const vite = updateStage();
+  vite.win.fire('vite:preloadError', {payload: new TypeError('Importing a module script failed.')});
+  assert.ok(vite.notice());
+  for (const m of ['Failed to fetch dynamically imported module: x', 'Importing a module script failed.', 'error loading dynamically imported module: x', 'Unable to preload CSS for /assets/a.css']) assert.ok(shell.isChunkLoadError(new TypeError(m)), m);
+});

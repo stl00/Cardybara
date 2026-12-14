@@ -95,6 +95,8 @@ async function walk(c, lang) {
   await c.until(`document.querySelector('.ant-drawer .manual-bill-edit')`, 'the bill section');
   await c.tap('.ant-drawer .manual-bill-edit');
   await c.until(`document.querySelector('.manual-bill-modal input#due')`, 'the statement form');
+  // #966: the manual bill amount and minimum open the decimal pad, not the text keyboard.
+  assert.deepEqual(await c.evaluate(`[...document.querySelectorAll('.manual-bill-modal .ant-input-number-input')].map(i=>i.getAttribute('inputmode'))`), ['decimal', 'decimal'], `${lang}: manual bill amount and minimum use inputmode=decimal`);
   await c.setValue('.manual-bill-modal input#due', DUE);
   await check('due-date');
   await c.tap('.manual-bill-modal .ant-btn-primary');

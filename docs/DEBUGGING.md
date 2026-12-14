@@ -6,7 +6,7 @@
 
 1. `npm ci`，首次运行 `npm run init:local`。初始化只创建空钱包，已有数据不覆盖；新用户不需要旧备份。
 2. `npm run dev` 从源码启动 Vite 与共享模型 API。源码变化直接反映到浏览器。`npm run preview:wallet` 只预览已构建页面，不作为日常开发入口。
-3. 使用脱敏银行页面样本复现字段、关联、缺失值、日期及导航问题。`npm run check:fixtures` 校验样本，`npm run debug:bank` 同时运行当前完整回归列表。
+3. 使用脱敏银行页面样本复现字段、关联、缺失值、日期及导航问题。`npm run check:fixtures` 校验样本，`npm run debug:bank` 同时运行当前完整回归列表。只改一家银行时先跑该行的 node 测试子集，不开 Chrome、不联网：`npm run check:chase`（Chase）、`npm run check:hk`（香港银行）、`npm run check:citi`（Citi US，含所有 `tests/citi-*.test.mjs` 和 `tests/e2e-citi*.test.mjs`，漏列新文件时 `tests/check-citi-subset.test.mjs` 会失败）。提交前仍跑 `npm run check:release`。
 4. 本地修复与验证后提交代码，由 PR CI 测试、构建并生成扩展候选包。日常开发不手工复制安装目录，不为每次修改要求用户重装或导出。
 5. 对 CI 生成的固定包集中验收 Chrome 权限、后台生命周期、真实银行读取与写回、重启及升级保存，然后才发布。
 
@@ -42,6 +42,54 @@
 
 已知限制：读取时会切到银行标签页，结束后再切回；第一次读取一家还没有卡片记录的银行时，可能重新加载它的标签页。
 
+## Citi US：本人真实读取和结构报告
+
+这一节写给 owner 本人。#23 里剩下两步 Citi US 只能由 owner 来做：用插件把每张 Citi 卡真实读一遍；在 Citi 页面上导出一份脱敏结构报告，把真实的无需付款或 AutoPay 写法带回来（#789）。两步都在 owner 自己的日常 Chrome 里做，页面只由插件自己的代码读取，Claude 不打开 Citi 页面。
+
+**1. 构建一个提供 Citi US 的开发版**
+
+```sh
+CARDYBARA_ALL_BANKS=1 npm run build:dev-extension
+```
+
+按上一节加载 `~/.cardybara/dev-extension`。已经加载过的不用重新加载，插件一分钟内会自己重载。同时开着 `npm run dev`，读取结束后的诊断才能收到（`.debug/plugin-diagnostics/latest.json`）。
+
+- **beta 包为什么不行：** `release.json` 的 `banks` 只有 `["Chase","Amex US"]`，发布包和不带变量构建的开发版都只提供这两家：钱包和弹窗里没有 Citi US，worker 也会以 `bank_not_offered` 拒绝连接。PR #799 原来写的“开发版或 beta 版”不对，已在 #799 正文里改正，以这里为准。
+- **`npm run dev` 本身**不按 `release.json` 限定，本地钱包里也有 Citi US。但它用的是专用 Chrome（见“本地真实采集”），不是插件自己的路线，所以这一节的真实读取不用它，只靠它接收诊断。
+- 之后如果不带 `CARDYBARA_ALL_BANKS=1` 重新构建，插件重载后 Citi US 又会消失。做完 Citi 前，每次构建都带上这个变量。
+
+**2. 读取，然后逐卡核对**
+
+自己登录 Citi，打开卡片总览，点插件弹窗里的“现在读取”。第一次也可以在钱包“银行连接”页点 Citi 卡片上的“连接银行”，钱包里这家银行显示为 Citi。读完后，在钱包里逐张打开 Citi 卡，跟 Citi 页面上同一张卡对比下面这些字段：
+
+| Citi 页面 | 钱包里看哪里 |
+| --- | --- |
+| Current Balance | 卡片详情“余额” |
+| Available Credit | 卡片详情“可用额度” |
+| Credit Limit | 卡片详情没有单独一行，计入“总额度（已确认）” |
+| Last Statement Balance | 卡片详情“账单金额” |
+| Minimum Payment Due | 卡片详情“最低还款” |
+| Payment due on … | 卡片详情“还款日” |
+| Statement closing … | 卡片详情“账单日”（#792） |
+
+- 页面写了无需付款时，最低还款和还款日没有值是对的，卡片上应显示还款状态；余额和账单金额仍要读到。
+- 积分（ThankYou、AAdvantage 等）不在 MVP 范围，应显示为“此版本不采集”。如果显示了数值，按不一致记录。
+- **记录不一致时不写金额：** 只写第几张卡（按钱包顺序，例如“第 2 张”）、哪个字段、哪种不一致（缺失、值不同、日期不同、把可用额度当成了余额等），以及 Citi 页面上这个字段的标签原文（数字换成 `#`）。不写金额、尾号、卡名，不截图。
+
+**3. 导出脱敏结构报告**
+
+最好在至少一张 Citi 卡的页面上写着无需付款或 AutoPay 时读取。从卡片总览开始读就行，插件会逐张打开卡片详情页：
+
+- **读取不完整时**（部分失败、失败，或某张卡缺账单字段）：钱包“银行连接”页的 Citi 卡片上会出现“生成问题报告”。看完整份 JSON 后自己点“保存报告”。同一次读取的页面结构也会自动写进 `.debug/plugin-diagnostics/latest.json`。
+- **读取完整时**不会出现这个按钮，说明钱包已经认出了那句无需付款的写法，这本身就是确认。如果仍然想要页面结构：在“本地真实采集”的专用 Chrome 里打开同一页，运行 `npm run diagnose:bank`，报告写到 `.debug/structure/`。如果 Citi 拒绝了专用 Chrome，就不要用这条路，只用文字描述那句写法（不带金额）。
+- **报告记录哪些页：** 插件内的“生成问题报告”记录读取开始时的那一页（通常是卡片总览，在 `structure.rows`），以及这次读取打开的每张卡的详情页（Citi US 的卡片 dashboard，BOA 同理，在 `structure.cards`，#890）。详情页按这次读取打开的顺序记为 `card-1`、`card-2`……，不带尾号和卡名；最多保留 6 页、每页 300 行，超出时先丢最早的，整份报告有大小上限。所以只出现在详情页的无需付款或 AutoPay 写法，应该能在对应 `card-N` 下面找到。`npm run debug:bank -- --report <文件>` 会为每个 `card-N` 各写一个失败 fixture，文件名以 `-card-N` 结尾（`report-citi-us-<时间>-card-1.json`，来自 `card-1` 页的内容，`expected` 是该卡 `cards` 里 missing 的字段，对不上时是 `balance: __fill__`）；不带 `-card-N` 的那个仍是卡片总览页的 fixture。Citi US、BOA、SC HK 的 fixture 带 `billingRules: true`（和手写样本一致，经 `issuerBilling` 读取，#1091）：`expected` 用 `due`、`statementDate`（Citi US 页面有 `Statement closing` 时）、`paymentStatus`（页面有无需付款写法时）这些键，也要把该页读到的 `balance`、`minimum` 等字段一并填上，否则回放会报多出的字段；日期写 ISO，`paymentStatus` 写页面上那句原文。Chase 和 Amex 仍用原来的 `parseAccount` 格式。每张卡的 fixture 按该卡详情页填预期值。`diagnose:bank` 那条路仍只记录专用 Chrome 当前停在的一页。如果报告里还是找不到那句写法，就用文字描述（不带金额），并说明是第几张卡。
+- **报告应该是什么样：** 标签、通用词和月份名原样保留，例如 `No payment is required`、`AutoPay is on`、`Statement closing Dec ##, ####`；数字一律是 `#`，卡名、人名等词表外的词是 `[word]`。和通用词同名的卡名可能留下，发出前自己再看一遍。
+- 这份报告（或文字描述）就足够在后续 PR 里写一个合成 fixture，不需要真实金额。报告只在本机 `.debug/` 里，不进 Git，也不贴进 issue。
+
+**4. 这只是确认，不是发布验收**
+
+这一步确认读取规则在真实 Citi 页面上成立，结果在 #23 里用文字报告。它不算发布验收：要让安装包验收 Citi US，`release.json` 的 `banks` 得先加上 Citi US，这是 owner 的发布决定（见 `docs/RELEASE.md`）。在那之前，验收记录里的 Citi US 保持 `not_run`。
+
 ## 银行拒绝自动化时
 
 如果银行拒绝专用 Chrome、拦截 Claude 的工具，或者出现验证，Claude 就停下并报告。**被拒绝的银行不能换一个浏览器由 Claude 重试**，不管 owner 是否同意，因为这可能等于绕过 bot 检测。日常 Chrome、其他 profile 或其他驱动方式都算换浏览器。
@@ -50,6 +98,10 @@
 
 2026-11-04 曾在 owner 的日常 Chrome 里读过 HSBC HK、Amex US 和 Amex HK 各一次，当时用的是后来撤回的授权。这些观察已经写成规则，不再重复。写进 PR 时要注明证据来自这次运行。这种比对只覆盖发现、切卡和金额规则，不证明 `capturePage`、校验器和钱包写回能走通；这些仍靠合成页面上的真实 Chrome 测试，安装版验收保持 `not_run`。
 
+## iPhone 主屏幕设备检查
+
+owner 在真机上做的检查清单和记录模板在 `docs/RELEASE.md` 的 "iPhone Home Screen device check"。Claude 只维护步骤，不代为标记通过。
+
 ## 账户之外的卡片
 
 开发账户相当于训练集，读通它不说明别人的卡也能读。账单字段和发现卡片都跟页面结构走，卡名只是读到的数据，不能决定某张卡是否被读取。
@@ -57,7 +109,7 @@
 - `tests/out-of-sample.test.mjs` 在新的产品名或积分计划名进入 `extension-next/` 时失败；允许的名字逐个文件列出并说明理由。`npm run test:collector-chrome` 在真实 Chrome 里用生成的页面变化卡名、数量和顺序。
 - 发现卡片看账户名称行和掩码行：非卡账户和只是提到账号的文字会被跳过，并计入 `skipped`（钱包里暂未显示）。这是排除法，既可能把名单外的非卡账户当成卡，也可能漏掉名称里带这些词的真卡。没读到的卡可以手动添加。
 - 遇到没见过的页面：在专用 Chrome 打开该页，运行 `npm run diagnose:bank`。报告写到被忽略的 `.debug/structure/`，只保留元素结构、词表内的通用词和数值形状，其他词一律替换。与通用词相同的名字（例如 Cash Rewards）会留下，发出前请自己再看一遍。
-- 内测朋友的读取失败：发布包每次读取后把脱敏的页面结构存在本机（同一套 `extension-next/structure-report.js`，注入文件 `problem-structure.js` 由 `node scripts/build-problem-structure.mjs` 生成）。读取部分失败、失败或某张卡缺账单字段时，弹窗在这家银行旁边显示“生成问题报告”；测试者先看完整 JSON，再自己保存、自己发出，插件不发送任何东西。报告只有字段读到与否、任务状态和页面结构，数字一律换成 `#`。收到后运行 `npm run debug:bank -- --report <文件>`，它会在 `tests/fixtures/banks/` 写一个预期值为 `__fill__` 的失败 fixture，按页面实际应读到的值填好再修 reader。断开或清除这家银行时，存下的结构一起删掉。
+- 内测朋友的读取失败：发布包每次读取后把脱敏的页面结构存在本机（同一套 `extension-next/structure-report.js`，注入文件 `problem-structure.js` 由 `node scripts/build-problem-structure.mjs` 生成）。读取部分失败、失败或某张卡缺账单字段时，弹窗在这家银行旁边显示“生成问题报告”；测试者先看完整 JSON，再自己保存、自己发出，插件不发送任何东西。报告只有字段读到与否、任务状态和页面结构，数字一律换成 `#`。收到后运行 `npm run debug:bank -- --report <文件>`，它会在 `tests/fixtures/banks/` 写一个预期值为 `__fill__` 的失败 fixture（报告带卡片详情页时，另为每个 `card-N` 各写一个，见 Citi US 一节第 3 步；`--out <目录>` 可改写到别处），按页面实际应读到的值填好再修 reader。断开或清除这家银行时，存下的结构一起删掉。
 
 证据要分开报告：合成测试只覆盖想得到的布局。真实证据目前只来自一个开发账户，要说“其他账户可用”，每家银行至少要有一位持不同卡的测试者；测试者的真实数据不进仓库。
 

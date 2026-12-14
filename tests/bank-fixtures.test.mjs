@@ -103,14 +103,29 @@ test('Chase benefit states require printed evidence and period gauge keeps 150 d
 });
 
 const issuer=name=>JSON.parse(fs.readFileSync(new URL('./fixtures/banks/'+name+'.json',import.meta.url),'utf8'));
-const fieldsOf=items=>Object.fromEntries(items.map(i=>[i.key,i.key==='due'?i.date:['paymentStatus','duePartial'].includes(i.key)?i.title:i.value]));
-for(const name of ['boa-card-details','boa-no-payment','sc-hk-zh-card-details','sc-hk-en-card-details','citi-card-details','citi-no-payment'])test('issuer rules read billing fields and pass the validator: '+name,()=>{
+const fieldsOf=items=>Object.fromEntries(items.map(i=>[i.key,['due','statementDate'].includes(i.key)?i.date:['paymentStatus','duePartial'].includes(i.key)?i.title:i.value]));
+for(const name of ['boa-card-details','boa-no-payment','sc-hk-zh-card-details','sc-hk-en-card-details','citi-card-details','citi-no-payment','citi-credit-balance'])test('issuer rules read billing fields and pass the validator: '+name,()=>{
  const f=issuer(name),items=JSON.parse(JSON.stringify(reader.issuerBilling(f.text,f.bank,f.card)));
  assert.deepEqual(fieldsOf(items),f.expected);
  const snapshot={bank:f.bank,region:f.bank==='SC HK'?'HK':'US',page:'https://example.test/account',capturedAt:'2030-01-01T00:00:00Z',aliases:[{id:'C1',cardId:f.card.id,currency:f.card.currency}],blocks:items.map(i=>({text:i.evidence})),links:[]};
  const checked=validateModel({items,nextLinkId:null},snapshot);assert.deepEqual(checked.rejected,[]);assert.equal(checked.items.length,items.length);
  // Results do not change with the product name.
  const renamed=f.text.replace(/Numbat Voyager|Bilby|Kakapo|Tuatara|Wallaby Traveler|Dingo/,'Another Product');assert.deepEqual(fieldsOf(reader.issuerBilling(renamed,f.bank,f.card)),f.expected);
+});
+test('a Citi US credit statement balance is the statement closing balance, by sign alone (#982)',async()=>{
+ const {mvpSummary}=await import('../extension-next/mvp.js'),{applyAgentRecords}=await import('../src/agentData.js');
+ const f=issuer('citi-credit-balance'),items=JSON.parse(JSON.stringify(reader.issuerBilling(f.text,f.bank,f.card)));
+ assert.equal(items.some(i=>i.key==='statement'),false,'no statement amount is invented from a credit');
+ const snapshot={bank:f.bank,region:'US',page:'https://example.test/account',capturedAt:'2030-01-01T00:00:00Z',aliases:[{id:'C1',cardId:f.card.id,currency:f.card.currency}],blocks:items.map(i=>({text:i.evidence})),links:[]};
+ const checked=validateModel({items,nextLinkId:null},snapshot);assert.deepEqual(checked.rejected,[]);
+ const card={id:f.card.id,bank:f.bank,currency:'USD',tail:f.card.tail};
+ assert.equal(mvpSummary(checked.items,[card]).card.coverage[0].missing.includes('statement'),false);
+ const c=applyAgentRecords({cards:[card]},checked.items.map(i=>({...i,cardId:f.card.id,bank:f.bank,method:'rules',page:snapshot.page,region:'US',capturedAt:'2030-01-02T00:00:00Z'}))).cards[0];
+ assert.equal(c.statementClosing,-45);assert.equal(c.balance,-45);assert.equal(c.statement,undefined);
+ // A zero or positive amount keeps today's mapping.
+ for(const amount of ['$0.00','$45.00']){const r=fieldsOf(reader.issuerBilling(f.text.replace('Last Statement Balance\n-$45.00','Last Statement Balance\n'+amount),f.bank,f.card));assert.equal(r.statement,amount==='$0.00'?0:45);assert.equal(r.statementClosing,undefined);}
+ // The change is scoped to Citi US: BOA keeps its mapping.
+ assert.equal(fieldsOf(reader.issuerBilling(f.text,'BOA',f.card)).statement,-45);
 });
 test('issuer rules never mix cards or guess',()=>{
  // Only a known help word is skipped: any other word leaves a value unpaired.

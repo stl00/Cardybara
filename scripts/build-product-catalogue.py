@@ -2,7 +2,9 @@ from pathlib import Path
 from urllib.parse import urljoin,urlparse
 from urllib.request import Request,urlopen
 from concurrent.futures import ThreadPoolExecutor
-import json,re,html,hashlib
+import json,re,html,hashlib,sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from catalogue_overrides import apply_overrides
 root=Path.cwd();sources=json.load(open('/tmp/cardybara-public-catalog-extract.json'));seed=json.load(open('public/data.json'))['cards'];products=[]
 def clean(s):return re.sub(r'\s+',' ',re.sub('<[^>]+>','',html.unescape(s or '')).replace('®','').replace('™','').replace('℠','')).strip()
 def norm(s):return re.sub(r'[^a-z0-9\u3400-\u9fff]','',clean(s).lower())
@@ -89,9 +91,7 @@ for p in products:
 products=list(seen.values());ids=[p['id'] for p in products];assert len(ids)==len(set(ids))
 overrides=root/'src/data/card-product-overrides.json'
 if overrides.exists():
- for patch in json.loads(overrides.read_text()):
-  product=next((p for p in products if p['id']==patch['id']),None)
-  if product:product.update({k:v for k,v in patch.items() if k!='id'})
+ apply_overrides(products,json.loads(overrides.read_text()))
 products.sort(key=lambda p:p['verification']!='issuer-listed')
 d={'schema':1,'asOf':'2026-10-27','scope':'Product identity and artwork only; not bank-parser coverage or account rewards','products':products}
 (root/'src/data/card-products.json').write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n')

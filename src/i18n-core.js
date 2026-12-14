@@ -5,6 +5,21 @@ export const currentLanguage = () => activeLanguage;
 export function normalizeLanguage(language) {
   return LANGUAGES.includes(language) ? language : 'zh-CN';
 }
+// First launch with no saved language (#942): the first entry of the browser's language list that maps to a shipped language.
+// en* -> en-US; zh-TW/HK/MO and zh-Hant* -> zh-TW; other zh* -> zh-CN; anything else is skipped, and nothing mapping gives zh-CN.
+export function detectLanguage(languages) {
+  for (const raw of Array.isArray(languages) ? languages : []) {
+    const tag = String(raw || '').toLowerCase().replace(/_/g, '-');
+    if (/^en(-|$)/.test(tag)) return 'en-US';
+    if (/^zh-(tw|hk|mo)(-|$)/.test(tag) || /^zh-hant(-|$)/.test(tag)) return 'zh-TW';
+    if (/^zh(-|$)/.test(tag)) return 'zh-CN';
+  }
+  return 'zh-CN';
+}
+// A saved language always wins; otherwise the browser's language list decides.
+export function initialLanguage(saved, languages) {
+  return LANGUAGES.includes(saved) ? saved : detectLanguage(languages);
+}
 export function activateLanguage(language) { activeLanguage = normalizeLanguage(language); }
 export function translate(key, params = [], language = activeLanguage) {
   if (key == null) return '';

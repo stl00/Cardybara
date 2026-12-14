@@ -105,7 +105,7 @@ test('without a persistent id the key is institution, mask and subtype; a card w
 test('links are stored allow-listed and announced',()=>{
  const storage=memory();let fired=0;const win={dispatchEvent:()=>{fired++;}};
  savePlaidLinks(storage,[{key:'p:a',cardId:'w1'},{key:'p:b',cardId:'bad id!'},{nope:1}],win);
- assert.deepEqual(readPlaidLinks(storage),[{key:'p:a',cardId:'w1'}]);assert.equal(fired,1);
+ assert.deepEqual(readPlaidLinks(storage),[{key:'p:a',cardId:'w1'}]);assert.equal(fired,2,'the Plaid change and the links change (sync pushes it)');
  storage.setItem(PLAID_LINKS_KEY,'not json');assert.deepEqual(readPlaidLinks(storage),[]);
 });
 
@@ -160,7 +160,7 @@ import {plaidCardsToAdd,readPlaidDismissed,setPlaidDismissed,PLAID_DISMISSED_KEY
 import {newWalletCard,mergeWalletCards,removeWalletCard,editManualCard,defaultRefreshBanks} from '../src/walletRegistry.js';
 import {matchCardProduct} from '../src/productCatalog.js';
 import {mergeWalletDocuments} from '../src/walletSync.js';
-import {migrateWalletDocument} from '../src/walletDocument.js';
+import {migrateWalletDocument,WALLET_FORMAT_VERSION} from '../src/walletDocument.js';
 
 // One auto-add pass, as main.jsx runs it: match, pick what to add, store it in the registry.
 const autoAdd=(registry,plaid,{dismissed=[],removed=[]}={})=>{
@@ -249,7 +249,7 @@ test('auto-add: an unknown institution and the four catalogue-only issuers all l
  const edited=editManualCard(registry,registry[0],{name:'My platypus',tail:'7777'});
  assert.deepEqual([edited[0].name,edited[0].tail,edited[0].genericBank],['My platypus','7777',true]);
  const doc=mergeWalletDocuments({base:null,local:migrateWalletDocument({formatVersion:2,walletCards:{cards:registry,removed:[]}}),remote:migrateWalletDocument({formatVersion:1}),localNewer:true});
- assert.equal(doc.formatVersion,3);assert.deepEqual(doc.walletCards.cards,registry);
+ assert.equal(doc.formatVersion,WALLET_FORMAT_VERSION);assert.deepEqual(doc.walletCards.cards,registry);
 });
 
 test('only a card marked genericBank may name an unknown bank; a known bank never keeps the mark',()=>{

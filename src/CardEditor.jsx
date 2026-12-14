@@ -1,5 +1,7 @@
 import React,{useEffect,useState} from 'react';
-import {Alert,App,Button,Descriptions,Flex,Form,Input,InputNumber,Modal,Select,Space,Tag,Typography} from 'antd';
+import {useBackLayer} from './backLayer.js';
+import {Alert,App,Button,Descriptions,Flex,Form,Input,Modal,Select,Space,Tag,Typography} from 'antd';
+import NumberInput from './NumberInput.jsx';
 import {t,useI18n} from './i18n';
 import {BankIdentity,RegionLabel} from './Identity';
 import {CARD_EDITS_KEY,readCardEdits,withCardEdit,regionBanks,validCardName,cleanBill} from './cardEdits.js';
@@ -43,9 +45,9 @@ export function anniversaryCredits(card,asOf=walletDay()){
 export function FeeDateInput({value,onChange,id}){
  useI18n();const v=value||{},set=patch=>{const next={...v,...patch};for(const k of Object.keys(next))if(next[k]==null)delete next[k];onChange?.(Object.keys(next).length?next:null);};
  return <Space wrap id={id}>
-  <InputNumber aria-label={t('年费日的月份')} className="fee-month" min={1} max={12} precision={0} value={v.month??null} onChange={month=>set({month})} style={{width:92}} suffix={t('月')}/>
-  <InputNumber aria-label={t('年费日的日期')} className="fee-day" min={1} max={31} precision={0} value={v.day??null} onChange={day=>set({day})} style={{width:92}} suffix={t('日')}/>
-  <InputNumber aria-label={t('开卡年份（可不填）')} className="fee-year" min={1950} max={2100} precision={0} placeholder={t('年份（可不填）')} value={v.year??null} onChange={year=>set({year})} style={{width:150}}/>
+  <NumberInput aria-label={t('年费日的月份')} className="fee-month" min={1} max={12} precision={0} value={v.month??null} onChange={month=>set({month})} style={{width:92}} suffix={t('月')}/>
+  <NumberInput aria-label={t('年费日的日期')} className="fee-day" min={1} max={31} precision={0} value={v.day??null} onChange={day=>set({day})} style={{width:92}} suffix={t('日')}/>
+  <NumberInput aria-label={t('开卡年份（可不填）')} className="fee-year" min={1950} max={2100} precision={0} placeholder={t('年份（可不填）')} value={v.year??null} onChange={year=>set({year})} style={{width:150}}/>
  </Space>;
 }
 /** A fee date is optional, but a partly filled or impossible one is an error rather than a guess. */
@@ -81,6 +83,7 @@ export function CardEditSection({card,cards,onSave,onManualEdit,openFeeDate=fals
   }catch(e){message.error(t(e.message==='duplicate_card'?'这家银行的同一尾号卡片已经在钱包里。':'保存失败，刚才的设置没有生效。'));}finally{setBusy(false)}
  };
  const [billOpen,setBillOpen]=useState(false),[billForm]=Form.useForm(),mb=card.manualBill||{};
+ useBackLayer(open,()=>setOpen(false));useBackLayer(billOpen,()=>setBillOpen(false));
  const openBill=()=>{billForm.setFieldsValue({statement:card.statement??null,minimum:card.minimum??null,due:/^\d{4}-\d{2}-\d{2}$/.test(card.due||'')?card.due:''});setBillOpen(true);};
  // Everything left empty is cleared: unknown stays unknown, never zero. The entry time is stamped on what remains.
  const submitBill=async()=>{
@@ -108,8 +111,8 @@ export function CardEditSection({card,cards,onSave,onManualEdit,openFeeDate=fals
   {Object.keys(mb).length>0&&<Paragraph type="secondary" style={{fontSize:12,margin:'4px 0 0'}}>{t('带“你填写的”标记的是你手动填的；银行之后读到更新的值就会换成银行的，不会混在一起。')}</Paragraph>}
   <Modal className="manual-bill-modal" title={t('手动填写账单')} open={billOpen} onCancel={()=>setBillOpen(false)} onOk={submitBill} okText={t('保存')} cancelText={t('取消')} destroyOnHidden footer={(_,{OkBtn,CancelBtn})=>[<Button key="clear" danger onClick={clearBill}>{t('清除')}</Button>,<CancelBtn key="cancel"/>,<OkBtn key="ok"/>]}>
    <Form form={billForm} layout="vertical">
-    <Form.Item name="statement" label={t('账单金额')} extra={t('不知道就留空，留空表示未知，不会当作 0。')}><InputNumber min={0} max={1000000000} style={{width:'100%'}}/></Form.Item>
-    <Form.Item name="minimum" label={t('最低还款额')}><InputNumber min={0} max={1000000000} style={{width:'100%'}}/></Form.Item>
+    <Form.Item name="statement" label={t('账单金额')} extra={t('不知道就留空，留空表示未知，不会当作 0。')}><NumberInput min={0} max={1000000000} style={{width:'100%'}}/></Form.Item>
+    <Form.Item name="minimum" label={t('最低还款额')}><NumberInput min={0} max={1000000000} style={{width:'100%'}}/></Form.Item>
     <Form.Item name="due" label={t('到期还款日')}><Input type="date"/></Form.Item>
    </Form>
   </Modal>

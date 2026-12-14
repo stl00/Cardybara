@@ -9,8 +9,8 @@ import {nodeTestArgs} from '../scripts/run-tests.mjs';
 
 const scripts = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts;
 const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
-// What the old single job ran in a row.
-const GATE = [...steps(scripts['check:release']).map(npmRun), 'test:collector-chrome'];
+// What the old single job ran in a row, plus the two Chrome suites CI runs beside it.
+const GATE = [...steps(scripts['check:release']).map(npmRun), 'test:collector-chrome', 'test:web'];
 
 // The workflow is plain enough to read by indentation: jobs at two spaces, one-line `run:` commands.
 function jobs(text) {
@@ -55,7 +55,7 @@ function coverage(text) {
   return {all, ranBy, problems};
 }
 
-test('every step of check:release, and the Chrome collector test, is run by a CI job', () => {
+test('every step of check:release, the Chrome collector test and the web tests are run by a CI job', () => {
   assert.ok(GATE.every(Boolean), 'check:release is a chain of plain `npm run` steps');
   assert.deepEqual(coverage(workflow).problems, []);
 });
@@ -67,6 +67,8 @@ test('a dropped step, a missing part or an extra command is reported', () => {
   assert.match(coverage(workflow.replace('part: [1, 2, 3, 4]', 'part: [1, 2, 3]')).problems.join(), /no CI job runs check:agent/);
   assert.match(coverage(workflow.replace('shard: [1, 2]', 'shard: [1]')).problems.join(), /no CI job runs test:refresh/);
   assert.match(coverage(workflow.replace('matrix.shard }}/2', 'matrix.shard }}/3')).problems.join(), /no CI job runs test:refresh/);
+  assert.match(coverage(workflow.replace('shard: [1, 2, 3]', 'shard: [1, 2]')).problems.join(), /no CI job runs test:web/);
+  assert.match(coverage(workflow.replace('test:web -- --test-shard=${{ matrix.shard }}/3', 'test:web -- --test-shard=${{ matrix.shard }}/4')).problems.join(), /no CI job runs test:web/);
   const longer = {...scripts, 'check:agent': scripts['check:agent'] + ' && node extra.mjs'};
   assert.throws(() => part('check:agent', '1/4', longer), /runs 5 commands but CI splits it in 4/);
 });

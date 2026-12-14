@@ -79,7 +79,7 @@ test('BOA discovery uses the Credit cards group and keeps deposit accounts out, 
 });
 test('structure report text keeps generic labels and hides names, tails and values',()=>{
  for(const [id,want] of [['accounts-name-link-button-100','accounts-name-link-button-#'],['currentBalance','currentBalance'],['holder-Alex-Example','#-#-#'],['card3141','#'],['/web/auth/dashboard','/web/auth/dashboard'],['/account/ab12cd34ef','/account/#'],['#/dashboard/summary/100/CARD/BAC','#/dashboard/summary/#/CARD/#']])assert.equal(redactStructureText(id,true),want,id);
- for(const [text,want] of [['Current balance','Current balance'],['Minimum payment due','Minimum payment due'],['$1,234.56','$#,###.##'],['HK$67.89','HK$##.##'],['...3141','...####'],['Dec 19, 2030','[word] ##, ####'],['Quokka Voyager','[word] [word]'],['Welcome, Alex Example','[word] [word] [word]'],['現時結欠','現時結欠'],['王小明','[字]'],['Quokka 積分','[word] 積分']])assert.equal(redactStructureText(text),want,text);
+ for(const [text,want] of [['Current balance','Current balance'],['Minimum payment due','Minimum payment due'],['$1,234.56','$#,###.##'],['HK$67.89','HK$##.##'],['...3141','...####'],['Dec 19, 2030','Dec ##, ####'],['Quokka Voyager','[word] [word]'],['Welcome, Alex Example','[word] [word] [word]'],['現時結欠','現時結欠'],['王小明','[字]'],['Quokka 積分','[word] 積分']])assert.equal(redactStructureText(text),want,text);
  for(const secret of ['Alex','Quokka','1234','3141','4111','１２３４','٣١٤١'])assert.ok(!redactStructureText('Alex Quokka 1234 ...3141 4111 1111 １２３４ ٣١٤١').includes(secret),secret);
 });
 
@@ -157,7 +157,7 @@ test('a card listed several times on one page counts once toward the discovery b
 // BOA, Citi US and SC HK: the issuer billing reader, held to the same structure-first rule.
 const ISSUER_HOLDOUTS=['boa-holdout','citi-holdout','sc-hk-en-holdout','sc-hk-zh-holdout'],ISSUER_NAMES=['Pangolin','Okapi','Tarsier','Kinkajou'];
 const ISSUER_FIXTURES=[...ISSUER_HOLDOUTS,'boa-card-details','boa-no-payment','citi-card-details','citi-no-payment','sc-hk-en-card-details','sc-hk-zh-card-details'];
-const billingOf=items=>Object.fromEntries(copy(items).map(i=>[i.key,i.key==='due'?i.date:['paymentStatus','duePartial'].includes(i.key)?i.title:i.value]));
+const billingOf=items=>Object.fromEntries(copy(items).map(i=>[i.key,['due','statementDate'].includes(i.key)?i.date:['paymentStatus','duePartial'].includes(i.key)?i.title:i.value]));
 const issuerRead=(f,text=f.text,card=f.card)=>billingOf(reader.issuerBilling(text,f.bank,card));
 // The product name is whatever sits before the masked number on the heading line, or the line above "Card ending in".
 const productOf=f=>{const [first,second]=f.text.split('\n');return /^Card ending in/.test(first)?null:/^Card ending in/.test(second||'')?first:first.replace(/\s*(?:-\s*\d{4,5}|ending in \d{4,5}|信用卡 尾號 \d{4,5}|尾號 \d{4,5})$/,'');};

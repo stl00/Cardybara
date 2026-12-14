@@ -8,7 +8,7 @@ import {spawnSync} from 'node:child_process';
 import {existsSync, mkdirSync, readdirSync, statSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {WEB_DIR, PHONE, withPhone, openManualAdd} from './helpers/mobile-chrome.mjs';
+import {WEB_DIR, PHONE as PHONE_375, withPhone, openManualAdd} from './helpers/mobile-chrome.mjs';
 import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
 import {GUIDE_KEY} from '../src/webFirstLaunch.js';
 
@@ -37,7 +37,7 @@ async function assertCleanConsole(c, what) {
 }
 
 // Every step of the path, with what must be on screen; run once per language because the long strings are what overflow.
-async function walk(c, lang) {
+async function walk(c, lang, PHONE = PHONE_375) {
   const log = [];
   const check = async step => {
     await c.pause(450);
@@ -62,6 +62,8 @@ async function walk(c, lang) {
   await c.type('.add-card-tail', '1234');
   const month = await c.evaluate(`[...document.querySelectorAll('.add-card-form .ant-input-number-input')].length`);
   assert.equal(month, 3, 'the fee date has month, day and year inputs');
+  // #966: fee month, day and year open the number pad.
+  assert.deepEqual(await c.evaluate(`[...document.querySelectorAll('.add-card-form .ant-input-number-input')].map(i=>i.getAttribute('inputmode'))`), ['numeric', 'numeric', 'numeric'], `${lang}: the fee date inputs use inputmode=numeric`);
   await c.evaluate(`document.querySelectorAll('.add-card-form .ant-input-number-input')[0].focus()`);
   await c.page('Input.insertText', {text: '12'});
   await c.evaluate(`document.querySelectorAll('.add-card-form .ant-input-number-input')[1].focus()`);
@@ -96,10 +98,12 @@ async function walk(c, lang) {
   return log;
 }
 
-for (const lang of ['zh-CN', 'en-US']) {
-  test(`first run at 375 px (${lang}): add a card, fee date, detail, credits, due date`, {timeout: 120000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
+// #943: the same path at the narrower phones: 360x740 (common Android) and 320x568 (4-inch iPhone, SE with Display Zoom).
+const SIZES = [PHONE_375, {width: 360, height: 740}, {width: 320, height: 568}];
+for (const size of SIZES) for (const lang of ['zh-CN', 'en-US']) {
+  test(`first run at ${size.width} px (${lang}): add a card, fee date, detail, credits, due date`, {timeout: 120000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
     ensureBuild();
-    const steps = await withPhone(c => walk(c, lang), {init: `localStorage.setItem('cardybara-language',${JSON.stringify(lang)});localStorage.setItem(${JSON.stringify(GUIDE_KEY)},'1');`});
+    const steps = await withPhone(c => walk(c, lang, size), {viewport: size, init: `localStorage.setItem('cardybara-language',${JSON.stringify(lang)});localStorage.setItem(${JSON.stringify(GUIDE_KEY)},'1');`});
     assert.equal(steps.length, 9);
   });
 }
@@ -127,7 +131,7 @@ test('focus stays in the fee date when the add-card dialog finishes opening late
   }, {init: `localStorage.setItem('cardybara-language','en-US');localStorage.setItem(${JSON.stringify(GUIDE_KEY)},'1');`});
 });
 
-test('the first-launch guide fits a 375 px phone', {timeout: 60000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
+for (const PHONE of SIZES) for (const lang of ['zh-CN', 'en-US']) test(`the first-launch guide fits a ${PHONE.width} px phone (${lang})`, {timeout: 60000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
   ensureBuild();
   await withPhone(async c => {
     await c.goto('/');
@@ -149,5 +153,5 @@ test('the first-launch guide fits a 375 px phone', {timeout: 60000, skip: !chrom
     await c.tap('.web-guide .guide-skip');
     await c.until(`!document.querySelector('.web-guide .ant-modal-container')`, 'the guide to close');
     await assertCleanConsole(c, 'first-launch guide');
-  }, {init: `localStorage.setItem('cardybara-language','zh-CN');`});
+  }, {viewport: PHONE, init: `localStorage.setItem('cardybara-language',${JSON.stringify(lang)});`});
 });

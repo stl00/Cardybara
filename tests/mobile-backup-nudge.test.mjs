@@ -27,7 +27,7 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
       const a = await c.audit();
       assert.ok(a.scrollWidth <= PHONE.width, `${lang}: no horizontal scroll`);
       assert.deepEqual(a.overflow, [], `${lang}: nothing outside the viewport`);
-      await c.tap('.backup-nudge .ant-btn-primary');
+      await c.tap('.backup-nudge .backup-export');
       await c.until(`localStorage.getItem('cardybara-last-export-v1')`, 'the export day recorded');
       await c.until(`!document.querySelector('.backup-nudge')`, 'the notice gone after export');
     }, {dir: buildDir, init: init(lang)});
@@ -37,7 +37,9 @@ test('Later hides the notice', {timeout: 90000, skip: !chrome && 'no working Chr
   await withPhone(async c => {
     await c.goto('/#wallet');
     await c.until(`document.querySelector('.backup-nudge')`, 'the backup notice');
-    await c.tap('.backup-nudge .ant-btn:not(.ant-btn-primary)');
+    // #749: Later is the notice's close control, named for screen readers.
+    assert.equal(await c.evaluate(`document.querySelector('.backup-nudge .ant-alert-close-icon')?.getAttribute('aria-label')`), 'Later');
+    await c.tap('.backup-nudge .ant-alert-close-icon');
     await c.until(`!document.querySelector('.backup-nudge')`, 'the notice gone after Later');
     assert.equal(await c.evaluate(`localStorage.getItem('cardybara-last-export-v1')`), null);
   }, {dir: buildDir, init: init('en-US')});

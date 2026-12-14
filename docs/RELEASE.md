@@ -6,18 +6,63 @@ The standalone build has no ordinary-website bridge content script and no requir
 
 ## Channels
 
-One source ships to two channels (owner decision 2026-11-16, #373). The rules, including where the web build deploys, PR previews, red lines and data-format versions, are in `CLAUDE.md`, "One source, two channels". Target state: the web build and its deploy arrive with #374 and #375.
+The PWA is the product and the only interface; the Chrome extension is a headless connector that feeds it (owner decision 2026-12-13, #1112, replacing "one source, two channels" of 2026-11-16). The rules, including where the web build deploys, PR previews, red lines and data-format versions, are in `CLAUDE.md`, "One product, one connector". Target state: until #1119 and #1120 merge, the extension ZIP still contains the wallet and the gated flow below still accepts it as such.
 
-- **Extension:** the gated flow below. Nothing reaches a tester before a tag and the owner's exact-artifact acceptance.
-- **Web (PWA):** continuous deployment to the Pages project `cardybara-app`. A PR from a branch of this repository gets a preview; a `main` commit deploys to production once its build, web checks and mobile E2E jobs are green on that commit. No tag, release note bump or owner step. A bad deploy is rolled back by redeploying the previous green commit, except one that changed the stored data format, which is fixed forward. The web build reads no bank pages (its only bank data is Plaid-linked US credit cards through the gateway, `PLAID_PLAN.md`), so the bank acceptance below does not apply to it.
+- **Web (PWA), the release:** continuous deployment to the Pages project `cardybara-app`. A PR from a branch of this repository gets a preview; a `main` commit deploys to production once its build, web checks and mobile E2E jobs are green on that commit. No tag, release note bump or owner step. A bad deploy is rolled back by redeploying the previous green commit, except one that changed the stored data format, which is fixed forward. The web build loads no bank pages (its bank data comes from the user's connector through account sync, or from Plaid-linked US credit cards through the gateway, `PLAID_PLAN.md`), so the bank acceptance below does not apply to it.
+- **Connector (extension):** the gated flow below. Nothing reaches a tester before a tag and the owner's exact-artifact acceptance. After #1120 this acceptance covers install, permissions, one read started from the PWA, restart and upgrade, not a wallet inside the extension.
 - **Product site** (`site/`, project `cardybara`): unchanged, manual deploy, production needs the owner's go-ahead.
 
 
+## iPhone Home Screen device check
+
+Owner-run checklist for the phone steps of the #577 epic. Agents cannot do these (they need the real iPhone and a signed-in extension); an agent only writes and maintains the steps. Nothing here is marked passed until the owner records it. Keep every value out of GitHub (see the record template below).
+
+1. **Install and sign in** (#878, #816). Desktop extension signed in, sync on. Open the web address from the extension's "use on phone" entry on the iPhone, add it to the Home Screen, open it from the icon, and sign in from the first-launch screen. Pass: the Home Screen app opens full screen and reaches the wallet after sign-in, with no visit to the browser.
+2. **Same wallet as desktop** (#577). After one sync, the phone shows the same cards and the same readings with their read dates as the desktop, with no Settings visit. Pass: card list, readings and read dates match.
+3. **Reminders and icon badge** (#791). Turn reminders on in the Home Screen app, allow notifications, and send "test notification". Pass: the test notification arrives, and the icon badge count equals the number of bills still to pay.
+4. **Bank app link per bank** (#582, #758). For each bank below, open a card detail: with the bank app installed the button opens the app; with the app not installed it opens the bank website (sign-in page). Pass: both cases behave as stated for every bank listed.
+5. **Plaid Link with an OAuth bank** (#862). Run one Plaid Link flow with an OAuth bank from the Home Screen app. Record whether the return comes back into the Home Screen app or opens Safari, and whether the message shown matches the one #862 added.
+
+Banks for step 4, kept in step with `src/bankAppLinks.js` (`tests/iphone-device-check-doc.test.mjs` fails when a bank with an app link is missing here or one listed here has none):
+
+<!-- bank-app-links:start -->
+- Chase
+- Citi US
+- Wells Fargo
+- Bilt
+- Barclays
+<!-- bank-app-links:end -->
+
+### Record template
+
+Paste this into the epic comment, one line per step:
+
+```
+iPhone Home Screen device check
+iOS version: <version>
+1 install and sign in (#878, #816): pass | fail | not_run - <one-line note>
+2 same wallet as desktop (#577): pass | fail | not_run - <note>
+3 reminders and badge (#791): pass | fail | not_run - <note>
+4 bank app link (#582, #758): pass | fail | not_run - <note; per bank only the bank name and installed / not installed>
+5 Plaid OAuth return (#862): pass | fail | not_run - <returned to Home Screen app | opened Safari>
+```
+
+Never put in GitHub: amounts, card tails, card names or which cards are held, screenshots of the wallet or a bank, emails, or account identifiers.
+
 ## Web rollback
 
-The web channel is deployed by `.github/workflows/web-deploy.yml` (`tests/web-deploy-workflow.test.mjs` guards its red lines). To roll back a bad deploy, redeploy the previous green commit: open the workflow's last green `main` run for that commit and re-run its `Deploy production` job (or revert the bad commit on `main`, whose own green run then deploys). The Pages project keeps earlier deployments, but do not use its dashboard rollback as the routine path, so that the live build always matches a commit that passed the gates. A deploy that changed the stored data format is never rolled back: older builds would read newer data. It is fixed forward with a new commit (CLAUDE.md, "One source, two channels").
+The web channel is deployed by `.github/workflows/web-deploy.yml` (`tests/web-deploy-workflow.test.mjs` guards its red lines). To roll back a bad deploy, redeploy the previous green commit: open the workflow's last green `main` run for that commit and re-run its `Deploy production` job (or revert the bad commit on `main`, whose own green run then deploys). The Pages project keeps earlier deployments, but do not use its dashboard rollback as the routine path, so that the live build always matches a commit that passed the gates. A deploy that changed the stored data format is never rolled back: older builds would read newer data. It is fixed forward with a new commit (CLAUDE.md, "One product, one connector").
 
 The workflow uses the Pages project `cardybara-app` and the `web` environment's `CLOUDFLARE_API_TOKEN` (Pages: Edit only) and `CLOUDFLARE_ACCOUNT_ID`. A production job fails if either secret is missing. Preview jobs skip deployment when either is missing. After a production deployment, the job checks that the homepage at `cardybara.dev` references the built JavaScript entry bundle and serves that bundle with the expected SHA-256.
+
+### Web alert: undeployed
+
+The daily heartbeat (`.github/workflows/ops-heartbeat.yml`, `scripts/ops-heartbeat.mjs`, #1030) opens `Web alert: undeployed` (labels `agent-incident` and `P1`) when a commit on `main` older than 6 hours (`WEB_THRESHOLD_HOURS`) is newer than the newest commit with a successful `Deploy production` job in a push run of `web-deploy.yml`. It comments on the open incident at most once a day, and comments "Healthy again" and closes it once every commit older than 6 hours is in a successful deploy. Each listed commit shows its run's conclusion and URL, or `no workflow run`. It reads only GitHub's API; it does not request the live site. Being daily, it can report a stopped deploy up to about 30 hours after the merge.
+
+When it fires:
+- `no workflow run`, or a failed run with no jobs: check that `web-deploy.yml` is valid and enabled in the Actions tab.
+- A failed run: open it and read the failed job. Red `Build web` or `Web checks and mobile E2E` is fixed on `main`; a `Deploy production` failure is usually the `web` environment's secrets or Cloudflare, and the job can be re-run once fixed.
+- A bad build that is already live is rolled back as above. A rollback by re-running an older job does not raise this alert.
 
 ## Friends beta (scoped build)
 

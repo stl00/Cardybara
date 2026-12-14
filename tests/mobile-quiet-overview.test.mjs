@@ -35,6 +35,24 @@ test('a bill row shows the amount and one tag; the bank link and details sit in 
   }, {dir: buildDir, init: INIT});
 });
 
+// #759: only the first bill row shows Mark handled as a button; on the others it is in the row's ⋯ and still works.
+test('Mark handled is a button on the first bill row only; the next row has it in its menu', {timeout: 90000, skip}, async () => {
+  await withPhone(async c => {
+    await c.goto('/#overview');
+    const rows = '.payment-assistant > .ant-card-body > .payment-row';
+    await c.until(`document.querySelectorAll('${rows}').length>=2`, 'two bill rows');
+    const buttons = `[...document.querySelectorAll('${rows}')].map(r=>[...r.querySelectorAll('.payment-actions .ant-btn:not(.more-menu-trigger)')].map(b=>b.innerText.trim()))`;
+    const before = await c.evaluate(buttons);
+    assert.deepEqual(before[0], ['Mark handled']);
+    assert.ok(before.slice(1).every(b => b.length === 0), 'only the ⋯ on later rows');
+    await c.tap(`${rows}:nth-of-type(2) .more-menu-trigger`);
+    await c.until(`[...document.querySelectorAll('.ant-dropdown:not(.ant-dropdown-hidden) .ant-dropdown-menu-item')].some(i=>i.innerText.includes('Mark handled'))`, 'Mark handled in the menu');
+    await c.tap('.ant-dropdown:not(.ant-dropdown-hidden) .ant-dropdown-menu-item', 'Mark handled');
+    await c.until(`document.body.innerText.includes('Marked handled for this cycle')`, 'the row marked handled');
+    assert.deepEqual(c.errors, []);
+  }, {dir: buildDir, init: INIT});
+});
+
 test('the chooser shows four chips and keeps amount and merchant behind "Add details"', {timeout: 90000, skip}, async () => {
   await withPhone(async c => {
     await c.goto('/#overview');

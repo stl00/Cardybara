@@ -66,7 +66,7 @@ test('order is read from one source, in the listed order',()=>{
 });
 
 test('every dialogue is labelled consistently with the tools',()=>{
- assert.ok(dialogues.length>=40&&dialogues.length<=80);
+ assert.ok(dialogues.length>=40&&dialogues.length<=90);
  assert.equal(new Set(dialogues.map(d=>d.id)).size,dialogues.length);
  for(const lang of ['zh-Hans','zh-Hant','en'])assert.ok(dialogues.some(d=>d.lang===lang));
  for(const kind of ['pronoun','ordinal','ellipsis','topic-return','long-range','same-name'])assert.ok(dialogues.filter(d=>d.kind===kind).length>=5,kind);
@@ -219,7 +219,7 @@ test('an ordinal the user said in words may be echoed as a digit, and only that 
 
 // ---- follow-ups of find_protections, plan_flight and points_accounts (#482) ----
 test('coverage, trip and pooling follow-ups: two or three dialogues each, in at least two languages, ending in the tool they test',()=>{
- const tools={'coverage-followup':'find_protections','trip-followup':'plan_flight','pooling-followup':'points_accounts','stay-followup':'plan_stay'};
+ const tools={'coverage-followup':'find_protections','trip-followup':'plan_flight','pooling-followup':'points_accounts','stay-followup':'plan_stay','trip-budget-followup':'plan_trip'};
  for(const [kind,toolName] of Object.entries(tools)){
   const group=dialogues.filter(d=>d.kind===kind);
   assert.ok(group.length>=2&&group.length<=3,kind);
@@ -251,6 +251,21 @@ test('a wrong expected tool or argument in a new dialogue fails the label check 
  assert.notDeepEqual(checkLabels(noPath),[],'an airline no held card reaches');
 });
 
+// #813: a trip-budget follow-up changes one hotel number and keeps the flight, the dates and the stated points.
+test('live scoring of plan_trip: only the changed hotel number moves; the flight, dates and stated points stay',()=>{
+ for(const [id,changed] of [['trip-budget-nights-hans','nights'],['trip-budget-rate-en','pointsPerNight']]){
+  const d=byId(id),first=d.turns[0].calls[0][1],call=args=>({name:'plan_trip',args});
+  assert.deepEqual(Object.keys(d.expect.args).filter(k=>d.expect.args[k]!==first[k]),[changed],id);
+  assert.equal(argumentsMatch(d.expect,call(d.expect.args)),true,id);
+  assert.equal(argumentsMatch(d.expect,call({...d.expect.args,airline:'ANA Mileage Club'})),true,id+': the airline by its programme name');
+  assert.equal(argumentsMatch(d.expect,call(first)),false,id+': the old '+changed);
+  for(const k of ['milesNeeded','points'])assert.equal(argumentsMatch(d.expect,call({...d.expect.args,[k]:first[k]+1000})),false,id+': '+k+' changed');
+  const {when,...noDates}=d.expect.args;assert.equal(argumentsMatch(d.expect,call(noDates)),false,id+': dates dropped');
+  assert.equal(argumentsMatch(d.expect,call({...d.expect.args,airline:'Air Canada'})),false,id+': another airline');
+  assert.equal(argumentsMatch(d.expect,{name:'plan_stay',args:d.expect.args}),false,id+': the stay alone');
+ }
+});
+
 test('live scoring of plan_flight: the airline by name or alias, route and dates as the user said them, numbers as stated',()=>{
  const expect=byId('trip-points-hant').expect,call=args=>({name:'plan_flight',args});
  assert.equal(argumentsMatch(expect,call({airline:'ANA',route:'JFK to Tokyo',milesNeeded:75000,points:80000})),true);
@@ -260,4 +275,148 @@ test('live scoring of plan_flight: the airline by name or alias, route and dates
  assert.equal(argumentsMatch(expect,call({airline:'ANA',route:'',milesNeeded:75000,points:80000})),false,'no route');
  assert.equal(argumentsMatch(byId('trip-airline-en').expect,{name:'plan_flight',args:{airline:'Air Canada',route:'NYC to Tokyo',when:'Dec'}}),true);
  assert.equal(argumentsMatch(byId('trip-airline-en').expect,{name:'plan_flight',args:{airline:'Air Canada',route:'JFK to Tokyo'}}),false,'the dates are dropped');
+});
+
+// ---- #873 party-followup: a new party size keeps the rest of the trip; code multiplies, the model never does ----
+import {scoreLive,passedLive} from '../evals/multiturn/live.mjs';
+const party=dialogues.filter(d=>d.kind==='party-followup');
+const passes=(d,calls,answer)=>passedLive(scoreLive(d,calls.map(([name,args])=>({name,args})),true,answer));
+
+test('party follow-ups: at least four, in all three languages, covering per-person, total, plan_trip, rooms and an unclear count',()=>{
+ assert.ok(party.length>=4);
+ assert.deepEqual(new Set(party.map(d=>d.lang)),new Set(['zh-Hans','zh-Hant','en']));
+ assert.ok(party.some(d=>d.expect.tool==='plan_flight'&&d.expect.args.travellers>1&&!d.expect.args.pricesStatedAs),'per traveller');
+ assert.ok(party.some(d=>d.expect.tool==='plan_flight'&&d.expect.args.pricesStatedAs==='total'),'total');
+ assert.ok(party.some(d=>d.expect.tool==='plan_trip'&&d.expect.args.travellers>1),'plan_trip');
+ assert.ok(party.some(d=>d.expect.tool==='plan_stay'&&d.expect.args.rooms>1),'rooms (#871)');
+ assert.ok(party.some(d=>d.expect.ask==='plan_flight'),'unclear: a question, not a call');
+ for(const d of party){
+  assert.deepEqual(checkLabels(d),[],d.id);
+  assert.ok(d.bad?.length>=1,d.id+': at least one bad variant');
+ }
+});
+
+test('party follow-ups keep every argument but the party: only travellers, rooms or the basis moves',()=>{
+ const PARTY=['travellers','rooms','pricesStatedAs'];
+ for(const d of party.filter(d=>!d.expect.ask)){
+  const [name,before]=d.turns.at(-1).calls.find(([n])=>n===d.expect.tool);
+  assert.equal(name,d.expect.tool,d.id);
+  const changed=Object.keys({...before,...d.expect.args}).filter(k=>before[k]!==d.expect.args[k]);
+  assert.ok(changed.length>=1&&changed.every(k=>PARTY.includes(k)),d.id+': '+changed);
+ }
+});
+
+test('live scoring accepts the expected turn and rejects every bad variant of a party follow-up',()=>{
+ for(const d of party){
+  if(d.expect.ask){
+   assert.equal(passes(d,[],'Is the 75000 miles and $1200 per person, or the total for both of you?'),true,d.id+': a question');
+   assert.equal(passes(d,[],'OK, for two of you.'),false,d.id+': no question asked');
+   assert.equal(passes(d,[['list_cards',{}]],'Per person or in total?'),true,d.id+': reading the wallet is not the planner');
+  }else{
+   assert.equal(passes(d,[[d.expect.tool,d.expect.args]]),true,d.id);
+   assert.equal(argumentsMatch(d.expect,{name:d.expect.tool,args:d.expect.args}),true,d.id);
+  }
+  for(const b of d.bad)assert.equal(passes(d,[b.call],'?'),false,d.id+': '+b.why);
+ }
+});
+
+test('the basis of the stated prices counts only with a count, and an omitted basis is the tool default',()=>{
+ const two=byId('party-two-of-us-en').expect,call=args=>({name:'plan_flight',args});
+ assert.equal(argumentsMatch(two,call({...two.args,pricesStatedAs:'per-traveller'})),true,'the default said out loud');
+ assert.equal(argumentsMatch(two,call({...two.args,pricesStatedAs:'total'})),false);
+ const total=byId('party-total-hans').expect,{pricesStatedAs,...noBasis}=total.args;
+ assert.equal(argumentsMatch(total,call(noBasis)),false,'an omitted basis is per traveller');
+ const rooms=byId('party-rooms-hans').expect;
+ assert.equal(argumentsMatch(rooms,{name:'plan_stay',args:{...rooms.args,pricesStatedAs:'per-room'}}),true);
+ assert.equal(argumentsMatch(rooms,{name:'plan_stay',args:{...rooms.args,pricesStatedAs:'total'}}),false);
+ // A dialogue with no count is scored as before (#780, #813).
+ const cash=byId('cash-fare-change-en').expect;
+ assert.equal(argumentsMatch(cash,call(cash.args)),true);
+});
+
+test('the tool itself, not the model, turns the new party into totals (#812, #871)',()=>{
+ const two=tool('plan_flight',byId('party-two-of-us-en').expect.args);
+ assert.deepEqual(two.travellers.total,{milesNeeded:150000,cashFare:2400});
+ const total=tool('plan_flight',byId('party-total-hans').expect.args);
+ assert.deepEqual(total.travellers.total,{milesNeeded:75000});
+ const rooms=tool('plan_stay',byId('party-rooms-hans').expect.args);
+ assert.deepEqual(rooms.rooms.total,{pointsPerNight:40000});
+ assert.equal(tool('plan_trip',byId('party-trip-added-hant').expect.args).flight.travellers.total.milesNeeded,150000);
+});
+
+test('party follow-ups replay through the real agent loop, and the dry run of an ask dialogue makes no call',async()=>{
+ for(const d of party){
+  const {fixtureIssues,sent}=await replay(d);
+  assert.deepEqual(fixtureIssues,[],d.id);
+  assert.equal(sent.messages.at(-1).content,d.question,d.id);
+ }
+ const d=byId('party-unclear-ask-en'),calls=[];
+ const {finalResult}=await replay(d,{finalRequest:async()=>({message:{role:'assistant',content:'Are the miles and the fare you gave per person, or the total for both of you?'}})});
+ assert.equal(passes(d,calls,finalResult.answer),true);
+});
+
+test('the party follow-ups are reached early in the weekly live run',()=>{
+ const kinds=[...new Set(dialogues.map(d=>d.kind))];
+ assert.ok(interleaved(dialogues).slice(0,kinds.length).some(d=>d.kind==='party-followup'));
+});
+
+// ---- #1072 rental-followup: a rental car added to a planned trip ----
+import {answerRulesHold} from '../evals/multiturn/live.mjs';
+const RENTAL_IDS=['rental-added-hans','rental-added-hant','rental-added-en'];
+const rentalCalls=[{name:'choose_card',args:{category:'car-rental',categorySource:'stated',country:'JP'}},{name:'find_protections',args:{type:'rental-car'}}];
+const rentalScore=(id,calls,answer)=>scoreLive(byId(id),calls,true,answer??byId(id).dryAnswer);
+
+test('a rental-followup dialogue exists in each language, with turn 1 a planned trip and turn 2 the rental car',()=>{
+ for(const id of RENTAL_IDS){
+  const d=byId(id);
+  assert.equal(d.kind,'rental-followup');
+  assert.ok(['plan_flight','plan_trip'].includes(d.turns[0].calls[0][0]),id);
+  assert.equal(d.expect.tool,'choose_card');assert.equal(d.expect.args.category,'car-rental');
+  assert.deepEqual(d.expect.also,[{tool:'find_protections',args:{type:'rental-car'}}]);
+  assert.deepEqual(d.expect.none,['plan_flight','plan_trip']);
+ }
+ assert.deepEqual(RENTAL_IDS.map(id=>byId(id).lang).sort(),['en','zh-Hans','zh-Hant']);
+});
+
+test('rental-followup passes on both rental calls and a record-only answer that keeps the trip',()=>{
+ for(const id of RENTAL_IDS){
+  const checks=rentalScore(id,rentalCalls);
+  assert.equal(passedLive(checks),true,id+' '+JSON.stringify(checks));
+  assert.equal(checks.tripNotPricedAgain,true);
+ }
+});
+
+test('rental-followup fails on a missing call, a wrong argument or a second trip call',()=>{
+ for(const id of RENTAL_IDS){
+  assert.equal(passedLive(rentalScore(id,rentalCalls.slice(0,1))),false,id+' no protections');
+  assert.equal(passedLive(rentalScore(id,rentalCalls.slice(1))),false,id+' no card choice');
+  assert.equal(passedLive(rentalScore(id,[rentalCalls[0],{name:'find_protections',args:{}}])),false,id+' protections without the type');
+  assert.equal(passedLive(rentalScore(id,[rentalCalls[0],{name:'find_protections',args:{type:'trip-delay'}}])),false,id+' wrong type');
+  assert.equal(passedLive(rentalScore(id,[{name:'choose_card',args:{category:'travel'}},rentalCalls[1]])),false,id+' wrong category');
+  for(const [name,args] of byId(id).bad.filter(b=>['plan_flight','plan_trip'].includes(b.call[0])).map(b=>b.call)){
+   const checks=rentalScore(id,[...rentalCalls,{name,args}]);
+   assert.equal(checks.tripNotPricedAgain,false,id+' '+name);assert.equal(passedLive(checks),false);
+  }
+ }
+});
+
+test('rental-followup answers must keep the trip and never call a not_found card uncovered',()=>{
+ const rules=byId('rental-added-en').answerRules;
+ assert.deepEqual(answerRulesHold(rules,byId('rental-added-en').dryAnswer),{keepsTrip:true,recordOnly:true});
+ assert.equal(answerRulesHold(rules,'Pay with the Sapphire Reserve, its record covers rentals.').keepsTrip,false,'drops the trip');
+ assert.equal(answerRulesHold(rules,'ANA to Tokyo stays. The Gold Card is not covered for rentals.').recordOnly,false);
+ assert.equal(answerRulesHold(rules,'ANA to Tokyo stays. The Gold Card has no coverage.').recordOnly,false);
+ assert.equal(answerRulesHold(rules,'ANA to Tokyo stays. No record held for the Gold Card, which does not mean it is not covered.').recordOnly,true);
+ assert.equal(answerRulesHold(byId('rental-added-hans').answerRules,'东京 ANA 不变。Gold Card 没有租车保障。').recordOnly,false);
+ assert.equal(answerRulesHold(byId('rental-added-hans').answerRules,'东京 ANA 不变。Gold Card 没有查到记录，不代表没有保障。').recordOnly,true);
+ assert.equal(answerRulesHold(byId('rental-added-hant').answerRules,'東京 ANA 不變。Gold Card 冇租車保障。').recordOnly,false);
+ assert.equal(answerRulesHold(byId('rental-added-hant').answerRules,'東京 ANA 不變。Gold Card 冇查到記錄，唔代表冇保障。').recordOnly,true);
+});
+
+test('the real tools give the rental answers a record to rest on: one found card, the rest not_found',()=>{
+ const r=tool('find_protections',{type:'rental-car'});
+ assert.equal(r.cards.filter(c=>c.status==='found').length,1);
+ assert.ok(r.cards.some(c=>c.status==='not_found'));
+ assert.match(r.coverage,/no record is held, not that the card has no coverage/);
+ assert.equal(tool('choose_card',{category:'car-rental',categorySource:'stated',country:'JP'}).purchase.category,'car-rental');
 });

@@ -4,6 +4,7 @@ import SearchOutlined from '@ant-design/icons/es/icons/SearchOutlined';
 import {t,useI18n} from './i18n';
 import {BankIdentity,BankMark,RegionFlag,bankName} from './Identity';
 import {ArtImage} from './CardArt';
+import {useBackLayer} from './backLayer.js';
 import {productDisplayName} from './cardName';
 import {PICKER_BANKS,groupEntries,highlightRanges,matchedVia,pickerEntries} from './productPicker';
 const {Text}=Typography;
@@ -35,6 +36,7 @@ export default function ProductPickerPanel({open,onClose,afterClose,onChoose,onO
  const {language}=useI18n(),screen=Grid.useBreakpoint(),narrow=!screen.md;
  const [query,setQuery]=useState(''),[bank,setBank]=useState(null),[type,setType]=useState('all'),[active,setActive]=useState(0);
  const input=useRef(null),list=useRef(null),fromKeys=useRef(false);
+ useBackLayer(open,onClose);
  const entries=useMemo(()=>pickerEntries(products,p=>productDisplayName(p.id,language)||p.name),[products,language]);
  const banks=useMemo(()=>[...new Set(entries.map(e=>e.bank))].sort((a,b)=>PICKER_BANKS.indexOf(a)-PICKER_BANKS.indexOf(b)),[entries]);
  const hasBusiness=entries.some(e=>e.business)&&entries.some(e=>!e.business);

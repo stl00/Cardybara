@@ -7,7 +7,7 @@ import NudgeSlot from './NudgeSlot.jsx';
 import platform from './platform';
 import {readAccount} from './accountClient.js';
 import {createPlaidClient,readPlaidCache,PLAID_CHANGE_EVENT} from './plaidClient.js';
-import {plaidBank,purchaseApr,plaidWalletCard,readPlaidLinks,savePlaidLinks,withPlaidLink,isManualLink,canTakePlaid,setPlaidDismissed} from './plaidCards.js';
+import {plaidAccountName,plaidBank,purchaseApr,plaidWalletCard,readPlaidLinks,savePlaidLinks,withPlaidLink,isManualLink,canTakePlaid,setPlaidDismissed} from './plaidCards.js';
 const {Text,Paragraph}=Typography;
 
 // US credit cards linked through Plaid (PLAID_PLAN.md), in the extension and the PWA (owner 2026-11-17), for any signed-in
@@ -86,7 +86,7 @@ export default function PlaidCards({gateway,walletCards=[],pairs=[],onAddCard}){
   .map(g=>({...g,rank:g.item.status&&g.item.status!=='ok'?0:g.cards.some(c=>c.isOverdue)?1:2})).sort((a,b)=>a.rank-b.rank);
  const row=(c,item)=>{const apr=purchaseApr(c);return <details key={c.accountId} className="plaid-row" open={!walletOf(c)}>
   <summary>
-   <span className="plaid-row-main"><span className="plaid-row-name">{c.name||c.officialName||t('信用卡')}{c.mask&&` ••${c.mask}`}</span>
+   <span className="plaid-row-main"><span className="plaid-row-name">{plaidAccountName(c)||c.name||c.officialName||t('信用卡')}{c.mask&&` ••${c.mask}`}</span>
     <span className="plaid-row-figures">{t('到期还款日')} {c.dueDate||t('未知')} · {t('账单金额')} {money(c.statementBalance,c.currency)}</span></span>
    {rowTag(c,item)}
   </summary>

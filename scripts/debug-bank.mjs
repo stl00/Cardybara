@@ -18,13 +18,39 @@ if(reportArg>0){
  if(report.kind!=='cardybara-problem-report'||!report.bank)throw Error('not a Cardybara problem report: '+file);
  const missing=[...new Set((report.cards||[]).flatMap(c=>Object.entries(c.fields||{}).filter(([,v])=>v==='missing').map(([k])=>k)))];
  const locale=report.structure?.lang||({US:'en-US',HK:'en-HK'})[report.region]||'en-US',slug=(report.bank+'-'+(report.createdAt||runId)).toLowerCase().replace(/[^a-z0-9]+/g,'-');
- const fixture={id:'report-'+slug,provenance:'Replayed from a sanitized beta problem report: structure and label words only, every value synthetic. Set expected to what the page shows, then fix the reader.',bank:report.bank,locale,heading:'',
-  card:{id:'report-card-1',bank:report.bank,tail:'0000',currency:report.region==='HK'?'HKD':'USD'},text:replayText(report),expected:Object.fromEntries((missing.length?missing:['balance']).map(k=>[k,'__fill__']))};
- const out=path.join(root,'tests/fixtures/banks',fixture.id+'.json');fs.writeFileSync(out,JSON.stringify(fixture,null,1)+'\n');
- console.log(`Wrote failing fixture ${path.relative(root,out)} (expected: ${Object.keys(fixture.expected).join(', ')} = __fill__)`);
+ const provenance='Replayed from a sanitized beta problem report: structure and label words only, every value synthetic. Set expected to what the page shows, then fix the reader.';
+ const fill=keys=>Object.fromEntries((keys.length?keys:['balance']).map(k=>[k,'__fill__']));
+ // #1091: Citi US, BOA and SC HK fixtures are read through reader.issuerBilling (billingRules: true), as every hand-written one is.
+ // That path alone returns due, statementDate and paymentStatus; Chase and Amex stay on their own schema.
+ const billingBanks=['Citi US','BOA','SC HK'],billing=billingBanks.includes(report.bank);
+ const NOTICE=/^(?:暫時毋須付款|暂时毋须付款|No payment (?:is )?(?:required|due)|Payment not required at this time|You (?:don['’]t|do not) have a payment due right now)(?:[。.!！])?$/im;
+ const make=(id,text,keys,tailCard)=>{
+  const extra=[];
+  if(billing){
+   if(report.bank==='Citi US'&&/^statement closing /im.test(text)&&!keys.includes('statementDate'))extra.push('statementDate');
+   if(NOTICE.test(text)&&!keys.includes('paymentStatus'))extra.push('paymentStatus');
+  }
+  return {id,provenance,...(billing?{billingRules:true}:{}),bank:report.bank,locale,heading:'',card:{id:tailCard,bank:report.bank,tail:'0000',currency:report.region==='HK'?'HKD':'USD'},text,expected:fill([...keys,...extra])};
+ };
+ // The summary page, as before. With card pages (#890, Citi US / BOA) each also gets its own fixture, ending in its run position.
+ const fixtures=[make('report-'+slug,replayText(report),missing,'report-card-1')];
+ for(const page of (report.structure?.cards||[])){
+  if(!/^card-\d{1,3}$/.test(page.card))continue;
+  const entry=(report.cards||[]).find(c=>c.card===page.card),keys=entry?Object.entries(entry.fields||{}).filter(([,v])=>v==='missing').map(([k])=>k):[];
+  fixtures.push(make('report-'+slug+'-'+page.card,replayText(report,page.card),keys,'report-'+page.card));
+ }
+ const outArg=process.argv.indexOf('--out'),outDir=outArg>0?path.resolve(process.argv[outArg+1]||''):path.join(root,'tests/fixtures/banks');
+ if(outArg>0&&!process.argv[outArg+1])throw Error('--out needs a directory');
+ fs.mkdirSync(outDir,{recursive:true});
+ for(const fixture of fixtures){
+  const out=path.join(outDir,fixture.id+'.json');fs.writeFileSync(out,JSON.stringify(fixture,null,1)+'\n');
+  console.log(`Wrote failing fixture ${outArg>0?out:path.relative(root,out)} (expected: ${Object.keys(fixture.expected).join(', ')} = __fill__)`);
+ }
 }
-for(const file of fs.readdirSync(path.join(root,'tests/fixtures/banks')).filter(f=>f.endsWith('.json'))){
- const f=JSON.parse(fs.readFileSync(path.join(root,'tests/fixtures/banks',file),'utf8'));
+// --fixtures <dir> replays another directory (the --report round-trip test uses it); the default is the checked-in set.
+const fixturesArg=process.argv.indexOf('--fixtures'),fixturesDir=fixturesArg>0?path.resolve(process.argv[fixturesArg+1]||''):path.join(root,'tests/fixtures/banks');
+for(const file of fs.readdirSync(fixturesDir).filter(f=>f.endsWith('.json'))){
+ const f=JSON.parse(fs.readFileSync(path.join(fixturesDir,file),'utf8'));
  const capturedAt=new Date().toISOString();
  const compare=(expected,actual)=>[...new Set([...Object.keys(expected),...Object.keys(actual)])].map(key=>({key,expected:expected[key]??null,actual:actual[key]??null,pass:Object.hasOwn(expected,key)&&(expected[key]===null?!Object.hasOwn(actual,key):actual[key]===expected[key])}));
  try{
@@ -34,7 +60,7 @@ for(const file of fs.readdirSync(path.join(root,'tests/fixtures/banks')).filter(
     const fields=compare(f.expected[i],actual);cases.push({id:f.id+'-'+card.id,bank:'Chase',provenance:f.provenance,stage:fields.every(x=>x.pass)?'passed':'field_extraction',fields,pass:fields.every(x=>x.pass)});
    }
   }else if(f.billingRules===true&&f.card&&f.expected&&typeof f.text==='string'){
-   const items=reader.issuerBilling(f.text,f.bank,f.card),actual=Object.fromEntries(items.map(i=>[i.key,i.key==='due'?i.date:['paymentStatus','duePartial'].includes(i.key)?i.title:i.value]));
+   const items=reader.issuerBilling(f.text,f.bank,f.card),actual=Object.fromEntries(items.map(i=>[i.key,['due','statementDate'].includes(i.key)?i.date:['paymentStatus','duePartial'].includes(i.key)?i.title:i.value]));
    const fields=compare(f.expected,actual);cases.push({id:f.id,bank:f.bank,provenance:f.provenance,stage:fields.every(x=>x.pass)?'passed':'field_extraction',fields,pass:fields.every(x=>x.pass)});
   }else if(typeof f.bank==='string'&&f.card&&f.expected&&typeof f.text==='string'){
    const patch=f.bank.startsWith('Amex ')?reader.parseAmexOverview(f.text,f.heading,[f.card],f.locale,capturedAt):reader.parseAccount(f.text,f.bank,f.card,f.locale,capturedAt);

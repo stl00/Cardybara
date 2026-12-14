@@ -18,8 +18,9 @@ import payments from './payments.json' with {type:'json'};
 import plaid from './plaid.json' with {type:'json'};
 import purchase from './purchase.json' with {type:'json'};
 import rewards from './rewards.json' with {type:'json'};
+import web from './web.json' with {type:'json'};
 
-export const catalogFiles = {account, about, app, assistant, banks, benefits, cards, common, extension, knowledge, 'knowledge-rules': knowledgeRules, onboarding, payments, plaid, purchase, rewards};
+export const catalogFiles = {account, about, app, assistant, banks, benefits, cards, common, extension, knowledge, 'knowledge-rules': knowledgeRules, onboarding, payments, plaid, purchase, rewards, web};
 
 export function mergeCatalog(files) {
   const merged = {};

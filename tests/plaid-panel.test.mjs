@@ -2,6 +2,7 @@
 // balance, minimum, balance, limit and purchase APR from the cached card list; a broken login offers Reconnect; signed
 // out it explains, with no Add button. The PWA (no chrome global) shows the same panel to any signed-in account (owner
 // 2026-11-17), and its platform goes to the Link page in the same window. Synthetic data only.
+import './helpers/pin-language.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';

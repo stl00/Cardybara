@@ -8,6 +8,9 @@ number that is not on the page fails the run. Without --pages no quote is checke
 Needs opencc-python-reimplemented on PYTHONPATH.
 
   python3 scripts/curate-card-batch.py docs/knowledge/card-batches/batch-01.json --pages /path/to/pages
+
+A batch that was already written can be re-checked: with --pages, a batch whose cards all have
+rules is checked against the saved pages and nothing is written (#742).
 """
 import argparse
 import html
@@ -57,6 +60,9 @@ def main():
     entities, taxonomy = read(base / 'entities.json'), read(base / 'taxonomy.json')
     logos = read(root / 'src/data/logos.json')
     asset_rows = []
+    done = [c['id'] for c in batch['cards'] if any(r['id'].startswith(f"rule.{c['id']}.") for r in rules)]
+    # Re-checking a written batch (#742): every quote is checked again, nothing is written.
+    check_only = bool(done) and bool(args.pages) and len(done) == len(batch['cards'])
     for programme in batch.get('programmes', []):
         if not any(e['id'] == programme['id'] for e in entities['programmes']):
             entities['programmes'].append({**programme, 'aliases': []})
@@ -99,7 +105,7 @@ def main():
 
     for card in batch['cards']:
         pid = card['id']
-        if any(r['id'].startswith(f'rule.{pid}.') for r in rules):
+        if not check_only and any(r['id'].startswith(f'rule.{pid}.') for r in rules):
             raise SystemExit(f'{pid} already has rules; change them with a new revision')
         product = next((p for p in products['products'] if p['id'] == pid), None)
         if not product:
@@ -196,6 +202,9 @@ def main():
         tr['zh-TW'][key] = value.replace('托執行李', '托運行李').replace('髮卡', '發卡').replace('美元后', '美元後').replace('8周', '8週')
     if missing:
         raise SystemExit('The batch does not match the saved issuer pages or its own rules:\n' + '\n'.join(missing))
+    if check_only:
+        print('checked', len(batch['cards']), 'cards against', args.pages, '; nothing written')
+        return
     manifest['snapshotId'] = f"cardybara-public-knowledge-{checked}.cards-{batch['batch']}"
     manifest['asOf'] = checked
     write(base / 'rules.json', rules)

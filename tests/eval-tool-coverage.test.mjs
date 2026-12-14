@@ -10,7 +10,7 @@ import {dialogues} from '../evals/multiturn/dialogues.mjs';
 
 const LEVELS = ['offline', 'live', 'multiturn'];
 // Dated exemptions: {tool, level, reason, issue, since}. Today's gaps for the points and trip tools were closed by
-// #481 (live) and #482 (multi-turn), so what is left is the tool no user question chooses (#564 gave find_benefits and plan_stay their live slots). Remove an entry when it is covered.
+// #481 (live) and #482 (multi-turn), so what is left is the tool no user question chooses (#564 gave find_benefits and plan_stay their live slots; #813 covered plan_trip). Remove an entry when it is covered.
 const EXEMPTIONS = [
   ...LEVELS.map(level => ({tool: 'list_cards', level, issue: 'by design', since: '2026-11-17',
     reason: 'Reads the wallet for the model before other tools; no user question is answered by it alone, so no case can expect it.'})),

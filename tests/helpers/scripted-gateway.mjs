@@ -33,7 +33,9 @@ export async function startScriptedGateway({host, dir, pageHost = PAGE_HOST, scr
     req.on('data', c => chunks.push(c));
     req.on('end', async () => {
       const raw = Buffer.concat(chunks).toString('utf8');
-      state.requests.push({method: req.method, path: req.url, origin: req.headers.origin || null, authorization: req.headers.authorization || null, raw});
+      // `path` without the query; `build` is the client build an assistant request names (#881).
+      const [path, search = ''] = req.url.split('?');
+      state.requests.push({method: req.method, path, build: new URLSearchParams(search).get('build'), origin: req.headers.origin || null, authorization: req.headers.authorization || null, raw});
       if (!state.handle) { res.writeHead(503).end(); return; }
       const headers = Object.fromEntries(['origin', 'authorization', 'content-type', 'access-control-request-method', 'access-control-request-headers'].filter(h => req.headers[h]).map(h => [h, req.headers[h]]));
       const response = await state.handle(new Request(`https://${host}${req.url}`, {method: req.method, headers, ...(['GET', 'HEAD'].includes(req.method) ? {} : {body: raw})}));

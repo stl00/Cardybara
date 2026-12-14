@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
 import {readFileSync} from 'node:fs';
-import {creditTasks,taskStatus,reminderTasks,creditCalendar,validatePersonalEvent,dismissKey,dismissedKeys,activeTasks,dismissedCredits} from '../src/personalBenefits.js';
+import {creditCalendar} from '../src/creditCalendar.js';
+import {creditTasks,taskStatus,reminderTasks,validatePersonalEvent,dismissKey,dismissedKeys,activeTasks,dismissedCredits} from '../src/personalBenefits.js';
 import {readBenefitEvents,appendBenefitEvent,importBenefitEvents} from '../src/personalStore.js';
 import {creditView} from '../src/creditView.js';
 import {DEFAULT_SETTINGS,creditReminders,pendingNotifications,buildSchedule} from '../src/reminders.js';
@@ -38,8 +39,8 @@ test('a dismissed credit leaves reminders, the to-do list and the calendar until
  assert.ok(!reminderTasks(tasks,off,DAY,7).some(t=>t.key===task.key));
  assert.ok(!activeTasks(tasks,off).some(t=>t.key===task.key));
  assert.equal(activeTasks(tasks,off).length,tasks.length-1,'only that credit on that card is dismissed');
- assert.ok(!creditCalendar(tasks,off).replace(/\r\n /g,'').includes(encodeURIComponent(task.key)+'@cardybara'));
- assert.ok(creditCalendar(tasks,[]).replace(/\r\n /g,'').includes(encodeURIComponent(task.key)+'@cardybara'));
+ assert.ok(!creditCalendar(tasks,off,3,{now:new Date(DAY+'T15:00:00Z')}).replace(/\r\n /g,'').includes(encodeURIComponent(task.key)+'@cardybara'));
+ assert.ok(creditCalendar(tasks,[],3,{now:new Date(DAY+'T15:00:00Z')}).replace(/\r\n /g,'').includes(encodeURIComponent(task.key)+'@cardybara'));
  // It is out of every view: to-do, handled and all.
  for(const state of ['todo','done','all'])assert.ok(!creditView(tasks,off,DAY,{state}).rows.some(r=>r.task.key===task.key),state);
  // Next cycle too: the dismissal is not per cycle.

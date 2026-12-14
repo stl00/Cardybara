@@ -1,5 +1,6 @@
 import React,{useMemo,useRef,useState} from 'react';
-import {Button,Card,Collapse,Empty,Input,InputNumber,Select,Space,Tag,Typography} from 'antd';
+import {Button,Card,Collapse,Empty,Input,Select,Space,Tag,Typography} from 'antd';
+import NumberInput from './NumberInput.jsx';
 import MessageOutlined from '@ant-design/icons/es/icons/MessageOutlined';
 import DownOutlined from '@ant-design/icons/es/icons/DownOutlined';
 import UpOutlined from '@ant-design/icons/es/icons/UpOutlined';
@@ -10,6 +11,7 @@ import {usePointValues} from './PointValueSettings.jsx';
 import {ArtImage} from './CardArt.jsx';
 import {BankMark} from './Identity.jsx';
 import ItemLogo from './ItemLogo.jsx';
+import InfoTip from './InfoTip.jsx';
 import {cardPresentation} from './productCatalog.js';
 const {Text}=Typography;
 const CATEGORY_LABELS={dining:'餐厅',supermarket:'超市',gas:'加油',['online-retail']:'网购',flight:'机票',hotel:'酒店',travel:'其他旅行',transit:'公共交通',streaming:'流媒体',drugstore:'药妆店',entertainment:'娱乐',other:'其他消费'};
@@ -134,7 +136,7 @@ function Why({r,onSettings}){
 }
 /** The result as drawn for one quickChoice answer; exported for the render test. */
 export function ChoiceResult({r,cards,hidden,onDetail,onSettings,setCurrency}){
- if(r.kind==='none')return <div className="pc-empty"><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<><Text>{t('你持有的卡里，没有这类消费的规则。')}</Text><br/><Text type="secondary">{t('换个类别试试，或在卡片详情里确认卡种。')}</Text></>}/></div>;
+ if(r.kind==='none')return <div className="pc-empty"><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<><Text>{t('你持有的卡里，没有这类消费的规则。')}</Text><InfoTip title={t('换个类别试试，或在卡片详情里确认卡种。')}/></>}/></div>;
  if(r.kind==='depends-on-currency')return <div className="pc-currency"><Text>{t('你的卡用不同货币结算，请选择付款货币。')}</Text><Space wrap size={8}>{r.options.map(o=><Button key={o.currency} onClick={()=>setCurrency(o.currency)}>{o.card?t('{0}：{1}',[o.currency,o.card]):o.currency}</Button>)}</Space></div>;
  const breakEven=new Map(r.points.filter(p=>p.breakEvenCentsPerPoint!=null).map(p=>[p.card,p.breakEvenCentsPerPoint]));
  return <>
@@ -166,7 +168,7 @@ export default function PurchaseChooser({cards,hidden=false,onAsk,onDetail,onSet
  const [category,setCategory]=useState('dining'),[amount,setAmount]=useState(null),[merchant,setMerchant]=useState(''),[currency,setCurrency]=useState(currencies.length===1?currencies[0]:undefined);
  const result=useMemo(()=>day?quickChoice({category,amount,merchant,currency},{cards,events,day,pointValues}):null,[category,amount,merchant,currency,cards,events,day,pointValues]);
  const single=currencies.length===1?currencies[0]:null;
- const amountField=<InputNumber aria-label={t('金额（选填）')} placeholder={t('金额（选填）')} min={0} inputMode="decimal" value={amount} onChange={v=>setAmount(v??null)} prefix={single?<Text type="secondary">{symbolOf(single)}</Text>:undefined} className="pc-amount"/>;
+ const amountField=<NumberInput aria-label={t('金额（选填）')} placeholder={t('金额（选填）')} min={0} inputMode="decimal" value={amount} onChange={v=>setAmount(v??null)} prefix={single?<Text type="secondary">{symbolOf(single)}</Text>:undefined} className="pc-amount"/>;
  const summary=result?.kind==='use-card'?t('建议用 {0}',[result.card])+(result.percent!=null?' · '+percentText(result.percent):''):result?.kind==='none'?t('你持有的卡里，没有这类消费的规则。'):result?.kind==='points-depends'?t('这笔没有现金返现卡可比；积分卡之间要看你给每点的估值，可在设置的积分估值里填写。'):'';
  return <Card className="purchase-chooser" title={t('这笔消费，用哪张卡？')} extra={onAsk&&<Button type="link" icon={<MessageOutlined/>} onClick={onAsk}>{t('问卡疲扒拉')}</Button>}>
   <CategoryChips value={category} onChange={setCategory}/>

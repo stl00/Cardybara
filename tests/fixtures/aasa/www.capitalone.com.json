@@ -1,0 +1,27 @@
+{
+ "applinks": {
+  "apps": [
+   "B9QGZRF45P.com.capitalone.enterprisemobilebanking",
+   "AQNYKQRTDP.com.capitalone.COAF.AutoNavigator"
+  ],
+  "details": [
+   {
+    "appID": "AQNYKQRTDP.com.capitalone.COAF.AutoNavigator",
+    "paths": [
+     "/cars"
+    ]
+   }
+  ]
+ },
+ "webcredentials": {
+  "apps": [
+   "B9QGZRF45P.com.capitalone.enterprisemobilebanking",
+   "AQNYKQRTDP.com.capitalone.easeapp.beta"
+  ]
+ },
+ "appclips": {
+  "apps": [
+   "B9QGZRF45P.com.capitalone.enterprisemobilebanking.Clip"
+  ]
+ }
+}

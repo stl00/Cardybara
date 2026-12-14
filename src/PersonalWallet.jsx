@@ -1,11 +1,13 @@
 import {PortfolioMetrics,FeeTracker,CreditAmountModal} from './CostTrackingUI';
 import ChatAdvisor from './ChatAdvisor';
 import React,{createContext,useContext,useEffect,useState} from 'react';
-import {Alert,Button,Card,Checkbox,Collapse,Empty,Flex,Input,InputNumber,Select,Space,Tag,Typography,App} from 'antd';
+import {Alert,Button,Card,Checkbox,Collapse,Empty,Flex,Input,Select,Space,Tag,Typography,App} from 'antd';
 import SearchOutlined from '@ant-design/icons/es/icons/SearchOutlined';
 import {t,ruleField,useI18n} from './i18n';
 import {profileForCard,benefitPeriod,benefitSources} from './benefitRules';
-import {creditTasks,taskStatus,reminderTasks,creditCalendar,walletDay,activeTasks,feeDateNeededRows,offCycleRows,offCycleStatus,dismissKey,dismissedCredits} from './personalBenefits';
+import {currentCreditCalendar} from './creditCalendar';
+import {readSettings} from './reminders';
+import {creditTasks,taskStatus,taskMark,reminderTasks,walletDay,activeTasks,feeDateNeededRows,offCycleRows,offCycleStatus,dismissKey,dismissedCredits} from './personalBenefits';
 import {readBenefitEvents,appendBenefitEvent} from './personalStore';
 import {creditView,offCycleBuckets,isDone,ENDING_SOON_DAYS,SHORT_LIST,COMPACT_LIST} from './creditView';
 import {creditCategoryLabel} from './creditCategories';
@@ -17,6 +19,7 @@ import ItemLogo from './ItemLogo';
 import MoreMenu from './MoreMenu';
 import InfoTip from './InfoTip';
 import NudgeSlot from './NudgeSlot';
+import {usePhone} from './usePhone.js';
 const {Text,Paragraph,}=Typography;
 const Personal=createContext(null);
 function broadcast(){if(typeof BroadcastChannel!=='undefined'){const c=new BroadcastChannel('cardybara-personal');c.postMessage('changed');c.close();}}
@@ -32,7 +35,7 @@ function Sources({ids=[]}){return <Space wrap>{ids.filter(id=>benefitSources[id]
 export function useCardBenefitSummary(card){
  useI18n();const {day,events}=useContext(Personal),p=profileForCard(card);if(!p)return null;
  if(p.coverage==='variant-unconfirmed')return {profile:p,credits:t('权益待确认'),benefits:t('权益待确认')};
- const tasks=activeTasks(creditTasks([card],day),events),pending=tasks.filter(task=>!['used','skipped'].includes(taskStatus(task,events))).length;
+ const tasks=activeTasks(creditTasks([card],day),events),pending=tasks.filter(task=>!['used','skipped'].includes(taskStatus(task,events,day))).length;
  const b=p.benefits.find(x=>!x.applicability&&(!x.validFrom||x.validFrom<=day)&&(!x.validThrough||x.validThrough>=day)&&(['lounge','hotel-service'].includes(x.category)||x.category==='membership'&&x.partner));
  return {profile:p,credits:!tasks.length?t('没有本期可跟踪的 Credit'):pending?t('待处理 {0} 项 Credit',[pending]):t('本期 Credit 已清理'),
   benefits:b?<><ItemLogo ruleId={b.knowledgeRuleId} size={12}/>{ruleField(b.title,b,'title')}</>:t('{0} 项福利',[p.benefits.length])};
@@ -43,7 +46,7 @@ function endText(days){
  return t('还有 {0} 天',[days]);
 }
 export function CreditManager({cards,compact=false,hidden=false,onSetFeeDate}){
- useI18n();const {events,ready,error,mark,day}=useContext(Personal),{message}=App.useApp();const [filter,setFilter]=useState('todo'),[busy,setBusy]=useState(''),[expanded,setExpanded]=useState(false),[editingUsage,setEditingUsage]=useState(null),[month,setMonth]=useState(''),[category,setCategory]=useState('all'),[cycle,setCycle]=useState('all'),[query,setQuery]=useState(''),[showCategories,setShowCategories]=useState(false),[dating,setDating]=useState(null),[dateValue,setDateValue]=useState('');
+ const {language}=useI18n()||{};const phone=usePhone();const {events,ready,error,mark,day}=useContext(Personal),{message}=App.useApp();const [filter,setFilter]=useState('todo'),[busy,setBusy]=useState(''),[expanded,setExpanded]=useState(false),[editingUsage,setEditingUsage]=useState(null),[month,setMonth]=useState(''),[category,setCategory]=useState('all'),[cycle,setCycle]=useState('all'),[query,setQuery]=useState(''),[showCategories,setShowCategories]=useState(false),[dating,setDating]=useState(null),[dateValue,setDateValue]=useState('');
  const chosen=month&&month!==day.slice(0,7)?new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),0)).toISOString().slice(0,10):day;
  const nameOf=id=>cards.find(c=>c.id===id)?.name||'';
  const textOf=task=>[task.title,ruleField(task.title,task,'title'),task.condition,ruleField(task.condition,task,'summary'),nameOf(task.cardId),...(task.categories||[]).flatMap(id=>[creditCategoryLabel(id),t(creditCategoryLabel(id))])].join(' ');
@@ -53,45 +56,52 @@ export function CreditManager({cards,compact=false,hidden=false,onSetFeeDate}){
  const matchQuery=r=>!query.trim()||textOf(r).toLowerCase().includes(query.trim().toLowerCase());
  const offAll=chosen===day&&!compact?activeTasks(offCycleRows(cards,day),events).filter(matchQuery):[];
  const {open:offOpen,perks,unstated}=offCycleBuckets(offAll,events,filter);
+ // Quiet UI (#764): at desktop width the Overview's one primary is in the page heading and View all is behind the title's ⓘ.
+ const desktopOverview=compact&&!phone&&cards.length>1;
  const singleCard=cards.length===1,limit=expanded||view.filtered?Infinity:compact?COMPACT_LIST:SHORT_LIST,rows=view.rows.slice(0,limit),more=view.rows.length-rows.length,feeRows=needFee.slice(0,compact&&!singleCard?Math.max(0,limit-rows.length):limit),feeMore=needFee.length-feeRows.length;
  const latest=task=>events.filter(e=>e.key===task.key).sort((a,b)=>b.at.localeCompare(a.at)||b.id.localeCompare(a.id))[0];
- const change=async(task,status)=>{const previous=taskStatus(task,events),previousEvent=latest(task);setBusy(task.key);try{await mark(task.key,status,task.revisionId);message.open({key:'credit-change',type:'success',duration:6,content:<Space><span><ItemLogo ruleId={task.ruleId}/>{ruleField(task.title,task,'title')}</span> · {t('已更新')}<Button type="link" size="small" onClick={()=>mark(task.key,previous,task.revisionId,previousEvent?.usage?{usage:previousEvent.usage}:{}).then(()=>message.destroy('credit-change')).catch(()=>message.error(t('保存失败，刚才的标记没有生效。')))}>{t('撤销')}</Button></Space>})}catch{message.error(t('保存失败，刚才的标记没有生效。'))}finally{setBusy('')}};
+ const change=async(task,status)=>{const previous=taskStatus(task,events,day),previousEvent=latest(task);setBusy(task.key);try{await mark(task.key,status,task.revisionId);message.open({key:'credit-change',type:'success',duration:6,content:<Space><span><ItemLogo ruleId={task.ruleId}/>{ruleField(task.title,task,'title')}</span> · {t('已更新')}<Button type="link" size="small" onClick={()=>mark(task.key,previous,task.revisionId,previousEvent?.usage?{usage:previousEvent.usage}:{}).then(()=>message.destroy('credit-change')).catch(()=>message.error(t('保存失败，刚才的标记没有生效。')))}>{t('撤销')}</Button></Space>})}catch{message.error(t('保存失败，刚才的标记没有生效。'))}finally{setBusy('')}};
  const dismissedList=dismissedCredits(cards,events),showDismissed=!compact||singleCard;
  // Stop reminding lasts across cycles until restored; restoring leaves the per-cycle marks as they were.
  const setDismissed=async({cardId,ruleId,title},status)=>{const key=dismissKey(cardId,ruleId),undo=status==='dismissed'?'restored':'dismissed';setBusy(key);try{await mark(key,status,null);message.open({key:'credit-change',type:'success',duration:6,content:<Space><span><ItemLogo ruleId={ruleId}/>{t(title)}</span> · {status==='dismissed'?(showDismissed?t('不再提醒，可在「不再提醒的 Credit」里恢复'):t('不再提醒，可在 Credit 页面恢复')):t('已恢复提醒')}<Button type="link" size="small" onClick={()=>mark(key,undo,null).then(()=>message.destroy('credit-change')).catch(()=>message.error(t('保存失败，刚才的标记没有生效。')))}>{t('撤销')}</Button></Space>})}catch{message.error(t('保存失败，刚才的标记没有生效。'))}finally{setBusy('')}};
- const calendar=()=>{const url=URL.createObjectURL(new Blob([creditCalendar(tasks,events,3,{offCycle:offCycleRows(cards,day)})],{type:'text/calendar;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='cardybara-credit-reminders.ics';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+ const calendar=()=>{const url=URL.createObjectURL(new Blob([currentCreditCalendar(cards,events,readSettings(localStorage).creditDays,{language})],{type:'text/calendar;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='cardybara-credit-reminders.ics';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+ const STATUS_LABEL={unknown:'待确认',unused:'尚未使用',partial:'已用一部分',used:'已用完',skipped:'本期不适用'};
+ // A mark made before the amount, currency, quantity or period changed (#771): shown, but it needs confirming again.
+ const earlierText=(m,label)=>m.usage?t('条款变更前标记为「{0}」（已用 {1}），请按现在的条款重新确认。',[t(label),hidden?'••••':cash(m.usage.amount,m.usage.currency)]):t('条款变更前标记为「{0}」，请按现在的条款重新确认。',[t(label)]);
  const row=({task,status,days,endingSoon})=>{
-  const usage=latest(task),currentUsage=usage?.revisionId===task.revisionId?usage.usage:null,card=cards.find(c=>c.id===task.cardId),done=isDone(status),past=chosen!==day,facts=cycleFacts(task);
+  const marked=taskMark(task,events,day),currentUsage=marked.changed?null:marked.mark?.usage||null,card=cards.find(c=>c.id===task.cardId),done=isDone(status),past=chosen!==day,facts=cycleFacts(task);
   // One tag per row (#682): enrollment when it blocks use, else days left; a finished or past row shows its state.
-  const statusLabel=t(({unknown:'待确认',unused:'尚未使用',partial:'已用一部分',used:'已用完',skipped:'本期不适用'})[status]),blocked=!done&&!past&&task.requiresEnrollment===true&&!['used','partial'].includes(status);
-  const tag=done||past?<Tag>{statusLabel}</Tag>:blocked?<Tag color="warning">{t('需核对登记')}</Tag>:<Tag color={endingSoon?'warning':'default'}>{endText(days)}</Tag>;
+  const statusLabel=t(STATUS_LABEL[status]),blocked=!done&&!past&&task.requiresEnrollment===true&&!['used','partial'].includes(status);
+  const tag=marked.changed?<Tag color="warning">{t('条款变更前的标记')}</Tag>:done||past?<Tag>{statusLabel}</Tag>:blocked?<Tag color="warning">{t('需核对登记')}</Tag>:<Tag color={endingSoon?'warning':'default'}>{endText(days)}</Tag>;
   const others=[{key:'amount',label:t(currentUsage?'修改金额':'记金额')},...(status!=='skipped'?[{key:'skipped',label:t('本期不用')}]:[]),...(!['unused','used','partial'].includes(status)?[{key:'unused',label:t('确认未用')}]:[]),{type:'divider'},{key:'dismiss',label:t('不再提醒')}];
   return <div key={task.key} className="credit-row"><Flex justify="space-between" align="start" gap={12} wrap>
    <div className="credit-row-main"><Flex wrap align="center" gap={6}><ItemLogo ruleId={task.ruleId}/><Text strong>{ruleField(task.title,task,'title')}</Text>{tag}</Flex>
     {!singleCard&&<div className="credit-row-card"><CardIdentity card={card}/></div>}
     <Text type="secondary" className="credit-row-facts">{facts.next?t('公开上限 {0} · 本期至 {1} · {2} 开始下一周期',[cash(task.limit,task.currency),task.period.end,facts.next]):t('公开上限 {0} · 本期至 {1}',[cash(task.limit,task.currency),task.period.end])}</Text>
+    {marked.changed&&<Paragraph type="secondary" className="credit-row-earlier" style={{fontSize:12,margin:'6px 0 0'}}>{earlierText(marked.mark,STATUS_LABEL[marked.mark.status]||'待确认')}</Paragraph>}
     {currentUsage&&<Paragraph type="secondary" style={{fontSize:12,margin:'6px 0 0'}}>{t('累计已用 {0} · 实际价值 {1}',[hidden?'••••':cash(currentUsage.amount,currentUsage.currency),hidden?'••••':currentUsage.value==null?t('尚未估值'):cash(currentUsage.value,currentUsage.currency)])}</Paragraph>}
    </div>
-   <Space wrap size={8}><Button size="small" loading={busy===task.key} disabled={!ready||busy===dismissKey(task.cardId,task.ruleId)} type={done?'default':'primary'} onClick={()=>currentUsage&&!done?setEditingUsage({...task,fillFull:true}):change(task,done?'unknown':'used')}>{done?t('撤销'):t('已用完')}</Button>
+   <Space wrap size={8} className="credit-row-actions"><Button size="small" loading={busy===task.key} disabled={!ready||busy===dismissKey(task.cardId,task.ruleId)} type={done||desktopOverview?'default':'primary'} onClick={()=>currentUsage&&!done?setEditingUsage({...task,fillFull:true}):change(task,done?'unknown':'used')}>{done?t('撤销'):t('已用完')}</Button>
     <MoreMenu items={others} disabled={!ready||!!busy} onClick={key=>key==='amount'?setEditingUsage(task):key==='dismiss'?setDismissed(task,'dismissed'):change(task,key)}/></Space>
   </Flex><Collapse ghost size="small" items={[{key:'terms',label:t('详情'),children:<><Flex wrap gap={6} style={{marginBottom:8}}>{facts.label&&<Tag>{t(facts.label)}</Tag>}<Tag>{statusLabel}</Tag>{!done&&!past&&blocked&&<Tag color={endingSoon?'warning':'default'}>{endText(days)}</Tag>}{task.requiresEnrollment!==false&&!blocked&&<Tag color="warning">{t('需核对登记')}</Tag>}</Flex><Paragraph>{ruleField(task.condition,task,'summary')}</Paragraph><Sources ids={task.sourceIds}/></>}]}/></div>;
  };
- const feeRow=r=>{const card=cards.find(c=>c.id===r.cardId);return <div key={r.key} className="credit-row credit-row-needs-fee"><Flex justify="space-between" align="start" gap={12} wrap><div className="credit-row-main"><Flex wrap align="center" gap={6}><ItemLogo ruleId={r.ruleId}/><Text strong>{ruleField(r.title,r,'title')}</Text><Tag color="processing">{t('需要设置年费日期')}</Tag></Flex>{!singleCard&&<div className="credit-row-card"><CardIdentity card={card}/></div>}<Text type="secondary" className="credit-row-facts">{r.limit!=null?t('公开上限 {0} · 按持卡年度计算，还没有周期',[cash(r.limit,r.currency)]):t('按持卡年度计算，还没有周期')}</Text></div><Button size="small" type="primary" className="fee-date-row-set" disabled={!card||!onSetFeeDate} onClick={()=>onSetFeeDate(card)}>{t('设置年费日期')}</Button></Flex></div>;};
+ const feeRow=r=>{const card=cards.find(c=>c.id===r.cardId);return <div key={r.key} className="credit-row credit-row-needs-fee"><Flex justify="space-between" align="start" gap={12} wrap><div className="credit-row-main"><Flex wrap align="center" gap={6}><ItemLogo ruleId={r.ruleId}/><Text strong>{ruleField(r.title,r,'title')}</Text><Tag color="processing">{t('需要设置年费日期')}</Tag></Flex>{!singleCard&&<div className="credit-row-card"><CardIdentity card={card}/></div>}<Text type="secondary" className="credit-row-facts">{r.limit!=null?t('公开上限 {0} · 按持卡年度计算，还没有周期',[cash(r.limit,r.currency)]):t('按持卡年度计算，还没有周期')}</Text></div><Button size="small" type={desktopOverview?'default':'primary'} className="fee-date-row-set" disabled={!card||!onSetFeeDate} onClick={()=>onSetFeeDate(card)}>{t('设置年费日期')}</Button></Flex></div>;};
 
  const PERIOD_LABEL={'per-trip':'按次使用','per-stay':'按住宿次数','activation-based':'需要先激活','fixed-date':'限定日期','promotion-period':'促销期内'};
  const offMark=async(r,status,extra={})=>{setBusy(r.key);try{await mark(r.key,status,r.revisionId,extra);setDating(null)}catch{message.error(t('保存失败，刚才的标记没有生效。'))}finally{setBusy('')}};
  // Four-year and one-off rows stop reminding like cycle rows: one card-and-rule dismissal, restored from the same list.
- const offRow=({r,st})=>{const card=cards.find(c=>c.id===r.cardId),four=r.state==='four-year',used=st.status==='used';return <div key={r.key} className="credit-row credit-row-off-cycle"><Flex justify="space-between" align="start" gap={12} wrap><div className="credit-row-main"><Flex wrap align="center" gap={6}><ItemLogo ruleId={r.ruleId}/><Text strong>{ruleField(r.title,r,'title')}</Text>{four?<Tag color={used?'default':'success'}>{used?t('已使用'):t('可再次申请')}</Tag>:<Tag>{st.status==='skipped'?t('不相关'):used?t('已使用'):t(PERIOD_LABEL[r.period])}</Tag>}</Flex>{!singleCard&&<div className="credit-row-card"><CardIdentity card={card}/></div>}
+ const offRow=({r,st})=>{const card=cards.find(c=>c.id===r.cardId),four=r.state==='four-year',used=st.status==='used';return <div key={r.key} className="credit-row credit-row-off-cycle"><Flex justify="space-between" align="start" gap={12} wrap><div className="credit-row-main"><Flex wrap align="center" gap={6}><ItemLogo ruleId={r.ruleId}/><Text strong>{ruleField(r.title,r,'title')}</Text>{st.changed?<Tag color="warning">{t('条款变更前的标记')}</Tag>:four?<Tag color={used?'default':'success'}>{used?t('已使用'):t('可再次申请')}</Tag>:<Tag>{st.status==='skipped'?t('不相关'):used?t('已使用'):t(PERIOD_LABEL[r.period])}</Tag>}</Flex>{!singleCard&&<div className="credit-row-card"><CardIdentity card={card}/></div>}
   <Text type="secondary" className="credit-row-facts">{four?(used?t('下次可申请 {0}（上次 {1}）',[st.nextEligible,st.usedOn]):t('每四年一次，没有固定截止日')):t('一次性权益：{0}。用过或与你无关就标记一下。',[t(PERIOD_LABEL[r.period])])}{four&&` · ${t(cycleLabel('rolling-four-years'))}`}{!four&&(used||st.status==='skipped')&&` · ${t(PERIOD_LABEL[r.period])}`}{r.limit!=null&&` · ${t('公开上限 {0}',[cash(r.limit,r.currency)])}`}</Text>
+  {st.changed&&<Paragraph type="secondary" className="credit-row-earlier" style={{fontSize:12,margin:'6px 0 0'}}>{four?t('条款变更前记录的上次使用日期是 {0}，请按现在的条款重新确认。',[st.mark.usedOn]):earlierText(st.mark,({used:'已使用',skipped:'不相关'})[st.mark.status]||'待确认')}</Paragraph>}
   {dating===r.key&&<Flex gap={8} wrap align="center" style={{marginTop:8}}><label>{t('上次使用日期')} <Input type="date" size="small" style={{width:150}} max={day} value={dateValue} onChange={e=>setDateValue(e.target.value)}/></label><Button size="small" type="primary" disabled={!dateValue||dateValue>day} loading={busy===r.key} onClick={()=>offMark(r,'used',{usedOn:dateValue})}>{t('保存')}</Button><Button size="small" onClick={()=>setDating(null)}>{t('取消')}</Button></Flex>}</div>
-  <Space wrap size={8}>{four?<Button size="small" type={used?'default':'primary'} disabled={!ready||!!busy} onClick={()=>{setDating(r.key);setDateValue(st.usedOn||'')}}>{t('记录使用日期')}</Button>:<Button size="small" type={st.status==='used'?'default':'primary'} loading={busy===r.key} disabled={!ready} onClick={()=>offMark(r,st.status==='used'?'unknown':'used')}>{st.status==='used'?t('撤销'):t('已用完')}</Button>}
+  <Space wrap size={8}>{four?<Button size="small" type={used?'default':'primary'} disabled={!ready||!!busy} onClick={()=>{setDating(r.key);setDateValue(st.usedOn||st.mark?.usedOn||'')}}>{t('记录使用日期')}</Button>:<Button size="small" type={st.status==='used'?'default':'primary'} loading={busy===r.key} disabled={!ready} onClick={()=>offMark(r,st.status==='used'?'unknown':'used')}>{st.status==='used'?t('撤销'):t('已用完')}</Button>}
    <MoreMenu disabled={!ready||!!busy} items={[four?used&&{key:'undo',label:t('撤销')}:{key:'skip',label:st.status==='skipped'?t('撤销'):t('不相关')},{key:'dismiss',label:t('不再提醒')}]} onClick={key=>key==='dismiss'?setDismissed(r,'dismissed'):offMark(r,key==='undo'||st.status==='skipped'?'unknown':'skipped')}/></Space></Flex></div>;};
  const headline=view.open.length?(view.ending.length?t('{0} 项 {1} 天内截止，共 {2} 项待处理',[view.ending.length,ENDING_SOON_DAYS,view.open.length]):t('{0} 项待处理',[view.open.length])):null;
- const about=(headline||!compact)?<>{headline&&<div>{headline} · {t('用完点一下；默认是待确认，不会替你猜已用或未用。')}</div>}{!compact&&<div>{t('标记由你记录，可撤销；新周期重新确认。')} {t('这里是公开周期清单，不代表已登记或仍有余额。周年不明和版本未确认的福利在卡片详情中查看。钱包打开时显示临期提示；钱包关闭时，可以在设置里开启提醒，或用导出的本期日历提醒，日历的后续周期需重新添加。')}</div>}</>:null;
+ const about=(headline||!compact||desktopOverview)?<>{desktopOverview&&<div><a href="#credits">{t('查看全部')}</a></div>}{headline&&<div>{headline} · {t('用完点一下；默认是待确认，不会替你猜已用或未用。')}</div>}{!compact&&<div>{t('标记由你记录，可撤销；新周期重新确认。')} {t('这里是公开周期清单，不代表已登记或仍有余额。周年不明和版本未确认的福利在卡片详情中查看。钱包打开时显示临期提示；钱包关闭时，可以在设置里开启提醒，或用导出的本期日历提醒，日历的后续周期需重新添加。')}</div>}</>:null;
  const nudges=[error&&{kind:'error',node:<Alert type="error" showIcon title={error} style={{marginBottom:16}}/>},
   !!due.length&&{kind:'overdue',node:<Alert type="warning" showIcon title={t('{0} 项临近本期截止，仍待你确认',[due.length])} style={{marginBottom:16}}/>},
   needFeeCount>0&&{kind:'unjudged',key:'fee-date',node:<Alert className="fee-date-hint" type="info" showIcon style={{marginBottom:16}} title={t('{0} 项年度福利需要年费日期',[needFeeCount])} description={compact?null:t('没有年费日期就不会猜周期：设置后，这些福利会按持卡年度显示本期和截止日。')}/>}].filter(Boolean);
- return <>{!compact&&cards.length>1&&<WalletLedgerSummary cards={cards} events={events} day={day} hidden={hidden} onSetFeeDate={onSetFeeDate}/>}<Card className="credit-manager" title={<Space size={4}>{t(compact&&!singleCard&&view.ending.length?'快到期的福利':'本期 Credit')}<InfoTip title={about}/></Space>} style={{marginBottom:20}} extra={compact?(singleCard?(view.rows.length+needFee.length>COMPACT_LIST&&<Button type="link" onClick={()=>setExpanded(!expanded)}>{expanded?t('收起'):t('查看本卡全部')}</Button>):<Button type="link" onClick={()=>location.hash='credits'}>{t('查看全部')}</Button>):<MoreMenu size="middle" items={[{key:'calendar',label:t('添加本期日历提醒')}]} onClick={calendar}/>}>
+ return <>{!compact&&cards.length>1&&<WalletLedgerSummary cards={cards} events={events} day={day} hidden={hidden} onSetFeeDate={onSetFeeDate}/>}<Card className="credit-manager" title={<Space size={4}>{t(compact&&!singleCard&&view.ending.length?'快到期的福利':'本期 Credit')}<InfoTip title={about} hover={desktopOverview?false:undefined}/></Space>} style={{marginBottom:20}} extra={compact?(singleCard?(view.rows.length+needFee.length>COMPACT_LIST&&<Button type="link" onClick={()=>setExpanded(!expanded)}>{expanded?t('收起'):t('查看本卡全部')}</Button>):!desktopOverview&&<Button type="link" onClick={()=>location.hash='credits'}>{t('查看全部')}</Button>):<MoreMenu size="middle" items={[{key:'calendar',label:t('添加本期日历提醒')}]} onClick={calendar}/>}>
  <NudgeSlot nudges={nudges}/>
  {!compact&&<div className="credit-filters">
   <Input size="middle" className="credit-search" allowClear prefix={<SearchOutlined/>} placeholder={t('搜索福利、商户或卡片')} aria-label={t('搜索福利')} value={query} onChange={e=>setQuery(e.target.value)}/>
@@ -124,6 +134,6 @@ export function CardBenefitList({profile:p}){
  useI18n();
  return <Collapse items={[{key:'all',label:t('查看全部福利与会籍'),children:<Space orientation="vertical" size={20} style={{width:'100%'}}>{p.benefits.map(b=><div key={b.id}><ItemLogo ruleId={b.knowledgeRuleId}/><Text strong>{ruleField(b.title,b,'title')}</Text><Paragraph type="secondary" style={{marginTop:5}}>{ruleField(b.condition,b,'summary')}</Paragraph><Sources ids={b.sourceIds}/></div>)}</Space>},{key:'fees',label:t('年费与资料备注'),children:<><Paragraph>{t('公布主卡年费：{0}',[p.fees.primaryAnnual==null?t('未核实'):cash(p.fees.primaryAnnual,p.fees.currency)])}</Paragraph>{p.knowledgeGaps?.map(g=><Paragraph key={g}>{t(g)}</Paragraph>)}{p.changeNotes.map(n=><Paragraph key={n.text}>{t(n.text)}</Paragraph>)}<Sources ids={p.fees.sourceIds}/></>} ]}/>;
 }
-export function WalletAdvisor({cards}){
- const {events,day}=useContext(Personal);return <ChatAdvisor cards={cards} events={events} day={day}/>;
+export function WalletAdvisor({cards,balances}){
+ const {events,day}=useContext(Personal);return <ChatAdvisor cards={cards} events={events} day={day} balances={balances}/>;
 }

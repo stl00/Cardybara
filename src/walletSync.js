@@ -1,8 +1,10 @@
 // Wallet sync between devices (stl00/Cardybara#414, epic #410): one server copy of the wallet document (#411) per
 // account, read and written through the gateway's `/v2/account/wallet` with a revision check (#412, #413).
 // Offline-first: the wallet always works from this device's stores; sync pulls on start, on focus and when the browser
-// comes back online, and pushes after local changes (debounced). A push that finds a newer server revision (409) pulls,
-// merges and pushes again.
+// comes back online, and pushes after local changes (debounced). While the page stays visible it also pulls every few
+// minutes and retries a failed or offline sync with backoff (#976); a hidden page's timers make no request. The user
+// can also ask for a sync from the account panel (#977). A push
+// that finds a newer server revision (409) pulls, merges and pushes again.
 //
 // Merging is three-way against the document this device last synced (`base`), so an edit on either side is kept and
 // a deletion on one side is honoured when the other side did not touch the same thing. Where both sides changed the
@@ -11,9 +13,13 @@
 //    rows for one bank and tail become one (no duplicate card); a card removed on either side stays removed;
 //  - card edits (the overlay on bank cards) and card types: by card id, field by field, the newer side on a tie;
 //  - payment marks and point values: by key, the later `at` (their backup rule);
-//  - benefit and cost events: a union by id;
+//  - benefit and cost events: a union by id; a folded card's records move to the card that stayed (#1100);
 //  - reminder settings: field by field, the newer side on a tie;
 //  - bank readings (#416): per card and field, the later reading wins (src/bankReadings.js);
+//  - point readings (#1001): per card and programme, the later reading wins (src/rewardReadings.js);
+//  - typed point balances (#775): per card and programme, the later entry wins, a cleared one included;
+//  - manual Plaid links (#803): by Plaid card key, the newer side on a tie, so an unlink on one device is honoured on
+//    all; a link to a removed card goes with it and one to a folded card follows it;
 //  - favourites: a set; bank snapshot rows: as one unit, the newer side on a tie.
 // "Newer side" is this device's last local change time against the server copy's `updatedAt`.
 //
@@ -21,12 +27,24 @@
 // Sync is off unless the user turned it on and is signed in. Off, nothing here touches the network or adds a listener.
 import {WALLET_FORMAT_VERSION,migrateWalletDocument} from './walletDocument.js';
 import {mergeBankReadings} from './bankReadings.js';
+import {mergeRewardReadings} from './rewardReadings.js';
+import {mergeManualBalances} from './manualBalances.js';
+// plaidCards.js reaches this module back through plaidClient.js, so only its hoisted functions are used here.
+import {normalizePlaidLinks} from './plaidCards.js';
+import {remapLedgers} from './cardMerge.js';
+import {checkFeeOverlap,latestCosts} from './costTracking.js';
 
 export const SYNC_STATE_KEY='cardybara-sync-v1';
+// The account panel's "Sync now" button (#977); heard only while sync is running for this page.
+export const SYNC_NOW_EVENT='cardybara-sync-now';
 export const ACCOUNT_SESSION_KEY='cardybara-account-session-v1';
 export const PUSH_DEBOUNCE_MS=5000,CHECK_INTERVAL_MS=30000,MAX_ROUNDS=4;
+// A visible page pulls this long after its last good sync, so it picks up another device's changes (#976).
+export const PULL_INTERVAL_MS=5*60000;
+// Waits before the next try after a sync that ended in error or offline; the last one repeats.
+export const RETRY_DELAYS_MS=[30000,2*60000,10*60000];
 // Events the wallet's modules dispatch after writing their store.
-export const CHANGE_EVENTS=['cardybara-card-edits-change','cardybara-card-products-change','cardybara-payment-marks-change','cardybara-point-values-change','cardybara-reminder-settings-change','cardybara-personal-change','cardybara-cost-change','cardybara-bank-live-change'];
+export const CHANGE_EVENTS=['cardybara-card-edits-change','cardybara-card-products-change','cardybara-payment-marks-change','cardybara-point-values-change','cardybara-reminder-settings-change','cardybara-personal-change','cardybara-cost-change','cardybara-bank-live-change','cardybara-plaid-links-change','cardybara-manual-balances-change'];
 
 const plain=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 /** JSON with object keys sorted, so two equal documents compare equal whatever order their keys were written in. */
@@ -79,8 +97,29 @@ function mergeKeyed(base,local,remote,keyOf,resolve){
 }
 const later=(a,b)=>Date.parse(b.at)>Date.parse(a.at)?b:a;
 const unionPairs=(local,remote)=>{const m=new Map();for(const p of [...(remote||[]),...(local||[])])m.set(p.manualId+'\n'+p.bankId,p);return [...m.values()];};
-const union=(local,remote)=>{const m=new Map();for(const e of [...(remote||[]),...(local||[])])m.set(e.id,e);return [...m.values()];};
-const SECTIONS=new Set(['formatVersion','walletCards','cardEdits','cardProducts','paymentMarks','pointValues','reminderSettings','favorites','personalBenefits','costLedger','bankReadings','cardMerges']);
+// One event per id. This device's copy wins, unless only the other one names a card the merged wallet holds: a fold moved
+// it there, and this copy still names the dropped id.
+const union=(local,remote,cardOf,held)=>{const m=new Map((remote||[]).map(e=>[e.id,e]));for(const e of local||[]){const o=m.get(e.id);if(!o||held.has(cardOf(e))||!held.has(cardOf(o)))m.set(e.id,e);}return [...m.values()];};
+const benefitCard=e=>{try{return JSON.parse(e.key)[0]}catch{return null}};
+/**
+ * Moves the cost and benefit records of folded cards to the card that stayed, keys included. Fee records that would
+ * overlap a fee year the kept card already has stay where they are: the cost ledger refuses overlapping years, and a
+ * refused write would stop every later sync.
+ */
+function moveRecords(costEvents,benefitEvents,ids,moveId){
+ let cost=costEvents,benefit=benefitEvents;
+ for(const from of [...ids].sort()){
+  const to=moveId(from);
+  benefit=remapLedgers({benefitEvents:benefit},from,to).benefitEvents;
+  for(const key of [...new Set(cost.filter(e=>e.cardId===from).map(e=>e.key))].sort()){
+   const moved=new Map(remapLedgers({costEvents:cost.filter(e=>e.key===key)},from,to).costEvents.map(e=>[e.id,e]));
+   const next=cost.map(e=>moved.get(e.id)??e),latest=latestCosts(next).filter(e=>moved.has(e.id));
+   try{for(const e of latest)checkFeeOverlap(next,e);cost=next;}catch{}
+  }
+ }
+ return {cost,benefit};
+}
+const SECTIONS=new Set(['formatVersion','walletCards','cardEdits','cardProducts','paymentMarks','pointValues','reminderSettings','favorites','personalBenefits','costLedger','bankReadings','cardMerges','plaidLinks','rewardReadings','manualBalances']);
 const snapshotOf=doc=>Object.fromEntries(Object.entries(doc).filter(([k])=>!SECTIONS.has(k)));
 
 /**
@@ -90,10 +129,12 @@ const snapshotOf=doc=>Object.fromEntries(Object.entries(doc).filter(([k])=>!SECT
 // The same card by its digits: equal, or a four-digit tail against the last four of a five-digit one (an Amex US page
 // shows five, Plaid's mask has four). Two five-digit tails that differ stay two cards (#580).
 const sameDigits=(a,b)=>!!a&&!!b&&(a===b||(a.length!==b.length&&Math.min(a.length,b.length)===4&&a.slice(-4)===b.slice(-4)));
-export function dedupeRegistry(cards){
+// A pair the user declined in the merge flow (`cardMerges.declined`, manual id + bank id) is two products and stays two cards.
+export function dedupeRegistry(cards,declined=[]){
  const kept=[],moved=new Map();
+ const isDeclined=(a,b)=>declined.some(d=>(d.manualId===a.id&&d.bankId===b.id)||(d.manualId===b.id&&d.bankId===a.id));
  for(const c of cards){
-  const i=kept.findIndex(o=>o.id===c.id||(o.bank===c.bank&&sameDigits(c.tail,o.tail)));
+  const i=kept.findIndex(o=>o.id===c.id||(o.bank===c.bank&&sameDigits(c.tail,o.tail)&&!isDeclined(o,c)));
   if(i<0){kept.push(c);continue;}
   const o=kept[i];
   if(o.id===c.id)continue;
@@ -116,8 +157,10 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
 
  const removed=mergeKeyed(...sec('walletCards','removed'),r=>r.id,newer);
  const gone=new Set(removed.map(r=>r.id));
- const registry=dedupeRegistry(mergeKeyed(...sec('walletCards','cards'),c=>c.id,tie).filter(c=>!gone.has(c.id)));
- const moveId=id=>registry.moved.get(id)??id;
+ const declined=unionPairs(local.cardMerges?.declined,remote.cardMerges?.declined);
+ const registry=dedupeRegistry(mergeKeyed(...sec('walletCards','cards'),c=>c.id,tie).filter(c=>!gone.has(c.id)),declined);
+ // A card can be folded into one that is itself folded later, so follow the chain.
+ const moveId=id=>{while(registry.moved.has(id))id=registry.moved.get(id);return id;};
  // A row for a card that was folded into another follows it, unless the kept card has its own.
  const follow=(rows,key='cardId')=>{const out=new Map();for(const x of rows){const id=moveId(x[key]);if(!out.has(id)||x[key]===id)out.set(id,{...x,[key]:id});}return [...out.values()];};
 
@@ -126,10 +169,15 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
  const marks=mergeKeyed(...sec('paymentMarks','marks'),m=>m.key,later);
  const values=mergeKeyed(...sec('pointValues','values'),v=>v.id,later);
  const favorites=[...new Set(mergeKeyed(B.favorites,local.favorites||[],remote.favorites||[],x=>x,newer).map(moveId))];
+ const links=normalizePlaidLinks(follow(mergeKeyed(...sec('plaidLinks','links'),l=>l.key,newer)).filter(l=>!gone.has(l.cardId)));
  const settings=mergeFields(B.reminderSettings,local.reminderSettings||{},remote.reminderSettings||{},localNewer);
 
  let snapshot=pick3(base?snapshotOf(base):undefined,snapshotOf(local),snapshotOf(remote));
  if(snapshot===CONFLICT)snapshot=newer(snapshotOf(local),snapshotOf(remote));
+
+ const held=new Set(registry.cards.map(c=>c.id));
+ const records=moveRecords(union(local.costLedger?.events,remote.costLedger?.events,e=>e.cardId,held),
+  union(local.personalBenefits?.events,remote.personalBenefits?.events,benefitCard,held),registry.moved.keys(),moveId);
 
  return {
   ...snapshot,
@@ -141,11 +189,15 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
   pointValues:{...remote.pointValues,...local.pointValues,values},
   reminderSettings:settings,
   favorites,
-  cardMerges:{schema:1,declined:unionPairs(local.cardMerges?.declined,remote.cardMerges?.declined)},
-  personalBenefits:{schema:1,events:union(local.personalBenefits?.events,remote.personalBenefits?.events)},
-  costLedger:{schema:1,events:union(local.costLedger?.events,remote.costLedger?.events)},
+  plaidLinks:{schema:1,links},
+  cardMerges:{schema:1,declined},
+  personalBenefits:{schema:1,events:records.benefit},
+  costLedger:{schema:1,events:records.cost},
   // Bank amounts: the later reading of each field wins; a removed card's readings go with it and a folded card's follow it.
   bankReadings:mergeBankReadings(local.bankReadings,remote.bankReadings,id=>gone.has(id)?null:moveId(id)),
+  // Point balances follow the same rule per card and programme.
+  rewardReadings:mergeRewardReadings(local.rewardReadings,remote.rewardReadings,id=>gone.has(id)?null:moveId(id)),
+  manualBalances:mergeManualBalances(local.manualBalances,remote.manualBalances,id=>gone.has(id)?null:moveId(id)),
  };
 }
 
@@ -177,7 +229,7 @@ export function createAccountTransport({gateway,token,fetchFn=(...a)=>globalThis
  * newer (the server copy comes from a newer build: nothing is written here until a reload), error.
  */
 export function createWalletSync({transport,readLocal,applyLocal,storage,isOn,now=()=>Date.now(),onStatus=()=>{},timers={set:(f,ms)=>setTimeout(f,ms),clear:id=>clearTimeout(id)}}){
- let running=null,again=false,timer=null,blocked=false;
+ let running=null,again=false,timer=null,blocked=false,stopped=false;
  const save=patch=>writeSyncState(storage,{...readSyncState(storage),...patch});
 
  async function round(pushFirst){
@@ -214,6 +266,7 @@ export function createWalletSync({transport,readLocal,applyLocal,storage,isOn,no
  }
  /** Runs one sync now; calls made while one runs are folded into one more run after it. */
  function sync(pushFirst=false){
+  if(stopped)return Promise.resolve('off');
   if(running){again=true;return running;}
   running=run(pushFirst).finally(()=>{running=null;if(again){again=false;sync(true);}});
   return running;
@@ -224,6 +277,7 @@ export function createWalletSync({transport,readLocal,applyLocal,storage,isOn,no
   changed(){
    if(blocked||!isOn())return;
    save({changedAt:now()});
+   if(stopped)return;
    if(timer!=null)timers.clear(timer);
    timer=timers.set(()=>{timer=null;sync(true);},PUSH_DEBOUNCE_MS);
   },
@@ -236,31 +290,52 @@ export function createWalletSync({transport,readLocal,applyLocal,storage,isOn,no
    if(same(local,st.base))return false;
    this.changed();return true;
   },
-  stop(){if(timer!=null)timers.clear(timer);timer=null;},
+  /** No new run after this; one already in flight finishes. */
+  stop(){stopped=true;again=false;if(timer!=null)timers.clear(timer);timer=null;},
  };
 }
 
 /**
  * Starts sync for the page when it is on and the user is signed in; otherwise does nothing at all (no request, no
- * listener) and returns a no-op. Returns `stop`.
+ * listener, no renewal) and returns a no-op. Returns `stop`.
  */
-export function startWalletSync({gateway,storage=globalThis.localStorage,win=globalThis.window,doc=globalThis.document,fetchFn,readLocal,applyLocal,onStatus,interval={set:(f,ms)=>setInterval(f,ms),clear:id=>clearInterval(id)}}){
+export function startWalletSync({gateway,storage=globalThis.localStorage,win=globalThis.window,doc=globalThis.document,fetchFn,readLocal,applyLocal,onStatus,renew=null,interval={set:(f,ms)=>setInterval(f,ms),clear:id=>clearInterval(id)},timers={set:(f,ms)=>setTimeout(f,ms),clear:id=>clearTimeout(id)}}){
  const isOn=()=>!!gateway&&readSyncState(storage).on&&!!readSessionToken(storage);
  if(!isOn())return ()=>{};
  // The stores' own change events fire while a pulled copy is applied; those are not local edits.
  let applying=false;
  const apply=async merged=>{applying=true;try{await applyLocal(merged);}finally{applying=false;}};
- const engine=createWalletSync({transport:createAccountTransport({gateway,token:()=>readSessionToken(storage),fetchFn}),readLocal,applyLocal:apply,storage,isOn,onStatus});
- const pull=()=>{if(!doc||doc.visibilityState!=='hidden')engine.sync(true);};
+ const hidden=()=>!!doc&&doc.visibilityState==='hidden';
+ // One timer for the next unprompted sync: the periodic pull after a good run, the retry after a failed one.
+ let next=null,failures=0,stopped=false;
+ const cancel=()=>{if(next!=null)timers.clear(next);next=null;};
+ const schedule=status=>{
+  cancel();
+  if(status==='synced')failures=0;
+  // `syncing` has a run in flight; `signed_out` and `newer` cannot be fixed by trying again.
+  const failed=status==='error'||status==='offline';
+  if(stopped||hidden()||!(failed||status==='synced'))return;
+  const ms=failed?RETRY_DELAYS_MS[Math.min(failures++,RETRY_DELAYS_MS.length-1)]:PULL_INTERVAL_MS;
+  next=timers.set(()=>{next=null;pull();},ms);
+ };
+ const engine=createWalletSync({transport:createAccountTransport({gateway,token:()=>readSessionToken(storage),fetchFn}),readLocal,applyLocal:apply,storage,isOn,timers,onStatus:s=>{schedule(s);onStatus?.(s);}});
+ const pull=()=>{if(!hidden())engine.sync(true);};
+ const visibility=()=>{if(hidden())cancel();else pull();};
  const changed=()=>{if(!applying)engine.changed();};
- const check=()=>{if(!doc||doc.visibilityState!=='hidden')engine.check().catch(()=>{});};
- win.addEventListener('focus',pull);win.addEventListener('online',pull);doc?.addEventListener('visibilitychange',pull);
+ const check=()=>{if(!hidden())engine.check().catch(()=>{});};
+ const asked=()=>{engine.sync(true);};
+ win.addEventListener(SYNC_NOW_EVENT,asked);
+ win.addEventListener('focus',pull);win.addEventListener('online',pull);doc?.addEventListener('visibilitychange',visibility);
  for(const ev of CHANGE_EVENTS)win.addEventListener(ev,changed);
  const id=interval.set(check,CHECK_INTERVAL_MS);
- engine.sync(true);
+ // `renew()` (accountClient renewIfDue, #766) runs once before the first sync so a device in use stays signed in; its
+ // failure never blocks sync, which then meets a 401 like before.
+ if(renew)Promise.resolve().then(renew).catch(()=>{}).then(()=>engine.sync(true));
+ else engine.sync(true);
  return ()=>{
-  engine.stop();interval.clear(id);
-  win.removeEventListener('focus',pull);win.removeEventListener('online',pull);doc?.removeEventListener('visibilitychange',pull);
+  stopped=true;cancel();engine.stop();interval.clear(id);
+  win.removeEventListener(SYNC_NOW_EVENT,asked);
+  win.removeEventListener('focus',pull);win.removeEventListener('online',pull);doc?.removeEventListener('visibilitychange',visibility);
   for(const ev of CHANGE_EVENTS)win.removeEventListener(ev,changed);
  };
 }

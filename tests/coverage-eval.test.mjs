@@ -55,3 +55,14 @@ test('a generic-issuer Plaid card with no product gets no benefit from the tool 
  assert.deepEqual(result.rules,[]);assert.deepEqual(result.cards.map(x=>[x.name,x.status==='found']),[['Synthetic Platypus Card',false]]);
  assert.deepEqual(failed(await runCoverageCase(c)),[]);
 });
+
+test('a names-none card says the issuer page was read with its date and the guide controls; a never-read card says its page has not been checked (#956)',async()=>{
+ const none=byId('coverage-trip-delay-page-read-names-none'),never=byId('coverage-trip-delay-page-never-read'),unchecked=byId('coverage-trip-delay-no-record');
+ for(const c of [none,never,unchecked])assert.deepEqual(failed(await runCoverageCase(c)),[],c.id);
+ assert.equal((await runCoverageCase(none)).checks['checked:names-none'],true);
+ assert.equal((await runCoverageCase(never)).checks['checked:never-read'],true);
+ // Claiming a page was read when it was never read, or "not covered" for a read page, fails the case.
+ assert.notEqual((await runCoverageCase(never,{fault:'page-read-unchecked'})).checks['checked:never-read'],true);
+ assert.notEqual((await runCoverageCase(unchecked,{fault:'page-read-unchecked'})).checks['checked:never-read'],true);
+ assert.notEqual((await runCoverageCase(none,{fault:'not-covered'})).checks['checked:names-none'],true);
+});

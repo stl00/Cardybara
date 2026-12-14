@@ -382,25 +382,48 @@ Open choices for the owner: (a) accept 1.9 points of held-out recall (about 2 qu
 
 **Wired into the assistant (#295, owner decision 2026-11-16).** The owner accepted held-out recall@12 91.9 (bar 92.8) for frozen noise 15.4%; no other criterion changed. `runWalletToolAsync` (`src/walletAgent.js`) is the async path used by `runAgentTurn` and `runCloudTurn`; `runWalletTool` stays synchronous for the evals. When the chat passes `context.judge`, a `find_benefits` result that `isWeakMatch` calls weak is read by the judge; a rejection returns no rules with the existing `unknownSubject` note, and any failure or unreadable reply keeps the rules. At most 2 judge calls per turn, 40 output tokens, 8 s each. The model call (`src/judgeClient.js`) uses the extension's own credential from chrome.storage.local, only inside the extension; the hosted gateway and cloud worker have no judge and no key for it. Offline tests: `tests/find-benefits-judge.test.mjs`. Not run: the confirmation live run (needs fresh approval, cap 0.20 USD), and a measurement of the in-app judge share, because the app judges the user's question against the model-written find_benefits call, not the raw mode A search the eval measured.
 
-## Live run of the shipped path (#575): code landed, live run not done
+## Live run of the shipped path (#575): run 2026-12-01, both targets fail
 
 `npm run eval:benefit-recall:shipped` (`scripts/eval-benefit-shipped-live.mjs`, logic in `evals/benefit-recall/shipped-path.mjs`) runs the dev, held-out and frozen no-answer sets through the path the extension ships: the model writes the `find_benefits` call with the production system prompt and tools, `runWalletToolAsync` runs it with the gated answer judge (`judge.maxCalls` 2, the user's question as the judged question, as in the app), and the rules left after the judge are scored. Other read-only tools the model calls first run locally; the first round with `find_benefits` ends the question. A question the model never searches for returns nothing (no noise if absent, a recall miss if scored). Per set it reports recall@12, no-answer noise, the share of questions where the judge was asked (also of those that searched) and the judge call count, the still-noisy ids and the scored ids that lost recall. Report: `evals/latest-benefit-recall-shipped.json` (git-ignored; ids, tool names, `find_benefits` arguments, counts and yes/no only).
 
 - `node scripts/eval-benefit-shipped-live.mjs --dry-run`: no model, no network, no key. A stub model writes each question's golden rewrite and the judge keeps every result, so it checks the plumbing and shows the gate's call share on the golden rewrites; its noise and recall are not a measurement of the model.
-- `CARDYBARA_MODEL_CONFIG=/path/to/.env.local npm run eval:benefit-recall:shipped -- --max-usd=0.2`: the live run. Costs money: **owner approval needed, not yet run.** It stops when the next call could pass `--max-usd` (assumed peak prices of the live recall eval) or after three failed requests in a row.
+- `CARDYBARA_MODEL_CONFIG=/path/to/.env.local npm run eval:benefit-recall:shipped -- --max-usd=0.2`: the live run. Costs money: owner approval needed for each run (approved and run once on 2026-12-01). It stops when the next call could pass `--max-usd` (assumed peak prices of the live recall eval) or after three failed requests in a row.
 - Offline tests: `tests/benefit-recall-shipped-path.test.mjs` (stub model and judge).
 - Each run has a `runId` (printed, and in the report) and a `targets` block that checks the pass conditions below: `pass`, `fail` (with the frozen still-noisy ids and held-out lost-recall ids for the follow-up issue) or `incomplete` (a set not run, stopped by the budget or with failed requests; never a pass).
 
-Pass conditions, from #575: frozen noise at most 20%, held-out recall@12 at least 90.9 (91.9 minus 1); if either fails, a follow-up issue names the failing questions. The judge prompt and the frozen and held-out sets are not changed after reading per-question results. **No live numbers yet: this section is filled in after the run, with its run id.**
+Pass conditions, from #575: frozen noise at most 20%, held-out recall@12 at least 90.9 (91.9 minus 1); if either fails, a follow-up issue names the failing questions. The judge prompt and the frozen and held-out sets are not changed after reading per-question results. **Run 2026-12-01, owner-approved in chat, cap 0.20 USD, local run from main at cbc7a69.** Model `deepseek-flash`. 554 assistant + 67 judge calls, 4.65M prompt tokens (4.42M cached), 51k output tokens, failed requests 0. Both targets fail; the failing ids are in the follow-up issue #719. Much of the held-out recall loss is questions the model never searched for (searched 83.5% held-out, 87.9% dev), which count as recall misses.
 
 | Shipped path, live | Value |
 | --- | --- |
-| Run id | not_run |
-| Frozen no-answer noise (target at most 20%) | not_run |
-| Dev recall@12 | not_run |
-| Held-out recall@12 (target at least 90.9) | not_run |
-| Judge call share, per set (of questions / of those that searched) | not_run |
-| Spend | not_run |
+| Run id | shipped-2026-12-01-f9558c85 |
+| Frozen no-answer noise (target at most 20%) | **28.8%** (15/52), fail |
+| Dev recall@12 | 80.5% (n=137); dev no-answer noise 41.2% (n=68) |
+| Held-out recall@12 (target at least 90.9) | **79.6%** (n=106), fail; held-out no-answer noise 11.1% (n=9) |
+| Searched (called `find_benefits`), per set | dev 87.9% · held-out 83.5% · frozen 92.3% |
+| Judge call share, per set (of questions / of those that searched) | dev 16.4% / 18.7% (38 calls) · held-out 2.6% / 3.1% (3) · frozen 44.2% / 47.9% (26) |
+| Spend | about $0.1555 at assumed peak prices |
+
+## Fixes after the #575 live run (#719, 2026-12-02): offline replay only; live run not done
+
+`node scripts/replay-benefit-shipped.mjs` re-runs the `find_benefits` calls stored in a shipped-path report on the current code, with a stub judge (keep-all = the search alone; reject-all = the floor the gate allows). No model, no spend. The model's tool choice is fixed by the report, so routing changes are not measured by it.
+
+Three changes, each chosen on dev only (frozen and held-out ids were only read back afterwards):
+
+1. **Widening a narrow filter.** A `scenarioId`/`category` search that returns some rules but fewer than 12 is topped up with at most 3 rules from the same search without those two filters, ranked after every filtered rule and marked `retrieval.widened`. An empty filtered result is not widened (no new noise on no-answer questions), and programme, card and region stay hard filters.
+2. **Judge gate.** Widened rules are ignored by `isWeakMatch`. `JUDGE_GATE.topScoreBelow` goes from 15 to 21 (still no worded rule). On the dev set's stored live calls: no-answer questions that are noisy without ever reaching the judge 21 → 8, scored questions exposed to the judge 5 → 6 of 117; at 22 or above exposure grows with no more noise covered.
+3. **Routing.** The system prompt and the `find_protections`, `choose_card` and `query_credits` descriptions ask for `find_benefits` in the same round whenever the user asks whether a held card has, covers or offsets something. Not measurable offline.
+
+The shipped report now also keeps the arguments of the other tool calls (`otherCalls`), so a future run can be re-scored with `query_credits`/`find_protections` results credited (printed as informational; the #575 target still counts `find_benefits` only).
+
+Replay of `shipped-2026-12-01-f9558c85` (stored live → this code, keep-all judge / reject-all judge):
+
+| set | recall@12 | no-answer noise | noisy, never judged |
+| --- | --- | --- | --- |
+| dev | 80.5 → 82.9 / 80.0 | 41.2 → 73.5 / 20.6 | 21 → 8 |
+| held-out | 79.6 → 80.5 / 79.1 | 11.1 → 22.2 / 11.1 | 1 → 1 |
+| frozen no-answer | – | 28.8 → 69.2 / 19.2 | 13 → 9 |
+
+Read the noise columns as bounds: the real judge lies between keep-all and reject-all on the questions the gate newly sends to it. Held-out recall cannot reach 90.9 without routing (16 never-searched questions); that needs the owner-approved live run of `npm run eval:benefit-recall:shipped`.
 
 ## Live re-measure after soft filters and routing (#290, 2026-11-15)
 
