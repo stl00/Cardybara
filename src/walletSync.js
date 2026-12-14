@@ -4,7 +4,8 @@
 // comes back online, and pushes after local changes (debounced). While the page stays visible it also pulls every few
 // minutes and retries a failed or offline sync with backoff (#976); a hidden page's timers make no request. The user
 // can also ask for a sync from the account panel (#977). A push
-// that finds a newer server revision (409) pulls, merges and pushes again.
+// that finds a newer server revision (409) pulls, merges and pushes again. A push the server can never accept as it is
+// (413 too_large, 422 invalid_document) ends automatic sync for the page; local edits stay (#1062).
 //
 // Merging is three-way against the document this device last synced (`base`), so an edit on either side is kept and
 // a deletion on one side is honoured when the other side did not touch the same thing. Where both sides changed the
@@ -43,6 +44,8 @@ export const PUSH_DEBOUNCE_MS=5000,CHECK_INTERVAL_MS=30000,MAX_ROUNDS=4;
 export const PULL_INTERVAL_MS=5*60000;
 // Waits before the next try after a sync that ended in error or offline; the last one repeats.
 export const RETRY_DELAYS_MS=[30000,2*60000,10*60000];
+// PUT refusals that sending again cannot fix: the engine status for each HTTP status (#1062).
+const REFUSALS={413:'too_large',422:'invalid_document'};
 // Events the wallet's modules dispatch after writing their store.
 export const CHANGE_EVENTS=['cardybara-card-edits-change','cardybara-card-products-change','cardybara-payment-marks-change','cardybara-point-values-change','cardybara-reminder-settings-change','cardybara-personal-change','cardybara-cost-change','cardybara-bank-live-change','cardybara-plaid-links-change','cardybara-manual-balances-change'];
 
@@ -217,6 +220,7 @@ export function createAccountTransport({gateway,token,fetchFn=(...a)=>globalThis
    const r=await call('PUT',body);
    if(r.ok)return {ok:true,...await r.json()};
    if(r.status===409)return {ok:false,status:409};
+   if(REFUSALS[r.status])throw Error(REFUSALS[r.status]);
    throw Error('sync_'+r.status);
   },
  };
@@ -226,10 +230,12 @@ export function createAccountTransport({gateway,token,fetchFn=(...a)=>globalThis
 /**
  * The sync engine. `readLocal()` returns this device's document; `applyLocal(doc)` replaces this device's stores with
  * it. `isOn()` is checked before every request. Status codes for `onStatus`: syncing, synced, offline, signed_out,
- * newer (the server copy comes from a newer build: nothing is written here until a reload), error.
+ * newer (the server copy comes from a newer build: nothing is written here until a reload), too_large and
+ * invalid_document (the server refused this device's document: no automatic run follows; a sync the user asks for tries
+ * an invalid_document again, since a gateway deploy can fix it), error.
  */
 export function createWalletSync({transport,readLocal,applyLocal,storage,isOn,now=()=>Date.now(),onStatus=()=>{},timers={set:(f,ms)=>setTimeout(f,ms),clear:id=>clearTimeout(id)}}){
- let running=null,again=false,timer=null,blocked=false,stopped=false;
+ let running=null,again=false,timer=null,blocked=false,refused=null,stopped=false;
  const save=patch=>writeSyncState(storage,{...readSyncState(storage),...patch});
 
  async function round(pushFirst){
@@ -254,6 +260,7 @@ export function createWalletSync({transport,readLocal,applyLocal,storage,isOn,no
 
  async function run(pushFirst){
   if(blocked||!isOn())return 'off';
+  if(refused)return refused;
   onStatus('syncing');
   try{
    for(let i=0;i<MAX_ROUNDS;i++)if(await round(pushFirst&&i===0)){onStatus('synced');return 'synced';}
@@ -261,12 +268,14 @@ export function createWalletSync({transport,readLocal,applyLocal,storage,isOn,no
   }catch(e){
    const code=e?.message==='signed_out'||e?.message==='wallet_format_newer'?e.message:e instanceof TypeError?'offline':'error';
    if(code==='wallet_format_newer'){blocked=true;onStatus('newer');return 'newer';}
+   if(Object.values(REFUSALS).includes(e?.message)){refused=e.message;onStatus(refused);return refused;}
    onStatus(code);return code;
   }
  }
- /** Runs one sync now; calls made while one runs are folded into one more run after it. */
- function sync(pushFirst=false){
+ /** Runs one sync now; calls made while one runs are folded into one more run after it. `asked`: the user asked for it. */
+ function sync(pushFirst=false,{asked=false}={}){
   if(stopped)return Promise.resolve('off');
+  if(asked&&refused==='invalid_document')refused=null;
   if(running){again=true;return running;}
   running=run(pushFirst).finally(()=>{running=null;if(again){again=false;sync(true);}});
   return running;
@@ -277,13 +286,13 @@ export function createWalletSync({transport,readLocal,applyLocal,storage,isOn,no
   changed(){
    if(blocked||!isOn())return;
    save({changedAt:now()});
-   if(stopped)return;
+   if(stopped||refused)return;
    if(timer!=null)timers.clear(timer);
    timer=timers.set(()=>{timer=null;sync(true);},PUSH_DEBOUNCE_MS);
   },
   /** Compares this device's document with the last synced copy and counts a difference as a change. Local only. */
   async check(){
-   if(blocked||!isOn())return false;
+   if(blocked||refused||!isOn())return false;
    const st=readSyncState(storage);
    if(!st.base)return false;
    const local=migrateWalletDocument(await readLocal());
@@ -312,7 +321,7 @@ export function startWalletSync({gateway,storage=globalThis.localStorage,win=glo
  const schedule=status=>{
   cancel();
   if(status==='synced')failures=0;
-  // `syncing` has a run in flight; `signed_out` and `newer` cannot be fixed by trying again.
+  // `syncing` has a run in flight; `signed_out`, `newer` and the two refusals cannot be fixed by trying again on a timer.
   const failed=status==='error'||status==='offline';
   if(stopped||hidden()||!(failed||status==='synced'))return;
   const ms=failed?RETRY_DELAYS_MS[Math.min(failures++,RETRY_DELAYS_MS.length-1)]:PULL_INTERVAL_MS;
@@ -323,7 +332,7 @@ export function startWalletSync({gateway,storage=globalThis.localStorage,win=glo
  const visibility=()=>{if(hidden())cancel();else pull();};
  const changed=()=>{if(!applying)engine.changed();};
  const check=()=>{if(!hidden())engine.check().catch(()=>{});};
- const asked=()=>{engine.sync(true);};
+ const asked=()=>{engine.sync(true,{asked:true});};
  win.addEventListener(SYNC_NOW_EVENT,asked);
  win.addEventListener('focus',pull);win.addEventListener('online',pull);doc?.addEventListener('visibilitychange',visibility);
  for(const ev of CHANGE_EVENTS)win.addEventListener(ev,changed);

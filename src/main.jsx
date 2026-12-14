@@ -187,9 +187,9 @@ useEffect(()=>{if(plaidArrival())history.replaceState(null,'','#wallet');},[]);
 const plaidAddGateway=!collects&&platform.plaid&&gatewayConfigured?GATEWAY_ORIGIN:null;
 const plaidPairsOf=d=>matchPlaidCards(applyCardEdits(applyAgentRecords(d,collectorState?.agentRecords||[]).cards,cardEdits),plaidCards,plaidLinks);
 // With sync on, Plaid's auto-add waits for this page's first completed sync, so a card removed or linked on another device is known here first.
-// Offline or failing, it waits (the cards stay in the Plaid panel); 'newer' stops sync for this page, so it no longer waits.
+// Offline or failing, it waits (the cards stay in the Plaid panel); 'newer' and a refused wallet stop sync for this page, so it no longer waits.
 const [syncSettled,setSyncSettled]=useState(false);
-useEffect(()=>{const h=e=>{if(e.detail==='synced'||e.detail==='newer')setSyncSettled(true);};window.addEventListener(SYNC_STATUS_EVENT,h);return()=>window.removeEventListener(SYNC_STATUS_EVENT,h)},[]);
+useEffect(()=>{const h=e=>{if(['synced','newer','too_large','invalid_document'].includes(e.detail))setSyncSettled(true);};window.addEventListener(SYNC_STATUS_EVENT,h);return()=>window.removeEventListener(SYNC_STATUS_EVENT,h)},[]);
 // Every Plaid card that fills no wallet card and that plaidWalletCard can place becomes a manual card (#535); applyPlaid then fills it.
 // Runs on each new Plaid read; idempotent, since an added card matches its Plaid card from then on.
 const plaidAddsOf=(d,registry=stored(WALLET_CARDS_KEY,[]))=>plaidAdds({cards:applyCardEdits(applyAgentRecords(d,collectorState?.agentRecords||[]).cards,cardEdits),registry,cardEdits,plaidCards,links:plaidLinks,dismissed:readPlaidDismissed(localStorage),removed:stored(WALLET_REMOVED_KEY,[]),bankPages:collects});
