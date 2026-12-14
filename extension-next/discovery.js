@@ -2,7 +2,8 @@ import {PROVIDERS} from './providers.js';
 
 // Only masked account identities cross the page boundary. Never read input values.
 // This function is serialized into the bank tab and must remain self-contained.
-export function discoverVisibleCards(bank,locales){
+// `page` is PROVIDERS[bank].page, the recipe's page data (#1142); Chase's account selectors come from it.
+export function discoverVisibleCards(bank,locales,page=null){
  const visible=e=>!!e?.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
  if([...document.querySelectorAll('input[type=password]')].some(visible))return {status:'needs_login',cards:[]};
  const lang=(document.documentElement.lang||'').replaceAll('_','-').split('-').filter(p=>p.length!==4).join('-').toLowerCase();
@@ -14,8 +15,10 @@ export function discoverVisibleCards(bank,locales){
  const NEVER_A_CARD=/\b(?:debit|mortgage|loan|line of credit|home equity|credit union)\b|按揭|貸款|贷款|扣賬|扣账/i,NOT_AN_ACCOUNT=/\b(?:sent|code|phone|mobile|email|e-mail|statement|payment|transfer|autopay|learn|more|date|period|number)\b|驗證碼|验证码|電話|电话|電郵|电邮|月結單|月结单|付款|轉賬|转账/i;
  const LIKELY_NOT_A_CARD=/\b(?:checking|savings?|deposit|brokerage|investment|ira|cd|money market|current account|integrated account|banking|we|you|your|from)\b|支票|儲蓄|储蓄|存款|定期|投資|投资|往來|往来|基金|綜合|综合/i;
  const skipped=new Set();
- const chaseGroup=bank==='Chase'&&!!document.getElementById?.('CARD_ACCOUNTS');
- const selectors=bank==='Chase'?(chaseGroup?'#CARD_ACCOUNTS [id^="accounts-name-link-button-"]':'[id^="accounts-name-link-button-"]'):bank.startsWith('Amex ')?'h1,h2,h3,[id^="tile-"][id$="-name"],button[aria-label="rowLevelAriaLabel"],#simple-switcher-listbox [role="option"]':bank==='HSBC HK'?'#account-summary-name,.account-detail-row,[role="option"],h1,h2,h3':'h1,h2,h3,[role="row"],article,[data-account-type="credit-card"]';
+ const chase=bank==='Chase'?page?.selectors?.overview:null;
+ if(bank==='Chase'&&(typeof chase?.cardGroup!=='string'||typeof chase.accountButton!=='string'))return {status:'no_data',cards:[]};
+ const chaseGroup=!!chase&&!!document.querySelector?.(chase.cardGroup);
+ const selectors=chase?(chaseGroup?chase.cardGroup+' '+chase.accountButton:chase.accountButton):bank.startsWith('Amex ')?'h1,h2,h3,[id^="tile-"][id$="-name"],button[aria-label="rowLevelAriaLabel"],#simple-switcher-listbox [role="option"]':bank==='HSBC HK'?'#account-summary-name,.account-detail-row,[role="option"],h1,h2,h3':'h1,h2,h3,[role="row"],article,[data-account-type="credit-card"]';
  // SC HK's details page prints the full card number. Only its last four digits leave this function.
  if(bank==='SC HK'&&typeof location!=='undefined'&&/\/card_details\.htm$/.test(location.pathname)){const cell=label=>{for(const r of document.querySelectorAll('tr')){const c=[...r.cells],i=c.findIndex(x=>(x.innerText||'').trim()===label);if(i>=0&&c[i+1])return (c[i+1].innerText||'').trim();}return '';};const digits=(cell('Card Number:').match(/\d(?:[\d\s.\u2013-]*\d){7,}/)?.[0]||'').replace(/\D/g,''),name=cell('Card Type:').replace(/^Credit Card Account\s+/i,'').replace(/\d/g,'').trim().slice(0,100);return digits.length>=12?{status:'found',cards:[{tail:digits.slice(-4),name}]}:{status:'no_data',cards:[]};}
  // Citi lists each card's account details link as "Name-tail". Other accounts link elsewhere.

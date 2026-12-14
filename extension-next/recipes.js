@@ -3,7 +3,8 @@
 // it only when all of these hold: the signature verifies against the public key in the package (recipe-key.js), the
 // schema validates, its version is newer than the packaged one and than the last one accepted, and it names no bank,
 // host or step type outside the packaged allow-list. Anything else keeps what is in use. Data only: applying a recipe
-// changes host lists, URLs and path strings in PROVIDERS, never code (Chrome Web Store remote-code policy).
+// changes host lists, URLs, path strings and the page data sets (labels, selectors, paths; #1142) in PROVIDERS, never
+// code (Chrome Web Store remote-code policy). A remote recipe that leaves out a page data set keeps the packaged one.
 // A bank listed in `paused` (the kill switch) is not read until a later document lifts it.
 import {PROVIDERS} from './providers.js';
 import {PACKAGED_RECIPES} from './recipes-packaged.js';
@@ -14,7 +15,8 @@ import {allowList,navigation,payloadProblems,verifySigned} from './recipe-core.j
 export const RECIPES_PATH='/v1/connector/recipes';
 export const RECIPES_STORE='cardybara:recipes';
 export const RECIPES_EVERY_MS=24*60*60*1000;
-const NAV_KEYS=['hosts','url','regionPath','readPage'];
+const NAV_KEYS=['hosts','url','regionPath','readPage','page'];
+const PAGE_KINDS=['labels','selectors','paths'];
 
 /**
  * io: {storage: {get(key), set(obj)} like chrome.storage.local, fetch, now, publicKey, url, providers, packaged}.
@@ -28,7 +30,9 @@ export function createRecipes(io={}){
  const apply=payload=>{
   for(const [bank,fields] of Object.entries(base)){
    const p=providers[bank];for(const k of NAV_KEYS)delete p[k];
-   Object.assign(p,fields,payload.recipes[bank]?navigation(payload.recipes[bank]):{});
+   const nav=payload.recipes[bank]?navigation(payload.recipes[bank]):{};
+   if(fields.page)nav.page={hosts:[...(nav.hosts||fields.page.hosts)],...Object.fromEntries(PAGE_KINDS.map(k=>[k,{...fields.page[k],...nav.page?.[k]}]))};
+   Object.assign(p,fields,nav);
   }
   current={version:payload.version,paused:new Set(payload.paused)};
  };
