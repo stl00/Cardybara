@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Alert,App,Button,Card,Checkbox,Flex,Select,Switch,Typography} from 'antd';
+import {writeStored} from './walletStorage.js';
+import {Alert,Button,Card,Checkbox,Flex,Select,Switch,Typography} from 'antd';
 import {t,ruleField,useI18n} from './i18n';
 import InfoTip from './InfoTip.jsx';
 import {usePersonalMarks} from './PersonalWallet.jsx';
@@ -24,7 +25,7 @@ async function askPermission(){
  return Notification.permission==='granted'||await Notification.requestPermission()==='granted';
 }
 async function dropPermission(){if(worker())await platform.notifications.drop();}
-function saveSettings(next){localStorage.setItem(REMINDER_SETTINGS_KEY,JSON.stringify(next));window.dispatchEvent(new Event(CHANGE));}
+export function saveSettings(next){if(!writeStored(REMINDER_SETTINGS_KEY,next))return false;window.dispatchEvent(new Event(CHANGE));return true;}
 function show(title,body,tag){const n=new Notification(title,{body,tag,icon:'/cardybara.svg'});n.onclick=()=>{window.focus();location.hash='overview';n.close();};}
 // The worker has no translations, so the page hands it these in the current language. {0} is filled in when sent.
 const phrases=()=>({bill:t('账单提醒'),credit:t('福利提醒'),billSummary:t('{0} 笔账单快到期或已过还款日，打开钱包查看。',['{0}']),creditSummary:t('{0} 项福利快到期，打开钱包查看。',['{0}']),overdue:t('还款日已过 {0} 天',['{0}']),dueToday:t('今天到期'),dueTomorrow:t('明天到期'),endsToday:t('今天截止'),endsTomorrow:t('明天截止'),later:t('还有 {0} 天',['{0}']),stale:t('读数已过期'),reuse:t('{0}：{1} 可以再次使用',['{0}','{1}'])});
@@ -96,11 +97,11 @@ function readSyncAt(){
 const syncWhen=at=>new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(at));
 // One switch (#679): it asks for permission and, where Web Push is ready, turns on reminders for a closed wallet too.
 export default function ReminderSettings({pushApi}={}){
- useI18n();const {message:toast}=App.useApp();
+ useI18n();
  // Re-read support when the page is shown again (Home Screen install, permission change in Settings), not once at mount.
  const [,recheck]=useState(0);useEffect(()=>watchSupport(()=>recheck(n=>n+1)),[]);
  const [settings,setSettings]=useState(()=>{try{return readSettings(localStorage)}catch{return normalizeSettings(null)}}),[denied,setDenied]=useState(false),[busy,setBusy]=useState(false),[pushFailed,setPushFailed]=useState(false);
- const update=patch=>{const next=normalizeSettings({...settings,...patch});try{saveSettings(next);setSettings(next)}catch{toast.error(t('保存失败，刚才的设置没有生效。'))}};
+ const update=patch=>{const next=normalizeSettings({...settings,...patch});if(saveSettings(next))setSettings(next)};
  const push=pushApi??platform.notifications.push,support=push?.support()??'unsupported',[pushOn,setPushOn]=useState(()=>!!push?.active());
  // A lost subscription that could not be renewed turns push off from the runner (#768): follow it, never show "on".
  // #948: the phone's fire times cover the bills it held at its last sync; follow sign-in, sync switch and sync finishing.
