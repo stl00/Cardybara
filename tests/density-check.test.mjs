@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {OVERDUE_TAG, SCREENS} from '../scripts/density-budgets.mjs';
+import {OVERDUE_TAG, OVERDUE_TAG_ZH, SCREENS} from '../scripts/density-budgets.mjs';
 import {formatTable, judge, runDensity} from '../scripts/density-check.mjs';
 import {withPhone} from './helpers/mobile-chrome.mjs';
 import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
@@ -55,6 +55,13 @@ await writeFile(join(dir, 'unnamed.html'), unnamedPage(`${NAMED}<button>${ICON}<
   <button class="ant-btn ant-btn-icon-only">${ICON}</button><div style="margin-top:2000px"><button>${ICON}</button></div>`));
 await writeFile(join(dir, 'named.html'), unnamedPage(`${NAMED}<button aria-label="Add">${ICON}</button><a href="#y" aria-label="Back">${ICON}</a><div role="button" tabindex="0" aria-label="Open">${ICON}</div>
   <button class="ant-btn ant-btn-icon-only" aria-label="Go">${ICON}</button><div style="margin-top:2000px"><button aria-label="End">${ICON}</button></div>`));
+// #1079: secondary Text spans. A 20-character Chinese caveat is a paragraph; a label and a date are not. Of the English
+// lines only the one of 40 characters counts, not the one of 39.
+const secondary = (name, lines) => writeFile(join(dir, name + '.html'), `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><div id="root">
+  ${lines.map(t => `<span class="ant-typography ant-typography-secondary">${t}</span>`).join('<br>')}</div>`);
+await secondary('zh-caveat', ['积分价值只是估算，实际兑换请以银行页面为准']);
+await secondary('zh-labels', ['待更新', '2026年11月13日', '读取时间未知']);
+await secondary('en-lines', ['x'.repeat(39), 'x'.repeat(40)]);
 await writeFile(join(dir, '_headers'), '/*\n');
 // #751: a minimal unpacked extension whose wallet page (index.html) is noisy. One of its buttons sits at x=1000, inside
 // the 1280x800 desktop viewport and outside a phone's 375.
@@ -162,8 +169,10 @@ test('within budget passes; an enforcing screen that was not measured fails', ()
   assert.equal(judge([screen], {}).failed, true);
 });
 
+const PHONE_IDS = ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'advisor', 'account', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy'];
+
 test('the budgets cover the screens of #683, each with today\'s numbers recorded', () => {
-  assert.deepEqual(SCREENS.map(s => s.id), ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'advisor', 'account', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy', 'ext-connections', 'ext-overview', 'ext-wallet', 'ext-drawer', 'ext-credits', 'ext-rewards', 'ext-advisor']);
+  assert.deepEqual(SCREENS.map(s => s.id), ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'advisor', 'account', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy', 'ext-connections', 'ext-overview', 'ext-wallet', 'ext-drawer', 'ext-credits', 'ext-rewards', 'ext-advisor', ...PHONE_IDS.map(id => id + '-zh')]);
   for (const s of SCREENS) {
     assert.ok(['report', 'enforce'].includes(s.mode), s.id);
     assert.deepEqual(Object.keys(s.baseline), Object.keys(s.budget), s.id);
@@ -221,4 +230,30 @@ test('an icon-only control without an accessible name fails an enforcing screen;
 
 test('every screen budgets unnamed controls at 0 (#1053)', () => {
   for (const s of SCREENS) assert.equal(s.budget.unnamed, 0, s.id);
+});
+
+test('every phone screen is measured in zh-CN with the same budgets and must-show items (#1079)', () => {
+  for (const id of PHONE_IDS) {
+    const en = SCREENS.find(s => s.id === id), zh = SCREENS.find(s => s.id === id + '-zh');
+    assert.equal(zh.language, 'zh-CN', id);
+    assert.equal(zh.route, id);
+    assert.deepEqual(zh.budget, en.budget, id);
+    for (const k of ['within', 'rows', 'rowButtonExclude', 'buttonExclude', 'filters', 'paragraphExclude', 'runtime']) assert.equal(zh[k], en[k], `${id} ${k}`);
+    assert.deepEqual((zh.mustShow || []).map(m => [m.name, m.row, m.rowText, m.tag]), (en.mustShow || []).map(m => [m.name, m.row, m.rowText, OVERDUE_TAG_ZH]), id);
+  }
+  // The one screen over budget in Chinese, followed up in #1154.
+  assert.deepEqual(SCREENS.filter(s => s.language && s.mode === 'report').map(s => s.id), ['overview-zh']);
+});
+
+test('a one-line Chinese caveat is a paragraph; a short label or a date is not, and English counts by characters (#1079)', {timeout: 90000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
+  const count = async name => (await runDensity({dir, screens: [{id: name, label: name, mode: 'report', budget: {paragraphs: 0}}], routes: {[name]: c => c.goto(`/${name}.html`)}, init: ''})).measured[name].paragraphs;
+  assert.equal(await count('zh-caveat'), 1);
+  assert.equal(await count('zh-labels'), 0);
+  assert.equal(await count('en-lines'), 1);
+});
+
+test('a zh-CN screen is opened in Chinese (#1079)', {timeout: 90000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
+  const screen = {id: 'lang', label: 'Language', mode: 'enforce', language: 'zh-CN', budget: {buttons: 1}};
+  const routes = {lang: async c => { await c.goto('/named.html'); assert.equal(await c.evaluate(`localStorage.getItem('cardybara-language')`), 'zh-CN'); }};
+  await runDensity({dir, screens: [screen], routes, init: `localStorage.setItem('cardybara-language','en-US');`});
 });

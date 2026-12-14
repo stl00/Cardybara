@@ -5,6 +5,7 @@
 // tag stays on screen. Exits 1 when an enforcing screen is over budget, a screen cannot be measured, or a must-show
 // item is missing. `unnamed` (#1053) counts visible, enabled button / [role=button] / a[href] / .ant-btn on the whole screen
 // with no accessible name (no text, aria-label, aria-labelledby or title; aria-hidden icons are not text).
+// The `-zh` screens (#1079) are every phone screen again with the wallet in zh-CN.
 // The `ext-` screens (#751) measure the packaged extension's wallet page (release/, installed unpacked in a clean profile
 // the way scripts/e2e-extension.mjs does) at a 1280x800 desktop viewport, with the same wallet and clock; no bank page is
 // opened. They need release/ built: without it they are left out locally and fail on GitHub Actions.
@@ -19,7 +20,7 @@ import {extractPackage, locateZip} from './e2e-extension.mjs';
 import {prepareWebTestBuild} from '../tests/helpers/web-test-build.mjs';
 import {findChrome} from './dev-collector/chrome-launcher.mjs';
 import {GUIDE_KEY} from '../src/webFirstLaunch.js';
-import {NOT_PRIMARY, PARAGRAPH_CHARS, SCREENS} from './density-budgets.mjs';
+import {CJK_CHAR, CJK_WEIGHT, NOT_PRIMARY, PARAGRAPH_CHARS, SCREENS} from './density-budgets.mjs';
 
 // ---- the synthetic wallet: made-up cards, tails, dates and amounts -------------------------------------------------
 const NOW = '2026-11-10T18:00:00.000Z';
@@ -123,7 +124,8 @@ const measureExpression = screen => `(()=>{
   const inView=el=>{const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;};
   const all=(sel,scope=root)=>[...scope.querySelectorAll(sel)].filter(rendered);
   const seen=sel=>all(sel).filter(inView);
-  const paragraphs=seen('.ant-typography-secondary').filter(e=>(e.tagName==='DIV'||e.innerText.trim().length>=${PARAGRAPH_CHARS})&&!e.parentElement.closest('.ant-typography-secondary')&&!(cfg.paragraphExclude&&e.closest(cfg.paragraphExclude)));
+  const weight=t=>t.length+(t.match(new RegExp(${JSON.stringify(CJK_CHAR.source)},'gu'))||[]).length*${CJK_WEIGHT - 1};
+  const paragraphs=seen('.ant-typography-secondary').filter(e=>(e.tagName==='DIV'||weight(e.innerText.trim())>=${PARAGRAPH_CHARS})&&!e.parentElement.closest('.ant-typography-secondary')&&!(cfg.paragraphExclude&&e.closest(cfg.paragraphExclude)));
   const out={buttons:seen('.ant-btn').filter(b=>!cfg.buttonExclude||!b.closest(cfg.buttonExclude)).length,primaries:seen('.ant-btn-primary').filter(b=>!b.matches(${JSON.stringify(NOT_PRIMARY)})).length,tags:seen('.ant-tag').length,alerts:seen('.ant-alert').length,paragraphs:paragraphs.length};
   // #1053: the accessible name of every visible, focusable control on the whole screen (not only the first viewport).
   const textOf=n=>n.nodeType===3?n.textContent:n.nodeType===1&&!n.matches('[aria-hidden="true"],script,style')?(n.tagName==='IMG'?n.getAttribute('alt')||'':[...n.childNodes].map(textOf).join(' ')):'';
@@ -194,7 +196,7 @@ export async function runDensity({dir, extension, screens = SCREENS, routes = RO
     const key = screen.route || screen.id, ext = screen.runtime === 'extension';
     const where = ext ? {extension: extension ??= await prepareExtension(), viewport: DESKTOP, mobile: false} : {dir: dir ??= prepareWebTestBuild()};
     // One browser per screen: no state carries over.
-    await withPhone(async c => { await routes[key](c); measured[screen.id] = await measure(c, screen); }, {...where, init: init + (setup[key] || '')});
+    await withPhone(async c => { await routes[key](c); measured[screen.id] = await measure(c, screen); }, {...where, init: init + (screen.language ? set('cardybara-language', screen.language) : '') + (setup[key] || '')});
   }
   return {measured, ...judge(screens, measured)};
 }
@@ -213,7 +215,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   const result = await runDensity({screens});
   const table = formatTable(result);
-  const title = `First viewport: web ${PHONE.width}x${PHONE.height}, extension (ext-) ${DESKTOP.width}x${DESKTOP.height}; synthetic 5-card wallet (busy: 6 cards)`;
+  const title = `First viewport: web ${PHONE.width}x${PHONE.height}, extension (ext-) ${DESKTOP.width}x${DESKTOP.height}; synthetic 5-card wallet (busy: 6 cards); en-US, -zh zh-CN`;
   console.log(`${title}\n\n${table}`);
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `### UI density\n\n${title}\n\n${table}\n`);
   if (result.failed) { console.error('\ndensity-check: an enforcing screen is over its budget, or a must-show item is missing (scripts/density-budgets.mjs)'); process.exit(1); }
