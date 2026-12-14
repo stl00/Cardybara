@@ -27,15 +27,15 @@ function dueText(item){
  if(state==='nothing_billed')return t('读到的账单没有应付金额');
  if(cycle?.kind==='yearless')return t('还款日 {0}（银行未提供年份）',[cycle.label]);
  if(!cycle)return t('还款日未读取');
- if(cycle.inferred)return `${dueDayText(cycle,days)}${t('（年份按读取日期推断）')}`;
- return dueDayText(cycle,days);
+ // Quiet UI (#1080): the headline only marks an inferred year; the sentence that explains it is in the row's ⓘ.
+ return dueDayText(cycle.inferred?`${cycle.date}${t('（推断）')}`:cycle.date,days);
 }
-function dueDayText(cycle,days){
- if(days===-1)return t('还款日 {0} · 昨天',[cycle.date]);
- if(days<0)return t('还款日 {0} · 已过 {1} 天',[cycle.date,-days]);
- if(days===0)return t('还款日 {0} · 今天到期',[cycle.date]);
- if(days===1)return t('还款日 {0} · 明天到期',[cycle.date]);
- return t('还款日 {0} · 还有 {1} 天',[cycle.date,days]);
+function dueDayText(date,days){
+ if(days===-1)return t('还款日 {0} · 昨天',[date]);
+ if(days<0)return t('还款日 {0} · 已过 {1} 天',[date,-days]);
+ if(days===0)return t('还款日 {0} · 今天到期',[date]);
+ if(days===1)return t('还款日 {0} · 明天到期',[date]);
+ return t('还款日 {0} · 还有 {1} 天',[date,days]);
 }
 // One tag per row (#682): the single most urgent fact.
 function StateTag({item}){
@@ -62,7 +62,7 @@ function note(item){
 function PaymentRow({item,money,urls,onDetail,onMark,onUndo,lead=false}){
  const {card,state}=item,paid=state==='no_payment',bank=urls[card.bank],hint=!item.handled&&note(item);
  const autopay=item.autopay==='on'?t('已开启'):item.autopay==='off'?t('未开启'):t('未读取');
- const about=<>{hint&&<div>{hint}</div>}{!paid&&<div>{t('最低 {0}',[money(card.minimum,card.currency)])}</div>}<div>{t('自动还款 {0}',[autopay])}</div><div>{item.readAt?t('读取于 {0}',[item.readAt]):t('读取时间未知')}</div></>;
+ const about=<>{hint&&<div>{hint}</div>}{!paid&&state!=='nothing_billed'&&item.cycle?.inferred&&<div>{t('年份按读取日期推断')}</div>}{!paid&&<div>{t('最低 {0}',[money(card.minimum,card.currency)])}</div>}<div>{t('自动还款 {0}',[autopay])}</div><div>{item.readAt?t('读取于 {0}',[item.readAt]):t('读取时间未知')}</div></>;
  const mark=item.handled?{key:'undo',label:t('撤销')}:item.canMark?{key:'mark',label:t('标记已处理')}:null;
  const button=mark&&lead&&<Button size="small" onClick={()=>mark.key==='undo'?onUndo(item):onMark(item)}>{mark.label}</Button>;
  return <div className="payment-row" data-state={state}>

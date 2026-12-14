@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {withPhone} from './helpers/mobile-chrome.mjs';
 import {prepareWebTestBuild} from './helpers/web-test-build.mjs';
 import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
-import {INIT} from '../scripts/density-check.mjs';
+import {BUSY_SETUP, INIT} from '../scripts/density-check.mjs';
 
 let buildDir;
 const chrome = await findChrome().then(() => { buildDir = prepareWebTestBuild(); return withPhone(async () => true, {dir: buildDir}); }, () => false).then(ok => ok || false, err => {
@@ -34,6 +34,28 @@ test('a bill row shows the amount and one tag; the bank link and details sit in 
     assert.deepEqual(c.errors, []);
   }, {dir: buildDir, init: INIT});
 });
+
+// #1080: an inferred year is marked next to the date; the sentence that explains it is behind the row's ⓘ. The busy wallet's
+// third card has a yearless 'Nov 28' reading, so its year is inferred.
+for (const [language, marker, sentence] of [['en-US', '(inferred)', 'Year inferred from the read date'], ['zh-CN', '（推断）', '年份按读取日期推断'], ['zh-TW', '（推斷）', '年份按讀取日期推斷']]) {
+  test(`an inferred-year bill row marks the date and keeps the sentence in its ⓘ (#1080, ${language})`, {timeout: 90000, skip}, async () => {
+    await withPhone(async c => {
+      await c.goto('/#overview');
+      await c.until(`document.querySelector('.payment-rest .ant-collapse-header')`, 'the other cards');
+      await c.tap('.payment-rest .ant-collapse-header');
+      const find = `[...document.querySelectorAll('.payment-row')].find(r=>r.innerText.includes('•••• 3333'))`;
+      await c.until(find, 'the inferred-year row');
+      const due = await c.evaluate(`${find}.querySelector('.payment-due').innerText`);
+      assert.ok(due.includes('2026-11-28'), due);
+      assert.ok(due.includes('2026-11-28' + (language === 'en-US' ? ' ' : '') + marker), due);
+      assert.ok(!(await c.evaluate(`${find}.innerText`)).includes(sentence), 'the sentence is not in the row');
+      await c.evaluate(`${find}.querySelector('.info-tip').classList.add('inferred-tip')`);
+      await c.tap('.inferred-tip');
+      await c.until(`[...document.querySelectorAll('.info-tip-content')].some(e=>e.innerText.includes(${JSON.stringify(sentence)}))`, 'the sentence in the ⓘ');
+      assert.deepEqual(c.errors, []);
+    }, {dir: buildDir, init: INIT + BUSY_SETUP + `localStorage.setItem('cardybara-language','${language}');`});
+  });
+}
 
 // #759: only the first bill row shows Mark handled as a button; on the others it is in the row's ⋯ and still works.
 test('Mark handled is a button on the first bill row only; the next row has it in its menu', {timeout: 90000, skip}, async () => {
