@@ -118,6 +118,25 @@ test('facts are checked by code and the report holds no model text',async()=>{
  assert.equal(report.cases[0].status,'pass');assert.equal(text.includes(secret),false);assert.equal(text.includes(c.question),false);assert.equal(report.syntheticWallet,true);assert.equal(report.model,config.model);
 });
 
+// #1097: a try that failed as model_or_execution_failed said nothing about why without the transcripts.
+test('a model_or_execution_failed try records the thrown code in the report, never model text',async()=>{
+ const c=liveCases.find(x=>x.id==='trip-whole-question'),env={DEEPSEEK_API_KEY:'offline-placeholder-value',DEEPSEEK_MODEL:config.model},words='MODEL-TEXT-MUST-NOT-LEAVE';
+ const reply=(name,args)=>async()=>Response.json({id:'x',object:'chat.completion',choices:[{index:0,message:{role:'assistant',content:words,tool_calls:[{id:'call_1',type:'function',function:{name,arguments:args}}]},finish_reason:'tool_calls'}]});
+ const failures=[
+  ['invalid_tool',p=>chatAgent(env,p,reply('no_such_tool','{}'))],
+  ['invalid_arguments',p=>chatAgent(env,p,reply('list_cards',words))],
+  ['SyntaxError',async()=>{JSON.parse(words);}],
+  ['unknown',async()=>{throw Error(words);}],
+ ];
+ for(const [code,chat] of failures){
+  const run=await runLiveEval({config:rules,cases:[c],spend:freeSpend(),runCase:x=>runLiveCase(x,{chat})});
+  const report=buildReport({config,run,baseline:null,spend:freeSpend()});
+  assert.equal(report.cases[0].status,'fail');
+  for(const t of report.cases[0].tries){assert.equal(t.error,'model_or_execution_failed');assert.equal(t.errorCode,code);assert.deepEqual(t.checks,{completed:false});}
+  assert.equal((JSON.stringify(report)+summary(report)).includes(words),false,code);
+ }
+});
+
 test('failing tries keep their answer text and failure codes in the transcripts, never in the report',async()=>{
  const c=liveCases.find(x=>x.id==='dining'),words='WRONG-ANSWER-TEXT',key='sk-'+'a1b2c3d4e5f6a7b8c9d0';
  const chat=async()=>({content:words+' '+key+' '+'word '.repeat(1000),tool_calls:[{function:{name:'find_benefits',arguments:JSON.stringify({q:'Bearer abcdefghijklmnop'})}}]});

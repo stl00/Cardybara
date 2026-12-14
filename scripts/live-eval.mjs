@@ -9,7 +9,7 @@
 //                                                                              with a canned provider: no network, no code
 //
 // The key comes only from the DEEPSEEK_API_KEY environment variable and is never written anywhere. The report
-// holds case ids, check outcomes, tool names, token counts and spend: no questions, answers or model text. The answer
+// holds case ids, check outcomes, tool names, error codes, token counts and spend: no questions, answers or model text. The answer
 // text and tool calls of failing tries go to transcripts.json in --transcripts (default <out>-transcripts), a separate
 // artifact, scrubbed and capped, and only for the synthetic wallet.
 // Exit 0: good run (it becomes the next baseline). Exit 1: regression. Exit 2: the run could not be made, including a
@@ -54,7 +54,7 @@ export async function runLiveEval({config,cases,runCase,spend,log=()=>{}}){
    const before=spend.spent(),r=await runCase(c),passed=Object.values(r.checks).every(Boolean);
    passed?passes++:fails++;
    const provider=r.detail?.provider;
-   tries.push({passed,checks:r.checks,toolNames:r.detail?.toolNames||[],...(r.detail?.error?{error:r.detail.error}:{}),...(provider?{provider:{category:provider.category,httpStatus:provider.httpStatus}}:{}),...(r.detail?.codes?{codes:r.detail.codes}:{}),ms:r.detail?.ms??null,usd:+(spend.spent()-before).toFixed(5)});
+   tries.push({passed,checks:r.checks,toolNames:r.detail?.toolNames||[],...(r.detail?.error?{error:r.detail.error}:{}),...(r.detail?.errorCode?{errorCode:r.detail.errorCode}:{}),...(provider?{provider:{category:provider.category,httpStatus:provider.httpStatus}}:{}),...(r.detail?.codes?{codes:r.detail.codes}:{}),ms:r.detail?.ms??null,usd:+(spend.spent()-before).toFixed(5)});
    if(!passed&&r.detail?.transcript)transcripts.push({id:c.id,attempt:tries.length,failedChecks:Object.entries(r.checks).filter(([,ok])=>!ok).map(([k])=>k),...(r.detail.error?{error:r.detail.error}:{}),...(r.detail.codes?{codes:r.detail.codes}:{}),transcript:r.detail.transcript});
    if(!passed&&provider?.infrastructure){fails--;decided='infrastructure_error';stopped={reason:'infrastructure',before:c.id,category:provider.category,httpStatus:provider.httpStatus};break;}
    decided=verdict(passes,fails,config);
