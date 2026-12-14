@@ -3379,5 +3379,61 @@
     "url": "https://www.americanexpress.com/content/dam/amex/us/rewards/membership-rewards/mr-terms-conditions-november-2026.pdf",
     "checkedAt": "2026-12-09",
     "authority": "official"
+  },
+  {
+    "id": "card-amex-us-us-business-platinum-card-protection-terms",
+    "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/business/prospect/business-platinum-charge-card/45094-9-0?key=tncBody&rwdFlag=rwd",
+    "title": "Amex · Business Platinum 官方申请条款页（保障条款）",
+    "checkedAt": "2026-12-14",
+    "authority": "official"
+  },
+  {
+    "id": "card-amex-us-us-business-gold-card-protection-terms",
+    "url": "https://www.americanexpress.com/us/credit-cards/card-application/apply/prospect/terms/businessgold-card/57460-9-0",
+    "title": "Amex · Business Gold 官方申请条款页（保障条款）",
+    "checkedAt": "2026-12-14",
+    "authority": "official"
+  },
+  {
+    "id": "card-amex-us-us-blue-business-plus-credit-card-protection-terms",
+    "url": "https://www.americanexpress.com/us/credit-cards/card-application/apply/prospect/terms/bluebusinessplus-credit-card/45094-9-0",
+    "title": "Amex · Blue Business Plus 官方申请条款页（保障条款）",
+    "checkedAt": "2026-12-14",
+    "authority": "official"
+  },
+  {
+    "id": "card-amex-us-us-blue-business-cash-card-protection-terms",
+    "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/business/prospect/bluebusinesscash-credit-card/65147-9-0?key=tncBody&rwdFlag=rwd",
+    "title": "Amex · Blue Business Cash 官方申请条款页（保障条款）",
+    "checkedAt": "2026-12-14",
+    "authority": "official"
+  },
+  {
+    "id": "card-amex-us-us-business-green-rewards-card-protection-terms",
+    "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/business/prospect/business-green-rewards-charge-card/42732-9-0?key=tncBody&rwdFlag=rwd",
+    "title": "Amex · Business Green Rewards 官方申请条款页（保障条款）",
+    "checkedAt": "2026-12-14",
+    "authority": "official"
+  },
+  {
+    "id": "card-amex-us-us-graphite-business-cash-unlimited-card-protection-terms",
+    "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/business/prospect/graphite-business-card/42732-9-0?key=tncBody&rwdFlag=rwd",
+    "title": "Amex · Graphite Business Cash Unlimited 官方申请条款页（保障条款）",
+    "checkedAt": "2026-12-14",
+    "authority": "official"
+  },
+  {
+    "id": "card-amex-us-us-hilton-honors-business-card-protection-terms",
+    "url": "https://www.americanexpress.com/us/credit-cards/card-application/apply/prospect/terms/hilton-honors-american-express-business-credit-card/45094-9-0",
+    "title": "Amex · Hilton Honors Business 官方申请条款页（保障条款）",
+    "checkedAt": "2026-12-14",
+    "authority": "official"
+  },
+  {
+    "id": "card-amex-us-us-marriott-bonvoy-business-card-protection-terms",
+    "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/business/prospect/marriott-bonvoy-business-american-express-card/42732-9-0?key=tncBody&rwdFlag=rwd",
+    "title": "Amex · Marriott Bonvoy Business 官方申请条款页（保障条款）",
+    "checkedAt": "2026-12-14",
+    "authority": "official"
   }
 ]
