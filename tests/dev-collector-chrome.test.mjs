@@ -122,7 +122,7 @@ test('generated Chase pages read the same however cards are named, counted or or
    assert.deepEqual(found.cards.map(c=>c.tail),rows.map(r=>r.tail),name+': found every card and no checking account');
    const cards=rows.map(r=>({id:'c'+r.tail,bank:'Chase',tail:r.tail,currency:'USD'}));
    for(const row of rows.slice(0,3)){
-    assert.deepEqual(await exec(chaseCards,['select',row.tail,cards]),[row.tail],name);
+    assert.deepEqual(await exec(chaseCards,['select',row.tail,cards,PROVIDERS.Chase.page]),[row.tail],name);
     const raw=await exec(capturePage,['Chase',cards,['c'+row.tail]]);assert.equal(raw.error,undefined,name);
     const got=Object.fromEntries(raw.observations.filter(i=>i.kind==='card').map(i=>[i.key,i.value]));
     assert.deepEqual(got,{balance:Number(row.balance.replace('$','')),statement:4.25,statementClosing:6,minimum:2},name+' '+row.tail);
