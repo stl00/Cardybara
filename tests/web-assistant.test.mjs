@@ -3,7 +3,8 @@
 // the same one the extension sends. Synthetic data only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {GATEWAY_ORIGIN,PROVIDERS,HOSTED,keyStatus,hostedReady,ownKeyAllowed,saveKey,setModelEnabled,postAgent,validKey} from '../extension-next/model-client.js';
+import * as client from '../extension-next/model-client.js';
+import {GATEWAY_ORIGIN,PROVIDERS,HOSTED,keyStatus,hostedReady,setModelEnabled,postAgent} from '../extension-next/model-client.js';
 import {runCloudTurn} from '../src/cloudChat.js';
 import {MAX_REQUEST_BYTES} from '../src/cloudProtocol.js';
 import {webHeaders,webGatewayOrigin} from '../scripts/web-build.mjs';
@@ -24,11 +25,11 @@ test('the web origin chats with no code: the hosted service is on and nothing is
   assert.equal(await hostedReady(), true);
 });
 
-test('own-key mode is unavailable on the web', async () => {
-  assert.equal(await ownKeyAllowed(), false);
-  await assert.rejects(saveKey({provider: 'deepseek', key: 'sk-' + 'a'.repeat(30)}), /storage_unavailable/);
+test('own-key mode does not exist (#1130), and the web has no on/off store', async () => {
+  for (const name of ['ownKeyAllowed', 'saveKey', 'validKey']) assert.equal(client[name], undefined, name);
+  assert.deepEqual(Object.keys(PROVIDERS), [HOSTED]);
   await assert.rejects(setModelEnabled(false), /model_not_ready/);
-  assert.equal(validKey('sk-' + 'a'.repeat(30)), true);
+  assert.equal(await client.takeAssistantNotice(), false);
 });
 
 test('CSP connect-src allows exactly the gateway origin', () => {

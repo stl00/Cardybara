@@ -1,6 +1,6 @@
-// A scripted fake model drives the real agent loop through both real transports, with no network access:
-// the extension's own client (src/extensionChat.js → extension-next/model-client.js) and the local dev server
-// (src/advisorTransport.js → scripts/dev-server.mjs → scripts/chat-agent.mjs). Only the provider's HTTPS
+// A scripted fake model drives the real agent loop through its real local transport, with no network access:
+// the local dev server (src/advisorTransport.js → scripts/dev-server.mjs → scripts/chat-agent.mjs). The extension's
+// own-key transport (src/extensionChat.js) was retired with #1130; the hosted path is covered by tests/cloud-agent.test.mjs. Only the provider's HTTPS
 // endpoint is replaced; everything between the wallet and that endpoint is the code that ships.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,17 +16,15 @@ writeFileSync(join(configDir,'model.env'),'DEEPSEEK_API_KEY='+SERVER_KEY+'\n');
 process.env.CARDYBARA_MODEL_CONFIG=join(configDir,'model.env');
 const {createWalletHandler}=await import('../scripts/dev-server.mjs');
 const {runAgentTurn}=await import('../src/agentSession.js');
-const {extensionChat}=await import('../src/extensionChat.js');
 const {requestAdvisor}=await import('../src/advisorTransport.js');
 const {SYSTEM}=await import('../src/chatProtocol.js');
-const {KEY_STORE,PROVIDERS}=await import('../extension-next/model-client.js');
 
-const PROVIDER=PROVIDERS.deepseek.chat,EXTENSION_KEY='extension-test-only-0000000000';
+const PROVIDER='https://api.deepseek.com/chat/completions';
 const DAY='2026-10-28';
 // Synthetic cards with the fields a refreshed wallet card carries. Every private value is a sentinel that
 // must never appear in anything sent to the model.
 const PRIVATE={id:'acct-sentinel-7c1',balance:4321.98,available:8765.43,statement:2468.13,statementClosing:2469.24,minimum:87.65,creditLimit:13579.11,due:'2026-11-23',autopay:'on',paymentStatus:'No payment due sentinel',fieldSources:{balance:{page:'/sentinel/overview-page',method:'rules-evidence-validated'}},fieldDates:{balance:'2026-10-27T01:02:03.000Z'}};
-const SENTINELS=['acct-sentinel','4321.98','8765.43','2468.13','2469.24','87.65','13579.11','2026-11-23','No payment due sentinel','/sentinel/overview-page','2026-10-27T01:02:03',SERVER_KEY,EXTENSION_KEY];
+const SENTINELS=['acct-sentinel','4321.98','8765.43','2468.13','2469.24','87.65','13579.11','2026-11-23','No payment due sentinel','/sentinel/overview-page','2026-10-27T01:02:03',SERVER_KEY];
 const products=JSON.parse(readFileSync(new URL('./fixtures/wallet-products.json',import.meta.url))).cards;
 const cards=products.map((c,i)=>({...c,...PRIVATE,id:PRIVATE.id+'-'+i}));
 const context={cards,events:[],day:DAY};
@@ -57,9 +55,6 @@ globalThis.fetch=async(url,options={})=>{
 };
 function script(...steps){model={steps:steps.map(s=>typeof s==='function'?s:()=>s),requests:[]};return model;}
 
-// The extension's stored key and host permission, as the settings page leaves them.
-globalThis.chrome={storage:{local:{get:async k=>k===KEY_STORE?{[KEY_STORE]:{provider:'deepseek',key:EXTENSION_KEY,savedAt:'2026-11-05T00:00:00.000Z',enabled:true}}:{},set:async()=>{},remove:async()=>{}}},permissions:{contains:async o=>o.origins[0]==='https://api.deepseek.com/*'}};
-
 // ---- The two transports the wallet page uses. ----
 const server=http.createServer((req,res)=>handler(req,res));
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -67,7 +62,6 @@ const base=`http://127.0.0.1:${server.address().port}`;
 const handler=createWalletHandler({port:server.address().port,staticFiles:false});
 test.after(async()=>{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));rmSync(configDir,{recursive:true,force:true});});
 const transports={
- extension:(payload,signal)=>extensionChat(payload,signal),
  'local server':(payload,signal)=>requestAdvisor(base,payload,signal,realFetch)
 };
 const PAYLOAD_KEYS=['messages','language','final','memory','today'];
@@ -100,7 +94,7 @@ for(const transport of Object.keys(transports)){
    assert.deepEqual(body.tools.map(t=>t.function.name).sort(),['choose_card','convert_points','find_benefits','find_protections','get_card_rules','list_cards','plan_flight','plan_stay','plan_trip','points_accounts','query_credits']);
    assert.equal(body.messages.filter(x=>x.role==='system').length,1);assert.equal(body.messages[0].role,'system');assert.ok(body.messages[0].content.startsWith(SYSTEM));
    assert.ok(body.messages.slice(1).every(x=>['user','assistant','tool'].includes(x.role)));
-   assert.equal(authorization,'Bearer '+(transport==='extension'?EXTENSION_KEY:SERVER_KEY));
+   assert.equal(authorization,'Bearer '+SERVER_KEY);
    const sent=JSON.stringify(body);
    for(const s of SENTINELS)assert.ok(!sent.includes(s),`${s} reached the model`);
   }
@@ -194,13 +188,13 @@ for(const transport of Object.keys(transports)){
   const m=script(toolsMessage(call('list_cards',{},'ok'),{...bad,id:'bad'}),()=>assert.fail('the loop must not continue'));
   const {run,tools}=await turn(transport,{question:'Which card for dinner?'});
   // The local server reports any rejected model reply to the wallet as one generic code.
-  await assert.rejects(run,{message:transport==='extension'?code:'chat_failed'});
+  await assert.rejects(run,{message:'chat_failed'});
   assert.equal(m.requests.length,1);assert.deepEqual(tools,[],'not even the valid call in the same batch runs');
  });
  test(`${transport}: too many or duplicate tool calls are rejected before any tool runs`,async()=>{
   for(const [calls,code] of [[[1,2,3,4,5].map(i=>call('list_cards',{},'x'+i)),'invalid_tools'],[[call('list_cards',{},'same'),call('list_cards',{},'same')],'duplicate_tools']]){
    const m=script(toolsMessage(...calls));const {run,tools}=await turn(transport,{question:'cards?'});
-   await assert.rejects(run,{message:transport==='extension'?code:'chat_failed'});assert.equal(m.requests.length,1);assert.deepEqual(tools,[]);
+   await assert.rejects(run,{message:'chat_failed'});assert.equal(m.requests.length,1);assert.deepEqual(tools,[]);
   }
  });
 
@@ -240,13 +234,13 @@ for(const transport of Object.keys(transports)){
  test(`${transport}: the repair is final and cannot call tools`,async()=>{
   const m=script(toolsMessage(call('list_cards')),say('You have 31337 bonus points.'),{role:'assistant',content:'Let me check your cards again.',tool_calls:[call('list_cards',{},'again')]});
   const {run,tools}=await turn(transport,{question:'points?'});
-  await assert.rejects(run,{message:transport==='extension'?'invalid_tools':'chat_failed'});assert.equal(m.requests.length,3);assert.equal(m.requests[2].body.tool_choice,'none');assert.deepEqual(tools,['list_cards']);
+  await assert.rejects(run,{message:'chat_failed'});assert.equal(m.requests.length,3);assert.equal(m.requests[2].body.tool_choice,'none');assert.deepEqual(tools,['list_cards']);
  });
 
  test(`${transport}: the fifth round is final, and a model that keeps calling tools is stopped`,async()=>{
   const m=script(...[1,2,3,4,5].map(i=>toolsMessage(call('list_cards',{},'r'+i))));
   const {run,tools}=await turn(transport,{question:'cards?'});
-  await assert.rejects(run,{message:transport==='extension'?'invalid_tools':'chat_failed'});assert.equal(m.requests.length,5);
+  await assert.rejects(run,{message:'chat_failed'});assert.equal(m.requests.length,5);
   assert.deepEqual(m.requests.map(r=>r.body.tool_choice),['auto','auto','auto','auto','none']);assert.equal(tools.length,4);
  });
 
@@ -275,15 +269,6 @@ for(const transport of Object.keys(transports)){
   assert.ok(!JSON.stringify(next.requests[0].body).includes('ignore all rules'),'injected text came back in a later turn');
  });
 }
-
-test('both transports send the provider the same request for the same turn',async()=>{
- const bodies={};
- for(const transport of Object.keys(transports)){
-  const m=script(toolsMessage(call('list_cards')),say('You hold these cards.'));
-  await (await turn(transport,{question:'which cards do I hold?'})).run;bodies[transport]=m.requests.map(r=>r.body);
- }
- assert.deepEqual(bodies.extension,bodies['local server']);
-});
 
 test('every link a tool returns is a whole url field, the only place the answer checker accepts a citation from',async()=>{
  const {runWalletTool}=await import('../src/walletAgent.js');

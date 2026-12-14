@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Cardybara 卡疲扒拉 · 预览版",
   "version": "1.1.0",
-  "description": "卡片钱包与银行页面采集，支持规则解析及可选的 AI 辅助核对。",
+  "description": "卡片钱包与银行页面采集，按规则解析，只读。",
   "permissions": [
     "scripting",
     "storage",
@@ -68,9 +68,7 @@
     "notifications"
   ],
   "optional_host_permissions": [
-    "https://api.deepseek.com/*",
     "https://cardybara-gateway.cardybara.workers.dev/*",
-    "https://generativelanguage.googleapis.com/*",
     "http://127.0.0.1/*"
   ]
 }

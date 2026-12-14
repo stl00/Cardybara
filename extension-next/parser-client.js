@@ -6,27 +6,11 @@ import {hsbcCards,hsbcMoreDetails} from './hsbc-navigation.js';
 import {collectCoverage,offerCoverage} from './coverage.js';
 import {chaseCards,chaseOpenSection} from './chase-navigation.js';
 import {capturePage} from './agent-snapshot.js';
-import {modelRequest} from './agent-core.js';
-import {keyStatus,completeBody} from './model-client.js';
 import {STRUCTURE_KEY,CARD_PAGE_BANKS,keepCardPage} from './problem-report.js';
+// The reading scope of this device ({scope:'mvp'|'full'}). Bank parsing is rule-based only and fails closed: the model
+// fallback that sent page text to a provider was retired (owner decision 2026-12-13, #1115, #1130).
 export const PARSER_SETTINGS='cardybara-parser-settings';
 export const SECTION_KEYS=['card','reward','benefit','offer','transaction'];
-// Model-assisted parsing talks to the provider directly with the owner's key; nothing on localhost is involved.
-// With the hosted service it is off: bank figures never go through the Cardybara gateway.
-export async function parserStatus(){
- const status=await keyStatus();
- if(status.hosted)return {configured:false,provider:status.provider,model:status.model||null,processing:'cloud-direct',reason:'hosted_no_parsing'};
- return {configured:status.ready,provider:status.provider||'deepseek',model:status.model||null,processing:'cloud-direct',...(status.ready?{}:{reason:status.saved?'model_disabled_or_no_permission':'add_model_key'})};
-}
-/** One bounded parse: the same request the local server used to send, now from the extension. */
-export async function modelParse(batch,{signal}={}){
- // The bounds the local server used to enforce, kept so a page can't push an oversized request to the provider.
- if(!batch||!Array.isArray(batch.blocks)||batch.blocks.length>60||!Array.isArray(batch.aliases)||batch.aliases.length>40||!Array.isArray(batch.links)||batch.links.length>12||batch.blocks.some(b=>typeof b.text!=='string'||b.text.length>1500)||JSON.stringify(batch).length>100000)throw Error('model_request_failed');
- const {body}=modelRequest({provider:'deepseek',key:'unused'},batch);
- const response=await completeBody(body,{signal,timeout:27000,hosted:false}),content=response.choices?.[0]?.message?.content;
- if(typeof content!=='string'||content.length>150000)throw Error('model_request_failed');
- try{return JSON.parse(content);}catch{throw Error('model_request_failed');}
-}
 export function sectionSummary(items,reason='not_found',empty=[],cards=[],coverage=[]){
  return Object.fromEntries(SECTION_KEYS.map(kind=>{
   const count=items.filter(i=>i.kind===kind||(kind==='card'&&i.kind==='billing')).length;
@@ -39,17 +23,10 @@ export function sectionSummary(items,reason='not_found',empty=[],cards=[],covera
   return [kind,{status:count?(['reward','benefit'].includes(kind)?'partial':'updated'):(cards.length&&cards.every(c=>empty.some(e=>e.kind===kind&&e.cardId===c.id))?'checked_empty':reason),count}];
  }));
 }
-// Bounded batches keep long offer lists within the fast model response window.
-export function snapshotBatches(snapshot,maxChars=5000){
- const batches=[];let blocks=[],size=0;
- for(const b of snapshot.blocks){if(blocks.length&&size+b.text.length>maxChars){batches.push({...snapshot,blocks});blocks=[];size=0;}blocks.push(b);size+=b.text.length;}
- if(blocks.length)batches.push({...snapshot,blocks});return batches;
-}
-// Bounded agent: the bank task owns navigation, cancellation, rules and model stages.
+// Bounded agent: the bank task owns navigation, cancellation and rule stages.
 export async function enrichBank(ctx,io){
  const settings=(await chrome.storage.local.get(PARSER_SETTINGS))[PARSER_SETTINGS];
  const mvp=settings?.scope!=='full';
- const ready=await parserStatus(),allowModel=!ctx.scheduled&&ready.configured&&settings?.enabled&&settings?.cloudConsent,modelReason=ready.reason||'setup_required';
  let items=[],pages=0,rejected=0,error=null,stage='capture';const rejectReasons={};const seen=new Set(),queue=new Map();let chaseReadingDetails=ctx.bank==='Chase',chaseAllTails=[];let startingUrl=null;let currentIds=[],switchTails=[],overviewUrl=null,perCardPages=0,savedOffersRead=false,moreDetailsRead=false,chaseOffersRead=false,chaseBenefitsRead=false;const empty=[];let coverage=[];
  const notCollected={},noteOther=(cardId,programme)=>{if(cardId)(notCollected[cardId]??=new Set()).add(programme);};
  // In MVP scope only required programmes are collected; others are reported, not dropped.
@@ -108,20 +85,13 @@ switchTails=(found[0]?.result||[]).filter(t=>ctx.cards.some(c=>c.tail===t&&(['BO
    const snapshot={scope:mvp?'mvp':'full',bank:ctx.bank,region:PROVIDERS[ctx.bank].region,page:url.origin+url.pathname,aliases:raw.aliases,blocks:raw.blocks,links,capturedAt:raw.capturedAt};
    if(!snapshot.blocks?.length){error='no_financial_text';break;}
    seen.add(tab.url);await io.progress('understanding_page',summary('reading'));await check();
-   let suggested=null;
-   if(mvp){const cardIdOf=alias=>(raw.aliases||[]).find(a=>a.id===alias)?.cardId;for(const n of raw.notCollected||[])noteOther(cardIdOf(n.cardId),n.programme);raw.observations=(raw.observations||[]).filter(i=>inScope(i,cardIdOf));}
+      if(mvp){const cardIdOf=alias=>(raw.aliases||[]).find(a=>a.id===alias)?.cardId;for(const n of raw.notCollected||[])noteOther(cardIdOf(n.cardId),n.programme);raw.observations=(raw.observations||[]).filter(i=>inScope(i,cardIdOf));}
    if(raw.observations?.length){for(let start=0;start<raw.observations.length;start+=80){const grounded=validateModel({items:raw.observations.slice(start,start+80),nextLinkId:null},snapshot);items=mergeRecords(items,grounded.items.map(i=>({...i,method:'rules'})));rejected+=grounded.rejected.length;for(const reason of grounded.rejected)rejectReasons[reason]=(rejectReasons[reason]||0)+1;await io.checkpoint(items,summary('reading'));}}
 
-   for(const batch of (!allowModel||raw.rulesComplete||raw.observations?.length&&url.pathname.startsWith('/offers')?[]:snapshotBatches(snapshot))){
-    await check();stage='parse';let body;try{body={raw:await modelParse(batch)};}catch(e){throw Error(({model_auth_failed:'model_auth_failed',model_rate_limited:'parser_busy',hosted_over_cap:'parser_busy',hosted_client_cap:'parser_busy',model_not_ready:'setup_required'})[e.message]||'parser_unavailable');}await check();
-    const current=await chrome.tabs.get(ctx.tabId);const same=await chrome.scripting.executeScript({target:{tabId:ctx.tabId,documentIds:[read[0].documentId]},func:()=>true});if(current.url!==tab.url||same[0]?.documentId!==read[0].documentId)throw Error('document_changed');
-    const result=validateModel(body.raw,batch);items=mergeRecords(items,mvp?result.items.filter(i=>inScope(i,id=>id)):result.items);suggested??=result.nextLinkId;rejected+=result.rejected.length;for(const reason of result.rejected)rejectReasons[reason]=(rejectReasons[reason]||0)+1;
-    await io.checkpoint(items,summary('reading'));
-   }
    pages++;perCardPages++;
    for(const l of links)if(!seen.has(l.href))queue.set(l.href,l);
    const priority=l=>/offer|優惠|优惠/i.test(l.label)?0:/transaction|activity|交易/i.test(l.label)?1:/rewards|points|積分|积分|獎賞|奖赏/i.test(l.label)?2:/benefit|福利/i.test(l.label)?3:4;
-   let next=[...queue.values()].filter(l=>!seen.has(l.href)).sort((a,b)=>priority(a)-priority(b))[0]||links.find(l=>l.id===suggested&&!seen.has(l.href));
+   let next=[...queue.values()].filter(l=>!seen.has(l.href)).sort((a,b)=>priority(a)-priority(b))[0];
    // Save this document's validated observations before any subsequent navigation.
    if(!mvp&&ctx.bank.startsWith('Amex ')&&url.pathname.startsWith('/offers')&&!savedOffersRead){savedOffersRead=true;const saved=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:amexSavedOffers});if(saved[0]?.result)continue;}
    if(ctx.bank==='HSBC HK'&&currentIds.length===1&&!moreDetailsRead){moreDetailsRead=true;const panel=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:hsbcMoreDetails});if(panel[0]?.result)continue;}
@@ -131,8 +101,8 @@ switchTails=(found[0]?.result||[]).filter(t=>ctx.cards.some(c=>c.tail===t&&(['BO
    if(n===39)break;
    await check();queue.delete(next.href);stage='navigate';try{await io.navigate(next.href);}catch(e){if(e.message!=='navigation_timeout')throw e;error='navigation_timeout';const current=await chrome.tabs.get(ctx.tabId);if(!guidedPage(ctx.bank,current.url))throw Error('navigation_changed');if(await advanceCard(current.url))continue;break;}await check();
   }
- }catch(e){error=['cancelled','navigation_changed','document_changed','navigation_timeout','parser_busy','model_request_failed'].includes(e.message)?e.message:(e.name==='TimeoutError'?'parser_timeout':stage==='capture'?'page_read_failed':'parser_unavailable');}
+ }catch(e){error=['cancelled','navigation_changed','document_changed','navigation_timeout'].includes(e.message)?e.message:(e.name==='TimeoutError'?'parser_timeout':stage==='capture'?'page_read_failed':'parser_unavailable');}
  if(!error&&cardErrors.length)error=cardErrors[0].error;
  if(startingUrl&&pages&&await io.current()){try{const current=await chrome.tabs.get(ctx.tabId);if(current.url!==startingUrl&&guidedPage(ctx.bank,current.url))await io.navigate(startingUrl);}catch{}}
- return {scope:mvp?'mvp':'full',items,sections:summary(error||(!allowModel?modelReason:'not_found')),pages,rejected,rejectReasons,error,cardErrors};
+ return {scope:mvp?'mvp':'full',items,sections:summary(error||'not_found'),pages,rejected,rejectReasons,error,cardErrors};
 }
