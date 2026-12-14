@@ -1,7 +1,8 @@
 // #1114 in real Chrome: the built PWA, served at its production origin (https://cardybara.dev, mapped to loopback), and the
 // packaged connector (release/, unpacked) against the synthetic bank. The PWA starts a read through platform.collection, the
 // connector opens and reads the bank page, and the PWA shows the fixture amounts. No extension page is ever opened.
-// The package is the release ZIP with only a test `key` added to its manifest (the test never has the private half of release.json's connector key, so it uses its own pair); the PWA is built with that key, so the id both sides derive is the one Chrome gives the extension.
+// The package is the release ZIP with only a test `key` added to its manifest (generated at run time, so the test does not depend on release.json's
+// connector key); the PWA is built with that key, so the id both sides derive is the one Chrome gives the extension.
 // Negative controls: the same PWA without the connector, and the connector with the PWA on another origin, have no collection.
 // Synthetic data only; no bank, no network beyond loopback. Runs in CI's `npm run test:web`, where release/ is built.
 import test from 'node:test';
