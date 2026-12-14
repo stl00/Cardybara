@@ -20,4 +20,5 @@ export const noAppLink={
  'U.S. Bank':'www.usbank.com lists only PayPal and /authentify/authorize OAuth paths whose parameters are not public; onlinebanking.usbank.com has no file'
 };
 export const isTouchDevice=()=>{try{return navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches}catch{return false}};
-export const bankLink=(bank,websiteUrls,touch=isTouchDevice())=>touch&&bankAppLinks[bank]?bankAppLinks[bank].url:websiteUrls[bank];
+export const opensBankApp=(bank,touch=isTouchDevice())=>Boolean(touch&&bankAppLinks[bank]);
+export const bankLink=(bank,websiteUrls,touch=isTouchDevice())=>opensBankApp(bank,touch)?bankAppLinks[bank].url:websiteUrls[bank];

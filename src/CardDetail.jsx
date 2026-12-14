@@ -15,7 +15,7 @@ import {walletDay} from './personalBenefits.js';
 import {feeDateText} from './feeDate.js';
 import {isHiddenCard} from './heldCards.js';
 import {productDisplayName} from './cardName.js';
-import {bankLink} from './bankAppLinks.js';
+import {bankLink,opensBankApp} from './bankAppLinks.js';
 import {validReading} from './live.js';
 import OffSiteNote from './OffSiteNote.jsx';
 const {Text,Paragraph}=Typography;
@@ -106,7 +106,7 @@ export default function CardDetail({card,cards,urls,hidden=false,amount,fieldDat
    <BankIdentity bank={card.bank} flag={false} size={20}/><RegionLabel region={card.region}/><Text type="secondary">{card.tail?`•••• ${card.tail}`:t('尾号待识别')}</Text>
   </Flex>
   <KeyNumbers card={card} amount={amount}/>
-  {link&&<Button className="card-bank-link" type="primary" size="large" block href={link} target="_blank" rel="noopener noreferrer">{t('前往银行官网')}</Button>}
+  {link&&<Button className="card-bank-link" type="primary" size="large" block href={link} target="_blank" rel="noopener noreferrer">{t(opensBankApp(card.bank)?'打开银行 App 或官网':'前往银行官网')}</Button>}
   <Collapse ghost className="card-sections" activeKey={open} onChange={keys=>setOpen([].concat(keys))} items={items}/>
  </>;
 }
