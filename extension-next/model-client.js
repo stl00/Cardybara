@@ -153,14 +153,16 @@ export async function completeJSON({system,user,maxTokens=600,signal}){
  * response body, a stream of server-sent events (src/cloudProtocol.js). Only the hosted service has this route.
  * Gateway errors become the same codes as for completions; a connection that fails becomes model_failed.
  */
-export async function postAgent(body,{signal,timeout=30000,idle=200000}={}){
+export async function postAgent(body,{signal,timeout=30000,idle=200000,enteredPoints=false}={}){
  const saved=await ready(),target=PROVIDERS[saved.provider];
  if(!target.hosted)throw Error('model_not_ready');
  // A turn may hold several model calls, so the whole stream has no limit: it fails when the response does not start
  // within timeout, or when nothing arrives for idle (longer than a provider call takes to start streaming).
  const stall=new AbortController();let timer=setTimeout(()=>stall.abort(),timeout);
+ // #1034: asks the gateway to have the points tools run here. A query parameter for the same reason as `build`.
+ const agent=new URL(target.agent);if(enteredPoints)agent.searchParams.set('points','entered');
  let response;
- try{response=await fetch(withBuild(target.agent),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.any([stall.signal,signal].filter(Boolean))});}
+ try{response=await fetch(withBuild(agent.href),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.any([stall.signal,signal].filter(Boolean))});}
  catch(error){clearTimeout(timer);if(signal?.aborted)throw error;throw Error('model_failed');}
  clearTimeout(timer);
  if(!response.ok)throw Error(await gatewayError(response));
