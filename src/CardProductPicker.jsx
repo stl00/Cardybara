@@ -8,10 +8,12 @@ import {CARD_PRODUCT_KEY,readCardProductChoices,withCardProductChoice} from './c
 import {AUTO_SUGGEST_KEY,SUGGESTION_KEY,needsSuggestion,readSuggestions,requestSuggestion,suggestInExtension,suggestionFor,suggestionKey,withSuggestion} from './productSuggestion';
 import {isModelReady,completeJSON} from '../extension-next/model-client.js';
 import platform from './platform';
+import {writeStored} from './walletStorage.js';
 const {Text,Paragraph}=Typography;
-const CHANGE='cardybara-card-products-change';
+export const CARD_PRODUCTS_CHANGE='cardybara-card-products-change';
+const CHANGE=CARD_PRODUCTS_CHANGE;
 export function loadCardProductChoices(){try{return readCardProductChoices(localStorage)}catch{return []}}
-export function saveCardProductChoices(choices){localStorage.setItem(CARD_PRODUCT_KEY,JSON.stringify(choices));window.dispatchEvent(new Event(CHANGE));}
+export function saveCardProductChoices(choices){if(!writeStored(CARD_PRODUCT_KEY,choices))return false;window.dispatchEvent(new Event(CHANGE));return true;}
 const SUGGESTED='cardybara-product-suggestions-change',SUGGEST_PER_LOAD=10;
 export function loadSuggestions(){try{return readSuggestions(localStorage)}catch{return []}}
 export function useSuggestions(){
@@ -88,7 +90,7 @@ export default function CardProductPicker({card,ask:askNow=false,onAnswered}){
  // Asking after a link lists the names that nearly matched, then the AI suggestion.
  const first=new Set(askNow?[...auto.candidates,...(suggested?[suggested.id]:[])]:[...(suggested?[suggested.id]:[]),...auto.candidates]);
  const [editing,setEditing]=useState(askNow&&scoped.length>0);
- const save=productId=>{try{saveCardProductChoices(withCardProductChoice(loadCardProductChoices(),card,productId));setEditing(false);message.success(productId?t('已设定卡种。'):t('已改回自动识别。'));if(productId)onAnswered?.();}catch{message.error(t('保存失败，刚才的设置没有生效。'))}};
+ const save=productId=>{try{if(!saveCardProductChoices(withCardProductChoice(loadCardProductChoices(),card,productId)))return;setEditing(false);message.success(productId?t('已设定卡种。'):t('已改回自动识别。'));if(productId)onAnswered?.();}catch{message.error(t('保存失败，刚才的设置没有生效。'))}};
  const status=chosen?<><Tag color="blue">{t('你选择的卡种')}</Tag><Text>{label(chosen)}</Text></>:auto.status==='matched'?<><Tag color="success">{t('已自动识别')}</Tag><Text>{label(auto.product)}</Text></>:auto.candidates.length>1?<Tag color="warning">{t('有 {0} 个可能的卡种，无法确定',[auto.candidates.length])}</Tag>:<Tag>{t('未能识别卡种')}</Tag>;
  const product=chosen||auto.product,showPicker=!product&&!suggested&&pool.length>0;
  // The AI suggestion and the names that nearly matched come first in the panel, tagged.

@@ -155,3 +155,84 @@ for (const PHONE of SIZES) for (const lang of ['zh-CN', 'en-US']) test(`the firs
     await assertCleanConsole(c, 'first-launch guide');
   }, {viewport: PHONE, init: `localStorage.setItem('cardybara-language',${JSON.stringify(lang)});`});
 });
+
+// #1064: the browser refuses to save (full or blocked storage). The wallet says so, shows nothing it did not save, and
+// throws nothing; once writes work again the same steps save and survive a reload.
+for (const lang of ['zh-CN', 'en-US']) test(`a refused save is said, not lost silently (${lang}, 375 px)`, {timeout: 120000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
+  ensureBuild();
+  // Refuses every wallet key while window.__blockSaves is set, as a full origin does.
+  const init = `{localStorage.setItem('cardybara-language',${JSON.stringify(lang)});localStorage.setItem(${JSON.stringify(GUIDE_KEY)},'1');
+    const set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(window.__blockSaves&&String(k).startsWith('cardybara-'))throw new DOMException('full','QuotaExceededError');return set.call(this,k,v)};}`;
+  const said = lang === 'en-US' ? 'save on this device' : '没能保存到本机';
+  await withPhone(async c => {
+    const block = on => c.evaluate(`window.__blockSaves=${on}`);
+    const refused = async () => {
+      await c.until(`document.querySelector('.ant-message')?.innerText.includes(${JSON.stringify(said)})`, 'the not-saved message');
+      if (shots) { mkdirSync(shots, {recursive: true}); await c.shot(join(shots, `${lang}-not-saved-${Date.now()}.png`)); }
+      await c.until(`!document.querySelector('.ant-message-notice')`, 'the message to go', 15000);
+    };
+    const stored = key => c.evaluate(`localStorage.getItem(${JSON.stringify(key)})`);
+    await c.goto('/');
+    await c.until(`document.querySelector('.empty-wallet-manual')`, 'the empty wallet');
+    await openManualAdd(c, '.empty-wallet-manual');
+    await c.until(`document.querySelector('.product-tile')`, 'the card catalogue');
+    await c.tap('.product-tile');
+    await c.until(`document.querySelector('.add-card-tail')`, 'the add-card form');
+    await c.type('.add-card-tail', '1234');
+    await c.pause(600);
+    await block(true);
+    await c.tap('.add-card-modal .ant-btn-primary');
+    await refused();
+    assert.equal(await stored('cardybara-wallet-cards-v1'), null, 'no card was stored');
+    await c.tap('.add-card-modal .ant-modal-footer .ant-btn:not(.ant-btn-primary)');
+    await c.until(`!document.querySelector('.add-card-modal .ant-modal-container')`, 'the add-card form to close');
+    assert.ok(await c.evaluate(`!!document.querySelector('.empty-wallet-manual') && !document.querySelector('.payment-assistant')`), 'the unsaved card is not shown');
+
+    await block(false);
+    await openManualAdd(c, '.empty-wallet-manual');
+    await c.until(`document.querySelector('.product-tile')`, 'the card catalogue again');
+    await c.tap('.product-tile');
+    await c.until(`document.querySelector('.add-card-tail')`, 'the add-card form again');
+    await c.type('.add-card-tail', '1234');
+    await c.pause(600);
+    await c.tap('.add-card-modal .ant-btn-primary');
+    await c.until(`!document.querySelector('.add-card-modal') && document.querySelector('.payment-assistant')`, 'the saved card');
+
+    const openBill = async () => {
+      await c.tap('.mobile-tabbar [data-nav-key="wallet"]');
+      await c.until(`document.querySelector('.card-title')`, 'the card list');
+      await c.tap('.card-title');
+      await c.until(`document.querySelector('.ant-drawer .card-section-edit .ant-collapse-header')`, 'the card detail');
+      await c.tap('.ant-drawer .card-section-edit .ant-collapse-header');
+      await c.until(`document.querySelector('.ant-drawer .manual-bill-edit')`, 'the bill section');
+      await c.tap('.ant-drawer .manual-bill-edit');
+      await c.until(`document.querySelector('.manual-bill-modal input#due')`, 'the statement form');
+      await c.setValue('.manual-bill-modal input#due', '2030-01-15');
+    };
+    await openBill();
+    await block(true);
+    await c.tap('.manual-bill-modal .ant-btn-primary');
+    await refused();
+    await c.tap('.manual-bill-modal .ant-modal-close');
+    await c.until(`!document.querySelector('.manual-bill-modal .ant-modal-container')`, 'the statement form to close');
+    assert.ok(!(await c.text()).includes('2030-01-15'), 'the unsaved due date is not shown');
+    assert.ok(!String(await stored('cardybara-card-edits-v1')).includes('2030-01-15'), 'the due date was not stored');
+
+    await block(false);
+    await c.tap('.ant-drawer .manual-bill-edit');
+    await c.until(`document.querySelector('.manual-bill-modal input#due')`, 'the statement form again');
+    await c.setValue('.manual-bill-modal input#due', '2030-01-15');
+    await c.tap('.manual-bill-modal .ant-btn-primary');
+    await c.until(`!document.querySelector('.manual-bill-modal .ant-modal-container')`, 'the statement form to close');
+    await c.until(`document.body.innerText.includes('2030-01-15')`, 'the saved due date');
+    await assertCleanConsole(c, lang);
+
+    await c.goto('/#wallet');
+    await c.until(`document.querySelector('.card-title')`, 'the card after a reload');
+    await c.tap('.card-title');
+    await c.until(`document.querySelector('.ant-drawer .card-section-edit .ant-collapse-header')`, 'the card detail after a reload');
+    await c.tap('.ant-drawer .card-section-edit .ant-collapse-header');
+    await c.until(`document.querySelector('.ant-drawer .manual-bill-section')?.innerText.includes('2030-01-15')`, 'the due date after a reload');
+    await assertCleanConsole(c, `${lang} after reload`);
+  }, {init});
+});

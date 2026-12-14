@@ -15,7 +15,7 @@ export default function CardNameTitle({card,onManualEdit}){
   if(!editing.current)return;
   if(!draft.trim())return stop();
   // No success toast: the new name shows in place, and a toast would cover the title.
-  try{renameCard(card,draft,{onManualEdit});stop();}
+  try{if(renameCard(card,draft,{onManualEdit})||leaving)stop();}
   catch(e){message.error(t(e.message==='invalid_card_name'?'名称不能超过 100 个字，也不能包含卡号。':'保存失败，刚才的设置没有生效。'));if(leaving)stop();}
  };
  const onKeyDown=e=>{

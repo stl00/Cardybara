@@ -8,7 +8,7 @@ import {createAgent} from './agent-runtime.js';
 import {Engine,STATE_KEY} from './engine.js';
 import {ORIGIN,PROVIDERS,VERSION,allowed,guidedPage} from './providers.js';
 import {trusted,request} from './protocol.js';
-import {PORT_NAME,bridgeOrigins,bridgeSender,bridgeUrl,bridgeRequest,bridgeState,bridgeProblems,bridgeReport} from './bridge.js';
+import {PORT_NAME,bridgeOrigins,bridgeSender,bridgeUrl,bridgeRequest,bridgeState,bridgeProblems,bridgeReport,HANDOVER_KEY,bridgeHandover,confirmHandover,openAfterUpdate,APP_ORIGIN} from './bridge.js';
 import {collectReport} from './problem-report.js';
 import {createReminderWorker} from './reminder-worker.js';
 import {connectorRecipes} from './recipes.js';
@@ -73,7 +73,7 @@ async function loaded(tabId,url){
   await notify(s);stage='inject_reader';const injection=await bounded(chrome.scripting.executeScript({target:{tabId},files:['reader.js']}));
   const doc=injection[0]?.documentId;if(!doc)throw Error('missing_document');
   stage='discover_cards';
-  const identities=await bounded(chrome.scripting.executeScript({target:{tabId,documentIds:[doc]},func:discoverVisibleCards,args:[ctx.bank,PROVIDERS[ctx.bank].locales]}));
+  const identities=await bounded(chrome.scripting.executeScript({target:{tabId,documentIds:[doc]},func:discoverVisibleCards,args:[ctx.bank,PROVIDERS[ctx.bank].locales,PROVIDERS[ctx.bank].page||null]}));
   const discovery=identities[0]?.result;
   if(identities[0]?.documentId===doc&&discovery?.status==='found'){
    if(ctx.bank.startsWith('Amex ')){
@@ -83,7 +83,7 @@ async function loaded(tabId,url){
    const discovered=await engine.discover(ctx,discovery.cards);if(!discovered)return;
    ctx={...ctx,...discovered.run.jobs.find(j=>j.attemptId===ctx.attemptId)};await notify(discovered);
   }
-  stage='read_page';const results=await bounded(chrome.scripting.executeScript({target:{tabId,documentIds:[doc]},func:async(bank,cards,locales)=>self.CardyReader.observe(bank,cards,locales),args:[ctx.bank,ctx.cards,PROVIDERS[ctx.bank].locales]}),15000);
+  stage='read_page';const results=await bounded(chrome.scripting.executeScript({target:{tabId,documentIds:[doc]},func:async(bank,cards,locales,page)=>self.CardyReader.observe(bank,cards,locales,page),args:[ctx.bank,ctx.cards,PROVIDERS[ctx.bank].locales,PROVIDERS[ctx.bank].page||null]}),15000);
   if(results.length!==1||results[0].documentId!==doc)throw Error('document_changed');
   const current=await bounded(chrome.tabs.get(tabId));if(!guidedPage(ctx.bank,current.url))throw Error('navigation_changed');
   const diag=await bounded(chrome.scripting.executeScript({target:{tabId,documentIds:[doc]},func:()=>self.CardyReader?.lastDiagnostic||null}));if(diag[0]?.result)await chrome.storage.local.set({'cardybara:last-read-diagnostic':{bank:ctx.bank,...diag[0].result}});
@@ -161,7 +161,14 @@ chrome.runtime.onMessage.addListener((raw,sender,reply)=>{
 });
 // The bridge (#1114). A sender that is not the top frame of a tab on an allowed origin gets no reply at all, and neither does
 // a request protocol.js refuses. The answer and every later state push have the shape the wallet page's relay emits.
+// The wallet hand-over (#1118): the offered wallet, or the PWA's confirmation of it. No engine state changes.
+async function handover(m){
+ const stored=(await chrome.storage.local.get(HANDOVER_KEY))[HANDOVER_KEY];
+ if(m.type==='wallet-handover-done'){const next=confirmHandover(stored,m.cards,new Date().toISOString());if(next!==stored)await chrome.storage.local.set({[HANDOVER_KEY]:next});return {type:'ack',ok:true,requestId:m.requestId,version:VERSION,confirmed:next!==stored};}
+ return {type:'ack',ok:true,requestId:m.requestId,version:VERSION,handover:bridgeHandover(stored)};
+}
 async function bridgeAnswer(m,sender){
+ if(m.type.startsWith('wallet-handover'))try{await ready;return await handover(m);}catch{return {type:'error',ok:false,requestId:m.requestId,error:FAILED};}
  try{await ready;const s=await perform(m,sender.tab.id);return {type:m.type==='hello'?'ready':'ack',ok:true,requestId:m.requestId,version:VERSION,state:bridgeState(await exposedState(s)),...(m.type==='problem-report'?{report:bridgeReport(await problemReport(m.bank,s))}:{})};}
  catch{return {type:'error',ok:false,requestId:m.requestId,error:FAILED};}
 }
@@ -176,3 +183,5 @@ chrome.runtime.onMessageExternal?.addListener((raw,sender,reply)=>{
  void bridgeAnswer(m,sender).then(answer=>reply(bridgeSafe(answer)));
  return true;
 });
+// After an update in place, a wallet the page offered but the PWA has not confirmed opens the PWA once (#1118).
+chrome.runtime.onInstalled?.addListener(details=>{void(async()=>{const stored=(await chrome.storage.local.get(HANDOVER_KEY))[HANDOVER_KEY];if(!openAfterUpdate(stored,details,VERSION)||!BRIDGE.has(APP_ORIGIN))return;await chrome.storage.local.set({[HANDOVER_KEY]:{...stored,openedFor:VERSION}});await chrome.tabs.create({url:`${APP_ORIGIN}/#wallet-handover=${chrome.runtime.id}`});})().catch(()=>{});});

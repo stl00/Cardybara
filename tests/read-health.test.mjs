@@ -52,7 +52,7 @@ test('the worker: every health request of a fixture run holds only allowed keys 
   alarms:{onAlarm:listener('alarm'),create:async()=>{},clear:async()=>{}},
   notifications:{onClicked:listener('click'),create:async()=>{}},
   tabs:{onUpdated:listener('updated'),onRemoved:listener('removed'),query:async()=>[],create:async()=>({id:20,url:bankUrl}),get:async id=>({id,url:id===20?bankUrl:APP_ORIGIN+'/',status:'complete'}),update:async()=>({}),reload:async()=>{},sendMessage:async()=>{}},
-  scripting:{executeScript:async o=>o.files?[{documentId:'d1'}]:o.args?.length===3?[{documentId:'d1',result:{status:page.status,patches:page.patches?.()||[]}}]:o.func?.name==='renderedBankPage'?[{result:{href:bankUrl,ready:true}}]:o.func?.name==='capturePage'?[{documentId:'d1',result:{error:'no_financial_text'}}]:[{documentId:'d1',result:[]}]},
+  scripting:{executeScript:async o=>o.files?[{documentId:'d1'}]:o.args?.length===4&&Array.isArray(o.args[1])?[{documentId:'d1',result:{status:page.status,patches:page.patches?.()||[]}}]:o.func?.name==='renderedBankPage'?[{result:{href:bankUrl,ready:true}}]:o.func?.name==='capturePage'?[{documentId:'d1',result:{error:'no_financial_text'}}]:[{documentId:'d1',result:[]}]},
  };
  chrome.storage.session=chrome.storage.local;
  t.after(()=>{globalThis.fetch=realFetch;delete globalThis.chrome;});

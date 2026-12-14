@@ -82,11 +82,11 @@ test('the sync boundary allows only card, programme, amount and entry time in a 
 });
 
 test('format 7: a version 6 document upgrades with an empty manualBalances section',()=>{
- assert.equal(WALLET_FORMAT_VERSION,7);
+ assert.ok(WALLET_FORMAT_VERSION>=7);
  const v6={formatVersion:6,favorites:['a'],rewardReadings:{schema:1,rows:[]}};
  const doc=migrateWalletDocument(v6);
- assert.equal(doc.formatVersion,7);assert.deepEqual(doc.manualBalances,emptyManualBalances());assert.deepEqual(doc.favorites,['a']);
- assert.equal(isNewerWalletDocument({formatVersion:8}),true);
+ assert.equal(doc.formatVersion,WALLET_FORMAT_VERSION);assert.deepEqual(doc.manualBalances,emptyManualBalances());assert.deepEqual(doc.favorites,['a']);
+ assert.equal(isNewerWalletDocument({formatVersion:WALLET_FORMAT_VERSION+1}),true);
  assert.deepEqual(mergeManualBalances(undefined,undefined),emptyManualBalances());
 });
 

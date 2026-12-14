@@ -1,0 +1,95 @@
+// The shorter form sync sends (stl00/Cardybara#1145). Every id, rule, date and amount here is synthetic.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {compactWalletWire,expandWalletWire} from '../src/walletWire.js';
+import {migrateWalletDocument,isNewerWalletDocument,WALLET_FORMAT_VERSION} from '../src/walletDocument.js';
+import {mergeWalletDocuments,createWalletSync} from '../src/walletSync.js';
+import {validWalletDocument} from '../gateway/src/walletSchema.js';
+
+const CARD='00000000-0001-4000-8000-000000000001',RULE='rule.synthetic.monthly-credit';
+const ev=(n,over={})=>({schema:1,id:`00000000-0002-4000-8000-${String(n).padStart(12,'0')}`,key:JSON.stringify([CARD,RULE,'2026-01-01','2026-01-31']),status:'used',at:'2026-01-15T12:00:00.000Z',revisionId:`${RULE}@2026-01-01`,...over});
+const usage={amount:15,value:12.5,limit:15,currency:'USD',title:'Synthetic statement credit',date:'2026-01-15'};
+const doc=(events,marks)=>migrateWalletDocument({formatVersion:7,personalBenefits:{schema:1,events},paymentMarks:{schema:1,marks}});
+const EVENTS=[
+ ev(3),ev(1,{usage}),ev(2,{status:'partial',revisionId:null}),
+ // Shapes the rows do not cover stay as they were: a dismissal, a four-year credit with its used day, an extra field.
+ {schema:1,id:'00000000-0002-4000-8000-000000000004',key:JSON.stringify([CARD,RULE]),status:'dismissed',at:'2026-01-16T12:00:00.000Z',revisionId:null},
+ {schema:1,id:'00000000-0002-4000-8000-000000000005',key:JSON.stringify([CARD,RULE,'four-year']),status:'used',at:'2026-01-17T12:00:00.000Z',usedOn:'2026-01-10',revisionId:null},
+ ev(6,{note:'kept as it was'}),
+];
+const MARKS=[
+ {key:JSON.stringify([CARD,'date','2026-01-25']),at:'2026-01-20T12:00:00.000Z'},
+ // A yearless label is the bank's own text and may hold spaces.
+ {key:JSON.stringify([CARD,'yearless','Due Jan 25']),at:'2026-01-21T12:00:00.000Z'},
+ {key:JSON.stringify(['00000000-0001-4000-8000-000000000002','date','2026-01-26']),at:'2026-01-22T12:00:00.000Z'},
+ // Written with a space after a comma: not the form a row gives back, so it stays as it was.
+ {key:`["${CARD}", "date", "2026-01-27"]`,at:'2026-01-22T12:00:00.000Z'},
+];
+
+test('every benefit mark and handled bill comes back from the short form exactly, in one order',()=>{
+ const full=doc(EVENTS,MARKS),wire=compactWalletWire(full);
+ assert.equal(wire.personalBenefits.events.length,3,'only the marks the rows cannot hold stay as they were');
+ assert.equal(wire.paymentMarks.marks.length,1);
+ assert.deepEqual(migrateWalletDocument(JSON.parse(JSON.stringify(wire))),full);
+ assert.deepEqual(full.personalBenefits.events.map(e=>e.id),[...full.personalBenefits.events.map(e=>e.id)].sort());
+ // Expanding a full document changes nothing.
+ assert.deepEqual(expandWalletWire(full),full);
+});
+
+test('the short form passes the server schema and its content check still sees named fields',()=>{
+ const wire=compactWalletWire(doc(EVENTS,MARKS));
+ assert.equal(validWalletDocument({...wire,formatVersion:WALLET_FORMAT_VERSION}),true);
+ // Usage stays an object under its own keys, so a forbidden key name in it is still refused by the server.
+ const bad=compactWalletWire(doc([ev(1,{usage:{...usage,html:'<b>x</b>'}})],[]));
+ assert.equal(validWalletDocument(bad),false);
+ // Rows hold only fixed-shape parts; text with a space in a fixed part cannot be written as a row.
+ assert.equal(compactWalletWire(doc([ev(1,{status:'used later'})],[])).personalBenefits.events.length,1);
+});
+
+test('a malformed short form is refused, not read as empty',()=>{
+ const wire=compactWalletWire(doc(EVENTS,MARKS));
+ const broken=[
+  {...wire,personalBenefits:{...wire.personalBenefits,cycles:[{...wire.personalBenefits.cycles[0],marks:['only three parts']}]}},
+  {...wire,personalBenefits:{...wire.personalBenefits,cycles:'x'}},
+  {...wire,paymentMarks:{...wire.paymentMarks,cards:[{card:CARD,marks:['week 2026-01-20T12:00:00.000Z 2026-01-25']}]}},
+ ];
+ for(const d of broken)assert.throws(()=>migrateWalletDocument(d),/invalid_wallet_document/);
+});
+
+test('older documents and backups still read, and a build older than this one does not write over a version 8 copy',()=>{
+ assert.equal(WALLET_FORMAT_VERSION,8);
+ const v7={formatVersion:7,personalBenefits:{schema:1,events:[ev(2),ev(1)]},paymentMarks:{schema:1,marks:MARKS.slice(0,2)}};
+ const d=migrateWalletDocument(v7);
+ assert.equal(d.formatVersion,8);
+ assert.deepEqual(d.personalBenefits.events.map(e=>e.id),[ev(1).id,ev(2).id]);
+ assert.equal(d.paymentMarks.marks.length,2);
+ // A version 7 build compares against its own version, which is how it refuses this one.
+ assert.equal(isNewerWalletDocument({formatVersion:WALLET_FORMAT_VERSION+1}),true);
+ assert.equal(isNewerWalletDocument({formatVersion:8}),false);
+});
+
+test('sync sends the short form, and a copy read back does not count as a local change',async()=>{
+ const server={revision:0,document:null,formatVersion:null,puts:[]};
+ const transport={
+  get:async()=>({revision:server.revision,formatVersion:server.formatVersion,document:server.document,updatedAt:null}),
+  put:async body=>{server.puts.push(body);server.revision++;server.document=JSON.parse(JSON.stringify(body.document));server.formatVersion=body.formatVersion;return {ok:true,revision:server.revision};},
+ };
+ const storage=(()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v))};})();
+ storage.setItem('cardybara-sync-v1',JSON.stringify({on:true,revision:0,base:null,changedAt:null}));
+ // This device's stores give the events in the order they were written, not by id.
+ const local={...doc(EVENTS,MARKS)};
+ local.personalBenefits={...local.personalBenefits,events:[...local.personalBenefits.events].reverse()};
+ let applied=0;
+ const engine=createWalletSync({transport,readLocal:async()=>local,applyLocal:async()=>{applied++;},storage,isOn:()=>true,timers:{set:()=>0,clear:()=>{}}});
+ assert.equal(await engine.sync(true),'synced');
+ assert.equal(server.puts.length,1);
+ assert.equal(server.formatVersion,8);
+ assert.ok(Array.isArray(server.document.personalBenefits.cycles));
+ assert.equal(await engine.check(),false,'the copy just sent is the copy this device has');
+ assert.equal(await engine.sync(true),'synced');
+ assert.equal(server.puts.length,1,'no second upload of the same wallet');
+ // Another device reads the server copy back in full.
+ const merged=mergeWalletDocuments({base:null,local:migrateWalletDocument({formatVersion:8}),remote:migrateWalletDocument(server.document),localNewer:false});
+ assert.equal(merged.personalBenefits.events.length,EVENTS.length);
+ assert.equal(merged.paymentMarks.marks.length,MARKS.length);
+});

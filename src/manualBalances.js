@@ -4,6 +4,7 @@
 // Nothing here sums a pool: the rows join the card readings and pointsPooling.js decides what is shown.
 import {poolingRules,poolingRuleForRow} from './pointsPooling.js';
 import {formatReadDate} from './i18n-core.js';
+import {writeStored} from './walletStorage.js';
 
 export const MANUAL_BALANCES_KEY='cardybara-manual-balances-v1';
 export const MANUAL_BALANCES_EVENT='cardybara-manual-balances-change';
@@ -37,10 +38,12 @@ export const emptyManualBalances=()=>section([]);
 export const cleanManualBalances=s=>section(latest((plain(s)&&s.schema===1&&Array.isArray(s.rows)?s.rows:[]).map(cleanRow).filter(Boolean)));
 export const mergeManualBalances=(a,b,mapId)=>section(latest([...cleanManualBalances(a).rows,...cleanManualBalances(b).rows],mapId));
 export function readManualBalances(storage){try{return cleanManualBalances(JSON.parse(storage.getItem(MANUAL_BALANCES_KEY)))}catch{return emptyManualBalances()}}
-const save=(storage,rows)=>storage.setItem(MANUAL_BALANCES_KEY,JSON.stringify(section(latest(rows))));
+// A change the user makes answers false when the device refuses it (walletStorage.js).
+const save=(storage,rows)=>writeStored(MANUAL_BALANCES_KEY,section(latest(rows)),storage);
 /** Writes a document's entries into this device's store. With `replace` the store becomes exactly the section. */
 export function storeManualBalances(storage,entries,{replace=false}={}){
- save(storage,(replace?cleanManualBalances(entries):mergeManualBalances(readManualBalances(storage),entries)).rows);
+ // Import and sync write all their stores or report a failure themselves, so this one throws.
+ storage.setItem(MANUAL_BALANCES_KEY,JSON.stringify(section(latest((replace?cleanManualBalances(entries):mergeManualBalances(readManualBalances(storage),entries)).rows))));
 }
 // A new entry must be later than the one it replaces, even when this device's clock is behind the one that wrote it.
 const stamp=(old,now)=>new Date(Math.max(now,old?Date.parse(old.at)+1:0)).toISOString();
@@ -54,20 +57,20 @@ export function setManualBalance(storage,{cardIds,programmeId,amount},now=Date.n
   if(!row)throw Error('invalid_manual_balance');
   next.set(keyOf(row),row);
  }
- save(storage,[...next.values()]);
+ return save(storage,[...next.values()]);
 }
 /** A removed card's entries go with it. */
 export const removeManualBalances=(storage,cardId)=>save(storage,readManualBalances(storage).rows.filter(r=>r.card!==cardId));
 /** Card merge: the kept card takes the entries of the card merged into it, with their own entry dates. */
 export function copyManualBalances(storage,from,to){
  const rows=readManualBalances(storage).rows;
- save(storage,[...rows,...rows.filter(r=>r.card===from).map(r=>({...r,card:to}))]);
+ return save(storage,[...rows,...rows.filter(r=>r.card===from).map(r=>({...r,card:to}))]);
 }
 /** Undoing that merge clears the copies the kept card still holds unchanged, so the balance is not counted twice. */
 export function uncopyManualBalances(storage,from,to,now=Date.now()){
  const rows=readManualBalances(storage).rows;
  const copied=r=>r.card===to&&r.amount!==null&&rows.some(o=>o.card===from&&o.programmeId===r.programmeId&&o.amount===r.amount&&o.at===r.at);
- save(storage,rows.map(r=>copied(r)?{...r,amount:null,at:stamp(r,now)}:r));
+ return save(storage,rows.map(r=>copied(r)?{...r,amount:null,at:stamp(r,now)}:r));
 }
 
 /**

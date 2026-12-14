@@ -17,7 +17,7 @@ async function runFlow(failStatements=false,incompleteBilling=false){
    const links=path==='/dashboard'?[{label:'積分',href:'https://global.americanexpress.com/rewards'},{label:'下載您的月結單',href:'https://global.americanexpress.com/activity/statements'},{label:'優惠',href:'https://global.americanexpress.com/offers'}]:[];
    return [{documentId:'doc'+doc,result:{pageHref:href,capturedAt:new Date().toISOString(),aliases:[{id:'C1',cardId:selected.id,currency:'HKD'}],blocks:[{text:'[C1]\n'+text},...observations.map(i=>({text:i.evidence}))],observations,links,rulesComplete:true}}];
   }
-  if(o.args?.length===3)return [{documentId:'doc'+doc,result:{status:'partial',patches:[{id:cards[0].id,locale:'zh-HK',capturedAt:new Date().toISOString(),fields:{balance:123.45}}]}}];
+  if(o.args?.length===4&&Array.isArray(o.args[1]))return [{documentId:'doc'+doc,result:{status:'partial',patches:[{id:cards[0].id,locale:'zh-HK',capturedAt:new Date().toISOString(),fields:{balance:123.45}}]}}];
   return [{documentId:'doc'+doc,result:true}];
  }}};chrome.storage.session=chrome.storage.local;
  const oldFetch=globalThis.fetch;globalThis.fetch=async()=>assert.fail('No cloud/API calls are needed for complete rule fixtures');

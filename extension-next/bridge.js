@@ -12,7 +12,7 @@ import {BILLING,PRIVACY_NOTE} from './problem-report.js';
 export const APP_ORIGIN='https://cardybara.dev';
 export const PORT_NAME='cardybara-connector';
 const LOOPBACK=['127.0.0.1','localhost'];
-const TYPES=['hello','refresh','cancel','export','connect','disconnect','clear','focus-bank','remove-card','problem-report','health-reports'];
+const TYPES=['hello','refresh','cancel','export','connect','disconnect','clear','focus-bank','remove-card','problem-report','wallet-handover','wallet-handover-done','health-reports'];
 export const MAX_REQUEST=16000;
 // The origins this build answers. Chrome exposes the bridge only to pages the manifest's externally_connectable lists;
 // of those, the code accepts only the PWA's origin and, when the manifest lists it (the local dev build), loopback.
@@ -210,3 +210,20 @@ export function bridgeProblems(message){
  if(message&&typeof message==='object'&&Object.hasOwn(message,'report'))problems.push(...reportProblems(message.report));
  return problems;
 }
+
+// The wallet hand-over (#1118). The extension's own wallet page stores the wallet it offers under HANDOVER_KEY in
+// chrome.storage.local (src/platform/extension.js): the document sync would upload (src/walletDocument.js, no page
+// content) and its card count. The worker sends it only as the answer to the PWA's wallet-handover request, and it
+// never deletes it or the wallet page's own storage: the PWA's confirmation only marks it moved.
+export const HANDOVER_KEY='cardybara:wallet-handover';
+const plainObject=v=>v&&typeof v==='object'&&!Array.isArray(v);
+const offered=h=>plainObject(h)&&h.schema===1&&plainObject(h.document)&&Number.isInteger(h.cards)&&h.cards>=0;
+export const bridgeHandover=stored=>offered(stored)?{schema:1,document:stored.document,cards:stored.cards}:null;
+// The PWA's confirmation: kept only when it holds at least the cards offered; anything else changes nothing.
+export function confirmHandover(stored,cards,now){
+ if(!offered(stored)||!Number.isInteger(cards)||cards<stored.cards)return stored;
+ return {...stored,confirmedAt:now,confirmedCards:cards};
+}
+// After an update in place (same extension id), the worker opens the PWA once while an offered wallet is not yet
+// confirmed. A different install (the tagged package's fixed id) has its own, empty storage and opens nothing.
+export const openAfterUpdate=(stored,details,version)=>details?.reason==='update'&&offered(stored)&&!stored.confirmedAt&&stored.openedFor!==version;

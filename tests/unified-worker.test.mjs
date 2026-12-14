@@ -23,7 +23,7 @@ test('real worker preserves the queued activity page after switching to register
    const links=path==='/dashboard'?[{label:'Offers',href:'https://global.americanexpress.com/offers'},{label:'View Transactions',href:'https://global.americanexpress.com/activity?cycleIndex=0'}]:[];
    return [{documentId:'doc'+doc,result:{pageHref:href,observations,coverage:path==='/offers'?[{kind:'offer',cardId:'fixture',view:'available',expected:1}]:path==='/offers/enrolled'?[{kind:'offer',cardId:'fixture',view:'added',expected:1}]:[],aliases:[{id:'C1',cardId:'fixture',currency:'CAD'}],blocks:observations.length?observations.map((i,n)=>({id:'B'+n,text:i.evidence})):[{id:'B0',text:'Merchant 2026-10-03 CAD 10.00 posted'}],links,capturedAt:new Date().toISOString()}}];
   }
-  if(o.args?.length===3)return [{documentId:'doc'+doc,result:{status:'updated',patches:[{id:'fixture',fields:{balance:123},locale:'en-CA',capturedAt:new Date().toISOString()}]}}];
+  if(o.args?.length===4&&Array.isArray(o.args[1]))return [{documentId:'doc'+doc,result:{status:'updated',patches:[{id:'fixture',fields:{balance:123},locale:'en-CA',capturedAt:new Date().toISOString()}]}}];
   if(o.target.documentIds)return [{documentId:'doc'+doc,result:true}];
   return [{documentId:'doc'+doc,result:true}];
  }}};chrome.storage.session=chrome.storage.local;

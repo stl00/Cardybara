@@ -134,8 +134,7 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
  const download=()=>run(async()=>{
   const r=await client.exportAccount();
   if(!r.ok)return fail(r);
-  saveJsonFile(accountExportFileName(),r.data);
-  toast.success(t('已下载服务器上保存的数据。'));
+  if(await saveJsonFile(accountExportFileName(),r.data)!=='cancelled')toast.success(t('已下载服务器上保存的数据。'));
  });
  const remove=()=>run(async()=>{
   const r=await client.deleteAccount(delPw);

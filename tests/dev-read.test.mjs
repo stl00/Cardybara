@@ -155,7 +155,7 @@ test('in a mock Chrome: Read now reads a signed-in tab, reports, retries a pendi
     if(name==='discoverVisibleCards')return [{documentId:doc,result:read==='needs_login'?{status:'needs_login',cards:[]}:{status:'found',cards:[{tail:'3141',name:'Quokka'}]}}];
     if(name==='boaCards')return [{documentId:doc,result:o.args[0]==='list'?[]:[]}];
     if(name==='capturePage'){if(captureError)return [{documentId:doc,result:{error:captureError}}];const evidence='[C1] Current Balance $1.00';return [{documentId:doc,result:{pageHref:href,aliases:[{id:'C1',cardId:'discovered-boa-3141',currency:'USD'}],blocks:[{id:'B1',text:evidence}],observations:[],links:[],capturedAt:new Date().toISOString()}}];}
-    if(o.args?.length===3)return [{documentId:doc,result:{status:read,patches:read==='updated'?[{id:'discovered-boa-3141',fields:{balance:1},locale:'en-US',capturedAt:new Date().toISOString()}]:[]}}];
+    if(o.args?.length===4&&Array.isArray(o.args[1]))return [{documentId:doc,result:{status:read,patches:read==='updated'?[{id:'discovered-boa-3141',fields:{balance:1},locale:'en-US',capturedAt:new Date().toISOString()}]:[]}}];
     return [{documentId:doc,result:o.args?.[0]?.length!==undefined?read!=='needs_login':true}];
    }}};
   chrome.storage.session=chrome.storage.local;

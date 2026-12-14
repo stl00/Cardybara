@@ -7,6 +7,7 @@ import {PROVIDERS,allowed} from '../extension-next/providers.js';
 import {PACKAGED_RECIPES} from '../extension-next/recipes-packaged.js';
 import {RECIPE_PUBLIC_KEY} from '../extension-next/recipe-key.js';
 import {allowList,payloadProblems,verifySigned,STEP_TYPES} from '../extension-next/recipe-core.js';
+import {chaseCards,chaseOpenSection} from '../extension-next/chase-navigation.js';
 import {createRecipes,RECIPES_STORE,RECIPES_EVERY_MS,RECIPES_PATH} from '../extension-next/recipes.js';
 import {packagedRecipesSource} from '../scripts/build-recipes.mjs';
 import {signRecipes} from '../scripts/sign-recipes.mjs';
@@ -33,7 +34,7 @@ const connector=(io)=>{const providers=clone(PROVIDERS);let t=io.t??1_000_000;
 test('the packaged recipes are generated from recipes/recipes.json and pass their own checks',()=>{
  assert.equal(readFileSync(new URL('../extension-next/recipes-packaged.js',import.meta.url),'utf8'),packagedRecipesSource(),'run node scripts/build-recipes.mjs');
  assert.deepEqual(payloadProblems(PACKAGED_RECIPES,allowList(PACKAGED_RECIPES)),[]);
- assert.deepEqual(STEP_TYPES,['openDetailsPage']);
+ assert.deepEqual(STEP_TYPES,['openDetailsPage','labelSet','selectorList','pathAllowList']);
  // The allow-list never exceeds what the manifest lets the connector open.
  const manifest=JSON.parse(readFileSync(new URL('../extension-next/manifest.json',import.meta.url),'utf8'));
  for(const r of Object.values(PACKAGED_RECIPES.recipes))for(const h of r.hosts)assert.ok(manifest.host_permissions.includes(`https://${h}/*`),h);
@@ -126,6 +127,90 @@ test('tampered, wrongly signed, older, schema-invalid or allow-list-breaking doc
  const v=JSON.parse(good.payload).version;
  const {r:r2}=connector({publicKey:pub,fetch:serve(good)});await r2.refresh();
  assert.deepEqual(await r2.refresh({force:true}),{ok:false,reason:'not_newer'});assert.equal(r2.version(),v);
+});
+
+test('Chase page data comes from the recipe and matches the values the code had before (#1142 migration)',()=>{
+ const page=PROVIDERS.Chase.page;
+ assert.deepEqual(page.hosts,['secure.chase.com']);
+ assert.deepEqual(page.paths,{dashboard:['/web/auth/dashboard'],overviewRoute:['#/dashboard/overview']});
+ assert.deepEqual(page.selectors.overview,{accountButton:'[id^="accounts-name-link-button-"]',cardGroup:'#CARD_ACCOUNTS',heading:'h1,[role="heading"][aria-level="1"]',paymentNotice:'[id="title-focus-target"]'});
+ assert.deepEqual(page.labels.accountIds,{buttonPrefix:'accounts-name-link-button-',fieldSuffix:'-dataItem'});
+ assert.deepEqual(page.labels.fieldIds,{balance:'currentBalance',available:'availableCredit',statement:'remainingStatementBalance',statementClosing:'lastStatementBalance',minimum:'minimumPaymentDue'});
+ assert.deepEqual(page.labels.clickTargets,{offersLink:'Chase Offers',benefitsMenu:'Benefits & travel',benefitsLink:'Benefits'});
+ assert.deepEqual(page.labels.fieldLabels,{statementClosing:'Last statement balance'});
+ // The page data sets are the allow-list: a remote recipe can change their values, never add a set or a key.
+ assert.deepEqual(allowList(PACKAGED_RECIPES).Chase.sets.clickTargets,{type:'labelSet',keys:['benefitsLink','benefitsMenu','offersLink']});
+ // Every page code path fails closed without page data.
+ assert.equal(PROVIDERS['Amex US'].page,undefined);
+});
+
+// A synthetic Chase card summary page with one link; returns what was clicked.
+const chaseSummary=linkText=>{const clicked=[];const el=(t,tag)=>({tag,getAttribute:()=>null,innerText:t,textContent:t,getClientRects:()=>[{}],click:()=>clicked.push(t)});
+ const heading=el('Synthetic Card (...1234)','h1'),link=el(linkText,'a');
+ globalThis.location={hostname:'secure.chase.com',pathname:'/web/auth/dashboard',hash:'#/dashboard/summary/account/CARD'};
+ globalThis.getComputedStyle=()=>({visibility:'visible'});
+ globalThis.document={querySelectorAll:s=>s==='*'?[]:s.startsWith('h1')?[heading]:s.startsWith('a,')?[link]:[]};
+ return clicked;};
+
+test('a signed newer recipe that changes a Chase label is applied, and the page code clicks the new label',async()=>{
+ const {pub,priv}=await keyPair();
+ const payload=newer(p=>{p.recipes.Chase.steps.find(s=>s.name==='clickTargets').labels.offersLink='Offers from Chase';});
+ const {r,providers}=connector({publicKey:pub,fetch:serve(await signRecipes(JSON.stringify(payload),priv))});
+ assert.deepEqual(await r.refresh(),{ok:true,version:payload.version});
+ assert.equal(providers.Chase.page.labels.clickTargets.offersLink,'Offers from Chase');
+ // The other sets stay as packaged.
+ assert.deepEqual(providers.Chase.page.selectors,PROVIDERS.Chase.page.selectors);assert.deepEqual(providers.Chase.page.paths,PROVIDERS.Chase.page.paths);
+ let clicked=chaseSummary('Offers from Chase');
+ assert.equal(await chaseOpenSection('offers','1234',providers.Chase.page),true);assert.deepEqual(clicked,['Offers from Chase']);
+ clicked=chaseSummary('Offers from Chase');
+ assert.equal(await chaseOpenSection('offers','1234',PROVIDERS.Chase.page),false,'the packaged label no longer matches');assert.deepEqual(clicked,[]);
+ clicked=chaseSummary('Chase Offers');
+ assert.equal(await chaseOpenSection('offers','1234',PROVIDERS.Chase.page),true);assert.deepEqual(clicked,['Chase Offers']);
+ // "Chase Offersmore" is not the label followed by a word boundary.
+ clicked=chaseSummary('Chase Offersmore');assert.equal(await chaseOpenSection('offers','1234',PROVIDERS.Chase.page),false);
+ // Without page data the page code does nothing.
+ clicked=chaseSummary('Chase Offers');assert.equal(await chaseOpenSection('offers','1234',null),false);assert.deepEqual(clicked,[]);
+ assert.deepEqual(await chaseCards('list',null,[{bank:'Chase',tail:'1234'}],null),[]);
+ // A recipe that leaves the page data out keeps the packaged sets.
+ const bare=newer(p=>{delete p.recipes.Chase.steps;});
+ const second=connector({publicKey:pub,fetch:serve(await signRecipes(JSON.stringify(bare),priv))});
+ assert.equal((await second.r.refresh()).ok,true);assert.deepEqual(second.providers.Chase.page,PROVIDERS.Chase.page);
+});
+
+test('Chase page data outside the vocabulary, the packaged sets or the value grammar is rejected; packaged stays',async()=>{
+ const {pub,priv}=await keyPair();
+ const chase=(edit)=>newer(p=>{edit(p.recipes.Chase.steps,p.recipes.Chase);});
+ const set=(steps,name)=>steps.find(s=>s.name===name);
+ const cases={
+  'selector type outside the vocabulary':[chase(steps=>{steps.push({type:'xpathList',name:'overview',xpaths:{accountButton:'//button'}});}),'step_not_allowed'],
+  'script step':[chase(steps=>{steps.push({type:'script',name:'x',code:'document.body'});}),'step_not_allowed'],
+  'new selector set':[chase(steps=>{steps.push({type:'selectorList',name:'enroll',selectors:{button:'#enroll'}});}),'step_not_allowed'],
+  'new key in a set':[chase(steps=>{set(steps,'clickTargets').labels.payButton='Pay card';}),'step_not_allowed'],
+  'key left out of a set':[chase(steps=>{delete set(steps,'clickTargets').labels.benefitsLink;}),'step_not_allowed'],
+  'set under another type':[chase(steps=>{const s=set(steps,'fieldIds');s.type='selectorList';s.selectors=s.labels;delete s.labels;}),'step_not_allowed'],
+  'set given twice':[chase(steps=>{steps.push(structuredClone(set(steps,'clickTargets')));}),'schema'],
+  'extra field on a set':[chase(steps=>{set(steps,'overview').eval='1';}),'schema'],
+  'selector with a backslash escape':[chase(steps=>{set(steps,'overview').selectors.cardGroup='#\\43 ARD';}),'schema'],
+  'selector with braces':[chase(steps=>{set(steps,'overview').selectors.cardGroup='a{}';}),'schema'],
+  'selector with a single quote':[chase(steps=>{set(steps,'overview').selectors.cardGroup="[id='x']";}),'schema'],
+  'label with a double quote':[chase(steps=>{set(steps,'accountIds').labels.buttonPrefix='x"],script';}),'schema'],
+  'label with markup':[chase(steps=>{set(steps,'clickTargets').labels.offersLink='<img>';}),'schema'],
+  'label too long':[chase(steps=>{set(steps,'clickTargets').labels.offersLink='x'.repeat(81);}),'schema'],
+  'empty label':[chase(steps=>{set(steps,'clickTargets').labels.offersLink='';}),'schema'],
+  'label as a list':[chase(steps=>{set(steps,'clickTargets').labels.offersLink=['Chase Offers'];}),'schema'],
+  'path as a regular expression':[chase(steps=>{set(steps,'dashboard').paths=['/web/(auth|x)/dashboard'];}),'schema'],
+  'path that is not a path':[chase(steps=>{set(steps,'dashboard').paths=['https://evil.test/'];}),'schema'],
+  'set name that is not an identifier':[chase(steps=>{set(steps,'overview').name='__proto__';}),'schema'],
+ };
+ for(const [name,[payload,problem]] of Object.entries(cases)){
+  assert.ok(payloadProblems(payload,allowList(PACKAGED_RECIPES)).includes(problem),name+': '+payloadProblems(payload,allowList(PACKAGED_RECIPES)));
+  const storage=memory();const {r,providers}=connector({publicKey:pub,fetch:serve(await rawSign(payload,priv)),storage});
+  assert.deepEqual(await r.refresh(),{ok:false,reason:'schema'},name);
+  assert.equal(r.version(),PACKAGED_RECIPES.version,name);assert.deepEqual(providers.Chase.page,PROVIDERS.Chase.page,name);
+  assert.equal(storage.data[RECIPES_STORE].doc,undefined,name);
+ }
+ // The signing script refuses the same documents before they are ever published.
+ await assert.rejects(()=>signRecipes(JSON.stringify(cases['selector type outside the vocabulary'][0]),priv));
 });
 
 test('gateway unreachable, erroring or empty: the packaged recipes stay',async()=>{

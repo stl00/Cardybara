@@ -17,6 +17,9 @@ export function request(m){
  // The read-health switch in the wallet's Settings (#1132).
  if(m.type==='health-reports'){if(!keys(m,['type','requestId','enabled','channel'])||typeof m.enabled!=='boolean')throw Error('invalid_request');return m;}
  if(['hello','cancel','export'].includes(m.type)){if(!keys(m,['type','requestId','channel']))throw Error('invalid_request');return m;}
+ // The wallet hand-over (#1118): the PWA asks for the wallet the extension's page offered, then confirms how many cards it holds.
+ if(m.type==='wallet-handover'){if(!keys(m,['type','requestId','channel']))throw Error('invalid_request');return m;}
+ if(m.type==='wallet-handover-done'){if(!keys(m,['type','requestId','cards','channel'])||!Number.isInteger(m.cards)||m.cards<0||m.cards>10000)throw Error('invalid_request');return m;}
  if(['disconnect','connect','clear','focus-bank','problem-report'].includes(m.type)){
   if(!keys(m,['type','requestId','bank','channel'])||!Object.hasOwn(PROVIDERS,m.bank))throw Error('invalid_bank');
   // Turning a bank on is connecting it; a build that doesn't offer the bank refuses. Turning off and clearing stay open.

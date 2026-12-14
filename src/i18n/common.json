@@ -1,5 +1,6 @@
 {
   "en-US": {
+    "这次没能保存到本机，改动没有生效。请先导出备份，再清理浏览器的存储空间。": "Couldn't save on this device, so the change was not applied. Export a backup, then free up browser storage.",
     "说明": "About this",
     "美国": "United States",
     "香港": "Hong Kong",
@@ -419,6 +420,7 @@
     "Bilt": "Bilt"
   },
   "zh-TW": {
+    "这次没能保存到本机，改动没有生效。请先导出备份，再清理浏览器的存储空间。": "這次沒能儲存到本機，改動沒有生效。請先匯出備份，再清理瀏覽器的儲存空間。",
     "说明": "說明",
     "美国": "美國",
     "香港": "香港",

@@ -20,7 +20,35 @@
     },
     "Chase": {
       "hosts": ["secure.chase.com"],
-      "entry": "https://secure.chase.com/web/auth/dashboard#/dashboard/overview"
+      "entry": "https://secure.chase.com/web/auth/dashboard#/dashboard/overview",
+      "steps": [
+        {"type": "pathAllowList", "name": "dashboard", "paths": ["/web/auth/dashboard"]},
+        {"type": "pathAllowList", "name": "overviewRoute", "paths": ["#/dashboard/overview"]},
+        {
+          "type": "selectorList",
+          "name": "overview",
+          "selectors": {
+            "accountButton": "[id^=\"accounts-name-link-button-\"]",
+            "cardGroup": "#CARD_ACCOUNTS",
+            "heading": "h1,[role=\"heading\"][aria-level=\"1\"]",
+            "paymentNotice": "[id=\"title-focus-target\"]"
+          }
+        },
+        {"type": "labelSet", "name": "accountIds", "labels": {"buttonPrefix": "accounts-name-link-button-", "fieldSuffix": "-dataItem"}},
+        {
+          "type": "labelSet",
+          "name": "fieldIds",
+          "labels": {
+            "balance": "currentBalance",
+            "available": "availableCredit",
+            "statement": "remainingStatementBalance",
+            "statementClosing": "lastStatementBalance",
+            "minimum": "minimumPaymentDue"
+          }
+        },
+        {"type": "labelSet", "name": "fieldLabels", "labels": {"statementClosing": "Last statement balance"}},
+        {"type": "labelSet", "name": "clickTargets", "labels": {"offersLink": "Chase Offers", "benefitsMenu": "Benefits & travel", "benefitsLink": "Benefits"}}
+      ]
     },
     "BOA": {
       "hosts": ["secure.bankofamerica.com", "www.bankofamerica.com"],
