@@ -5,7 +5,8 @@
 // minutes and retries a failed or offline sync with backoff (#976); a hidden page's timers make no request. The user
 // can also ask for a sync from the account panel (#977). A push
 // that finds a newer server revision (409) pulls, merges and pushes again. A push the server can never accept as it is
-// (413 too_large, 422 invalid_document) ends automatic sync for the page; local edits stay (#1062).
+// (413 too_large, 422 invalid_document) ends automatic sync for the page; local edits stay (#1062). The document is sent
+// in the shorter form of walletWire.js (#1145); everything here works on the full form.
 //
 // Merging is three-way against the document this device last synced (`base`), so an edit on either side is kept and
 // a deletion on one side is honoured when the other side did not touch the same thing. Where both sides changed the
@@ -27,6 +28,7 @@
 // The default timers are wrapped: a browser's setTimeout throws "Illegal invocation" when called as a method of another object.
 // Sync is off unless the user turned it on and is signed in. Off, nothing here touches the network or adds a listener.
 import {WALLET_FORMAT_VERSION,migrateWalletDocument} from './walletDocument.js';
+import {compactWalletWire,sortedLedgers} from './walletWire.js';
 import {mergeBankReadings} from './bankReadings.js';
 import {mergeRewardReadings} from './rewardReadings.js';
 import {mergeManualBalances} from './manualBalances.js';
@@ -182,7 +184,7 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
  const records=moveRecords(union(local.costLedger?.events,remote.costLedger?.events,e=>e.cardId,held),
   union(local.personalBenefits?.events,remote.personalBenefits?.events,benefitCard,held),registry.moved.keys(),moveId);
 
- return {
+ return sortedLedgers({
   ...snapshot,
   formatVersion:WALLET_FORMAT_VERSION,
   walletCards:{cards:registry.cards,removed},
@@ -201,7 +203,7 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
   // Point balances follow the same rule per card and programme.
   rewardReadings:mergeRewardReadings(local.rewardReadings,remote.rewardReadings,id=>gone.has(id)?null:moveId(id)),
   manualBalances:mergeManualBalances(local.manualBalances,remote.manualBalances,id=>gone.has(id)?null:moveId(id)),
- };
+ });
 }
 
 // ---- transport ---------------------------------------------------------------------------------------------------
@@ -242,7 +244,7 @@ export function createWalletSync({transport,readLocal,applyLocal,storage,isOn,no
   const st=readSyncState(storage);
   const local=migrateWalletDocument(await readLocal());
   if(pushFirst&&st.base&&st.revision>0&&!same(local,st.base)){
-   const r=await transport.put({baseRevision:st.revision,formatVersion:WALLET_FORMAT_VERSION,document:local});
+   const r=await transport.put({baseRevision:st.revision,formatVersion:WALLET_FORMAT_VERSION,document:compactWalletWire(local)});
    if(r.ok){save({revision:r.revision,base:local,changedAt:null,syncedAt:now()});return true;}
   }
   const remote=await transport.get();
@@ -252,7 +254,7 @@ export function createWalletSync({transport,readLocal,applyLocal,storage,isOn,no
   const merged=remoteDoc?mergeWalletDocuments({base:st.base,local,remote:remoteDoc,localNewer}):local;
   if(!same(merged,local))await applyLocal(merged);
   if(remoteDoc&&same(merged,remoteDoc)){save({revision:remote.revision,base:merged,changedAt:null,syncedAt:now()});return true;}
-  const r=await transport.put({baseRevision:remote.revision||0,formatVersion:WALLET_FORMAT_VERSION,document:merged});
+  const r=await transport.put({baseRevision:remote.revision||0,formatVersion:WALLET_FORMAT_VERSION,document:compactWalletWire(merged)});
   if(r.ok){save({revision:r.revision,base:merged,changedAt:null,syncedAt:now()});return true;}
   // 409: someone wrote in between. The merged copy is already this device's, so the next round starts from it.
   return false;
