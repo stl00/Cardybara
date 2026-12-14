@@ -1,6 +1,8 @@
 # Cardybara · 卡疲扒拉
 
-A local credit-card wallet, benefits organizer and experimental read-only bank connector, with an optional DeepSeek conversational assistant. React, Ant Design and Manifest V3.
+A credit-card wallet and benefits organizer delivered as a PWA, with a conversational assistant and an experimental read-only bank connector (a Chrome extension that feeds the PWA). React, Ant Design and Manifest V3.
+
+**Direction (2026-12-13, #1112):** the PWA is the only interface. The extension is becoming a headless connector with no wallet or popup of its own. Until that work merges, the extension package described below still contains the wallet; sections that describe it are the current state, not the target.
 
 **Status: developer alpha. Not published in the Chrome Web Store.** This release is intended for existing-wallet testers, not a complete onboarding experience for every cardholder.
 
@@ -48,6 +50,8 @@ Where new tests and strings go, so parallel changes do not edit the same lines:
 Unzip the generated `release/cardybara-*.zip`. In a **new Chrome profile**, open `chrome://extensions`, enable **Developer mode**, select **Load unpacked**, and select the extracted folder containing `manifest.json`. Click the Cardybara toolbar icon, then **Open Cardybara**. ZIP files are testing artifacts, not one-click installers. Do not import an owner's backup during fresh-user acceptance. Do not uninstall or replace an existing personal wallet for this test.
 
 ## CI/CD
+
+The PWA is the release train: a green `main` deploys it (see `docs/RELEASE.md`, "Channels"). The extension ZIP below is the connector's gated release; its checks move from "wallet inside the extension" to "PWA + connector" in #1120.
 
 Pull requests and main commits run source/history hygiene checks, the combined tests, agent evals, coupon validation, production build and ZIP audit. The resulting ZIP and checksums are uploaded as Actions artifacts. A matching `v*` tag creates a **draft prerelease**, never a public release. Actual Chrome installation, fresh-user bank readback, restart and upgrade acceptance must pass for the exact ZIP checksum before `scripts/promote-release.mjs` will publish that draft. Simulated tests do not satisfy this gate. Chrome Web Store submission remains separate. No bank login or model key belongs in CI.
 
