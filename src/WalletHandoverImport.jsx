@@ -19,7 +19,10 @@ export default function WalletHandoverImport({knownCard}){
   const c=await platform.handover(id);if(!live)return;
   if(!c){setStep({kind:'unreachable'});return;}
   setConnector(c);
-  const h=receivedHandover(await ask(c,{type:'wallet-handover'}));if(!live)return;
+  // No answer at all (a refused or failed request) is not the same as an extension with nothing to hand over.
+  const answer=await ask(c,{type:'wallet-handover'});if(!live)return;
+  if(!answer){setStep({kind:'unreachable'});return;}
+  const h=receivedHandover(answer);
   setStep(h?{kind:'ready',handover:h}:{kind:'empty'});
  })();return()=>{live=false;};},[id]);
  if(!id||!step)return null;
