@@ -6,7 +6,7 @@ import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {OVERDUE_TAG, OVERDUE_TAG_ZH, PROVENANCE, SCREENS} from '../scripts/density-budgets.mjs';
-import {formatTable, judge, runDensity} from '../scripts/density-check.mjs';
+import {DESKTOP, formatTable, judge, runDensity} from '../scripts/density-check.mjs';
 import {withPhone} from './helpers/mobile-chrome.mjs';
 import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
 
@@ -75,6 +75,9 @@ await secondary('zh-caveat', ['积分价值只是估算，实际兑换请以银�
 await secondary('zh-labels', ['待更新', '2026年11月13日', '读取时间未知']);
 await secondary('en-lines', ['x'.repeat(39), 'x'.repeat(40)]);
 await writeFile(join(dir, '_headers'), '/*\n');
+// #1169: three buttons at the left and one at x=1000, inside 1280x800 and outside a phone's 375.
+const WIDE = `<!doctype html><meta charset="utf-8"><div id="root">${btn}${btn}${btn}<button class="ant-btn" style="position:absolute;left:1000px;top:10px">far</button></div>`;
+await writeFile(join(dir, 'wide.html'), WIDE);
 // #751: a minimal unpacked extension whose wallet page (index.html) is noisy. One of its buttons sits at x=1000, inside
 // the 1280x800 desktop viewport and outside a phone's 375.
 const extDir = join(dir, 'extension');
@@ -126,6 +129,36 @@ test('an enforcing extension screen over budget fails (#751), measured at the de
   assert.match(formatTable(enforced), /\| Noisy extension \| buttons \| 4 \| <= 3 \| - \| enforce \| FAIL \|/);
   const reported = await runDensity({extension: extDir, screens: [screen('report')], routes, init: ''});
   assert.equal(reported.failed, false);
+});
+
+test('a desktop- screen (#1169) runs at 1280x800 on the web build, and an over-budget one fails in enforce mode', {timeout: 90000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
+  const screen = mode => ({id: 'desktop-wide', label: 'Wide', route: 'wide', runtime: 'desktop', mode, budget: {buttons: 3}});
+  // Served over http, not from an extension, at the desktop size, as desktop Chrome with no connector.
+  const routes = {wide: async c => { await c.goto('/wide.html'); await c.until(`location.protocol==='http:'&&innerWidth===${DESKTOP.width}&&innerHeight===${DESKTOP.height}&&navigator.userAgentData.mobile===false&&navigator.userAgentData.platform==='macOS'`, 'the web page at 1280x800'); }};
+  const enforced = await runDensity({dir, screens: [screen('enforce')], routes, init: ''});
+  assert.equal(enforced.measured['desktop-wide'].buttons, 4, 'the button at x=1000 is in the desktop viewport');
+  assert.equal(enforced.failed, true);
+  assert.match(formatTable(enforced), /\| Wide \| buttons \| 4 \| <= 3 \| - \| enforce \| FAIL \|/);
+  assert.equal((await runDensity({dir, screens: [screen('report')], routes, init: ''})).failed, false);
+});
+
+const DESKTOP_IDS = ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'advisor', 'settings', 'overview-busy', 'credits-busy'].map(id => 'desktop-' + id).concat('desktop-connections');
+
+test('the desktop- screens (#1169) mirror the phone screens\' budgets and guards; the ones left in report are named', () => {
+  for (const id of DESKTOP_IDS.slice(0, -1)) {
+    const phone = SCREENS.find(s => 'desktop-' + s.id === id), wide = SCREENS.find(s => s.id === id);
+    assert.equal(wide.runtime, 'desktop', id);
+    assert.equal(wide.route, phone.id);
+    assert.deepEqual(wide.budget, phone.budget, id);
+    for (const k of ['within', 'rows', 'rowButtonExclude', 'buttonExclude', 'filters', 'paragraphExclude', 'mustShow']) assert.deepEqual(wide[k], phone[k], `${id} ${k}`);
+  }
+  for (const id of ['overview', 'wallet', 'credits', 'overview-busy', 'credits-busy'])
+    assert.equal(SCREENS.find(s => s.id === 'desktop-' + id).mustNotShow?.[0].phrase, PROVENANCE.source, id);
+  const connections = SCREENS.find(s => s.id === 'desktop-connections'), {tagsPerRow, ...mirrored} = SCREENS.find(s => s.id === 'ext-connections').budget;
+  assert.equal(connections.route, 'connector-install');
+  assert.deepEqual(connections.budget, mirrored);
+  // #1170 brings these within budget.
+  assert.deepEqual(SCREENS.filter(s => s.runtime === 'desktop' && s.mode === 'report').map(s => s.id), ['desktop-wallet', 'desktop-settings', 'desktop-overview-busy', 'desktop-connections']);
 });
 
 test('the extension screens (#751) mirror the phone screens\' budgets; the ones left in report are named', () => {
@@ -210,7 +243,7 @@ test('within budget passes; an enforcing screen that was not measured fails', ()
 const PHONE_IDS = ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'advisor', 'account', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy'];
 
 test('the budgets cover the screens of #683, each with today\'s numbers recorded', () => {
-  assert.deepEqual(SCREENS.map(s => s.id), ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'advisor', 'account', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy', 'ext-connections', 'ext-overview', 'ext-wallet', 'ext-drawer', 'ext-credits', 'ext-rewards', 'ext-advisor', ...PHONE_IDS.map(id => id + '-zh')]);
+  assert.deepEqual(SCREENS.map(s => s.id), ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'advisor', 'account', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy', 'ext-connections', 'ext-overview', 'ext-wallet', 'ext-drawer', 'ext-credits', 'ext-rewards', 'ext-advisor', ...PHONE_IDS.map(id => id + '-zh'), ...DESKTOP_IDS]);
   for (const s of SCREENS) {
     assert.ok(['report', 'enforce'].includes(s.mode), s.id);
     assert.deepEqual(Object.keys(s.baseline), Object.keys(s.budget), s.id);

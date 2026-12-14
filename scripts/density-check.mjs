@@ -9,6 +9,8 @@
 // The `ext-` screens (#751) measure the packaged extension's wallet page (release/, installed unpacked in a clean profile
 // the way scripts/e2e-extension.mjs does) at a 1280x800 desktop viewport, with the same wallet and clock; no bank page is
 // opened. They need release/ built: without it they are left out locally and fail on GitHub Actions.
+// The `desktop-` screens (#1169) measure dist/web, the PWA, at the same 1280x800 viewport. They need no release/. The browser
+// is made to report desktop Chrome, so the wallet is as a desktop user without a connector sees it; no extension is loaded.
 // Without Chrome it skips locally and fails on GitHub Actions.
 import {existsSync, mkdtempSync, rmSync} from 'node:fs';
 import {appendFile} from 'node:fs/promises';
@@ -105,6 +107,8 @@ export const ROUTES = {
   'credits-busy': async c => { await ROUTES.credits(c); },
   advisor: async c => { await c.goto('/#advisor'); await c.until(`document.querySelector('.chat-sender-footer')&&document.querySelector('.chat-prompts')`, 'the Assistant'); },
   account: async c => { await c.goto('/#account'); await c.until(`document.querySelector('.account-settings .account-sync-switch')`, 'the signed-in Account page'); },
+  // #1169: the PWA's Connections page when no connector answered (#1117): the install entry.
+  'connector-install': async c => { await c.goto('/#connections'); await c.until(`document.querySelector('.page-connections .connector-install')`, 'the install-the-connector entry'); },
   'ext-connections': async c => { await c.goto('/#connections'); await c.until(`document.querySelector('.connection-card')`, 'the bank connection cards'); },
   settings: async c => { await c.goto('/#settings'); await c.until(`document.querySelector('.plaid-cards')?.innerText.includes('Synthetic Card 8')`, 'the connected cards'); },
 };
@@ -193,6 +197,9 @@ export function formatTable({rows}) {
 
 export const DESKTOP = {width: 1280, height: 800};
 export const RELEASE_DIR = fileURLToPath(new URL('../release', import.meta.url));
+// #1169: what platform.connectorInstallable reads (src/platform/web.js), the same on every machine: desktop Chrome. Only the
+// browser's client hints are stubbed; no extension answers, so the wallet never collects.
+export const DESKTOP_CHROME = `Object.defineProperty(Navigator.prototype,'userAgentData',{get:()=>({mobile:false,platform:'macOS',brands:[{brand:'Google Chrome',version:'140'},{brand:'Chromium',version:'140'}]}),configurable:true});`;
 
 // The packaged extension from release/ (checked against its SHA256SUMS), unpacked into a temporary directory.
 export async function prepareExtension(release = RELEASE_DIR) {
@@ -207,10 +214,11 @@ export async function prepareExtension(release = RELEASE_DIR) {
 export async function runDensity({dir, extension, screens = SCREENS, routes = ROUTES, init = INIT, setup = SETUP} = {}) {
   const measured = {};
   for (const screen of screens) {
-    const key = screen.route || screen.id, ext = screen.runtime === 'extension';
-    const where = ext ? {extension: extension ??= await prepareExtension(), viewport: DESKTOP, mobile: false} : {dir: dir ??= prepareWebTestBuild()};
+    const key = screen.route || screen.id, ext = screen.runtime === 'extension', desktop = screen.runtime === 'desktop';
+    const where = ext ? {extension: extension ??= await prepareExtension(), viewport: DESKTOP, mobile: false}
+      : {dir: dir ??= prepareWebTestBuild(), ...(desktop && {viewport: DESKTOP, mobile: false})};
     // One browser per screen: no state carries over.
-    await withPhone(async c => { await routes[key](c); measured[screen.id] = await measure(c, screen); }, {...where, init: init + (screen.language ? set('cardybara-language', screen.language) : '') + (setup[key] || '')});
+    await withPhone(async c => { await routes[key](c); measured[screen.id] = await measure(c, screen); }, {...where, init: init + (desktop ? DESKTOP_CHROME : '') + (screen.language ? set('cardybara-language', screen.language) : '') + (setup[key] || '')});
   }
   return {measured, ...judge(screens, measured)};
 }
@@ -229,7 +237,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   const result = await runDensity({screens});
   const table = formatTable(result);
-  const title = `First viewport: web ${PHONE.width}x${PHONE.height}, extension (ext-) ${DESKTOP.width}x${DESKTOP.height}; synthetic 5-card wallet (busy: 6 cards); en-US, -zh zh-CN`;
+  const title = `First viewport: web ${PHONE.width}x${PHONE.height}, web desktop (desktop-) and extension (ext-) ${DESKTOP.width}x${DESKTOP.height}; synthetic 5-card wallet (busy: 6 cards); en-US, -zh zh-CN`;
   console.log(`${title}\n\n${table}`);
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `### UI density\n\n${title}\n\n${table}\n`);
   if (result.failed) { console.error('\ndensity-check: an enforcing screen is over its budget, a must-show item is missing or a must-not-show one is visible (scripts/density-budgets.mjs)'); process.exit(1); }
