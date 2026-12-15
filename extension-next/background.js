@@ -81,7 +81,7 @@ async function loaded(tabId,url){
   const discovery=identities[0]?.result;
   if(identities[0]?.documentId===doc&&discovery?.status==='found'){
    if(ctx.bank.startsWith('Amex ')){
-    const menu=await bounded(chrome.scripting.executeScript({target:{tabId,documentIds:[doc]},func:amexCards,args:['discover']}),5000).catch(()=>[]);
+    const menu=await bounded(chrome.scripting.executeScript({target:{tabId,documentIds:[doc]},func:amexCards,args:['discover',null,[],PROVIDERS[ctx.bank].page||null]}),5000).catch(()=>[]);
     if(menu[0]?.documentId===doc&&Array.isArray(menu[0]?.result))discovery.cards.push(...menu[0].result);
    }
    const discovered=await engine.discover(ctx,discovery.cards);if(!discovered)return;
@@ -114,7 +114,7 @@ async function showGuide(ctx){
  // A run nobody started by hand asks nothing of anyone: its state shows in the dev popup, and in the wallet when opened.
  try{const run=(await engine.load()).run;if(run?.scheduled&&!run.manual)return;if(['cancelled','interrupted','cleared','disconnected','tab_closed'].includes(ctx.status))return;const tab=await bounded(chrome.tabs.get(ctx.tabId));if(!guidedPage(ctx.bank,tab.url))return;
   const injected=await bounded(chrome.scripting.executeScript({target:{tabId:ctx.tabId},files:['guide.js']}));const documentId=injected[0]?.documentId;if(!documentId)return;
-  await bounded(chrome.scripting.executeScript({target:{tabId:ctx.tabId,documentIds:[documentId]},func:config=>self.CardyGuide.mount(config),args:[{bank:ctx.bank,status:ctx.status,received:ctx.received||0,phase:ctx.phase,sections:ctx.sections,runId:ctx.runId,attemptId:ctx.attemptId,tails:ctx.cards.map(c=>c.tail),expiresAt:ctx.guideExpiresAt||Date.now()+900000}]}));
+  await bounded(chrome.scripting.executeScript({target:{tabId:ctx.tabId,documentIds:[documentId]},func:config=>self.CardyGuide.mount(config),args:[{bank:ctx.bank,page:PROVIDERS[ctx.bank].page||null,status:ctx.status,received:ctx.received||0,phase:ctx.phase,sections:ctx.sections,runId:ctx.runId,attemptId:ctx.attemptId,tails:ctx.cards.map(c=>c.tail),expiresAt:ctx.guideExpiresAt||Date.now()+900000}]}));
  }catch{}
 }
 async function guideCommand(raw,sender){

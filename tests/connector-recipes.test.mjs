@@ -3,7 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {PROVIDERS,allowed} from '../extension-next/providers.js';
+import {PROVIDERS,allowed,guidedPage} from '../extension-next/providers.js';
+import {amexCards,amexSavedOffers} from '../extension-next/card-navigation.js';
+import {discoverVisibleCards} from '../extension-next/discovery.js';
+import vm from 'node:vm';
 import {PACKAGED_RECIPES} from '../extension-next/recipes-packaged.js';
 import {RECIPE_PUBLIC_KEY} from '../extension-next/recipe-key.js';
 import {allowList,payloadProblems,verifySigned,STEP_TYPES} from '../extension-next/recipe-core.js';
@@ -132,16 +135,16 @@ test('tampered, wrongly signed, older, schema-invalid or allow-list-breaking doc
 test('Chase page data comes from the recipe and matches the values the code had before (#1142 migration)',()=>{
  const page=PROVIDERS.Chase.page;
  assert.deepEqual(page.hosts,['secure.chase.com']);
- assert.deepEqual(page.paths,{dashboard:['/web/auth/dashboard'],overviewRoute:['#/dashboard/overview']});
+ assert.deepEqual(page.paths,{dashboard:['/web/auth/dashboard'],overviewRoute:['#/dashboard/overview'],summaryRoute:['/summary/'],offersRoute:['/merchantOffers/'],walletRoute:['/offer-wallet'],benefitsRoute:['/benefits/']});
  assert.deepEqual(page.selectors.overview,{accountButton:'[id^="accounts-name-link-button-"]',cardGroup:'#CARD_ACCOUNTS',heading:'h1,[role="heading"][aria-level="1"]',paymentNotice:'[id="title-focus-target"]'});
  assert.deepEqual(page.labels.accountIds,{buttonPrefix:'accounts-name-link-button-',fieldSuffix:'-dataItem'});
  assert.deepEqual(page.labels.fieldIds,{balance:'currentBalance',available:'availableCredit',statement:'remainingStatementBalance',statementClosing:'lastStatementBalance',minimum:'minimumPaymentDue'});
  assert.deepEqual(page.labels.clickTargets,{offersLink:'Chase Offers',benefitsMenu:'Benefits & travel',benefitsLink:'Benefits'});
- assert.deepEqual(page.labels.fieldLabels,{statementClosing:'Last statement balance'});
+ assert.deepEqual(page.labels.fieldLabels,{balance:'Current balance',available:'Available credit',statement:'Remaining statement balance',statementClosing:'Last statement balance',minimum:'Minimum payment due'});
  // The page data sets are the allow-list: a remote recipe can change their values, never add a set or a key.
  assert.deepEqual(allowList(PACKAGED_RECIPES).Chase.sets.clickTargets,{type:'labelSet',keys:['benefitsLink','benefitsMenu','offersLink']});
- // Every page code path fails closed without page data.
- assert.equal(PROVIDERS['Amex US'].page,undefined);
+ // Banks whose selectors have not moved yet carry no page data.
+ assert.equal(PROVIDERS.BOA.page,undefined);
 });
 
 // A synthetic Chase card summary page with one link; returns what was clicked.
@@ -211,6 +214,78 @@ test('Chase page data outside the vocabulary, the packaged sets or the value gra
  }
  // The signing script refuses the same documents before they are ever published.
  await assert.rejects(()=>signRecipes(JSON.stringify(cases['selector type outside the vocabulary'][0]),priv));
+});
+
+test('Amex page data comes from the recipe and matches the values the code had before (#1175 migration)',()=>{
+ const page=PROVIDERS['Amex US'].page;
+ assert.deepEqual(page.paths.sharedOverview,['/overview','/dashboard','/rewards','/benefits','/card-benefits','/offers','/activity']);
+ assert.equal(page.selectors.accounts.toggle,'button[aria-label="open_title"],[role="combobox"][aria-label="Open to manage your other accounts"]');
+ assert.equal(page.selectors.accounts.rows,'button[aria-label="rowLevelAriaLabel"],#simple-switcher-listbox [role="option"]');
+ assert.deepEqual([page.selectors.accounts.headings,page.selectors.accounts.tileName,page.selectors.accounts.rows].join(','),'h1,h2,h3,[id^="tile-"][id$="-name"],button[aria-label="rowLevelAriaLabel"],#simple-switcher-listbox [role="option"]');
+ assert.deepEqual(page.labels.billing,{statement:'statement balance',remaining:'remaining statement balance',minimum:'minimum payment due',dueOn:'your payment is due on',notRequired:'payment not required at this time',total:'total balance'});
+ // The other Amex regions share the pages, so they carry the same data; only the billing labels are US ones.
+ for(const bank of ['Amex HK','Amex CA']){const {billing,...labels}=page.labels;assert.deepEqual(PROVIDERS[bank].page.selectors,page.selectors,bank);assert.deepEqual(PROVIDERS[bank].page.paths,page.paths,bank);assert.deepEqual(PROVIDERS[bank].page.labels,labels,bank);}
+ for(const path of ['/overview','/dashboard','/offers/enrolled','/offers/redeemed','/activity/recent'])assert.ok(guidedPage('Amex US','https://global.americanexpress.com'+path),path);
+ for(const path of ['/payments','/rewards/redeem','/offers/enroll','/overviews','/account/profile'])assert.ok(!guidedPage('Amex US','https://global.americanexpress.com'+path),path);
+});
+
+// A synthetic Amex dashboard whose account switcher has the given aria-label; records what was clicked.
+const amexDashboard=label=>{let open=false;const clicked=[];const el=(text,click,attrs={})=>({innerText:text,getClientRects:()=>[{}],getAttribute:k=>attrs[k]??null,click});
+ const toggle=el('Synthetic Card ••••12345',()=>{open=!open;clicked.push('toggle');},{role:'combobox'}),row=el('Synthetic Other ••••67890',()=>clicked.push('row'));
+ globalThis.location={hostname:'global.americanexpress.com',pathname:'/dashboard'};
+ globalThis.getComputedStyle=()=>({visibility:'visible'});
+ globalThis.document={documentElement:{lang:'en-US'},querySelectorAll:s=>s.includes(`[aria-label="${label}"]`)?[toggle]:s.includes('#simple-switcher-listbox')?(open?[row]:[]):[]};
+ return clicked;};
+
+test('a signed newer recipe that changes an Amex US label is applied, and the page code follows it',async()=>{
+ const {pub,priv}=await keyPair();const label='Manage other accounts';
+ const payload=newer(p=>{const steps=p.recipes['Amex US'].steps,accounts=steps.find(s=>s.name==='accounts').selectors;
+  accounts.toggle=accounts.toggle.replace('Open to manage your other accounts',label);steps.find(s=>s.name==='billing').labels.dueOn='payment due on the date';});
+ const {r,providers}=connector({publicKey:pub,fetch:serve(await signRecipes(JSON.stringify(payload),priv))});
+ assert.deepEqual(await r.refresh(),{ok:true,version:payload.version});
+ const page=providers['Amex US'].page;
+ assert.equal(page.labels.billing.dueOn,'payment due on the date');
+ amexDashboard(label);assert.deepEqual(await amexCards('list',null,[],page),['67890']);
+ amexDashboard(label);assert.deepEqual(await amexCards('list',null,[],PROVIDERS['Amex US'].page),[],'the packaged label no longer matches');
+ const sandbox={self:{}};vm.createContext(sandbox);vm.runInContext(readFileSync(new URL('../extension-next/reader.js',import.meta.url),'utf8'),sandbox);
+ const due=(lines,data)=>sandbox.self.CardyReader.issuerDue(lines,'Amex US',{tail:'12345',currency:'USD'},'C1',data).map(i=>i.date);
+ assert.deepEqual([...due(['Payment due on the date','Dec 3, 2030'],page)],['2030-12-03']);
+ assert.deepEqual([...due(['Your payment is due on','Dec 3, 2030'],page)],[]);
+ assert.deepEqual([...due(['Your payment is due on','Dec 3, 2030'],PROVIDERS['Amex US'].page)],['2030-12-03']);
+ assert.deepEqual([...due(['Your payment is due on','Dec 3, 2030'],null)],[],'no page data, nothing read');
+});
+
+test('Amex page code does nothing without page data',async()=>{
+ const clicked=amexDashboard('Open to manage your other accounts');
+ assert.deepEqual(await amexCards('select','67890',[],null),[]);assert.equal(amexSavedOffers(null),false);assert.deepEqual(clicked,[]);
+ assert.equal(discoverVisibleCards('Amex US',['en-US'],null).status,'no_data');
+});
+
+test('Amex page data outside the vocabulary or the packaged sets is rejected; packaged stays',async()=>{
+ const {pub,priv}=await keyPair();
+ const amex=edit=>newer(p=>{edit(p.recipes['Amex US'].steps);});
+ const set=(steps,name)=>steps.find(s=>s.name===name);
+ const cases={
+  'selector type outside the vocabulary':[amex(steps=>{steps.push({type:'xpathList',name:'accounts',xpaths:{toggle:'//button'}});}),'step_not_allowed'],
+  'new selector set':[amex(steps=>{steps.push({type:'selectorList',name:'enroll',selectors:{button:'#enroll'}});}),'step_not_allowed'],
+  'new key in a set':[amex(steps=>{set(steps,'accounts').selectors.enroll='#enroll';}),'step_not_allowed'],
+  'selector with a single quote':[amex(steps=>{set(steps,'accounts').selectors.toggle="[id='x']";}),'schema'],
+  'path as a regular expression':[amex(steps=>{set(steps,'sharedOverview').paths=['/(payments)'];}),'schema'],
+ };
+ for(const [name,[payload,problem]] of Object.entries(cases)){
+  const storage=memory();const {r,providers}=connector({publicKey:pub,fetch:serve(await rawSign(payload,priv)),storage});
+  assert.ok(payloadProblems(payload,allowList(PACKAGED_RECIPES)).includes(problem),name);
+  assert.deepEqual(await r.refresh(),{ok:false,reason:'schema'},name);
+  assert.deepEqual(providers['Amex US'].page,PROVIDERS['Amex US'].page,name);assert.equal(storage.data[RECIPES_STORE].doc,undefined,name);
+ }
+});
+
+test('no recipe opens a money or enrolment page on the shared Amex host',()=>{
+ const saved=PROVIDERS['Amex US'].page;
+ try{
+  PROVIDERS['Amex US'].page={...saved,paths:{sharedOverview:['/payments','/transfer','/offers','/enroll']}};
+  for(const path of ['/payments','/transfer','/enroll','/offers/enroll','/offers/activate'])assert.ok(!guidedPage('Amex US','https://global.americanexpress.com'+path),path);
+ }finally{PROVIDERS['Amex US'].page=saved;}
 });
 
 test('gateway unreachable, erroring or empty: the packaged recipes stay',async()=>{

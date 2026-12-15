@@ -1,10 +1,14 @@
 // Injected isolated-world function. Reads rendered text only, never form values or network bodies.
-export async function capturePage(bank,cards,contextIds=[]){
+// `page` is PROVIDERS[bank].page, the recipe's page data (#1142, #1175): Chase's and Amex's selectors and labels.
+export async function capturePage(bank,cards,contextIds=[],page=null){
+ // Fail closed: without its page data an Amex or Chase page is not read.
+ const amex=bank.startsWith('Amex ')?page?.selectors?.accounts:null,words=page?.labels,esc=t=>String(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ if(bank.startsWith('Amex ')&&!(amex&&page.selectors.offers&&['accountLabels','offerLabels','offerTabs','balanceLabels','rewardHeadings'].every(k=>words?.[k])))return {error:'card_not_identified'};
  // Injected, so this cannot import the scope from mvp.js. tests/coverage.test.mjs fails if they differ.
  const requiredAmexReward=new RegExp('\\bMembership Rewards\\b|\\bMR\\b|美國運通積分|美国运通积分|會員積分|会员积分','i');
  // Wait for the financial SPA body to settle, rather than reading initial zero placeholders.
  const settleStart=Date.now(),settleEnd=settleStart+6000;let previous="",stable=0;while(Date.now()<settleEnd){const text=document.querySelector("main")?.innerText||document.body?.innerText||"";if(text===previous&&text.length>120){if(++stable>=3&&Date.now()-settleStart>=1500)break;}else stable=0;previous=text;await new Promise(r=>setTimeout(r,250));}
- if(bank==='Chase'&&self.CardyReader?.chaseSnapshot)return self.CardyReader.chaseSnapshot(cards,contextIds);
+ if(bank==='Chase'&&self.CardyReader?.chaseSnapshot)return self.CardyReader.chaseSnapshot(cards,contextIds,page);
  const visible=e=>!!e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
  const roots=[document];for(let n=0;n<roots.length&&n<200;n++)for(const el of roots[n].querySelectorAll('*'))if(el.shadowRoot)roots.push(el.shadowRoot);
  const query=selector=>roots.flatMap(root=>[...root.querySelectorAll(selector)]);
@@ -14,14 +18,15 @@ export async function capturePage(bank,cards,contextIds=[]){
  const redact=t=>String(t).replace(/https?:\/\/\S+/gi,'[link]').replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi,'[email]').replace(/(?:\d[ -]?){8,19}/g,value=>{const date=value.trim();return /^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date?value:'[number]';}).replace(/\b(?:Welcome|Hello|Hi|Dear)\s+[^\n,]{2,60}/gi,'[greeting]').replace(/(?:歡迎|欢迎|您好)[^\n，,]{0,60}/g,'[greeting]');
  // A switch blanks the balances and keeps the previous card named for a moment. Wait for this card and its balance; a card that never shows one reads as what it shows.
  if(bank.startsWith('Amex ')&&/^\/dashboard\/?$/.test(location.pathname)&&contextIds.length===1){
-  const want=cards.find(c=>c.id===contextIds[0]),switcher=()=>query('button[aria-label="open_title"],[role="combobox"][aria-label="Open to manage your other accounts"]').filter(visible).map(e=>e.innerText||'').join('\n');
-  const balances=()=>(document.body?.innerText||'').split('\n').map(t=>t.trim()).filter(Boolean).filter((t,i,all)=>/^-?(?:HK)?\$/.test(t)&&/total balance|statement balance|minimum payment|tooltip/i.test(all[i-1]||'')||/membership rewards|美國運通積分計劃/i.test(all[i-1]||'')).join('|');
+  const want=cards.find(c=>c.id===contextIds[0]),switcher=()=>query(amex.toggle).filter(visible).map(e=>e.innerText||'').join('\n');
+  const {total,statement,minimum,tooltip,rewards,rewardsZh}=words.balanceLabels,amountLabel=new RegExp([total,statement,minimum,tooltip].map(esc).join('|'),'i'),pointsLabel=new RegExp([rewards,rewardsZh].map(esc).join('|'),'i');
+  const balances=()=>(document.body?.innerText||'').split('\n').map(t=>t.trim()).filter(Boolean).filter((t,i,all)=>/^-?(?:HK)?\$/.test(t)&&amountLabel.test(all[i-1]||'')||pointsLabel.test(all[i-1]||'')).join('|');
   const until=Date.now()+12000;let held='',since=0;
   while(want&&Date.now()<until){const now=balances(),ready=new RegExp('(?:^|[^0-9])'+want.tail+'(?:[^0-9]|$)').test(switcher())&&/\$/.test(now);if(!ready||now!==held){held=now;since=Date.now();}else if(Date.now()-since>=800)break;await new Promise(r=>setTimeout(r,200));}
  }
  const body=[document.body?.innerText||'',...roots.slice(1).flatMap(root=>[...root.children].filter(visible).map(e=>e.innerText||''))].join('\n');
  let selectedCardId=null;let matches=cards.filter(c=>new RegExp('(?:^|[^0-9])'+c.tail+'(?:[^0-9]|$)').test(body));
- if(bank.startsWith('Amex ')){const selected=query('button[aria-label=\"open_title\"],[role=\"combobox\"][aria-label=\"Open to manage your other accounts\"]').filter(visible).map(e=>e.innerText||'').join('\n');const scoped=cards.filter(c=>new RegExp('(?:^|[^0-9])'+c.tail+'(?:[^0-9]|$)').test(selected));if(scoped.length===1){matches=scoped;selectedCardId=scoped[0].id;}}
+ if(bank.startsWith('Amex ')){const selected=query(amex.toggle).filter(visible).map(e=>e.innerText||'').join('\n');const scoped=cards.filter(c=>new RegExp('(?:^|[^0-9])'+c.tail+'(?:[^0-9]|$)').test(selected));if(scoped.length===1){matches=scoped;selectedCardId=scoped[0].id;}}
  // HSBC repeats some ids on a hidden copy, so only the shown one counts.
  const hsbcById=id=>[...document.querySelectorAll(`[id="${id}"]`)].find(visible)||null;
  // A full number identifies a card by its last group only.
@@ -79,10 +84,10 @@ export async function capturePage(bank,cards,contextIds=[]){
 
  }
  // Without a model, this is what records a switched-to card's billing fields. The switcher already names the card, so only its billing block is read: activity rows below it print store numbers and other accounts.
- if(bank==='Amex US'&&selectedCardId&&self.CardyReader?.issuerBilling&&/^\/(?:dashboard|overview)\/?$/.test(location.pathname)){
-  const all=body.split('\n').map(t=>t.trim()).filter(Boolean),from=all.findIndex(t=>/^(?:(?:remaining )?statement balance|minimum payment due|your payment is due on|payment not required at this time|total balance)$/i.test(t)),totalAt=all.findIndex((t,i)=>i>=from&&/^total balance$/i.test(t)),card=matches.find(c=>c.id===selectedCardId);
+ if(bank==='Amex US'&&selectedCardId&&words.billing&&self.CardyReader?.issuerBilling&&/^\/(?:dashboard|overview)\/?$/.test(location.pathname)){
+  const all=body.split('\n').map(t=>t.trim()).filter(Boolean),{statement,remaining,minimum,dueOn,notRequired,total}=words.billing,whole=list=>new RegExp('^(?:'+list.map(esc).join('|')+')$','i'),from=all.findIndex(t=>whole([statement,remaining,minimum,dueOn,notRequired,total]).test(t)),totalAt=all.findIndex((t,i)=>i>=from&&whole([total]).test(t)),card=matches.find(c=>c.id===selectedCardId);
   const billingBlock=from<0?[]:all.slice(from,totalAt>=0?totalAt+3:from+24);
-  for(const item of billingBlock.length?self.CardyReader.issuerBilling(['••••'+card.tail,...billingBlock].join('\n'),bank,card,cards.filter(c=>c.id!==selectedCardId).map(c=>c.tail)):[]){const evidence='[C1]\n'+replace(item.evidence);blocks.push({id:'B'+(blocks.length+1),text:evidence});observations.push({...item,evidence});size+=evidence.length;}
+  for(const item of billingBlock.length?self.CardyReader.issuerBilling(['••••'+card.tail,...billingBlock].join('\n'),bank,card,cards.filter(c=>c.id!==selectedCardId).map(c=>c.tail),'C1',page):[]){const evidence='[C1]\n'+replace(item.evidence);blocks.push({id:'B'+(blocks.length+1),text:evidence});observations.push({...item,evidence});size+=evidence.length;}
  }
  if(citiBlock){
   for(const item of self.CardyReader.issuerBilling(citiBlock.block.join('\n'),bank,matches[0])){const evidence='[C1]\n'+replace(item.evidence);blocks.push({id:'B'+(blocks.length+1),text:evidence});observations.push({...item,evidence});size+=evidence.length;}
@@ -107,13 +112,14 @@ export async function capturePage(bank,cards,contextIds=[]){
    const evidence='[C1]\n'+replace(item.evidence);blocks.push({id:'B'+(blocks.length+1),text:evidence});observations.push({...item,evidence});size+=evidence.length;
   }
  }
- if(bank.startsWith('Amex ')&&selectedCardId){const line=body.split('\n').map(t=>t.trim()).find(t=>/^AutoPay (?:On|Off)$/i.test(t));if(line){const evidence='[C1]\n'+line;blocks.push({id:'B'+(blocks.length+1),text:evidence});observations.push({kind:'billing',cardId:'C1',key:'autopay',title:'AutoPay',value:null,currency:aliases[0].currency,date:'',status:/Off$/i.test(line)?'off':'on',evidence});}}
+ if(bank.startsWith('Amex ')&&selectedCardId){const line=body.split('\n').map(t=>t.trim()).find(t=>new RegExp('^'+esc(words.accountLabels.autoPay)+' (?:On|Off)$','i').test(t));if(line){const evidence='[C1]\n'+line;blocks.push({id:'B'+(blocks.length+1),text:evidence});observations.push({kind:'billing',cardId:'C1',key:'autopay',title:'AutoPay',value:null,currency:aliases[0].currency,date:'',status:/Off$/i.test(line)?'off':'on',evidence});}}
  const period=bank.startsWith('Amex ')&&location.pathname.startsWith('/activity')?body.split('\n').map(s=>s.trim()).find(s=>/^\d{1,2}\s+[A-Za-z]+(?:\s+20\d{2})?\s*[-–]\s*\d{1,2}\s+[A-Za-z]+\s+20\d{2}$/.test(s)):null;
  // A displayed programme heading followed by a single printed integer is a
  // card observation, never proof that two cards share a rewards account.
  if(bank.startsWith('Amex ')&&matches.length===1){
+  const {programme,zhHant,zhHans}=words.rewardHeadings,programmeHeading=new RegExp('^(?:'+esc(programme)+'\\s*[®™]?(?:\\s*Points)?|'+esc(zhHant)+'|'+esc(zhHans)+')$','i');
   for(const h of query('h1,h2,h3,h4')){
-   const title=(h.innerText||'').replace(/\s+/g,' ').trim();if(!visible(h)||!/^(?:Membership Rewards\s*[®™]?(?:\s*Points)?|美國運通積分計劃|美国运通积分计划)$/i.test(title))continue;
+   const title=(h.innerText||'').replace(/\s+/g,' ').trim();if(!visible(h)||!programmeHeading.test(title))continue;
    let parent=h;for(let depth=0;depth<3&&parent.parentElement;depth++){
     parent=parent.parentElement;const text=(parent.innerText||'').trim();if(text.length>800)break;
     const lines=text.split('\n').map(s=>s.trim()).filter(s=>s&&!/^[®™]$/.test(s));const index=lines.findIndex(s=>s.replace(/[®™]/g,'').trim()===title.replace(/[®™]/g,'').trim());const line=lines[index+1];
@@ -143,9 +149,11 @@ export async function capturePage(bank,cards,contextIds=[]){
   }
  }
  const offerLabel=e=>(e.innerText||e.getAttribute('aria-label')||(e.id?document.querySelector('label[for="'+CSS.escape(e.id)+'"]')?.innerText:'')||'').trim();
- const findOfferView=()=>[...document.querySelectorAll('[role=radio][aria-checked=true],input[type=radio]:checked,[role=tab][aria-selected=true]')].find(e=>visible(e)&&/^(?:Available|可用|已儲存至卡中|Added to Card|Registered to Card)(?:\s*\(\d+\))?$/i.test(offerLabel(e)));
- let selectedOffer=findOfferView();let offerView=selectedOffer?(/^(?:Available|可用)/i.test(offerLabel(selectedOffer))?'available':'added'):null;
- const offerNodeShown=e=>{for(let n=e;n;n=n.parentElement){const style=getComputedStyle(n);if(n.hidden||n.getAttribute('aria-hidden')==='true'||['SCRIPT','STYLE','TEMPLATE'].includes(n.tagName)||style.display==='none'||style.visibility==='hidden')return false;if(n.getAttribute('aria-label')==='offer info')break;}return true;};
+ const tabs=amex?words.offerTabs:null,counted=list=>new RegExp('^(?:'+list.map(esc).join('|')+')(?:\\s*\\(\\d+\\))?$','i');
+ const anyTab=tabs&&counted([tabs.available,tabs.availableZh,tabs.saved,tabs.added,tabs.registered]),availableTab=tabs&&new RegExp('^(?:'+esc(tabs.available)+'|'+esc(tabs.availableZh)+')','i');
+ const findOfferView=()=>!anyTab?undefined:[...document.querySelectorAll('[role=radio][aria-checked=true],input[type=radio]:checked,[role=tab][aria-selected=true]')].find(e=>visible(e)&&anyTab.test(offerLabel(e)));
+ let selectedOffer=findOfferView();let offerView=selectedOffer?(availableTab.test(offerLabel(selectedOffer))?'available':'added'):null;
+ const offerNodeShown=e=>{for(let n=e;n;n=n.parentElement){const style=getComputedStyle(n);if(n.hidden||n.getAttribute('aria-hidden')==='true'||['SCRIPT','STYLE','TEMPLATE'].includes(n.tagName)||style.display==='none'||style.visibility==='hidden')return false;if(n.getAttribute('aria-label')===words.offerLabels.info)break;}return true;};
  const offerContent=e=>{const paragraphs=[...e.querySelectorAll('p')].filter(offerNodeShown).map(p=>(p.innerText||p.textContent||'').trim());const leaves=[...e.querySelectorAll('*')].filter(n=>!n.children.length&&offerNodeShown(n)).map(n=>(n.textContent||'').trim()).filter(Boolean);return {paragraphs,text:[...new Set([...paragraphs,...leaves])].join('\n')};};
  // The Amex offer-info region supplies merchant, terms, expiry and an explicit
  // Add-to-card control. Read its label; never invoke that control.
@@ -153,11 +161,11 @@ export async function capturePage(bank,cards,contextIds=[]){
   const initialY=window.scrollY,offerRegionsSeen=new Set();let expected=null,stableEnd=0;
   if(initialY){window.scrollTo({top:0,behavior:'instant'});await new Promise(r=>setTimeout(r,200));}
   for(let pass=0;pass<12;pass++){
-  selectedOffer=findOfferView();offerView=selectedOffer?(/^(?:Available|可用)/i.test(offerLabel(selectedOffer))?'available':'added'):null;const counter=selectedOffer&&offerLabel(selectedOffer).match(/\((\d+)\)/);expected=counter?Number(counter[1]):null;
+  selectedOffer=findOfferView();offerView=selectedOffer?(availableTab.test(offerLabel(selectedOffer))?'available':'added'):null;const counter=selectedOffer&&offerLabel(selectedOffer).match(/\((\d+)\)/);expected=counter?Number(counter[1]):null;
   const beforeCount=observations.filter(o=>o.kind==='offer').length;
-  for(const region of document.querySelectorAll('[aria-label="offer info"]')){
-   if(!visible(region)||observations.length>=500||size>400000)continue;const control=region.querySelector('button[aria-label^="Add to card offer:"]'),saved=offerView==='added';if(!control&&!saved)continue;
-   const content=offerContent(region),title=control?control.getAttribute('aria-label').replace(/^Add to card offer:\s*/,'').trim():(content.paragraphs[1]||region.querySelector('img[alt]')?.getAttribute('alt')||'').trim(),text=replace(content.text).trim();
+  for(const region of document.querySelectorAll(page.selectors.offers.region)){
+   if(!visible(region)||observations.length>=500||size>400000)continue;const control=region.querySelector(page.selectors.offers.add),saved=offerView==='added';if(!control&&!saved)continue;
+   const content=offerContent(region),title=control?control.getAttribute('aria-label').replace(new RegExp('^'+esc(words.offerLabels.addPrefix)+'\\s*'),'').trim():(content.paragraphs[1]||region.querySelector('img[alt]')?.getAttribute('alt')||'').trim(),text=replace(content.text).trim();
    if(!title||!text.includes(title)||text.length>1400)continue;
    const regionKey=region.id||title+'|'+text;if(offerRegionsSeen.has(regionKey))continue;offerRegionsSeen.add(regionKey);
    const evidence='[C1]\n'+text;blocks.push({id:'B'+(blocks.length+1),text:evidence});seen.add(text);size+=evidence.length;
@@ -188,7 +196,7 @@ export async function capturePage(bank,cards,contextIds=[]){
  const links=[];
  for(const a of query('a[href]')){if(!visible(a)||a.closest('footer,header,nav,[id=\"cardybara-bank-guide\"]'))continue;let label=replace(a.innerText||'').trim();if(/\/offers(?:\?|$)/.test(a.href))label='優惠 · '+label;if(/\/(?:activity(?:\/(?:recent|transactions))?|transactions)\/?(?:[?#]|$)/.test(a.href))label='交易 · '+label;if(label&&label.length<100)links.push({label,href:a.href});if(links.length>=150)break;}
  const empty=[];if(matches.length===1){const id=matches[0].id;const area=document.querySelector('main')?.innerText||'';if(/^\/activity(?:\/(?:recent|transactions|statement))?$/.test(location.pathname)&&/(?:您在此賬單週期內沒有賬項[。.]?|您在此账单周期内没有账项[。.]?|沒有最近交易|没有最近交易|No recent transactions|No transactions (?:to display|found)|You don.t have any transactions since your last statement\.)/i.test(area))empty.push({kind:'transaction',cardId:id})}
- if(selectedCardId){const currentHeader=citiBlock?citiBlock.heading:boaHeading?boaHeadingsNow():(bank==='HSBC HK'?hsbcIdentity():query('button[aria-label="open_title"],[role="combobox"][aria-label="Open to manage your other accounts"]').filter(visible).map(e=>e.innerText||'').join('\n'));const selected=cards.find(c=>c.id===selectedCardId);if(!new RegExp('(?:^|[^0-9])'+selected.tail+'(?:[^0-9]|$)').test(currentHeader))return {error:'document_changed'};}
+ if(selectedCardId){const currentHeader=citiBlock?citiBlock.heading:boaHeading?boaHeadingsNow():(bank==='HSBC HK'?hsbcIdentity():query(amex?.toggle||'[data-no-switcher]').filter(visible).map(e=>e.innerText||'').join('\n'));const selected=cards.find(c=>c.id===selectedCardId);if(!new RegExp('(?:^|[^0-9])'+selected.tail+'(?:[^0-9]|$)').test(currentHeader))return {error:'document_changed'};}
  if(bank==='HSBC HK'&&selectedCardId){const area=query('.cc-transaction-history-container p.zero-transaction').find(visible);if(area&&/^There are no transactions to display\.$/i.test(area.innerText.trim())&&!query('#loading-spinner').some(visible))empty.push({kind:'transaction',cardId:selectedCardId});}
  const coverage=[];
  if(bank.startsWith('Amex ')&&matches.length===1&&location.pathname.startsWith('/offers')&&selectedOffer){const counter=offerLabel(selectedOffer).match(/\((\d+)\)/);if(counter)coverage.push({kind:'offer',cardId:matches[0].id,view:offerView,expected:Number(counter[1]),confirmedEmpty:/(?:No offers (?:are )?available|You have no (?:available|registered) offers|暫時未有(?:可用)?優惠|暂时没有(?:可用)?优惠)/i.test(document.querySelector('main')?.innerText||body)});}

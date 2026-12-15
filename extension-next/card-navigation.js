@@ -1,11 +1,15 @@
 // Exact, read-only account selector observed on the Amex dashboard.
 // Never accepts model-generated selectors or clicks financial action controls.
-export async function amexCards(action,tail){
+// The selectors and labels are the recipe's page data (PROVIDERS[bank].page, #1175); without it nothing is read or
+// clicked. The pages these functions act on stay in code.
+export async function amexCards(action,tail,cards=[],page=null){
+ const sel=page?.selectors?.accounts,words=page?.labels?.accountLabels;if(!sel||!words)return [];
  if(location.hostname!=='global.americanexpress.com'||!/^\/(?:dashboard|overview|rewards(?:\/summary)?|offers(?:\/(?:eligible|enrolled|redeemed))?)\/?$/.test(location.pathname))return [];
  const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
  // The US overview lists each account as a tile instead of a menu. A deposit account's tile says Available Balance.
  if(/^\/overview\/?$/.test(location.pathname)&&(document.documentElement.lang||'').toLowerCase()==='en-us'){
-  const tilesNow=()=>[...document.querySelectorAll('[id^="tile-"][id$="-name"]')].filter(visible).map(e=>e.closest('[role="button"]')).filter(e=>e&&!/^available balance$/im.test(e.innerText||''));
+  const deposit=e=>(e.innerText||'').split('\n').some(l=>l.toLowerCase()===words.depositTile.toLowerCase());
+  const tilesNow=()=>[...document.querySelectorAll(sel.tileName)].filter(visible).map(e=>e.closest(sel.tileRoot)).filter(e=>e&&!deposit(e));
   const end=Date.now()+4000;let tiles=tilesNow();while(!tiles.length&&action!=='close'&&Date.now()<end){await new Promise(r=>setTimeout(r,150));tiles=tilesNow();}
   if(tiles.length||action==='close'){
    const tailOf=e=>(e.innerText||'').match(/[•*]{2,}\s*(\d{4,5})(?!\d)/)?.[1];
@@ -14,13 +18,13 @@ export async function amexCards(action,tail){
    return [];
   }
  }
- const toggle=[...document.querySelectorAll('button[aria-label="open_title"],[role="combobox"][aria-label="Open to manage your other accounts"]')].find(visible);if(!toggle)return [];
- let existing=[...document.querySelectorAll('button[aria-label="rowLevelAriaLabel"],#simple-switcher-listbox [role="option"]')].filter(visible);
+ const toggle=[...document.querySelectorAll(sel.toggle)].find(visible);if(!toggle)return [];
+ let existing=[...document.querySelectorAll(sel.rows)].filter(visible);
  if(action!=='close'&&!existing.length)toggle.click();
  const until=Date.now()+3000;let rows=[];
- while(Date.now()<until){rows=[...document.querySelectorAll('button[aria-label="rowLevelAriaLabel"],#simple-switcher-listbox [role="option"]')].filter(visible);if(rows.length||action==='close')break;await new Promise(r=>setTimeout(r,150));}
+ while(Date.now()<until){rows=[...document.querySelectorAll(sel.rows)].filter(visible);if(rows.length||action==='close')break;await new Promise(r=>setTimeout(r,150));}
  const tails=rows.map(e=>(e.innerText||'').match(/[•*]{2,}\s*(\d{4,5})(?!\d)/)?.[1]).filter(Boolean);
- const close=()=>{if(toggle.getAttribute('role')==='combobox'&&toggle.getAttribute('aria-expanded')==='true'){toggle.click();return;}const e=[...document.querySelectorAll('button')].find(e=>visible(e)&&/^(關閉|关闭|Close)$/i.test((e.getAttribute('aria-label')||e.innerText).trim()));e?.click();};
+ const close=()=>{if(toggle.getAttribute('role')==='combobox'&&toggle.getAttribute('aria-expanded')==='true'){toggle.click();return;}const e=[...document.querySelectorAll('button')].find(e=>visible(e)&&[words.close,words.closeHant,words.closeHans].some(w=>w.toLowerCase()===(e.getAttribute('aria-label')||e.innerText).trim().toLowerCase()));e?.click();};
  if(action==='close'){if(rows.length)close();return [];}
  if(action==='list'){close();return tails;}
  if(action==='discover'){
@@ -32,10 +36,11 @@ export async function amexCards(action,tail){
  }
  close();return [];
 }
-export function amexSavedOffers(){
+export function amexSavedOffers(page=null){
+ const tabs=page?.labels?.offerTabs;if(!tabs)return false;
  if(location.hostname!=='global.americanexpress.com'||!/^\/offers(?:\/|$)/.test(location.pathname))return false;
  const text=e=>(e.innerText||e.getAttribute('aria-label')||(e.id?document.querySelector('label[for="'+CSS.escape(e.id)+'"]')?.innerText:'')||'').trim();
- const tab=[...document.querySelectorAll('[role=radio],input[type=radio],[role=tab]')].find(e=>/^(?:已儲存至卡中|Added to Card|Registered to Card)(?:\s*\(\d+\))?$/i.test(text(e)));
+ const tab=[...document.querySelectorAll('[role=radio],input[type=radio],[role=tab]')].find(e=>{const shown=text(e).replace(/\s*\(\d+\)$/,'').toLowerCase();return [tabs.saved,tabs.added,tabs.registered].some(t=>t.toLowerCase()===shown);});
  if(!tab||tab.getAttribute('aria-checked')==='true'||tab.getAttribute('aria-selected')==='true'||tab.checked||!tab.getClientRects().length)return false;
  tab.click();return true;
 }

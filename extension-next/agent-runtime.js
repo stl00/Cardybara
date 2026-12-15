@@ -14,7 +14,7 @@ export function createAgent({apply,changed}){
  async function capture(bank,cards,tabId,previous=null){
   if(!PROVIDERS[bank]||!connectable(bank)||!Array.isArray(cards)||!cards.length||cards.some(c=>!c.id||c.bank!==bank||!/^\d{4,5}$/.test(c.tail)||c.currency!==PROVIDERS[bank].currency))throw Error('invalid_scope');
   const tab=await chrome.tabs.get(tabId);if(!guidedPage(bank,tab.url))throw Error('wrong_bank_page');
-  const result=await chrome.scripting.executeScript({target:{tabId},func:capturePage,args:[bank,cards]});
+  const result=await chrome.scripting.executeScript({target:{tabId},func:capturePage,args:[bank,cards,[],PROVIDERS[bank].page||null]});
   if(result.length!==1||!result[0].documentId)throw Error('document_changed');const raw=result[0].result;
   if(raw?.error)throw Error(raw.error);if(!raw?.blocks?.length)throw Error('no_financial_text');
   const now=await chrome.tabs.get(tabId);if(now.url!==tab.url)throw Error('document_changed');

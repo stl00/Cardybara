@@ -92,9 +92,9 @@ test('bank guide resumes a new wallet after login without already knowing its ca
  const el=text=>({innerText:text,getClientRects:()=>[{}]});let password=true;
  const doc={body:{innerText:'Credit cards\nIHG Premier (...2345)'},querySelectorAll:s=>s==='input[type=password]'?(password?[el('')]:[]):s.startsWith('#CARD_ACCOUNTS')?[el('IHG Premier (...2345)')]:[]};
  const c={self:{CardyGuide:{mount:()=>{throw Error('old guide')}}},getComputedStyle:()=>({visibility:'visible'})};vm.createContext(c);vm.runInContext(readFileSync(new URL('../extension-next/guide.js',import.meta.url),'utf8'),c);assert.equal(c.self.CardyGuide.build,'new-user-2');
- assert.equal(c.cardyGuidePageReady({bank:'Chase',tails:[]},doc),false);password=false;
- assert.equal(c.cardyGuidePageReady({bank:'Chase',tails:[]},doc),true);
- assert.equal(c.cardyGuidePageReady({bank:'Chase',tails:['9999']},doc),false);
+ assert.equal(c.cardyGuidePageReady({bank:'Chase',page:PROVIDERS.Chase.page,tails:[]},doc),false);password=false;
+ assert.equal(c.cardyGuidePageReady({bank:'Chase',page:PROVIDERS.Chase.page,tails:[]},doc),true);
+ assert.equal(c.cardyGuidePageReady({bank:'Chase',page:PROVIDERS.Chase.page,tails:['9999']},doc),false);
  // HSBC prints full numbers in its rows. A deposit account's shape doesn't count as signed in with a card.
  for(const [row,ready] of [['Card\n4000-0000-0000-1234',true],['Deposit\n111-222222-333',false]])assert.equal(c.cardyGuidePageReady({bank:'HSBC HK',tails:[]},{body:{innerText:row},querySelectorAll:s=>s==='input[type=password]'?[]:s.includes('account-container')?[el(row)]:[]}),ready,row);
  // SC HK prints no masked tail: signed-in pages are ready with or without registered cards, and a code prompt is not.
@@ -103,8 +103,8 @@ test('bank guide resumes a new wallet after login without already knowing its ca
  c.location=previousLocation;
  // The guide recognises the masked forms discovery accepts, on any bank.
  for(const [text,ready] of [['Visa ending in 1234',true],['信用卡 尾號 1234',true],['Visa 1234',false],['Pending 1234',false],['Spending 2030',false]])assert.equal(c.cardyGuidePageReady({bank:'BOA',tails:[]},{body:{innerText:text},querySelectorAll:s=>s==='input[type=password]'?[]:[el(text)]}),ready,text);
- assert.equal(c.cardyGuidePageReady({bank:'Chase',tails:['2345']},doc),true);
- doc.querySelectorAll=()=>[];assert.equal(c.cardyGuidePageReady({bank:'Chase',tails:[]},doc),false);
+ assert.equal(c.cardyGuidePageReady({bank:'Chase',page:PROVIDERS.Chase.page,tails:['2345']},doc),true);
+ doc.querySelectorAll=()=>[];assert.equal(c.cardyGuidePageReady({bank:'Chase',page:PROVIDERS.Chase.page,tails:[]},doc),false);
 });
 
 test('Amex Canada is archived: off by default, code kept, and a wallet holding it keeps its records',async()=>{

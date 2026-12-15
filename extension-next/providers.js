@@ -38,7 +38,9 @@ export const FIELDS=['balance','available','statement','statementClosing','minim
 
 // A region-selected Amex login may redirect to its shared overview. Read only
 // registered, globally unique card tails there; reader locale/currency checks remain.
+// The shared paths are the recipe's page data (#1175); without them none is shared. The refusal of money and
+// enrolment paths below stays in code, so no recipe can open one.
 export function guidedPage(bank,href){
  if(allowed(bank,href))return true;
- try{const u=new URL(href);return bank.startsWith('Amex ')&&u.protocol==='https:'&&!u.username&&!u.password&&(!u.port||u.port==='443')&&u.hostname==='global.americanexpress.com'&&/^\/(overview|dashboard|rewards|benefits|card-benefits|offers|activity)(?:\/|$)/.test(u.pathname)&&(!/(?:redeem|enroll|activate|transfer|payment|logout|signout)/i.test(u.pathname)||/^\/offers\/(?:enrolled|eligible|redeemed)$/.test(u.pathname));}catch{return false;}
+ try{const u=new URL(href);return bank.startsWith('Amex ')&&u.protocol==='https:'&&!u.username&&!u.password&&(!u.port||u.port==='443')&&u.hostname==='global.americanexpress.com'&&!!PROVIDERS[bank]?.page?.paths?.sharedOverview?.some(path=>u.pathname===path||u.pathname.startsWith(path+'/'))&&(!/(?:redeem|enroll|activate|transfer|payment|logout|signout)/i.test(u.pathname)||/^\/offers\/(?:enrolled|eligible|redeemed)$/.test(u.pathname));}catch{return false;}
 }

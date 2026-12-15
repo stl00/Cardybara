@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {validateModel} from '../extension-next/agent-core.js';
+import {PROVIDERS as PACKAGED_PROVIDERS} from '../extension-next/providers.js';
+const chasePage=PACKAGED_PROVIDERS.Chase.page;
+const amexPage=PACKAGED_PROVIDERS['Amex US'].page;
 const context={self:{}};vm.createContext(context);
 vm.runInContext(fs.readFileSync(new URL('../extension-next/reader.js',import.meta.url),'utf8'),context);
 const reader=context.self.CardyReader;
@@ -11,7 +14,7 @@ const hsbcFixture=JSON.parse(fs.readFileSync(new URL('./fixtures/banks/hsbc-hk-c
 test('HSBC zh-HK labels: a debt reads positive, and the current minimum and last statement stay apart',()=>{
  const f=JSON.parse(fs.readFileSync(new URL('./fixtures/banks/hsbc-hk-zh-card-details.json',import.meta.url),'utf8'));
  assert.deepEqual(JSON.parse(JSON.stringify(reader.parseAccount(f.text,f.bank,f.card,f.locale,'2030-01-01T00:00:00Z').fields)),f.expected);
- assert.deepEqual(JSON.parse(JSON.stringify(reader.issuerDue(f.text.split('\n'),f.bank,f.card).map(i=>[i.key,i.date]))),[['due','2030-12-19']]);
+ assert.deepEqual(JSON.parse(JSON.stringify(reader.issuerDue(f.text.split('\n'),f.bank,f.card,'C1',amexPage).map(i=>[i.key,i.date]))),[['due','2030-12-19']]);
 });
 test('HSBC detail labels preserve credit sign and explicit zero statement/minimum',()=>{
  const f=hsbcFixture;
@@ -84,8 +87,8 @@ test('HK unpaid statement remains distinct from a credit statement closing balan
 });
 test('Chase detail keeps current debt, remaining bill, historical bill, due date and autopay separate',()=>{
  const card={id:'freedom',tail:'1234',currency:'USD'},p={title:'Freedom Unlimited (...1234)',fields:{currentBalance:'$44.98\n|\nShow details','lastStatementBalance-dataItem':'Last statement balance\n$44.98','remainingStatementBalance-dataItem':'$0.00','minimumPaymentDue-dataItem':'$20.00','autoPay-dataItem':'Automatic payments\nOn\n|\nDetails','ultimateRewards-dataItem':'Ultimate Rewards® points\n35,612\n|Redeem'},dataItems:[{key:'nextPaymentDueDate-dataItem',text:'Payment due date\nNov 19, 2026'}],tables:[]};
- const r=reader.chaseDetail(p,card);assert.equal(r.items.find(i=>i.key==='statement').value,0);assert.equal(r.items.find(i=>i.key==='statementClosing').value,44.98);assert.equal(r.items.find(i=>i.key==='due').date,'2026-11-19');assert.equal(r.items.find(i=>i.key==='autopay').status,'on');assert.equal(r.items.find(i=>i.kind==='reward').value,35612);
- assert.equal(reader.chaseDetail(p,{...card,tail:'5678'}).items.length,0);
+ const r=reader.chaseDetail(p,card,'C1',chasePage);assert.equal(r.items.find(i=>i.key==='statement').value,0);assert.equal(r.items.find(i=>i.key==='statementClosing').value,44.98);assert.equal(r.items.find(i=>i.key==='due').date,'2026-11-19');assert.equal(r.items.find(i=>i.key==='autopay').status,'on');assert.equal(r.items.find(i=>i.kind==='reward').value,35612);
+ assert.equal(reader.chaseDetail(p,{...card,tail:'5678'},'C1',chasePage).items.length,0);
 });
 test('Chase transaction dates are fully evidenced and repeated credits remain separate',()=>{
  const row={date:'10/18/2026',description:'TEST REFUND\nTEST REFUND',amount:'−$23.74'},card={currency:'USD'};
@@ -93,28 +96,28 @@ test('Chase transaction dates are fully evidenced and repeated credits remain se
  for(const date of ['10/18','02/30/2026','Oct 18'])assert.equal(reader.chaseTransactions([{...row,date}],card).items.length,0);
 });
 test('Chase offer summaries distinguish already added offers and reject unsupported status',()=>{
- const card={currency:'USD'},a=reader.chaseOffer({label:'1 of 20 Shop Name Up to 5% back Expiring soon Add Offer'},card),b=reader.chaseOffer({label:'19 of 20 Test Video $11 cash back 9 days left Success Added'},card);
- assert.equal(a.title,'Shop Name');assert.equal(a.status,'available');assert.equal(b.title,'Test Video');assert.equal(b.status,'added');assert.equal(b.date,'');assert.equal(reader.chaseOffer({label:'1 of 20 Shop Name 5% cash back'},card),null);
+ const card={currency:'USD'},a=reader.chaseOffer({label:'1 of 20 Shop Name Up to 5% back Expiring soon Add Offer'},card,'C1','',chasePage),b=reader.chaseOffer({label:'19 of 20 Test Video $11 cash back 9 days left Success Added'},card,'C1','',chasePage);
+ assert.equal(a.title,'Shop Name');assert.equal(a.status,'available');assert.equal(b.title,'Test Video');assert.equal(b.status,'added');assert.equal(b.date,'');assert.equal(reader.chaseOffer({label:'1 of 20 Shop Name 5% cash back'},card,'C1','',chasePage),null);
 });
 test('Chase benefit states require printed evidence and period gauge keeps 150 distinct from annual 300',()=>{
- const c={currency:'USD'},e=reader.chaseBenefitText('Complimentary membership*\nActivation required',c);assert.equal(e.status,'requires_activation');assert.equal(e.value,null);
- assert.equal(reader.chaseBenefitText('Complimentary membership*\nActivated\nActivation required',c),null);
- const items=reader.chaseBenefitGauge('$300 Annual Dining Credit*','$0/$150','Good through 12/31/2026',c);assert.equal(items[0].key,'credit_progress');assert.equal(items[0].value,0);assert.equal(items[1].key,'credit_limit');assert.equal(items[1].value,150);assert.equal(items[0].date,'2026-12-31');
+ const c={currency:'USD'},e=reader.chaseBenefitText('Complimentary membership*\nActivation required',c,'C1',chasePage);assert.equal(e.status,'requires_activation');assert.equal(e.value,null);
+ assert.equal(reader.chaseBenefitText('Complimentary membership*\nActivated\nActivation required',c,'C1',chasePage),null);
+ const items=reader.chaseBenefitGauge('$300 Annual Dining Credit*','$0/$150','Good through 12/31/2026',c,'C1','',chasePage);assert.equal(items[0].key,'credit_progress');assert.equal(items[0].value,0);assert.equal(items[1].key,'credit_limit');assert.equal(items[1].value,150);assert.equal(items[0].date,'2026-12-31');
 });
 
 const issuer=name=>JSON.parse(fs.readFileSync(new URL('./fixtures/banks/'+name+'.json',import.meta.url),'utf8'));
 const fieldsOf=items=>Object.fromEntries(items.map(i=>[i.key,['due','statementDate'].includes(i.key)?i.date:['paymentStatus','duePartial'].includes(i.key)?i.title:i.value]));
 for(const name of ['boa-card-details','boa-no-payment','sc-hk-zh-card-details','sc-hk-en-card-details','citi-card-details','citi-no-payment','citi-credit-balance'])test('issuer rules read billing fields and pass the validator: '+name,()=>{
- const f=issuer(name),items=JSON.parse(JSON.stringify(reader.issuerBilling(f.text,f.bank,f.card)));
+ const f=issuer(name),items=JSON.parse(JSON.stringify(reader.issuerBilling(f.text,f.bank,f.card,[],'C1',amexPage)));
  assert.deepEqual(fieldsOf(items),f.expected);
  const snapshot={bank:f.bank,region:f.bank==='SC HK'?'HK':'US',page:'https://example.test/account',capturedAt:'2030-01-01T00:00:00Z',aliases:[{id:'C1',cardId:f.card.id,currency:f.card.currency}],blocks:items.map(i=>({text:i.evidence})),links:[]};
  const checked=validateModel({items,nextLinkId:null},snapshot);assert.deepEqual(checked.rejected,[]);assert.equal(checked.items.length,items.length);
  // Results do not change with the product name.
- const renamed=f.text.replace(/Numbat Voyager|Bilby|Kakapo|Tuatara|Wallaby Traveler|Dingo/,'Another Product');assert.deepEqual(fieldsOf(reader.issuerBilling(renamed,f.bank,f.card)),f.expected);
+ const renamed=f.text.replace(/Numbat Voyager|Bilby|Kakapo|Tuatara|Wallaby Traveler|Dingo/,'Another Product');assert.deepEqual(fieldsOf(reader.issuerBilling(renamed,f.bank,f.card,[],'C1',amexPage)),f.expected);
 });
 test('a Citi US credit statement balance is the statement closing balance, by sign alone (#982)',async()=>{
  const {mvpSummary}=await import('../extension-next/mvp.js'),{applyAgentRecords}=await import('../src/agentData.js');
- const f=issuer('citi-credit-balance'),items=JSON.parse(JSON.stringify(reader.issuerBilling(f.text,f.bank,f.card)));
+ const f=issuer('citi-credit-balance'),items=JSON.parse(JSON.stringify(reader.issuerBilling(f.text,f.bank,f.card,[],'C1',amexPage)));
  assert.equal(items.some(i=>i.key==='statement'),false,'no statement amount is invented from a credit');
  const snapshot={bank:f.bank,region:'US',page:'https://example.test/account',capturedAt:'2030-01-01T00:00:00Z',aliases:[{id:'C1',cardId:f.card.id,currency:f.card.currency}],blocks:items.map(i=>({text:i.evidence})),links:[]};
  const checked=validateModel({items,nextLinkId:null},snapshot);assert.deepEqual(checked.rejected,[]);
@@ -123,7 +126,7 @@ test('a Citi US credit statement balance is the statement closing balance, by si
  const c=applyAgentRecords({cards:[card]},checked.items.map(i=>({...i,cardId:f.card.id,bank:f.bank,method:'rules',page:snapshot.page,region:'US',capturedAt:'2030-01-02T00:00:00Z'}))).cards[0];
  assert.equal(c.statementClosing,-45);assert.equal(c.balance,-45);assert.equal(c.statement,undefined);
  // A zero or positive amount keeps today's mapping.
- for(const amount of ['$0.00','$45.00']){const r=fieldsOf(reader.issuerBilling(f.text.replace('Last Statement Balance\n-$45.00','Last Statement Balance\n'+amount),f.bank,f.card));assert.equal(r.statement,amount==='$0.00'?0:45);assert.equal(r.statementClosing,undefined);}
+ for(const amount of ['$0.00','$45.00']){const r=fieldsOf(reader.issuerBilling(f.text.replace('Last Statement Balance\n-$45.00','Last Statement Balance\n'+amount),f.bank,f.card,[],'C1',amexPage));assert.equal(r.statement,amount==='$0.00'?0:45);assert.equal(r.statementClosing,undefined);}
  // The change is scoped to Citi US: BOA keeps its mapping.
  assert.equal(fieldsOf(reader.issuerBilling(f.text,'BOA',f.card)).statement,-45);
 });
@@ -177,7 +180,7 @@ test('Amex HK statement: the remaining balance when printed, otherwise the state
  const noPay=run('未繳付月結單結欠\nHK$0.00\n暫時毋須付款\n總結欠\n-HK$1,234.50');assert.deepEqual(noPay.find(i=>i[0]==='balance'),['balance',-1234.5]);assert.ok(noPay.some(i=>i[0]==='paymentStatus'));
 });
 test('Amex US prints its due date on the next line, and a missing year stays missing',()=>{
- const due=text=>JSON.parse(JSON.stringify(reader.issuerDue(text.split('\n'),'Amex US',{tail:'12345',currency:'USD'}))).map(i=>[i.key,i.date||i.title]);
+ const due=text=>JSON.parse(JSON.stringify(reader.issuerDue(text.split('\n'),'Amex US',{tail:'12345',currency:'USD'},'C1',amexPage))).map(i=>[i.key,i.date||i.title]);
  assert.deepEqual(due('Your Payment is Due on\nNovember 19'),[['duePartial','November 19']]);
  assert.deepEqual(due('Your Payment is Due on\nNovember 19, 2030'),[['due','2030-11-19']]);
  assert.deepEqual(due('Your Payment is Due on\nMake Payment'),[]);
@@ -189,7 +192,7 @@ test('the validator accepts a yearless Amex US due date only as printed',async()
  assert.equal(billingObservation(item('February 30','[C1]\nYour Payment is Due on\nFebruary 30')),false);
 });
 test('Amex US billing from its card page, with the wording it prints',()=>{
- const card={id:'us',bank:'Amex US',tail:'12345',currency:'USD'},run=(text,other=[])=>JSON.parse(JSON.stringify(reader.issuerBilling(text,'Amex US',card,other)));
+ const card={id:'us',bank:'Amex US',tail:'12345',currency:'USD'},run=(text,other=[])=>JSON.parse(JSON.stringify(reader.issuerBilling(text,'Amex US',card,other,'C1',amexPage)));
  const owed='Quokka ••••12345\nStatement Balance\nMore info on statement_balance_tooltip\n$321.00\nSep 22 - Oct 21\nYour Payment is Due on\nNovember 19\nMinimum Payment Due\nMore info on minimum_payment_due_tooltip\n$35.00\nTotal Balance\nMore info on total_balance_tooltip\n$1,234.56';
  assert.deepEqual(Object.fromEntries(run(owed).map(i=>[i.key,i.value??i.title])),{balance:1234.56,statement:321,minimum:35,duePartial:'November 19'});
  assert.deepEqual(run(owed+'\nOther ••••67890',['67890']),[],'another registered card on the page stops it');
@@ -197,7 +200,7 @@ test('Amex US billing from its card page, with the wording it prints',()=>{
  assert.ok(!run(owed+'\nPayment not required at this time').some(i=>i.key==='paymentStatus'),'a minimum or due date outranks the notice');
 });
 test('Amex US due date: labelled full date only',()=>{
- const due=text=>JSON.parse(JSON.stringify(reader.issuerDue(text.split('\n'),'Amex US',{tail:'12345',currency:'USD'})));
+ const due=text=>JSON.parse(JSON.stringify(reader.issuerDue(text.split('\n'),'Amex US',{tail:'12345',currency:'USD'},'C1',amexPage)));
  assert.equal(due('Payment Due Date\nDec 19, 2030')[0].date,'2030-12-19');assert.equal(due('Payment Due Date\n12/03/2030')[0].date,'2030-12-03');assert.equal(due('Payment Due Date\nDec 19').length,0);assert.equal(due('Minimum Amount Due\n$0.00').length,0);
 });
 test('Citi US reads month-first dates, leaves missing fields unknown and reports rewards as not collected',async()=>{
