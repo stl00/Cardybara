@@ -85,6 +85,9 @@ const bankWords = `['连接银行','連接銀行','Connect bank']`;
 // The wallet's own Chase connect button on its connections page, which exists only with collection.
 const clickConnect = `(()=>{const want=${bankWords};const card=[...document.querySelectorAll('.account-connection')].find(c=>c.querySelector('.ant-card-head')?.textContent.includes('Chase'));const b=card&&[...card.querySelectorAll('button')].find(b=>want.includes(b.textContent.trim()));if(!b)return false;b.click();return true;})()`;
 const hasConnections = `!!document.querySelector('.account-connection')`;
+// The connector's ready answer has reached the wallet. The connect button shows as soon as the bridge exists, but a click
+// before this opens the setup dialog instead of starting a read, so the tests wait for it before the first click.
+const connectorReady = `!!document.querySelector('.page-connections .connection-indicator.ready')`;
 const navHasConnections = `[...document.querySelectorAll('.ant-menu-item,.mobile-tab')].some(e=>/银行连接|銀行連接|Bank connections/.test(e.textContent))`;
 // Clicks the visible button whose text includes `text` (inside `scope`), if there is one.
 const clickButton = (text, scope = 'body') => `(()=>{const b=[...document.querySelectorAll(${JSON.stringify(scope + ' button')})].find(b=>b.offsetParent&&b.textContent.includes(${JSON.stringify(text)}));if(!b||b.disabled)return false;b.click();return true;})()`;
@@ -115,6 +118,7 @@ test('the PWA connects, stops, reads, shows the bank tab and makes a problem rep
     const waitOnBank = async (onBank, expression, what) => { for (let i = 0; i < 200; i++) { if (await onBank(expression)) return; await c.pause(100); } assert.fail('timed out on the bank page waiting for ' + what); };
     // platform.collection exists: the connections page shows the bank cards, and Chase connects from it.
     await c.evaluate('location.hash="connections"');
+    await c.until(connectorReady, 'the connector ready on the PWA connections page', 20000);
     await c.until(clickConnect, 'the Chase connect button on the PWA connections page', 20000);
     // The connector opens the bank; the synthetic page asks for a sign-in, which the owner would do.
     let onBank = await attachBank();
@@ -188,9 +192,18 @@ test('the PWA finds the unpacked dev build by its own id and starts a read throu
     assert.equal(c.connectorId, idFromKey(release.devConnectorKey), 'Chrome gave the dev build the id of release.json devConnectorKey');
     await c.goto('/');
     await c.evaluate('location.hash="connections"');
+    await c.until(connectorReady, 'the dev connector ready on the PWA connections page', 30000);
     await c.until(clickConnect, 'the Chase connect button on the PWA connections page', 30000);
     for (let i = 0; i < 300 && !env.requests.some(r => r.startsWith(BANK_HOST)); i++) await c.pause(100);
-    assert.ok(env.requests.some(r => r.startsWith(BANK_HOST)), 'the dev build opened the synthetic bank');
+    if (!env.requests.some(r => r.startsWith(BANK_HOST))) {
+      // What the page and the dev worker saw, so a failure on CI says why (synthetic data only).
+      const page = await c.evaluate(`document.querySelector('.page-connections')?.innerText.slice(0,600)||''`).catch(e => String(e));
+      const worker = (await c.browser('Target.getTargets')).targetInfos.filter(x => x.url.startsWith(`chrome-extension://${c.connectorId}/`));
+      let stored = '';
+      const sw = worker.find(x => x.type === 'service_worker');
+      if (sw) { const {sessionId} = await c.browser('Target.attachToTarget', {targetId: sw.targetId, flatten: true}); stored = (await c.browser('Runtime.evaluate', {expression: `chrome.storage.local.get(null).then(s=>JSON.stringify(s).slice(0,1500))`, awaitPromise: true, returnByValue: true}, sessionId)).result.value; }
+      assert.fail('the dev build opened the synthetic bank; page: ' + JSON.stringify(page) + '; targets: ' + JSON.stringify(worker.map(x => x.type + ' ' + x.url)) + '; storage: ' + stored + '; requests: ' + JSON.stringify(env.requests.slice(-10)) + '; errors: ' + JSON.stringify(c.errors.slice(-5)));
+    }
     await c.until(clickButton('停止本轮刷新'), 'the stop button on the PWA', 20000);
     await c.until(`!(${buttonShown('停止本轮刷新')})`, 'the run stopped', 20000);
   }, opts(env, {origin: APP_ORIGIN, connector: env.ext}));
