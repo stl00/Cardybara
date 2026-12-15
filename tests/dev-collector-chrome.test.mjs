@@ -306,7 +306,7 @@ test('Amex US: overview tiles give cards only, and each card reads after its bal
   const exec=(func,args=[])=>chrome.scripting.executeScript({target:{tabId:tab.id},func,args}).then(r=>r[0].result);
   await exec(()=>{document.getElementById('sign-in').click();});
   await chrome.scripting.executeScript({target:{tabId:tab.id},files:['reader.js']});
-  const found=await exec(discoverVisibleCards,['Amex US',['en-US']]);
+  const found=await exec(discoverVisibleCards,['Amex US',['en-US'],PROVIDERS['Amex US'].page]);
   assert.deepEqual(found.cards,[{tail:'12345',name:'Synthetic Numbat Card'},{tail:'67890',name:'Synthetic Bilby Card'}],'no deposit account, no other mention');assert.equal(found.skipped,1);
   const cards=found.cards.map(c=>({id:'c'+c.tail,bank:'Amex US',tail:c.tail,currency:'USD'}));
   const {chooseBankTab}=await import('../extension-next/bank-tabs.js'),current=await chrome.tabs.get(tab.id);
