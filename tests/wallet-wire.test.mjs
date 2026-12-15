@@ -56,16 +56,16 @@ test('a malformed short form is refused, not read as empty',()=>{
  for(const d of broken)assert.throws(()=>migrateWalletDocument(d),/invalid_wallet_document/);
 });
 
-test('older documents and backups still read, and a build older than this one does not write over a version 8 copy',()=>{
- assert.equal(WALLET_FORMAT_VERSION,8);
+test('older documents and backups still read, and a build older than this one does not write over a newer copy',()=>{
+ assert.equal(WALLET_FORMAT_VERSION,9);
  const v7={formatVersion:7,personalBenefits:{schema:1,events:[ev(2),ev(1)]},paymentMarks:{schema:1,marks:MARKS.slice(0,2)}};
  const d=migrateWalletDocument(v7);
- assert.equal(d.formatVersion,8);
+ assert.equal(d.formatVersion,9);
  assert.deepEqual(d.personalBenefits.events.map(e=>e.id),[ev(1).id,ev(2).id]);
  assert.equal(d.paymentMarks.marks.length,2);
  // A version 7 build compares against its own version, which is how it refuses this one.
  assert.equal(isNewerWalletDocument({formatVersion:WALLET_FORMAT_VERSION+1}),true);
- assert.equal(isNewerWalletDocument({formatVersion:8}),false);
+ assert.equal(isNewerWalletDocument({formatVersion:9}),false);
 });
 
 test('sync sends the short form, and a copy read back does not count as a local change',async()=>{
@@ -83,7 +83,7 @@ test('sync sends the short form, and a copy read back does not count as a local 
  const engine=createWalletSync({transport,readLocal:async()=>local,applyLocal:async()=>{applied++;},storage,isOn:()=>true,timers:{set:()=>0,clear:()=>{}}});
  assert.equal(await engine.sync(true),'synced');
  assert.equal(server.puts.length,1);
- assert.equal(server.formatVersion,8);
+ assert.equal(server.formatVersion,9);
  assert.ok(Array.isArray(server.document.personalBenefits.cycles));
  assert.equal(await engine.check(),false,'the copy just sent is the copy this device has');
  assert.equal(await engine.sync(true),'synced');
@@ -92,4 +92,88 @@ test('sync sends the short form, and a copy read back does not count as a local 
  const merged=mergeWalletDocuments({base:null,local:migrateWalletDocument({formatVersion:8}),remote:migrateWalletDocument(server.document),localNewer:false});
  assert.equal(merged.personalBenefits.events.length,EVENTS.length);
  assert.equal(merged.paymentMarks.marks.length,MARKS.length);
+});
+
+// Format 9 (#1163): the cost ledger, bank and point readings, typed balances and amounts used.
+const CARD2='00000000-0001-4000-8000-000000000002',AT='2026-12-01T12:00:00.000Z',LATER='2026-12-02T08:30:00.000Z';
+const cost=(n,kind,cardId,value)=>({schema:1,id:`00000000-0003-4000-8000-${String(n).padStart(12,'0')}`,kind,cardId,key:JSON.stringify(kind==='fee'?['fee',cardId,value.start]:['account',cardId]),at:AT,value});
+const fee=start=>({start,end:'2027-02-28',currency:'USD',listedFee:95,charged:null,refund:0,waiver:'unknown',note:'Synthetic note, with spaces',deleted:false});
+const patch=(id,over={})=>({id,capturedAt:AT,fields:{balance:12.5,due:'2026-12-25',autopay:'on'},fieldCapturedAt:{balance:AT,due:AT,autopay:AT},fieldSources:{balance:'rules.a',due:'rules.a',autopay:'rules.a'},...over});
+const nine=()=>({
+ costLedger:{schema:1,events:[cost(1,'fee',CARD,fee('2026-03-01')),cost(2,'account',CARD2,{creditLimit:null,noPresetLimit:true,limitGroup:''}),cost(3,'fee',CARD,fee('2025-03-01'))]},
+ bankReadings:{schema:1,banks:{'Amex US':{attemptedAt:LATER,status:'partial',patches:[
+  // A field read at another time, from another source, and one with no source at all.
+  patch(CARD,{fieldCapturedAt:{balance:AT,due:LATER,autopay:AT},fieldSources:{balance:'rules.a',due:'rules.b'}}),
+  patch(CARD2),
+  {id:'card-3',capturedAt:AT,fields:{balance:0},fieldCapturedAt:{balance:AT}},
+ ]}}},
+ rewardReadings:{schema:1,rows:[
+  {card:CARD,bank:'Chase',label:'Synthetic Ultimate Rewards® (bonus)',amount:1000.5,unit:'points',capturedAt:AT,method:'rules'},
+  {card:CARD,bank:'Chase',label:'Synthetic miles',amount:0,unit:'miles',capturedAt:LATER},
+  {card:CARD2,bank:'Amex US',label:'Synthetic Membership Rewards',amount:5,unit:'MR',capturedAt:AT,method:'ai'},
+ ]},
+ manualBalances:{schema:1,rows:[
+  {card:CARD,programmeId:'programme.amex-membership-rewards-us',amount:1200,at:AT},
+  {card:CARD,programmeId:'programme.chase-ultimate-rewards',amount:null,at:LATER},
+  {card:CARD2,programmeId:'programme.amex-membership-rewards-us',amount:0,at:AT},
+ ]},
+ personalBenefits:{schema:1,events:[ev(1,{usage}),ev(2,{usage:{...usage,value:null,title:''}})]},
+});
+const wire9=()=>compactWalletWire(migrateWalletDocument({formatVersion:8,...nine()}));
+
+test('the cost ledger, readings, typed balances and amounts used go short and come back in full',()=>{
+ const full=migrateWalletDocument({formatVersion:8,...nine()}),wire=wire9();
+ assert.equal(wire.costLedger.events,undefined);
+ assert.equal(wire.bankReadings.banks['Amex US'].patches,undefined);
+ assert.equal(wire.rewardReadings.rows,undefined);
+ assert.equal(wire.manualBalances.rows,undefined);
+ assert.equal(wire.personalBenefits.cycles[0].marks.every(m=>Object.keys(m[1]).join()==='title'),true);
+ assert.equal(validWalletDocument(wire),true);
+ assert.deepEqual(expandWalletWire(JSON.parse(JSON.stringify(wire))),full);
+ assert.deepEqual(migrateWalletDocument(JSON.parse(JSON.stringify(wire))),full);
+});
+
+test('a section the short form would not give back exactly is sent as it was',()=>{
+ const odd=nine();
+ odd.costLedger.events[0].key='["fee","another card","2026-03-01"]';
+ odd.bankReadings.banks['Amex US'].patches[0].fieldCapturedAt={balance:AT};
+ odd.rewardReadings.rows[0].unit='reward points';
+ odd.manualBalances.rows.reverse();
+ odd.personalBenefits.events[0].usage={...usage,extra:'kept'};
+ const full=migrateWalletDocument({formatVersion:8,...odd}),wire=compactWalletWire(full);
+ for(const name of ['costLedger','bankReadings','rewardReadings','manualBalances'])assert.deepEqual(wire[name],full[name],name);
+ assert.deepEqual(migrateWalletDocument(JSON.parse(JSON.stringify(wire))),full);
+});
+
+test('a malformed short form of the new sections is refused, not read as empty',()=>{
+ for(const breakIt of [
+  w=>{w.costLedger.cards[0].events[0].kind='other'},
+  w=>{w.costLedger.events=[]},
+  w=>{w.bankReadings.banks['Amex US'].short[0].read.sources={nothing:'x'}},
+  w=>{w.rewardReadings.cards[0].rows[0]='1000 points'},
+  w=>{w.manualBalances.programmes[0].rows[0]=`${CARD} many ${AT}`},
+  w=>{w.personalBenefits.cycles[0].marks[0][1]={}},
+ ]){
+  const bad=wire9();breakIt(bad);
+  assert.throws(()=>migrateWalletDocument(bad),/invalid_wallet_document/,String(breakIt));
+ }
+});
+
+test('a version 8 copy with the amount used as an object still reads',()=>{
+ const wire=wire9();
+ wire.personalBenefits.cycles[0].marks=wire.personalBenefits.cycles[0].marks.map(([row,{title}])=>{
+  // Both synthetic marks are `used`, which format 9 leaves out: id, days, time, then amount, value, limit, ...
+  const [id,start,end,at,,value]=row.split(' ');
+  return [`${id} ${start} ${end} used ${at}`,{...usage,value:value==='null'?null:usage.value,title}];
+ });
+ assert.deepEqual(migrateWalletDocument({...wire,formatVersion:8}).personalBenefits,migrateWalletDocument({formatVersion:8,...nine()}).personalBenefits);
+});
+
+test('the used status and the date kind are left out, and a version 8 row that spells them still reads',()=>{
+ const wire=compactWalletWire(doc([ev(1)],MARKS));
+ assert.equal(wire.personalBenefits.cycles[0].marks[0].split(' ').length,4);
+ assert.equal(wire.paymentMarks.cards[0].marks[0],'2026-01-20T12:00:00.000Z 2026-01-25');
+ wire.personalBenefits.cycles[0].marks=[`${ev(1).id} 2026-01-01 2026-01-31 used ${ev(1).at}`];
+ wire.paymentMarks.cards[0].marks[0]='date 2026-01-20T12:00:00.000Z 2026-01-25';
+ assert.deepEqual(migrateWalletDocument({...wire,formatVersion:8}),migrateWalletDocument(doc([ev(1)],MARKS)));
 });

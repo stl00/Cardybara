@@ -5,6 +5,7 @@ import {existsSync, readdirSync, readFileSync} from 'node:fs';
 import {extname, join} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {webGatewayOrigin} from './web-build.mjs';
+import {expandWalletWire} from '../src/walletWire.js';
 
 const SHIPPED = new Set(['.html', '.js', '.css', '.svg', '.png', '.jpg', '.jpeg', '.webp', '.ico', '.webmanifest']);
 const NAMESPACES = /^https?:\/\/www\.w3\.org\//;
@@ -74,9 +75,12 @@ export function checkAccountBody(body, {allowed = null} = {}) {
     }
   };
   visit(doc, 'body');
-  checkReadings((doc?.document ?? doc)?.bankReadings, message => problems.push(message));
-  checkRewards((doc?.document ?? doc)?.rewardReadings, message => problems.push(message));
-  checkManualBalances((doc?.document ?? doc)?.manualBalances, message => problems.push(message));
+  // Sync sends some sections in the shorter form of src/walletWire.js; the value checks read the full form.
+  let full = doc?.document ?? doc;
+  try { full = expandWalletWire(full); } catch { problems.push('account body carries a short form that does not expand'); }
+  checkReadings(full?.bankReadings, message => problems.push(message));
+  checkRewards(full?.rewardReadings, message => problems.push(message));
+  checkManualBalances(full?.manualBalances, message => problems.push(message));
   if (allowed && doc && typeof doc === 'object') {
     const wallet = doc.document ?? doc;
     for (const key of Object.keys(wallet)) if (!allowed.includes(key)) problems.push(`account body carries ${key}, which is outside the wallet document`);
