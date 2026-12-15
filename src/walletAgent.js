@@ -5,7 +5,7 @@ import {matchCardProduct} from './productCatalog.js';
 import {knowledgeSources,queryKnowledge,knowledgeEntities,ruleText,COVERAGE_TYPES,protectionChecks} from './knowledge.js';
 import {queryCredits,queryCreditLedger,CREDIT_USES,LEDGER_BASIS_CHOICES,LEDGER_PERIOD_CHOICES} from './creditQuery.js';
 import {transferOptions,pointsToReach,transferProgrammes,partnerMatches} from './transferRoutes.js';
-import {boundPlanLeg,boundTripLegs,PLAN_BOUNDS} from './planBounds.js';
+import {boundPlanLeg,boundTripLegs,fitFlightPlan,PLAN_BOUNDS} from './planBounds.js';
 import {valuationFor,resolvePointValue} from './pointValues.js';
 import {cardProgramme,poolingRules,poolingExplanation,pointsReach} from './pointsPooling.js';
 import {redemptionOptions,heldProductIdsOf} from './redemptionOptions.js';
@@ -403,7 +403,7 @@ function runTool(call,ctx,sink){
   const cover=protectionRecords(selected,{types:BOOKING_PROTECTIONS.flight,day,language});
   const valuation=flightValuation(reaching,{stated:fa.pointValues||null,pointValues,marketDefaults});
   // #995: the long card and credit lists are bounded after every figure above is worked out on all of them.
-  return boundPlanLeg({kind:'flight-plan',asOf:day,
+  const plan=boundPlanLeg({kind:'flight-plan',asOf:day,
    coverage:'Published transfer rules, verified airline credits and manual credit marks only. Award seats, award prices and taxes are not checked; no transfer or booking is made.',
    route:{stated:fa.route||null,note:fa.route?'Repeated as the user said it; not looked up.':'No route was named: ask for it if it matters.'},
    dates:credits.needsDates?{needsDates:true,phrase:fa.when}:credits.window,
@@ -419,6 +419,8 @@ function runTool(call,ctx,sink){
    ...(fa.cashFare!=null?{cashComparison:flightCashComparison({args:fa,programmes,valuation,credits})}:{}),
    ...(fa.cashFare!=null&&fa.cashFareCurrency!=null?{payCash:flightPayCash({args:fa,cards:selected,events,day,pointValues,marketDefaults,language})}:{}),
    protections:{scored:false,coverageTypes:BOOKING_PROTECTIONS.flight,note:'Separate facts, never part of the transfer, credit or cash comparison. The card\'s guide to benefits controls; this is not insurance advice. A card marked not_found has no record held, which is not proof it has no coverage. '+CHECKED_NOTE,cards:cover.byCard.map(c=>({name:c.name,region:c.region,status:c.status,...(c.checked?{checked:c.checked}:{}),coverage:c.own.map(r=>({type:r.coverageType,title:r.title,basis:r.basis,requiresCardPayment:r.requiresCardPayment,sources:r.sources}))}))}},{...PLAN_BOUNDS,use:'airline'});
+  // #1108: a plan_trip leg drops the protections and is bounded with the other leg, so only a plan on its own is fitted.
+  return ctx.tripLeg?plan:fitFlightPlan(plan);
  }
  if(name==='plan_stay'){
   // #480: same rules as plan_flight. Transfer path and maths from verified rules, hotel credits from query_credits, booking
@@ -453,7 +455,7 @@ function runTool(call,ctx,sink){
   // once on the shared date words; the stated points go only to the budget, which adds the two needs per programme.
   const shared={...(args.when?{when:args.when}:{}),...(args.cardName?{cardName:args.cardName}:{}),...(args.region?{region:args.region}:{}),...(args.pointValues?{pointValues:args.pointValues}:{})};
   const pick=keys=>Object.fromEntries(keys.filter(k=>args[k]!==undefined).map(k=>[k,args[k]]));
-  const sub=(tool,a)=>runTool({id:'plan_trip_'+tool,type:'function',function:{name:tool,arguments:JSON.stringify(a)}},{...ctx,cards},{});
+  const sub=(tool,a)=>runTool({id:'plan_trip_'+tool,type:'function',function:{name:tool,arguments:JSON.stringify(a)}},{...ctx,cards,tripLeg:true},{});
   // #872: each leg's stated cash goes to its own sub-call unchanged, so each half compares cash exactly as the single-leg
   // tool does. No cash figure is ever combined across the legs.
   const {protections:flightCover,...flight}=sub('plan_flight',{...pick(['airline','route','destination','milesNeeded','travellers','pricesStatedAs','cashFare','cashFareCurrency']),...(args.flightTaxesAndFees!==undefined?{taxesAndFees:args.flightTaxesAndFees}:{}),...shared});
