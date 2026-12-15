@@ -36,6 +36,12 @@
 // `mustShow` is the red line of #682: a row (`row`, optionally the one whose text has `rowText`) shows the tag `tag`,
 // within the first viewport when `firstViewport`. A missing one fails the check in either mode.
 //
+// The desktop screens (#1169, ids `desktop-`) measure dist/web at 1280x800: the PWA, the only interface since #1112. The same
+// budgets, `within`, rows and filters as the phone screen named by `route`, and the provenance guard of its `ext-` mirror.
+// desktop-connections is the PWA's Bank connections page for desktop Chrome with no connector (the install entry, #1117): the
+// budgets of ext-connections without tagsPerRow, as that state has no bank rows. Baselines recorded 2026-12-14, before any
+// UI change.
+//
 // The extension screens (#751, ids `ext-`) measure the packaged extension's wallet page at a 1280x800 desktop viewport:
 // the same page, budgets, `within`, rows and filters as the phone screen named by `route`, with what only the extension
 // shows (bank refresh, Manage banks, the "refresh bank" notice). Recorded 2026-12-03 before any change. ext-wallet went
@@ -171,6 +177,8 @@ const extension = (route, mode, baseline) => {
   const phone = SCREENS.find(s => s.id === route);
   return {...phone, id: 'ext-' + route, label: phone.label + ', extension 1280x800', route, runtime: 'extension', mode, baseline};
 };
+// The `ext-` screens below are removed by #1119/#1120, once the package has no wallet page; the `desktop-` screens at the
+// end of this file (#1169) measure the same pages of the PWA.
 SCREENS.push(
   // #1051: the extension's Bank connections page (page 'connections'), 1280x800, the synthetic wallet, no bank page opened,
   // the collector idle. Not a phone screen: the page exists only where the runtime collects. Each bank is one row (card).
@@ -215,3 +223,25 @@ const ZH_BASELINE = {
 const chinese = phone => ({...phone, id: phone.id + '-zh', label: phone.label + ', zh-CN', route: phone.id, language: 'zh-CN', baseline: ZH_BASELINE[phone.id],
   ...(phone.mustShow && {mustShow: phone.mustShow.map(m => ({...m, tag: m.tag === OVERDUE_TAG ? OVERDUE_TAG_ZH : m.tag}))})});
 SCREENS.push(...SCREENS.filter(s => s.runtime !== 'extension').map(chinese));
+
+// #1169: the PWA at desktop width. After the zh-CN copies above, so these are en-US only.
+const desktop = (route, baseline, mode = 'enforce') => {
+  const phone = SCREENS.find(s => s.id === route), mirror = SCREENS.find(s => s.id === 'ext-' + route);
+  return {...phone, id: 'desktop-' + route, label: phone.label + ', web 1280x800', route, runtime: 'desktop', mode, baseline,
+    ...(mirror?.mustNotShow && {mustNotShow: mirror.mustNotShow})};
+};
+// The four left in report were over budget when first measured; #1170 brings them within it.
+SCREENS.push(
+  desktop('overview', {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0}),
+  desktop('wallet', {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 5, primaries: 1, unnamed: 0}, 'report'),
+  desktop('drawer', {buttons: 3, tags: 0, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0}),
+  desktop('credits', {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 1, buttons: 4, primaries: 1, unnamed: 0}),
+  desktop('rewards', {paragraphs: 0, alerts: 0, buttons: 2, primaries: 0, unnamed: 0}),
+  desktop('advisor', {alerts: 0, paragraphs: 1, buttons: 4, primaries: 1, filterRows: 1, unnamed: 0}),
+  desktop('settings', {buttons: 8, tags: 3, alerts: 1, paragraphs: 0, tagsPerRow: 1, buttonsPerRow: 0, primaries: 1, unnamed: 0}, 'report'),
+  desktop('overview-busy', {buttons: 6, tags: 3, alerts: 2, paragraphs: 1, primaries: 1, unnamed: 0}, 'report'),
+  desktop('credits-busy', {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, paragraphs: 1, buttons: 2, primaries: 0, unnamed: 0}),
+  {id: 'desktop-connections', label: 'Bank connections, no connector, web 1280x800', route: 'connector-install', runtime: 'desktop', mode: 'report', within: '.app-content',
+    budget: {alerts: 1, paragraphs: 1, buttons: 6, primaries: 1, unnamed: 0},
+    baseline: {alerts: 0, paragraphs: 3, buttons: 5, primaries: 2, unnamed: 0}},
+);
