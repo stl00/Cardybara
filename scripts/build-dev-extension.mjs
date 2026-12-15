@@ -12,10 +12,17 @@ import {structureReport,redactStructureText} from './dev-collector/structure-rep
 import {releaseConfig,scopeSource,SCOPE_FILE} from './build-scope.mjs';
 // Loopback pages the dev build's bridge answers besides the PWA's origin (any port, like the extension's match patterns).
 const DEV_BRIDGE_MATCHES=['http://127.0.0.1/*','http://localhost/*'];
-const root=join(dirname(fileURLToPath(import.meta.url)),'..'),target=process.env.CARDYBARA_DEV_EXTENSION_DIR||join(homedir(),'.cardybara','dev-extension'),work=target+'.building';
+// The keyed dev build (#1165) has its own folder. The old ~/.cardybara/dev-extension held a keyless build whose id came
+// from that folder; rebuilding it with a key would make the loaded extension self-reload under a new id and leave its
+// storage behind, so that folder is never written again and the owner switches by hand (docs/RELEASE.md).
+const root=join(dirname(fileURLToPath(import.meta.url)),'..'),target=process.env.CARDYBARA_DEV_EXTENSION_DIR||join(homedir(),'.cardybara','dev-connector'),work=target+'.building';
+const {devConnectorKey,connectorKey}=releaseConfig(new URL('../',import.meta.url));
+if(!devConnectorKey||devConnectorKey===connectorKey){console.error('release.json needs a devConnectorKey of its own (not connectorKey)');process.exit(1);}
 if(!process.argv.includes('--no-wallet')&&!process.argv.includes('--reuse-wallet')){const r=spawnSync('npx',['vite','build'],{cwd:root,stdio:'inherit'});if(r.status)process.exit(r.status);}
 // Never replace a folder this script didn't build, such as a mistyped path.
 const existing=await readdir(target).catch(()=>[]);if(existing.length&&!existing.includes('build-stamp.json')){console.error('Refusing to replace a folder that is not a dev extension: '+target);process.exit(1);}
+// Never give a loaded build a different id: a folder whose build carries another key, or none, is left as it is.
+if(existing.includes('manifest.json')){const key=JSON.parse(await readFile(join(target,'manifest.json'),'utf8')).key;if(key!==devConnectorKey){console.error('Refusing to replace a dev build with a different extension id (its storage would be left behind): '+target);process.exit(1);}}
 await rm(work,{recursive:true,force:true});await mkdir(work,{recursive:true});
 // The same files build-release.py takes, so the dev build holds nothing the package doesn't.
 const sourceFile=/\.(?:js|json|html|css|svg|png|txt|md)$/,walletFile=/\.(?:js|css|svg|png|jpg|jpeg|webp|ico|json)$/,isDir=p=>statSync(p).isDirectory();
@@ -33,8 +40,6 @@ manifest.name='Cardybara Dev';manifest.background={service_worker:'background-de
 delete manifest.content_scripts;
 // The dev build's own fixed id (#1165): release.json's devConnectorKey, public by design and never the release key, so
 // cardybara.dev finds this unpacked build wherever it was loaded from.
-const {devConnectorKey,connectorKey}=releaseConfig(new URL('../',import.meta.url));
-if(!devConnectorKey||devConnectorKey===connectorKey){console.error('release.json needs a devConnectorKey of its own (not connectorKey)');process.exit(1);}
 manifest.key=devConnectorKey;
 // A page on localhost gets no content script. The bridge (#1114) also answers a loopback page, so a local dist/web preview
 // can talk to this build as the PWA talks to the package; it validates each request like the package and carries no page

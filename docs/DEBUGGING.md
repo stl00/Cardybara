@@ -28,9 +28,9 @@
 
 ## 插件现在读取（本地开发版）
 
-`npm run build:dev-extension` 把发布版代码加上 `extension-dev/` 构建到 `~/.cardybara/dev-extension`。这个路径不随 worktree 变化，owner 只需加载一次已解压的扩展。它只用于本地，不是发布候选。没有定时刷新：只有 owner 点击才会读取。
+`npm run build:dev-extension` 把发布版代码加上 `extension-dev/` 构建到 `~/.cardybara/dev-connector`。这个路径不随 worktree 变化，owner 只需加载一次已解压的扩展。它只用于本地，不是发布候选。没有定时刷新：只有 owner 点击才会读取。
 
-**owner 读取走 PWA（#1165）：** 开发版的 id 由 `release.json` 的 `devConnectorKey` 固定（只是公钥，不是发布用的 key），`https://cardybara.dev` 认得它。打开“银行连接”页，点“连接银行”或“刷新所属银行”即可，范围限于 `release.json` 的 `banks`。弹窗的“现在读取”暂时保留，不再是给 owner 的入口（`banks` 以外的银行除外，例如下面的 Citi US）。以前加载过、没有固定 id 的开发版要处理一次：旧扩展里如果还有只存在于它本地的钱包，重新构建前先迁到 PWA（#1118）；然后在扩展页移除它，重新“加载已解压的扩展程序”。新 id 的扩展存储是空的。
+**owner 读取走 PWA（#1165）：** 开发版的 id 由 `release.json` 的 `devConnectorKey` 固定（只是公钥，不是发布用的 key），`https://cardybara.dev` 认得它。打开“银行连接”页，点“连接银行”或“刷新所属银行”即可，范围限于 `release.json` 的 `banks`。弹窗的“现在读取”暂时保留，不再是给 owner 的入口（`banks` 以外的银行除外，例如下面的 Citi US）。以前从 `~/.cardybara/dev-extension` 加载、没有固定 id 的开发版不会被改写：构建脚本不再写那个文件夹，也拒绝改写 id 不同的构建，否则旧扩展会自己重载成新 id，把扩展存储（钱包、读数、设置）留在旧 id 下。切换由 owner 手动做一次：先把只存在于旧扩展里的钱包迁到 PWA（#1118）或导出；再“加载已解压的扩展程序”选 `~/.cardybara/dev-connector`（会多出一个 Cardybara Dev，存储是空的）；确认 cardybara.dev 能找到它后，才移除旧扩展（移除会删掉它的存储）并删掉旧文件夹。
 
 - **谁读页面：** 只有插件自己的代码。没有 Claude 工具，也没有调试端口。开发版没有 content script，worker 不接受任何网络指令。能发起读取的页面只有 `externally_connectable` 列出的 `https://cardybara.dev` 和本机 loopback 页面（`dist/web` 预览，#1114），请求按发布包同一套规则校验。
 - **现在读取：** 弹窗里的“现在读取”按钮由 owner 点击，一次读取所有已连接的银行。worker 只接受本扩展 `dev-popup.html` 发来的消息，弹窗这条路上其他页面和网络都无法触发（PWA 走上面的 bridge）；打开弹窗或重载只更新每家银行的状态，不会开始读取。Amex 一次读一个地区；`login_expired` 的银行仍要 owner 自己已登录的标签页；不登录、不读取代码。因为 owner 在场，读取照常在银行页面显示读取引导，插件自己打开的银行标签页读完也不关闭、不切走。读取中按钮不可用，弹窗显示每家银行的结果。发布包没有这个按钮。
@@ -54,7 +54,7 @@
 CARDYBARA_ALL_BANKS=1 npm run build:dev-extension
 ```
 
-按上一节加载 `~/.cardybara/dev-extension`。已经加载过的不用重新加载，插件一分钟内会自己重载。同时开着 `npm run dev`，读取结束后的诊断才能收到（`.debug/plugin-diagnostics/latest.json`）。
+按上一节加载 `~/.cardybara/dev-connector`。已经加载过的不用重新加载，插件一分钟内会自己重载。同时开着 `npm run dev`，读取结束后的诊断才能收到（`.debug/plugin-diagnostics/latest.json`）。
 
 - **beta 包为什么不行：** `release.json` 的 `banks` 只有 `["Chase","Amex US"]`，发布包和不带变量构建的开发版都只提供这两家：钱包和弹窗里没有 Citi US，worker 也会以 `bank_not_offered` 拒绝连接。PR #799 原来写的“开发版或 beta 版”不对，已在 #799 正文里改正，以这里为准。
 - **`npm run dev` 本身**不按 `release.json` 限定，本地钱包里也有 Citi US。但它用的是专用 Chrome（见“本地真实采集”），不是插件自己的路线，所以这一节的真实读取不用它，只靠它接收诊断。

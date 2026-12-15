@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -41,6 +41,24 @@ test('the dev build and the web build agree on the dev id, which is not the rele
   assert.equal(builtDev,idFromKey(key));
   assert.equal(built,connectorId({},release));assert.notEqual(builtDev,built);
   assert.deepEqual(connectorIds({built,builtDev,location:PWA}),[built,builtDev]);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+// The owner's loaded keyless build must not self-reload under the new id and leave its storage behind: the keyed build goes
+// to its own folder, and a folder holding a build with another id (or none) is never replaced.
+test('the keyed dev build never replaces a build with a different id',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'cardybara-dev-id-'));
+ try{
+  const build=()=>spawnSync(process.execPath,['scripts/build-dev-extension.mjs','--no-wallet'],{cwd:root,encoding:'utf8',env:{...process.env,CARDYBARA_DEV_EXTENSION_DIR:join(dir,'ext')}});
+  assert.equal(build().status,0);assert.equal(build().status,0,'its own keyed build is replaced');
+  const manifest=join(dir,'ext/manifest.json'),m=JSON.parse(readFileSync(manifest,'utf8'));
+  for(const key of [undefined,release.connectorKey]){
+   const old={...m,key};if(key===undefined)delete old.key;const text=JSON.stringify(old);writeFileSync(manifest,text);
+   const r=build();assert.notEqual(r.status,0,'a build with another id is left alone');assert.match(r.stderr,/different extension id/);
+   assert.equal(readFileSync(manifest,'utf8'),text);
+  }
+  const source=readFileSync(join(root,'scripts/build-dev-extension.mjs'),'utf8');
+  assert.match(source,/join\(homedir\(\),'\.cardybara','dev-connector'\)/,'the default folder is not the old keyless one');
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 
