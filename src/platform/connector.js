@@ -8,12 +8,22 @@ export const DEV_CONNECTOR_KEY='cardybara-dev-connector-id';
 const MAX_MESSAGE=4000000;
 const LOOPBACK=['127.0.0.1','localhost'];
 
-// The id the build was given (scripts/connector-id.mjs), or, on a loopback page only, a dev override in localStorage, so a
-// local dist/web preview can reach the dev build (whose id comes from its folder). The PWA's origin never reads the override.
-export function connectorId({built=typeof __CONNECTOR_ID__==='string'?__CONNECTOR_ID__:'',location:here=globalThis.location,storage=globalThis.localStorage}={}){
+// A dev override in localStorage, read on a loopback page only, so a local dist/web preview can reach an extension whose id
+// comes from its folder. The PWA's origin never reads it.
+function override(here,storage){
  try{if(here?.protocol==='http:'&&LOOPBACK.includes(here.hostname)){const own=storage?.getItem(DEV_CONNECTOR_KEY);if(CONNECTOR_ID.test(own||''))return own;}}catch{}
- return CONNECTOR_ID.test(built||'')?built:null;
+ return null;
 }
+
+// The ids this build may connect to, in the order they are tried: the release package's, then the local dev build's
+// (#1165), both given by the build (scripts/connector-id.mjs). A loopback override replaces them. No other id is ever tried.
+export function connectorIds({built=typeof __CONNECTOR_ID__==='string'?__CONNECTOR_ID__:'',builtDev=typeof __DEV_CONNECTOR_ID__==='string'?__DEV_CONNECTOR_ID__:'',location:here=globalThis.location,storage=globalThis.localStorage}={}){
+ const own=override(here,storage);
+ return own?[own]:[...new Set([built,builtDev].filter(id=>CONNECTOR_ID.test(id||'')))];
+}
+
+// The first of them: what the PWA asks first; null when the build knows none.
+export const connectorId=options=>connectorIds(options)[0]??null;
 
 const plain=m=>{if(!m||typeof m!=='object'||Array.isArray(m))return false;try{return JSON.stringify(m).length<=MAX_MESSAGE;}catch{return false;}};
 
@@ -41,11 +51,18 @@ export function createConnector({id,runtime,uuid=()=>crypto.randomUUID(),timeout
  return {on,post,hello,close:()=>{try{port?.disconnect();}catch{}port=null;}};
 }
 
-// The connector if the extension answered hello, else null. Nothing is tried without an id or without chrome.runtime.connect.
-export function findConnector({id=connectorId(),runtime=globalThis.chrome?.runtime,...rest}={}){
- if(!id||typeof runtime?.connect!=='function')return null;
- const connector=createConnector({id,runtime,...rest});
- return connector.hello().then(ok=>{if(ok)return connector;connector.close();return null;},()=>{connector.close();return null;});
+// The first known connector that answered hello, else null; asked one at a time, so the release package wins. A given `id`
+// (the wallet hand-over) is the only one asked. Nothing is tried without an id or without chrome.runtime.connect.
+export function findConnector({id,ids=id===undefined?connectorIds():[id],runtime=globalThis.chrome?.runtime,...rest}={}){
+ const known=ids.filter(Boolean);
+ if(!known.length||typeof runtime?.connect!=='function')return null;
+ const ask=([next,...others])=>{
+  if(!next)return Promise.resolve(null);
+  const connector=createConnector({id:next,runtime,...rest});
+  const none=()=>{connector.close();return ask(others);};
+  return connector.hello().then(ok=>ok?connector:none(),none);
+ };
+ return ask(known);
 }
 
 // The wallet's collection relay over the bridge: the same window messages the extension's wallet page uses

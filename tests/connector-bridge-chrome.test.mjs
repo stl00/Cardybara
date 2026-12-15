@@ -38,17 +38,24 @@ const skip = (!required && !existsSync(RELEASE) && 'release/ is not built; npm r
   // Under `npm run test:web` a missing Chrome fails the test instead of skipping it.
   || (!required && await findChrome().then(() => false, () => 'no Chrome on this machine'));
 
-async function setup(t) {
+async function setup(t, {dev = false} = {}) {
   const work = await mkdtemp(join(tmpdir(), 'cardybara-bridge-'));
   t.after(() => rm(work, {recursive: true, force: true, maxRetries: 5, retryDelay: 200}));
-  // The packaged connector, as released, with a test key: a fixed id without a production key.
-  // The package this checkout builds, named by its product version (a local release/ may also hold older ones).
-  const {zip, sums} = await locateZip(join(RELEASE, `cardybara-${productVersion()}.zip`));
-  const ext = await extractPackage(zip, sums, join(work, 'connector'));
-  const manifest = JSON.parse(await readFile(join(ext, 'manifest.json'), 'utf8'));
-  assert.deepEqual(manifest.externally_connectable, {matches: [APP_ORIGIN + '/*']}, 'the package answers the PWA origin only');
-  const key = generateKeyPairSync('rsa', {modulusLength: 2048}).publicKey.export({type: 'spki', format: 'der'}).toString('base64');
-  await writeFile(join(ext, 'manifest.json'), JSON.stringify({...manifest, key}, null, 2));
+  let ext, key = '';
+  if (dev) {
+    ext = join(work, 'connector');
+    const r = spawnSync(process.execPath, [join(root, 'scripts/build-dev-extension.mjs'), '--no-wallet'], {cwd: root, encoding: 'utf8', env: {...process.env, CARDYBARA_DEV_EXTENSION_DIR: ext}});
+    assert.equal(r.status, 0, r.stderr);
+  } else {
+    // The packaged connector, as released, with a test key: a fixed id without a production key.
+    // The package this checkout builds, named by its product version (a local release/ may also hold older ones).
+    const {zip, sums} = await locateZip(join(RELEASE, `cardybara-${productVersion()}.zip`));
+    ext = await extractPackage(zip, sums, join(work, 'connector'));
+    const manifest = JSON.parse(await readFile(join(ext, 'manifest.json'), 'utf8'));
+    assert.deepEqual(manifest.externally_connectable, {matches: [APP_ORIGIN + '/*']}, 'the package answers the PWA origin only');
+    key = generateKeyPairSync('rsa', {modulusLength: 2048}).publicKey.export({type: 'spki', format: 'der'}).toString('base64');
+    await writeFile(join(ext, 'manifest.json'), JSON.stringify({...manifest, key}, null, 2));
+  }
   // The PWA, built as `npm run build:web` builds it, with the connector key of this test.
   const web = join(work, 'web');
   const built = spawnSync(process.execPath, [join(root, 'node_modules/vite/bin/vite.js'), 'build', '--mode', 'web', '--outDir', web, '--emptyOutDir', '--bypass-lock', '--logLevel', 'error'], {cwd: root, encoding: 'utf8', env: {...process.env, CARDYBARA_CONNECTOR_KEY: key, CARDYBARA_CONNECTOR_ID: ''}});
@@ -170,6 +177,23 @@ test('the PWA connects, stops, reads, shows the bank tab and makes a problem rep
   assert.ok(env.requests.some(r => r.startsWith(BANK_HOST)), 'the synthetic bank was read');
   const extensionPages = targets.filter(x => x.type !== 'service_worker' && x.url.startsWith('chrome-extension://'));
   assert.deepEqual(extensionPages.map(x => x.type + ' ' + x.url), [], 'no extension page was opened');
+});
+
+// #1165: the local dev build, loaded unpacked with the key it was built with (release.json devConnectorKey, no test key), and
+// the PWA built as deployed. Chrome gives it the second id the PWA knows; the release connector is not installed.
+test('the PWA finds the unpacked dev build by its own id and starts a read through it', {skip, timeout: 240000}, async t => {
+  const env = await setup(t, {dev: true});
+  await withPhone(async c => {
+    const release = JSON.parse(await readFile(join(root, 'release.json'), 'utf8'));
+    assert.equal(c.connectorId, idFromKey(release.devConnectorKey), 'Chrome gave the dev build the id of release.json devConnectorKey');
+    await c.goto('/');
+    await c.evaluate('location.hash="connections"');
+    await c.until(clickConnect, 'the Chase connect button on the PWA connections page', 30000);
+    for (let i = 0; i < 300 && !env.requests.some(r => r.startsWith(BANK_HOST)); i++) await c.pause(100);
+    assert.ok(env.requests.some(r => r.startsWith(BANK_HOST)), 'the dev build opened the synthetic bank');
+    await c.until(clickButton('停止本轮刷新'), 'the stop button on the PWA', 20000);
+    await c.until(`!(${buttonShown('停止本轮刷新')})`, 'the run stopped', 20000);
+  }, opts(env, {origin: APP_ORIGIN, connector: env.ext}));
 });
 
 test('negative controls: no connector, or the PWA on another origin, leave collection absent and show the install entry', {skip, timeout: 180000}, async t => {

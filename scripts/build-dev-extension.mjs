@@ -31,6 +31,11 @@ await writeFile(join(work,'dev-structure-report.js'),'('+structureReport+')('+re
 const manifest=JSON.parse(await readFile(join(work,'manifest.json'),'utf8'));
 manifest.name='Cardybara Dev';manifest.background={service_worker:'background-dev.js',type:'module'};manifest.action.default_popup='dev-popup.html';manifest.action.default_title='Cardybara Dev';manifest.optional_permissions=[...new Set([...(manifest.optional_permissions||[]),'notifications'])];
 delete manifest.content_scripts;
+// The dev build's own fixed id (#1165): release.json's devConnectorKey, public by design and never the release key, so
+// cardybara.dev finds this unpacked build wherever it was loaded from.
+const {devConnectorKey,connectorKey}=releaseConfig(new URL('../',import.meta.url));
+if(!devConnectorKey||devConnectorKey===connectorKey){console.error('release.json needs a devConnectorKey of its own (not connectorKey)');process.exit(1);}
+manifest.key=devConnectorKey;
 // A page on localhost gets no content script. The bridge (#1114) also answers a loopback page, so a local dist/web preview
 // can talk to this build as the PWA talks to the package; it validates each request like the package and carries no page
 // text. The host permission only lets the report be sent.

@@ -20,6 +20,14 @@ export function idFromKey(key) {
 
 const releaseConfig = () => JSON.parse(readFileSync(new URL('../release.json', import.meta.url), 'utf8'));
 
+// The local dev build's own id (#1165): release.json's `devConnectorKey`, a second public key that build-dev-extension.mjs
+// writes into the dev manifest, so cardybara.dev finds the owner's unpacked dev build. Never the release key.
+export function devConnectorId(config = releaseConfig()) {
+  if (!config.devConnectorKey) return null;
+  if (config.devConnectorKey === config.connectorKey) throw new Error('release.json devConnectorKey must differ from connectorKey');
+  return idFromKey(config.devConnectorKey);
+}
+
 export function connectorId(env = process.env, config = releaseConfig()) {
   const id = (env.CARDYBARA_CONNECTOR_ID || '').trim();
   if (id) {
