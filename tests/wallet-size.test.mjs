@@ -7,11 +7,9 @@ import {compactWalletWire} from '../src/walletWire.js';
 import {validWalletDocument,MAX_NODES} from '../gateway/src/walletSchema.js';
 import {WALLET_MAX_BYTES_DEFAULT} from '../gateway/src/accounts.js';
 
-// #1145 asks for at most half the byte cap. The shorter benefit and bill marks (walletWire.js) bring the heavy wallet
-// from 127% to 68% of the cap, so sync works again; the rest is the bounded sections (bank and point readings, typed
-// balances, cost ledger) and is tracked in #1163. Until then the bar is 70% of the
-// cap and 60% of the value limit; lower it, never raise it, with a new measurement in docs/GATEWAY.md.
-const MAX_SHARE_OF_BYTES=0.7,MAX_SHARE_OF_NODES=0.6;
+// The bar of #1145 and #1163: at most half the byte cap, from the shorter form of walletWire.js. Lower it, never raise it,
+// with a new measurement in docs/GATEWAY.md.
+const MAX_SHARE_OF_BYTES=0.5,MAX_SHARE_OF_NODES=0.6;
 
 const bytes=value=>Buffer.byteLength(JSON.stringify(value));
 // Counted as validWalletDocument counts: the document, and every value inside it.
