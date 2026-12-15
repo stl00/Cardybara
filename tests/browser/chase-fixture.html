@@ -1,9 +1,9 @@
 <!doctype html><html><meta charset="utf-8"><title>Chase parser integration checks</title><style>body{font-family:system-ui;padding:24px}pre,div,td{white-space:pre-line}</style><button id="run">Run Chase checks</button><pre id="result">Not run</pre><main id="fixture"></main>
 <script src="./reader.js"></script><script type="module">
-import {capturePage} from './agent-snapshot.js';import {validateModel} from './agent-core.js';
+import {capturePage} from './agent-snapshot.js';import {validateModel} from './agent-core.js';import {PROVIDERS} from './providers.js';
 const cards=[{id:'test-card',bank:'Chase',tail:'1234',currency:'USD'},{id:'other-card',bank:'Chase',tail:'5678',currency:'USD'}],checks={},main=document.querySelector('main');
 function heading(title){const host=document.createElement('section');host.attachShadow({mode:'open'}).innerHTML='<span role="heading" aria-level="1">'+title+'</span>';main.prepend(host);}
-async function capture(ids=[]){const raw=await capturePage('Chase',cards,ids);if(raw.error)return {raw};return {raw,validated:validateModel({items:raw.observations,nextLinkId:null},{...raw,bank:'Chase',region:'US',page:raw.pageHref,links:[]})};}
+async function capture(ids=[]){const raw=await capturePage('Chase',cards,ids,PROVIDERS.Chase.page);if(raw.error)return {raw};return {raw,validated:validateModel({items:raw.observations,nextLinkId:null},{...raw,bank:'Chase',region:'US',page:raw.pageHref,links:[]})};}
 document.querySelector('#run').onclick=async()=>{try{
 history.replaceState(null,'','#/dashboard/overview');main.innerHTML='<button id="accounts-name-link-button-100">Test Card (...1234)</button><div id="100-currentBalance-dataItem">$123.45</div><div>Ultimate Rewards points 999,999</div><table><tbody><tr><td>10/27/2026</td><td>Checking payment to card 1234</td><td>$999.99</td></tr></tbody></table>';
 let r=await capture();checks.overviewNoCheckingLeak=r.validated.items.length===1&&r.validated.items[0].value===123.45&&!JSON.stringify(r.raw.blocks).includes('Checking');checks.aggregateRewardsNotAssigned=!r.validated.items.some(i=>i.kind==='reward');

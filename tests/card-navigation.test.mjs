@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {amexCards} from '../extension-next/card-navigation.js';
 import {PROVIDERS} from '../extension-next/providers.js';
+const PAGE=PROVIDERS['Amex US'].page;
 function fixture(){
  let expanded=false,selected=null,financialClicks=0;
  const node=(text,attrs,click)=>({innerText:text,getAttribute:k=>attrs[k]??null,getClientRects:()=>[{}],click});
@@ -15,14 +16,14 @@ function fixture(){
  return {state:()=>({expanded,selected,financialClicks})};
 }
 test('US semantic card selector lists masked tails and closes without choosing an account',async()=>{
- const f=fixture();assert.deepEqual(await amexCards('list'),['12345','67890']);assert.deepEqual(f.state(),{expanded:false,selected:null,financialClicks:0});
+ const f=fixture();assert.deepEqual(await amexCards('list',null,[],PAGE),['12345','67890']);assert.deepEqual(f.state(),{expanded:false,selected:null,financialClicks:0});
 });
 test('US selector selects only an exact known masked tail, never financial actions',async()=>{
- const f=fixture();assert.deepEqual(await amexCards('select','67890'),['67890']);assert.deepEqual(f.state(),{expanded:false,selected:'67890',financialClicks:0});
- assert.deepEqual(await amexCards('select','99999'),[]);assert.equal(f.state().expanded,false);assert.equal(f.state().financialClicks,0);
+ const f=fixture();assert.deepEqual(await amexCards('select','67890',[],PAGE),['67890']);assert.deepEqual(f.state(),{expanded:false,selected:'67890',financialClicks:0});
+ assert.deepEqual(await amexCards('select','99999',[],PAGE),[]);assert.equal(f.state().expanded,false);assert.equal(f.state().financialClicks,0);
 });
 test('selector does nothing outside account overview or dashboard',async()=>{
- const f=fixture();location.pathname='/payments/pay';assert.deepEqual(await amexCards('list'),[]);assert.deepEqual(f.state(),{expanded:false,selected:null,financialClicks:0});
+ const f=fixture();location.pathname='/payments/pay';assert.deepEqual(await amexCards('list',null,[],PAGE),[]);assert.deepEqual(f.state(),{expanded:false,selected:null,financialClicks:0});
 });
 
 test('HSBC: a locale-prefixed dashboard lists div rows, and only the card number identifies a row',async()=>{
@@ -48,8 +49,8 @@ test('HSBC selector stays inside observed account controls and registered tails'
  assert.equal(hsbcMoreDetails(),true);assert.equal(overlay,true);
 });
 test('observed Amex account selector also works on rewards and offers, but excludes redemption',async()=>{
- for(const path of ['/rewards','/offers/eligible','/offers/enrolled']){const f=fixture();location.pathname=path;assert.deepEqual(await amexCards('select','67890'),['67890']);assert.equal(f.state().financialClicks,0);}
- const f=fixture();location.pathname='/rewards/points-for-charges';assert.deepEqual(await amexCards('list'),[]);assert.equal(f.state().financialClicks,0);
+ for(const path of ['/rewards','/offers/eligible','/offers/enrolled']){const f=fixture();location.pathname=path;assert.deepEqual(await amexCards('select','67890',[],PAGE),['67890']);assert.equal(f.state().financialClicks,0);}
+ const f=fixture();location.pathname='/rewards/points-for-charges';assert.deepEqual(await amexCards('list',null,[],PAGE),[]);assert.equal(f.state().financialClicks,0);
 });
 test('HK menu discovers only observed rewards/activity viewing links and restores its state',async()=>{
  const {amexReadMenu}=await import('../extension-next/card-navigation.js');let expanded=false,financialClicks=0;

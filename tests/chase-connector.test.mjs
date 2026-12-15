@@ -6,10 +6,12 @@ import {validateModel} from '../extension-next/agent-core.js';
 import {enrichBank,PARSER_SETTINGS} from '../extension-next/parser-client.js';
 import {applyAgentRecords} from '../src/agentData.js';
 import {mvpSummary} from '../extension-next/mvp.js';
+import {PROVIDERS as PACKAGED_PROVIDERS} from '../extension-next/providers.js';
+const chasePage=PACKAGED_PROVIDERS.Chase.page;
 const f=JSON.parse(fs.readFileSync(new URL('./fixtures/banks/chase-four-card-mvp.json',import.meta.url)));
 const box={self:{}};vm.createContext(box);vm.runInContext(fs.readFileSync(new URL('../extension-next/reader.js',import.meta.url),'utf8'),box);
 const reader=box.self.CardyReader,copy=x=>JSON.parse(JSON.stringify(x));
-function detail(index){return copy(reader.chaseDetail(f.details[index],f.cards[index]).items);}
+function detail(index){return copy(reader.chaseDetail(f.details[index],f.cards[index],'C1',chasePage).items);}
 function snapshot(index,observations=detail(index)){
  return {bank:'Chase',region:'US',page:'https://secure.chase.com/web/auth/dashboard',capturedAt:new Date().toISOString(),aliases:[{id:'C1',cardId:f.cards[index].id,currency:'USD'}],blocks:observations.map(i=>({text:i.evidence})),links:[]};
 }
@@ -20,7 +22,7 @@ test('four Chase card detail shapes validate without pooling, guessing years or 
  assert.equal(result.cards[1].statement,0);assert.equal(result.cards[1].due,'2030-11-20');assert.equal(result.cards[2].due,'2030-11-21');
  assert.equal(result.cards[3].balance,-7.2);assert.equal(result.cards[3].statementClosing,-7.2);assert.equal(result.cards[3].due,undefined);assert.equal(result.cards[3].autopay,undefined);
  assert.deepEqual(result.rewardObservations.map(r=>r.amount),[1234,234,345,0]);assert.equal(new Set(result.rewardObservations.map(r=>r.card)).size,4);assert.ok(result.rewardObservations.every(r=>r.poolStatus==='unconfirmed'));
- for(let index=0;index<f.cards.length;index++)assert.equal(reader.chaseDetail(f.details[index],f.cards[(index+1)%4]).items.length,0);
+ for(let index=0;index<f.cards.length;index++)assert.equal(reader.chaseDetail(f.details[index],f.cards[(index+1)%4],'C1',chasePage).items.length,0);
 });
 test('one Chase MVP run checkpoints all four registered details and preserves missing fields as partial',async()=>{
  let url='https://secure.chase.com/web/auth/dashboard#/dashboard/overview',selected=-1;const visits=[],checkpoints=[];const previousChrome=globalThis.chrome,previousFetch=globalThis.fetch;
@@ -51,13 +53,13 @@ test('one Chase MVP run checkpoints all four registered details and preserves mi
 
 test('a Chase run with an explicit no-payment card completes its coverage and leaves minimum and due unknown',async()=>{
  const card=f.cards[3],page={title:card.name+' (...'+card.tail+')',fields:{currentBalance:'$12.00','remainingStatementBalance-dataItem':'Remaining statement balance\n$0.00','ultimateRewards-dataItem':'Ultimate Rewards® points\n0'},paymentNotices:["Success:\nYou don't have a payment due right now."]};
- const raw=copy(reader.chaseDetail(page,card).items),{items}=validateModel({items:raw,nextLinkId:null},snapshot(3,raw));
+ const raw=copy(reader.chaseDetail(page,card,'C1',chasePage).items),{items}=validateModel({items:raw,nextLinkId:null},snapshot(3,raw));
  const coverage=mvpSummary(items,[card]);
  assert.deepEqual(coverage.card.coverage[0],{cardId:card.id,missing:[],complete:true,notApplicable:['minimum','due'],reason:"You don't have a payment due right now."});
  assert.equal(coverage.card.status,'updated');
  const c=applyAgentRecords({cards:[card]},items).cards[0];assert.equal(c.minimum,undefined);assert.equal(c.due,undefined);assert.equal(c.paymentStatus,"You don't have a payment due right now.");
  // The same page without the statement stays partial and reports what is missing.
- const silent=copy(reader.chaseDetail({...page,paymentNotices:[]},card).items),plain=validateModel({items:silent,nextLinkId:null},snapshot(3,silent)).items;
+ const silent=copy(reader.chaseDetail({...page,paymentNotices:[]},card,'C1',chasePage).items),plain=validateModel({items:silent,nextLinkId:null},snapshot(3,silent)).items;
  assert.deepEqual(mvpSummary(plain,[card]).card.coverage[0].missing,['minimum','due']);assert.equal(mvpSummary(plain,[card]).card.status,'partial');
 });
 test('one BOA card still opens its detail page, starting from any page',async()=>{
@@ -75,8 +77,8 @@ test('one BOA card still opens its detail page, starting from any page',async()=
 });
 test('a co-brand card is complete on billing and reports its programme as not collected',async()=>{
  const card={id:'cobrand',bank:'Chase',tail:'7777',currency:'USD'},title='Sample Cobrand (...7777)',page=(rewardLabel)=>({title,rewardLabel,fields:{currentBalance:'$9.00','remainingStatementBalance-dataItem':'Remaining statement balance\n$1.00','minimumPaymentDue-dataItem':'Minimum payment due\n$1.00','nextPaymentDueDate-dataItem':'Payment due date\nDec 3, 2031','partnerRewards-dataItem':'4,321'}});
- const unnamed=reader.chaseDetail(page(undefined),card);assert.ok(!unnamed.items.some(i=>i.kind==='reward'));assert.deepEqual(copy(unnamed.otherProgrammes),['unnamed']);
- const labelled=copy(reader.chaseDetail(page('MileagePlus® Miles'),card).items);
+ const unnamed=reader.chaseDetail(page(undefined),card,'C1',chasePage);assert.ok(!unnamed.items.some(i=>i.kind==='reward'));assert.deepEqual(copy(unnamed.otherProgrammes),['unnamed']);
+ const labelled=copy(reader.chaseDetail(page('MileagePlus® Miles'),card,'C1',chasePage).items);
  const previousChrome=globalThis.chrome;let url='https://secure.chase.com/web/auth/dashboard#/dashboard/summary/1/CARD/BAC',overview=false;
  const run=async settings=>{
   globalThis.chrome={permissions:{contains:async()=>false},storage:{local:{get:async()=>({[PARSER_SETTINGS]:settings})}},tabs:{get:async()=>({id:2,url,status:'complete'})},scripting:{executeScript:async o=>{
@@ -100,10 +102,10 @@ test('a co-brand card is complete on billing and reports its programme as not co
 });
 test('Chase explicit no-payment banner becomes a dated status without fabricating minimum, due or AutoPay',()=>{
  const p={...f.details[3],fields:{currentBalance:'$12.00','remainingStatementBalance-dataItem':'Remaining statement balance\n$0.00'},paymentNotices:["Success:\nYou don't have a payment due right now."]};
- const raw=copy(reader.chaseDetail(p,f.cards[3]).items),r=validateModel({items:raw,nextLinkId:null},snapshot(3,raw));assert.deepEqual(r.rejected,[]);
+ const raw=copy(reader.chaseDetail(p,f.cards[3],'C1',chasePage).items),r=validateModel({items:raw,nextLinkId:null},snapshot(3,raw));assert.deepEqual(r.rejected,[]);
  const c=applyAgentRecords({cards:[f.cards[3]]},r.items).cards[0];assert.equal(c.paymentStatus,"You don't have a payment due right now.");assert.ok(c.fieldDates.paymentStatus);assert.equal(c.statement,0);assert.equal(c.balance,12);
  for(const key of ['minimum','due','autopay'])assert.equal(c[key],undefined);
  for(const change of [{fields:{'remainingStatementBalance-dataItem':'Remaining statement balance\n$0.00'}},{paymentNotices:["If you make a payment, you don't have a payment due right now."]},{paymentNotices:[]},{fields:{...p.fields,'minimumPaymentDue-dataItem':'Minimum payment due\n$1.00'}},{fields:{...p.fields,'nextPaymentDueDate-dataItem':'Payment due date\nNov 22'}}]){
-  assert.ok(!reader.chaseDetail({...p,...change},f.cards[3]).items.some(i=>i.key==='paymentStatus'));
+  assert.ok(!reader.chaseDetail({...p,...change},f.cards[3],'C1',chasePage).items.some(i=>i.key==='paymentStatus'));
  }
 });

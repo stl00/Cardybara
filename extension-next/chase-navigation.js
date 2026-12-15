@@ -3,7 +3,7 @@
 // account button and heading selectors, and the names of the controls it clicks. These functions are serialized into
 // the bank tab, so they cannot import it or share a helper; without it they do nothing.
 export async function chaseCards(action,tail,cards=[],page=null){
- if(!Array.isArray(page?.hosts)||!Array.isArray(page.paths?.dashboard)||!Array.isArray(page.paths?.overviewRoute)||!page.selectors?.overview)return [];
+ if(!Array.isArray(page?.hosts)||!Array.isArray(page.paths?.dashboard)||!Array.isArray(page.paths?.overviewRoute)||!Array.isArray(page.paths?.summaryRoute)||!page.selectors?.overview)return [];
  const onDashboard=()=>page.hosts.includes(location.hostname)&&page.paths.dashboard.includes(location.pathname),sel=page.selectors.overview;
  if(!onDashboard())return [];
  if(action==='close')return [];
@@ -25,13 +25,13 @@ export async function chaseCards(action,tail,cards=[],page=null){
   if(!onDashboard())return {error:'chase_navigation_changed'};
   const roots=[document];for(let i=0;i<roots.length&&i<250;i++)for(const e of roots[i].querySelectorAll('*'))if(e.shadowRoot)roots.push(e.shadowRoot);
   const titles=roots.flatMap(r=>[...r.querySelectorAll(sel.heading)]).filter(e=>e.getClientRects().length).map(e=>(e.innerText||e.textContent||'').trim());
-  if(/\/summary\//.test(location.hash)&&titles.some(t=>new RegExp('\\.\\.\\.'+tail+'(?![0-9])').test(t)))return [tail];
+  if(page.paths.summaryRoute.some(r=>location.hash.includes(r))&&titles.some(t=>new RegExp('\\.\\.\\.'+tail+'(?![0-9])').test(t)))return [tail];
   await new Promise(r=>setTimeout(r,100));
  }
  return {error:'chase_detail_timeout'};
 }
 export async function chaseOpenSection(section,tail,page=null){
- if(!Array.isArray(page?.hosts)||!Array.isArray(page.paths?.dashboard)||!page.selectors?.overview||!page.labels?.clickTargets)return false;
+ if(!Array.isArray(page?.hosts)||!Array.isArray(page.paths?.dashboard)||!Array.isArray(page.paths?.summaryRoute)||!page.selectors?.overview||!page.labels?.clickTargets)return false;
  if(!page.hosts.includes(location.hostname)||!page.paths.dashboard.includes(location.pathname)||!/^\d{4}$/.test(tail||''))return false;
  const targets=page.labels.clickTargets,heading=page.selectors.overview.heading;
  const roots=()=>{const a=[document];for(let i=0;i<a.length&&i<250;i++)for(const e of a[i].querySelectorAll('*'))if(e.shadowRoot)a.push(e.shadowRoot);return a;},q=s=>roots().flatMap(r=>[...r.querySelectorAll(s)]),text=e=>(e.getAttribute('aria-label')||e.innerText||e.textContent||'').trim(),visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
@@ -39,7 +39,7 @@ export async function chaseOpenSection(section,tail,page=null){
  const startsWith=(t,label)=>t.startsWith(label)&&(t.length===label.length||!/[A-Za-z0-9_]/.test(t[label.length]));
  const until=async fn=>{const end=Date.now()+4000;while(Date.now()<end){const result=fn();if(result)return result;await new Promise(r=>setTimeout(r,100));}return null;};
  if(section==='offers'){
-  if(!/\/summary\//.test(location.hash))return false;
+  if(!page.paths.summaryRoute.some(r=>location.hash.includes(r)))return false;
   const title=q(heading).map(text).join('\n');if(!new RegExp('\\.\\.\\.'+tail).test(title))return false;
   const links=q('a,[role="link"]').filter(e=>visible(e)&&startsWith(text(e),targets.offersLink));if(!links.length)return false;links[0].click();return true;
  }

@@ -6,6 +6,9 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {discoverVisibleCards,normalizeDiscoveredCards} from '../extension-next/discovery.js';
 import {redactStructureText} from '../scripts/dev-collector/structure-report.js';
+import {PROVIDERS as PACKAGED_PROVIDERS} from '../extension-next/providers.js';
+const chasePage=PACKAGED_PROVIDERS.Chase.page;
+const amexPage=PACKAGED_PROVIDERS['Amex US'].page;
 const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
 const box={self:{}};vm.createContext(box);vm.runInContext(read('../extension-next/reader.js'),box);
 const reader=box.self.CardyReader,copy=x=>JSON.parse(JSON.stringify(x));
@@ -18,6 +21,7 @@ const ALLOWED={
  'agent-snapshot.js':['Membership Rewards','美國運通積分','美国运通积分','RewardCash'], // required programme; other programme code, off in MVP scope
  'reader.js':['Membership Rewards','Ultimate Rewards','美國運通積分','美国运通积分'], // same
  'bank-adapters.js':['美國運通積分','美国运通积分','Ultimate Rewards','IHG','IHG One Rewards','MileagePlus','獎賞錢','奖赏钱','RewardCash','Asia Miles','亞洲萬里通','亚洲万里通','Membership Rewards'] // spelling aliases, never decide what is read
+ ,'recipes-packaged.js':['Membership Rewards','Ultimate Rewards','美國運通積分','美国运通积分'] // the Amex and Chase page texts reader.js and agent-snapshot.js match, as recipe data (#1175)
 };
 test('no product or programme name enters collection logic beyond the justified list',()=>{
  const entities=JSON.parse(read('../src/data/knowledge/entities.json')),products=JSON.parse(read('./fixtures/wallet-products.json'));
@@ -32,14 +36,14 @@ test('hold-out names appear nowhere else',()=>{
 });
 const mapped=items=>Object.fromEntries(items.map(i=>[i.kind==='reward'?'reward':i.key,i.key==='due'?i.date:i.key==='autopay'?i.status:i.value]));
 test('Chase hold-out cards read every billing field and Ultimate Rewards from structure alone',()=>{
- for(const [i,card] of holdout.cards.entries()){const r=reader.chaseDetail(holdout.details[i],card);assert.equal(r.rejected.length,0);assert.deepEqual(mapped(r.items),holdout.expected[i]);}
- const partner=reader.chaseDetail(holdout.details[1],holdout.cards[1]);assert.ok(!partner.items.some(i=>i.kind==='reward'));assert.deepEqual([...partner.otherProgrammes],['unnamed'],'reported, not dropped');
+ for(const [i,card] of holdout.cards.entries()){const r=reader.chaseDetail(holdout.details[i],card,'C1',chasePage);assert.equal(r.rejected.length,0);assert.deepEqual(mapped(r.items),holdout.expected[i]);}
+ const partner=reader.chaseDetail(holdout.details[1],holdout.cards[1],'C1',chasePage);assert.ok(!partner.items.some(i=>i.kind==='reward'));assert.deepEqual([...partner.otherProgrammes],['unnamed'],'reported, not dropped');
 });
 test('Chase results do not change with product name, card type or tail',()=>{
  const page=(name,tail='3141')=>({title:name+' (...'+tail+')',fields:{currentBalance:'$10.50','remainingStatementBalance-dataItem':'Remaining statement balance\n$4.25','minimumPaymentDue-dataItem':'Minimum payment due\n$2.00','nextPaymentDueDate-dataItem':'Payment due date\nDec 3, 2031','ultimateRewards-dataItem':'Ultimate Rewards® points\n9,876'}});
- const card=(tail='3141')=>({id:'x',bank:'Chase',tail,currency:'USD'}),base=mapped(reader.chaseDetail(page('Plain'),card()).items);
- for(const name of ['Quokka Business Ink','Authorized User Card','カード','No Annual Fee'])assert.deepEqual(mapped(reader.chaseDetail(page(name),card()).items),base,name);
- assert.deepEqual(mapped(reader.chaseDetail(page('Plain','9999'),card('9999')).items),base,'another tail');
+ const card=(tail='3141')=>({id:'x',bank:'Chase',tail,currency:'USD'}),base=mapped(reader.chaseDetail(page('Plain'),card(),'C1',chasePage).items);
+ for(const name of ['Quokka Business Ink','Authorized User Card','カード','No Annual Fee'])assert.deepEqual(mapped(reader.chaseDetail(page(name),card(),'C1',chasePage).items),base,name);
+ assert.deepEqual(mapped(reader.chaseDetail(page('Plain','9999'),card('9999'),'C1',chasePage).items),base,'another tail');
 });
 function fakePage(texts,{group=false}={}){
  const el=text=>({innerText:text,getClientRects:()=>[1],shadowRoot:null});
@@ -49,7 +53,7 @@ function fakePage(texts,{group=false}={}){
  return ()=>{globalThis.document=previous.document;globalThis.getComputedStyle=previous.getComputedStyle;};
 }
 test('discovery takes any masked account whatever its product name, and skips only non-card accounts and other mentions',()=>{
- const run=(bank,...texts)=>{const restore=fakePage(texts);try{return discoverVisibleCards(bank,['en-US']);}finally{restore();}};
+ const run=(bank,...texts)=>{const restore=fakePage(texts);try{return discoverVisibleCards(bank,['en-US'],PACKAGED_PROVIDERS[bank].page);}finally{restore();}};
  for(const bank of ['BOA','HSBC HK','SC HK','Citi US']){
   for(const name of ['Quokka Voyager','Zephyrine 商務','No Keyword Here','Business Advantage','Priority Banking Card','Secured Deposit Card','CD Rewards Card','Thank You Visa','Miles From Home Mastercard'])assert.deepEqual(run(bank,name+' ending in 3141').cards,[{tail:'3141',name:name+' ending in 3141'}],bank+' '+name);
   for(const name of ['Total Checking','Savings Plus','Home Mortgage','支票賬戶','儲蓄戶口','Adv Plus Banking','Money Market','HKD Current Account','Integrated Account','往來戶口','基金戶口','Home Equity Line','Debit Card','Home Equity Line of Credit','Visa Debit','Mastercard Debit','Credit Union Savings','Credit Line of Credit']){const r=run(bank,name+' ending in 3141');assert.equal(r.status,'no_data',bank+' '+name);assert.equal(r.skipped,1,'counted, not silently lost');}
@@ -118,23 +122,23 @@ test('a Chase co-brand programme is named by its label shape, not a list',()=>{
  assert.equal(reader.chasePartnerLabel(['MileagePlus® Miles','MileagePlus Miles','mileageplus  miles','Buy miles','Combine points','Gift points']),'MileagePlus® Miles','one programme spelled several ways, beside actions');
  for(const labels of [['Buy miles'],['Redeem points','Pay with points','Your points','Points'],['Ultimate Rewards® points'],['Quokka Stays points','Zephyrine Air Miles'],[]])assert.equal(reader.chasePartnerLabel(labels),null,labels.join('|'));
  const page={title:'Quokka Stays Card (...3141)',rewardLabel:reader.chasePartnerLabel(['Quokka Stays points']),fields:{currentBalance:'$10.50','partnerRewards-dataItem':'543'}},card={id:'x',bank:'Chase',tail:'3141',currency:'USD'};
- assert.deepEqual(copy(reader.chaseDetail(page,card).items).filter(i=>i.kind==='reward').map(i=>[i.key,i.value]),[['Quokka Stays points',543]]);
+ assert.deepEqual(copy(reader.chaseDetail(page,card,'C1',chasePage).items).filter(i=>i.kind==='reward').map(i=>[i.key,i.value]),[['Quokka Stays points',543]]);
 });
 test('a Chase Ultimate Rewards row in an unknown form is reported, not dropped or guessed',()=>{
  const card={id:'x',bank:'Chase',tail:'3141',currency:'USD'},page=text=>({title:'Plain (...3141)',fields:{currentBalance:'$10.50','ultimateRewards-dataItem':text}});
- for(const text of ['Zephyrine balance\n9,876','Ultimate Rewards® points\n9,876\n1,234']){const r=copy(reader.chaseDetail(page(text),card));assert.ok(!r.items.some(i=>i.kind==='reward'),text);assert.deepEqual(r.rejected,['reward_label'],text);}
- assert.deepEqual(copy(reader.chaseDetail(page('Ultimate Rewards® points\n9,876'),card)).rejected,[]);
+ for(const text of ['Zephyrine balance\n9,876','Ultimate Rewards® points\n9,876\n1,234']){const r=copy(reader.chaseDetail(page(text),card,'C1',chasePage));assert.ok(!r.items.some(i=>i.kind==='reward'),text);assert.deepEqual(r.rejected,['reward_label'],text);}
+ assert.deepEqual(copy(reader.chaseDetail(page('Ultimate Rewards® points\n9,876'),card,'C1',chasePage)).rejected,[]);
 });
 test('a card name that holds digits does not hide its own billing',()=>{
  for(const [name,product] of [['boa-card-details','Numbat Voyager'],['citi-card-details','Wallaby Traveler']]){
-  const f=fixtureOf(name),fields=items=>Object.fromEntries(copy(items).map(i=>[i.key,i.key==='due'?i.date:i.key==='duePartial'?i.title:i.value])),base=fields(reader.issuerBilling(f.text,f.bank,f.card));
-  for(const renamed of ['Quokka 2500','Zephyrine 1-2-3 Card','Gecko 8888 Elite']){const text=f.text.replace(product,renamed),head=text.split('\n')[0].replace(/\s*-\s*\d{4,5}$/,'');assert.deepEqual(fields(reader.issuerBilling(text,f.bank,{...f.card,name:head})),base,name+' '+renamed);}
+  const f=fixtureOf(name),fields=items=>Object.fromEntries(copy(items).map(i=>[i.key,i.key==='due'?i.date:i.key==='duePartial'?i.title:i.value])),base=fields(reader.issuerBilling(f.text,f.bank,f.card,[],'C1',amexPage));
+  for(const renamed of ['Quokka 2500','Zephyrine 1-2-3 Card','Gecko 8888 Elite']){const text=f.text.replace(product,renamed),head=text.split('\n')[0].replace(/\s*-\s*\d{4,5}$/,'');assert.deepEqual(fields(reader.issuerBilling(text,f.bank,{...f.card,name:head},[],'C1',amexPage)),base,name+' '+renamed);}
   // Without the card's own name, an unexplained number still stops the read: a wrong card is worse than a missing field.
-  assert.deepEqual(fields(reader.issuerBilling(f.text.replace(product,'Quokka 2500'),f.bank,f.card)),{},name);
+  assert.deepEqual(fields(reader.issuerBilling(f.text.replace(product,'Quokka 2500'),f.bank,f.card,[],'C1',amexPage)),{},name);
   // The name excuses only its own heading line.
-  assert.deepEqual(fields(reader.issuerBilling(f.text.replace(product,'Quokka 2500')+'\nQuokka 2500',f.bank,{...f.card,name:'Quokka 2500'})),{},name+' elsewhere');
+  assert.deepEqual(fields(reader.issuerBilling(f.text.replace(product,'Quokka 2500')+'\nQuokka 2500',f.bank,{...f.card,name:'Quokka 2500'},[],'C1',amexPage)),{},name+' elsewhere');
   // A shorter name never swallows part of a longer number beside it.
-  assert.deepEqual(fields(reader.issuerBilling(f.text.replace(product,'Quokka 2567'),f.bank,{...f.card,name:'Quokka 25'})),{},name+' partial name');
+  assert.deepEqual(fields(reader.issuerBilling(f.text.replace(product,'Quokka 2567'),f.bank,{...f.card,name:'Quokka 25'},[],'C1',amexPage)),{},name+' partial name');
  }
 });
 test('HSBC names a listed card from its own row whatever digits its name holds',()=>{
@@ -158,7 +162,7 @@ test('a card listed several times on one page counts once toward the discovery b
 const ISSUER_HOLDOUTS=['boa-holdout','citi-holdout','sc-hk-en-holdout','sc-hk-zh-holdout'],ISSUER_NAMES=['Pangolin','Okapi','Tarsier','Kinkajou'];
 const ISSUER_FIXTURES=[...ISSUER_HOLDOUTS,'boa-card-details','boa-no-payment','citi-card-details','citi-no-payment','sc-hk-en-card-details','sc-hk-zh-card-details'];
 const billingOf=items=>Object.fromEntries(copy(items).map(i=>[i.key,['due','statementDate'].includes(i.key)?i.date:['paymentStatus','duePartial'].includes(i.key)?i.title:i.value]));
-const issuerRead=(f,text=f.text,card=f.card)=>billingOf(reader.issuerBilling(text,f.bank,card));
+const issuerRead=(f,text=f.text,card=f.card)=>billingOf(reader.issuerBilling(text,f.bank,card,[],'C1',amexPage));
 // The product name is whatever sits before the masked number on the heading line, or the line above "Card ending in".
 const productOf=f=>{const [first,second]=f.text.split('\n');return /^Card ending in/.test(first)?null:/^Card ending in/.test(second||'')?first:first.replace(/\s*(?:-\s*\d{4,5}|ending in \d{4,5}|信用卡 尾號 \d{4,5}|尾號 \d{4,5})$/,'');};
 const renamed=(f,name)=>{const product=productOf(f);return product?f.text.replace(product,name):name+'\n'+f.text;};
@@ -189,8 +193,8 @@ test('BOA, Citi and SC HK read only their own card, whatever order other cards a
   // Another card's number in the same scope means the scope is not this card's: nothing is read, nothing guessed.
   assert.deepEqual(issuerRead(f,f.text+'\n'+other),{},name+' other card after');
   assert.deepEqual(issuerRead(f,other+'\n'+f.text),{},name+' other card before');
-  assert.deepEqual(billingOf(reader.issuerBilling(f.text,f.bank,f.card,['2468'])),f.expected,name+' a listed card not on this page');
-  assert.deepEqual(billingOf(reader.issuerBilling(f.text,f.bank,{...f.card,tail:'2468'})),{},name+' the page of another card');
+  assert.deepEqual(billingOf(reader.issuerBilling(f.text,f.bank,f.card,['2468'],'C1',amexPage)),f.expected,name+' a listed card not on this page');
+  assert.deepEqual(billingOf(reader.issuerBilling(f.text,f.bank,{...f.card,tail:'2468'},[],'C1',amexPage)),{},name+' the page of another card');
  }
 });
 test('SC HK billing does not change with page language or currency notation',()=>{

@@ -67,7 +67,7 @@ export async function enrichBank(ctx,io){
   for(let n=0;n<40;n++){
    await check();await io.progress(n?'reading_next_page':'reading_all_data',summary('reading'));
    const tab=await chrome.tabs.get(ctx.tabId);startingUrl??=tab.url;if(!guidedPage(ctx.bank,tab.url))throw Error('navigation_changed');
-   stage='capture';await chrome.scripting.executeScript({target:{tabId:ctx.tabId},files:['reader.js']});const read=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:capturePage,args:[ctx.bank,ctx.cards,currentIds]});
+   stage='capture';await chrome.scripting.executeScript({target:{tabId:ctx.tabId},files:['reader.js']});const read=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:capturePage,args:[ctx.bank,ctx.cards,currentIds,PROVIDERS[ctx.bank].page||null]});
    if(read.length!==1||!read[0].documentId)throw Error('document_changed');const raw=read[0].result;
    if(raw?.error){error=raw.error;break;}
    tab.url=raw.pageHref||tab.url;if(!guidedPage(ctx.bank,tab.url))throw Error('navigation_changed');
@@ -93,7 +93,7 @@ switchTails=(found[0]?.result||[]).filter(t=>ctx.cards.some(c=>c.tail===t&&(['BO
    const priority=l=>/offer|優惠|优惠/i.test(l.label)?0:/transaction|activity|交易/i.test(l.label)?1:/rewards|points|積分|积分|獎賞|奖赏/i.test(l.label)?2:/benefit|福利/i.test(l.label)?3:4;
    let next=[...queue.values()].filter(l=>!seen.has(l.href)).sort((a,b)=>priority(a)-priority(b))[0];
    // Save this document's validated observations before any subsequent navigation.
-   if(!mvp&&ctx.bank.startsWith('Amex ')&&url.pathname.startsWith('/offers')&&!savedOffersRead){savedOffersRead=true;const saved=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:amexSavedOffers});if(saved[0]?.result)continue;}
+   if(!mvp&&ctx.bank.startsWith('Amex ')&&url.pathname.startsWith('/offers')&&!savedOffersRead){savedOffersRead=true;const saved=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:amexSavedOffers,args:[PROVIDERS[ctx.bank].page||null]});if(saved[0]?.result)continue;}
    if(ctx.bank==='HSBC HK'&&currentIds.length===1&&!moreDetailsRead){moreDetailsRead=true;const panel=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:hsbcMoreDetails});if(panel[0]?.result)continue;}
    if(!mvp&&ctx.bank==='Chase'&&!chaseReadingDetails&&currentIds.length===1){const tail=ctx.cards.find(c=>c.id===currentIds[0])?.tail;if(!chaseOffersRead){chaseOffersRead=true;const action=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:chaseOpenSection,args:['offers',tail,PROVIDERS.Chase.page||null]});if(action[0]?.result)continue;}if(!chaseBenefitsRead){chaseBenefitsRead=true;const action=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:chaseOpenSection,args:['benefits',tail,PROVIDERS.Chase.page||null]});if(action[0]?.result)continue;}}
    if(perCardPages>=6)next=null;

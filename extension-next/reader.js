@@ -11,6 +11,7 @@
  // A Chase co-brand programme is named by its label's shape, "<name> points|miles", never from a list of programmes.
  // structural: exactly one distinct candidate names it; none or several leave it unnamed. Ultimate Rewards has its own row.
  function chasePartnerLabel(labels){const found=new Map();for(const raw of labels||[]){const t=String(raw||'').replace(/\s+/g,' ').trim(),same=t.replace(/[®™]/g,'').replace(/\s+/g,' ').trim().toLowerCase();if(/\b(?:points|miles)$/i.test(t)&&rewardLabel(t)&&namesAProgramme(t)&&!/\bultimate\s*rewards?\b/i.test(t)&&!/^(?:buy|get|gift|share|combine|donate|convert|move|add)\b/i.test(t)&&!found.has(same))found.set(same,t);}return found.size===1?[...found.values()][0]:null;}
+ const esc=t=>String(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
  function labelText(value){return value.normalize('NFKC').replace(/[\u200b-\u200d\ufeff]/g,'').replace(/[:：]\s*$/,'').replace(/\s*[（(](?:HKD|USD|CAD|港元|港幣|港币)[）)]\s*$/i,'').trim();}
  function resolveLocale(lang,locales){
   const normalized=(lang||'').replaceAll('_','-').toLowerCase();
@@ -155,68 +156,82 @@
    items.push({kind:'transaction',cardId:alias,key:'observed-row|'+identity+'|'+occurrence,title,value,currency:card.currency,date,status,evidence:'['+alias+']\nDate\n'+row.date+'\nDescription\n'+title+'\nAmount\n'+row.amount+(row.status?'\nStatus\n'+row.status:'')});
   }return {items,rejected};
  }
- function chaseDetail(snapshot,card,alias='C1'){
+ // Ids, field names and texts are the Chase recipe's page data (#1175); without it nothing is read.
+ function chaseDetail(snapshot,card,alias='C1',page=null){
+  const {accountIds,fieldIds,fieldLabels,detailIds,detailText}=page?.labels||{};
+  if(!accountIds||!fieldIds||!fieldLabels||!detailIds||!detailText)return {items:[],rejected:['page_data']};
+  const row=part=>part+accountIds.fieldSuffix;
   if(!new RegExp('\\(\\.\\.\\.'+card.tail+'\\)').test(snapshot.title||''))return {items:[],rejected:['card_scope']};
   const raw={...Object.fromEntries((snapshot.dataItems||[]).map(i=>[i.key,i.text])),...snapshot.fields},items=[],rejected=[],otherProgrammes=[];
   const add=(kind,key,title,value,currency,date,status,evidence)=>items.push({kind,cardId:alias,key,title,value,currency,date,status,evidence:'['+alias+']\n'+snapshot.title+'\n'+evidence});
-  for(const [key,id,label]of [['balance','currentBalance','Current balance'],['statement','remainingStatementBalance-dataItem','Remaining statement balance'],['statementClosing','lastStatementBalance-dataItem','Last statement balance'],['minimum','minimumPaymentDue-dataItem','Minimum payment due'],['available','availableCredit-dataItem','Available credit']]){
-   const text=raw[id];if(typeof text!=='string')continue;const values=[...new Set(text.split('\n').map(s=>money(s,card.currency,'en-US')).filter(n=>n!==null))];if(values.length===1)add('card',key,label,values[0],card.currency,'','unknown',label+'\n'+text);
+  for(const key of ['balance','statement','statementClosing','minimum','available']){
+   // The card page shows the current balance outside a data row.
+   const label=fieldLabels[key],text=raw[key==='balance'?fieldIds[key]:row(fieldIds[key])];if(typeof text!=='string')continue;const values=[...new Set(text.split('\n').map(s=>money(s,card.currency,'en-US')).filter(n=>n!==null))];if(values.length===1)add('card',key,label,values[0],card.currency,'','unknown',label+'\n'+text);
   }
-  const due=raw['nextPaymentDueDate-dataItem'];if(due){const dates=due.split('\n').map(chaseDate).filter(Boolean);if(new Set(dates).size===1)add('billing','due','Payment due date',null,card.currency,dates[0],'unknown',due);}
-  const notices=(snapshot.paymentNotices||[]).map(t=>String(t).trim().replace(/^Success:\s*/i,'')).filter(t=>/^You (?:don['’]t|do not) have a payment due right now[.]?$/i.test(t));
+  const due=raw[row(detailIds.due)];if(due){const dates=due.split('\n').map(chaseDate).filter(Boolean);if(new Set(dates).size===1)add('billing','due',detailText.due,null,card.currency,dates[0],'unknown',due);}
+  const notices=(snapshot.paymentNotices||[]).map(t=>String(t).trim().replace(/^Success:\s*/i,'')).filter(t=>[detailText.noPayment,detailText.noPaymentCurly,detailText.noPaymentLong].some(n=>n.toLowerCase()===t.replace(/\.$/,'').toLowerCase()));
   // Needs this card's own balance on screen: a banner alone may belong to the previous card.
   if(new Set(notices).size===1&&items.some(i=>i.key==='balance')&&!String(due||'').trim()&&!items.some(i=>i.key==='minimum'&&i.value>0))items.push({kind:'billing',cardId:alias,key:'paymentStatus',title:notices[0],value:null,currency:card.currency,date:'',status:'unknown',evidence:'['+alias+']\n'+notices[0]});
-  const autopay=raw['autoPay-dataItem'],a=autopay?.match(/^Automatic payments\s*\n\s*(On|Off)(?:\s|$)/i);if(a)add('billing','autopay','Automatic payments',null,card.currency,'',a[1].toLowerCase(),autopay);
-  for(const [id,programme]of [['ultimateRewards-dataItem',null],['partnerRewards-dataItem',snapshot.rewardLabel]]){
-   const text=raw[id];if(!text)continue;const lines=text.split('\n').map(s=>s.trim()).filter(Boolean),name=programme||(/^Ultimate Rewards[®™]? points$/i.test(lines[0])?lines[0]:null),numbers=lines.filter(s=>/^\d[\d,]*$/.test(s));
+  const autopay=raw[row(detailIds.autopay)],a=autopay?.match(new RegExp('^'+esc(detailText.autopay)+'\\s*\\n\\s*(On|Off)(?:\\s|$)','i'));if(a)add('billing','autopay',detailText.autopay,null,card.currency,'',a[1].toLowerCase(),autopay);
+  const ultimate=row(detailIds.ultimate),partner=row(detailIds.partner),ultimateName=new RegExp('^'+esc(detailText.ultimate)+'[®™]? points$','i');
+  for(const [id,programme]of [[ultimate,null],[partner,snapshot.rewardLabel]]){
+   const text=raw[id];if(!text)continue;const lines=text.split('\n').map(s=>s.trim()).filter(Boolean),name=programme||(ultimateName.test(lines[0])?lines[0]:null),numbers=lines.filter(s=>/^\d[\d,]*$/.test(s));
    if(name&&numbers.length===1)add('reward',name,name,Number(numbers[0].replaceAll(',','')),'points','','unknown',name+'\n'+text);
    // A rewards row this version cannot name is still evidence of another programme.
-   else if(id==='partnerRewards-dataItem'&&numbers.length)otherProgrammes.push('unnamed');
+   else if(id===partner&&numbers.length)otherProgrammes.push('unnamed');
    // The required row in a form this version does not understand is reported, never guessed.
-   else if(id==='ultimateRewards-dataItem'&&numbers.length)rejected.push('reward_label');
+   else if(id===ultimate&&numbers.length)rejected.push('reward_label');
   }
-  for(const table of snapshot.tables||[]){if(!table.headers?.some(h=>/^Date\b/.test(h))||!table.headers?.some(h=>/^Amount\b/.test(h)))continue;const tx=chaseTransactions(table.rows.map(c=>({date:c[0],description:c[1],amount:c[3],status:''})),card,alias);items.push(...tx.items);rejected.push(...tx.rejected);}
+  const dateHeader=new RegExp('^'+esc(detailText.dateHeader)+'\\b'),amountHeader=new RegExp('^'+esc(detailText.amountHeader)+'\\b');
+  for(const table of snapshot.tables||[]){if(!table.headers?.some(h=>dateHeader.test(h))||!table.headers?.some(h=>amountHeader.test(h)))continue;const tx=chaseTransactions(table.rows.map(c=>({date:c[0],description:c[1],amount:c[3],status:''})),card,alias);items.push(...tx.items);rejected.push(...tx.rejected);}
   return {items,rejected,otherProgrammes};
  }
- function chaseOffer(row,card,alias='C1',view=''){
+ function chaseOffer(row,card,alias='C1',view='',page=null){
+  const words=page?.labels?.offerText;if(!words)return null;
   const label=String(row.label||''),position=label.match(/^(\d+) of (\d+)\s+(.+)$/);if(!position)return null;
-  const added=view==='added'||/\bSuccess Added\s*$/i.test(label),available=/\bAdd Offer(?:\s+New)?\s*$/i.test(label);if(!added&&!available)return null;
-  const body=position[3].replace(/\s+Success Added\s*$/i,'').replace(/\s+Add Offer(?:\s+New)?\s*$/i,'');
+  const addedTail='\\b'+esc(words.successAdded)+'\\s*$',addTail='\\b'+esc(words.addOffer)+'(?:\\s+New)?\\s*$';
+  const added=view==='added'||new RegExp(addedTail,'i').test(label),available=new RegExp(addTail,'i').test(label);if(!added&&!available)return null;
+  const body=position[3].replace(new RegExp('\\s+'+addedTail.slice(2),'i'),'').replace(new RegExp('\\s+'+addTail.slice(2),'i'),'');
   const rate=body.match(/\s+(?:Up to\s+)?(?:\$[\d,.]+|[\d.]+%)\s+(?:cash back|back)\b/i);if(!rate)return null;const title=body.slice(0,rate.index).replace(/\s+(?:Use online only|Exclusive)$/i,'').trim();if(!title||title.length>500)return null;
   return {kind:'offer',cardId:alias,key:row.offerId?'dom-offer|'+row.offerId:'',title,value:null,currency:card.currency,date:'',status:added?'added':'available',evidence:'['+alias+']\n'+label};
  }
- function chaseBenefitText(text,card,alias='C1'){
-  const lines=String(text||'').split('\n').map(s=>s.trim()).filter(Boolean),title=lines[0]?.replace(/\s*(?:See benefit|Learn More).*$/i,'').trim();if(!title||title.length>350||!/[\*\^]$/.test(title))return null;
-  const statuses={Activated:'activated','Activation required':'requires_activation',Redeemed:'redeemed',Locked:'locked'},states=[...new Set(lines.filter(s=>Object.hasOwn(statuses,s)).map(s=>statuses[s]))];if(states.length>1)return null;
+ function chaseBenefitText(text,card,alias='C1',page=null){
+  const words=page?.labels?.offerText;if(!words)return null;
+  const lines=String(text||'').split('\n').map(s=>s.trim()).filter(Boolean),title=lines[0]?.replace(new RegExp('\\s*(?:'+esc(words.seeBenefit)+'|'+esc(words.learnMore)+').*$','i'),'').trim();if(!title||title.length>350||!/[\*\^]$/.test(title))return null;
+  const statuses={[words.activated]:'activated',[words.activationRequired]:'requires_activation',[words.redeemed]:'redeemed',[words.locked]:'locked'},states=[...new Set(lines.filter(s=>Object.hasOwn(statuses,s)).map(s=>statuses[s]))];if(states.length>1)return null;
   return {kind:'benefit',cardId:alias,key:'entitlement',title,value:null,currency:card.currency,date:'',status:states[0]||'unknown',evidence:'['+alias+']\n'+text};
  }
- function chaseBenefitGauge(title,ratio,validThrough,card,alias='C1',context=''){
+ function chaseBenefitGauge(title,ratio,validThrough,card,alias='C1',context='',page=null){
+  const words=page?.labels?.offerText;if(!words)return [];
   const m=String(ratio||'').match(/^\$([\d,]+(?:\.\d{2})?)\s*\/\s*\$([\d,]+(?:\.\d{2})?)$/);if(!m||card.currency!=='USD')return [];
   const value=Number(m[1].replaceAll(',','')),limit=Number(m[2].replaceAll(',',''));if(!Number.isFinite(value)||!Number.isFinite(limit)||Math.max(value,limit)>1e9)return [];
-  const date=chaseDate(String(validThrough||'').replace(/^Good through\s+/i,''))||'',spend=title==='Spend & unlock more benefits',evidence='['+alias+']\n'+title+'\n'+ratio+(context?'\n'+context:'')+(validThrough?'\n'+validThrough:'');
+  const date=chaseDate(String(validThrough||'').replace(new RegExp('^'+esc(words.goodThrough)+'\\s+','i'),''))||'',spend=title===words.spendUnlock,evidence='['+alias+']\n'+title+'\n'+ratio+(context?'\n'+context:'')+(validThrough?'\n'+validThrough:'');
   return [[spend?'spend_progress':'credit_progress',value],[spend?'spend_limit':'credit_limit',limit]].map(([key,value])=>({kind:'benefit',cardId:alias,key,title,value,currency:card.currency,date,status:'unknown',evidence}));
  }
- async function chaseSnapshot(cards,contextIds=[]){
+ async function chaseSnapshot(cards,contextIds=[],page=null){
+  const {paths,selectors,labels:words}=page||{},sel=selectors?.overview,{accountIds,fieldIds,fieldLabels,detailText,offerText}=words||{};
+  if(!sel||!paths?.overviewRoute||!paths.summaryRoute||!paths.offersRoute||!paths.walletRoute||!paths.benefitsRoute||!accountIds||!fieldIds||!fieldLabels||!words.detailIds||!detailText||!offerText)return {error:'load_error'};
+  const on=list=>list.some(part=>location.hash.includes(part));
   const pageHref=location.href,route=location.hash,now=new Date().toISOString(),roots=[document];for(let n=0;n<roots.length&&n<300;n++)for(const el of roots[n].querySelectorAll('*'))if(el.shadowRoot)roots.push(el.shadowRoot);
   const q=s=>roots.flatMap(r=>[...r.querySelectorAll(s)]),text=e=>(e?.innerText||e?.textContent||'').trim(),visible=e=>!!e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden',safe=s=>String(s).replace(/(?:\d[ -]?){8,19}/g,v=>/^20\d{2}-\d{2}-\d{2}$/.test(v.trim())?v:'[number]').replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi,'[email]');
   if(q('input[type="password"]').some(visible))return {error:'needs_login'};
-  const overview=/^#\/dashboard\/overview(?:[/?]|$)/.test(route),heads=q('h1,[role="heading"][aria-level="1"]').map(text).filter(Boolean),buttons=q('button,[role="button"]');let selected=null;
-  if(!overview){const evidence=/\/summary\//.test(route)?heads.join('\n'):heads.join('\n')+'\n'+buttons.filter(visible).map(e=>e.getAttribute('aria-label')||text(e)).filter(t=>/\.{3}\s*\d{4}\)?$/.test(t)).join('\n');const found=cards.filter(c=>new RegExp('\\.\\.\\.\\s*'+c.tail+'(?![0-9])').test(evidence));if(found.length!==1)return {error:'card_not_identified'};selected=found[0];if(contextIds.length===1&&selected.id!==contextIds[0])return {error:'document_changed'};}
+  const overview=paths.overviewRoute.some(r=>route===r||route.startsWith(r+'/')||route.startsWith(r+'?')),heads=q(sel.heading).map(text).filter(Boolean),buttons=q('button,[role="button"]');let selected=null;
+  if(!overview){const evidence=on(paths.summaryRoute)?heads.join('\n'):heads.join('\n')+'\n'+buttons.filter(visible).map(e=>e.getAttribute('aria-label')||text(e)).filter(t=>/\.{3}\s*\d{4}\)?$/.test(t)).join('\n');const found=cards.filter(c=>new RegExp('\\.\\.\\.\\s*'+c.tail+'(?![0-9])').test(evidence));if(found.length!==1)return {error:'card_not_identified'};selected=found[0];if(contextIds.length===1&&selected.id!==contextIds[0])return {error:'document_changed'};}
   const matches=selected?[selected]:cards,aliases=matches.map((c,i)=>({id:'C'+(i+1),cardId:c.id,currency:c.currency})),observations=[],blocks=[],empty=[],coverage=[],notCollected=[];let rejected=0;
   const add=i=>{const item={...i,evidence:safe(i.evidence)};observations.push(item);blocks.push({id:'B'+(blocks.length+1),text:item.evidence});};
   if(overview){
    // The overview transaction picker may be a checking account. Never expose its
    // rows to the credit-card model just because a transfer mentions a card tail.
-   const suffix={balance:['currentBalance','Current balance'],available:['availableCredit','Available credit'],statement:['remainingStatementBalance','Remaining statement balance'],statementClosing:['lastStatementBalance','Last statement balance'],minimum:['minimumPaymentDue','Minimum payment due']};
-   for(const c of matches){const bs=[...document.querySelectorAll('[id^="accounts-name-link-button-"]')].filter(b=>new RegExp('\\(\\.\\.\\.'+c.tail+'\\)').test(text(b)));if(bs.length!==1)continue;const internal=bs[0].id.slice('accounts-name-link-button-'.length);if(!/^\d+$/.test(internal))continue;const alias=aliases.find(a=>a.cardId===c.id).id;
-    for(const [key,[part,label]]of Object.entries(suffix)){const node=document.getElementById(internal+'-'+part+'-dataItem');if(!node)continue;const raw=text(node),values=[...new Set(raw.split('\n').map(s=>money(s,c.currency,'en-US')).filter(n=>n!==null))];if(values.length===1)add({kind:'card',cardId:alias,key,title:label,value:values[0],currency:c.currency,date:'',status:'unknown',evidence:'['+alias+']\n'+text(bs[0])+'\n'+label+'\n'+raw});}
+   const suffix=Object.fromEntries(['balance','available','statement','statementClosing','minimum'].map(key=>[key,[fieldIds[key],fieldLabels[key]]]));
+   for(const c of matches){const bs=[...document.querySelectorAll(sel.accountButton)].filter(b=>new RegExp('\\(\\.\\.\\.'+c.tail+'\\)').test(text(b)));if(bs.length!==1)continue;const internal=bs[0].id.startsWith(accountIds.buttonPrefix)?bs[0].id.slice(accountIds.buttonPrefix.length):'';if(!/^\d+$/.test(internal))continue;const alias=aliases.find(a=>a.cardId===c.id).id;
+    for(const [key,[part,label]]of Object.entries(suffix)){const node=document.getElementById(internal+'-'+part+accountIds.fieldSuffix);if(!node)continue;const raw=text(node),values=[...new Set(raw.split('\n').map(s=>money(s,c.currency,'en-US')).filter(n=>n!==null))];if(values.length===1)add({kind:'card',cardId:alias,key,title:label,value:values[0],currency:c.currency,date:'',status:'unknown',evidence:'['+alias+']\n'+text(bs[0])+'\n'+label+'\n'+raw});}
    }
-  }else if(/\/summary\//.test(route)){
-   const dataItems=[...document.querySelectorAll('[id$="-dataItem"]')].map(n=>({key:n.id,text:text(n)})),fields={currentBalance:text(document.getElementById('currentBalance'))},labels=q('button,[role="button"],[aria-label]').map(e=>e.getAttribute('aria-label')||text(e)),label=chasePartnerLabel(labels);
+  }else if(on(paths.summaryRoute)){
+   const dataItems=[...document.querySelectorAll('[id$="'+accountIds.fieldSuffix+'"]')].map(n=>({key:n.id,text:text(n)})),fields={[fieldIds.balance]:text(document.getElementById(fieldIds.balance))},labels=q('button,[role="button"],[aria-label]').map(e=>e.getAttribute('aria-label')||text(e)),label=chasePartnerLabel(labels);
    const tables=[...document.querySelectorAll('main table')].map(t=>({headers:[...t.querySelectorAll('thead th')].map(text),rows:[...t.querySelectorAll('tbody tr')].map(tr=>[...tr.querySelectorAll('th,td')].map(text))}));
-   const result=chaseDetail({title:heads.find(t=>new RegExp('\\.\\.\\.'+selected.tail).test(t)),dataItems,fields,rewardLabel:label,paymentNotices:q('[id="title-focus-target"]').filter(e=>visible(e)&&!self.CardyChaseStaleNotices?.has(e)).map(text),tables},selected);result.items.forEach(add);rejected+=result.rejected.length;for(const programme of result.otherProgrammes||[])notCollected.push({cardId:'C1',programme});
-   const noActivity=q('p,[role="paragraph"]').some(e=>visible(e)&&text(e)==='You have no activity to display from this time. Try updating your filters.');if(noActivity)empty.push({kind:'transaction',cardId:selected.id});
-  }else if(/\/merchantOffers\//.test(route)){
+   const result=chaseDetail({title:heads.find(t=>new RegExp('\\.\\.\\.'+selected.tail).test(t)),dataItems,fields,rewardLabel:label,paymentNotices:q(sel.paymentNotice).filter(e=>visible(e)&&!self.CardyChaseStaleNotices?.has(e)).map(text),tables},selected,'C1',page);result.items.forEach(add);rejected+=result.rejected.length;for(const programme of result.otherProgrammes||[])notCollected.push({cardId:'C1',programme});
+   const noActivity=q('p,[role="paragraph"]').some(e=>visible(e)&&text(e)===detailText.noActivity);if(noActivity)empty.push({kind:'transaction',cardId:selected.id});
+  }else if(on(paths.offersRoute)){
    const initial=window.scrollY,seen=new Map();let expected=0,stable=0,last=-1;
    for(let pass=0;pass<40;pass++){
     const rows=q('button[aria-label],[role="button"][aria-label]').map(e=>({offerId:e.id.match(/(?:FIGG:\d+|CDLX:\d+:\d+-c)/)?.[0]||'',label:e.getAttribute('aria-label')||''})).filter(r=>/^\d+ of \d+ /.test(r.label));expected=Math.max(0,...rows.map(r=>Number(r.label.match(/^\d+ of (\d+)/)[1])));
@@ -224,14 +239,14 @@
     if(expected>0&&seen.size===expected)break;stable=seen.size===last?stable+1:0;if(stable>=3)break;last=seen.size;window.scrollBy({top:Math.max(300,window.innerHeight*.8),behavior:'instant'});await new Promise(r=>setTimeout(r,200));
    }
    window.scrollTo({top:initial,behavior:'instant'});
-   const addedView=/\/offer-wallet/.test(route)&&q('button,[role=\"button\"]').some(e=>/^Added(?:\s+\d+ of \d+)?\s+selected$/i.test(e.getAttribute('aria-label')||text(e)));for(const row of seen.values()){const item=chaseOffer(row,selected,'C1',addedView?'added':'');if(item)add(item);else {rejected++;blocks.push({id:'B'+(blocks.length+1),text:'[C1]\n'+safe(row.label)});}}
+   const addedSelected=new RegExp('^'+esc(offerText.addedView)+'(?:\\s+\\d+ of \\d+)?\\s+selected$','i'),addedView=on(paths.walletRoute)&&q('button,[role=\"button\"]').some(e=>addedSelected.test(e.getAttribute('aria-label')||text(e)));for(const row of seen.values()){const item=chaseOffer(row,selected,'C1',addedView?'added':'',page);if(item)add(item);else {rejected++;blocks.push({id:'B'+(blocks.length+1),text:'[C1]\n'+safe(row.label)});}}
    if(expected>0)coverage.push({kind:'offer',cardId:selected.id,view:'all',expected,confirmedEmpty:false});
-  }else if(/\/benefits\//.test(route)){
-   const seen=new Set();for(const link of q('a,[role="link"]').filter(visible)){const raw=text(link),item=chaseBenefitText(raw,selected);if(item&&!seen.has(item.title)){seen.add(item.title);add(item);}}
+  }else if(on(paths.benefitsRoute)){
+   const seen=new Set();for(const link of q('a,[role="link"]').filter(visible)){const raw=text(link),item=chaseBenefitText(raw,selected,'C1',page);if(item&&!seen.has(item.title)){seen.add(item.title);add(item);}}
    const values=q('span,div').map(text).filter(t=>t.length<800),ratios=[...new Set(values.filter(t=>/^\$[\d,.]+\s*\/\s*\$[\d,.]+$/.test(t)))];
-   const qualifying=values.filter(t=>t.includes('Spend & unlock more benefits')&&ratios.some(r=>t.includes(r))).sort((a,b)=>a.length-b.length)[0];
-   if(qualifying){const ratio=ratios.find(r=>qualifying.includes(r)),due=qualifying.match(/\b([A-Za-z]+ \d{1,2}, 20\d{2})\b/)?.[1];chaseBenefitGauge('Spend & unlock more benefits',ratio,due,selected,'C1',qualifying).forEach(add);}
-   else if(ratios.length===1){const title=heads.find(t=>!/^Benefits\s*\(/.test(t)),validThrough=values.find(t=>/^Good through \d{1,2}\/\d{1,2}\/20\d{2}$/.test(t));if(title)chaseBenefitGauge(title,ratios[0],validThrough,selected).forEach(add);}
+   const qualifying=values.filter(t=>t.includes(offerText.spendUnlock)&&ratios.some(r=>t.includes(r))).sort((a,b)=>a.length-b.length)[0];
+   if(qualifying){const ratio=ratios.find(r=>qualifying.includes(r)),due=qualifying.match(/\b([A-Za-z]+ \d{1,2}, 20\d{2})\b/)?.[1];chaseBenefitGauge(offerText.spendUnlock,ratio,due,selected,'C1',qualifying,page).forEach(add);}
+   else if(ratios.length===1){const title=heads.find(t=>!new RegExp('^'+esc(offerText.benefitsHeading)+'\\s*\\(').test(t)),validThrough=values.find(t=>new RegExp('^'+esc(offerText.goodThrough)+' \\d{1,2}\\/\\d{1,2}\\/20\\d{2}$').test(t));if(title)chaseBenefitGauge(title,ratios[0],validThrough,selected,'C1','',page).forEach(add);}
   }
   const current=q('h1,[role="heading"][aria-level="1"],button,[role="button"]').map(e=>e.getAttribute('aria-label')||text(e)).join('\n');if(selected&&!new RegExp('\\.\\.\\.\\s*'+selected.tail+'(?![0-9])').test(current))return {error:'document_changed'};
   return {pageHref,capturedAt:now,aliases,observations,blocks,links:[],empty,coverage,notCollected,rulesComplete:rejected===0,ruleRejected:rejected};
@@ -290,12 +305,14 @@
   return {status:patch?'updated':'no_data',patches:patch?[patch]:[]};
  }
  function read(bank,cards,locales,page=null){
+  const amexHeadings=bank.startsWith('Amex ')?page?.selectors?.accounts?.headings:null;
   let locale=document.documentElement.lang;
   if([...document.querySelectorAll('input[type=password]')].some(shown))return {status:'needs_login',patches:[]};
   if(bank.startsWith('Amex ')&&!locales.some(l=>l.toLowerCase()===(locale||'').replaceAll('_','-').split('-').filter(p=>p.length!==4).join('-').toLowerCase()))return {status:'ambiguous',patches:[]};
   const rawLanguage=locale;locale=resolveLocale(locale,locales);
   self.CardyReader.lastDiagnostic={adapterBuild:'reader-2026-10-26-7',language:rawLanguage||'(empty)',locale:locale||'(unsupported)',cards:cards.length};
-  if(!locale)return {status:'no_data',patches:[]};
+  // An Amex card is scoped by the recipe's heading selector (#1175); without it nothing is read.
+  if(!locale||bank.startsWith('Amex ')&&!amexHeadings)return {status:'no_data',patches:[]};
   if(bank==='Chase'&&locale==='en-US'){const structured=readChase(document,cards,page);if(structured.patches.length)return structured;}
   const docs=[document];
   for(let i=0;i<docs.length&&i<8;i++)for(const f of docs[i].querySelectorAll('iframe')){try{if(shown(f)&&f.contentDocument?.body&&!docs.includes(f.contentDocument)&&docs.length<8)docs.push(f.contentDocument);}catch{}}
@@ -308,7 +325,7 @@
    if(/verification code|one.time (?:code|passcode)|check your (?:phone|mobile)|approve.*(?:app|mobile)|認證碼|驗證碼|流動保安編碼|验证码/i.test(body)){status='needs_confirmation';continue;}
    if(/unable to load|temporarily unavailable|暫時未能|暫時無法/i.test(body))status='load_error';
    if(bank==='HSBC HK'){const scoped=readHsbcDetails(doc,uniqueCards,locale);if(scoped){status=scoped.status;for(const p of scoped.patches)patches.set(p.id,p);continue;}}
-   if(bank.startsWith('Amex ')){const selected=[...doc.querySelectorAll('h1,h2,h3')].filter(shown).map(el=>el.innerText||'').join('\n');const p=parseAmexOverview(body,selected,uniqueCards.map(c=>({...c,bank})),locale,new Date().toISOString());Object.assign(self.CardyReader.lastDiagnostic,{uniqueCards:uniqueCards.length,bodyLength:body.length,selectedCardMatched:!!identify(selected,uniqueCards),bodyCardMatched:!!identify(body,uniqueCards),fieldCount:p?Object.keys(p.fields).length:0,mixedCurrency:/CNY|RMB|CN¥|人民幣|人民币/i.test(body),fieldShapes:Object.fromEntries(Object.entries(labels).map(([k,re])=>{const ls=body.split('\n').map(x=>x.trim()).filter(Boolean);const i=ls.findIndex(x=>re.test(labelText(x)));return [k,i<0?'label_not_found':ls.slice(i,i+5).join(' | ').replace(/\d/g,'#').slice(0,160)];}))});if(p)patches.set(p.id,p);}
+   if(bank.startsWith('Amex ')){const selected=[...doc.querySelectorAll(amexHeadings)].filter(shown).map(el=>el.innerText||'').join('\n');const p=parseAmexOverview(body,selected,uniqueCards.map(c=>({...c,bank})),locale,new Date().toISOString());Object.assign(self.CardyReader.lastDiagnostic,{uniqueCards:uniqueCards.length,bodyLength:body.length,selectedCardMatched:!!identify(selected,uniqueCards),bodyCardMatched:!!identify(body,uniqueCards),fieldCount:p?Object.keys(p.fields).length:0,mixedCurrency:/CNY|RMB|CN¥|人民幣|人民币/i.test(body),fieldShapes:Object.fromEntries(Object.entries(labels).map(([k,re])=>{const ls=body.split('\n').map(x=>x.trim()).filter(Boolean);const i=ls.findIndex(x=>re.test(labelText(x)));return [k,i<0?'label_not_found':ls.slice(i,i+5).join(' | ').replace(/\d/g,'#').slice(0,160)];}))});if(p)patches.set(p.id,p);}
    const walker=doc.createTreeWalker(doc.body,NodeFilter.SHOW_TEXT);let count=0;
    while(walker.nextNode()&&count++<20000){
     const node=walker.currentNode;
@@ -360,7 +377,7 @@
   return Number.isFinite(Date.parse(iso))&&new Date(iso).toISOString().slice(0,10)===iso?iso:null;
  }
  // One labelled due date. Conflicting dates give nothing; a yearless date stays display-only.
- function issuerDue(lines,bank,card,alias='C1'){
+ function issuerDue(lines,bank,card,alias='C1',page=null){
   const items=[],add=(key,title,date,evidence)=>items.push({kind:'billing',cardId:alias,key,title,value:null,currency:card.currency,date,status:'unknown',evidence});
   const full=/^(?:payment due date|due date|next payment due|還款到期日|还款到期日|繳款到期日|缴款到期日|付款到期日|到期還款日|到期还款日|最後還款日期|最后还款日期)$/i,yearless=/^(?:payment due date|還款到期日|还款到期日|繳款到期日|缴款到期日|付款到期日)$/i,dates=[],partial=[];
   for(let i=0;i<lines.length;i++){
@@ -368,8 +385,10 @@
    const evidence=own?lines.slice(i,i+2).join('\n'):lines[i],iso=issuerDate(value,bank);
    if(iso)dates.push({iso,evidence});else if(own&&yearless.test(labelText(lines[i]))&&/^\d{1,2}月\s*\d{1,2}日$/.test(value))partial.push({value,evidence});
   }
-  // Amex US prints the date on the line after this label, usually without a year.
-  for(let i=0;i<lines.length-1;i++){if(!/^your payment is due on$/i.test(lines[i]))continue;const iso=issuerDate(lines[i+1],bank),both=lines.slice(i,i+2).join('\n');if(iso)dates.push({iso,evidence:both});else if(/^[A-Za-z]{3,9} \d{1,2}$/.test(lines[i+1])&&monthOf(lines[i+1].split(' ')[0]))partial.push({value:lines[i+1],evidence:both});}
+  // Amex US prints the date on the line after this label, usually without a year. Its label is Amex US recipe data
+  // (#1175); the other banks keep the same text here until their own selectors and labels move (#1142).
+  const dueOn=bank==='Amex US'?String(page?.labels?.billing?.dueOn||'').toLowerCase():'your payment is due on';
+  for(let i=0;i<lines.length-1;i++){if(!dueOn||lines[i].toLowerCase()!==dueOn)continue;const iso=issuerDate(lines[i+1],bank),both=lines.slice(i,i+2).join('\n');if(iso)dates.push({iso,evidence:both});else if(/^[A-Za-z]{3,9} \d{1,2}$/.test(lines[i+1])&&monthOf(lines[i+1].split(' ')[0]))partial.push({value:lines[i+1],evidence:both});}
   // Citi prints "Payment due on Nov 19, 2030" on one line.
  if(bank==='Citi US')for(const line of lines){const on=line.match(/^payment due on (.+)$/i);if(!on)continue;const iso=issuerDate(on[1],bank);if(iso)dates.push({iso,evidence:line});}
  // A minimum printed with its date on one line, e.g. "$35.00 due Nov 19". The year is never assumed.
@@ -378,7 +397,7 @@
   else if(!dates.length&&new Set(partial.map(d=>d.value.replace(/\s/g,''))).size===1)add('duePartial',partial[0].value,'',partial[0].evidence);
   return items;
  }
- function issuerBilling(text,bank,card,otherTails=[],alias='C1'){
+ function issuerBilling(text,bank,card,otherTails=[],alias='C1',page=null){
   if(text.length>100000||!issuerTails(text).includes(card.tail)||holdsOther(withoutOwnName(text,card.tail,card.name),card.tail,otherTails))return [];
   const raw=text.replace(/[\u00a0\u202f]/g,' ').split('\n').map(x=>x.trim()).filter(Boolean);
   // A known help control can sit between a "Label:" and its value. Any other word there leaves the value unpaired.
@@ -396,7 +415,7 @@
   // A Citi US "Last Statement Balance" printed as a credit is the statement closing balance (#982), as Chase keeps it.
   // Decided by sign alone; a zero or positive amount stays `statement`, and no amount is invented.
   if(bank==='Citi US')for(const i of items)if(i.key==='statement'&&i.value<0)i.key='statementClosing';
-  items.push(...issuerDue(lines,bank,card,alias));
+  items.push(...issuerDue(lines,bank,card,alias,page));
   // Citi prints the statement closing date as "Statement closing Nov 25, 2030" (#788). It is a date, not the
   // statementClosing amount; a second, different date gives nothing.
   if(bank==='Citi US'){const closing=lines.map(l=>({l,m:l.match(/^statement closing (.+)$/i)})).filter(x=>x.m).map(x=>({iso:issuerDate(x.m[1],bank),evidence:x.l})).filter(x=>x.iso);if(new Set(closing.map(x=>x.iso)).size===1)items.push({kind:'billing',cardId:alias,key:'statementDate',title:'Statement closing date',value:null,currency:card.currency,date:closing[0].iso,status:'unknown',evidence:closing[0].evidence});}
