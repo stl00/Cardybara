@@ -200,7 +200,7 @@
      "zh": "手机保障",
      "en": "Cell phone protection",
      "noteZh": "用本卡支付每月手机账单后，从次月 1 日起保手机被盗或损坏，每次最多赔 600 美元，自付 50 美元；每 12 个月最多 2 次、合计 1,000 美元，次于其他保险。遗失或不明原因失踪不赔；某月没有用本卡付账单，保障从次月起暂停。",
-     "noteEn": "Pay the monthly phone bill with the card and, from the first day of the next month, a stolen or damaged phone is covered up to $600 per claim, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance. Lost phones are not covered, and cover is suspended after a month whose bill is not paid with the card.",
+     "noteEn": "Pay the monthly phone bill with the card and, from the first day of the next month, a stolen or damaged phone is covered up to $600 per claim, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance. Lost phones and unexplained disappearance are not covered, and cover is suspended after a month whose bill is not paid with the card.",
      "scenario": "shopping",
      "category": "membership",
      "period": "ongoing",
@@ -208,7 +208,7 @@
      "quote": "The maximum liability is $600 per claim for World Mastercard, and $1,000 per Covered Card per 12 month period.",
      "original": {
       "title": "Cell phone protection",
-      "summary": "Pay the monthly phone bill with the card and, from the first day of the next month, a stolen or damaged phone is covered up to $600 per claim, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance. Lost phones are not covered, and cover is suspended after a month whose bill is not paid with the card.",
+      "summary": "Pay the monthly phone bill with the card and, from the first day of the next month, a stolen or damaged phone is covered up to $600 per claim, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance. Lost phones and unexplained disappearance are not covered, and cover is suspended after a month whose bill is not paid with the card.",
       "howToUse": [
        "Pay the monthly phone bill with the card."
       ],
@@ -583,7 +583,7 @@
      "zh": "手机保障",
      "en": "Cell phone protection",
      "noteZh": "用本卡支付每月手机账单后，从次月 1 日起保手机被盗或损坏，每次最多赔 800 美元，自付 50 美元；每 12 个月最多 2 次、合计 1,000 美元，次于其他保险。遗失或不明原因失踪不赔；某月没有用本卡付账单，保障从次月起暂停。",
-     "noteEn": "Pay the monthly phone bill with the card and, from the first day of the next month, a stolen or damaged phone is covered up to $800 per claim, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance. Lost phones are not covered, and cover is suspended after a month whose bill is not paid with the card.",
+     "noteEn": "Pay the monthly phone bill with the card and, from the first day of the next month, a stolen or damaged phone is covered up to $800 per claim, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance. Lost phones and unexplained disappearance are not covered, and cover is suspended after a month whose bill is not paid with the card.",
      "scenario": "shopping",
      "category": "membership",
      "period": "ongoing",
@@ -591,7 +591,7 @@
      "quote": "The maximum liability is $800 per claim for World Elite Mastercard, and $1,000 per Covered Card per 12-month period.",
      "original": {
       "title": "Cell phone protection",
-      "summary": "Pay the monthly phone bill with the card and, from the first day of the next month, a stolen or damaged phone is covered up to $800 per claim, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance. Lost phones are not covered, and cover is suspended after a month whose bill is not paid with the card.",
+      "summary": "Pay the monthly phone bill with the card and, from the first day of the next month, a stolen or damaged phone is covered up to $800 per claim, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance. Lost phones and unexplained disappearance are not covered, and cover is suspended after a month whose bill is not paid with the card.",
       "howToUse": [
        "Pay the monthly phone bill with the card."
       ],

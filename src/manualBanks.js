@@ -17,9 +17,9 @@ export const MANUAL_BANKS={
 export const MANUAL_BANK_NAMES=Object.keys(MANUAL_BANKS);
 // Plaid's institution names for Barclays US ("Barclays - Cards", "Barclaycard US"). Link offers US institutions only.
 export const BARCLAYS_US=/^\s*barclay(?:s|card)\b(?!.*\buk\b)/i;
-// And for HSBC US: "HSBC", "HSBC Bank" or a name that goes on with US or USA ("HSBC Bank USA, N.A."). Any other HSBC name,
-// such as "HSBC HK" or "HSBC UK", is another bank and stays as it is.
-export const HSBC_US=/^\s*hsbc(?:\s+bank)?(?:\W+usa?\b.*)?\s*$/i;
+// And for HSBC US: "HSBC", "HSBC Bank", "HSBC - Cards", or a name that goes on with US or USA ("HSBC Bank USA, N.A."). Any other
+// HSBC name, such as "HSBC HK" or "HSBC UK", is another bank and stays as it is.
+export const HSBC_US=/^\s*hsbc(?:\s+bank)?(?:\W+(?:usa?\b|u\.s\.|united states\b).*|\W+(?:credit )?cards?)?\s*$/i;
 const NOW_KNOWN=[[BARCLAYS_US,'Barclays'],[HSBC_US,'HSBC US']];
 const knownNow=name=>NOW_KNOWN.find(([re])=>re.test(name))?.[1]||null;
 /**

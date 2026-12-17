@@ -50,7 +50,7 @@ test('conditions that decide whether a benefit applies are in the text',()=>{
  const both=r=>[r.content.summary,r.original.summary];
  for(const s of both(find(ELITE,'travel-medical')))assert.match(s,/100 (英里|miles)/);
  for(const id of [PREMIER,ELITE]){
-  const [zh,en]=both(find(id,'cell-phone'));assert.match(zh,/次月.*遗失.*不赔/);assert.match(en,/first day of the next month.*Lost phones are not covered/);
+  const [zh,en]=both(find(id,'cell-phone'));assert.match(zh,/次月.*遗失.*不赔/);assert.match(en,/first day of the next month.*Lost phones and unexplained disappearance are not covered/);
   assert.ok(profileForCard(cardProducts.find(p=>p.id===id)).knowledgeGaps.some(g=>g.includes('支票账户')),id);
  }
 });
@@ -66,7 +66,7 @@ test('the twelve named partners carry no rate, so no miles are worked out',()=>{
 const generic=(extra={})=>({id:'g1',bank:'HSBC Bank USA',name:'HSBC Premier Credit Card',tail:'4321',region:'US',currency:'USD',identitySource:'manual',genericBank:true,...extra});
 const moved={id:'g1',bank:'HSBC US',name:'HSBC Premier Credit Card',tail:'4321',region:'US',currency:'USD',identitySource:'manual'};
 test('a Plaid HSBC account becomes an HSBC US card; other countries\' HSBC names do not',()=>{
- for(const n of ['HSBC','HSBC Bank USA','HSBC US','HSBC Bank USA, N.A.'])assert.equal(issuerOf(n),'HSBC US',n);
+ for(const n of ['HSBC','HSBC Bank USA','HSBC US','HSBC Bank USA, N.A.','HSBC Bank U.S.A.','HSBC United States','HSBC - Cards','HSBC Credit Cards'])assert.equal(issuerOf(n),'HSBC US',n);
  for(const n of ['HSBC UK','HSBC HK','HSBC Hong Kong','HSBC Canada','HSBC France','HSBC UAE','HSBC 香港','First HSBC Union']){assert.equal(issuerOf(n),null,n);assert.equal(rematchCard(generic({bank:n})).bank,n);}
  const [add]=plaidCardsToAdd({plaidCards:[{itemId:'i',accountId:'a',persistentAccountId:'p',institution:'HSBC Bank USA',name:'Synthetic Card',officialName:'HSBC Elite Credit Card',mask:'4321',currency:'USD'}]});
  const card=newWalletCard(add.spec,'n1');assert.deepEqual([card.bank,card.region,card.genericBank],['HSBC US','US',undefined]);
