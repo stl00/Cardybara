@@ -2,7 +2,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {performance} from 'node:perf_hooks';
-import {withSyntheticTripCancellation,payCashProtectionCases,flightProtectionCases,stayCases,context,referenceContext,retrievalCases,liveCases,publicRuleCases,planCases,cycleCases,ledgerCases,planGroundingCases,decisionCases,actionClaimCases,actionClaimControls,tripCases,tripPointsCases,flightCompareCases,stayCompareCases,tripCashCases} from '../evals/fixtures.mjs';
+import {withSyntheticTripCancellation,payCashProtectionCases,flightProtectionCases,stayCases,context,referenceContext,retrievalCases,liveCases,publicRuleCases,planCases,cycleCases,ledgerCases,biltSwitchCases,planGroundingCases,decisionCases,actionClaimCases,actionClaimControls,tripCases,tripPointsCases,flightCompareCases,stayCompareCases,tripCashCases} from '../evals/fixtures.mjs';
 import {searchBenefitKnowledge} from '../src/benefitSearch.js';
 import {queryKnowledge} from '../src/knowledge.js';
 import {matchCardProduct} from '../src/productCatalog.js';
@@ -57,6 +57,12 @@ if(!live){
  for(const c of ledgerCases){
   const cards=referenceContext.cards.filter(card=>!c.only||c.only.includes(card.productId)).map(card=>c.feeDates?.[card.productId]?{...card,feeDate:c.feeDates[card.productId]}:card);
   const result=runWalletTool({id:c.id,function:{name:'query_credits',arguments:JSON.stringify(c.args)}},{...referenceContext,cards,events:c.events||[],...(c.day?{day:c.day}:{})});
+  check(c.id,{expected:c.check(result),answerInLanguage:c.answer.test(renderCreditAnswers([result],c.question)),totalsAddUp:result.cards.every(x=>!x.returned||Math.round((x.returned.used+x.returned.unused+x.returned.skipped+x.returned.notCaptured+x.returned.open)*100)===Math.round(x.returned.available*100))});
+ }
+ // #1183: the Bilt Card 2.0 switch. The reference cards do not hold a Bilt card, so these read one from the public catalogue.
+ for(const c of biltSwitchCases){
+  const cards=context.cards.filter(card=>card.productId==='bilt-us-bilt-palladium-card').map(card=>({...card,feeDate:c.feeDates[card.productId]}));
+  const result=runWalletTool({id:c.id,function:{name:'query_credits',arguments:JSON.stringify(c.args)}},{...context,cards,events:c.events||[],day:c.day});
   check(c.id,{expected:c.check(result),answerInLanguage:c.answer.test(renderCreditAnswers([result],c.question)),totalsAddUp:result.cards.every(x=>!x.returned||Math.round((x.returned.used+x.returned.unused+x.returned.skipped+x.returned.notCaptured+x.returned.open)*100)===Math.round(x.returned.available*100))});
  }
  for(const c of tripCases){

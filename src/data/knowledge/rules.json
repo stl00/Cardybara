@@ -68368,7 +68368,11 @@
     "validity": {
       "effectiveFrom": null,
       "effectiveThrough": null,
-      "enrollBy": null
+      "enrollBy": null,
+      "anniversarySwitch": {
+        "date": "2027-01-01",
+        "side": "before"
+      }
     },
     "conditions": {
       "coverage": "partial",
@@ -69051,7 +69055,11 @@
     "validity": {
       "effectiveFrom": null,
       "effectiveThrough": null,
-      "enrollBy": null
+      "enrollBy": null,
+      "anniversarySwitch": {
+        "date": "2027-01-01",
+        "side": "before"
+      }
     },
     "conditions": {
       "coverage": "partial",
@@ -100518,7 +100526,11 @@
     "validity": {
       "effectiveFrom": "2027-01-01",
       "effectiveThrough": null,
-      "enrollBy": null
+      "enrollBy": null,
+      "anniversarySwitch": {
+        "date": "2027-01-01",
+        "side": "after"
+      }
     },
     "conditions": {
       "coverage": "partial",
@@ -100606,7 +100618,11 @@
     "validity": {
       "effectiveFrom": null,
       "effectiveThrough": null,
-      "enrollBy": null
+      "enrollBy": null,
+      "anniversarySwitch": {
+        "date": "2027-01-01",
+        "side": "before"
+      }
     },
     "conditions": {
       "coverage": "partial",
@@ -100694,7 +100710,11 @@
     "validity": {
       "effectiveFrom": "2027-01-01",
       "effectiveThrough": null,
-      "enrollBy": null
+      "enrollBy": null,
+      "anniversarySwitch": {
+        "date": "2027-01-01",
+        "side": "after"
+      }
     },
     "conditions": {
       "coverage": "partial",

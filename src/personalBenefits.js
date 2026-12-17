@@ -2,6 +2,7 @@ import {profileForCard,benefitPeriod} from './benefitRules.js';
 import {creditCategoriesForRuleId} from './creditCategories.js';
 import {cleanFeeDate} from './feeDate.js';
 import {ruleRevisions} from './knowledge.js';
+import {switchApplies,neverApplies,switchInfo} from './anniversarySwitch.js';
 export const PERSONAL_SCHEMA=1;
 const statuses=new Set(['unknown','unused','partial','used','skipped','dismissed','restored']);
 // "Stop reminding" lasts across cycles, so it is keyed by card and rule, not by one cycle. Restoring
@@ -34,8 +35,8 @@ export function creditTasks(cards,asOf=walletDay()){
  for(const card of cards)for(const b of profileForCard(card)?.benefits||[]){
   if(!['credit','promo'].includes(b.category)||b.validFrom&&b.validFrom>asOf||b.validThrough&&b.validThrough<asOf||b.applicability)continue;
   const period=benefitPeriod(b,asOf,{feeDate:card.feeDate}),limit=b.monthlyAmounts?.[Number(asOf.slice(5,7))-1]??b.amount;
-  if(!period||!Number.isFinite(limit)||limit<=0)continue;
-  rows.push({key:JSON.stringify([card.id,b.knowledgeRuleId,period.start,period.end]),cardId:card.id,ruleId:b.knowledgeRuleId,revisionId:b.revisionId,title:b.title,condition:b.condition,sourceIds:b.sourceIds,limit:b.quantity?limit*b.quantity:limit,currency:b.currency||card.currency,period,cycle:b.period||null,requiresEnrollment:b.requiresEnrollment??null,categories:creditCategoriesForRuleId(b.knowledgeRuleId),...(b.original?{original:structuredClone(b.original)}:{}),...(b.translations?{translations:structuredClone(b.translations)}:{}),...(b.coupon?{coupon:structuredClone(b.coupon)}:{})});
+  if(!period||!Number.isFinite(limit)||limit<=0||!switchApplies(b,period,card.feeDate))continue;
+  rows.push({key:JSON.stringify([card.id,b.knowledgeRuleId,period.start,period.end]),cardId:card.id,ruleId:b.knowledgeRuleId,revisionId:b.revisionId,title:b.title,condition:b.condition,sourceIds:b.sourceIds,limit:b.quantity?limit*b.quantity:limit,currency:b.currency||card.currency,period,cycle:b.period||null,requiresEnrollment:b.requiresEnrollment??null,...(b.anniversarySwitch?{switch:switchInfo(b,card.feeDate)}:{}),categories:creditCategoriesForRuleId(b.knowledgeRuleId),...(b.original?{original:structuredClone(b.original)}:{}),...(b.translations?{translations:structuredClone(b.translations)}:{}),...(b.coupon?{coupon:structuredClone(b.coupon)}:{})});
  }
  return rows.sort((a,b)=>a.period.end.localeCompare(b.period.end)||a.cardId.localeCompare(b.cardId));
 }
@@ -51,9 +52,9 @@ export function feeDateNeededRows(cards,asOf=walletDay()){
  for(const card of cards){
   if(cleanFeeDate(card.feeDate))continue;
   for(const b of profileForCard(card)?.benefits||[]){
-   if(!['credit','promo'].includes(b.category)||!FEE_DATE_PERIODS.has(b.period)||b.validFrom&&b.validFrom>asOf||b.validThrough&&b.validThrough<asOf||b.applicability)continue;
+   if(!['credit','promo'].includes(b.category)||!FEE_DATE_PERIODS.has(b.period)||b.validFrom&&b.validFrom>asOf||b.validThrough&&b.validThrough<asOf||b.applicability||neverApplies(b,card.feeDate))continue;
    const limit=b.monthlyAmounts?.[Number(asOf.slice(5,7))-1]??b.amount,known=Number.isFinite(limit)&&limit>0;
-   rows.push({state:'needs-fee-date',key:JSON.stringify([card.id,b.knowledgeRuleId,'needs-fee-date']),cardId:card.id,ruleId:b.knowledgeRuleId,revisionId:b.revisionId,title:b.title,condition:b.condition,sourceIds:b.sourceIds,limit:known?(b.quantity?limit*b.quantity:limit):null,currency:b.currency||card.currency,categories:creditCategoriesForRuleId(b.knowledgeRuleId),...(b.original?{original:structuredClone(b.original)}:{}),...(b.translations?{translations:structuredClone(b.translations)}:{})});
+   rows.push({state:'needs-fee-date',key:JSON.stringify([card.id,b.knowledgeRuleId,'needs-fee-date']),cardId:card.id,ruleId:b.knowledgeRuleId,revisionId:b.revisionId,title:b.title,condition:b.condition,sourceIds:b.sourceIds,limit:known?(b.quantity?limit*b.quantity:limit):null,currency:b.currency||card.currency,...(b.anniversarySwitch?{switch:switchInfo(b,card.feeDate)}:{}),categories:creditCategoriesForRuleId(b.knowledgeRuleId),...(b.original?{original:structuredClone(b.original)}:{}),...(b.translations?{translations:structuredClone(b.translations)}:{})});
   }
  }
  return rows.sort((a,b)=>a.cardId.localeCompare(b.cardId)||a.ruleId.localeCompare(b.ruleId));
@@ -74,7 +75,7 @@ export const nextFourYears=day=>{const d=new Date(day+'T00:00:00Z');d.setUTCFull
 export function offCycleRows(cards,asOf=walletDay()){
  const rows=[];
  for(const card of cards)for(const b of profileForCard(card)?.benefits||[]){
-  if(!['credit','promo'].includes(b.category)||b.validFrom&&b.validFrom>asOf||b.validThrough&&b.validThrough<asOf||b.applicability)continue;
+  if(!['credit','promo'].includes(b.category)||b.validFrom&&b.validFrom>asOf||b.validThrough&&b.validThrough<asOf||b.applicability||neverApplies(b,card.feeDate))continue;
   const limit=b.monthlyAmounts?.[Number(asOf.slice(5,7))-1]??b.amount,hasLimit=Number.isFinite(limit)&&limit>0;
   if(CYCLE_PERIODS.has(b.period)){
    if(FEE_DATE_PERIODS.has(b.period)&&!cleanFeeDate(card.feeDate))continue; // needs-fee-date row
