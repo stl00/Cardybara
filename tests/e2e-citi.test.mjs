@@ -6,6 +6,7 @@ import {mkdir,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import vm from 'node:vm';
+import {navigation} from '../extension-next/recipe-core.js';
 import {BROKEN_CITI,CITI_HOSTS,changeCitiRecord,citiCapturedAt,citiKept,citiRewardsProblem,citiStatementRow,citiValues,dropCitiClosing,offerCiti} from '../scripts/e2e-extension.mjs';
 import {translations} from '../src/i18n/index.js';
 
@@ -84,17 +85,18 @@ test('the negative control drops the Citi statement closing date from the packag
   const dir = await mkdtemp(join(tmpdir(), 'cardybara-citi-'));
   try {
     const source = await readFile(new URL('../extension-next/reader.js', import.meta.url), 'utf8');
+    const recipes = await readFile(new URL('../extension-next/recipes-packaged.js', import.meta.url), 'utf8');
     await mkdir(join(dir, 'extension-next'));
-    await writeFile(join(dir, 'extension-next', 'reader.js'), source);
+    await writeFile(join(dir, 'extension-next', 'recipes-packaged.js'), recipes);
     await writeFile(join(dir, 'other.js'), 'export const x=1;');
     await dropCitiClosing(dir);
-    const broken = await readFile(join(dir, 'extension-next', 'reader.js'), 'utf8');
+    const broken = await readFile(join(dir, 'extension-next', 'recipes-packaged.js'), 'utf8');
     assert.equal(await readFile(join(dir, 'other.js'), 'utf8'), 'export const x=1;');
-    const read = text => {const context = {self: {}}; vm.createContext(context); vm.runInContext(text, context); return JSON.parse(JSON.stringify(context.self.CardyReader.issuerBilling('Wallaby Traveler Card - 2345\nCurrent Balance\n$12.34\nStatement closing Nov 25, 2030\nPayment due on Dec 19, 2030', 'Citi US', {id: 'x', tail: '2345', currency: 'USD'})));};
-    assert.equal(read(source).find(i => i.key === 'statementDate')?.date, '2030-11-25');
+    const read = recipeText => {const context = {self: {}}; vm.createContext(context); vm.runInContext(source, context); const page = navigation(JSON.parse(JSON.stringify(vm.runInNewContext(recipeText.replace('export const PACKAGED_RECIPES=', 'PACKAGED_RECIPES=') + ';PACKAGED_RECIPES'))).recipes['Citi US']).page; return JSON.parse(JSON.stringify(context.self.CardyReader.issuerBilling('Wallaby Traveler Card - 2345\nCurrent Balance\n$12.34\nStatement closing Nov 25, 2030\nPayment due on Dec 19, 2030', 'Citi US', {id: 'x', tail: '2345', currency: 'USD'}, [], 'C1', page)));};
+    assert.equal(read(recipes).find(i => i.key === 'statementDate')?.date, '2030-11-25');
     const after = read(broken);
-    assert.equal(after.find(i => i.key === 'statementDate'), undefined, 'no statement date from the broken reader');
-    assert.deepEqual(after, read(source).filter(i => i.key !== 'statementDate'), 'the other Citi readings are unchanged');
+    assert.equal(after.find(i => i.key === 'statementDate'), undefined, 'no statement date from the broken recipe');
+    assert.deepEqual(after, read(recipes).filter(i => i.key !== 'statementDate'), 'the other Citi readings are unchanged');
     await assert.rejects(dropCitiClosing(dir), /found 0/, 'a package without the rule is reported, not silently passed');
   } finally { await rm(dir, {recursive: true, force: true}); }
   assert.match('Citi US: read-back mismatch:\n  2345 statementDate: expected "2030-11-25", got undefined\n  6789 statementDate: expected "2030-11-26", got undefined\nrecords: []', BROKEN_CITI['a reader that drops the Citi statement closing date'][0]);

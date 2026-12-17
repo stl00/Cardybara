@@ -339,7 +339,19 @@
       "hosts": ["www.hsbc.com.hk", "www.ebanking.hsbc.com.hk", "www.security.online-banking.hsbc.com.hk"],
       "entry": "https://www.hsbc.com.hk/online/dashboard/"
     },
-    "Citi US": {"hosts": ["www.citi.com", "online.citi.com"], "entry": "https://www.citi.com/"},
+    "Citi US": {
+      "hosts": ["www.citi.com", "online.citi.com"],
+      "entry": "https://www.citi.com/",
+      "steps": [
+        {"type": "pathAllowList", "name": "accountDetails", "paths": ["/accountdetails"]},
+        {"type": "pathAllowList", "name": "summaryRoute", "paths": ["/US/ag/dashboard/summary"]},
+        {"type": "pathAllowList", "name": "cardRoute", "paths": ["/US/ag/dashboard/credit-card"]},
+        {"type": "selectorList", "name": "accounts", "selectors": {"detailsLink": "a[href*=\"accountdetails\"]"}},
+        {"type": "labelSet", "name": "dashboardHost", "labels": {"host": "online.citi.com"}},
+        {"type": "labelSet", "name": "cardLine", "labels": {"tailSeparator": "-"}},
+        {"type": "labelSet", "name": "billing", "labels": {"dueOn": "Payment due on", "closing": "Statement closing"}}
+      ]
+    },
     "SC HK": {
       "hosts": ["retail.sc.com", "www.sc.com"],
       "entry": "https://retail.sc.com/hk/nfs/login.htm",

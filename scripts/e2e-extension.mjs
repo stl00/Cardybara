@@ -1281,17 +1281,17 @@ export const BROKEN_CARDS={
  'a fee date that does not exist':[/timed out waiting for the manual card to be stored/,{cardFeeDate:{month:2,day:30}}],
  'a product search that matches nothing':[/timed out waiting for the product tile for /,{cardQuery:'zz no such card zz'}],
 };
-// The packaged reader with its Citi "Statement closing <date>" rule made to match nothing, as if it were dropped.
-export const CITI_CLOSING_RULE='/^statement closing (.+)$/i';
+// The packaged Citi recipe with its "Statement closing" label (page data since #1192) made to match nothing, as if the rule were dropped.
+export const CITI_CLOSING_RULE='"closing":"Statement closing"';
 export async function dropCitiClosing(dir){
  const hits=[];
  for(const name of (await readdir(dir,{recursive:true})).filter(n=>n.endsWith('.js'))){
   const file=join(dir,name),text=await readFile(file,'utf8');
   if(text.includes(CITI_CLOSING_RULE))hits.push([file,text]);
  }
- if(hits.length!==1)throw Error(`expected the Citi statement closing rule in one packaged file, found ${hits.length}`);
+ if(hits.length!==1)throw Error(`expected the Citi statement closing label in one packaged file, found ${hits.length}`);
  const [file,text]=hits[0];
- await writeFile(file,text.split(CITI_CLOSING_RULE).join('/^statement closing dropped by the negative control (.+)$/i'));
+ await writeFile(file,text.split(CITI_CLOSING_RULE).join('"closing":"Statement closing dropped by the negative control"'));
 }
 // With --citi: the package has no host permission for the page the cards are on, or its reader drops the
 // statement closing date; the check must notice instead of passing on a package that cannot read Citi.

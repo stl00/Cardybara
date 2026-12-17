@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {PROVIDERS} from '../extension-next/providers.js';
 import {redactStructureText} from '../extension-next/structure-report.js';
 import {buildReport,collectReport,needsReport,cardFields,replayText,reportFileName,STRUCTURE_KEY} from '../extension-next/problem-report.js';
 import {problemStructureSource} from '../scripts/build-problem-structure.mjs';
@@ -157,6 +158,6 @@ test('month-name dates replay as valid synthetic dates and Citi reads due and st
  const r=R.parseAccount(text,'Citi US',card,'en-US','2030-11-01T00:00:00Z');
  assert.ok(r&&r.fields.minimum>0,'minimum still reads: '+text);
  // due and statement date are billing items, read by issuerBilling (parseAccount carries amounts only)
- const dates=Object.fromEntries(JSON.parse(JSON.stringify(R.issuerBilling(text,'Citi US',card))).filter(i=>i.date).map(i=>[i.key,i.date]));
+ const dates=Object.fromEntries(JSON.parse(JSON.stringify(R.issuerBilling(text,'Citi US',card,[],'C1',PROVIDERS['Citi US'].page))).filter(i=>i.date).map(i=>[i.key,i.date]));
  assert.equal(dates.due,'2030-12-12');assert.equal(dates.statementDate,'2030-11-12');
 });

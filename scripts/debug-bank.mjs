@@ -7,7 +7,7 @@ import {spawnSync} from 'node:child_process';
 import {refreshTests} from './run-tests.mjs';
 import {PROVIDERS as PACKAGED_PROVIDERS} from '../extension-next/providers.js';
 const chasePage=PACKAGED_PROVIDERS.Chase.page;
-const amexPage=PACKAGED_PROVIDERS['Amex US'].page;
+const amexPage=PACKAGED_PROVIDERS['Amex US'].page,citiPage=PACKAGED_PROVIDERS['Citi US'].page;
 const root=fileURLToPath(new URL('../',import.meta.url));
 const context={self:{}};vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(root,'extension-next/reader.js'),'utf8'),context);
@@ -63,7 +63,7 @@ for(const file of fs.readdirSync(fixturesDir).filter(f=>f.endsWith('.json'))){
     const fields=compare(f.expected[i],actual);cases.push({id:f.id+'-'+card.id,bank:'Chase',provenance:f.provenance,stage:fields.every(x=>x.pass)?'passed':'field_extraction',fields,pass:fields.every(x=>x.pass)});
    }
   }else if(f.billingRules===true&&f.card&&f.expected&&typeof f.text==='string'){
-   const items=reader.issuerBilling(f.text,f.bank,f.card,[],'C1',amexPage),actual=Object.fromEntries(items.map(i=>[i.key,['due','statementDate'].includes(i.key)?i.date:['paymentStatus','duePartial'].includes(i.key)?i.title:i.value]));
+   const items=reader.issuerBilling(f.text,f.bank,f.card,[],'C1',f.bank==='Citi US'?citiPage:amexPage),actual=Object.fromEntries(items.map(i=>[i.key,['due','statementDate'].includes(i.key)?i.date:['paymentStatus','duePartial'].includes(i.key)?i.title:i.value]));
    const fields=compare(f.expected,actual);cases.push({id:f.id,bank:f.bank,provenance:f.provenance,stage:fields.every(x=>x.pass)?'passed':'field_extraction',fields,pass:fields.every(x=>x.pass)});
   }else if(typeof f.bank==='string'&&f.card&&f.expected&&typeof f.text==='string'){
    const patch=f.bank.startsWith('Amex ')?reader.parseAmexOverview(f.text,f.heading,[f.card],f.locale,capturedAt):reader.parseAccount(f.text,f.bank,f.card,f.locale,capturedAt);
