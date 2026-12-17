@@ -20,6 +20,11 @@
 // --upgrade-from (nightly set): the main path runs on the previous package instead; then Chrome is
 // closed, the tested package replaces the previous one in the same directory, and Chrome starts again
 // on the same profile. The same extension must now run the tested package with the records kept.
+// Before the update the previous package's storage gets a synthetic own model key, the developer
+// own-key flag and the bank-parser cloud consent, as an older build left them (stl00/Cardybara#1146, #1130).
+// After the update, before any wallet page is open, the tested worker must have removed them all (the
+// parser settings keep only the reading scope); the hosted-service notice must show on the first wallet
+// open and not on the second; and a chat turn must answer through the hosted gateway.
 // --cards: after the main path, the user adds a card by hand by picking its product from the catalogue panel
 // and setting its annual fee date, sees its anniversary credit get a real cycle, edits it, corrects the
 // name of a card the bank page showed and resets that correction, then removes the manual card
@@ -74,6 +79,14 @@ export const GATEWAY_HOST=new URL(GATEWAY_ORIGIN).hostname;
 // The gateway admits only an https web origin. Nothing is served there until a caller sets `bank.page.handle`.
 export const PAGE_HOST='wallet.cardybara.test';
 const GATEWAY_PROVIDER_KEY='e2e-gateway-provider-key-not-real';
+// The own model key an older build stored (#1146). Made up, and no synthetic provider accepts it.
+export const OLD_OWN_KEY='e2e-retired-own-key-'+'0'.repeat(20);
+// What an older build with its own key left in chrome.storage.local, seeded under --upgrade-from.
+export const OWN_KEY_SEED={
+ 'cardybara-model-key':{provider:'deepseek',key:OLD_OWN_KEY},
+ 'cardybara-dev-own-key':true,
+ 'cardybara-parser-settings':{scope:'full',enabled:true,cloudConsent:true},
+};
 // Values the synthetic bank shows. They are read into the wallet and must never travel to the model.
 const READ_VALUES=['1234.56','1,234.56','67.89'];
 const READ_TAILS=['1234','5678'];
@@ -124,6 +137,30 @@ export async function checkManifest(dir){
  if(missing.length)throw Error('package manifest/files missing: '+missing.join(', '));
  note('manifest',m.version_name||m.version,'has the required entries');
  return m;
+}
+
+// --- upgrade: the retired own model key -----------------------------------------------------
+// The tested worker's update step (#1130) must leave no stored value with the key, no developer flag and only the
+// reading scope in the parser settings. The developer flag is removed last, so it is waited for too.
+async function checkOwnKeyRetired({evaluate}){
+ const stored=()=>evaluate('worker',`Promise.all(['local','sync','session'].map(a=>chrome.storage[a].get(null))).then(([local,sync,session])=>({local,sync,session}))`);
+ const all=await until('the synthetic own key to be gone from storage after the upgrade',async()=>{const v=await stored();return !JSON.stringify(v).includes(OLD_OWN_KEY)&&!('cardybara-dev-own-key' in v.local)&&v;});
+ const parser=all.local['cardybara-parser-settings'];
+ if(JSON.stringify(parser)!==JSON.stringify({scope:OWN_KEY_SEED['cardybara-parser-settings'].scope}))throw new StepError('after the upgrade the parser settings are not only the reading scope: '+JSON.stringify(parser));
+ note('no stored value holds the synthetic own key; the parser settings keep only the scope');
+}
+
+// Served files are not the running ones: every script the worker has loaded must be the tested package's.
+async function checkRunningWorker({cdp,sessions,id,dir,main}){
+ const parsed=[],prefix=`chrome-extension://${id}/`;
+ cdp.on(m=>{if(m.method==='Debugger.scriptParsed'&&m.sessionId===sessions.worker&&m.params.url.startsWith(prefix))parsed.push(m.params);});
+ await cdp.send('Debugger.enable',{},sessions.worker);
+ await until('the worker to report its scripts',()=>parsed.some(p=>p.url===prefix+main));
+ for(const {url,scriptId} of parsed){
+  const file=url.slice(prefix.length),{scriptSource}=await cdp.send('Debugger.getScriptSource',{scriptId},sessions.worker);
+  if(scriptSource!==await readFile(join(dir,file),'utf8').catch(()=>null))throw new StepError(`after the upgrade the worker still runs the previous package (${file} differs from the tested one)`);
+ }
+ await cdp.send('Debugger.disable',{},sessions.worker);
 }
 
 // --- synthetic bank ------------------------------------------------------------------------
@@ -332,6 +369,20 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
   // Read through the service worker: a background wallet tab may be throttled.
   const state=async()=>(lastState=(await evaluate('worker',`chrome.storage.local.get(${JSON.stringify(STATE_KEY)})`))?.[STATE_KEY]);
 
+  const askQuestion=async()=>{
+   await until('the chat composer to accept text',()=>evaluate('wallet',`(()=>{const el=document.querySelector('.chat-compose textarea');if(!el||el.disabled)return false;el.focus();return true;})()`));
+   await cdp.send('Input.insertText',{text:QUESTION},sessions.wallet);
+   await cdp.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,text:'\r'},sessions.wallet);
+   await cdp.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13},sessions.wallet);
+   note('asked the assistant a question');
+  };
+  const answerShown=()=>until('the scripted answer in the chat',async()=>{
+   const t=await pageText('wallet');
+   const failed=['这次没有完成，AI 服务可能暂时不可用。可以重试；你的钱包没有被修改。','聊天助手已在设置里关闭，钱包其他功能不受影响。','已达到托管服务的用量上限，请稍后再试。','今天从这个网络使用托管服务的次数已到上限，请明天再试。'].find(zh=>JSON.parse(words(zh)).some(w=>t.includes(w)));
+   if(failed)throw new StepError('the chat failed instead of answering: '+failed);
+   return t.includes(ANSWER_MARK);
+  },STEP_MS*2);
+
   // 1. Empty wallet.
   const shows=async(name,zh)=>{const t=await pageText(name);return JSON.parse(words(zh)).some(w=>t.includes(w));};
   await until('the empty-wallet welcome',()=>shows('wallet','欢迎，这是你的新钱包'));
@@ -395,6 +446,15 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
    // what it read is still there; nothing is re-read to get it back.
    const readBefore=JSON.stringify(done.records?.Chase);
    const served=bank.requests.length;
+   if(upgradeFrom){
+    // The previous package's storage as an older build with its own model key left it (#1146). Read back just
+    // before closing, so the checks after the update cannot pass because nothing was there to retire.
+    await evaluate('wallet',`chrome.storage.local.set(${JSON.stringify(OWN_KEY_SEED)}).then(()=>true)`);
+    await sleep(500);
+    const seeded=await evaluate('wallet',`chrome.storage.local.get(${JSON.stringify(Object.keys(OWN_KEY_SEED))})`);
+    if(seeded?.['cardybara-model-key']?.key!==OLD_OWN_KEY||seeded['cardybara-dev-own-key']!==true||seeded['cardybara-parser-settings']?.cloudConsent!==true)throw new StepError('the synthetic own key was gone before the update');
+    note('seeded the previous package with a synthetic own model key, the developer flag and the parser consent');
+   }
    const exited=new Promise(r=>browser.child.once('exit',r));
    await cdp.send('Browser.close').catch(()=>{});
    let timer;await Promise.race([exited,new Promise(r=>{timer=setTimeout(r,STEP_MS);})]);clearTimeout(timer);
@@ -403,6 +463,10 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
    if(beforeRestart){await beforeRestart(profile);note('negative control: profile deliberately changed while Chrome was closed');}
    // Upgrade: the tested package replaces the previous one in place, as an update of the same extension.
    if(upgradeFrom&&swap){await rm(ext,{recursive:true,force:true});await cp(next,ext,{recursive:true});note('tested package copied over the previous one');}
+   // Installing the same directory again keeps the previous package's cached worker script, so the new files are
+   // served but the old worker still runs (#1146). A real update registers the worker again: drop the cache. The
+   // extension's storage is elsewhere in the profile and is kept.
+   if(upgradeFrom)await rm(join(profile,'Default','Service Worker'),{recursive:true,force:true});
    for(const k of Object.keys(sessions))delete sessions[k];lastState=null;
    await start({again:true});
    // An extension installed over the debugging pipe lasts for that browser session only, so the
@@ -410,34 +474,74 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
    // from its path, so this must be the same extension with the profile's storage, not a new one.
    const {id:againId}=await cdp.send('Extensions.loadUnpacked',{path:ext}).catch(e=>{throw new StepError('extension did not load after a restart: '+e.message);});
    if(againId!==id)throw new StepError(`the extension came back as ${againId}, not ${id}`);
-   // The service worker may sleep until something wakes it; the wallet page does.
-   const {targetId:again}=await cdp.send('Target.createTarget',{url:walletUrl});
-   await attach('wallet',again).catch(e=>{throw new StepError('the extension is gone after a restart: '+e.message);});
-   await until('the wallet page after a restart',async()=>(await evaluate('wallet','location.protocol'))==='chrome-extension:'&&!!(await pageText('wallet')).trim()).catch(async e=>{
-    note('targets after restart:',JSON.stringify((await cdp.send('Target.getTargets')).targetInfos.map(t=>[t.type,t.url])));
-    note('wallet page:',await evaluate('wallet','location.href+" | "+document.body?.innerText.slice(0,200)').catch(x=>x.message));
-    throw e;});
-   await attachWorker();
+   const recordsKept=async()=>{
+    const kept=await state();
+    if(JSON.stringify(kept?.records?.Chase)!==readBefore)throw new StepError(`records changed across ${across}: `+JSON.stringify(kept?.records?.Chase));
+    const keptTails=(kept?.discoveredCards||[]).map(c=>c.tail).sort();
+    if(JSON.stringify(keptTails)!==JSON.stringify(['1234','5678']))throw new StepError(`discovered cards changed across ${across}: `+JSON.stringify(keptTails));
+   };
+   const openWallet=async()=>{
+    const {targetId}=await cdp.send('Target.createTarget',{url:walletUrl});
+    await attach('wallet',targetId).catch(e=>{throw new StepError('the extension is gone after a restart: '+e.message);});
+    await until('the wallet page after a restart',async()=>(await evaluate('wallet','location.protocol'))==='chrome-extension:'&&!!(await pageText('wallet')).trim()).catch(async e=>{
+     note('targets after restart:',JSON.stringify((await cdp.send('Target.getTargets')).targetInfos.map(t=>[t.type,t.url])));
+     note('wallet page:',await evaluate('wallet','location.href+" | "+document.body?.innerText.slice(0,200)').catch(x=>x.message));
+     throw e;});
+    return targetId;
+   };
    if(upgradeFrom){
+    // Everything the update itself must do is checked from the service worker, with no wallet page open: a wallet
+    // that reads the model setting would retire an own key too, and hide a worker that does not.
+    // A worker target can show up before its script has the extension APIs, so wait for them.
+    await until('the service worker after the upgrade',async()=>{await attachWorker();return evaluate('worker','!!globalThis.chrome?.storage?.local');});
     // The extension must now serve the tested package's files, not the previous ones.
     const m=JSON.parse(await readFile(join(next,'manifest.json'),'utf8'));
     for(const file of ['manifest.json','index.html',m.background.service_worker]){
      const want=createHash('sha256').update(await readFile(join(next,file))).digest('hex');
-     const got=await evaluate('wallet',`fetch(${JSON.stringify(file)}).then(r=>r.arrayBuffer()).then(b=>crypto.subtle.digest('SHA-256',b)).then(d=>[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join(''))`);
+     const got=await evaluate('worker',`fetch(chrome.runtime.getURL(${JSON.stringify(file)})).then(r=>r.arrayBuffer()).then(b=>crypto.subtle.digest('SHA-256',b)).then(d=>[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join(''))`);
      if(got!==want)throw new StepError(`after the upgrade the extension still runs the previous package (${file} differs from the tested one)`);
     }
-    note('the extension now serves the tested package',m.version_name||m.version);
+    await checkRunningWorker({cdp,sessions,id,dir:next,main:m.background.service_worker});
+    note('the extension now serves and runs the tested package',m.version_name||m.version);
+    await recordsKept();
+    await checkOwnKeyRetired({evaluate});
+    // The chat turn below goes to the gateway; it must be up before a wallet page asks whether the service is ready.
+    await bank.startGateway({origin:`chrome-extension://${id}`,dailyRequests:clientDailyRequests});
+    const first=await openWallet();
+    const notices=()=>evaluate('wallet',`document.querySelectorAll('.assistant-hosted-notice').length`);
+    await until('the hosted-service notice on the first wallet open after the upgrade',async()=>await notices()>0);
+    await cdp.send('Target.closeTarget',{targetId:first});delete sessions.wallet;
+    await openWallet();
+    await until('the app on the second wallet open',()=>evaluate('wallet',`!!document.querySelector('.app-layout')`));
+    await sleep(2000); // the notice is taken from storage after the app mounts
+    if(await notices())throw new StepError('the hosted-service notice showed again on the second wallet open');
+    note('the hosted-service notice showed on the first wallet open and not on the second');
+   }else{
+    // The service worker may sleep until something wakes it; the wallet page does.
+    await openWallet();
+    await attachWorker();
    }
-   const kept=await state();
-   if(JSON.stringify(kept?.records?.Chase)!==readBefore)throw new StepError(`records changed across ${across}: `+JSON.stringify(kept?.records?.Chase));
-   const keptTails=(kept?.discoveredCards||[]).map(c=>c.tail).sort();
-   if(JSON.stringify(keptTails)!==JSON.stringify(['1234','5678']))throw new StepError(`discovered cards changed across ${across}: `+JSON.stringify(keptTails));
+   await recordsKept();
    await evaluate('wallet','location.hash="wallet"');
    await until(`the read balance on the wallet page after ${across}`,async()=>(await pageText('wallet')).includes('1,234.56'));
    if(await shows('wallet','欢迎，这是你的新钱包'))throw new StepError(`the wallet shows the empty-wallet welcome after ${across}`);
    await sleep(1500); // give a delayed start-up refresh time to show itself
    if(bank.requests.length!==served)throw new StepError(`the bank was contacted again just to show records after ${across}`);
    note(upgradeFrom?'PASS: after an upgrade the same extension runs the tested package with its records kept':'PASS: after a browser restart the same extension comes back with its records kept');
+   if(upgradeFrom){
+    bank.model.script=scriptedHostedChat;
+    await evaluate('wallet','location.hash="advisor"');
+    await askQuestion();
+    await answerShown();
+    const turns=bank.gateway.requests.filter(r=>r.path==='/v1/chat'&&r.method==='POST');
+    if(!turns.length)throw new StepError('the chat after the upgrade did not go through the hosted gateway');
+    if(turns.some(r=>r.authorization))throw new StepError('a gateway request carried an Authorization header after the upgrade');
+    if(bank.model.requests.some(r=>r.via!=='gateway'))throw new StepError('after the upgrade the extension reached the provider directly');
+    if([...bank.gateway.requests,...bank.model.requests].some(r=>(r.raw+r.authorization).includes(OLD_OWN_KEY)))throw new StepError('the retired own key was sent after the upgrade');
+    if(leakedValue(turns.map(r=>r.raw),READ_VALUES))throw new StepError('a value read from the bank reached the gateway after the upgrade');
+    await checkOwnKeyRetired({evaluate});
+    note('PASS: after the upgrade the synthetic own key is gone and the chat answers through the hosted gateway');
+   }
   }
   // The bank session expires (open bank pages show the sign-in page again) and the user refreshes
   // Chase from the wallet. Returns the state once the new run waits at needs-login with the earlier
@@ -590,18 +694,8 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
    await evaluate('wallet','location.hash="advisor"');
    // Negative controls only: the page's requests to the hosted agent are changed before they leave it.
    if(tamper)await evaluate('wallet',tamperScript(tamper));
-   const box=await until('the chat composer to accept text',()=>evaluate('wallet',`(()=>{const el=document.querySelector('.chat-compose textarea');if(!el||el.disabled)return false;el.focus();return true;})()`));
-   if(!box)throw new StepError('no chat composer');
-   await cdp.send('Input.insertText',{text:QUESTION},sessions.wallet);
-   await cdp.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,text:'\r'},sessions.wallet);
-   await cdp.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13},sessions.wallet);
-   note('asked the assistant a question');
-   await until('the scripted answer in the chat',async()=>{
-    const t=await pageText('wallet');
-    const failed=['这次没有完成，AI 服务可能暂时不可用。可以重试；你的钱包没有被修改。','聊天助手已在设置里关闭，钱包其他功能不受影响。','已达到托管服务的用量上限，请稍后再试。','今天从这个网络使用托管服务的次数已到上限，请明天再试。'].find(zh=>JSON.parse(words(zh)).some(w=>t.includes(w)));
-    if(failed)throw new StepError('the chat failed instead of answering: '+failed);
-    return t.includes(ANSWER_MARK);
-   },STEP_MS*2)
+   await askQuestion();
+   await answerShown()
    // A control that changed nothing proves nothing, whatever the chat then did (stl00/Cardybara#888 added a query).
    .finally(async()=>{if(tamper&&!await evaluate('wallet','window.__e2eTampered||0'))throw new StepError(NEVER_TAMPERED);});
    const chats=bank.model.requests.filter(r=>r.method==='POST');
@@ -1218,11 +1312,20 @@ export async function stubGuideOn(dir,host){
  if(!text.includes("self.CardyGuide?.build==='new-user-2'"))throw Error('the packaged guide no longer checks its build marker; update the stub');
  await writeFile(file,GUIDE_STUB(host)+text);
 }
-// With --upgrade-from: the records are lost during the upgrade, or the tested package never replaces the
-// previous one (made to differ from it so the check can tell); the upgrade check must notice either.
+// The extracted copy's worker no longer retires an own key when it starts.
+export const RETIRE_CALL='void retireOwnKey().catch(()=>{});';
+export async function skipOwnKeyRetirement(dir){
+ const m=JSON.parse(await readFile(join(dir,'manifest.json'),'utf8')),file=join(dir,m.background.service_worker),text=await readFile(file,'utf8');
+ if(!text.includes(RETIRE_CALL))throw Error('the packaged worker no longer calls retireOwnKey this way; update the control');
+ await writeFile(file,text.replace(RETIRE_CALL,''));
+}
+// With --upgrade-from: the records are lost during the upgrade, the tested package never replaces the
+// previous one (made to differ from it so the check can tell), or its worker keeps the own key; the upgrade
+// check must notice each.
 export const BROKEN_UPGRADE={
  'extension storage lost across an upgrade':[/records changed across an upgrade/,{beforeRestart:async profile=>{await rm(join(profile,'Default','Local Extension Settings'),{recursive:true,force:true});}}],
  'a tested package that never replaces the previous one':[/still runs the previous package/,{swap:false,mutatePrevious:async dir=>{const m=JSON.parse(await readFile(join(dir,'manifest.json'),'utf8')),f=join(dir,m.background.service_worker);await writeFile(f,await readFile(f,'utf8')+'\n// previous package\n');}}],
+ 'a worker that skips retiring the own key':[/timed out waiting for the synthetic own key to be gone from storage/,{mutate:skipOwnKeyRetirement}],
 };
 async function sameFiles(a,b){
  const list=async(dir,base=dir)=>(await Promise.all((await readdir(dir,{withFileTypes:true})).map(e=>e.isDirectory()?list(join(dir,e.name),base):[join(dir,e.name).slice(base.length+1)]))).flat().sort();

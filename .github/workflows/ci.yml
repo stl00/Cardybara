@@ -84,7 +84,8 @@ jobs:
       - run: npm run check:dev-parity
       - run: npm run build:web
       - run: npm run check:web
-      # Quiet UI (#682): prints the density table (dist/web at phone width, the release/ extension at 1280x800, #751);
+      # Quiet UI (#682): prints the density table (dist/web at phone width and at 1280x800, #1169; the release/ extension
+      # at 1280x800, #751);
       # fails when an enforcing screen is over its budget.
       - name: UI density budgets
         run: node scripts/density-check.mjs

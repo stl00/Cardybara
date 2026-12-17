@@ -8,6 +8,9 @@ import {renderCreditAnswers} from './creditAnswer.js';
 import {renderChoiceAnswer} from './decisionAnswer.js';
 import {creditNamesForCards} from './creditQuery.js';
 import {MAX_MESSAGE_CHARS} from './chatProtocol.js';
+// A plan answer that gave its year apart from the month and day ("12月20日…年份为 2026 年") still misses the dates check;
+// the repair names the date to write, with its year inside it.
+export const datesHint=issues=>{const d=issues.find(i=>i.code==='plan_dates_not_stated')?.value;return d?` Write the start date with its year inside it, as ${d} (or the same date in the answer's language with the year, month and day together), not the year said apart.`:'';};
 export const RESULT_TOO_LARGE='This lookup covered too many cards to send. Say so, and ask which card or region to look at; then call the tool again with cardName or region. Give no figures from it.';
 /**
  * One assistant turn. The same loop runs in the extension (developer own-key mode) and in the hosted agent
@@ -44,7 +47,7 @@ export async function runAgentTurn({history,question,context,request,memory={},o
    let grade=answerGrounding(message.content,evidence,{contextText:groundingContext(),creditNames});trace.push({type:'grounding',passed:grade.passed,codes:grade.issues.map(i=>i.code)});
    if(!grade.passed){
     // One bounded repair attempt. No new tools or changes to wallet state.
-    const correction={role:'user',content:'The answer checker found unsupported claims: '+JSON.stringify(grade.issues)+'. Rewrite using only the supplied tool evidence. Remove unsupported numbers, links and action claims. Explain missing facts rather than guessing. An item with unknown status must be described as not confirmed, never as unused. State the assumed dates and cover every credit the tool returned. Answer the original question in its language.'};
+    const correction={role:'user',content:'The answer checker found unsupported claims: '+JSON.stringify(grade.issues)+'. Rewrite using only the supplied tool evidence. Remove unsupported numbers, links and action claims. Explain missing facts rather than guessing. An item with unknown status must be described as not confirmed, never as unused. State the assumed dates and cover every credit the tool returned. Answer the original question in its language.'+datesHint(grade.issues)};
     message=await invoke(true,[...messages,message,correction]);
     if(!message||message.role!=='assistant'||message.tool_calls?.length||!message.content?.trim())throw Error('invalid_repair');
     message={...message,content:separateLinks(message.content)};
