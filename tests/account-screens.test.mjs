@@ -20,7 +20,6 @@ const EMAIL='synthetic.user@example.test',PASSWORD='synthetic-pass-0001',NEW_PAS
 // Every clock here is T0, readAccount's included: with the real clock the 30-day sessions issued at T0 read as expired
 // from 2026-12-17T12:00Z on.
 const T0=Date.parse('2026-11-17T12:00:00Z');
-// The gateway clock above is fixed, so the session is read at the same instant (a session lasts ~30 days; Date.now() would expire it).
 const bank=cardProducts[0].bank;
 const memory=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),keys:()=>[...m.keys()]};};
 
