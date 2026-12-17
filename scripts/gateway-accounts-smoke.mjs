@@ -10,10 +10,9 @@
 //   node scripts/gateway-accounts-smoke.mjs https://<gateway> --email <test mailbox> --origin https://cardybara.dev
 //       Production: real mails go to the test mailbox and the script asks for each 6-digit code on the terminal.
 // Prints one line per step (route, status, pass/fail), never the code, the password or a token.
-import {readdirSync,readFileSync,statSync} from 'node:fs';
-import {join} from 'node:path';
 import {createInterface} from 'node:readline/promises';
 import {migrateWalletDocument} from '../src/walletDocument.js';
+import {mailCodeReader} from './mail-code.mjs';
 
 const argv=process.argv.slice(2),base=(argv[0]||'').replace(/\/$/,'');
 const opt=name=>{const i=argv.indexOf('--'+name);return i>=0?argv[i+1]:undefined;};
@@ -28,20 +27,9 @@ const call=async(method,path,body,token)=>{
  let json=null;try{json=await r.json();}catch{}
  return {status:r.status,json};
 };
-const mailFiles=()=>{
- const out=[];const walk=d=>{let names=[];try{names=readdirSync(d);}catch{return;}for(const n of names){const p=join(d,n),s=statSync(p);if(s.isDirectory())walk(p);else if(n.endsWith('.txt'))out.push({p,t:s.mtimeMs});}};
- walk(mailDir);return out;
-};
-let seen=new Set(mailDir?mailFiles().map(f=>f.p):[]);
+const mail=mailDir?mailCodeReader(mailDir):null;
 async function nextCode(what){
- if(mailDir){
-  for(let i=0;i<50;i++){
-   const fresh=mailFiles().filter(f=>!seen.has(f.p)).sort((a,b)=>b.t-a.t);
-   if(fresh.length){fresh.forEach(f=>seen.add(f.p));const code=/\b(\d{6})\b/.exec(readFileSync(fresh[0].p,'utf8'))?.[1];if(code)return code;}
-   await new Promise(r=>setTimeout(r,100));
-  }
-  throw Error('no mail with a code under '+mailDir);
- }
+ if(mail)return mail.next();
  const rl=createInterface({input:process.stdin,output:process.stdout});
  const code=(await rl.question(`6-digit ${what} code mailed to the test mailbox: `)).trim();rl.close();return code;
 }
