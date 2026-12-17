@@ -167847,11 +167847,11 @@
     "programmeIds": [],
     "content": {
       "title": "Lyft 每月返 5 美元",
-      "summary": "每个自然月用本卡支付 3 次合资格 Lyft 行程，得 5 美元 Lyft 抵扣，到 2028年1月31日；商务行程、单车和滑板车不算，抵扣 30 天后过期。",
+      "summary": "每个自然月用本卡支付 3 次美国境内的合资格 Lyft 行程，得 5 美元 Lyft 抵扣，到 2028年1月31日，送完即止；商务行程、单车和滑板车不算，抵扣 30 天后过期。",
       "sourceText": "(3) Eligible Rides in a calendar month to receive a $5 Lyft credit",
       "howToUse": [
         "先核对卡种、当前官方条款和适用条件。",
-        "每个自然月用本卡支付 3 次合资格 Lyft 行程，得 5 美元 Lyft 抵扣，到 2028年1月31日；商务行程、单车和滑板车不算，抵扣 30 天后过期。",
+        "每个自然月用本卡支付 3 次美国境内的合资格 Lyft 行程，得 5 美元 Lyft 抵扣，到 2028年1月31日，送完即止；商务行程、单车和滑板车不算，抵扣 30 天后过期。",
         "个人资格、登记和剩余额度未核实；知识库不代办操作。"
       ],
       "translatedFrom": "en-US"
@@ -167870,7 +167870,7 @@
     "conditions": {
       "coverage": "partial",
       "all": [],
-      "unparsedText": "每个自然月用本卡支付 3 次合资格 Lyft 行程，得 5 美元 Lyft 抵扣，到 2028年1月31日；商务行程、单车和滑板车不算，抵扣 30 天后过期。"
+      "unparsedText": "每个自然月用本卡支付 3 次美国境内的合资格 Lyft 行程，得 5 美元 Lyft 抵扣，到 2028年1月31日，送完即止；商务行程、单车和滑板车不算，抵扣 30 天后过期。"
     },
     "evidence": {
       "sourceIds": [
@@ -167895,7 +167895,7 @@
     "original": {
       "lang": "en-US",
       "title": "$5 monthly Lyft credit",
-      "summary": "Pay for three eligible Lyft rides in a calendar month with the card to get a $5 Lyft credit, through 1/31/2028. Business, bicycle and scooter rides do not count; the credit expires after 30 days.",
+      "summary": "Pay for three eligible Lyft rides in the USA in a calendar month with the card to get a $5 Lyft credit, through 1/31/2028 and while supplies last. Business, bicycle and scooter rides do not count; the credit expires after 30 days.",
       "howToUse": [
         "Pay for three Lyft rides in the same month with the card."
       ],
@@ -167907,6 +167907,10 @@
         {
           "sourceId": "card-hsbc-us-premier-world-mastercard-compare",
           "text": "Beginning 4/1/21 and running through 01/31/28"
+        },
+        {
+          "sourceId": "card-hsbc-us-premier-world-mastercard-compare",
+          "text": "Limited time only and while supplies last."
         }
       ]
     }
@@ -168103,11 +168107,11 @@
     "programmeIds": [],
     "content": {
       "title": "手机保障",
-      "summary": "用本卡支付每月手机账单后，手机被盗或损坏每次最多赔 600 美元，自付 50 美元；每 12 个月最多 2 次、合计 1,000 美元，次于其他保险。",
+      "summary": "用本卡支付每月手机账单后，从次月 1 日起保手机被盗或损坏，每次最多赔 600 美元，自付 50 美元；每 12 个月最多 2 次、合计 1,000 美元，次于其他保险。遗失或不明原因失踪不赔；某月没有用本卡付账单，保障从次月起暂停。",
       "sourceText": "The maximum liability is $600 per claim for World Mastercard, and $1,000 per Covered Card per 12 month period.",
       "howToUse": [
         "先核对卡种、当前官方条款和适用条件。",
-        "用本卡支付每月手机账单后，手机被盗或损坏每次最多赔 600 美元，自付 50 美元；每 12 个月最多 2 次、合计 1,000 美元，次于其他保险。",
+        "用本卡支付每月手机账单后，从次月 1 日起保手机被盗或损坏，每次最多赔 600 美元，自付 50 美元；每 12 个月最多 2 次、合计 1,000 美元，次于其他保险。遗失或不明原因失踪不赔；某月没有用本卡付账单，保障从次月起暂停。",
         "个人资格、登记和剩余额度未核实；知识库不代办操作。"
       ],
       "translatedFrom": "en-US"
@@ -168126,7 +168130,7 @@
     "conditions": {
       "coverage": "partial",
       "all": [],
-      "unparsedText": "用本卡支付每月手机账单后，手机被盗或损坏每次最多赔 600 美元，自付 50 美元；每 12 个月最多 2 次、合计 1,000 美元，次于其他保险。"
+      "unparsedText": "用本卡支付每月手机账单后，从次月 1 日起保手机被盗或损坏，每次最多赔 600 美元，自付 50 美元；每 12 个月最多 2 次、合计 1,000 美元，次于其他保险。遗失或不明原因失踪不赔；某月没有用本卡付账单，保障从次月起暂停。"
     },
     "evidence": {
       "sourceIds": [
@@ -168151,7 +168155,7 @@
     "original": {
       "lang": "en-US",
       "title": "Cell phone protection",
-      "summary": "Up to $600 per claim for a stolen or damaged phone after you pay the monthly phone bill with the card, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance.",
+      "summary": "Pay the monthly phone bill with the card and, from the first day of the next month, a stolen or damaged phone is covered up to $600 per claim, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance. Lost phones are not covered, and cover is suspended after a month whose bill is not paid with the card.",
       "howToUse": [
         "Pay the monthly phone bill with the card."
       ],
@@ -168163,6 +168167,14 @@
         {
           "sourceId": "card-hsbc-us-premier-world-mastercard-guide",
           "text": "Each claim is subject to a $50 deductible."
+        },
+        {
+          "sourceId": "card-hsbc-us-premier-world-mastercard-guide",
+          "text": "You are eligible for coverage the first day of the calendar month following the payment"
+        },
+        {
+          "sourceId": "card-hsbc-us-premier-world-mastercard-guide",
+          "text": "Eligible Cellular Wireless Telephones that are lost or Mysteriously Disappear"
         }
       ]
     }
@@ -168616,7 +168628,8 @@
       "currency": "USD",
       "annualMaximum": 400,
       "spendThreshold": 2000,
-      "spendScope": "category"
+      "spendScope": "category",
+      "quantity": 4
     },
     "validity": {
       "effectiveFrom": null,
@@ -168776,11 +168789,11 @@
     ],
     "content": {
       "title": "Priority Pass 休息室",
-      "summary": "主卡和附属卡持卡人每人可带最多 2 位客人，次数不限；更多客人每人每次 35 美元。个别休息室可能另有收费或限制。",
+      "summary": "主卡或附属卡持卡人每次进入休息室连同客人最多 3 人（最多 2 位客人），次数不限；更多客人每人每次 35 美元。每个账户只有一位持卡人能登记数字会员卡，其他人出示实体信用卡。个别休息室可能另有收费或限制。",
       "sourceText": "and up to 2 guests (up to 3 persons total per airport visit) will have lounge membership with unlimited lounge visits",
       "howToUse": [
         "先核对卡种、当前官方条款和适用条件。",
-        "主卡和附属卡持卡人每人可带最多 2 位客人，次数不限；更多客人每人每次 35 美元。个别休息室可能另有收费或限制。",
+        "主卡或附属卡持卡人每次进入休息室连同客人最多 3 人（最多 2 位客人），次数不限；更多客人每人每次 35 美元。每个账户只有一位持卡人能登记数字会员卡，其他人出示实体信用卡。个别休息室可能另有收费或限制。",
         "个人资格、登记和剩余额度未核实；知识库不代办操作。"
       ],
       "translatedFrom": "en-US"
@@ -168799,7 +168812,7 @@
     "conditions": {
       "coverage": "partial",
       "all": [],
-      "unparsedText": "主卡和附属卡持卡人每人可带最多 2 位客人，次数不限；更多客人每人每次 35 美元。个别休息室可能另有收费或限制。"
+      "unparsedText": "主卡或附属卡持卡人每次进入休息室连同客人最多 3 人（最多 2 位客人），次数不限；更多客人每人每次 35 美元。每个账户只有一位持卡人能登记数字会员卡，其他人出示实体信用卡。个别休息室可能另有收费或限制。"
     },
     "evidence": {
       "sourceIds": [
@@ -168824,7 +168837,7 @@
     "original": {
       "lang": "en-US",
       "title": "Priority Pass lounge access",
-      "summary": "Unlimited visits for the primary cardholder and authorized users with up to 2 guests each; further guests are $35 per person per visit. Individual lounges may charge or limit entry.",
+      "summary": "Unlimited visits for the primary cardholder or an authorized user with up to 2 guests, 3 people in total per airport visit; further guests are $35 per person per visit. Only one cardholder per account can register for the digital membership; others show the physical card. Individual lounges may charge or limit entry.",
       "howToUse": [
         "Show the physical card with a boarding pass, or the Priority Pass digital card."
       ],
@@ -168836,6 +168849,10 @@
         {
           "sourceId": "card-hsbc-us-elite-world-elite-mastercard-guide",
           "text": "Additional guest visits are only $35 per visit, per person paid for by the cardholder."
+        },
+        {
+          "sourceId": "card-hsbc-us-elite-world-elite-mastercard-guide",
+          "text": "Only one cardholder user per HSBC Account number can register for the Priority Pass Digital Membership."
         }
       ]
     }
@@ -168861,11 +168878,11 @@
     "programmeIds": [],
     "content": {
       "title": "Soho Friends 会员 12 个月",
-      "summary": "用本卡在指定页面开通或续订，免费得 12 个月 Soho Friends 会员，须在 2027年12月31日前兑换。",
+      "summary": "用本卡在指定页面开通或续订，国家须选美国，免费得 12 个月 Soho Friends 会员，须在 2027年12月31日前兑换；用手机钱包付款不适用。",
       "sourceText": "Offer must be redeemed on or prior to December 31, 2027",
       "howToUse": [
         "先核对卡种、当前官方条款和适用条件。",
-        "用本卡在指定页面开通或续订，免费得 12 个月 Soho Friends 会员，须在 2027年12月31日前兑换。",
+        "用本卡在指定页面开通或续订，国家须选美国，免费得 12 个月 Soho Friends 会员，须在 2027年12月31日前兑换；用手机钱包付款不适用。",
         "个人资格、登记和剩余额度未核实；知识库不代办操作。"
       ],
       "translatedFrom": "en-US"
@@ -168885,7 +168902,7 @@
     "conditions": {
       "coverage": "partial",
       "all": [],
-      "unparsedText": "用本卡在指定页面开通或续订，免费得 12 个月 Soho Friends 会员，须在 2027年12月31日前兑换。"
+      "unparsedText": "用本卡在指定页面开通或续订，国家须选美国，免费得 12 个月 Soho Friends 会员，须在 2027年12月31日前兑换；用手机钱包付款不适用。"
     },
     "evidence": {
       "sourceIds": [
@@ -168910,7 +168927,7 @@
     "original": {
       "lang": "en-US",
       "title": "12-month Soho Friends membership",
-      "summary": "Join or renew Soho Friends with the card on the Mastercard offer page for a free 12-month membership; redeem by 12/31/2027.",
+      "summary": "Join or renew Soho Friends with the card on the Mastercard offer page, choosing United States as your country, for a free 12-month membership; redeem by 12/31/2027. Mobile wallet payments do not qualify.",
       "howToUse": [
         "Redeem at sohohouse.com/soho-friends-mastercard with the card."
       ],
@@ -168922,6 +168939,10 @@
         {
           "sourceId": "card-hsbc-us-elite-world-elite-mastercard-compare",
           "text": "You are eligible to receive a complimentary 12-month Soho Friends account"
+        },
+        {
+          "sourceId": "card-hsbc-us-elite-world-elite-mastercard-compare",
+          "text": "Mobile wallet purchases are excluded from offer eligibility."
         }
       ]
     }
@@ -169114,11 +169135,11 @@
     "programmeIds": [],
     "content": {
       "title": "Lyft 每月返 5 美元",
-      "summary": "每个自然月用本卡支付 3 次合资格 Lyft 行程，得 5 美元 Lyft 抵扣，到 2028年1月31日；商务行程、单车和滑板车不算，抵扣 30 天后过期。",
+      "summary": "每个自然月用本卡支付 3 次美国境内的合资格 Lyft 行程，得 5 美元 Lyft 抵扣，到 2028年1月31日，送完即止；商务行程、单车和滑板车不算，抵扣 30 天后过期。",
       "sourceText": "(3) Eligible Rides in a calendar month to receive a $5 Lyft credit",
       "howToUse": [
         "先核对卡种、当前官方条款和适用条件。",
-        "每个自然月用本卡支付 3 次合资格 Lyft 行程，得 5 美元 Lyft 抵扣，到 2028年1月31日；商务行程、单车和滑板车不算，抵扣 30 天后过期。",
+        "每个自然月用本卡支付 3 次美国境内的合资格 Lyft 行程，得 5 美元 Lyft 抵扣，到 2028年1月31日，送完即止；商务行程、单车和滑板车不算，抵扣 30 天后过期。",
         "个人资格、登记和剩余额度未核实；知识库不代办操作。"
       ],
       "translatedFrom": "en-US"
@@ -169137,7 +169158,7 @@
     "conditions": {
       "coverage": "partial",
       "all": [],
-      "unparsedText": "每个自然月用本卡支付 3 次合资格 Lyft 行程，得 5 美元 Lyft 抵扣，到 2028年1月31日；商务行程、单车和滑板车不算，抵扣 30 天后过期。"
+      "unparsedText": "每个自然月用本卡支付 3 次美国境内的合资格 Lyft 行程，得 5 美元 Lyft 抵扣，到 2028年1月31日，送完即止；商务行程、单车和滑板车不算，抵扣 30 天后过期。"
     },
     "evidence": {
       "sourceIds": [
@@ -169162,7 +169183,7 @@
     "original": {
       "lang": "en-US",
       "title": "$5 monthly Lyft credit",
-      "summary": "Pay for three eligible Lyft rides in a calendar month with the card to get a $5 Lyft credit, through 1/31/2028. Business, bicycle and scooter rides do not count; the credit expires after 30 days.",
+      "summary": "Pay for three eligible Lyft rides in the USA in a calendar month with the card to get a $5 Lyft credit, through 1/31/2028 and while supplies last. Business, bicycle and scooter rides do not count; the credit expires after 30 days.",
       "howToUse": [
         "Pay for three Lyft rides in the same month with the card."
       ],
@@ -169174,6 +169195,10 @@
         {
           "sourceId": "card-hsbc-us-elite-world-elite-mastercard-compare",
           "text": "Beginning 4/1/21 and running through 01/31/28"
+        },
+        {
+          "sourceId": "card-hsbc-us-elite-world-elite-mastercard-compare",
+          "text": "Limited time only and while supplies last."
         }
       ]
     }
@@ -169370,11 +169395,11 @@
     "programmeIds": [],
     "content": {
       "title": "手机保障",
-      "summary": "用本卡支付每月手机账单后，手机被盗或损坏每次最多赔 800 美元，自付 50 美元；每 12 个月最多 2 次、合计 1,000 美元，次于其他保险。",
+      "summary": "用本卡支付每月手机账单后，从次月 1 日起保手机被盗或损坏，每次最多赔 800 美元，自付 50 美元；每 12 个月最多 2 次、合计 1,000 美元，次于其他保险。遗失或不明原因失踪不赔；某月没有用本卡付账单，保障从次月起暂停。",
       "sourceText": "The maximum liability is $800 per claim for World Elite Mastercard, and $1,000 per Covered Card per 12-month period.",
       "howToUse": [
         "先核对卡种、当前官方条款和适用条件。",
-        "用本卡支付每月手机账单后，手机被盗或损坏每次最多赔 800 美元，自付 50 美元；每 12 个月最多 2 次、合计 1,000 美元，次于其他保险。",
+        "用本卡支付每月手机账单后，从次月 1 日起保手机被盗或损坏，每次最多赔 800 美元，自付 50 美元；每 12 个月最多 2 次、合计 1,000 美元，次于其他保险。遗失或不明原因失踪不赔；某月没有用本卡付账单，保障从次月起暂停。",
         "个人资格、登记和剩余额度未核实；知识库不代办操作。"
       ],
       "translatedFrom": "en-US"
@@ -169393,7 +169418,7 @@
     "conditions": {
       "coverage": "partial",
       "all": [],
-      "unparsedText": "用本卡支付每月手机账单后，手机被盗或损坏每次最多赔 800 美元，自付 50 美元；每 12 个月最多 2 次、合计 1,000 美元，次于其他保险。"
+      "unparsedText": "用本卡支付每月手机账单后，从次月 1 日起保手机被盗或损坏，每次最多赔 800 美元，自付 50 美元；每 12 个月最多 2 次、合计 1,000 美元，次于其他保险。遗失或不明原因失踪不赔；某月没有用本卡付账单，保障从次月起暂停。"
     },
     "evidence": {
       "sourceIds": [
@@ -169418,7 +169443,7 @@
     "original": {
       "lang": "en-US",
       "title": "Cell phone protection",
-      "summary": "Up to $800 per claim for a stolen or damaged phone after you pay the monthly phone bill with the card, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance.",
+      "summary": "Pay the monthly phone bill with the card and, from the first day of the next month, a stolen or damaged phone is covered up to $800 per claim, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance. Lost phones are not covered, and cover is suspended after a month whose bill is not paid with the card.",
       "howToUse": [
         "Pay the monthly phone bill with the card."
       ],
@@ -169430,6 +169455,14 @@
         {
           "sourceId": "card-hsbc-us-elite-world-elite-mastercard-guide",
           "text": "Each claim is subject to a $50 deductible."
+        },
+        {
+          "sourceId": "card-hsbc-us-elite-world-elite-mastercard-guide",
+          "text": "You are eligible for coverage the first day of the calendar month following the payment"
+        },
+        {
+          "sourceId": "card-hsbc-us-elite-world-elite-mastercard-guide",
+          "text": "Eligible Cellular Wireless Telephones that are lost or Mysteriously Disappear"
         }
       ]
     }
@@ -169699,6 +169732,7 @@
     "content": {
       "title": "租车损坏保障",
       "summary": "全程用本卡付租车费并拒绝租车公司的碰撞险，租期不超过 31 天，保车辆损坏和被盗。次于你的车险；在美国以外没有其他保险适用时按主要保障计。卡车、皮卡、房车、摩托车等除外。",
+      "sourceText": "You must initiate and then pay for the entire rental agreement (tax, gasoline, and airport fees are not considered rental charges) with your covered card",
       "howToUse": [
         "全程用本卡付租车费并拒绝租车公司的碰撞险，租期不超过 31 天，保车辆损坏和被盗。次于你的车险；在美国以外没有其他保险适用时按主要保障计。卡车、皮卡、房车、摩托车等除外。",
         "该条目仅为福利指南摘要；理赔前核对指南全文的除外责任、期限和所需证明。"
@@ -169759,6 +169793,7 @@
       "verification": "official-summary",
       "supports": [
         "content.summary",
+        "content.sourceText",
         "terms",
         "validity"
       ],
@@ -169793,6 +169828,7 @@
     "content": {
       "title": "租车损坏保障",
       "summary": "全程用本卡付租车费并拒绝租车公司的碰撞险，租期不超过 31 天，保车辆损坏和被盗。次于你的车险；在美国以外没有其他保险适用时按主要保障计。卡车、皮卡、房车、摩托车等除外。",
+      "sourceText": "You must initiate and then pay for the entire rental agreement (tax, gasoline, and airport fees are not considered rental charges) with your covered card",
       "howToUse": [
         "全程用本卡付租车费并拒绝租车公司的碰撞险，租期不超过 31 天，保车辆损坏和被盗。次于你的车险；在美国以外没有其他保险适用时按主要保障计。卡车、皮卡、房车、摩托车等除外。",
         "该条目仅为福利指南摘要；理赔前核对指南全文的除外责任、期限和所需证明。"
@@ -169853,6 +169889,7 @@
       "verification": "official-summary",
       "supports": [
         "content.summary",
+        "content.sourceText",
         "terms",
         "validity"
       ],
@@ -169887,6 +169924,7 @@
     "content": {
       "title": "行程取消与中断保障",
       "summary": "全额用本卡付公共交通票款，因本人或直系亲属身故、受伤、生病，或承运人破产而取消或中断行程，每人最多赔 1,500 美元不可退票款；先由其他保险赔付。已有病症等除外。",
+      "sourceText": "passenger fare(s) up to $1,500 per Insured Person",
       "howToUse": [
         "全额用本卡付公共交通票款，因本人或直系亲属身故、受伤、生病，或承运人破产而取消或中断行程，每人最多赔 1,500 美元不可退票款；先由其他保险赔付。已有病症等除外。",
         "该条目仅为福利指南摘要；理赔前核对指南全文的除外责任、期限和所需证明。"
@@ -169941,6 +169979,7 @@
       "verification": "official-summary",
       "supports": [
         "content.summary",
+        "content.sourceText",
         "terms",
         "validity"
       ],
@@ -169975,6 +170014,7 @@
     "content": {
       "title": "行程取消与中断保障",
       "summary": "全额用本卡付公共交通票款，因本人或直系亲属身故、受伤、生病，或承运人破产而取消或中断行程，每人最多赔 1,500 美元不可退票款；先由其他保险赔付。已有病症等除外。",
+      "sourceText": "passenger fare(s) up to $1,500 per Insured Person",
       "howToUse": [
         "全额用本卡付公共交通票款，因本人或直系亲属身故、受伤、生病，或承运人破产而取消或中断行程，每人最多赔 1,500 美元不可退票款；先由其他保险赔付。已有病症等除外。",
         "该条目仅为福利指南摘要；理赔前核对指南全文的除外责任、期限和所需证明。"
@@ -170029,6 +170069,7 @@
       "verification": "official-summary",
       "supports": [
         "content.summary",
+        "content.sourceText",
         "terms",
         "validity"
       ],
@@ -170063,6 +170104,7 @@
     "content": {
       "title": "旅行意外险",
       "summary": "全额用本卡付公共交通票款时自动生效，保途中意外身故或伤残，最高 100 万美元；不是医疗保险。",
+      "sourceText": "$1,000,000 Travel Accident Insurance",
       "howToUse": [
         "全额用本卡付公共交通票款时自动生效，保途中意外身故或伤残，最高 100 万美元；不是医疗保险。",
         "该条目仅为福利指南摘要；理赔前核对指南全文的除外责任、期限和所需证明。"
@@ -170117,6 +170159,7 @@
       "verification": "official-summary",
       "supports": [
         "content.summary",
+        "content.sourceText",
         "terms",
         "validity"
       ],
@@ -170151,6 +170194,7 @@
     "content": {
       "title": "旅行意外险",
       "summary": "全额用本卡付公共交通票款时自动生效，保途中意外身故或伤残，最高 100 万美元；不是医疗保险。",
+      "sourceText": "$1,000,000 Travel Accident Insurance",
       "howToUse": [
         "全额用本卡付公共交通票款时自动生效，保途中意外身故或伤残，最高 100 万美元；不是医疗保险。",
         "该条目仅为福利指南摘要；理赔前核对指南全文的除外责任、期限和所需证明。"
@@ -170205,6 +170249,7 @@
       "verification": "official-summary",
       "supports": [
         "content.summary",
+        "content.sourceText",
         "terms",
         "validity"
       ],
@@ -170239,6 +170284,7 @@
     "content": {
       "title": "行李延误保障",
       "summary": "全额用本卡付票款，托运行李延误时报销应急用品，每次最多 250 美元，每 12 个月最多 2 次；次于其他保障。指南没有写最短延误时数。",
+      "sourceText": "You must pay the entire cost of the common carrier ticket(s) with your covered card",
       "howToUse": [
         "全额用本卡付票款，托运行李延误时报销应急用品，每次最多 250 美元，每 12 个月最多 2 次；次于其他保障。指南没有写最短延误时数。",
         "该条目仅为福利指南摘要；理赔前核对指南全文的除外责任、期限和所需证明。"
@@ -170297,6 +170343,7 @@
       "verification": "official-summary",
       "supports": [
         "content.summary",
+        "content.sourceText",
         "terms",
         "validity"
       ],
@@ -170331,6 +170378,7 @@
     "content": {
       "title": "行李延误保障",
       "summary": "全额用本卡付票款，托运行李延误时报销应急用品，每次最多 250 美元，每 12 个月最多 2 次；次于其他保障。指南没有写最短延误时数。",
+      "sourceText": "You must pay the entire cost of the common carrier ticket(s) with your covered card",
       "howToUse": [
         "全额用本卡付票款，托运行李延误时报销应急用品，每次最多 250 美元，每 12 个月最多 2 次；次于其他保障。指南没有写最短延误时数。",
         "该条目仅为福利指南摘要；理赔前核对指南全文的除外责任、期限和所需证明。"
@@ -170389,6 +170437,7 @@
       "verification": "official-summary",
       "supports": [
         "content.summary",
+        "content.sourceText",
         "terms",
         "validity"
       ],
@@ -170423,6 +170472,7 @@
     "content": {
       "title": "行李遗失或损坏保障",
       "summary": "全额用本卡付票款，托运或随身行李遗失或损坏，每次最多赔 1,500 美元，每 12 个月最多 2 次；次于其他保障。",
+      "sourceText": "You must pay the entire cost of the common carrier ticket(s) with your covered card",
       "howToUse": [
         "全额用本卡付票款，托运或随身行李遗失或损坏，每次最多赔 1,500 美元，每 12 个月最多 2 次；次于其他保障。",
         "该条目仅为福利指南摘要；理赔前核对指南全文的除外责任、期限和所需证明。"
@@ -170481,6 +170531,7 @@
       "verification": "official-summary",
       "supports": [
         "content.summary",
+        "content.sourceText",
         "terms",
         "validity"
       ],
@@ -170515,6 +170566,7 @@
     "content": {
       "title": "行李遗失或损坏保障",
       "summary": "全额用本卡付票款，托运或随身行李遗失或损坏，每次最多赔 1,500 美元，每 12 个月最多 2 次；次于其他保障。",
+      "sourceText": "You must pay the entire cost of the common carrier ticket(s) with your covered card",
       "howToUse": [
         "全额用本卡付票款，托运或随身行李遗失或损坏，每次最多赔 1,500 美元，每 12 个月最多 2 次；次于其他保障。",
         "该条目仅为福利指南摘要；理赔前核对指南全文的除外责任、期限和所需证明。"
@@ -170573,6 +170625,7 @@
       "verification": "official-summary",
       "supports": [
         "content.summary",
+        "content.sourceText",
         "terms",
         "validity"
       ],
@@ -170607,6 +170660,7 @@
     "content": {
       "title": "购物保障",
       "summary": "全额用本卡购买的新品，90 天内被盗或损坏，每次最多赔 1,000 美元，每 12 个月合计 25,000 美元；次于其他保障。",
+      "sourceText": "You must purchase the new item entirely with your covered card",
       "howToUse": [
         "全额用本卡购买的新品，90 天内被盗或损坏，每次最多赔 1,000 美元，每 12 个月合计 25,000 美元；次于其他保障。",
         "该条目仅为福利指南摘要；理赔前核对指南全文的除外责任、期限和所需证明。"
@@ -170665,6 +170719,7 @@
       "verification": "official-summary",
       "supports": [
         "content.summary",
+        "content.sourceText",
         "terms",
         "validity"
       ],
@@ -170699,6 +170754,7 @@
     "content": {
       "title": "购物保障",
       "summary": "全额用本卡购买的新品，90 天内被盗或损坏，每次最多赔 1,000 美元，每 12 个月合计 25,000 美元；次于其他保障。",
+      "sourceText": "You must purchase the new item entirely with your covered card",
       "howToUse": [
         "全额用本卡购买的新品，90 天内被盗或损坏，每次最多赔 1,000 美元，每 12 个月合计 25,000 美元；次于其他保障。",
         "该条目仅为福利指南摘要；理赔前核对指南全文的除外责任、期限和所需证明。"
@@ -170757,6 +170813,7 @@
       "verification": "official-summary",
       "supports": [
         "content.summary",
+        "content.sourceText",
         "terms",
         "validity"
       ],
@@ -170791,6 +170848,7 @@
     "content": {
       "title": "延长保修",
       "summary": "全额用本卡购买、原厂保修不超过 24 个月的商品，保修期加倍，最多延长 24 个月；赔付不超过刷卡金额或 10,000 美元中较低者。",
+      "sourceText": "Extended Warranty doubles the original manufacturer warranty up to a maximum of twenty-four (24) months",
       "howToUse": [
         "全额用本卡购买、原厂保修不超过 24 个月的商品，保修期加倍，最多延长 24 个月；赔付不超过刷卡金额或 10,000 美元中较低者。",
         "该条目仅为福利指南摘要；理赔前核对指南全文的除外责任、期限和所需证明。"
@@ -170845,6 +170903,7 @@
       "verification": "official-summary",
       "supports": [
         "content.summary",
+        "content.sourceText",
         "terms",
         "validity"
       ],
@@ -170878,9 +170937,10 @@
     "programmeIds": [],
     "content": {
       "title": "旅行紧急医疗保障",
-      "summary": "旅途中突发疾病或意外受伤的紧急医疗，每人最多 2,500 美元，自付 50 美元；紧急疾病每天最多 500 美元；先由你自己的保险赔付。",
+      "summary": "离家至少 100 英里的旅途中突发疾病或意外受伤的紧急医疗（邮寄地址在纽约州的不限里程），每人最多 2,500 美元，自付 50 美元；紧急疾病每天最多 500 美元；先由你自己的保险赔付。保到回程或第 60 天午夜，以较早者为准；指南列明的部分国家不保。",
+      "sourceText": "Each covered individual can receive up to USD $2,500 in coverage.",
       "howToUse": [
-        "旅途中突发疾病或意外受伤的紧急医疗，每人最多 2,500 美元，自付 50 美元；紧急疾病每天最多 500 美元；先由你自己的保险赔付。",
+        "离家至少 100 英里的旅途中突发疾病或意外受伤的紧急医疗（邮寄地址在纽约州的不限里程），每人最多 2,500 美元，自付 50 美元；紧急疾病每天最多 500 美元；先由你自己的保险赔付。保到回程或第 60 天午夜，以较早者为准；指南列明的部分国家不保。",
         "该条目仅为福利指南摘要；理赔前核对指南全文的除外责任、期限和所需证明。"
       ],
       "translatedFrom": "en-US"
@@ -170900,7 +170960,7 @@
     "original": {
       "lang": "en-US",
       "title": "Emergency medical coverage while travelling",
-      "summary": "Emergency treatment for illness or accidental injury during a trip, up to $2,500 per person less a $50 deductible, and $500 a day for emergency illness. Your own insurance pays first.",
+      "summary": "Emergency treatment for illness or accidental injury on a trip at least 100 miles from home (no distance rule for New York State mailing addresses), up to $2,500 per person less a $50 deductible, and $500 a day for emergency illness. Your own insurance pays first. Cover ends when you return or at midnight of day 60, whichever is sooner, and some countries named in the guide are excluded.",
       "howToUse": [
         "This is a summary of the benefits guide; check its full exclusions, deadlines and claim papers before relying on it."
       ],
@@ -170912,6 +170972,14 @@
         {
           "sourceId": "card-hsbc-us-elite-world-elite-mastercard-guide",
           "text": "Because coverage is secondary, file with your own insurance company first"
+        },
+        {
+          "sourceId": "card-hsbc-us-elite-world-elite-mastercard-guide",
+          "text": "At locales 100 miles or more from your home"
+        },
+        {
+          "sourceId": "card-hsbc-us-elite-world-elite-mastercard-guide",
+          "text": "until midnight of the 60th day of your trip"
         }
       ]
     },
@@ -170923,7 +170991,7 @@
     "conditions": {
       "coverage": "partial",
       "all": [],
-      "unparsedText": "旅途中突发疾病或意外受伤的紧急医疗，每人最多 2,500 美元，自付 50 美元；紧急疾病每天最多 500 美元；先由你自己的保险赔付。"
+      "unparsedText": "离家至少 100 英里的旅途中突发疾病或意外受伤的紧急医疗（邮寄地址在纽约州的不限里程），每人最多 2,500 美元，自付 50 美元；紧急疾病每天最多 500 美元；先由你自己的保险赔付。保到回程或第 60 天午夜，以较早者为准；指南列明的部分国家不保。"
     },
     "evidence": {
       "sourceIds": [
@@ -170933,6 +171001,7 @@
       "verification": "official-summary",
       "supports": [
         "content.summary",
+        "content.sourceText",
         "terms",
         "validity"
       ],

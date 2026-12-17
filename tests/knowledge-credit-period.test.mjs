@@ -37,6 +37,9 @@ const NO_STATED_CYCLE={
  'rule.barclays-us-jetblue-business-card.vacations-credit':'no limit or cycle stated',
  'rule.barclays-us-wyndham-rewards-earner-plus-card.meal-delivery':'every 6 months; the page does not say how they are counted: not stated',
  'rule.barclays-us-wyndham-rewards-earner-business-card.wholesale-club':'annual credit; the page does not say which year: not stated',
+ // #1188, HSBC US guides read 2026-12-17.
+ 'rule.hsbc-us-premier-world-mastercard.global-entry':'available again 54 months after the last one posted; no matching period value',
+ 'rule.hsbc-us-elite-world-elite-mastercard.global-entry':'available again 54 months after the last one posted; no matching period value',
 };
 const needsCycle=r=>r.status==='published'&&r.kind==='benefit'
  &&(r.terms?.category!=='credit'||Number.isFinite(r.terms.amount)||(r.terms.monthlyAmounts||[]).some(Number.isFinite))

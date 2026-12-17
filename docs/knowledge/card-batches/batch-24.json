@@ -124,8 +124,8 @@
      "key": "lyft",
      "zh": "Lyft 每月返 5 美元",
      "en": "$5 monthly Lyft credit",
-     "noteZh": "每个自然月用本卡支付 3 次合资格 Lyft 行程，得 5 美元 Lyft 抵扣，到 2028年1月31日；商务行程、单车和滑板车不算，抵扣 30 天后过期。",
-     "noteEn": "Pay for three eligible Lyft rides in a calendar month with the card to get a $5 Lyft credit, through 1/31/2028. Business, bicycle and scooter rides do not count; the credit expires after 30 days.",
+     "noteZh": "每个自然月用本卡支付 3 次美国境内的合资格 Lyft 行程，得 5 美元 Lyft 抵扣，到 2028年1月31日，送完即止；商务行程、单车和滑板车不算，抵扣 30 天后过期。",
+     "noteEn": "Pay for three eligible Lyft rides in the USA in a calendar month with the card to get a $5 Lyft credit, through 1/31/2028 and while supplies last. Business, bicycle and scooter rides do not count; the credit expires after 30 days.",
      "scenario": "ground-transport",
      "category": "promo",
      "period": "calendar-month",
@@ -133,12 +133,13 @@
      "quote": "(3) Eligible Rides in a calendar month to receive a $5 Lyft credit",
      "original": {
       "title": "$5 monthly Lyft credit",
-      "summary": "Pay for three eligible Lyft rides in a calendar month with the card to get a $5 Lyft credit, through 1/31/2028. Business, bicycle and scooter rides do not count; the credit expires after 30 days.",
+      "summary": "Pay for three eligible Lyft rides in the USA in a calendar month with the card to get a $5 Lyft credit, through 1/31/2028 and while supplies last. Business, bicycle and scooter rides do not count; the credit expires after 30 days.",
       "howToUse": [
        "Pay for three Lyft rides in the same month with the card."
       ],
       "quotes": [
-       "Beginning 4/1/21 and running through 01/31/28"
+       "Beginning 4/1/21 and running through 01/31/28",
+       "Limited time only and while supplies last."
       ]
      },
      "amount": 5,
@@ -198,8 +199,8 @@
      "key": "cell-phone",
      "zh": "手机保障",
      "en": "Cell phone protection",
-     "noteZh": "用本卡支付每月手机账单后，手机被盗或损坏每次最多赔 600 美元，自付 50 美元；每 12 个月最多 2 次、合计 1,000 美元，次于其他保险。",
-     "noteEn": "Up to $600 per claim for a stolen or damaged phone after you pay the monthly phone bill with the card, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance.",
+     "noteZh": "用本卡支付每月手机账单后，从次月 1 日起保手机被盗或损坏，每次最多赔 600 美元，自付 50 美元；每 12 个月最多 2 次、合计 1,000 美元，次于其他保险。遗失或不明原因失踪不赔；某月没有用本卡付账单，保障从次月起暂停。",
+     "noteEn": "Pay the monthly phone bill with the card and, from the first day of the next month, a stolen or damaged phone is covered up to $600 per claim, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance. Lost phones are not covered, and cover is suspended after a month whose bill is not paid with the card.",
      "scenario": "shopping",
      "category": "membership",
      "period": "ongoing",
@@ -207,12 +208,14 @@
      "quote": "The maximum liability is $600 per claim for World Mastercard, and $1,000 per Covered Card per 12 month period.",
      "original": {
       "title": "Cell phone protection",
-      "summary": "Up to $600 per claim for a stolen or damaged phone after you pay the monthly phone bill with the card, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance.",
+      "summary": "Pay the monthly phone bill with the card and, from the first day of the next month, a stolen or damaged phone is covered up to $600 per claim, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance. Lost phones are not covered, and cover is suspended after a month whose bill is not paid with the card.",
       "howToUse": [
        "Pay the monthly phone bill with the card."
       ],
       "quotes": [
-       "Each claim is subject to a $50 deductible."
+       "Each claim is subject to a $50 deductible.",
+       "You are eligible for coverage the first day of the calendar month following the payment",
+       "Eligible Cellular Wireless Telephones that are lost or Mysteriously Disappear"
       ]
      }
     }
@@ -233,6 +236,18 @@
     {
      "zh": "转点比例会因伙伴而不同，公开资料没有列出；对比资料写有 11 家航空伙伴，但只列出 10 家名称。",
      "en": "Transfer rates vary by partner and are not published; the comparison guide says 11 airline partners but names 10."
+    },
+    {
+     "zh": "须已有美国 HSBC Premier 支票账户才能申请；个人是否符合未核实。",
+     "en": "You must already have a U.S. HSBC Premier checking account to apply; personal eligibility is unverified."
+    },
+    {
+     "zh": "行李延误的赔付上限，对比资料写每次 1,000 美元，福利指南写 250 美元；这里采用指南。",
+     "en": "For baggage delay the comparison guide says up to $1,000 per loss and the benefits guide $250 per claim; the benefits guide is used here."
+    },
+    {
+     "zh": "酒店房间失窃保障和 ID Theft Protection 未录入，见福利指南。",
+     "en": "Hotel and motel burglary cover and ID Theft Protection are not recorded; see the benefits guide."
     }
    ]
   },
@@ -352,7 +367,8 @@
      },
      "amount": 100,
      "terms": {
-      "annualMaximum": 400
+      "annualMaximum": 400,
+      "quantity": 4
      },
      "spendThreshold": {
       "amount": 2000,
@@ -391,8 +407,8 @@
      "key": "priority-pass",
      "zh": "Priority Pass 休息室",
      "en": "Priority Pass lounge access",
-     "noteZh": "主卡和附属卡持卡人每人可带最多 2 位客人，次数不限；更多客人每人每次 35 美元。个别休息室可能另有收费或限制。",
-     "noteEn": "Unlimited visits for the primary cardholder and authorized users with up to 2 guests each; further guests are $35 per person per visit. Individual lounges may charge or limit entry.",
+     "noteZh": "主卡或附属卡持卡人每次进入休息室连同客人最多 3 人（最多 2 位客人），次数不限；更多客人每人每次 35 美元。每个账户只有一位持卡人能登记数字会员卡，其他人出示实体信用卡。个别休息室可能另有收费或限制。",
+     "noteEn": "Unlimited visits for the primary cardholder or an authorized user with up to 2 guests, 3 people in total per airport visit; further guests are $35 per person per visit. Only one cardholder per account can register for the digital membership; others show the physical card. Individual lounges may charge or limit entry.",
      "scenario": "airport",
      "category": "lounge",
      "period": "ongoing",
@@ -400,12 +416,13 @@
      "quote": "and up to 2 guests (up to 3 persons total per airport visit) will have lounge membership with unlimited lounge visits",
      "original": {
       "title": "Priority Pass lounge access",
-      "summary": "Unlimited visits for the primary cardholder and authorized users with up to 2 guests each; further guests are $35 per person per visit. Individual lounges may charge or limit entry.",
+      "summary": "Unlimited visits for the primary cardholder or an authorized user with up to 2 guests, 3 people in total per airport visit; further guests are $35 per person per visit. Only one cardholder per account can register for the digital membership; others show the physical card. Individual lounges may charge or limit entry.",
       "howToUse": [
        "Show the physical card with a boarding pass, or the Priority Pass digital card."
       ],
       "quotes": [
-       "Additional guest visits are only $35 per visit, per person paid for by the cardholder."
+       "Additional guest visits are only $35 per visit, per person paid for by the cardholder.",
+       "Only one cardholder user per HSBC Account number can register for the Priority Pass Digital Membership."
       ]
      },
      "programmeIds": [
@@ -416,8 +433,8 @@
      "key": "soho-friends",
      "zh": "Soho Friends 会员 12 个月",
      "en": "12-month Soho Friends membership",
-     "noteZh": "用本卡在指定页面开通或续订，免费得 12 个月 Soho Friends 会员，须在 2027年12月31日前兑换。",
-     "noteEn": "Join or renew Soho Friends with the card on the Mastercard offer page for a free 12-month membership; redeem by 12/31/2027.",
+     "noteZh": "用本卡在指定页面开通或续订，国家须选美国，免费得 12 个月 Soho Friends 会员，须在 2027年12月31日前兑换；用手机钱包付款不适用。",
+     "noteEn": "Join or renew Soho Friends with the card on the Mastercard offer page, choosing United States as your country, for a free 12-month membership; redeem by 12/31/2027. Mobile wallet payments do not qualify.",
      "scenario": "hotel-stay",
      "category": "membership",
      "period": "activation-based",
@@ -425,12 +442,13 @@
      "quote": "Offer must be redeemed on or prior to December 31, 2027",
      "original": {
       "title": "12-month Soho Friends membership",
-      "summary": "Join or renew Soho Friends with the card on the Mastercard offer page for a free 12-month membership; redeem by 12/31/2027.",
+      "summary": "Join or renew Soho Friends with the card on the Mastercard offer page, choosing United States as your country, for a free 12-month membership; redeem by 12/31/2027. Mobile wallet payments do not qualify.",
       "howToUse": [
        "Redeem at sohohouse.com/soho-friends-mastercard with the card."
       ],
       "quotes": [
-       "You are eligible to receive a complimentary 12-month Soho Friends account"
+       "You are eligible to receive a complimentary 12-month Soho Friends account",
+       "Mobile wallet purchases are excluded from offer eligibility."
       ]
      },
      "enrollment": true,
@@ -489,8 +507,8 @@
      "key": "lyft",
      "zh": "Lyft 每月返 5 美元",
      "en": "$5 monthly Lyft credit",
-     "noteZh": "每个自然月用本卡支付 3 次合资格 Lyft 行程，得 5 美元 Lyft 抵扣，到 2028年1月31日；商务行程、单车和滑板车不算，抵扣 30 天后过期。",
-     "noteEn": "Pay for three eligible Lyft rides in a calendar month with the card to get a $5 Lyft credit, through 1/31/2028. Business, bicycle and scooter rides do not count; the credit expires after 30 days.",
+     "noteZh": "每个自然月用本卡支付 3 次美国境内的合资格 Lyft 行程，得 5 美元 Lyft 抵扣，到 2028年1月31日，送完即止；商务行程、单车和滑板车不算，抵扣 30 天后过期。",
+     "noteEn": "Pay for three eligible Lyft rides in the USA in a calendar month with the card to get a $5 Lyft credit, through 1/31/2028 and while supplies last. Business, bicycle and scooter rides do not count; the credit expires after 30 days.",
      "scenario": "ground-transport",
      "category": "promo",
      "period": "calendar-month",
@@ -498,12 +516,13 @@
      "quote": "(3) Eligible Rides in a calendar month to receive a $5 Lyft credit",
      "original": {
       "title": "$5 monthly Lyft credit",
-      "summary": "Pay for three eligible Lyft rides in a calendar month with the card to get a $5 Lyft credit, through 1/31/2028. Business, bicycle and scooter rides do not count; the credit expires after 30 days.",
+      "summary": "Pay for three eligible Lyft rides in the USA in a calendar month with the card to get a $5 Lyft credit, through 1/31/2028 and while supplies last. Business, bicycle and scooter rides do not count; the credit expires after 30 days.",
       "howToUse": [
        "Pay for three Lyft rides in the same month with the card."
       ],
       "quotes": [
-       "Beginning 4/1/21 and running through 01/31/28"
+       "Beginning 4/1/21 and running through 01/31/28",
+       "Limited time only and while supplies last."
       ]
      },
      "amount": 5,
@@ -563,8 +582,8 @@
      "key": "cell-phone",
      "zh": "手机保障",
      "en": "Cell phone protection",
-     "noteZh": "用本卡支付每月手机账单后，手机被盗或损坏每次最多赔 800 美元，自付 50 美元；每 12 个月最多 2 次、合计 1,000 美元，次于其他保险。",
-     "noteEn": "Up to $800 per claim for a stolen or damaged phone after you pay the monthly phone bill with the card, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance.",
+     "noteZh": "用本卡支付每月手机账单后，从次月 1 日起保手机被盗或损坏，每次最多赔 800 美元，自付 50 美元；每 12 个月最多 2 次、合计 1,000 美元，次于其他保险。遗失或不明原因失踪不赔；某月没有用本卡付账单，保障从次月起暂停。",
+     "noteEn": "Pay the monthly phone bill with the card and, from the first day of the next month, a stolen or damaged phone is covered up to $800 per claim, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance. Lost phones are not covered, and cover is suspended after a month whose bill is not paid with the card.",
      "scenario": "shopping",
      "category": "membership",
      "period": "ongoing",
@@ -572,12 +591,14 @@
      "quote": "The maximum liability is $800 per claim for World Elite Mastercard, and $1,000 per Covered Card per 12-month period.",
      "original": {
       "title": "Cell phone protection",
-      "summary": "Up to $800 per claim for a stolen or damaged phone after you pay the monthly phone bill with the card, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance.",
+      "summary": "Pay the monthly phone bill with the card and, from the first day of the next month, a stolen or damaged phone is covered up to $800 per claim, less a $50 deductible; at most two claims and $1,000 per 12 months, in excess of other insurance. Lost phones are not covered, and cover is suspended after a month whose bill is not paid with the card.",
       "howToUse": [
        "Pay the monthly phone bill with the card."
       ],
       "quotes": [
-       "Each claim is subject to a $50 deductible."
+       "Each claim is subject to a $50 deductible.",
+       "You are eligible for coverage the first day of the calendar month following the payment",
+       "Eligible Cellular Wireless Telephones that are lost or Mysteriously Disappear"
       ]
      }
     },
@@ -616,6 +637,18 @@
     {
      "zh": "转点比例会因伙伴而不同，公开资料没有列出；对比资料写有 11 家航空伙伴，但只列出 10 家名称。",
      "en": "Transfer rates vary by partner and are not published; the comparison guide says 11 airline partners but names 10."
+    },
+    {
+     "zh": "须已有美国 HSBC Premier 支票账户才能申请；个人是否符合未核实。",
+     "en": "You must already have a U.S. HSBC Premier checking account to apply; personal eligibility is unverified."
+    },
+    {
+     "zh": "行李延误的赔付上限，对比资料写每次 1,000 美元，福利指南写 250 美元；这里采用指南。",
+     "en": "For baggage delay the comparison guide says up to $1,000 per loss and the benefits guide $250 per claim; the benefits guide is used here."
+    },
+    {
+     "zh": "酒店房间失窃保障和 ID Theft Protection 未录入，见福利指南。",
+     "en": "Hotel and motel burglary cover and ID Theft Protection are not recorded; see the benefits guide."
     }
    ]
   }

@@ -82,9 +82,10 @@ PROTECTIONS = [
      ['Extended Warranty doubles the original manufacturer warranty up to a maximum of twenty-four (24) months', 'exceed the actual amount charged on your covered card or $10,000, whichever is less'], [ELITE]),
     ('travel-medical', 'travel-insurance', 'travel', 'secondary', None, [],
      '旅行紧急医疗保障', 'Emergency medical coverage while travelling',
-     '旅途中突发疾病或意外受伤的紧急医疗，每人最多 2,500 美元，自付 50 美元；紧急疾病每天最多 500 美元；先由你自己的保险赔付。',
-     'Emergency treatment for illness or accidental injury during a trip, up to $2,500 per person less a $50 deductible, and $500 a day for emergency illness. Your own insurance pays first.',
-     ['Each covered individual can receive up to USD $2,500 in coverage.', 'Because coverage is secondary, file with your own insurance company first'], [ELITE]),
+     '离家至少 100 英里的旅途中突发疾病或意外受伤的紧急医疗（邮寄地址在纽约州的不限里程），每人最多 2,500 美元，自付 50 美元；紧急疾病每天最多 500 美元；先由你自己的保险赔付。保到回程或第 60 天午夜，以较早者为准；指南列明的部分国家不保。',
+     'Emergency treatment for illness or accidental injury on a trip at least 100 miles from home (no distance rule for New York State mailing addresses), up to $2,500 per person less a $50 deductible, and $500 a day for emergency illness. Your own insurance pays first. Cover ends when you return or at midnight of day 60, whichever is sooner, and some countries named in the guide are excluded.',
+     ['Each covered individual can receive up to USD $2,500 in coverage.', 'Because coverage is secondary, file with your own insurance company first',
+      'At locales 100 miles or more from your home', 'until midnight of the 60th day of your trip'], [ELITE]),
 ]
 PARTNERS = [
     ('programme.aer-lingus-aerclub', 'Aer Lingus AerClub'), ('programme.avianca-lifemiles', 'Avianca Life Miles'),
@@ -169,10 +170,10 @@ def main():
         for pid in pids:
             source = f'card-{pid}-guide'
             rule(f'rule.{pid}.{key}', 'benefit', [pid], 'protection', [scene], [],
-                 {'title': txt(title_zh, title_en), 'summary': txt(zh, en), 'howToUse': [zh, txt(HOW_ZH, HOW_EN)], 'translatedFrom': 'en-US'},
+                 {'title': txt(title_zh, title_en), 'summary': txt(zh, en), 'sourceText': quotes[0], 'howToUse': [zh, txt(HOW_ZH, HOW_EN)], 'translatedFrom': 'en-US'},
                  {'category': 'protection', 'period': 'event-based', 'amount': None, 'currency': None,
                   'coverage': {'type': kind, 'basis': basis, 'requiresCardPayment': paid, 'exclusions': exclusions}},
-                 [source], ['content.summary', 'terms', 'validity'], original=original(title_en, en, [HOW_EN], source, quotes))
+                 [source], ['content.summary', 'content.sourceText', 'terms', 'validity'], original=original(title_en, en, [HOW_EN], source, quotes))
 
     summary = txt('HSBC US 的公开资料列出本伙伴，但没有写比例，因此不计算里程。没有最低或最高转点数；通常 5 天内到账，部分计划最多 14 天；转出后一般不能撤销，只有主卡持卡人能转。不授予精英会籍。',
                   'HSBC US names this partner but publishes no rate, so no miles are worked out. There is no minimum or maximum; points usually arrive within 5 days, up to 14 for some programmes. Transfers generally cannot be reversed, and only the primary cardholder can make them. Grants no elite status.')

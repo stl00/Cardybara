@@ -11,6 +11,7 @@ import {issuerOf,plaidCardsToAdd} from '../src/plaidCards.js';
 import {newWalletCard,WALLET_CARDS_KEY,WALLET_REMOVED_KEY} from '../src/walletRegistry.js';
 import {migrateWalletDocument,WALLET_FORMAT_VERSION} from '../src/walletDocument.js';
 import {migrateLegacyWalletStorage} from '../src/legacyStorage.js';
+import {profileForCard} from '../src/benefitRules.js';
 import {transferOptions,transferRoutes} from '../src/transferRoutes.js';
 
 const PREMIER='hsbc-us-premier-world-mastercard',ELITE='hsbc-us-elite-world-elite-mastercard';
@@ -35,7 +36,7 @@ test('fees, rates and credits are the published ones',()=>{
  assert.deepEqual(rates(PREMIER),[['加油站和超市',3],['旅行消费',2],['其他消费',1]]);
  assert.deepEqual(rates(ELITE),[['机票、酒店和租车',5],['餐饮',2],['其他旅行',2],['其他消费',1]]);
  assert.deepEqual([PREMIER,ELITE].map(id=>find(id,'global-entry').terms.amount),[85,120]);
- const travel=find(ELITE,'travel-credit').terms;assert.deepEqual([travel.amount,travel.spendThreshold,travel.annualMaximum,travel.spendScope],[100,2000,400,'category']);
+ const travel=find(ELITE,'travel-credit').terms;assert.deepEqual([travel.amount,travel.quantity,travel.spendThreshold,travel.annualMaximum,travel.spendScope],[100,4,2000,400,'category']);
  assert.equal(find(PREMIER,'priority-pass'),undefined);assert.equal(find(PREMIER,'extended-warranty'),undefined,'its guide has no terms for it');
  assert.match(find(PREMIER,'baggage-delay').original.summary,/\$250/,'the guide, not the comparison sheet');
 });
@@ -43,6 +44,15 @@ test('fees, rates and credits are the published ones',()=>{
 test('the shown rules quote the reviewed batch',()=>{
  const batch=JSON.parse(readFileSync(new URL('../docs/knowledge/card-batches/batch-24.json',import.meta.url),'utf8'));
  for(const c of batch.cards)for(const [key,quote] of [['fee-primary',c.fee.quote],...c.earning.map((r,i)=>[`earning-${i}`,r.quote]),...c.credits.map(r=>[r.key,r.quote])])assert.equal(find(c.id,key)?.content.sourceText,quote,`${c.id}.${key}`);
+});
+
+test('conditions that decide whether a benefit applies are in the text',()=>{
+ const both=r=>[r.content.summary,r.original.summary];
+ for(const s of both(find(ELITE,'travel-medical')))assert.match(s,/100 (英里|miles)/);
+ for(const id of [PREMIER,ELITE]){
+  const [zh,en]=both(find(id,'cell-phone'));assert.match(zh,/次月.*遗失.*不赔/);assert.match(en,/first day of the next month.*Lost phones are not covered/);
+  assert.ok(profileForCard(cardProducts.find(p=>p.id===id)).knowledgeGaps.some(g=>g.includes('支票账户')),id);
+ }
 });
 
 test('the twelve named partners carry no rate, so no miles are worked out',()=>{
@@ -57,7 +67,7 @@ const generic=(extra={})=>({id:'g1',bank:'HSBC Bank USA',name:'HSBC Premier Cred
 const moved={id:'g1',bank:'HSBC US',name:'HSBC Premier Credit Card',tail:'4321',region:'US',currency:'USD',identitySource:'manual'};
 test('a Plaid HSBC account becomes an HSBC US card; other countries\' HSBC names do not',()=>{
  for(const n of ['HSBC','HSBC Bank USA','HSBC US','HSBC Bank USA, N.A.'])assert.equal(issuerOf(n),'HSBC US',n);
- for(const n of ['HSBC UK','HSBC HK','HSBC Hong Kong','HSBC Canada','First HSBC Union']){assert.equal(issuerOf(n),null,n);assert.equal(rematchCard(generic({bank:n})).bank,n);}
+ for(const n of ['HSBC UK','HSBC HK','HSBC Hong Kong','HSBC Canada','HSBC France','HSBC UAE','HSBC 香港','First HSBC Union']){assert.equal(issuerOf(n),null,n);assert.equal(rematchCard(generic({bank:n})).bank,n);}
  const [add]=plaidCardsToAdd({plaidCards:[{itemId:'i',accountId:'a',persistentAccountId:'p',institution:'HSBC Bank USA',name:'Synthetic Card',officialName:'HSBC Elite Credit Card',mask:'4321',currency:'USD'}]});
  const card=newWalletCard(add.spec,'n1');assert.deepEqual([card.bank,card.region,card.genericBank],['HSBC US','US',undefined]);
  assert.equal(matchCardProduct(card).product?.id,ELITE);
