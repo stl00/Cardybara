@@ -2,7 +2,7 @@ import {profileForCard,benefitPeriod,benefitProfiles} from './benefitRules.js';
 import {dismissKey,dismissedKeys,ONE_OFF_PERIODS,taskMark,offCycleStatus,latestOf} from './personalBenefits.js';
 import {anniversaryPeriod,cleanFeeDate,feeDayIn} from './feeDate.js';
 import {ruleRevisions,knowledgeManifest} from './knowledge.js';
-import {switchApplies} from './anniversarySwitch.js';
+import {switchApplies} from './feeDate.js';
 // Per-card credit ledger. A pure function of cards, the user's own marks and a day: no clock, no storage, so the
 // wallet page and the assistant read the same numbers. Amounts are the published per-cycle limits; "used" is only
 // what the user marked. A cycle that ended with no mark is "not captured": the wallet does not know, and never

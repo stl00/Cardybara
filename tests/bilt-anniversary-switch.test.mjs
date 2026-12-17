@@ -12,7 +12,8 @@ import {currentCreditCalendar} from '../src/creditCalendar.js';
 import {creditReminders,DEFAULT_SETTINGS} from '../src/reminders.js';
 import {validateKnowledge,getKnowledgeRule} from '../src/knowledge.js';
 import knowledgeRules from '../src/data/knowledge/rules.json' with {type:'json'};
-import {switchApplies,switchText,switchAnniversary,validSwitch} from '../src/anniversarySwitch.js';
+import {switchApplies,switchAnniversary,validSwitch} from '../src/feeDate.js';
+import {switchText} from '../src/anniversarySwitchText.js';
 import {translations} from '../src/i18n/index.js';
 
 const P='bilt-us-bilt-palladium-card',O='bilt-us-bilt-obsidian-card',R='rule.bilt-us-bilt-';

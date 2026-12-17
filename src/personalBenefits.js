@@ -2,7 +2,7 @@ import {profileForCard,benefitPeriod} from './benefitRules.js';
 import {creditCategoriesForRuleId} from './creditCategories.js';
 import {cleanFeeDate} from './feeDate.js';
 import {ruleRevisions} from './knowledge.js';
-import {switchApplies,neverApplies,switchInfo} from './anniversarySwitch.js';
+import {switchApplies,neverApplies,switchInfo} from './feeDate.js';
 export const PERSONAL_SCHEMA=1;
 const statuses=new Set(['unknown','unused','partial','used','skipped','dismissed','restored']);
 // "Stop reminding" lasts across cycles, so it is keyed by card and rule, not by one cycle. Restoring

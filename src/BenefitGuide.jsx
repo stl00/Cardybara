@@ -6,7 +6,8 @@ import {benefitProfiles,benefitSources,hsbcRewardCash,profileForCard,benefitStat
 import {CardIdentity} from './Identity';
 import ItemLogo from './ItemLogo';
 import InfoTip from './InfoTip.jsx';
-import {switchText,switchInfo} from './anniversarySwitch.js';
+import {switchText} from './anniversarySwitchText.js';
+import {switchInfo} from './feeDate.js';
 const {Paragraph,Text,Link}=Typography;
 const symbol=currency=>({USD:'US$',CAD:'CA$',HKD:'HK$'})[currency]||currency||'';
 const rateValue=r=>r.unit==='cashback-percent'?`${r.multiplier}%`:r.unit==='HKD-per-mile'?`HK$${r.multiplier} / ${t('里数')}`:r.unit==='points-per-HKD'?`${r.multiplier} / HK$1`:r.unit==='points-per-CAD'?`${r.multiplier} / CA$1`:`${r.multiplier}×`;

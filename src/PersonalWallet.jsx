@@ -8,7 +8,7 @@ import {t,ruleField,useI18n} from './i18n';
 import {profileForCard,benefitPeriod,benefitSources} from './benefitRules';
 import {currentCreditCalendar} from './creditCalendar';
 import {readSettings} from './reminders';
-import {switchText} from './anniversarySwitch.js';
+import {switchText} from './anniversarySwitchText.js';
 import {creditTasks,taskStatus,taskMark,reminderTasks,walletDay,activeTasks,feeDateNeededRows,offCycleRows,offCycleStatus,dismissKey,dismissedCredits} from './personalBenefits';
 import {readBenefitEvents,appendBenefitEvent} from './personalStore';
 import {creditView,offCycleBuckets,isDone,ENDING_SOON_DAYS,SHORT_LIST,COMPACT_LIST} from './creditView';

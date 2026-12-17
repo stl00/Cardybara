@@ -4,7 +4,7 @@
 // gives two distinguishable events. UIDs, alarm time and folding are unchanged, so a re-import updates in place.
 import {activeTasks,taskStatus,walletDayOf,fourYearReuse,creditTasks,offCycleRows} from './personalBenefits.js';
 import {translate,ruleField,currentLanguage} from './i18n-core.js';
-import {switchText} from './anniversarySwitch.js';
+import {switchText} from './anniversarySwitchText.js';
 import {cycleLabel} from './creditCycle.js';
 import {cleanPageName} from './cardName.js';
 import {EARLY_CREDIT_CYCLES,EARLY_CREDIT_DAYS} from './reminders.js';

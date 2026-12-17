@@ -7,7 +7,7 @@ import sources from './data/knowledge/sources.json' with {type:'json'};
 import storedRules from './data/knowledge/rules.json' with {type:'json'};
 import {cardProducts} from './productCatalog.js';
 import {validateCoupon} from './couponKnowledge.js';
-import {validSwitch} from './anniversarySwitch.js';
+import {validSwitch} from './feeDate.js';
 const copy=value=>structuredClone(value);
 // A programme's transfer rule reaches every card the catalogue links to that programme.
 const rules=storedRules.map(r=>r.terms?.appliesTo==='linked-products'?{...r,productIds:[...new Set([...r.productIds,...cardProducts.filter(p=>p.transferProgrammeId===r.terms.fromProgrammeId).map(p=>p.id)])]}:r);

@@ -8,7 +8,7 @@ import {CREDIT_CATEGORIES,creditCategoriesForRule} from './creditCategories.js';
 import {creditApplicability} from './creditApplicability.js';
 import {creditLedger,hasCalendarFigures,LEDGER_BASES} from './creditLedger.js';
 import {cleanFeeDate} from './feeDate.js';
-import {switchApplies} from './anniversarySwitch.js';
+import {switchApplies} from './feeDate.js';
 import {translations} from './i18n/index.js';
 const MAX_ITEMS=30;
 const NO_FIXED_CYCLE=new Set(['ongoing','per-stay','per-trip','event-based']);
