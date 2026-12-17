@@ -17,6 +17,8 @@ import {cardProducts} from '../src/productCatalog.js';
 const ORIGIN='https://app.cardybara.test',GATEWAY='https://gateway.test';
 const MIGRATION=['0001_accounts','0002_passkeys','0003_plaid'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
 const EMAIL='synthetic.user@example.test',PASSWORD='synthetic-pass-0001',NEW_PASSWORD='synthetic-pass-0002';
+// Every clock here is T0, readAccount's included: with the real clock the 30-day sessions issued at T0 read as expired
+// from 2026-12-17T12:00Z on.
 const T0=Date.parse('2026-11-17T12:00:00Z');
 const bank=cardProducts[0].bank;
 const memory=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),keys:()=>[...m.keys()]};};
@@ -55,15 +57,15 @@ test('create account, sync on, a second fresh profile signs in with the same ema
  const srv=await setup();
  const A=profile(srv),B=profile(srv);
  A.addCard('Synthetic One','1111','card-1');A.addCard('Synthetic Two','2222','card-2');
- assert.equal(readAccount(A.storage),null,'signed out by default');
+ assert.equal(readAccount(A.storage,T0),null,'signed out by default');
  assert.equal(syncIsOn(A.storage),false,'and sync is off');
 
  const up=await A.client.signUp(' Synthetic.User@Example.TEST ',PASSWORD);
  assert.equal(up.ok,true);
- assert.equal(readAccount(A.storage),null,'the code has not been entered yet');
+ assert.equal(readAccount(A.storage,T0),null,'the code has not been entered yet');
  const v=await A.client.verify(EMAIL,srv.lastCode(EMAIL));
  assert.equal(v.ok,true);
- assert.equal(readAccount(A.storage).email,EMAIL);
+ assert.equal(readAccount(A.storage,T0).email,EMAIL);
  assert.equal(JSON.stringify(v).includes('cbs_'),false,'the token is not handed to the screen');
  assert.equal(readSyncState(A.storage).on,true,'signing in turns sync on by default (#579)');
 
@@ -74,7 +76,7 @@ test('create account, sync on, a second fresh profile signs in with the same ema
 
  // B: nothing in common but the email and password.
  assert.equal((await B.client.signIn(EMAIL,'wrong-password-1')).code,'invalid_credentials');
- assert.equal(readAccount(B.storage),null);
+ assert.equal(readAccount(B.storage,T0),null);
  assert.equal((await B.client.signIn(EMAIL,PASSWORD)).ok,true);
  setSync(B.storage,true,B.win);
  const b=B.startSync();await settle(b);b.stop();
@@ -94,10 +96,10 @@ test('delete account: server rows gone, the local wallet is still there, sync is
  assert.equal(srv.db.tables.get('wallets').length,1);
 
  assert.equal((await A.client.deleteAccount('not-the-password')).code,'invalid_credentials');
- assert.ok(readAccount(A.storage),'a wrong password deletes nothing and keeps the session');
+ assert.ok(readAccount(A.storage,T0),'a wrong password deletes nothing and keeps the session');
  assert.equal((await A.client.deleteAccount(PASSWORD)).ok,true);
  for(const name of TABLES)assert.equal(srv.db.tables.get(name).length,0,name+' is empty');
- assert.equal(readAccount(A.storage),null);
+ assert.equal(readAccount(A.storage,T0),null);
  assert.equal(readSyncState(A.storage).on,false);
  assert.equal(A.storage.getItem(SYNC_STATE_KEY)!=null&&readSyncState(A.storage).base,null,'the last synced copy is forgotten');
  assert.deepEqual(tails(await A.read()),['Synthetic One:1111'],'the wallet on this device is untouched');
@@ -124,7 +126,7 @@ test('sign out keeps the local wallet, drops the session and turns sync off; the
  await B.client.signIn(EMAIL,PASSWORD);
  const off=createAccountClient({gateway:GATEWAY,storage:B.storage,fetchFn:()=>Promise.reject(new TypeError('x')),win:B.win});
  assert.deepEqual(await off.signOut(),{ok:true,serverSignedOut:false});
- assert.equal(readAccount(B.storage),null);
+ assert.equal(readAccount(B.storage,T0),null);
 });
 
 test('signing in as another account on a device never carries over the last account\'s sync state',async()=>{
@@ -145,7 +147,7 @@ test('forgot password: a code sets a new password, signs in, and the old passwor
  assert.equal((await B.client.forgot(EMAIL)).ok,true);
  assert.equal((await B.client.reset(EMAIL,'000000',NEW_PASSWORD)).code,'code_invalid');
  const r=await B.client.reset(EMAIL,srv.lastCode(EMAIL),NEW_PASSWORD);
- assert.equal(r.ok,true);assert.equal(readAccount(B.storage).email,EMAIL);
+ assert.equal(r.ok,true);assert.equal(readAccount(B.storage,T0).email,EMAIL);
  assert.equal((await profile(srv).client.signIn(EMAIL,PASSWORD)).code,'invalid_credentials');
  assert.equal((await profile(srv).client.signIn(EMAIL,NEW_PASSWORD)).ok,true);
 });
