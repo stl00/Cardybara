@@ -38,8 +38,27 @@ export function request(m){
  if(m.cardId!==undefined&&(!token(m.cardId)||m.banks.length!==1||!m.cards.some(c=>c.id===m.cardId&&c.bank===m.banks[0])))throw Error('invalid_card_scope');
  return m;
 }
+// Card offers a read returns (#1121): per card, whether the bank's list was read to its end (`complete`) and the rows.
+// Limits: 60 rows a card and 200 in all; text is one short line with no markup and no long number.
+export const OFFER_LIMITS={perCard:60,total:200,merchant:80,value:60};
+const offerLine=(v,max)=>typeof v==='string'&&v.trim().length>0&&v.length<=max&&!/[<>\u0000-\u001f]/.test(v)&&!/(?:\d[ -]?){9,}/.test(v);
+const offerDay=v=>v===null||(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v);
+function validateOffers(list,job){
+ if(!Array.isArray(list)||list.length>40)throw Error('invalid_offers');
+ const seen=new Set();let total=0;
+ return list.map(e=>{
+  const card=job.cards.find(c=>c.id===e?.id);
+  if(!keys(e,['id','complete','offers'])||!card||seen.has(e.id)||typeof e.complete!=='boolean'||!Array.isArray(e.offers)||e.offers.length>OFFER_LIMITS.perCard||(total+=e.offers.length)>OFFER_LIMITS.total)throw Error('invalid_offers');
+  seen.add(e.id);
+  const offers=e.offers.map(o=>{
+   if(!keys(o,['merchant','valueText','endDate','status'])||!offerLine(o.merchant,OFFER_LIMITS.merchant)||!offerLine(o.valueText,OFFER_LIMITS.value)||!offerDay(o.endDate===undefined?null:o.endDate)||!['added','available'].includes(o.status))throw Error('invalid_offers');
+   return {merchant:o.merchant.trim(),valueText:o.valueText.trim(),endDate:o.endDate??null,status:o.status};
+  });
+  return {id:e.id,complete:e.complete,offers};
+ });
+}
 export function validateRead(raw,job,now=Date.now()){
- if(!keys(raw,['status','patches'])||!['updated','partial','no_data','needs_login','needs_confirmation','load_error','ambiguous'].includes(raw.status)||!Array.isArray(raw.patches)||raw.patches.length>40||JSON.stringify(raw).length>64000)throw Error('invalid_result');
+ if(!keys(raw,['status','patches','offers'])||!['updated','partial','no_data','needs_login','needs_confirmation','load_error','ambiguous'].includes(raw.status)||!Array.isArray(raw.patches)||raw.patches.length>40||JSON.stringify(raw).length>64000)throw Error('invalid_result');
  if(raw.patches.length&&!['updated','partial'].includes(raw.status))throw Error('contradictory_result');
  const seen=new Set(),patches=[];
  for(const p of raw.patches){
@@ -52,5 +71,7 @@ export function validateRead(raw,job,now=Date.now()){
   }
   if(!job.cardId||job.cardId===p.id)patches.push({id:p.id,fields});
  }
- return {status:patches.length?(patches.length===(job.cardId?1:job.cards.length)?'updated':'partial'):raw.status==='updated'||raw.status==='partial'?'no_data':raw.status,patches};
+ const offers=raw.offers===undefined?[]:validateOffers(raw.offers,job).filter(e=>!job.cardId||job.cardId===e.id);
+ if(offers.length&&!['updated','partial'].includes(raw.status))throw Error('contradictory_result');
+ return {offers,status:patches.length?(patches.length===(job.cardId?1:job.cards.length)?'updated':'partial'):raw.status==='updated'||raw.status==='partial'?'no_data':raw.status,patches};
 }
