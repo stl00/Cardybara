@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {createRequire} from 'node:module';
 import {build} from 'esbuild';
+import {PROVIDERS} from '../extension-next/providers.js';
 import {validateModel} from '../extension-next/agent-core.js';
 import {applyAgentRecords} from '../src/agentData.js';
 import {applyLive,validReading,LIVE_KEY} from '../src/live.js';
@@ -17,7 +18,7 @@ const context={self:{}};vm.createContext(context);
 vm.runInContext(fs.readFileSync(new URL('../extension-next/reader.js',import.meta.url),'utf8'),context);
 const reader=context.self.CardyReader;
 const fixture=name=>JSON.parse(fs.readFileSync(new URL('./fixtures/banks/'+name+'.json',import.meta.url),'utf8'));
-const items=(text,bank='Citi US',card={id:'x',tail:'2345',currency:'USD'})=>JSON.parse(JSON.stringify(reader.issuerBilling(text,bank,card)));
+const items=(text,bank='Citi US',card={id:'x',tail:'2345',currency:'USD'})=>JSON.parse(JSON.stringify(reader.issuerBilling(text,bank,card,[],'C1',bank==='Citi US'?PROVIDERS['Citi US'].page:null)));
 const dateOf=list=>list.find(i=>i.key==='statementDate')?.date;
 const CITI='Synthetic Card - 2345\nCurrent Balance\n$12.34\n';
 

@@ -161,14 +161,14 @@ test('Citi US: cards come from their details links, and billing from the card da
   // The www host signs in; the real summary lives on online.citi.com.
   mark=events.length;await chrome.tabs.update(tab.id,{url:'https://online.citi.com/'});await until(()=>events.slice(mark).some(e=>e.status==='complete'));
   await exec(()=>{sessionStorage.setItem('synthetic-signed-in','1');location.href='/US/ag/dashboard/summary';});await until(()=>exec(()=>/summary/.test(location.pathname)&&!!document.querySelector('h2')).catch(()=>false));
-  const found=await exec(discoverVisibleCards,['Citi US',['en-US']]);assert.deepEqual(found.cards.map(c=>c.tail),['2345','6789'],'no checking account, no payment link');
+  const found=await exec(discoverVisibleCards,['Citi US',['en-US'],PROVIDERS['Citi US'].page]);assert.deepEqual(found.cards.map(c=>c.tail),['2345','6789'],'no checking account, no payment link');
   const cards=found.cards.map(c=>({id:'c'+c.tail,bank:'Citi US',tail:c.tail,currency:'USD'}));
-  assert.deepEqual(await exec(citiCards,['list',null]),['2345','6789']);assert.deepEqual(await exec(citiCards,['select','0001']),[]);
+  assert.deepEqual(await exec(citiCards,['list',null,[],PROVIDERS['Citi US'].page]),['2345','6789']);assert.deepEqual(await exec(citiCards,['select','0001',[],PROVIDERS['Citi US'].page]),[]);
   for(const [tail,want,due] of [['2345',{balance:1234.56,available:8765.44,creditLimit:10000,statement:321,minimum:35},'2030-12-19'],['6789',{balance:-7.2,available:4932.11,creditLimit:5000,statement:0,minimum:0},'2030-12-20']]){
-   const sel=await exec(citiCards,['select',tail]);assert.match(sel.arriving,/\/US\/ag\/dashboard\/credit-card$/);
+   const sel=await exec(citiCards,['select',tail,[],PROVIDERS['Citi US'].page]);assert.match(sel.arriving,/\/US\/ag\/dashboard\/credit-card$/);
    await until(()=>exec(()=>/credit-card/.test(location.pathname)).catch(()=>false));
    await until(()=>chrome.scripting.executeScript({target:{tabId:tab.id},files:['reader.js']}).then(()=>true).catch(()=>false));
-   const raw=await exec(capturePage,['Citi US',cards,['c'+tail]]);assert.equal(raw.error,undefined,tail);assert.deepEqual(raw.aliases.map(a=>a.cardId),['c'+tail]);
+   const raw=await exec(capturePage,['Citi US',cards,['c'+tail],PROVIDERS['Citi US'].page]);assert.equal(raw.error,undefined,tail);assert.deepEqual(raw.aliases.map(a=>a.cardId),['c'+tail]);
    assert.deepEqual(Object.fromEntries(raw.observations.filter(o=>o.kind==='card').map(o=>[o.key,o.value])),want,tail);assert.equal(raw.observations.find(o=>o.key==='due')?.date,due);assert.ok(!raw.observations.some(o=>o.kind==='reward'));
    mark=events.length;await chrome.tabs.update(tab.id,{url:'https://online.citi.com/US/ag/dashboard/summary'});await until(()=>exec(()=>/summary/.test(location.pathname)&&!!document.querySelector('h2')).catch(()=>false));
   }
@@ -200,17 +200,17 @@ test('generated Citi US pages read the same however cards are named, counted or 
   for(const [name,rows] of Object.entries(variants)){
    await exec(json=>{sessionStorage.setItem('synthetic-signed-in','1');sessionStorage.setItem('synthetic-cards',json);location.href='/US/ag/dashboard/summary';},[JSON.stringify(rows)]);
    await summary();await until(()=>exec(rows=>document.querySelectorAll('h3').length===rows,[rows.length]).catch(()=>false));
-   const found=await exec(discoverVisibleCards,['Citi US',['en-US']]);
+   const found=await exec(discoverVisibleCards,['Citi US',['en-US'],PROVIDERS['Citi US'].page]);
    assert.deepEqual(found.cards.map(c=>c.tail),rows.map(r=>r.tail),name+': every card in page order, no other account, no payment link');
-   assert.deepEqual(await exec(citiCards,['list',null]),rows.map(r=>r.tail),name);
-   assert.deepEqual(await exec(citiCards,['select','0001']),[],name+': a non-card account is not selectable');
+   assert.deepEqual(await exec(citiCards,['list',null,[],PROVIDERS['Citi US'].page]),rows.map(r=>r.tail),name);
+   assert.deepEqual(await exec(citiCards,['select','0001',[],PROVIDERS['Citi US'].page]),[],name+': a non-card account is not selectable');
    const cards=rows.map(r=>({id:'c'+r.tail,bank:'Citi US',tail:r.tail,currency:'USD'}));
    const picked=rows.length<=3?rows:[rows[0],rows[Math.floor(rows.length/2)],rows.at(-1)];
    for(const row of picked){
-    const sel=await exec(citiCards,['select',row.tail]);assert.match(sel.arriving,/\/US\/ag\/dashboard\/credit-card$/,name);
+    const sel=await exec(citiCards,['select',row.tail,[],PROVIDERS['Citi US'].page]);assert.match(sel.arriving,/\/US\/ag\/dashboard\/credit-card$/,name);
     await until(()=>exec(()=>/credit-card/.test(location.pathname)&&!!document.querySelector('div')).catch(()=>false));
     await until(()=>chrome.scripting.executeScript({target:{tabId:tab.id},files:['reader.js']}).then(()=>true).catch(()=>false));
-    const raw=await exec(capturePage,['Citi US',cards,['c'+row.tail]]);assert.equal(raw.error,undefined,name+' '+row.tail);
+    const raw=await exec(capturePage,['Citi US',cards,['c'+row.tail],PROVIDERS['Citi US'].page]);assert.equal(raw.error,undefined,name+' '+row.tail);
     assert.deepEqual(raw.aliases.map(a=>a.cardId),['c'+row.tail],name+': this card only');
     assert.deepEqual(Object.fromEntries(raw.observations.filter(o=>o.kind==='card').map(o=>[o.key,o.value])),{balance:money(row.balance),available:money(row.available),creditLimit:money(row.limit),statement:money(row.last),minimum:money(row.min)},name+' '+row.tail);
     assert.equal(raw.observations.find(o=>o.key==='due')?.date,iso(row.due),name+' '+row.tail);
@@ -249,7 +249,7 @@ test('Citi US: a reading keeps each card dashboard\'s structure in the problem r
   for(const [name,rows] of [['default two cards',null],['second card owes nothing',generated]]){
    await exec(json=>{sessionStorage.setItem('synthetic-signed-in','1');if(json)sessionStorage.setItem('synthetic-cards',json);else sessionStorage.removeItem('synthetic-cards');location.href='/US/ag/dashboard/summary';},[rows&&JSON.stringify(rows)]);
    await at('https://online.citi.com/US/ag/dashboard/summary');
-   const found=await exec(discoverVisibleCards,['Citi US',['en-US']]);assert.equal(found.cards.length,2,name);
+   const found=await exec(discoverVisibleCards,['Citi US',['en-US'],PROVIDERS['Citi US'].page]);assert.equal(found.cards.length,2,name);
    const cards=found.cards.map(c=>({id:'c'+c.tail,bank:'Citi US',tail:c.tail,currency:'USD'}));
    // As background.js does before the bank's reading: the first page's structure, through the same injected file.
    const [{result:first}]=await chrome.scripting.executeScript({target:{tabId:tab.id},files:['problem-structure.js']});

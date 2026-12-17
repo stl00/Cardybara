@@ -1,5 +1,5 @@
 // Injected isolated-world function. Reads rendered text only, never form values or network bodies.
-// `page` is PROVIDERS[bank].page, the recipe's page data (#1142, #1175): Chase's and Amex's selectors and labels.
+// `page` is PROVIDERS[bank].page, the recipe's page data (#1142, #1175, #1192): Chase's, Amex's and Citi's selectors and labels.
 export async function capturePage(bank,cards,contextIds=[],page=null){
  // Fail closed: without its page data an Amex or Chase page is not read.
  const amex=bank.startsWith('Amex ')?page?.selectors?.accounts:null,words=page?.labels,esc=t=>String(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -42,10 +42,16 @@ export async function capturePage(bank,cards,contextIds=[],page=null){
  if(bank==='HSBC HK'&&hsbcById('account-summary-name')){const selected=hsbcIdentity();const scoped=cards.filter(c=>new RegExp('(?:^|[^0-9])'+c.tail+'(?:[^0-9]|$)').test(selected));if(scoped.length!==1)return {error:'card_not_identified'};matches=scoped;selectedCardId=scoped[0].id;}
  // Citi card dashboard: the card's own "Name - tail" line sits directly above its Current Balance. A wait covers the previous card still on screen.
  let citiBlock=null;
- if(bank==='Citi US'&&/^\/US\/ag\/dashboard\/credit-card\/?$/.test(location.pathname)){
-  const find=()=>{const lines=(document.body?.innerText||'').split('\n').map(t=>t.trim()).filter(Boolean),at=lines.findIndex((l,i)=>/\s-\s\d{4,5}$/.test(l)&&/^current balance$/i.test(lines[i+1]||''));if(at<0)return null;const stop=lines.findIndex((l,i)=>i>at&&/^make payment$/i.test(l));return {tail:lines[at].match(/(\d{4,5})$/)[1],heading:lines[at],block:lines.slice(at,stop>at?stop:at+24)};};
+ if(bank==='Citi US'){
+  // The card route and the "Name - tail" separator are the recipe's page data (#1192); without them no card is identified.
+  const route=page?.paths?.cardRoute?.[0],sep=page?.labels?.cardLine?.tailSeparator;
+  if(typeof route!=='string'||typeof sep!=='string')return {error:'card_not_identified'};
+  if(new RegExp('^'+esc(route)+'/?$').test(location.pathname)){
+  const lineTail=new RegExp('\\s'+esc(sep)+'\\s\\d{4,5}$');
+  const find=()=>{const lines=(document.body?.innerText||'').split('\n').map(t=>t.trim()).filter(Boolean),at=lines.findIndex((l,i)=>lineTail.test(l)&&/^current balance$/i.test(lines[i+1]||''));if(at<0)return null;const stop=lines.findIndex((l,i)=>i>at&&/^make payment$/i.test(l));return {tail:lines[at].match(/(\d{4,5})$/)[1],heading:lines[at],block:lines.slice(at,stop>at?stop:at+24)};};
   const wanted=contextIds.length===1?cards.find(c=>c.id===contextIds[0])?.tail:null,until=Date.now()+10000;citiBlock=find();while((!citiBlock||(wanted&&citiBlock.tail!==wanted))&&Date.now()<until){await new Promise(r=>setTimeout(r,200));citiBlock=find();}
   const card=citiBlock&&cards.find(c=>c.tail===citiBlock.tail);if(!card)return {error:'card_not_identified'};matches=[card];selectedCardId=card.id;
+  }
  }
  let scPage=null;
  if(bank==='SC HK'&&/\/card_details\.htm$/.test(location.pathname)&&self.CardyReader?.scDetails){scPage=self.CardyReader.scDetails(cards);if(!scPage?.card)return {error:'card_not_identified'};matches=[scPage.card];selectedCardId=scPage.card.id;}
@@ -90,7 +96,7 @@ export async function capturePage(bank,cards,contextIds=[],page=null){
   for(const item of billingBlock.length?self.CardyReader.issuerBilling(['••••'+card.tail,...billingBlock].join('\n'),bank,card,cards.filter(c=>c.id!==selectedCardId).map(c=>c.tail),'C1',page):[]){const evidence='[C1]\n'+replace(item.evidence);blocks.push({id:'B'+(blocks.length+1),text:evidence});observations.push({...item,evidence});size+=evidence.length;}
  }
  if(citiBlock){
-  for(const item of self.CardyReader.issuerBilling(citiBlock.block.join('\n'),bank,matches[0])){const evidence='[C1]\n'+replace(item.evidence);blocks.push({id:'B'+(blocks.length+1),text:evidence});observations.push({...item,evidence});size+=evidence.length;}
+  for(const item of self.CardyReader.issuerBilling(citiBlock.block.join('\n'),bank,matches[0],[],'C1',page)){const evidence='[C1]\n'+replace(item.evidence);blocks.push({id:'B'+(blocks.length+1),text:evidence});observations.push({...item,evidence});size+=evidence.length;}
  }else if(scPage?.text){
   for(const item of self.CardyReader.issuerBilling(scPage.text,bank,scPage.card)){const evidence='[C1]\n'+replace(item.evidence);blocks.push({id:'B'+(blocks.length+1),text:evidence});observations.push({...item,evidence});size+=evidence.length;}
   // Nothing else from this page leaves it: it prints the full card number, in forms redaction may not catch.
