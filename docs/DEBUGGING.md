@@ -28,17 +28,19 @@
 
 ## 插件现在读取（本地开发版）
 
-`npm run build:dev-extension` 把发布版代码加上 `extension-dev/` 构建到 `~/.cardybara/dev-extension`。这个路径不随 worktree 变化，owner 只需加载一次已解压的扩展。它只用于本地，不是发布候选。没有定时刷新：只有 owner 点击才会读取。
+`npm run build:dev-extension` 把发布版代码加上 `extension-dev/` 构建到 `~/.cardybara/dev-connector`。这个路径不随 worktree 变化，owner 只需加载一次已解压的扩展。它只用于本地，不是发布候选。没有定时刷新：只有 owner 点击才会读取。
 
-- **谁读页面：** 只有插件自己的代码。没有 Claude 工具，也没有调试端口。localhost 只能接收报告：开发版没有 content script，也没有 `externally_connectable`，worker 不接受任何网络指令，所以本地页面和工具都无法触发读取。
-- **现在读取：** 弹窗里的“现在读取”按钮由 owner 点击，一次读取所有已连接的银行。worker 只接受本扩展 `dev-popup.html` 发来的消息，其他页面、localhost 和网络都无法触发；打开弹窗或重载只更新每家银行的状态，不会开始读取。Amex 一次读一个地区；`login_expired` 的银行仍要 owner 自己已登录的标签页；不登录、不读取代码。因为 owner 在场，读取照常在银行页面显示读取引导，插件自己打开的银行标签页读完也不关闭、不切走。读取中按钮不可用，弹窗显示每家银行的结果。发布包没有这个按钮。
+**owner 读取走 PWA（#1165）：** 开发版的 id 由 `release.json` 的 `devConnectorKey` 固定（只是公钥，不是发布用的 key），`https://cardybara.dev` 认得它。打开“银行连接”页，点“连接银行”或“刷新所属银行”即可，范围限于 `release.json` 的 `banks`。弹窗的“现在读取”暂时保留，不再是给 owner 的入口（`banks` 以外的银行除外，例如下面的 Citi US）。以前从 `~/.cardybara/dev-extension` 加载、没有固定 id 的开发版不会被改写：构建脚本不再写那个文件夹，也拒绝改写 id 不同的构建，否则旧扩展会自己重载成新 id，把扩展存储（钱包、读数、设置）留在旧 id 下。切换由 owner 手动做一次：先把只存在于旧扩展里的钱包迁到 PWA（#1118）或导出；再“加载已解压的扩展程序”选 `~/.cardybara/dev-connector`（会多出一个 Cardybara Dev，存储是空的）；确认 cardybara.dev 能找到它后，才移除旧扩展（移除会删掉它的存储）并删掉旧文件夹。
+
+- **谁读页面：** 只有插件自己的代码。没有 Claude 工具，也没有调试端口。开发版没有 content script，worker 不接受任何网络指令。能发起读取的页面只有 `externally_connectable` 列出的 `https://cardybara.dev` 和本机 loopback 页面（`dist/web` 预览，#1114），请求按发布包同一套规则校验。
+- **现在读取：** 弹窗里的“现在读取”按钮由 owner 点击，一次读取所有已连接的银行。worker 只接受本扩展 `dev-popup.html` 发来的消息，弹窗这条路上其他页面和网络都无法触发（PWA 走上面的 bridge）；打开弹窗或重载只更新每家银行的状态，不会开始读取。Amex 一次读一个地区；`login_expired` 的银行仍要 owner 自己已登录的标签页；不登录、不读取代码。因为 owner 在场，读取照常在银行页面显示读取引导，插件自己打开的银行标签页读完也不关闭、不切走。读取中按钮不可用，弹窗显示每家银行的结果。发布包没有这个按钮。
 - **用哪个标签页：** 读取前先确认已登录的标签页，判断规则和卡片发现相同，所以卡片列在磁贴、链接或行里的页面也算。上次读取成功的银行，确认不了时会打开银行的普通入口，Amex US 的入口是登录页。
 - **弹窗说明原因：** 弹窗列出每家银行这次会不会读以及原因，用三种语言显示：`disconnected`、`no_tab`、`signed_out`、`other_region`、`no_cards_found`、`check_failed`、`amex_turn`、`ready`、`reading`。
 - **失败时：** 登录过期显示 `login_expired`，不提问，也不再打开登录页，owner 下次自己登录后再点“现在读取”。其他失败（验证、拒绝、加载错误、没有数据等）显示为失败，不会锁住这家银行，再点一次就重试。插件从不提交凭据。如果银行也拒绝插件，就标记为不支持，不再找别的办法。
 - **诊断：** 每次读取结束自动发到 `POST /api/dev/diagnostics`，存为 `.debug/plugin-diagnostics/latest.json` 和 `latest-run.json`，owner 不用导出。内容只有标签、取值形状和失败的步骤，以及各部分缺了哪些字段、为什么缺的计数，例如 `reward_not_seen`、`programme_unconfirmed` 或页面写了无需付款。这些计数不带卡号、名称或金额，每张卡只算一次。所有数字串都换成 `#`，服务器也拒收字符串里带数字的报告。本地服务没开时，报告留到下一次尝试再发（启动、打开弹窗、读取或每分钟的重载检查）。
 - **更新：** 重新运行构建命令即可。插件每分钟比对 `build-stamp.json`，发现新版本就在没有读取任务时自动重载，owner 不用打开扩展页。重载不会触发读取。升级后的第一次启动会清掉旧版定时刷新留下的设置。
 - **发布边界：** 这些功能都在 `extension-dev/`，发布包不打包这个目录。`audit-release.py` 发现相关文件名、标记或 manifest 项就会失败。
-- **和发布包的一致性：** `npm run check:dev-parity` 逐字节比对发布包里的每个文件和开发版，只允许短名单内的差异，已包含在 `check:release` 和 CI 里。开发版读银行的代码因此和发布包完全相同，差别只有：读取、诊断和重载这几个文件，其中 `dev-structure-report.js` 只在读取不完整或失败时注入银行页，用来生成脱敏报告；manifest 多了本机报告地址，没有 localhost content script，也不带 `dashboard.js`；弹窗换成“现在读取”；模型辅助解析改为由扩展直接调用服务商，不再经过本机服务，所以开发版和发布包一样可用，仍需在设置里添加密钥并勾选同意；localhost 依然只能接收报告，无法触发或影响读取；空钱包 `data.json` 按内容比对，因为两边的序列化工具不同。开发版读取不调用模型，这个分支在共享代码里，发布包里不会触发。
+- **和发布包的一致性：** `npm run check:dev-parity` 逐字节比对发布包里的每个文件和开发版，只允许短名单内的差异，已包含在 `check:release` 和 CI 里。开发版读银行的代码因此和发布包完全相同，差别只有：读取、诊断和重载这几个文件，其中 `dev-structure-report.js` 只在读取不完整或失败时注入银行页，用来生成脱敏报告；manifest 多了本机报告地址和开发版自己的 `key`（`devConnectorKey`，#1165），没有 localhost content script，也不带 `dashboard.js`；弹窗换成“现在读取”；模型辅助解析改为由扩展直接调用服务商，不再经过本机服务，所以开发版和发布包一样可用，仍需在设置里添加密钥并勾选同意；localhost 依然只能接收报告，无法触发或影响读取；空钱包 `data.json` 按内容比对，因为两边的序列化工具不同。开发版读取不调用模型，这个分支在共享代码里，发布包里不会触发。
 
 已知限制：读取时会切到银行标签页，结束后再切回；第一次读取一家还没有卡片记录的银行时，可能重新加载它的标签页。
 
@@ -52,7 +54,7 @@
 CARDYBARA_ALL_BANKS=1 npm run build:dev-extension
 ```
 
-按上一节加载 `~/.cardybara/dev-extension`。已经加载过的不用重新加载，插件一分钟内会自己重载。同时开着 `npm run dev`，读取结束后的诊断才能收到（`.debug/plugin-diagnostics/latest.json`）。
+按上一节加载 `~/.cardybara/dev-connector`。已经加载过的不用重新加载，插件一分钟内会自己重载。同时开着 `npm run dev`，读取结束后的诊断才能收到（`.debug/plugin-diagnostics/latest.json`）。
 
 - **beta 包为什么不行：** `release.json` 的 `banks` 只有 `["Chase","Amex US"]`，发布包和不带变量构建的开发版都只提供这两家：钱包和弹窗里没有 Citi US，worker 也会以 `bank_not_offered` 拒绝连接。PR #799 原来写的“开发版或 beta 版”不对，已在 #799 正文里改正，以这里为准。
 - **`npm run dev` 本身**不按 `release.json` 限定，本地钱包里也有 Citi US。但它用的是专用 Chrome（见“本地真实采集”），不是插件自己的路线，所以这一节的真实读取不用它，只靠它接收诊断。
