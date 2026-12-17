@@ -8,7 +8,9 @@ import {turnJudge,JUDGE_MAX_CALLS} from '../src/judgeClient.js';
 const card=id=>{const p=cardProducts.find(x=>x.id===id);return {id:'t-'+id,productId:id,name:p.name,bank:p.bank,region:p.region,currency:'USD'};};
 const wallet={cards:['amex-us-us-delta-skymiles-reserve-card','chase-us-united-quest','amex-us-us-marriott-bonvoy-brilliant-card'].map(card),events:[],day:'2026-11-09'};
 const call=query=>({id:'c1',function:{name:'find_benefits',arguments:JSON.stringify({query})}});
-const WEAK='hotel free night',STRONG='Delta Sky Club access';
+// STRONG was 'Delta Sky Club access' until #719's second gate pass: its only match (Delta Stays, a low-scoring worded hit)
+// does not answer it, so it is now rightly judged. 'Delta Stays credit' is a title match well above the gate.
+const WEAK='hotel free night',STRONG='Delta Stays credit';
 const judgeOf=(reply,question=WEAK)=>{const j={question,maxCalls:2,used:0,asked:0,complete:async()=>{j.asked++;if(reply instanceof Error)throw reply;return reply;}};return j;};
 
 test('without a judge the async path returns exactly the synchronous result', async () => {
