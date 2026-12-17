@@ -566,6 +566,12 @@
       "name": "Copa Airlines ConnectMiles",
       "kind": "airline",
       "aliases": []
+    },
+    {
+      "id": "programme.hsbc-rewards-us",
+      "name": "HSBC Rewards US",
+      "kind": "reward-currency",
+      "aliases": []
     }
   ]
 }

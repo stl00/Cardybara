@@ -34,11 +34,13 @@ const SHIELD_BUSINESS='rule.us-bank-us-business-shield-visa-card.annual-credit';
 const RCI='rule.barclays-us-rci-elite-rewards-world-mastercard.vacation-credit';
 // #743: the Priceline VIP page states the Global Entry credit's yearly spend.
 const PRICELINE_VIP='rule.barclays-us-priceline-vip-rewards-visa-card.global-entry';
+// #1188: the guide states $100 per $2,000 booked through HSBC Travel, up to $400 a calendar year.
+const HSBC_TRAVEL='rule.hsbc-us-elite-world-elite-mastercard.travel-credit';
 const AF_XP=['xp-15000','xp-25000'].map(k=>`rule.boa-us-air-france-klm-visa-signature-credit-card.${k}`);
 
 test('the companion tickets and the Disney Inspire spend rewards expose their spend threshold',()=>{
  assert.equal(validateKnowledge().valid,true);
- assert.deepEqual(stated.map(s=>s.id).sort(),[AA_BUSINESS,RCI,PRICELINE_VIP,SHIELD_BUSINESS,...AF_XP,AER,ASCENT,BA,RESORT,TICKETS,...Object.keys(MORE),...FREE_NIGHTS].sort());
+ assert.deepEqual(stated.map(s=>s.id).sort(),[AA_BUSINESS,HSBC_TRAVEL,RCI,PRICELINE_VIP,SHIELD_BUSINESS,...AF_XP,AER,ASCENT,BA,RESORT,TICKETS,...Object.keys(MORE),...FREE_NIGHTS].sort());
  const want={[BA]:[30000,'calendar-year'],[AER]:[30000,'calendar-year'],[RESORT]:[2000,'account-anniversary'],[TICKETS]:[200,'account-anniversary'],...MORE};
  for(const [id,[amount,period]] of Object.entries(want)){
   const rule=getKnowledgeRule(id,{asOf:DAY});

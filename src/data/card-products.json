@@ -6343,7 +6343,7 @@
       "verification": "issuer-listed",
       "art": null,
       "exactNetwork": true,
-    "collection": "not-supported"
+      "collection": "not-supported"
     },
     {
       "id": "wells-fargo-us-platinum-mastercard",
@@ -6381,7 +6381,7 @@
       "verification": "issuer-listed",
       "art": null,
       "exactNetwork": true,
-    "collection": "not-supported"
+      "collection": "not-supported"
     },
     {
       "id": "barclays-us-uber-visa-card",
@@ -6399,6 +6399,62 @@
       "verification": "issuer-listed",
       "art": null,
       "collection": "not-supported"
+    },
+    {
+      "id": "hsbc-us-premier-world-mastercard",
+      "bank": "HSBC US",
+      "region": "US",
+      "name": "HSBC Premier World Mastercard",
+      "aliases": [
+        "HSBC Premier World Mastercard",
+        "HSBC Premier Credit Card",
+        "HSBC Premier Mastercard",
+        "HSBC Premier World Mastercard Credit Card",
+        "HSBC US Premier Credit Card",
+        "Premier Credit"
+      ],
+      "currencies": [],
+      "rewardPrograms": [
+        "HSBC Rewards US"
+      ],
+      "art": null,
+      "sourceUrl": "https://www.us.hsbc.com/credit-cards/products/premier/",
+      "checkedAt": "2026-12-17",
+      "verification": "issuer-listed",
+      "collection": "not-supported",
+      "rewardSource": {
+        "url": "https://www.us.hsbc.com/credit-cards/products/premier/",
+        "checkedAt": "2026-12-17"
+      },
+      "transferProgrammeId": "programme.hsbc-rewards-us"
+    },
+    {
+      "id": "hsbc-us-elite-world-elite-mastercard",
+      "bank": "HSBC US",
+      "region": "US",
+      "name": "HSBC Elite World Elite Mastercard",
+      "aliases": [
+        "HSBC Elite World Elite Mastercard",
+        "HSBC Elite Credit Card",
+        "HSBC Elite Mastercard",
+        "HSBC Elite World Elite Mastercard Credit Card",
+        "HSBC US Elite Credit Card",
+        "HSBC Elite"
+      ],
+      "currencies": [],
+      "rewardPrograms": [
+        "HSBC Rewards US"
+      ],
+      "art": null,
+      "sourceUrl": "https://www.us.hsbc.com/credit-cards/products/elite/",
+      "checkedAt": "2026-12-17",
+      "verification": "issuer-listed",
+      "collection": "not-supported",
+      "rewardSource": {
+        "url": "https://www.us.hsbc.com/credit-cards/products/elite/",
+        "checkedAt": "2026-12-17"
+      },
+      "transferProgrammeId": "programme.hsbc-rewards-us"
     }
   ]
 }

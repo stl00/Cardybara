@@ -57,15 +57,15 @@ test('a malformed short form is refused, not read as empty',()=>{
 });
 
 test('older documents and backups still read, and a build older than this one does not write over a newer copy',()=>{
- assert.equal(WALLET_FORMAT_VERSION,9);
+ assert.equal(WALLET_FORMAT_VERSION,10);
  const v7={formatVersion:7,personalBenefits:{schema:1,events:[ev(2),ev(1)]},paymentMarks:{schema:1,marks:MARKS.slice(0,2)}};
  const d=migrateWalletDocument(v7);
- assert.equal(d.formatVersion,9);
+ assert.equal(d.formatVersion,10);
  assert.deepEqual(d.personalBenefits.events.map(e=>e.id),[ev(1).id,ev(2).id]);
  assert.equal(d.paymentMarks.marks.length,2);
  // A version 7 build compares against its own version, which is how it refuses this one.
  assert.equal(isNewerWalletDocument({formatVersion:WALLET_FORMAT_VERSION+1}),true);
- assert.equal(isNewerWalletDocument({formatVersion:9}),false);
+ assert.equal(isNewerWalletDocument({formatVersion:10}),false);
 });
 
 test('sync sends the short form, and a copy read back does not count as a local change',async()=>{
@@ -83,7 +83,7 @@ test('sync sends the short form, and a copy read back does not count as a local 
  const engine=createWalletSync({transport,readLocal:async()=>local,applyLocal:async()=>{applied++;},storage,isOn:()=>true,timers:{set:()=>0,clear:()=>{}}});
  assert.equal(await engine.sync(true),'synced');
  assert.equal(server.puts.length,1);
- assert.equal(server.formatVersion,9);
+ assert.equal(server.formatVersion,10);
  assert.ok(Array.isArray(server.document.personalBenefits.cycles));
  assert.equal(await engine.check(),false,'the copy just sent is the copy this device has');
  assert.equal(await engine.sync(true),'synced');

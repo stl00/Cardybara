@@ -17,6 +17,7 @@ const banks={
  'Wells Fargo':[null,'Wells Fargo','US'],
  Bilt:[null,'Bilt','US'],
  Barclays:[null,'Barclays','US'],
+ 'HSBC US':['hsbc.png','美国汇丰','US'],
  Hilton:['hilton.png','Hilton Honors','US'],
  IHG:['ihg.ico','IHG One Rewards','US']
 };
