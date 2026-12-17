@@ -20,7 +20,7 @@ import {readPlaidLinks,savePlaidLinks,mergePlaidLinks,plaidLinksSection,normaliz
 // The bank snapshot rows (cards, rewards, transactions ...) stay at the top level, as older backups have them, so an
 // older build can still read a file written here. Every other section is `{schema:1,...}` and is merged and
 // validated by the module that owns it; nothing here copies their rules.
-export const WALLET_FORMAT_VERSION=9;
+export const WALLET_FORMAT_VERSION=10;
 export const FAVORITES_KEY='cardybara-favorites',IMPORT_KEY='cardybara-import';
 /** Storage key (localStorage) or database (IndexedDB) -> the document section that carries it. */
 export const DOCUMENT_STORAGE={
@@ -91,11 +91,13 @@ const MAX_FAVORITES=200,MAX_REMOVED=200,MAX_CARDS=40;
 // 9 (#1163): sync may also send the cost ledger, bank and point readings, typed balances and amounts used in the shorter
 // form of walletWire.js, which a version 8 build would read as empty; version 8 documents are expanded and carry over
 // unchanged. Cost events are kept in id order, like benefit events.
-const toBarclays=doc=>({...doc,formatVersion:3,
+// 10 (#1188): HSBC US is a known bank, which an older build rejects without `genericBank`; cards, removals and snapshot
+// rows stored under an HSBC US institution name as a generic issuer move to it, as Barclays did in version 3.
+const rematchBanks=version=>doc=>({...doc,formatVersion:version,
  ...(Array.isArray(doc.cards)?{cards:rematchCards(doc.cards)}:{}),
  ...(plain(doc.walletCards)?{walletCards:{...doc.walletCards,cards:rematchCards(doc.walletCards.cards),removed:rematchRemovals(doc.walletCards.removed)}}:{}),
 });
-const MIGRATIONS={0:doc=>({...doc,formatVersion:1}),1:doc=>({...doc,formatVersion:2}),2:toBarclays,3:doc=>({...doc,formatVersion:4}),4:doc=>({...doc,formatVersion:5}),5:doc=>({...doc,formatVersion:6}),6:doc=>({...doc,formatVersion:7}),7:doc=>({...doc,formatVersion:8}),8:doc=>({...doc,formatVersion:9})};
+const MIGRATIONS={0:doc=>({...doc,formatVersion:1}),1:doc=>({...doc,formatVersion:2}),2:rematchBanks(3),3:doc=>({...doc,formatVersion:4}),4:doc=>({...doc,formatVersion:5}),5:doc=>({...doc,formatVersion:6}),6:doc=>({...doc,formatVersion:7}),7:doc=>({...doc,formatVersion:8}),8:doc=>({...doc,formatVersion:9}),9:rematchBanks(10)};
 const EMPTY={
  walletCards:()=>({cards:[],removed:[]}),cardEdits:()=>({schema:1,edits:[]}),cardProducts:()=>({schema:1,choices:[]}),
  paymentMarks:()=>({schema:1,marks:[]}),pointValues:()=>storedPointValues([]),reminderSettings:()=>normalizeSettings(null),
