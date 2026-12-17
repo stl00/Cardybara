@@ -1,8 +1,8 @@
 import {rematchCards,rematchRemovals} from './manualBanks.js';
 import {WALLET_CARDS_KEY,WALLET_REMOVED_KEY} from './walletRegistry.js';
 
-// This device's own stores carry no format version, so the version 3 move to the Barclays bank (#694,
-// walletDocument.js) is applied to them here. Running it again changes nothing.
+// This device's own stores carry no format version, so the moves to the Barclays (#694) and HSBC US
+// (#1188) banks in walletDocument.js are applied to them here. Running it again changes nothing.
 function rematchStores(storage){
  const rewrite=(key,change)=>{try{
   const old=JSON.parse(storage.getItem(key));if(!old)return;

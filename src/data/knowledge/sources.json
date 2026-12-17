@@ -3435,5 +3435,47 @@
     "title": "Amex · Marriott Bonvoy Business 官方申请条款页（保障条款）",
     "checkedAt": "2026-12-14",
     "authority": "official"
+  },
+  {
+    "id": "card-hsbc-us-premier-world-mastercard",
+    "url": "https://www.us.hsbc.com/credit-cards/products/premier/",
+    "title": "HSBC US · HSBC Premier World Mastercard 官方产品页",
+    "checkedAt": "2026-12-17",
+    "authority": "official"
+  },
+  {
+    "id": "card-hsbc-us-premier-world-mastercard-guide",
+    "url": "https://us.hsbc.com/gtb-premier/",
+    "title": "HSBC US · Premier 积分与福利指南（2026年9月16日生效）",
+    "checkedAt": "2026-12-17",
+    "authority": "official"
+  },
+  {
+    "id": "card-hsbc-us-premier-world-mastercard-compare",
+    "url": "https://www.us.hsbc.com/content/dam/hsbc/us/docs/pdf/credit-card-offers/compare-hsbc-credit-cards.pdf",
+    "title": "HSBC US · Premier 与 Elite 信用卡福利对比（2026年11月）",
+    "checkedAt": "2026-12-17",
+    "authority": "official"
+  },
+  {
+    "id": "card-hsbc-us-elite-world-elite-mastercard",
+    "url": "https://www.us.hsbc.com/credit-cards/products/elite/",
+    "title": "HSBC US · HSBC Elite World Elite Mastercard 官方产品页",
+    "checkedAt": "2026-12-17",
+    "authority": "official"
+  },
+  {
+    "id": "card-hsbc-us-elite-world-elite-mastercard-guide",
+    "url": "https://us.hsbc.com/gtb-elite/",
+    "title": "HSBC US · Elite 积分与福利指南（2026年9月16日生效）",
+    "checkedAt": "2026-12-17",
+    "authority": "official"
+  },
+  {
+    "id": "card-hsbc-us-elite-world-elite-mastercard-compare",
+    "url": "https://www.us.hsbc.com/content/dam/hsbc/us/docs/pdf/credit-card-offers/compare-hsbc-credit-cards.pdf",
+    "title": "HSBC US · Premier 与 Elite 信用卡福利对比（2026年11月）",
+    "checkedAt": "2026-12-17",
+    "authority": "official"
   }
 ]

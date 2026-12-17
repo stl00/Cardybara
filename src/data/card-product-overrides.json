@@ -3452,5 +3452,61 @@
     "verification": "issuer-listed",
     "art": null,
     "collection": "not-supported"
+  },
+  {
+    "id": "hsbc-us-premier-world-mastercard",
+    "sourceUrl": "https://www.us.hsbc.com/credit-cards/products/premier/",
+    "checkedAt": "2026-12-17",
+    "verification": "issuer-listed",
+    "aliases": [
+      "HSBC Premier World Mastercard",
+      "HSBC Premier Credit Card",
+      "HSBC Premier Mastercard",
+      "HSBC Premier World Mastercard Credit Card",
+      "HSBC US Premier Credit Card",
+      "Premier Credit"
+    ],
+    "collection": "not-supported",
+    "rewardPrograms": [
+      "HSBC Rewards US"
+    ],
+    "rewardSource": {
+      "url": "https://www.us.hsbc.com/credit-cards/products/premier/",
+      "checkedAt": "2026-12-17"
+    },
+    "transferProgrammeId": "programme.hsbc-rewards-us",
+    "bank": "HSBC US",
+    "region": "US",
+    "name": "HSBC Premier World Mastercard",
+    "currencies": [],
+    "art": null
+  },
+  {
+    "id": "hsbc-us-elite-world-elite-mastercard",
+    "sourceUrl": "https://www.us.hsbc.com/credit-cards/products/elite/",
+    "checkedAt": "2026-12-17",
+    "verification": "issuer-listed",
+    "aliases": [
+      "HSBC Elite World Elite Mastercard",
+      "HSBC Elite Credit Card",
+      "HSBC Elite Mastercard",
+      "HSBC Elite World Elite Mastercard Credit Card",
+      "HSBC US Elite Credit Card",
+      "HSBC Elite"
+    ],
+    "collection": "not-supported",
+    "rewardPrograms": [
+      "HSBC Rewards US"
+    ],
+    "rewardSource": {
+      "url": "https://www.us.hsbc.com/credit-cards/products/elite/",
+      "checkedAt": "2026-12-17"
+    },
+    "transferProgrammeId": "programme.hsbc-rewards-us",
+    "bank": "HSBC US",
+    "region": "US",
+    "name": "HSBC Elite World Elite Mastercard",
+    "currencies": [],
+    "art": null
   }
 ]
