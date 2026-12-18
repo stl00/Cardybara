@@ -10,7 +10,9 @@
 // from a partial read and survives a replacement made by an earlier complete read on another device.
 export const OFFER_READINGS_KEY='cardybara-offer-readings-v1';
 export const OFFER_READINGS_SCHEMA=1;
-export const MAX_OFFERS_PER_CARD=60,MAX_OFFER_CARDS=40;
+// The synced wallet has a byte budget (docs/GATEWAY.md, tests/wallet-size.test.mjs): per card, per wallet in all, and the cards
+// that carry rows. Cards past the wallet total lose their last rows, in id order, the same way on every device.
+export const MAX_OFFERS_PER_CARD=12,MAX_OFFER_CARDS=40,MAX_OFFER_ROWS=24;
 const BANK=/^[A-Za-z][A-Za-z0-9 ]{0,29}$/,CARD_ID=/^[a-zA-Z0-9-]{1,64}$/,SOURCE=/^[A-Za-z0-9_.:-]{1,60}$/;
 const ISO=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})$/;
 const DAY=/^\d{4}-\d{2}-\d{2}$/;
@@ -63,7 +65,8 @@ function settle(entries,mapId=id=>id){
   const m={...e,card:id},k=m.bank+'\n'+m.card,old=byCard.get(k);
   byCard.set(k,old?combine(old,m):m);
  }
- return [...byCard].sort(([a],[b])=>a<b?-1:1).map(([,e])=>e).slice(0,MAX_OFFER_CARDS);
+ let room=MAX_OFFER_ROWS;
+ return [...byCard].sort(([a],[b])=>a<b?-1:1).map(([,e])=>e).slice(0,MAX_OFFER_CARDS).map(e=>{const offers=e.offers.slice(0,room);room-=offers.length;return offers.length===e.offers.length?e:{...e,offers};});
 }
 const clean=s=>settle(entriesOf(s).map(cleanEntry).filter(Boolean));
 /** A document's section, cleaned; anything that is not an offers section reads as none. */

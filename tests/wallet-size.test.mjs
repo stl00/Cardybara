@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {heavyWalletDocument,HEAVY} from './heavy-wallet.mjs';
+import {MAX_OFFER_ROWS,cleanOfferReadings} from '../src/offerReadings.js';
 import {WALLET_FORMAT_VERSION,migrateWalletDocument} from '../src/walletDocument.js';
 import {compactWalletWire} from '../src/walletWire.js';
 import {validWalletDocument,MAX_NODES} from '../gateway/src/walletSchema.js';
@@ -34,6 +35,7 @@ test('the heavy wallet keeps every row and fits the server schema',async()=>{
  assert.equal(d.manualBalances.rows.length,HEAVY.manualBalanceRows);
  assert.equal(d.plaidLinks.links.length,18);
  assert.equal(d.favorites.length,HEAVY.cards);
+ assert.equal(d.offerReadings.cards.reduce((n,c)=>n+c.offers.length,0),MAX_OFFER_ROWS);
  assert.equal(validWalletDocument(d),true);
  assert.equal(validWalletDocument(compactWalletWire(migrateWalletDocument(d))),true);
 });
@@ -49,4 +51,15 @@ test('the heavy wallet as sync sends it fits the byte cap and the value limit wi
  assert.ok(nodes(document)<=MAX_NODES*MAX_SHARE_OF_NODES,`${nodes(document)} values is more than ${MAX_SHARE_OF_NODES*100}% of the limit`);
  // Nothing is dropped to get there: the server copy reads back as the full document, every mark included.
  assert.deepEqual(migrateWalletDocument(JSON.parse(JSON.stringify(document))),full);
+});
+
+test('offers at their widest text still fit the byte cap and the schema, and none is dropped',async()=>{
+ const d=await heavyWalletDocument();
+ const wide=n=>({merchant:'M'.repeat(80-String(n).length)+n,valueText:'V'.repeat(60),endDate:'2027-01-31',status:'added',readAt:'2026-12-01T12:00:00.000+00:00',source:'S'.repeat(60)});
+ const cards=d.offerReadings.cards.map((c,i)=>({...c,bank:'B'.repeat(30),offers:c.offers.map((_,n)=>wide(i*100+n))}));
+ const document=compactWalletWire(migrateWalletDocument({...d,offerReadings:cleanOfferReadings({schema:1,cards})}));
+ assert.equal(document.offerReadings.cards.reduce((n,c)=>n+c.offers.length,0),MAX_OFFER_ROWS);
+ const size=bytes({baseRevision:1,formatVersion:WALLET_FORMAT_VERSION,document});
+ assert.ok(size<WALLET_MAX_BYTES_DEFAULT&&nodes(document)<MAX_NODES);
+ assert.equal(validWalletDocument(document),true);
 });

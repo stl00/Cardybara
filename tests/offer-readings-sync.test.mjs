@@ -3,7 +3,7 @@
 // writing. Synthetic data only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OFFER_READINGS_KEY,MAX_OFFERS_PER_CARD,cleanOfferReadings,mergeOfferReadings,readOfferReadings,storeCollectorOffers,removeOfferReadings,emptyOfferReadings} from '../src/offerReadings.js';
+import {OFFER_READINGS_KEY,MAX_OFFERS_PER_CARD,MAX_OFFER_ROWS,cleanOfferReadings,mergeOfferReadings,readOfferReadings,storeCollectorOffers,removeOfferReadings,emptyOfferReadings} from '../src/offerReadings.js';
 import {readWalletDocument,writeWalletDocument,replaceWalletDocument,migrateWalletDocument,isNewerWalletDocument,WALLET_FORMAT_VERSION,DOCUMENT_STORAGE,DEVICE_ONLY} from '../src/walletDocument.js';
 import {mergeWalletDocuments} from '../src/walletSync.js';
 import {validWalletDocument,WALLET_SECTIONS} from '../gateway/src/walletSchema.js';
@@ -139,4 +139,13 @@ test('the connector read accepts offer rows within the limits and refuses the re
   {...good,status:'needs_login'},
  ];
  for(const raw of bad)assert.throws(()=>validateRead(raw,job,now),/invalid_offers|contradictory_result/);
+});
+
+test('the wallet as a whole keeps at most MAX_OFFER_ROWS rows, the same ones on every device',()=>{
+ const card=(id,n)=>({bank:'Amex US',card:id,readAt:T1,offers:Array.from({length:n},(_,i)=>({...offer('Shop '+String(i).padStart(3,'0')),readAt:T1,source:'account-offers'}))});
+ const doc={schema:1,cards:[card('c-3',MAX_OFFERS_PER_CARD),card('c-1',MAX_OFFERS_PER_CARD),card('c-2',MAX_OFFERS_PER_CARD)]};
+ const out=cleanOfferReadings(doc),total=out.cards.reduce((n,c)=>n+c.offers.length,0);
+ assert.equal(total,MAX_OFFER_ROWS);
+ assert.deepEqual(out,cleanOfferReadings(cleanOfferReadings(doc)),'idempotent');
+ assert.deepEqual(out,cleanOfferReadings({schema:1,cards:[...doc.cards].reverse()}),'order does not matter');
 });

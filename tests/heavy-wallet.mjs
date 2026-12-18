@@ -15,6 +15,7 @@ import {LIVE_KEY} from '../src/live.js';
 import {REWARD_READINGS_KEY,MAX_REWARD_READINGS} from '../src/rewardReadings.js';
 import {MANUAL_BALANCES_KEY,MANUAL_BALANCE_PROGRAMMES} from '../src/manualBalances.js';
 import {validatePersonalEvent} from '../src/personalBenefits.js';
+import {OFFER_READINGS_KEY,MAX_OFFER_ROWS,MAX_OFFERS_PER_CARD} from '../src/offerReadings.js';
 import {validateCostEvent,annualEnd} from '../src/costTracking.js';
 
 const BANKS=['Chase','Amex US','BOA','Citi US','Amex HK','HSBC HK','SC HK'];
@@ -91,6 +92,10 @@ const manualRows=wallet=>Array.from({length:HEAVY.manualBalanceRows},(_,n)=>{
  return {card:wallet[i]?.id??uuid(4,i+1),programmeId:MANUAL_BALANCE_PROGRAMMES[n%MANUAL_BALANCE_PROGRAMMES.length],amount:123456,at:READ_AT};
 });
 
+// Offers at their cap: the wallet-wide row total, spread over cards at the per-card limit. Text is of ordinary length.
+export const heavyOffers=wallet=>({schema:1,cards:wallet.slice(0,Math.ceil(MAX_OFFER_ROWS/MAX_OFFERS_PER_CARD)).map((card,c)=>({bank:card.bank,card:card.id,readAt:READ_AT,
+ offers:Array.from({length:Math.min(MAX_OFFERS_PER_CARD,MAX_OFFER_ROWS-c*MAX_OFFERS_PER_CARD)},(_,n)=>({merchant:`Synthetic Merchant ${pad(c)}-${pad(n)}`,valueText:'5% back',endDate:'2027-01-31',status:n%2?'added':'available',readAt:READ_AT,source:'account-offers'}))}))});
+
 /** The document `walletSync` would upload for this wallet, built by the app's own `readWalletDocument`. */
 export async function heavyWalletDocument(){
  const wallet=cards(),benefits=benefitEvents(wallet),costs=costEvents(wallet);
@@ -110,6 +115,7 @@ export async function heavyWalletDocument(){
   [LIVE_KEY]:bankReadings(wallet),
   [REWARD_READINGS_KEY]:{schema:1,rows:rewardRows(wallet)},
   [MANUAL_BALANCES_KEY]:{schema:1,rows:manualRows(wallet)},
+  [OFFER_READINGS_KEY]:heavyOffers(wallet),
  });
  return readWalletDocument({storage,readBenefitEvents:async()=>benefits,readCostEvents:async()=>costs});
 }
