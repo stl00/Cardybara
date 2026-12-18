@@ -41,7 +41,7 @@ if(!live){
   check(c.id,{expected:c.check(r)},{choice:r.choice?.kind,certainty:r.choice?.certainty||null});
  }
  for(const c of publicRuleCases){
-  const result=runWalletTool({id:c.id,function:{name:'get_card_rules',arguments:JSON.stringify(c.args)}},context);
+  const result=runWalletTool({id:c.id,function:{name:'get_card_rules',arguments:JSON.stringify(c.args)}},{...context,...(c.day?{day:c.day}:{})});
   const rule=result.rules.find(r=>!c.role||r.terms.cardholderRole===c.role);
   check(c.id,{found:!!rule,terms:!!rule&&Object.entries(c.terms).every(([key,value])=>rule.terms[key]===value),sourced:!!rule?.sources.some(s=>s.url),regional:result.rules.every(r=>r.cards.every(card=>card.region===c.args.region))});
  }
