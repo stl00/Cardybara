@@ -236,7 +236,7 @@ test('a Citi US problem report from the PWA keeps each card page and the Citi bi
   for (const f of fixtures) assert.equal(f.billingRules, true, f.id);
   const keys = new Set(fixtures.flatMap(f => Object.keys(f.expected)));
   for (const k of ['statementDate', 'paymentStatus']) assert.ok(keys.has(k), k + ' expected in a card fixture: ' + [...keys]);
-  for (const f of fixtures) assert.ok(Object.keys(f.expected).every(k => /^(balance|available|limit|minimum|due|statementDate|paymentStatus|duePartial)$/.test(k)), 'issuerBilling keys only: ' + Object.keys(f.expected));
+  for (const f of fixtures) assert.ok(Object.keys(f.expected).every(k => /^(balance|statement|available|limit|minimum|due|statementDate|paymentStatus|duePartial)$/.test(k)), 'issuerBilling keys only: ' + Object.keys(f.expected));
 });
 
 // The mutation runs: the connector reads the same page with one Citi rule broken, and the PWA flow must notice.
