@@ -1,14 +1,16 @@
-// Every assistant tool must appear at all three eval levels, or sit on the dated exemption list below (#483).
+// Every assistant tool must appear at all four eval levels (the held-out level since #1253), or sit on the dated exemption list below (#483).
 // Offline: the tool name in an evals/fixtures.mjs case (comments ignored). Live: a case named in evals/live/config.json
 // whose expectTool/expectTools/expectAllTools has the tool. Multi-turn: a dialogue whose expect.tool is the tool.
+// Held-out: a case in evals/holdout/cases.mjs for the tool (a toolCases entry, or one of the v1 case groups).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {agentTools} from '../src/walletAgent.js';
 import {liveCases} from '../evals/fixtures.mjs';
 import {dialogues} from '../evals/multiturn/dialogues.mjs';
+import * as held from '../evals/holdout/cases.mjs';
 
-const LEVELS = ['offline', 'live', 'multiturn'];
+const LEVELS = ['offline', 'live', 'multiturn', 'holdout'];
 // Dated exemptions: {tool, level, reason, issue, since}. Today's gaps for the points and trip tools were closed by
 // #481 (live) and #482 (multi-turn), so what is left is the tool no user question chooses (#564 gave find_benefits and plan_stay their live slots; #813 covered plan_trip). Remove an entry when it is covered.
 const EXEMPTIONS = [
@@ -27,6 +29,9 @@ const evidence = {
   offline: tool => new RegExp(`\\b${tool}\\b`).test(fixtureSource),
   live: tool => liveTools.includes(tool),
   multiturn: tool => dialogues.some(d => d.expect?.tool === tool),
+  // Held-out (#1253): the four tools frozen in v1 by their case groups, every later tool by a toolCases entry.
+  holdout: tool => ({find_benefits: held.retrievalCases, choose_card: held.decisionCases, query_credits: held.planCases, get_card_rules: held.publicRuleCases})[tool]?.length > 0
+    || held.toolCases.some(c => c.tool === tool),
 };
 
 // Problem lines for a tool list, an evidence map and an exemption list.
@@ -41,7 +46,7 @@ export function problems(tools, has, exemptions) {
   return out;
 }
 
-test('every assistant tool has an offline case, a live case and a multi-turn dialogue, or a dated exemption', () => {
+test('every assistant tool has an offline case, a live case, a multi-turn dialogue and a held-out case, or a dated exemption', () => {
   assert.ok(registry.length >= 9);
   assert.deepEqual(problems(registry, evidence, EXEMPTIONS), []);
 });
