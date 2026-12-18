@@ -98,7 +98,7 @@ for(const [label,context] of [['development',dev.context],['held-out',heldOutCon
    const ids=x=>x.rules.map(r=>r.id);
    assert.deepEqual(ids(searchBenefitKnowledge(c.query,cloud.cards,context.day,c.filters)),ids(searchBenefitKnowledge(c.query,context.cards,context.day,c.filters)),c.id);
   }
-  for(const c of set.publicRuleCases)assert.deepEqual(runWalletTool(call('get_card_rules',c.args),cloud),runWalletTool(call('get_card_rules',c.args),context),c.id);
+  for(const c of set.publicRuleCases){const day=c.day?{day:c.day}:{};assert.deepEqual(runWalletTool(call('get_card_rules',c.args),{...cloud,...day}),runWalletTool(call('get_card_rules',c.args),{...context,...day}),c.id);}
   for(const [name,args] of [['list_cards',{}],['points_accounts',{}],['convert_points',{partner:'Hyatt'}],['find_protections',{type:'rental-car'}],['find_benefits',{query:'lounge 贵宾室',category:'lounge'}]])
    assert.deepEqual(runWalletTool(call(name,args),cloud),runWalletTool(call(name,args),context),name);
  });
