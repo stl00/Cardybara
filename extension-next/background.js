@@ -121,7 +121,7 @@ async function guideCommand(raw,sender){
  if(sender.id!==chrome.runtime.id||sender.frameId!==0||!Number.isInteger(sender.tab?.id)||!raw||Object.keys(raw).some(k=>!['type','requestId','runId','attemptId'].includes(k))||![raw.requestId,raw.runId,raw.attemptId].every(v=>typeof v==='string'&&/^[a-zA-Z0-9-]{1,64}$/.test(v)))throw Error('guide_request');
  const old=await engine.load(),job=old.run?.jobs.find(j=>j.attemptId===raw.attemptId);
  if(!job||old.run.id!==raw.runId||job.tabId!==sender.tab.id||!guidedPage(job.bank,sender.url))throw Error('guide_scope');
- if(raw.type==='guide-wallet'){const owner=await bounded(chrome.tabs.get(old.run.owner)).catch(()=>null);if(owner&&isWallet(owner.url))await chrome.tabs.update(owner.id,{active:true});else await chrome.tabs.create({url:walletUrl()+'#connections',active:true});return {ok:true,guide:guideView(old,job)};}
+ if(raw.type==='guide-wallet'){const owner=await bounded(chrome.tabs.get(old.run.owner)).catch(()=>null);if(owner&&isWallet(owner.url))await chrome.tabs.update(owner.id,{active:true});else await chrome.tabs.create({url:APP_ORIGIN+'/#connections',active:true});return {ok:true,guide:guideView(old,job)};}
  const action=raw.type==='guide-read'?'read':raw.type==='guide-stop'?'stop':'state';
  const state=await engine.guide(raw,sender.tab.id,action),j=state.run.jobs.find(j=>j.bank===job.bank);
  if(action==='read'){await chrome.alarms.create('cardybara:'+j.attemptId,{when:j.deadline});void notify(state);void loaded(j.tabId,sender.url);}

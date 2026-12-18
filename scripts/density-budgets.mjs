@@ -70,6 +70,11 @@ export const PROVENANCE = new RegExp([
 const noProvenance = rows => [{name: 'no provenance on a row or the heading', in: `${rows},.page-heading`, rows, phrase: PROVENANCE.source}];
 const DATA_SOURCE_CLOSED = [{name: 'data source collapsed', collapsed: '.card-data-source'}];
 const LEDGER_AMOUNTS = '.wallet-ledger-figures,.wallet-ledger-offcycle';
+// Credits since the ledger moved behind its Ledger button: the work list starts on the first screen. Its rows' facts line
+// (cap · period end · next cycle) is data, like the ledger amounts, and the buttons in a row count against buttonsPerRow,
+// not against the screen's `buttons`, which keeps for the page's own controls (Ledger, ⋯, Filter).
+const CREDIT_DATA = LEDGER_AMOUNTS + ',.credit-row-facts';
+const CREDIT_ROWS = '.credit-row';
 
 export const SCREENS = [
   {
@@ -88,7 +93,7 @@ export const SCREENS = [
     baseline: {buttons: 7, tags: 6, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
   },
   {
-    id: 'credits', label: 'Credits', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', filters: '.credit-filters [role="group"]', paragraphExclude: LEDGER_AMOUNTS,
+    id: 'credits', label: 'Credits', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', buttonExclude: CREDIT_ROWS, filters: '.credit-filters [role="group"]', paragraphExclude: CREDIT_DATA,
     budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, paragraphs: 1, buttons: 4, primaries: 1, unnamed: 0},
     baseline: {tagsPerRow: 4, buttonsPerRow: 2, filterRows: 2, alerts: 0, paragraphs: 5, buttons: 1, primaries: 0, unnamed: 0},
   },
@@ -166,7 +171,7 @@ export const SCREENS = [
     mustNotShow: DATA_SOURCE_CLOSED,
   },
   {
-    id: 'credits-busy', label: 'Credits, busy', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', filters: '.credit-filters [role="group"]', paragraphExclude: LEDGER_AMOUNTS,
+    id: 'credits-busy', label: 'Credits, busy', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', buttonExclude: CREDIT_ROWS, filters: '.credit-filters [role="group"]', paragraphExclude: CREDIT_DATA,
     budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, paragraphs: 1, buttons: 4, primaries: 1, unnamed: 0},
     baseline: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 8, buttons: 1, primaries: 0, unnamed: 0},
     mustNotShow: noProvenance('.credit-row'),

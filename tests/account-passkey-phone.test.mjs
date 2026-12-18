@@ -19,7 +19,7 @@ import {localGateway, memoryD1, memoryMail} from '../gateway/src/local.mjs';
 import {GUIDE_KEY} from '../src/webFirstLaunch.js';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const MIGRATION = ['0001_accounts', '0002_passkeys', '0003_plaid'].map(f => readFileSync(join(root, 'gateway/migrations', f + '.sql'), 'utf8')).join('\n');
+const MIGRATION = ['0001_accounts', '0002_passkeys', '0003_plaid','0004_plaid_created'].map(f => readFileSync(join(root, 'gateway/migrations', f + '.sql'), 'utf8')).join('\n');
 let buildDir;
 const chrome = await findChrome().then(() => {
   buildDir = prepareWebTestBuild();

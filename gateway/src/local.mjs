@@ -106,6 +106,8 @@ export function memoryD1(){
    }
    table(name).push(row);return {results:[],changes:1};
   }
+  // A whole table's row count, as in the Plaid Items-created count of plaid.js: SELECT COUNT(*) AS n FROM t.
+  if((m=/^SELECT COUNT\(\*\) AS ([a-z_]+) FROM ([a-z_]+)$/i.exec(s))){const [,as,name]=m;return {results:[{[as]:table(name).length}],changes:0};}
   // One column with its row count, as in the Plaid slot count of plaid.js (#861): SELECT col, COUNT(*) AS n FROM t GROUP BY col.
   if((m=/^SELECT ([a-z_]+), COUNT\(\*\) AS ([a-z_]+) FROM ([a-z_]+) GROUP BY ([a-z_]+)$/i.exec(s))){
    const [,col,as,name,by]=m;if(col!==by)throw Error('memoryD1: unsupported statement '+s.slice(0,40));
