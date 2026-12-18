@@ -13,7 +13,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync, execFileSync} from 'node:child_process';
 import {createHash, createPublicKey, generateKeyPairSync} from 'node:crypto';
-import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {mkdtemp, readdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:https';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -22,6 +22,7 @@ import {withPhone} from './helpers/mobile-chrome.mjs';
 import {staticHandler} from '../scripts/web-chrome.mjs';
 import {dropCitiClosing, CITI_HOSTS} from '../scripts/e2e-extension.mjs';
 import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
+import {reportProblems} from '../extension-next/bridge.js';
 import {APP_ORIGIN} from '../src/extensionSignIn.js';
 import {GUIDE_KEY} from '../src/webFirstLaunch.js';
 
@@ -39,7 +40,7 @@ const CARDS = [
 ];
 
 // mutate: an optional function that changes the extracted connector before Chrome loads it.
-async function setup(t, {mutate, allBanks = true} = {}) {
+async function setup(t, {mutate, allBanks = true, cards = CARDS} = {}) {
   const work = await mkdtemp(join(tmpdir(), 'cardybara-bridge-citi-'));
   t.after(() => rm(work, {recursive: true, force: true, maxRetries: 5, retryDelay: 200}));
   const all = {...process.env, CARDYBARA_ALL_BANKS: '1'};
@@ -63,8 +64,8 @@ async function setup(t, {mutate, allBanks = true} = {}) {
   const app = await staticHandler(web);
   // The fixture reads its cards from sessionStorage 'synthetic-cards' when set: set it first, once per tab.
   const fixture = (await readFile(join(root, 'tests/fixtures/synthetic-citi.html'), 'utf8'))
-    .replace('<body>', `<body><script>if(!sessionStorage.getItem('synthetic-cards'))sessionStorage.setItem('synthetic-cards',${JSON.stringify(JSON.stringify(CARDS))});</script>`);
-  assert.ok(fixture.includes('Dingo Card') && fixture.includes('<body><script>if(!sessionStorage'), 'the fixture carries the cards');
+    .replace('<body>', `<body><script>if(!sessionStorage.getItem('synthetic-cards'))sessionStorage.setItem('synthetic-cards',${JSON.stringify(JSON.stringify(cards))});</script>`);
+  assert.ok(fixture.includes('<body><script>if(!sessionStorage') && fixture.includes(cards[1].name), 'the fixture carries the cards');
   const requests = [];
   const server = createServer({key: await readFile(certKey), cert: await readFile(cert)}, (req, res) => {
     const host = (req.headers.host || '').split(':')[0];
@@ -86,6 +87,7 @@ const bankWords = `['连接银行','連接銀行','Connect bank']`;
 const connectorReady = `!!document.querySelector('.page-connections .connection-indicator.ready')`;
 const entryNames = `[...document.querySelectorAll('.account-connection .ant-card-head')].map(h=>h.textContent)`;
 const clickConnect = bank => `(()=>{const want=${bankWords};const card=[...document.querySelectorAll('.account-connection')].find(c=>c.querySelector('.ant-card-head')?.textContent.includes(${JSON.stringify(bank)}));const b=card&&[...card.querySelectorAll('button')].find(b=>want.includes(b.textContent.trim()));if(!b)return false;b.click();return true;})()`;
+const clickButton = text => `(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&b.textContent.includes(${JSON.stringify(text)}));if(!b||b.disabled)return false;b.click();return true;})()`;
 const errors = c => c.errors.filter(e => !/favicon|ERR_NAME_NOT_RESOLVED|net::/.test(e));
 
 // Connects Citi US from the PWA, signs in on the synthetic page as the owner would, and checks each card in the wallet.
@@ -170,6 +172,71 @@ test('negative control: the release-scoped PWA build offers no Citi US connect e
     assert.deepEqual(errors(c), [], 'no page errors');
   }, opts(env, {origin: APP_ORIGIN, connector: env.ext}));
   assert.ok(!env.requests.some(r => CITI_HOSTS.some(h => r.startsWith(h))), 'no Citi page was requested');
+});
+
+// #1201: the problem report a Citi read hands the PWA through the bridge keeps each card's own page and Citi's billing words, and
+// `debug:bank --report` turns it into card fixtures. Two synthetic cards each miss their minimum and due date on the card page,
+// one showing an AutoPay line and one a no-payment line. Every name, tail and amount below is made up and must not cross.
+const REPORT_CARDS = [
+  {name: 'Quokka Voyager Card', tail: '4417', balance: '$4,417.31', available: '$5,582.69', limit: '$10,000.00', last: '$4,417.31', min: '', due: '', close: 'Nov 25, 2030', status: 'AutoPay is on'},
+  {name: 'Numbat Cashback Card', tail: '8826', balance: '$8,826.62', available: '$1,173.38', limit: '$10,000.00', last: '$8,826.62', min: '', due: '', close: 'Nov 26, 2030', status: 'No payment is required'},
+];
+const NEVER = ['4,417.31', '4417', '5,582.69', '8,826.62', '8826', '1,173.38', '10,000', 'Quokka', 'Numbat', 'Voyager', 'Cashback', 'evidence', 'tabId'];
+
+async function citiReportFromPwa(env) {
+  let shown;
+  await withPhone(async c => {
+    await c.browser('Target.setDiscoverTargets', {discover: true});
+    await c.goto('/');
+    const pwaTarget = async () => (await c.browser('Target.getTargets')).targetInfos.find(x => x.type === 'page' && x.url.startsWith(APP_ORIGIN)).targetId;
+    await c.evaluate('location.hash="connections"');
+    await c.until(connectorReady, 'the connector ready on the PWA connections page', 20000);
+    await c.until(clickConnect('Citi'), 'the Citi US connect button', 20000);
+    let bank;
+    for (let i = 0; i < 200 && !bank; i++) { bank = (await c.browser('Target.getTargets')).targetInfos.filter(x => x.type === 'page' && CITI_HOSTS.includes(new URL(x.url || 'about:blank').hostname)).at(-1); if (!bank) await c.pause(100); }
+    assert.ok(bank, 'the connector opened a Citi tab');
+    const {sessionId} = await c.browser('Target.attachToTarget', {targetId: bank.targetId, flatten: true});
+    const onBank = async expression => (await c.browser('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true}, sessionId)).result.value;
+    for (let i = 0; i < 200 && !(await onBank('!!document.getElementById("sign-in")')); i++) await c.pause(100);
+    await onBank('document.getElementById("sign-in").click()');
+    await c.browser('Target.activateTarget', {targetId: await pwaTarget()});
+    // The report button shows once the read has ended with a card missing a field; ask for it until the connector has both card pages.
+    await c.until(clickButton('生成问题报告'), 'the problem report button', 120000);
+    await c.until(`document.querySelector('.problem-report-json')?.textContent.includes('cardybara-problem-report')`, 'the report preview', 20000);
+    shown = JSON.parse(await c.evaluate(`document.querySelector('.problem-report-json').textContent`));
+    assert.deepEqual(errors(c), [], 'no page errors');
+  }, opts(env, {origin: APP_ORIGIN, connector: env.ext}));
+  return shown;
+}
+
+test('a Citi US problem report from the PWA keeps each card page and the Citi billing words, and debug:bank turns it into fixtures', {skip, timeout: 360000}, async t => {
+  const env = await setup(t, {cards: REPORT_CARDS});
+  const shown = await citiReportFromPwa(env);
+  const report = JSON.stringify(shown);
+  assert.equal(shown.bank, 'Citi US');
+  assert.deepEqual(reportProblems(shown), [], 'the report passes the bridge check');
+  const pages = shown.structure?.cards || [];
+  assert.ok(pages.length >= 2 && pages.every(p => /^card-\d+$/.test(p.card)), 'card pages in the report: ' + pages.map(p => p.card));
+  const texts = pages.flatMap(p => p.rows.map(r => r.text || ''));
+  assert.ok(texts.some(x => /^Statement closing \w+ ##, ####$/.test(x)), 'Statement closing with # for each digit: ' + texts.slice(0, 40).join(' | '));
+  assert.ok(texts.some(x => x === 'AutoPay is on'), 'the AutoPay line');
+  assert.ok(texts.some(x => x === 'No payment is required'), 'the no-payment line');
+  assert.ok(texts.some(x => /^Payment due on/.test(x)), 'the due wording');
+  assert.ok(!texts.some(x => /\[word\]/.test(x) && /closing|payment|autopay/i.test(x)), 'no billing line turned into [word]: ' + texts.filter(x => /\[word\]/.test(x)).join(' | '));
+  for (const never of NEVER) assert.ok(!report.includes(never), never + ' in the report');
+  // The shown report, saved as is, becomes card fixtures in the issuerBilling schema.
+  const dir = await mkdtemp(join(tmpdir(), 'cardybara-report-'));
+  t.after(() => rm(dir, {recursive: true, force: true}));
+  await writeFile(join(dir, 'report.json'), JSON.stringify(shown));
+  const run = spawnSync(process.execPath, [join(root, 'scripts/debug-bank.mjs'), '--parse-only', '--report', join(dir, 'report.json'), '--out', join(dir, 'fixtures')], {cwd: root, encoding: 'utf8', timeout: 60000});
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  const names = (await readdir(join(dir, 'fixtures'))).filter(n => /^report-citi-us-.*-card-\d+\.json$/.test(n));
+  assert.ok(names.length >= 2, 'a fixture per card page: ' + names);
+  const fixtures = await Promise.all(names.map(async n => JSON.parse(await readFile(join(dir, 'fixtures', n), 'utf8'))));
+  for (const f of fixtures) assert.equal(f.billingRules, true, f.id);
+  const keys = new Set(fixtures.flatMap(f => Object.keys(f.expected)));
+  for (const k of ['statementDate', 'paymentStatus']) assert.ok(keys.has(k), k + ' expected in a card fixture: ' + [...keys]);
+  for (const f of fixtures) assert.ok(Object.keys(f.expected).every(k => /^(balance|available|limit|minimum|due|statementDate|paymentStatus|duePartial)$/.test(k)), 'issuerBilling keys only: ' + Object.keys(f.expected));
 });
 
 // The mutation runs: the connector reads the same page with one Citi rule broken, and the PWA flow must notice.
