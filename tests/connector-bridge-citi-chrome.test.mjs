@@ -114,6 +114,8 @@ async function readCitiFromPwa(env, t) {
     await c.browser('Target.activateTarget', {targetId: await pwaTarget()});
     await c.evaluate('location.hash="wallet"');
     await c.until(`document.body.innerText.includes('1,234.56')`, 'the Citi fixture balance on the PWA wallet', 90000);
+    // The connector reads the cards one after another: wait for the second card's own reading (more than the overview's available credit) before the drawers.
+    await c.until(`Object.values(JSON.parse(localStorage.getItem('cardybara-bank-live-v1')||'{}')).some(e=>e.patches?.some(p=>p.id.endsWith('-6789')&&Object.keys(p.fields||{}).some(k=>k!=='available')))`, 'the second Citi card read through the connector', 90000);
     const live = JSON.stringify(await c.evaluate(`JSON.parse(localStorage.getItem('cardybara-bank-live-v1')||'{}')`));
     assert.ok(!/"tabId"|evidence/.test(live), 'no tab id or evidence reached the PWA');
     // Each card's drawer: balance, minimum, due date and statement date; the no-payment card shows its wording instead of a minimum.
