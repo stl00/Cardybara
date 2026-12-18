@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {cardProducts,matchCardProduct} from '../src/productCatalog.js';
+import {cardProducts,matchCardProduct,cardPresentation} from '../src/productCatalog.js';
 import {queryKnowledge} from '../src/knowledge.js';
 import {PICKER_BANKS,bankTerms} from '../src/productPicker.js';
 import {manualOnly,rematchCard} from '../src/manualBanks.js';
@@ -88,4 +88,10 @@ test('this device\'s own stores move on load, once',()=>{
  migrateLegacyWalletStorage(storage);
  assert.deepEqual(JSON.parse(m.get(WALLET_CARDS_KEY)),[moved]);assert.deepEqual(JSON.parse(m.get(WALLET_REMOVED_KEY)).map(r=>r.bank),['HSBC US','HSBC HK']);
  const before=writes;migrateLegacyWalletStorage(storage);assert.equal(writes,before);
+});
+test('both HSBC US cards show their own issuer card art',()=>{
+ for(const [name,id] of [['HSBC Premier World Mastercard',PREMIER],['HSBC Elite World Elite Mastercard',ELITE]]){
+  const p=cardPresentation({bank:'HSBC US',region:'US',name});
+  assert.equal(p.match.product?.id,id,name);assert.equal(p.art?.verification,'issuer-asset',name);assert.match(p.art.sourceUrl,/^https:\/\/www\.us\.hsbc\.com\//,name);
+ }
 });

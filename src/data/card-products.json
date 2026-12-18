@@ -6417,7 +6417,23 @@
       "rewardPrograms": [
         "HSBC Rewards US"
       ],
-      "art": null,
+      "art": {
+        "file": "catalog-b22ce4d9ab9333ea.jpg",
+        "verification": "issuer-asset",
+        "sourceUrl": "https://www.us.hsbc.com/content/dam/hsbc/us/images/tile-16-9/14388-hsbc-premier-mastercard-pearl-bg-1600x900.jpg",
+        "pageUrl": "https://www.us.hsbc.com/credit-cards/products/premier/",
+        "foundIn": "product intro picture (pp_intro_image_3)",
+        "checkedAt": "2026-12-17",
+        "terms": "requires-permission",
+        "crop": {
+          "canvasWidth": 1600,
+          "canvasHeight": 900,
+          "x": 440,
+          "y": 224,
+          "width": 720,
+          "height": 453
+        }
+      },
       "sourceUrl": "https://www.us.hsbc.com/credit-cards/products/premier/",
       "checkedAt": "2026-12-17",
       "verification": "issuer-listed",
@@ -6445,7 +6461,23 @@
       "rewardPrograms": [
         "HSBC Rewards US"
       ],
-      "art": null,
+      "art": {
+        "file": "catalog-a6be5291f1912a45.jpg",
+        "verification": "issuer-asset",
+        "sourceUrl": "https://www.us.hsbc.com/content/dam/hsbc/us/images/tile-16-9/14388-hsbc-elite-mastercard-left-cropped-hex-1600x900.jpg",
+        "pageUrl": "https://www.us.hsbc.com/credit-cards/products/elite/",
+        "foundIn": "product intro picture (pp_intro_image_3)",
+        "checkedAt": "2026-12-17",
+        "terms": "requires-permission",
+        "crop": {
+          "canvasWidth": 1600,
+          "canvasHeight": 900,
+          "x": 440,
+          "y": 224,
+          "width": 720,
+          "height": 453
+        }
+      },
       "sourceUrl": "https://www.us.hsbc.com/credit-cards/products/elite/",
       "checkedAt": "2026-12-17",
       "verification": "issuer-listed",
