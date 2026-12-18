@@ -56,13 +56,16 @@ for(const name of ['points_accounts','convert_points'])test(name+': the typed ba
  assert.ok(!wire.includes('4321.98')&&!wire.includes('7319')&&!wire.includes('synthetic-card-'),'no bank figure, tail or wallet id');
 });
 
-test('a points lookup too large to send asks to narrow it instead of failing the turn',async()=>{
+test('a points lookup on a very large wallet is bounded to fit and asks to narrow it instead of failing the turn (#1186)',async()=>{
  const many=[0,1,2,3,4,5].flatMap(k=>cards.map(c=>({...c,id:c.id+'-'+k,tail:String(1000+k)})));
  const g=await gateway([tools(call('convert_points')),say('Which card or region should I look at?')]);
  const r=await g.turn({question:'Where can my points transfer?',context:{...context(balancesWith()),cards:many}});
  assert.match(r.answer,/Which card/);
- assert.equal(g.agentRequests[1].rounds[0].results.c1.error,'result_too_large');
- assert.ok(!JSON.stringify([g.agentRequests,g.payloads]).includes(String(TYPED)));
+ const sent=g.agentRequests[1].rounds[0].results.c1;
+ assert.equal(sent.error,undefined,'the bounded result fits, so it is sent rather than replaced');
+ assert.equal(sent.truncated,true);assert.match(sent.omittedCardsNote,/cardName, partner, programme or region/);
+ // The typed balance may travel, but only inside the points tool result, never in the request around it.
+ assert.ok(!JSON.stringify({...g.agentRequests[1],rounds:undefined}).includes(String(TYPED)));
 });
 
 test('a balance read from a bank is never sent: a newer reading of the pool replaces the typed figure',async()=>{

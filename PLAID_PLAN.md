@@ -16,7 +16,7 @@ Cardybara: link users' credit card accounts, pull transactions and balances, plu
 
 ## Human tasks
 
-States per TASK-001. Re-read from `dashboard_get_state` on 2026-11-17 (round 3) for client "Individual account": link_customizations `default`, both redirect URIs, production authorized with transactions and liabilities for US. The account is a personal free trial with 20 connections (Items); the panel and Link page degrade to "no new connection" when they are used up (`plaid_limit`).
+States per TASK-001. Re-read from `dashboard_get_state` on 2026-11-17 (round 3) for client "Individual account": link_customizations `default`, both redirect URIs, production authorized with transactions and liabilities for US. The account is a personal free trial with 20 connections (Items); the panel and Link page degrade to "no new connection" when they are used up (`plaid_limit`). Every Item ever created counts, removed ones too (`/item/remove` frees no slot); the gateway counts them in `plaid_items_created` and refuses a new link at the cap before calling Plaid (docs/GATEWAY.md "Plaid connection slots"). At the upgrade, raise KV `settings.alerts.plaidItemLimit`.
 
 | Task | Why it matters | Where | State |
 |------|----------------|-------|-------|

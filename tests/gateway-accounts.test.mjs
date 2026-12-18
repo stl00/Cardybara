@@ -14,7 +14,7 @@ import {validWalletDocument} from '../gateway/src/walletSchema.js';
 import {TABLES,CODE_TTL_SECONDS,SIGNIN_MAX_FAILURES,LOCK_SECONDS,CODE_SENDS_PER_HOUR,CODE_MAX_ATTEMPTS,hashPassword} from '../gateway/src/accounts.js';
 
 const ORIGIN='https://app.cardybara.test';
-const MIGRATION=['0001_accounts','0002_passkeys','0003_plaid'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
+const MIGRATION=['0001_accounts','0002_passkeys','0003_plaid','0004_plaid_created'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
 const EMAIL='synthetic.user@example.test',OTHER='other.user@example.test';
 const PASSWORD='synthetic-pass-0001',NEW_PASSWORD='synthetic-pass-0002';
 const T0=Date.parse('2026-11-16T12:00:00Z');
@@ -39,9 +39,9 @@ async function account(t,email=EMAIL,password=PASSWORD){
 const rowsFor=(db,userId,email)=>Object.fromEntries(TABLES.map(name=>[name,db.tables.get(name).filter(r=>
  Object.values(r).some(v=>v===userId||v===email)).length]));
 
-test('the migration creates exactly the tables accounts.js knows',async()=>{
+test('the migration creates exactly the tables accounts.js knows, and the Plaid Items-created count kept on deletion',async()=>{
  const db=memoryD1();await db.exec(MIGRATION);
- assert.deepEqual([...db.tables.keys()].sort(),[...TABLES].sort());
+ assert.deepEqual([...db.tables.keys()].sort(),[...TABLES,'plaid_items_created'].sort());
 });
 
 test('sign up mails a 6-digit code; verify marks the email verified and returns a session',async()=>{

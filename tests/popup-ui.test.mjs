@@ -46,8 +46,10 @@ test('popup markup holds no hard-coded copy and loads no framework',()=>{
   assert.ok(!/from ['"](?:react|antd)/.test(source),file);
   if(file.endsWith('.js'))assert.ok(!/[一-鿿]/.test(source),file+' has inline Chinese copy');
  }
- // The packagers rewrite this exact link.
- assert.ok(readFileSync(new URL('../extension-next/popup.html',import.meta.url),'utf8').includes('href="index.html#overview"'));
+ // The wallet is the PWA (#1112): both popups open it, never a page inside the extension. The local packagers rewrite this exact link.
+ assert.equal(readFileSync(new URL('../extension-next/popup.html',import.meta.url),'utf8').match(/href="https:\/\/cardybara\.dev\/#overview"/g)?.length,2);
+ assert.ok(readFileSync(new URL('../extension-dev/dev-popup.html',import.meta.url),'utf8').includes('href="https://cardybara.dev/#overview"'));
+ for(const file of ['extension-next/popup.html','extension-dev/dev-popup.html'])assert.ok(!readFileSync(new URL('../'+file,import.meta.url),'utf8').includes('index.html'),file+' links the extension wallet page');
 });
 
 // #970: the popup names and marks banks the way the wallet does (the wallet's table is read from src/Identity.jsx).
