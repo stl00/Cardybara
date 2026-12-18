@@ -227,6 +227,83 @@
     "personalState": "not-in-public-knowledge"
   },
   {
+    "id": "rule.chase-us-sapphire-reserve.select-hotels-2026",
+    "revision": 2,
+    "revisionId": "rule.chase-us-sapphire-reserve.select-hotels-2026@2026-12-18.2",
+    "supersedes": "rule.chase-us-sapphire-reserve.select-hotels-2026@2026-10-27.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-sapphire-reserve"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "hotel-stay"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "2026 指定酒店抵扣",
+      "summary": "Chase Travel 指定酒店预付至少两晚；仅2026年。",
+      "howToUse": [
+        "核对2026年指定酒店名单，并选择至少两晚的合资格预付预订。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "$250 Credit for Select Hotels through Chase Travel in 2026",
+      "summary": "Statement credits up to $250 in calendar year 2026 for qualifying Chase Travel purchases for stays at select hotels.",
+      "howToUse": [
+        "Check the current list of select hotels and book a qualifying prepaid stay through Chase Travel during 2026."
+      ],
+      "quotes": [
+        {
+          "sourceId": "csr-terms",
+          "text": "A statement credit will be automatically applied to your account for qualifying purchases made through Chase Travel from January 1, 2026 through December 31, 2026 for stays at select hotels, up to a total maximum accumulation of $250 in statement credits in calendar year 2026."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-year",
+      "amount": 250,
+      "currency": "USD"
+    },
+    "validity": {
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Chase Travel 指定酒店预付至少两晚；仅2026年。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "csr-terms"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
     "id": "rule.chase-us-sapphire-reserve.dining",
     "revision": 1,
     "revisionId": "rule.chase-us-sapphire-reserve.dining@2026-10-27.1",
@@ -513,6 +590,88 @@
     "review": {
       "checkedAt": "2026-10-27",
       "reviewAfter": "2026-11-26",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-sapphire-reserve.lyft",
+    "revision": 2,
+    "revisionId": "rule.chase-us-sapphire-reserve.lyft@2026-12-18.2",
+    "supersedes": "rule.chase-us-sapphire-reserve.lyft@2026-10-27.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-sapphire-reserve"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "ground-transport"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Lyft 应用内优惠",
+      "summary": "须以合资格卡直接付款；不支持电子钱包付款。",
+      "howToUse": [
+        "在 Lyft 核对本月优惠及合资格卡付款方式；不要使用电子钱包推断资格。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "$10 monthly Lyft credit",
+      "summary": "Whoever on the account adds the card to the Lyft app first gets a $10 Lyft credit each calendar month through 9/30/2027, for rideshare rides booked in the Lyft app.",
+      "howToUse": [
+        "Add the card to the Lyft app and pay for rideshare rides with it directly.",
+        "The credit covers the ride subtotal only; fees, taxes, tips, memberships and gift cards are excluded."
+      ],
+      "quotes": [
+        {
+          "sourceId": "csr-terms",
+          "text": "will receive a $10 Lyft credit each calendar month through 9/30/2027 to use for qualifying Lyft purchases"
+        },
+        {
+          "sourceId": "csr-terms",
+          "text": "Qualifying Lyft purchases are when the card is used for Lyft rideshare rides booked in the Lyft app and do not include membership purchases."
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "calendar-month",
+      "amount": 10,
+      "currency": "USD"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": "2027-09-30",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "须以合资格卡直接付款；不支持电子钱包付款。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "csr-terms"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
@@ -4155,6 +4314,68 @@
     "personalState": "not-in-public-knowledge"
   },
   {
+    "id": "rule.hsbc-hk.rewardcash.channel-0",
+    "revision": 2,
+    "revisionId": "rule.hsbc-hk.rewardcash.channel-0@2026-12-18.2",
+    "supersedes": "rule.hsbc-hk.rewardcash.channel-0@2026-10-27.1",
+    "status": "published",
+    "kind": "channel-capability",
+    "productIds": [],
+    "market": {
+      "country": "HK",
+      "issuer": "HSBC"
+    },
+    "category": "channel",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.hsbc-rewardcash"
+    ],
+    "content": {
+      "title": "普通信用卡奖赏钱余额／到期",
+      "summary": "条款提及账单及适用网银资料；账户页面可读范围仍需登录实测。",
+      "howToUse": [
+        "核对适用卡种及官方条款。",
+        "条款提及账单及适用网银资料；账户页面可读范围仍需登录实测。",
+        "执行前核对个人账户状态；知识库不自动执行登记、付款或转点。"
+      ]
+    },
+    "terms": {
+      "channel": "web-partial",
+      "liveAccountVerified": false
+    },
+    "validity": {
+      "effectiveFrom": "2026-10-12",
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "条款提及账单及适用网银资料；账户页面可读范围仍需登录实测。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-terms"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
     "id": "rule.hsbc-hk.rewardcash.channel-1",
     "revision": 1,
     "revisionId": "rule.hsbc-hk.rewardcash.channel-1@2026-10-27.1",
@@ -4280,6 +4501,69 @@
     "personalState": "not-in-public-knowledge"
   },
   {
+    "id": "rule.hsbc-hk.rewardcash.channel-2",
+    "revision": 2,
+    "revisionId": "rule.hsbc-hk.rewardcash.channel-2@2026-12-18.2",
+    "supersedes": "rule.hsbc-hk.rewardcash.channel-2@2026-10-27.1",
+    "status": "published",
+    "kind": "channel-capability",
+    "productIds": [],
+    "market": {
+      "country": "HK",
+      "issuer": "HSBC"
+    },
+    "category": "channel",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.hsbc-rewardcash"
+    ],
+    "content": {
+      "title": "EveryMile／Privé 兑换",
+      "summary": "商品或里数兑换须通过Reward+，不能通过网银。",
+      "howToUse": [
+        "核对适用卡种及官方条款。",
+        "商品或里数兑换须通过Reward+，不能通过网银。",
+        "执行前核对个人账户状态；知识库不自动执行登记、付款或转点。"
+      ]
+    },
+    "terms": {
+      "channel": "app-only",
+      "liveAccountVerified": false
+    },
+    "validity": {
+      "effectiveFrom": "2026-10-12",
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "商品或里数兑换须通过Reward+，不能通过网银。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-terms",
+        "hsbc-redeem"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
     "id": "rule.hsbc-hk.rewardcash.channel-3",
     "revision": 1,
     "revisionId": "rule.hsbc-hk.rewardcash.channel-3@2026-10-27.1",
@@ -4337,6 +4621,68 @@
     "review": {
       "checkedAt": "2026-10-27",
       "reviewAfter": "2026-11-26",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.hsbc-hk.rewardcash.channel-3",
+    "revision": 2,
+    "revisionId": "rule.hsbc-hk.rewardcash.channel-3@2026-12-18.2",
+    "supersedes": "rule.hsbc-hk.rewardcash.channel-3@2026-10-27.1",
+    "status": "published",
+    "kind": "channel-capability",
+    "productIds": [],
+    "market": {
+      "country": "HK",
+      "issuer": "HSBC"
+    },
+    "category": "channel",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.hsbc-rewardcash"
+    ],
+    "content": {
+      "title": "独立奖赏钱账户",
+      "summary": "信息查看及兑换均仅限Reward+。",
+      "howToUse": [
+        "核对适用卡种及官方条款。",
+        "信息查看及兑换均仅限Reward+。",
+        "执行前核对个人账户状态；知识库不自动执行登记、付款或转点。"
+      ]
+    },
+    "terms": {
+      "channel": "app-only",
+      "liveAccountVerified": false
+    },
+    "validity": {
+      "effectiveFrom": "2026-10-12",
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "信息查看及兑换均仅限Reward+。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-terms"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
@@ -4461,6 +4807,68 @@
     "review": {
       "checkedAt": "2026-10-27",
       "reviewAfter": "2026-11-26",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.hsbc-hk.rewardcash.channel-5",
+    "revision": 2,
+    "revisionId": "rule.hsbc-hk.rewardcash.channel-5@2026-12-18.2",
+    "supersedes": "rule.hsbc-hk.rewardcash.channel-5@2026-10-27.1",
+    "status": "published",
+    "kind": "channel-capability",
+    "productIds": [],
+    "market": {
+      "country": "HK",
+      "issuer": "HSBC"
+    },
+    "category": "channel",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.hsbc-rewardcash"
+    ],
+    "content": {
+      "title": "合并与转移",
+      "summary": "不同卡种存在合并限制；EveryMile不能接收转入，也不能作为结算合并卡。",
+      "howToUse": [
+        "核对适用卡种及官方条款。",
+        "不同卡种存在合并限制；EveryMile不能接收转入，也不能作为结算合并卡。",
+        "执行前核对个人账户状态；知识库不自动执行登记、付款或转点。"
+      ]
+    },
+    "terms": {
+      "channel": "restricted",
+      "liveAccountVerified": false
+    },
+    "validity": {
+      "effectiveFrom": "2026-10-12",
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "不同卡种存在合并限制；EveryMile不能接收转入，也不能作为结算合并卡。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-terms"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
@@ -8366,6 +8774,85 @@
     "personalState": "not-in-public-knowledge"
   },
   {
+    "id": "rule.amex-hk-hk-the-platinum-card.dining",
+    "revision": 2,
+    "revisionId": "rule.amex-hk-hk-the-platinum-card.dining@2026-12-18.2",
+    "supersedes": "rule.amex-hk-hk-the-platinum-card.dining@2026-10-27.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-the-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "白金餐饮优惠",
+      "summary": "指定餐厅折扣和买一送一有商户、日期及预订限制；不是所有餐饮通用返现。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "指定餐厅折扣和买一送一有商户、日期及预订限制；不是所有餐饮通用返现。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "\"Two-For-One\" Dining Experience",
+      "summary": "Buy-one-get-one special set dinner menus at designated local fine dining restaurants; merchant, date and booking limits apply. It is not a general dining rebate.",
+      "howToUse": [
+        "Check the designated restaurants, menus and booking terms before you book."
+      ],
+      "quotes": [
+        {
+          "sourceId": "platinum-hk",
+          "text": "Enjoy buy-one-get-one special set dinner menus at designated local fine dining restaurants"
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "指定餐厅折扣和买一送一有商户、日期及预订限制；不是所有餐饮通用返现。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "platinum-hk"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
     "id": "rule.amex-hk-hk-the-platinum-card.earning-base",
     "revision": 1,
     "revisionId": "rule.amex-hk-hk-the-platinum-card.earning-base@2026-10-27.1",
@@ -8578,6 +9065,97 @@
     "review": {
       "checkedAt": "2026-10-27",
       "reviewAfter": "2026-11-26",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.amex-hk-hk-the-platinum-card.accelerator",
+    "revision": 2,
+    "revisionId": "rule.amex-hk-hk-the-platinum-card.accelerator@2026-12-18.2",
+    "supersedes": "rule.amex-hk-hk-the-platinum-card.accelerator@2026-10-27.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-the-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "最高9倍积分加速",
+      "summary": "需登记；外币、指定旅游和指定日常商户各有每季首15000港币范围，活动期以条款为准。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "需登记；外币、指定旅游和指定日常商户各有每季首15000港币范围，活动期以条款为准。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "\"Up to 9X\" Membership Rewards points Accelerator Program",
+      "summary": "After enrolment, extra points on foreign currency spending and at designated travel and everyday merchants, each on the first HK$15,000 per calendar quarter, from July 1, 2026 to December 31, 2027.",
+      "howToUse": [
+        "Enrol the card; if you enrolled on or before June 30, 2026, register again from July 1, 2026.",
+        "Each offer counts the first HK$15,000 billed per calendar quarter."
+      ],
+      "quotes": [
+        {
+          "sourceId": "platinum-hk-accelerator",
+          "text": "Eligible Card Members who enrolled in the program on or before June 30, 2026, are required to register again from July 1, 2026 to continue enjoying the offer."
+        },
+        {
+          "sourceId": "platinum-hk-accelerator",
+          "text": "can earn additional five (5) Membership Rewards points for every HK$1 equivalent spent in foreign currencies, up to the first HK$15,000 billed to enrolled Eligible Card Account per calendar quarter."
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "calendar-quarter",
+      "amount": null,
+      "currency": null,
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [
+        {
+          "field": "account.enrolled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "unparsedText": "需登记；外币、指定旅游和指定日常商户各有每季首15000港币范围，活动期以条款为准。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "platinum-hk-accelerator"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
@@ -9228,6 +9806,88 @@
     "review": {
       "checkedAt": "2026-10-27",
       "reviewAfter": "2027-01-25",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.amex-ca-ca-platinum-card.lounge",
+    "revision": 2,
+    "revisionId": "rule.amex-ca-ca-platinum-card.lounge@2026-12-18.2",
+    "supersedes": "rule.amex-ca-ca-platinum-card.lounge@2026-10-27.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-ca-ca-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex CA",
+      "country": "CA"
+    },
+    "category": "lounge",
+    "scenarioIds": [
+      "airport"
+    ],
+    "programmeIds": [
+      "programme.priority-pass",
+      "programme.plaza-premium"
+    ],
+    "content": {
+      "title": "2026 休息室准入",
+      "summary": "按现行加拿大白金休息室条款；2027起Plaza Premium和Priority Pass改为限次数及消费解锁。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "按现行加拿大白金休息室条款；2027起Plaza Premium和Priority Pass改为限次数及消费解锁。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-CA"
+    },
+    "original": {
+      "lang": "en-CA",
+      "title": "Lounge access in 2026",
+      "summary": "Through 2026 the current Canadian Platinum lounge terms apply; from January 1, 2027, Plaza Premium and Priority Pass access moves to a limited number of visits with a spend-based unlock.",
+      "howToUse": [
+        "Check the current lounge terms before you travel; plan for the 2027 change."
+      ],
+      "quotes": [
+        {
+          "sourceId": "platinum-ca-travel",
+          "text": "Effective, January 1, 2027, Platinum Cardmembers will receive a limited number of complimentary visits to Plaza Premium and Priority Pass lounges each year."
+        }
+      ]
+    },
+    "terms": {
+      "category": "lounge",
+      "period": "fixed-date",
+      "amount": null,
+      "currency": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "按现行加拿大白金休息室条款；2027起Plaza Premium和Priority Pass改为限次数及消费解锁。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "platinum-ca-travel"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
@@ -10357,6 +11017,90 @@
     "personalState": "not-in-public-knowledge"
   },
   {
+    "id": "rule.chase-us-united-quest.award-discount",
+    "revision": 2,
+    "revisionId": "rule.chase-us-united-quest.award-discount@2026-12-18.2",
+    "supersedes": "rule.chase-us-united-quest.award-discount@2026-10-27.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-united-quest"
+    ],
+    "market": {
+      "issuer": "Chase",
+      "country": "US"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "travel",
+      "airport"
+    ],
+    "programmeIds": [
+      "programme.united-mileageplus"
+    ],
+    "content": {
+      "title": "周年里程机票折扣",
+      "summary": "首周年起每年一张10000里程折扣；合资格美联航奖励机票及券有效期适用。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "首周年起每年一张10000里程折扣；合资格美联航奖励机票及券有效期适用。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Annual 10,000-mile award flight discount",
+      "summary": "From the first anniversary, a 10,000-mile discount each year toward an eligible United award flight.",
+      "howToUse": [
+        "Check the discount and its expiry in your MileagePlus account."
+      ],
+      "quotes": [
+        {
+          "sourceId": "quest-us",
+          "text": "annual 10,000-mile award flight discount"
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "account-anniversary",
+      "amount": null,
+      "currency": null,
+      "awardPoints": 10000,
+      "partner": "United MileagePlus"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "首周年起每年一张10000里程折扣；合资格美联航奖励机票及券有效期适用。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "quest-us"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
     "id": "rule.chase-us-united-quest.bags",
     "revision": 1,
     "revisionId": "rule.chase-us-united-quest.bags@2026-10-27.1",
@@ -10435,6 +11179,89 @@
     "review": {
       "checkedAt": "2026-10-27",
       "reviewAfter": "2026-11-26",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-united-quest.bags",
+    "revision": 2,
+    "revisionId": "rule.chase-us-united-quest.bags@2026-12-18.2",
+    "supersedes": "rule.chase-us-united-quest.bags@2026-10-27.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-united-quest"
+    ],
+    "market": {
+      "issuer": "Chase",
+      "country": "US"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "travel",
+      "airport"
+    ],
+    "programmeIds": [
+      "programme.united-mileageplus"
+    ],
+    "content": {
+      "title": "首两件托运行李",
+      "summary": "主卡及同预订一位同行，须符合购票用卡、MileagePlus关联和United执飞要求；不是所有航司通用。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "主卡及同预订一位同行，须符合购票用卡、MileagePlus关联和United执飞要求；不是所有航司通用。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Free first and second checked bags",
+      "summary": "The primary cardmember and one companion on the same reservation get first and second standard checked bags free on United-operated flights.",
+      "howToUse": [
+        "Buy the tickets with the card and add your MileagePlus number."
+      ],
+      "quotes": [
+        {
+          "sourceId": "quest-perks",
+          "text": "The primary Cardmember and one companion on the same reservation get their first and second standard checked bags free"
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "per-trip",
+      "amount": null,
+      "currency": null,
+      "partner": "United MileagePlus"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "主卡及同预订一位同行，须符合购票用卡、MileagePlus关联和United执飞要求；不是所有航司通用。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "quest-perks"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
@@ -11551,6 +12378,97 @@
     "personalState": "not-in-public-knowledge"
   },
   {
+    "id": "rule.chase-us-ihg-premier.travelbank",
+    "revision": 2,
+    "revisionId": "rule.chase-us-ihg-premier.travelbank@2026-12-18.2",
+    "supersedes": "rule.chase-us-ihg-premier.travelbank@2026-10-27.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-ihg-premier"
+    ],
+    "market": {
+      "issuer": "Chase",
+      "country": "US"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "travel",
+      "airport"
+    ],
+    "programmeIds": [
+      "programme.united-mileageplus"
+    ],
+    "content": {
+      "title": "United TravelBank",
+      "summary": "登记并关联MileagePlus，全年最高50美元；发放批次和有效期另核对。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "登记并关联MileagePlus，全年最高50美元；发放批次和有效期另核对。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "United TravelBank Cash",
+      "summary": "After registering the card with your MileagePlus account, a $25 United TravelBank deposit for each half-year, up to $50 a calendar year.",
+      "howToUse": [
+        "Register the card with your MileagePlus account.",
+        "Check each deposit and its expiry in your United account."
+      ],
+      "quotes": [
+        {
+          "sourceId": "ihg-holder",
+          "text": "Receive one $25 United ® TravelBank Cash deposit in your United MileagePlus ® account for January 1 to June 30, and another $25 deposit for July 1 to December 31"
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "calendar-year",
+      "amount": 50,
+      "currency": "USD",
+      "requiresEnrollment": true,
+      "partner": "United MileagePlus"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [
+        {
+          "field": "account.enrolled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "unparsedText": "登记并关联MileagePlus，全年最高50美元；发放批次和有效期另核对。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "ihg-holder"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
     "id": "rule.chase-us-ihg-premier.earning-other",
     "revision": 1,
     "revisionId": "rule.chase-us-ihg-premier.earning-other@2026-10-27.1",
@@ -11823,6 +12741,90 @@
     "review": {
       "checkedAt": "2026-10-27",
       "reviewAfter": "2026-11-26",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.boa-us-atmos-rewards-summit-visa-infinite.companion",
+    "revision": 2,
+    "revisionId": "rule.boa-us-atmos-rewards-summit-visa-infinite.companion@2026-12-18.2",
+    "supersedes": "rule.boa-us-atmos-rewards-summit-visa-infinite.companion@2026-10-27.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "boa-us-atmos-rewards-summit-visa-infinite"
+    ],
+    "market": {
+      "issuer": "BOA",
+      "country": "US"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "travel",
+      "airport"
+    ],
+    "programmeIds": [
+      "programme.atmos-rewards"
+    ],
+    "content": {
+      "title": "周年 Global Companion Award",
+      "summary": "周年25000积分同行奖励需同一行程及积分预订；不是现金机票，税费仍须付。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "周年25000积分同行奖励需同一行程及积分预订；不是现金机票，税费仍须付。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Global Companion Award",
+      "summary": "Each account anniversary, a 25,000-point Global Companion Award for a companion on the same itinerary when booking with Atmos Rewards points; it is not a cash fare, and taxes and fees still apply.",
+      "howToUse": [
+        "Book the companion on the same itinerary using points."
+      ],
+      "quotes": [
+        {
+          "sourceId": "atmos-fee",
+          "text": "Each account anniversary, receive a 25,000-point Global Companion Award for a travel companion on the same itinerary, when booking travel using your Atmos Rewards points, plus receive 10,000 status points."
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "account-anniversary",
+      "amount": null,
+      "currency": null,
+      "awardPoints": 25000,
+      "partner": "Atmos Rewards"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "周年25000积分同行奖励需同一行程及积分预订；不是现金机票，税费仍须付。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "atmos-fee"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
@@ -12634,6 +13636,89 @@
     "personalState": "not-in-public-knowledge"
   },
   {
+    "id": "rule.boa-us-customized-cash-rewards-visa-signature.first-year",
+    "revision": 2,
+    "revisionId": "rule.boa-us-customized-cash-rewards-visa-signature.first-year@2026-12-18.2",
+    "supersedes": "rule.boa-us-customized-cash-rewards-visa-signature.first-year@2026-10-27.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "boa-us-customized-cash-rewards-visa-signature"
+    ],
+    "market": {
+      "issuer": "BOA",
+      "country": "US"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "新申请首年类别加成",
+      "summary": "官网6%只属特定新开户首年优惠，需个人offer证据；旧卡和转产品不得自动套用。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "官网6%只属特定新开户首年优惠，需个人offer证据；旧卡和转产品不得自动套用。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "First-year choice category boost",
+      "summary": "The 6% rate is a first-year offer for new accounts; after the first year the choice category earns 3%. Existing or converted cards need their own offer evidence.",
+      "howToUse": [
+        "Do not assume 6% unless your own offer shows it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "boa-cash-us",
+          "text": "6% cash back in the category of your choice – for the first year."
+        },
+        {
+          "sourceId": "boa-cash-us",
+          "text": "After the first year from account opening, you'll earn 3% cash back on purchases in your choice category."
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "activation-based",
+      "amount": null,
+      "currency": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "官网6%只属特定新开户首年优惠，需个人offer证据；旧卡和转产品不得自动套用。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "boa-cash-us"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
     "id": "rule.hsbc-hk-hk-red-credit-card.fee-primary",
     "revision": 1,
     "revisionId": "rule.hsbc-hk-hk-red-credit-card.fee-primary@2026-10-27.1",
@@ -12969,6 +14054,86 @@
     "review": {
       "checkedAt": "2026-10-27",
       "reviewAfter": "2026-11-26",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.hsbc-hk-hk-red-credit-card.hkexpress",
+    "revision": 2,
+    "revisionId": "rule.hsbc-hk-hk-red-credit-card.hkexpress@2026-12-18.2",
+    "supersedes": "rule.hsbc-hk-hk-red-credit-card.hkexpress@2026-10-27.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "hsbc-hk-hk-red-credit-card"
+    ],
+    "market": {
+      "issuer": "HSBC HK",
+      "country": "HK"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "travel",
+      "airport"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "HK Express 机上饮品",
+      "summary": "实体卡购买至少30港币机上食品可享指定饮品；航班及活动细则适用。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "实体卡购买至少30港币机上食品可享指定饮品；航班及活动细则适用。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "HK Express in-flight drink",
+      "summary": "A complimentary drink (up to HKD25) when you use the physical card to buy in-flight food of HKD30 or more on HK Express flights.",
+      "howToUse": [
+        "Pay with the physical card, not a digital wallet, and buy at least HKD30 of in-flight food."
+      ],
+      "quotes": [
+        {
+          "sourceId": "hsbc-red",
+          "text": "Enjoy a complimentary drink (valued at up to HKD25) when you use your physical card to purchase any in-flight food priced at HKD30 or above on HK Express flights."
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "实体卡购买至少30港币机上食品可享指定饮品；航班及活动细则适用。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-red"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
@@ -13321,6 +14486,85 @@
     "review": {
       "checkedAt": "2026-10-27",
       "reviewAfter": "2026-11-26",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.hsbc-hk-hk-pulse-dual-currency-diamond.fx",
+    "revision": 2,
+    "revisionId": "rule.hsbc-hk-hk-pulse-dual-currency-diamond.fx@2026-12-18.2",
+    "supersedes": "rule.hsbc-hk-hk-pulse-dual-currency-diamond.fx@2026-10-27.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "hsbc-hk-hk-pulse-dual-currency-diamond"
+    ],
+    "market": {
+      "issuer": "HSBC HK",
+      "country": "HK"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "指定币种交易费豁免",
+      "summary": "人民币及澳门币交易有指定外币手续费豁免；不等于所有外币免费。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "人民币及澳门币交易有指定外币手续费豁免；不等于所有外币免费。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Foreign currency transaction fee waiver",
+      "summary": "The 1.95% transaction fee is waived for transactions in renminbi and Macau patacas; other foreign currencies are not covered by this waiver.",
+      "howToUse": [
+        "Only renminbi and Macau pataca transactions are waived; check other currencies separately."
+      ],
+      "quotes": [
+        {
+          "sourceId": "hsbc-pulse",
+          "text": "Save the 1.95% transaction fee for transactions in Renminbi"
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "人民币及澳门币交易有指定外币手续费豁免；不等于所有外币免费。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-pulse"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
@@ -13679,6 +14923,85 @@
     "review": {
       "checkedAt": "2026-10-27",
       "reviewAfter": "2026-11-26",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.hsbc-hk-hk-premier-credit-card.dining",
+    "revision": 2,
+    "revisionId": "rule.hsbc-hk-hk-premier-credit-card.dining@2026-12-18.2",
+    "supersedes": "rule.hsbc-hk-hk-premier-credit-card.dining@2026-10-27.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "hsbc-hk-hk-premier-credit-card"
+    ],
+    "market": {
+      "issuer": "HSBC HK",
+      "country": "HK"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "精选餐饮买一送一",
+      "summary": "指定餐厅及菜单，预订和日期限制适用；不是现金抵扣。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "指定餐厅及菜单，预订和日期限制适用；不是现金抵扣。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Buy-1-get-1-free Michelin dining",
+      "summary": "Buy-1-get-1-free set lunch or dinner at selected Michelin-starred restaurants; booking and date limits apply. It is not a cash credit.",
+      "howToUse": [
+        "Check the selected restaurants, menus and booking terms."
+      ],
+      "quotes": [
+        {
+          "sourceId": "hsbc-premier",
+          "text": "Treat yourself and a friend with buy-1-get-1-free set lunch or dinner at selected Michelin-starred restaurants."
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "指定餐厅及菜单，预订和日期限制适用；不是现金抵扣。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-premier"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
@@ -14451,6 +15774,89 @@
     "personalState": "not-in-public-knowledge"
   },
   {
+    "id": "rule.hsbc-hk-hk-easy-credit-card.member-day",
+    "revision": 2,
+    "revisionId": "rule.hsbc-hk-hk-easy-credit-card.member-day@2026-12-18.2",
+    "supersedes": "rule.hsbc-hk-hk-easy-credit-card.member-day@2026-10-27.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "hsbc-hk-hk-easy-credit-card"
+    ],
+    "market": {
+      "issuer": "HSBC HK",
+      "country": "HK"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [
+      "programme.moneyback"
+    ],
+    "content": {
+      "title": "MoneyBack 会员日优惠",
+      "summary": "指定商户、日期及消费门槛，最高8%折扣；不是每天所有消费8%。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "指定商户、日期及消费门槛，最高8%折扣；不是每天所有消费8%。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "MoneyBack Member Day discount",
+      "summary": "Up to 8% off at PARKnSHOP, Watsons, Fortress and Watson's Wine on Member Day when the card is linked in the MoneyBack App; designated dates and merchants only.",
+      "howToUse": [
+        "Link the card in the MoneyBack App.",
+        "The discount is for Member Day at the designated merchants, not every purchase every day."
+      ],
+      "quotes": [
+        {
+          "sourceId": "hsbc-easy",
+          "text": "Enjoy up to 8% discount when you link your HSBC easy Credit Card / Visa Platinum Credit Card to the MoneyBack App and shop in person or online at PARKnSHOP, Watsons, Fortress and Watson’s Wine on Member Day."
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null,
+      "partner": "MoneyBack"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "指定商户、日期及消费门槛，最高8%折扣；不是每天所有消费8%。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-easy"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
     "id": "rule.hsbc-hk-hk-hsbc-visa-signature-card.fee-primary",
     "revision": 1,
     "revisionId": "rule.hsbc-hk-hk-hsbc-visa-signature-card.fee-primary@2026-10-27.1",
@@ -14788,6 +16194,91 @@
     "review": {
       "checkedAt": "2026-10-27",
       "reviewAfter": "2026-11-26",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.hsbc-hk-hk-hsbc-visa-signature-card.extra-rc",
+    "revision": 2,
+    "revisionId": "rule.hsbc-hk-hk-hsbc-visa-signature-card.extra-rc@2026-12-18.2",
+    "supersedes": "rule.hsbc-hk-hk-hsbc-visa-signature-card.extra-rc@2026-10-27.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "hsbc-hk-hk-hsbc-visa-signature-card"
+    ],
+    "market": {
+      "issuer": "HSBC HK",
+      "country": "HK"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.hsbc-rewardcash"
+    ],
+    "content": {
+      "title": "额外1.2%奖赏钱",
+      "summary": "最红自主奖赏计划内各类别额外3倍，即1.2%；与类别分配及上限一并核对。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "最红自主奖赏计划内各类别额外3倍，即1.2%；与类别分配及上限一并核对。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Extra 1.2% RewardCash",
+      "summary": "An extra 1.2% RewardCash (3X) on all categories of Red Hot Rewards of Your Choice; check it together with your category choice and caps.",
+      "howToUse": [
+        "Check your Red Hot Rewards of Your Choice category and its caps."
+      ],
+      "quotes": [
+        {
+          "sourceId": "hsbc-signature",
+          "text": "Enjoy an exclusive extra 1.2% RewardCash (3X)"
+        },
+        {
+          "sourceId": "hsbc-signature",
+          "text": "automatically on all categories of the Red Hot Rewards of Your Choice programme."
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "最红自主奖赏计划内各类别额外3倍，即1.2%；与类别分配及上限一并核对。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-signature"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
@@ -15273,6 +16764,91 @@
     "review": {
       "checkedAt": "2026-10-27",
       "reviewAfter": "2026-11-26",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.hsbc-hk-hk-hsbc-everymile-card.pay-with-rc",
+    "revision": 2,
+    "revisionId": "rule.hsbc-hk-hk-hsbc-everymile-card.pay-with-rc@2026-12-18.2",
+    "supersedes": "rule.hsbc-hk-hk-hsbc-everymile-card.pay-with-rc@2026-10-27.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "hsbc-hk-hk-hsbc-everymile-card"
+    ],
+    "market": {
+      "issuer": "HSBC HK",
+      "country": "HK"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.hsbc-rewardcash"
+    ],
+    "content": {
+      "title": "旅行消费 Pay with RC",
+      "summary": "指定旅行商户每1奖赏钱可抵1.25港币，需Reward+及合资格交易；不是所有RC或商户通用。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "指定旅行商户每1奖赏钱可抵1.25港币，需Reward+及合资格交易；不是所有RC或商户通用。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Pay with RC for travel",
+      "summary": "$1 RewardCash = HKD1.25 when you settle travel expenses at designated merchants with RewardCash through the Reward+ app.",
+      "howToUse": [
+        "Use the Pay with RC function in the HSBC Reward+ app, at designated travel merchants only."
+      ],
+      "quotes": [
+        {
+          "sourceId": "hsbc-everymile",
+          "text": "Enjoy exclusive 20% off ($1 RewardCash = HKD1.25) when you settle your travel expenses at designated merchants using your RewardCash."
+        },
+        {
+          "sourceId": "hsbc-everymile",
+          "text": "Use the 'Pay with RC' function on the HSBC Reward+ app with your HSBC EveryMile Credit Card now!"
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "指定旅行商户每1奖赏钱可抵1.25港币，需Reward+及合资格交易；不是所有RC或商户通用。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-everymile"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
@@ -15831,6 +17407,92 @@
     "personalState": "not-in-public-knowledge"
   },
   {
+    "id": "rule.amex-hk-hk-american-express-explorer-credit-card.local-bonus",
+    "revision": 2,
+    "revisionId": "rule.amex-hk-hk-american-express-explorer-credit-card.local-bonus@2026-12-18.2",
+    "supersedes": "rule.amex-hk-hk-american-express-explorer-credit-card.local-bonus@2026-10-27.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-american-express-explorer-credit-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "本地消费6倍积分",
+      "summary": "2026年7月2日至12月31日需登记；本地合资格交易最高每港币1元6积分，其他排除项适用。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "2026年7月2日至12月31日需登记；本地合资格交易最高每港币1元6积分，其他排除项适用。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "6X points on local spending",
+      "summary": "From July 2 to December 31, 2026, enrol in the Local Spend Bonus Program to earn up to 6 Membership Rewards points per HK$1 on eligible Hong Kong dollar transactions; other exclusions apply.",
+      "howToUse": [
+        "Enrol in the Local Spend Bonus Program before you rely on the rate."
+      ],
+      "quotes": [
+        {
+          "sourceId": "explorer-bonus",
+          "text": "From July 2 to December 31, 2026, enroll in the Local Spend Bonus Program to earn up to 6 Membership Rewards points for every HK$1 spent on eligible Hong Kong dollar transactions."
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "fixed-date",
+      "amount": null,
+      "currency": null,
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": "2026-07-02",
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [
+        {
+          "field": "account.enrolled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "unparsedText": "2026年7月2日至12月31日需登记；本地合资格交易最高每港币1元6积分，其他排除项适用。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "explorer-bonus"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
     "id": "rule.amex-hk-hk-american-express-explorer-credit-card.movies",
     "revision": 1,
     "revisionId": "rule.amex-hk-hk-american-express-explorer-credit-card.movies@2026-10-27.1",
@@ -15905,6 +17567,85 @@
     "review": {
       "checkedAt": "2026-10-27",
       "reviewAfter": "2026-11-26",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.amex-hk-hk-american-express-explorer-credit-card.movies",
+    "revision": 2,
+    "revisionId": "rule.amex-hk-hk-american-express-explorer-credit-card.movies@2026-12-18.2",
+    "supersedes": "rule.amex-hk-hk-american-express-explorer-credit-card.movies@2026-10-27.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-american-express-explorer-credit-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "entertainment"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "百老汇院线优惠",
+      "summary": "指定正价电影票9折；票种及渠道排除项须核对，不把折扣当回赠。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "指定正价电影票9折；票种及渠道排除项须核对，不把折扣当回赠。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Movie Privileges at Broadway Circuit",
+      "summary": "10% savings on regular priced 4DX, 3D, 2D and IMAX movie tickets at Broadway Circuit in Hong Kong; ticket and channel exclusions apply. It is a discount, not a rebate.",
+      "howToUse": [
+        "Check the ticket types and booking channels covered before you buy."
+      ],
+      "quotes": [
+        {
+          "sourceId": "explorer-hk",
+          "text": "10% savings on 4DX, 3D, 2D and IMAX regular priced movie tickets at Broadway Circuit in Hong Kong."
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "指定正价电影票9折；票种及渠道排除项须核对，不把折扣当回赠。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "explorer-hk"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
@@ -19800,6 +21541,160 @@
     }
   },
   {
+    "id": "rule.amex-us-us-american-express-gold-card.dining",
+    "revision": 3,
+    "revisionId": "rule.amex-us-us-american-express-gold-card.dining@2026-12-18.3",
+    "supersedes": "rule.amex-us-us-american-express-gold-card.dining@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-american-express-gold-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "每月餐饮抵扣",
+      "summary": "登记后每月合计最多10美元账单报销；仅当前指定美国合作商户，主副卡共享账户额度。",
+      "howToUse": [
+        "先由主卡或授权账户管理人登记，再向当前名单中的美国商户直接消费。",
+        "每月10美元是账户合计上限，不是每位附属卡各10美元；跨月交易以商户报送日期为准。",
+        "保留交易记录；可能需等8周到账，未到账不自动当成不合格。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "$120 Dining Credit",
+      "summary": "After enrollment, up to $10 in statement credits each month at participating U.S. partners; the monthly amount is shared by the account.",
+      "howToUse": [
+        "Enroll first, then pay a participating partner directly with the Gold Card.",
+        "$10 a month is an account total, not per additional card; credits can take up to 8 weeks."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-gold-guide-20261029",
+          "text": "earn up to $10 in statement credits monthly when you pay with the American Express Gold Card at Grubhub (including Seamless), Buffalo Wild Wings, Five Guys, The Cheesecake Factory, and Wonder. Enrollment required."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-month",
+      "amount": 10,
+      "currency": "USD",
+      "requiresEnrollment": true,
+      "annualMaximum": 120,
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "required",
+        "eligibleCountries": [
+          "US"
+        ],
+        "eligibleMerchants": [
+          "Grubhub（含Seamless）",
+          "Buffalo Wild Wings",
+          "Five Guys",
+          "The Cheesecake Factory",
+          "Wonder"
+        ],
+        "eligibleChannels": [
+          "美国参与商户直接店内消费",
+          "参与商户美国地点的直接线上订单"
+        ],
+        "excludedPurchases": [
+          "未在当前合作名单中的商户不能套用旧名单（如Goldbelly、Wine.com）"
+        ],
+        "conditionalPurchases": [
+          "第三方付款、电子钱包、商户收单方式可能导致交易无法识别"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": 56,
+          "timingBasis": "merchant-reported-date",
+          "deadlineTimeZone": null
+        },
+        "refundPolicy": "退货、退款、取消或修改交易可能导致报销不发放或被追回。",
+        "additionalCards": {
+          "eligible": true,
+          "sharesCap": true
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-gold-guide-20261029"
+          ],
+          "section": "$120 Dining Credit",
+          "access": "mixed",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [
+        {
+          "field": "account.enrolled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "unparsedText": "登记后每月合计最多10美元账单报销；仅当前指定美国合作商户，主副卡共享账户额度。；未在当前合作名单中的商户不能套用旧名单（如Goldbelly、Wine.com）；第三方付款、电子钱包、商户收单方式可能导致交易无法识别；退货、退款、取消或修改交易可能导致报销不发放或被追回。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-gold-guide-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "decisionFields": {
+      "enrollment": {
+        "value": "required",
+        "sourceId": "coupon-gold-guide-20261029",
+        "quote": "Enrollment required."
+      }
+    }
+  },
+  {
     "id": "rule.amex-us-us-american-express-gold-card.resy",
     "revision": 2,
     "revisionId": "rule.amex-us-us-american-express-gold-card.resy@2026-10-29.2",
@@ -19956,6 +21851,162 @@
     }
   },
   {
+    "id": "rule.amex-us-us-american-express-gold-card.resy",
+    "revision": 3,
+    "revisionId": "rule.amex-us-us-american-express-gold-card.resy@2026-12-18.3",
+    "supersedes": "rule.amex-us-us-american-express-gold-card.resy@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-american-express-gold-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [
+      "programme.resy"
+    ],
+    "content": {
+      "title": "Resy 餐饮抵扣",
+      "summary": "登记后1–6月、7–12月各最多50美元；美国交易时标注合资格的Resy/Tock商户与指定直接渠道，礼品卡不保证。",
+      "howToUse": [
+        "先登记并确认生效；查询付款当天的合资格标示，不把所有可订餐厅都视为合资格。",
+        "按半年共享50美元上限记录；普通餐厅礼品卡等边界消费不作到账保证。",
+        "Tock直接预付渠道有明确2026-09-15生效日，不倒推更早消费。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "$100 Resy Credit",
+      "summary": "After enrollment, up to $50 from January through June and $50 from July through December for eligible purchases at qualifying U.S. Resy restaurants.",
+      "howToUse": [
+        "Enroll through your Card account and check that the restaurant qualifies on the day you pay.",
+        "Each half-year allows up to $50; gift cards are not guaranteed to qualify."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-gold-guide-20261029",
+          "text": "That's up to $50 in statement credits from January through June and up to $50 in statement credits from July through December. Enrollment required through your Card Account."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 50,
+      "currency": "USD",
+      "requiresEnrollment": true,
+      "annualMaximum": 100,
+      "partner": "Resy",
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "required",
+        "eligibleCountries": [
+          "US"
+        ],
+        "eligibleMerchants": [
+          "付款时在Resy或Tock预订页标示合资格的美国餐饮场所"
+        ],
+        "eligibleChannels": [
+          "合资格美国商户直接付款",
+          "Resy.com / Resy App / Resy Pay",
+          "美国场所直接Tock预付预订或订金（2026-09-15起）"
+        ],
+        "excludedPurchases": [
+          "Resy餐厅管理软件",
+          "Resy品牌American Express礼品卡"
+        ],
+        "conditionalPurchases": [
+          "餐厅礼品卡、外送、餐饮外烩、活动第三方收单可能不获抵扣",
+          "登记处理可能需24小时；付款时须仍在合资格名单"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": 56,
+          "timingBasis": "merchant-reported-date",
+          "deadlineTimeZone": null
+        },
+        "refundPolicy": "退货、退款、取消或修改交易可能导致报销不发放或被追回。",
+        "additionalCards": {
+          "eligible": true,
+          "sharesCap": true
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-gold-guide-20261029"
+          ],
+          "section": "$100 Resy Credit",
+          "access": "mixed",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [
+        {
+          "field": "account.enrolled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "unparsedText": "登记后1–6月、7–12月各最多50美元；美国交易时标注合资格的Resy/Tock商户与指定直接渠道，礼品卡不保证。；Resy餐厅管理软件；Resy品牌American Express礼品卡；餐厅礼品卡、外送、餐饮外烩、活动第三方收单可能不获抵扣；登记处理可能需24小时；付款时须仍在合资格名单；退货、退款、取消或修改交易可能导致报销不发放或被追回。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-gold-guide-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "decisionFields": {
+      "enrollment": {
+        "value": "required",
+        "sourceId": "coupon-gold-guide-20261029",
+        "quote": "Enrollment required through your Card Account."
+      }
+    }
+  },
+  {
     "id": "rule.amex-us-us-american-express-gold-card.dunkin",
     "revision": 2,
     "revisionId": "rule.amex-us-us-american-express-gold-card.dunkin@2026-10-29.2",
@@ -20098,6 +22149,153 @@
     "review": {
       "checkedAt": "2026-10-29",
       "reviewAfter": "2026-11-28",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.amex-us-us-american-express-gold-card.dunkin",
+    "revision": 3,
+    "revisionId": "rule.amex-us-us-american-express-gold-card.dunkin@2026-12-18.3",
+    "supersedes": "rule.amex-us-us-american-express-gold-card.dunkin@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-american-express-gold-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [
+      "programme.dunkin"
+    ],
+    "content": {
+      "title": "Dunkin 抵扣",
+      "summary": "登记后美国Dunkin每月合计最多7美元；网上礼品卡和其他零售商的Dunkin产品不适用。",
+      "howToUse": [
+        "先登记，再向美国合资格Dunkin地点直接付款。",
+        "不要把网上礼品卡、第三方品牌商品，或社区充值经验记成官方保证。",
+        "按月7美元账户共享上限核对，预计到账最长8周。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "$84 Dunkin' Credit",
+      "summary": "After enrollment, up to $7 in statement credits each month when you pay with the Gold Card at U.S. Dunkin' locations.",
+      "howToUse": [
+        "Enroll, then pay at a U.S. Dunkin' location with the Gold Card.",
+        "Online gift cards and Dunkin' products sold by other retailers do not count."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-gold-guide-20261029",
+          "text": "Earn up to $7 in monthly statement credits after you pay with the American Express Gold Card at U.S. Dunkin' locations."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-month",
+      "amount": 7,
+      "currency": "USD",
+      "requiresEnrollment": true,
+      "annualMaximum": 84,
+      "partner": "Dunkin",
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "required",
+        "eligibleCountries": [
+          "US"
+        ],
+        "eligibleMerchants": [
+          "接受Amex的美国Dunkin地点"
+        ],
+        "eligibleChannels": [
+          "直接向合资格Dunkin地点消费"
+        ],
+        "excludedPurchases": [
+          "网上购买礼品卡",
+          "其他零售商出售的Dunkin品牌产品或礼品卡"
+        ],
+        "conditionalPurchases": [
+          "外送平台、外烩或机场/加油站等店中店可能无法识别",
+          "App储值充值与实体礼品卡本次未取得明确适用确认"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": 56,
+          "timingBasis": "merchant-reported-date",
+          "deadlineTimeZone": null
+        },
+        "refundPolicy": "退货、退款、取消或修改交易可能导致报销不发放或被追回。",
+        "additionalCards": {
+          "eligible": true,
+          "sharesCap": true
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-gold-guide-20261029"
+          ],
+          "section": "$84 Dunkin Credit",
+          "access": "mixed",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [
+        {
+          "field": "account.enrolled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "unparsedText": "登记后美国Dunkin每月合计最多7美元；网上礼品卡和其他零售商的Dunkin产品不适用。；网上购买礼品卡；其他零售商出售的Dunkin品牌产品或礼品卡；外送平台、外烩或机场/加油站等店中店可能无法识别；App储值充值与实体礼品卡本次未取得明确适用确认；退货、退款、取消或修改交易可能导致报销不发放或被追回。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-gold-guide-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
@@ -20263,6 +22461,166 @@
     }
   },
   {
+    "id": "rule.amex-us-us-american-express-gold-card.uber",
+    "revision": 3,
+    "revisionId": "rule.amex-us-us-american-express-gold-card.uber@2026-12-18.3",
+    "supersedes": "rule.amex-us-us-american-express-gold-card.uber@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-american-express-gold-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "ground-transport",
+      "dining"
+    ],
+    "programmeIds": [
+      "programme.uber"
+    ],
+    "content": {
+      "title": "Uber Cash",
+      "summary": "Gold主卡直接关联Uber后每月10美元Uber Cash；美国使用，开启Uber Cash并选Amex付款；月底夏威夷时间23:59到期。",
+      "howToUse": [
+        "在Uber账户直接添加合资格Gold卡，不通过电子钱包间接添加。",
+        "使用时开启Uber Cash并选择Amex付款；这是Uber余额而不是Amex账单报销。",
+        "当月赠额不结转；截止时区为夏威夷时间，账户实际余额仍需核对。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "$120 Uber Cash",
+      "summary": "Add the Gold Card to your Uber account to get $10 in Uber Cash each month for U.S. rides and orders when an Amex Card is selected; it expires at the end of each month.",
+      "howToUse": [
+        "Add the Gold Card to your Uber account directly.",
+        "Select an Amex Card for the transaction; this is Uber Cash, not a statement credit.",
+        "Uber Cash expires at 11:59 PM Hawaii Standard Time on the last day of each month and does not carry over."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-uber-amex-20261029",
+          "text": "The Amex Benefit is distributed to your Uber Cash balance in monthly increments of $10."
+        },
+        {
+          "sourceId": "coupon-uber-amex-20261029",
+          "text": "Uber Cash received through the Amex Benefit expires at 11:59 PM Hawaii Standard Time on the last day of each calendar month."
+        },
+        {
+          "sourceId": "coupon-gold-guide-20261029",
+          "text": "Just add your Card to your Uber account to start getting your monthly Uber Cash."
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "calendar-month",
+      "amount": 10,
+      "currency": "USD",
+      "partner": "Uber",
+      "annualMaximum": 120,
+      "coupon": {
+        "schema": 1,
+        "delivery": "wallet-credit",
+        "capScope": "primary-cardmember",
+        "enrollment": "link-card",
+        "eligibleCountries": [
+          "US"
+        ],
+        "eligibleMerchants": [
+          "Uber",
+          "Uber Eats",
+          "Postmates"
+        ],
+        "eligibleChannels": [
+          "Uber账户直接添加Gold卡；使用时开启Uber Cash并选择Amex付款"
+        ],
+        "excludedPurchases": [
+          "通过Apple Pay或PayPal等第三方方式添加Gold卡不能领取此权益",
+          "美国境外使用"
+        ],
+        "conditionalPurchases": [
+          "同一张合资格Gold卡只可在一个Uber账户领取；附属卡领取资格不应推断"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": false,
+        "posting": {
+          "maximumDays": null,
+          "timingBasis": "merchant-wallet",
+          "deadlineTimeZone": "Pacific/Honolulu"
+        },
+        "refundPolicy": "退款后Uber Cash的恢复及原到期日需在Uber账户核对。",
+        "additionalCards": {
+          "eligible": null,
+          "sharesCap": null
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-uber-amex-20261029",
+            "coupon-gold-guide-20261029"
+          ],
+          "section": "$120 Uber Cash / How It Works",
+          "access": "mixed",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Gold主卡直接关联Uber后每月10美元Uber Cash；美国使用，开启Uber Cash并选Amex付款；月底夏威夷时间23:59到期。；通过Apple Pay或PayPal等第三方方式添加Gold卡不能领取此权益；美国境外使用；同一张合资格Gold卡只可在一个Uber账户领取；附属卡领取资格不应推断；退款后Uber Cash的恢复及原到期日需在Uber账户核对。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-uber-amex-20261029",
+        "coupon-gold-guide-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "decisionFields": {
+      "enrollment": {
+        "value": "link-card",
+        "sourceId": "coupon-gold-guide-20261029",
+        "quote": "Just add your Card to your Uber account"
+      }
+    }
+  },
+  {
     "id": "rule.amex-us-us-hilton-honors-aspire-card.flight",
     "revision": 2,
     "revisionId": "rule.amex-us-us-hilton-honors-aspire-card.flight@2026-10-29.2",
@@ -20414,6 +22772,157 @@
     }
   },
   {
+    "id": "rule.amex-us-us-hilton-honors-aspire-card.flight",
+    "revision": 3,
+    "revisionId": "rule.amex-us-us-hilton-honors-aspire-card.flight@2026-12-18.3",
+    "supersedes": "rule.amex-us-us-hilton-honors-aspire-card.flight@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-hilton-honors-aspire-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "travel",
+      "airport"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "机票抵扣",
+      "summary": "每自然季合计最多50美元机票账单抵扣；航空公司或Amex直接机票渠道，包机、私人飞机、度假套票航班排除。",
+      "howToUse": [
+        "确认是定期客运机票以及航空公司或Amex直接购票渠道。",
+        "每季50美元按账户合计；不是全年200美元可一次使用，也不等同白金卡航空杂费抵扣。",
+        "商户报送日期可能影响归季；到账最长可达12周。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Flight credit",
+      "summary": "Up to $50 each calendar quarter and at most $200 a calendar year per account for flights bought from airlines or Amex Travel; charter, private jet and vacation-package flights are excluded.",
+      "howToUse": [
+        "Buy flights directly from an airline or through Amex Travel with the card."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-aspire-terms-20261218",
+          "text": "can receive up to a total of $50 in statement credits each calendar quarter, for up to $200 annually for eligible purchases of airfare made directly with an airline"
+        },
+        {
+          "sourceId": "coupon-aspire-terms-20261218",
+          "text": "Eligible purchases do not include purchases of: charter flights, private jet flights, or flights that are part of vacation packages."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-quarter",
+      "amount": 50,
+      "currency": "USD",
+      "annualMaximum": 200,
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "unknown",
+        "eligibleCountries": [],
+        "eligibleMerchants": [],
+        "eligibleChannels": [
+          "航空公司直接销售的定期客运航班机票",
+          "AmexTravel.com",
+          "Amex Travel App"
+        ],
+        "excludedPurchases": [
+          "包机",
+          "私人飞机",
+          "度假套票中的航班"
+        ],
+        "conditionalPurchases": [
+          "其他第三方渠道可能不符合；不把Travel Bank储值经验当作官方机票条款"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": 84,
+          "timingBasis": "merchant-reported-date",
+          "deadlineTimeZone": null
+        },
+        "refundPolicy": "退货、退款、取消或修改交易可能导致抵扣不发放或被追回。",
+        "additionalCards": {
+          "eligible": true,
+          "sharesCap": true
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-aspire-terms-20261218"
+          ],
+          "section": "$200 Flight Credit",
+          "access": "official-indexed-terms",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。",
+            "原始权益端点直接读取403；本批依据官方可索引条款，尚未完整核对所有支付例外。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每自然季合计最多50美元机票账单抵扣；航空公司或Amex直接机票渠道，包机、私人飞机、度假套票航班排除。；包机；私人飞机；度假套票中的航班；其他第三方渠道可能不符合；不把Travel Bank储值经验当作官方机票条款；退货、退款、取消或修改交易可能导致抵扣不发放或被追回。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-aspire-terms-20261218"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "decisionFields": {
+      "excludedPurchases": {
+        "value": [
+          "charter-flight",
+          "private-jet-flight",
+          "vacation-package-flight"
+        ],
+        "sourceId": "coupon-aspire-terms-20261218",
+        "quote": "Eligible purchases do not include purchases of: charter flights, private jet flights, or flights that are part of vacation packages."
+      }
+    }
+  },
+  {
     "id": "rule.amex-us-us-hilton-honors-aspire-card.resort",
     "revision": 2,
     "revisionId": "rule.amex-us-us-hilton-honors-aspire-card.resort@2026-10-29.2",
@@ -20557,6 +23066,154 @@
           "direct"
         ],
         "sourceId": "coupon-aspire-resort-20261029",
+        "quote": "eligible purchases made directly with participating Hilton Resorts"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-us-us-hilton-honors-aspire-card.resort",
+    "revision": 3,
+    "revisionId": "rule.amex-us-us-hilton-honors-aspire-card.resort@2026-12-18.3",
+    "supersedes": "rule.amex-us-us-hilton-honors-aspire-card.resort@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-hilton-honors-aspire-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "hotel-stay"
+    ],
+    "programmeIds": [
+      "programme.hilton-honors"
+    ],
+    "content": {
+      "title": "Hilton Resort 抵扣",
+      "summary": "1–6月和7–12月各最多200美元；仅参与Hilton Resort直接合资格消费；预付不可退房价及SLH排除，店内杂费须挂房账。",
+      "howToUse": [
+        "先核对酒店是否在Aspire Resort Credit参与名单，不能只看Hilton品牌。",
+        "核对房价不是Advance Purchase或Non-Refundable；餐饮和水疗须挂房账并用Aspire结算。",
+        "按半年200美元账户上限管理；名单和实际到账仍需核对。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "$400 Hilton Resort Credit",
+      "summary": "Up to $200 from January through June and $200 from July through December for eligible purchases directly with participating Hilton Resorts.",
+      "howToUse": [
+        "Charge resort purchases to the room and pay directly with the resort; prepaid non-refundable rates are excluded."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-aspire-terms-20261218",
+          "text": "Basic Hilton Honors American Express Aspire Card Members can receive up to a total of $200 in statement credits semi-annually (January through June; and July through December), for up to $400 back annually for eligible purchases made directly with participating Hilton Resorts on their Card Account."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 200,
+      "currency": "USD",
+      "annualMaximum": 400,
+      "partner": "Hilton Honors",
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "unknown",
+        "eligibleCountries": [],
+        "eligibleMerchants": [
+          "Hilton Aspire Resort Credit官方名单内参与度假酒店"
+        ],
+        "eligibleChannels": [
+          "直接向参与Resort付款",
+          "餐饮/水疗等杂费先挂房账，再以Aspire结算"
+        ],
+        "excludedPurchases": [
+          "非参与名单的普通Hilton酒店",
+          "SLH酒店",
+          "Advance Purchase或Non-Refundable房价"
+        ],
+        "conditionalPurchases": [
+          "餐厅/水疗直接结账，未挂房账时不保证符合"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": null,
+          "timingBasis": "unknown",
+          "deadlineTimeZone": null
+        },
+        "refundPolicy": "退款、取消和改订后的处理仍须核对原条款；不推定退款恢复额度。",
+        "additionalCards": {
+          "eligible": null,
+          "sharesCap": true
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-aspire-terms-20261218"
+          ],
+          "section": "$400 Hilton Resort Credit",
+          "access": "official-indexed-terms",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。",
+            "原始条款端点直接读取403；附属卡细节、到账窗口及退款处理需补充可直接读取的官方条款。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "1–6月和7–12月各最多200美元；仅参与Hilton Resort直接合资格消费；预付不可退房价及SLH排除，店内杂费须挂房账。；非参与名单的普通Hilton酒店；SLH酒店；Advance Purchase或Non-Refundable房价；餐厅/水疗直接结账，未挂房账时不保证符合；退款、取消和改订后的处理仍须核对原条款；不推定退款恢复额度。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-aspire-terms-20261218"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "decisionFields": {
+      "channels": {
+        "value": [
+          "direct"
+        ],
+        "sourceId": "coupon-aspire-terms-20261218",
         "quote": "eligible purchases made directly with participating Hilton Resorts"
       }
     }
@@ -20726,6 +23383,170 @@
     }
   },
   {
+    "id": "rule.chase-us-sapphire-reserve.edit",
+    "revision": 3,
+    "revisionId": "rule.chase-us-sapphire-reserve.edit@2026-12-18.3",
+    "supersedes": "rule.chase-us-sapphire-reserve.edit@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-sapphire-reserve"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "travel",
+      "hotel-stay"
+    ],
+    "programmeIds": [
+      "programme.the-edit"
+    ],
+    "content": {
+      "title": "The Edit 酒店抵扣",
+      "summary": "自然年合计500美元，每笔最多250美元；Chase Travel的The Edit预付Pay Now至少两晚，抵扣部分不赚点。",
+      "howToUse": [
+        "在Chase Travel确认The Edit、至少两晚及Pay Now预付。",
+        "2026年起按自然年500美元，每笔最多250美元，不套用半年规则。",
+        "以东部时间周期末及交易处理为准；取消或修改可能追回报销。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "$500 Credit for stays with The Edit",
+      "summary": "Up to $250 per qualifying purchase and $500 per calendar year for prepaid \"Pay Now\" stays of 2 nights or more booked with The Edit by Chase Travel; covered amounts earn no points.",
+      "howToUse": [
+        "Book a property in The Edit through Chase Travel as a prepaid \"Pay Now\" stay of at least 2 nights.",
+        "Count the credit by calendar year: up to $250 per purchase and $500 a year in total.",
+        "Credit periods end at 11:59 PM ET; returns, cancellations or changes can reverse the credit."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-csr-terms-20261029",
+          "text": "Starting 1/1/2026 a statement credit of up to $250 will be automatically applied to your account for qualifying purchases with The Edit by Chase Travel, for a total maximum accumulation of $500 in statement credits each calendar year."
+        },
+        {
+          "sourceId": "coupon-csr-terms-20261029",
+          "text": "Qualifying purchases are when you or an authorized user of the account use the card for pre-paid \"Pay Now\" stays of 2 nights or more."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-year",
+      "amount": 500,
+      "currency": "USD",
+      "perTransactionCap": 250,
+      "requiresEnrollment": false,
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "not-required",
+        "eligibleCountries": [],
+        "eligibleMerchants": [
+          "Chase Travel中The Edit参与酒店"
+        ],
+        "eligibleChannels": [
+          "Chase Travel预付Pay Now住宿"
+        ],
+        "excludedPurchases": [
+          "少于两晚",
+          "非The Edit预订",
+          "非预付Pay Now预订"
+        ],
+        "conditionalPurchases": [
+          "商户处理延误可能跨期；抵扣部分不赚积分"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": 28,
+          "timingBasis": "merchant-reported-date",
+          "deadlineTimeZone": "America/New_York"
+        },
+        "refundPolicy": "退货、取消、修改及获抵扣后90天内关户可能追回报销；不推定恢复额度。",
+        "additionalCards": {
+          "eligible": true,
+          "sharesCap": true
+        },
+        "minimumNights": 2,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-csr-terms-20261029"
+          ],
+          "section": "$500 Credit for stays with The Edit",
+          "access": "official-page",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "自然年合计500美元，每笔最多250美元；Chase Travel的The Edit预付Pay Now至少两晚，抵扣部分不赚点。；少于两晚；非The Edit预订；非预付Pay Now预订；商户处理延误可能跨期；抵扣部分不赚积分；退货、取消、修改及获抵扣后90天内关户可能追回报销；不推定恢复额度。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-csr-terms-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "decisionFields": {
+      "channels": {
+        "value": [
+          "portal"
+        ],
+        "sourceId": "coupon-csr-terms-20261029",
+        "quote": "qualifying purchases with The Edit by Chase Travel",
+        "via": "The Edit by Chase Travel"
+      },
+      "minimumNights": {
+        "value": 2,
+        "sourceId": "coupon-csr-terms-20261029",
+        "quote": "stays of 2 nights or more"
+      },
+      "prepaidOnly": {
+        "value": true,
+        "sourceId": "coupon-csr-terms-20261029",
+        "quote": "pre-paid \"Pay Now\" stays"
+      }
+    }
+  },
+  {
     "id": "rule.chase-us-sapphire-reserve.dining",
     "revision": 2,
     "revisionId": "rule.chase-us-sapphire-reserve.dining@2026-10-29.2",
@@ -20864,6 +23685,149 @@
     "review": {
       "checkedAt": "2026-10-29",
       "reviewAfter": "2026-11-28",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-sapphire-reserve.dining",
+    "revision": 3,
+    "revisionId": "rule.chase-us-sapphire-reserve.dining@2026-12-18.3",
+    "supersedes": "rule.chase-us-sapphire-reserve.dining@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-sapphire-reserve"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "指定餐厅抵扣",
+      "summary": "每半年最多150美元；仅指定餐厅直接可识别消费；礼品卡、商品和第三方外送等不符合。",
+      "howToUse": [
+        "核对当前参与名单和直接收单，不把所有OpenTable餐厅视为合资格。",
+        "每半年150美元，东部时间6月30日/12月31日23:59结束。",
+        "预订资格与报销交易条件分别核对；最迟可能4周到账。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "$300 Annual Dining Credit",
+      "summary": "Up to $150 from January through June and $150 from July through December for dining purchases at select restaurants.",
+      "howToUse": [
+        "Check the current list of select restaurants before you go; not every OpenTable restaurant qualifies.",
+        "Each half-year allows up to $150; credits can take up to 4 weeks to post."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-csr-terms-20261029",
+          "text": "A statement credit will be automatically applied to your account for dining purchases at select restaurants up to a maximum accumulation of $150 in statement credits from January 1 through June 30 and up to $150 from July 1 through December 31"
+        },
+        {
+          "sourceId": "coupon-csr-terms-20261029",
+          "text": "For more information, including the list of select restaurants, go to https://www.opentable.com/sapphire-reserve-exclusive-tables"
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 150,
+      "currency": "USD",
+      "annualMaximum": 300,
+      "bankAliases": [
+        "$300 Annual Dining Credit*"
+      ],
+      "requiresEnrollment": false,
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "not-required",
+        "eligibleCountries": [],
+        "eligibleMerchants": [
+          "Sapphire Reserve Exclusive Tables当前指定餐厅"
+        ],
+        "eligibleChannels": [
+          "直接向指定餐厅付款"
+        ],
+        "excludedPurchases": [
+          "礼品卡",
+          "商品",
+          "第三方支付处理或外送平台交易"
+        ],
+        "conditionalPurchases": [
+          "名单可能变化；商户处理延误可能跨期"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": 28,
+          "timingBasis": "merchant-reported-date",
+          "deadlineTimeZone": "America/New_York"
+        },
+        "refundPolicy": "退货、取消、修改及获抵扣后90天内关户可能追回报销；不推定恢复额度。",
+        "additionalCards": {
+          "eligible": true,
+          "sharesCap": true
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-csr-terms-20261029"
+          ],
+          "section": "$300 Annual Dining Credit",
+          "access": "official-page",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每半年最多150美元；仅指定餐厅直接可识别消费；礼品卡、商品和第三方外送等不符合。；礼品卡；商品；第三方支付处理或外送平台交易；名单可能变化；商户处理延误可能跨期；退货、取消、修改及获抵扣后90天内关户可能追回报销；不推定恢复额度。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-csr-terms-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
@@ -21013,6 +23977,155 @@
     "review": {
       "checkedAt": "2026-10-29",
       "reviewAfter": "2026-11-28",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-sapphire-reserve.doordash-general",
+    "revision": 3,
+    "revisionId": "rule.chase-us-sapphire-reserve.doordash-general@2026-12-18.3",
+    "supersedes": "rule.chase-us-sapphire-reserve.doordash-general@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-sapphire-reserve"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "dining",
+      "shopping"
+    ],
+    "programmeIds": [
+      "programme.doordash"
+    ],
+    "content": {
+      "title": "DoorDash 通用优惠",
+      "summary": "每月一张15美元结账券，单笔使用；未用足作废，费用/税/小费不抵，退款不返券。",
+      "howToUse": [
+        "先确认该CSR的DashPass有效并以同一卡付款；结账手动选择折扣。",
+        "15美元券一次使用，订单小计不足15美元的余值会失效。",
+        "当月不结转，券兑换后退款不返券；不要用总金额差额推算还剩几张券。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "$15 monthly DoorDash promotion",
+      "summary": "With an activated Reserve DashPass membership, a $15 off promotion each calendar month on one qualifying DoorDash order; it applies to the subtotal only.",
+      "howToUse": [
+        "Keep the DashPass membership activated through this card and pay with the same card.",
+        "The $15 promotion is used on one order; it does not cover fees, taxes or gratuity.",
+        "Unused promotions do not roll over; do not work out remaining promotions from totals."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-csr-terms-20261029",
+          "text": "you will receive a $15 off promotion each calendar month at checkout on one qualifying order on DoorDash as long as you remain enrolled in a DashPass membership"
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "calendar-month",
+      "amount": 15,
+      "currency": "USD",
+      "requiresEnrollment": true,
+      "partner": "DoorDash",
+      "coupon": {
+        "schema": 1,
+        "delivery": "checkout-discount",
+        "capScope": "person",
+        "enrollment": "required",
+        "eligibleCountries": [
+          "US"
+        ],
+        "eligibleMerchants": [
+          "DoorDash合资格订单商户"
+        ],
+        "eligibleChannels": [
+          "以该CSR激活DashPass后，在DoorDash结账选择折扣并使用同一卡付款"
+        ],
+        "excludedPurchases": [
+          "礼品卡",
+          "配送/服务等费用、税费及小费",
+          "电子钱包或第三方支付账户"
+        ],
+        "conditionalPurchases": [
+          "仅从订单商品小计抵扣；非所有商户与品牌参与"
+        ],
+        "redemption": {
+          "mode": "single-coupon",
+          "couponsPerPeriod": 1,
+          "perCouponAmount": 15,
+          "separateOrders": true,
+          "unusedPortionForfeited": true
+        },
+        "carryover": false,
+        "posting": {
+          "maximumDays": 0,
+          "timingBasis": "checkout",
+          "deadlineTimeZone": null
+        },
+        "refundPolicy": "券一旦兑换，即使订单退款或平台退余额，也不会返还该券。",
+        "additionalCards": {
+          "eligible": null,
+          "sharesCap": null
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-csr-terms-20261029"
+          ],
+          "section": "$15 Monthly Promotion",
+          "access": "official-page",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。",
+            "条款按每人每月兑换次数限制；不能据此推断每张附属卡另有一套券。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [
+        {
+          "field": "account.enrolled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "unparsedText": "每月一张15美元结账券，单笔使用；未用足作废，费用/税/小费不抵，退款不返券。；礼品卡；配送/服务等费用、税费及小费；电子钱包或第三方支付账户；仅从订单商品小计抵扣；非所有商户与品牌参与；券一旦兑换，即使订单退款或平台退余额，也不会返还该券。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-csr-terms-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
@@ -21171,6 +24284,159 @@
     "personalState": "not-in-public-knowledge"
   },
   {
+    "id": "rule.chase-us-sapphire-reserve.doordash-retail",
+    "revision": 3,
+    "revisionId": "rule.chase-us-sapphire-reserve.doordash-retail@2026-12-18.3",
+    "supersedes": "rule.chase-us-sapphire-reserve.doordash-retail@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-sapphire-reserve"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [
+      "programme.doordash"
+    ],
+    "content": {
+      "title": "DoorDash 非餐饮优惠",
+      "summary": "每月两张各10美元非餐饮券，须分两单；单券未用足作废，费用/税/小费不抵，退款不返券。",
+      "howToUse": [
+        "先确认该CSR的DashPass有效并以同一卡付款；结账手动选择折扣。",
+        "每张券只用一单；两张10美元券不能合成一张20美元券。",
+        "当月不结转，券兑换后退款不返券；不要用总金额差额推算还剩几张券。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Two $10 monthly DoorDash non-restaurant promotions",
+      "summary": "With an activated Reserve DashPass membership, two $10 off promotions each calendar month on qualifying non-restaurant DoorDash orders; each must be used on a separate order.",
+      "howToUse": [
+        "Keep the DashPass membership activated through this card and pay with the same card.",
+        "Use each $10 promotion on its own non-restaurant order; the two cannot be combined into $20.",
+        "Unused promotions do not roll over."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-csr-terms-20261029",
+          "text": "you will receive two (2) $10 off promotions each calendar month at checkout on one qualifying non-restaurant order on DoorDash"
+        },
+        {
+          "sourceId": "coupon-csr-terms-20261029",
+          "text": "Each discount must be used on a separate order."
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "calendar-month",
+      "amount": 10,
+      "currency": "USD",
+      "requiresEnrollment": true,
+      "quantity": 2,
+      "partner": "DoorDash",
+      "coupon": {
+        "schema": 1,
+        "delivery": "checkout-discount",
+        "capScope": "person",
+        "enrollment": "required",
+        "eligibleCountries": [
+          "US"
+        ],
+        "eligibleMerchants": [
+          "DoorDash合资格非餐饮商户"
+        ],
+        "eligibleChannels": [
+          "以该CSR激活DashPass后，在DoorDash结账选择折扣并使用同一卡付款"
+        ],
+        "excludedPurchases": [
+          "礼品卡",
+          "配送/服务等费用、税费及小费",
+          "电子钱包或第三方支付账户"
+        ],
+        "conditionalPurchases": [
+          "仅从订单商品小计抵扣；非所有商户与品牌参与"
+        ],
+        "redemption": {
+          "mode": "multiple-coupons",
+          "couponsPerPeriod": 2,
+          "perCouponAmount": 10,
+          "separateOrders": true,
+          "unusedPortionForfeited": true
+        },
+        "carryover": false,
+        "posting": {
+          "maximumDays": 0,
+          "timingBasis": "checkout",
+          "deadlineTimeZone": null
+        },
+        "refundPolicy": "券一旦兑换，即使订单退款或平台退余额，也不会返还该券。",
+        "additionalCards": {
+          "eligible": null,
+          "sharesCap": null
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-csr-terms-20261029"
+          ],
+          "section": "Two $10 Monthly Promotions on Non-Restaurant Orders",
+          "access": "official-page",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。",
+            "条款按每人每月兑换次数限制；不能据此推断每张附属卡另有一套券。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [
+        {
+          "field": "account.enrolled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "unparsedText": "每月两张各10美元非餐饮券，须分两单；单券未用足作废，费用/税/小费不抵，退款不返券。；礼品卡；配送/服务等费用、税费及小费；电子钱包或第三方支付账户；仅从订单商品小计抵扣；非所有商户与品牌参与；券一旦兑换，即使订单退款或平台退余额，也不会返还该券。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-csr-terms-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
     "id": "rule.chase-us-sapphire-reserve.stubhub",
     "revision": 2,
     "revisionId": "rule.chase-us-sapphire-reserve.stubhub@2026-10-29.2",
@@ -21314,6 +24580,161 @@
     "review": {
       "checkedAt": "2026-10-29",
       "reviewAfter": "2026-11-28",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "decisionFields": {
+      "enrollment": {
+        "value": "required",
+        "sourceId": "coupon-csr-terms-20261029",
+        "quote": "One-time activation required"
+      }
+    }
+  },
+  {
+    "id": "rule.chase-us-sapphire-reserve.stubhub",
+    "revision": 3,
+    "revisionId": "rule.chase-us-sapphire-reserve.stubhub@2026-12-18.3",
+    "supersedes": "rule.chase-us-sapphire-reserve.stubhub@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-sapphire-reserve"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "entertainment"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "StubHub／viagogo 抵扣",
+      "summary": "登记后每半年最多150美元，活动至2027-12-31；StubHub或viagogo直接购票；礼品卡及StubHub International排除。",
+      "howToUse": [
+        "先在Chase账户激活，再通过官方支持的网站或App直接购票。",
+        "每半年150美元且不要求最低购买额；东部时间周期末截止。",
+        "退款、取消及部分关户情形可能追回抵扣；活动到期日不是个人剩余额度。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "$300 Annual StubHub Credit",
+      "summary": "After one-time activation, up to $150 from January through June and $150 from July through December for qualifying purchases with StubHub and viagogo, through 12/31/27.",
+      "howToUse": [
+        "Activate the benefit once on chase.com or the Chase Mobile app.",
+        "Buy directly with StubHub or viagogo; each half-year allows up to $150, and periods end at 11:59 PM ET.",
+        "The end date of the offer is not a personal remaining balance; refunds and cancellations can reverse credits."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-csr-terms-20261029",
+          "text": "$300 Annual StubHub Credit through 12/31/27 for Chase Sapphire Reserve and J.P. Morgan Reserve Personal Cards: One-time activation required on chase.com or the Chase Mobile"
+        },
+        {
+          "sourceId": "coupon-csr-terms-20261029",
+          "text": "A statement credit will be automatically applied to your account for qualifying purchases with StubHub and viagogo up to a maximum accumulation of $150 in statement credits from January 1 through June 30 and up to $150 from July 1 through December 31"
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 150,
+      "currency": "USD",
+      "requiresEnrollment": true,
+      "annualMaximum": 300,
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "required",
+        "eligibleCountries": [],
+        "eligibleMerchants": [
+          "StubHub",
+          "viagogo"
+        ],
+        "eligibleChannels": [
+          "stubhub.com / StubHub App",
+          "viagogo.com / viagogo App"
+        ],
+        "excludedPurchases": [
+          "礼品卡",
+          "StubHub International（含stubhub.co.uk跳转交易）"
+        ],
+        "conditionalPurchases": [
+          "英国活动跳转的国际站不能套用美国StubHub资格"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": 28,
+          "timingBasis": "merchant-reported-date",
+          "deadlineTimeZone": "America/New_York"
+        },
+        "refundPolicy": "退货、取消、修改及获抵扣后90天内关户可能追回报销；不推定恢复额度。",
+        "additionalCards": {
+          "eligible": true,
+          "sharesCap": true
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-csr-terms-20261029"
+          ],
+          "section": "$300 Annual StubHub Credit through 12/31/27",
+          "access": "official-page",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": "2027-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [
+        {
+          "field": "account.enrolled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "unparsedText": "登记后每半年最多150美元，活动至2027-12-31；StubHub或viagogo直接购票；礼品卡及StubHub International排除。；礼品卡；StubHub International（含stubhub.co.uk跳转交易）；英国活动跳转的国际站不能套用美国StubHub资格；退货、取消、修改及获抵扣后90天内关户可能追回报销；不推定恢复额度。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-csr-terms-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge",
@@ -21477,6 +24898,157 @@
     "personalState": "not-in-public-knowledge"
   },
   {
+    "id": "rule.chase-us-sapphire-reserve.peloton",
+    "revision": 3,
+    "revisionId": "rule.chase-us-sapphire-reserve.peloton@2026-12-18.3",
+    "supersedes": "rule.chase-us-sapphire-reserve.peloton@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-sapphire-reserve"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "fitness"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Peloton 会员抵扣",
+      "summary": "Chase激活后，美国向Peloton直接支付的合资格月度会员每月最多10美元；第三方App商店不适用，活动至2027-12-31。",
+      "howToUse": [
+        "先在Chase激活，直接向Peloton支付合资格月度会员，不能通过App商店代收。",
+        "账户每月共享10美元；器材10倍积分与会员报销分开，不把年付会员自动按月摊抵。",
+        "最迟可能8周到账；旧账户个人资格仍需核对。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "$120 Annual Peloton Membership Credit",
+      "summary": "After one-time activation, up to $10 a month for qualifying Peloton memberships bought with the card, through 12/31/2027.",
+      "howToUse": [
+        "Activate the benefit once on chase.com or the Chase Mobile app.",
+        "Pay Peloton directly for a qualifying monthly membership; purchases made outside the U.S. are excluded.",
+        "The account shares the $10 monthly maximum."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-csr-terms-20261029",
+          "text": "A statement credit will be automatically applied to your account for qualifying Peloton Membership purchases up to a monthly maximum of $10 for a total maximum accumulation of $120 per calendar year through 12/31/2027."
+        },
+        {
+          "sourceId": "coupon-csr-terms-20261029",
+          "text": "Qualifying monthly Peloton Memberships include only Peloton All-Access Membership, Rental, App+, Guide, App One, or Strength+ memberships"
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-month",
+      "amount": 10,
+      "currency": "USD",
+      "requiresEnrollment": true,
+      "annualMaximum": 120,
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "required",
+        "eligibleCountries": [
+          "US"
+        ],
+        "eligibleMerchants": [
+          "Peloton"
+        ],
+        "eligibleChannels": [
+          "直接向Peloton支付合资格月度会员"
+        ],
+        "excludedPurchases": [
+          "Apple App Store或Google Play等第三方订阅",
+          "美国境外购买"
+        ],
+        "conditionalPurchases": [
+          "All-Access、Rental、App+、App One、Strength+等当期合资格月度会员；不把器材积分优惠当会员报销"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": 56,
+          "timingBasis": "unknown",
+          "deadlineTimeZone": null
+        },
+        "refundPolicy": "退款、取消和改订后的处理仍须核对原条款；不推定退款恢复额度。",
+        "additionalCards": {
+          "eligible": true,
+          "sharesCap": true
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-csr-terms-20261029",
+            "coupon-peloton-chase-20261029"
+          ],
+          "section": "Up to $120 Annual Peloton Membership Credit through 12/31/27",
+          "access": "official-page",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。",
+            "Peloton页面FAQ含2025-06-23新持卡人措辞，与其引述Chase条款范围未完全一致；个人旧卡适用需核对权益页。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": "2027-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [
+        {
+          "field": "account.enrolled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "unparsedText": "Chase激活后，美国向Peloton直接支付的合资格月度会员每月最多10美元；第三方App商店不适用，活动至2027-12-31。；Apple App Store或Google Play等第三方订阅；美国境外购买；All-Access、Rental、App+、App One、Strength+等当期合资格月度会员；不把器材积分优惠当会员报销；退款、取消和改订后的处理仍须核对原条款；不推定退款恢复额度。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-csr-terms-20261029",
+        "coupon-peloton-chase-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
     "id": "rule.amex-us-us-morgan-stanley-platinum-card.airline-fee",
     "revision": 2,
     "revisionId": "rule.amex-us-us-morgan-stanley-platinum-card.airline-fee@2026-10-29.2",
@@ -21619,6 +25191,160 @@
     "review": {
       "checkedAt": "2026-10-29",
       "reviewAfter": "2026-11-28",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "decisionFields": {
+      "enrollment": {
+        "value": "required",
+        "sourceId": "coupon-ms-print-20261029",
+        "quote": "charged by their one selected qualifying airline to the enrolled Card Account"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-us-us-morgan-stanley-platinum-card.airline-fee",
+    "revision": 3,
+    "revisionId": "rule.amex-us-us-morgan-stanley-platinum-card.airline-fee@2026-12-18.3",
+    "supersedes": "rule.amex-us-us-morgan-stanley-platinum-card.airline-fee@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-morgan-stanley-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "travel",
+      "airport"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "航司杂费抵扣",
+      "summary": "每自然年200美元航空杂费：先选一家合资格航司；机票、升舱、买分、转分费、礼品卡和奖励机票排除。",
+      "howToUse": [
+        "先确认个人已选航司，再区分机票与杂费，不套用Aspire机票抵扣规则。",
+        "账户自然年共享200美元；未选航司前的费用不符合。",
+        "合资格杂费通常最多等8周，退款或取消可能追回。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Airline Fee Credit",
+      "summary": "After selecting one qualifying airline, up to $200 a calendar year for incidental airline fees charged by that airline.",
+      "howToUse": [
+        "Select your airline in the Benefits section first; tickets are not incidental fees."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-ms-print-20261029",
+          "text": "are eligible to receive up to $200 in statement credits per calendar year for incidental airline fees charged by their one selected qualifying airline to the enrolled Card Account."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-year",
+      "amount": 200,
+      "currency": "USD",
+      "requiresEnrollment": true,
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "required",
+        "eligibleCountries": [],
+        "eligibleMerchants": [
+          "已选择的一家当期合资格航空公司"
+        ],
+        "eligibleChannels": [
+          "由所选航司直接收取、与机票费用分开识别的合资格杂费"
+        ],
+        "excludedPurchases": [
+          "机票",
+          "升舱",
+          "购买里程",
+          "转移里程手续费",
+          "礼品卡",
+          "免税商品",
+          "奖励机票",
+          "非所选航司收费（含联盟伙伴或第三方Wi-Fi）"
+        ],
+        "conditionalPurchases": [
+          "先选航司再消费；更换航司通常仅每年1月一次",
+          "航司须提交可识别杂费的交易资料"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": 56,
+          "timingBasis": "merchant-reported-date",
+          "deadlineTimeZone": null
+        },
+        "refundPolicy": "退款、取消、退货或修改合资格交易可能导致抵扣不发放或被追回。",
+        "additionalCards": {
+          "eligible": true,
+          "sharesCap": true
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-ms-print-20261029"
+          ],
+          "section": "$200 Airline Fee Credit",
+          "access": "official-page",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [
+        {
+          "field": "account.enrolled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "unparsedText": "每自然年200美元航空杂费：先选一家合资格航司；机票、升舱、买分、转分费、礼品卡和奖励机票排除。；机票；升舱；购买里程；转移里程手续费；礼品卡；免税商品；奖励机票；非所选航司收费（含联盟伙伴或第三方Wi-Fi）；先选航司再消费；更换航司通常仅每年1月一次；航司须提交可识别杂费的交易资料；退款、取消、退货或修改合资格交易可能导致抵扣不发放或被追回。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-ms-print-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge",
@@ -21778,6 +25504,165 @@
     "review": {
       "checkedAt": "2026-10-29",
       "reviewAfter": "2026-11-28",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "decisionFields": {
+      "enrollment": {
+        "value": "required",
+        "sourceId": "coupon-ms-print-20261029",
+        "quote": "Enrolled Basic Card Members"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-us-us-morgan-stanley-platinum-card.digital",
+    "revision": 3,
+    "revisionId": "rule.amex-us-us-morgan-stanley-platinum-card.digital@2026-12-18.3",
+    "supersedes": "rule.amex-us-us-morgan-stanley-platinum-card.digital@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-morgan-stanley-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "entertainment"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "数码娱乐抵扣",
+      "summary": "登记后每月合计25美元，限美国参与伙伴的合资格直接订阅；不是所有流媒体、礼品卡或App商店代收。",
+      "howToUse": [
+        "先登记，再核对具体服务与直接收款方；不要只看品牌名。",
+        "所有参与伙伴与主副卡合计共享每月25美元。",
+        "本项是账单报销；不要把它当作平台内可直接使用的余额。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Digital Entertainment Credit",
+      "summary": "After enrollment, up to $25 each month on eligible purchases made directly with participating partners.",
+      "howToUse": [
+        "Enroll, then pay a participating partner directly with the card."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-ms-print-20261029",
+          "text": "Enrolled Basic Card Members can receive up to $25 in statement credits each month on eligible purchases charged to the Card Account for a total of up to $300 each calendar year in statement credits."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-month",
+      "amount": 25,
+      "currency": "USD",
+      "requiresEnrollment": true,
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "required",
+        "eligibleCountries": [
+          "US"
+        ],
+        "eligibleMerchants": [
+          "Disney+",
+          "ESPN streaming",
+          "Hulu",
+          "The New York Times",
+          "Paramount+",
+          "Peacock",
+          "The Wall Street Journal",
+          "YouTube TV / Music / Premium"
+        ],
+        "eligibleChannels": [
+          "当期伙伴官网直接订阅；各伙伴子服务和加购规则分别适用"
+        ],
+        "excludedPurchases": [
+          "第三方零售预付或礼品卡",
+          "第三方代收或有线电视捆绑订阅",
+          "广告服务",
+          "Peacock加购订阅",
+          "WSJ Wine、WSJ活动或商品"
+        ],
+        "conditionalPurchases": [
+          "NYT仅合资格新闻、Cooking、Games、Wirecutter和All Access等；不同伙伴覆盖不相同",
+          "订阅会自动续费，取消银行卡不等于取消订阅"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": 56,
+          "timingBasis": "merchant-reported-date",
+          "deadlineTimeZone": null
+        },
+        "refundPolicy": "退款、取消、退货或修改合资格交易可能导致抵扣不发放或被追回。",
+        "additionalCards": {
+          "eligible": true,
+          "sharesCap": true
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-ms-print-20261029"
+          ],
+          "section": "$300 Digital Entertainment Credit",
+          "access": "official-page",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [
+        {
+          "field": "account.enrolled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "unparsedText": "登记后每月合计25美元，限美国参与伙伴的合资格直接订阅；不是所有流媒体、礼品卡或App商店代收。；第三方零售预付或礼品卡；第三方代收或有线电视捆绑订阅；广告服务；Peacock加购订阅；WSJ Wine、WSJ活动或商品；NYT仅合资格新闻、Cooking、Games、Wirecutter和All Access等；不同伙伴覆盖不相同；订阅会自动续费，取消银行卡不等于取消订阅；退款、取消、退货或修改合资格交易可能导致抵扣不发放或被追回。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-ms-print-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge",
@@ -22096,6 +25981,167 @@
     }
   },
   {
+    "id": "rule.amex-us-us-morgan-stanley-platinum-card.lululemon",
+    "revision": 3,
+    "revisionId": "rule.amex-us-us-morgan-stanley-platinum-card.lululemon@2026-12-18.3",
+    "supersedes": "rule.amex-us-us-morgan-stanley-platinum-card.lululemon@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-morgan-stanley-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [
+      "programme.lululemon"
+    ],
+    "content": {
+      "title": "lululemon 抵扣",
+      "summary": "登记后每季75美元；美国lululemon直接门店、官网或App；礼品卡、outlet、Like New及境外寄送排除。",
+      "howToUse": [
+        "先登记；核对门店、网站地区、寄送地区和商品类型。",
+        "每季75美元主副卡共享，不是每卡一份。",
+        "礼品卡不能因为是官网出售就当作符合。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "lululemon Credit",
+      "summary": "After enrollment, up to $75 each quarter for purchases directly with lululemon in U.S. stores, lululemon.com or the app; outlets, Like New and some other channels are excluded.",
+      "howToUse": [
+        "Enroll, then buy directly from lululemon in the U.S.",
+        "$75 a quarter is shared by the account."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-ms-print-20261029",
+          "text": "Eligible purchases are purchases made directly with lululemon at lululemon stores in the U.S., online at U.S. website lululemon.com or through the lululemon app (excluding lululemon Studio, Like New, outlet locations"
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-quarter",
+      "amount": 75,
+      "currency": "USD",
+      "requiresEnrollment": true,
+      "annualMaximum": 300,
+      "partner": "lululemon",
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "required",
+        "eligibleCountries": [
+          "US"
+        ],
+        "eligibleMerchants": [
+          "美国lululemon合资格门店",
+          "lululemon.com美国网站",
+          "lululemon App"
+        ],
+        "eligibleChannels": [
+          "向lululemon直接付款且寄送符合美国地区要求"
+        ],
+        "excludedPurchases": [
+          "礼品卡",
+          "outlet",
+          "Like New",
+          "lululemon Studio",
+          "warehouse、event、showroom或批发交易",
+          "寄送美国境外"
+        ],
+        "conditionalPurchases": [
+          "第三方付款或商户资料不可识别时不保证报销"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": 56,
+          "timingBasis": "merchant-reported-date",
+          "deadlineTimeZone": null
+        },
+        "refundPolicy": "退款、取消、退货或修改合资格交易可能导致抵扣不发放或被追回。",
+        "additionalCards": {
+          "eligible": true,
+          "sharesCap": true
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-ms-print-20261029"
+          ],
+          "section": "$300 lululemon Credit",
+          "access": "official-page",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [
+        {
+          "field": "account.enrolled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "unparsedText": "登记后每季75美元；美国lululemon直接门店、官网或App；礼品卡、outlet、Like New及境外寄送排除。；礼品卡；outlet；Like New；lululemon Studio；warehouse、event、showroom或批发交易；寄送美国境外；第三方付款或商户资料不可识别时不保证报销；退款、取消、退货或修改合资格交易可能导致抵扣不发放或被追回。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-ms-print-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "decisionFields": {
+      "channels": {
+        "value": [
+          "direct"
+        ],
+        "sourceId": "coupon-ms-print-20261029",
+        "quote": "purchases made directly with lululemon"
+      }
+    }
+  },
+  {
     "id": "rule.amex-us-us-morgan-stanley-platinum-card.oura",
     "revision": 2,
     "revisionId": "rule.amex-us-us-morgan-stanley-platinum-card.oura@2026-10-29.2",
@@ -22254,6 +26300,164 @@
     }
   },
   {
+    "id": "rule.amex-us-us-morgan-stanley-platinum-card.oura",
+    "revision": 3,
+    "revisionId": "rule.amex-us-us-morgan-stanley-platinum-card.oura@2026-12-18.3",
+    "supersedes": "rule.amex-us-us-morgan-stanley-platinum-card.oura@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-morgan-stanley-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [
+      "programme.oura"
+    ],
+    "content": {
+      "title": "Oura Ring 抵扣",
+      "summary": "登记后每自然年200美元，仅美国ouraring.com直接购买合资格Oura Ring；会员、配件、礼品卡及第三方零售排除。",
+      "howToUse": [
+        "先登记，确认订单为合资格戒指并直接由官方美国网站收款。",
+        "会员费、充电器及第三方商店不按此项报销。",
+        "按自然年账户共享200美元，退款可能追回。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Oura Ring Credit",
+      "summary": "After enrollment, up to $200 each calendar year for Oura Ring purchases at ouraring.com; memberships and other hardware are excluded.",
+      "howToUse": [
+        "Enroll, then buy an Oura Ring online at ouraring.com in the U.S.",
+        "Memberships, chargers and add-ons do not count."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-ms-print-20261029",
+          "text": "Enrolled Basic Card Members can receive up to $200 in statement credits each calendar year on eligible purchases charged to the Card Account."
+        },
+        {
+          "sourceId": "coupon-ms-print-20261029",
+          "text": "Excludes Oura membership purchases, other hardware purchases (e.g., chargers, add-ons)"
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-year",
+      "amount": 200,
+      "currency": "USD",
+      "requiresEnrollment": true,
+      "partner": "Oura",
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "required",
+        "eligibleCountries": [
+          "US"
+        ],
+        "eligibleMerchants": [
+          "ouraring.com美国网站"
+        ],
+        "eligibleChannels": [
+          "官方美国网站直接购买Oura Ring并寄送合资格美国地址"
+        ],
+        "excludedPurchases": [
+          "Oura会员订阅",
+          "充电器和其他硬件配件",
+          "延长保修",
+          "礼品卡",
+          "第三方零售或中间平台",
+          "寄送美国领地或境外"
+        ],
+        "conditionalPurchases": [],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": 56,
+          "timingBasis": "merchant-reported-date",
+          "deadlineTimeZone": null
+        },
+        "refundPolicy": "退款、取消、退货或修改合资格交易可能导致抵扣不发放或被追回。",
+        "additionalCards": {
+          "eligible": true,
+          "sharesCap": true
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-ms-print-20261029"
+          ],
+          "section": "$200 Oura Ring Credit",
+          "access": "official-page",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [
+        {
+          "field": "account.enrolled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "unparsedText": "登记后每自然年200美元，仅美国ouraring.com直接购买合资格Oura Ring；会员、配件、礼品卡及第三方零售排除。；Oura会员订阅；充电器和其他硬件配件；延长保修；礼品卡；第三方零售或中间平台；寄送美国领地或境外；退款、取消、退货或修改合资格交易可能导致抵扣不发放或被追回。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-ms-print-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "decisionFields": {
+      "enrollment": {
+        "value": "required",
+        "sourceId": "coupon-ms-print-20261029",
+        "quote": "Enrolled Basic Card Members"
+      }
+    }
+  },
+  {
     "id": "rule.amex-us-us-morgan-stanley-platinum-card.resy",
     "revision": 2,
     "revisionId": "rule.amex-us-us-morgan-stanley-platinum-card.resy@2026-10-29.2",
@@ -22398,6 +26602,162 @@
     "review": {
       "checkedAt": "2026-10-29",
       "reviewAfter": "2026-11-28",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "decisionFields": {
+      "enrollment": {
+        "value": "required",
+        "sourceId": "coupon-ms-print-20261029",
+        "quote": "Enrolled Basic Card Members"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-us-us-morgan-stanley-platinum-card.resy",
+    "revision": 3,
+    "revisionId": "rule.amex-us-us-morgan-stanley-platinum-card.resy@2026-12-18.3",
+    "supersedes": "rule.amex-us-us-morgan-stanley-platinum-card.resy@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-morgan-stanley-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [
+      "programme.resy"
+    ],
+    "content": {
+      "title": "Resy 餐饮抵扣",
+      "summary": "登记后每自然季100美元，限美国当时标注合资格的Resy/Tock场所与指定直接渠道；主副卡共享，礼品卡不保证。",
+      "howToUse": [
+        "先登记并确认生效，再核对付款当天的Resy/Tock合资格标示。",
+        "每季100美元，不套用Gold的每半年50美元周期。",
+        "餐厅礼品卡、外送和第三方活动收单不保证到账。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Resy Credit",
+      "summary": "After enrollment, up to $100 each quarter for eligible Resy purchases, shared by all cards on the account.",
+      "howToUse": [
+        "Enroll, then pay eligible Resy purchases with a card on the account.",
+        "$100 a quarter is the account total."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-ms-print-20261029",
+          "text": "Enrolled Basic Card Members can earn up to $100 in statement credits each quarter when the Basic Card or Additional Cards on the enrolled Account are used to pay for eligible Resy purchases."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-quarter",
+      "amount": 100,
+      "currency": "USD",
+      "requiresEnrollment": true,
+      "annualMaximum": 400,
+      "partner": "Resy",
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "required",
+        "eligibleCountries": [
+          "US"
+        ],
+        "eligibleMerchants": [
+          "付款时在Resy或Tock预订页标示合资格的美国餐饮场所"
+        ],
+        "eligibleChannels": [
+          "合资格美国商户直接付款",
+          "Resy.com / Resy App / Resy Pay",
+          "美国场所直接Tock预付预订或订金（2026-09-15起）"
+        ],
+        "excludedPurchases": [
+          "Resy餐厅管理软件",
+          "Resy品牌American Express礼品卡"
+        ],
+        "conditionalPurchases": [
+          "餐厅礼品卡、外送、餐饮外烩、活动第三方收单可能不获抵扣",
+          "登记处理可能需24小时；付款时须仍在合资格名单"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": 56,
+          "timingBasis": "merchant-reported-date",
+          "deadlineTimeZone": null
+        },
+        "refundPolicy": "退货、退款、取消或修改交易可能导致报销不发放或被追回。",
+        "additionalCards": {
+          "eligible": true,
+          "sharesCap": true
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-ms-print-20261029"
+          ],
+          "section": "$400 Resy Credit",
+          "access": "official-page",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [
+        {
+          "field": "account.enrolled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "unparsedText": "登记后每自然季100美元，限美国当时标注合资格的Resy/Tock场所与指定直接渠道；主副卡共享，礼品卡不保证。；Resy餐厅管理软件；Resy品牌American Express礼品卡；餐厅礼品卡、外送、餐饮外烩、活动第三方收单可能不获抵扣；登记处理可能需24小时；付款时须仍在合资格名单；退货、退款、取消或修改交易可能导致报销不发放或被追回。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-ms-print-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge",
@@ -22572,6 +26932,168 @@
     "personalState": "not-in-public-knowledge"
   },
   {
+    "id": "rule.amex-us-us-morgan-stanley-platinum-card.uber",
+    "revision": 4,
+    "revisionId": "rule.amex-us-us-morgan-stanley-platinum-card.uber@2026-12-18.4",
+    "supersedes": "rule.amex-us-us-morgan-stanley-platinum-card.uber@2026-10-29.3",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-morgan-stanley-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "ground-transport",
+      "dining"
+    ],
+    "programmeIds": [
+      "programme.uber"
+    ],
+    "content": {
+      "title": "Uber Cash",
+      "summary": "主卡关联Uber后1–11月各15美元、12月35美元Uber Cash；美国使用，月底夏威夷时间到期；不是账单报销。",
+      "howToUse": [
+        "直接添加合资格白金主卡，使用时开启Uber Cash并选择Amex付款。",
+        "12月有额外20美元；不是全年每月均35美元。",
+        "月底不结转，普通白金附属卡不另领此福利；与Uber One报销分开。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "$200 Uber Cash",
+      "summary": "$15 in Uber Cash each month plus $20 more in December; it expires at the end of each month and is not a statement credit.",
+      "howToUse": [
+        "Add the Platinum Card to your Uber account and select an Amex Card when you pay.",
+        "Uber Cash expires at 11:59 PM Hawaii Standard Time on the last day of each month."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-ms-print-20261029",
+          "text": "Basic Card Members on a Consumer Platinum or Centurion account and Additional Centurion Members are eligible for $15 Uber Cash each month plus an additional $20 Uber Cash in December"
+        },
+        {
+          "sourceId": "coupon-ms-print-20261029",
+          "text": "Uber Cash received through the Amex Benefit expires at 11:59 PM Hawaii Standard Time on the last day of each calendar month."
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "calendar-month",
+      "amount": 15,
+      "currency": "USD",
+      "partner": "Uber",
+      "monthlyAmounts": [
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        35
+      ],
+      "annualMaximum": 200,
+      "coupon": {
+        "schema": 1,
+        "delivery": "wallet-credit",
+        "capScope": "primary-cardmember",
+        "enrollment": "link-card",
+        "eligibleCountries": [
+          "US"
+        ],
+        "eligibleMerchants": [
+          "Uber",
+          "Uber Eats",
+          "Postmates"
+        ],
+        "eligibleChannels": [
+          "直接将合资格白金卡添加到Uber账户；使用时开启Uber Cash并选Amex付款"
+        ],
+        "excludedPurchases": [
+          "电子钱包或第三方间接绑卡",
+          "美国境外",
+          "家庭profile",
+          "既往交易"
+        ],
+        "conditionalPurchases": [
+          "仅主卡领取白金Uber Cash；不能因附属卡可触发其他报销就推断可另领"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": false,
+        "posting": {
+          "maximumDays": null,
+          "timingBasis": "merchant-wallet",
+          "deadlineTimeZone": "Pacific/Honolulu"
+        },
+        "refundPolicy": "退款后的Uber Cash处理与到期日需在Uber账户核对，不视为账单退款。",
+        "additionalCards": {
+          "eligible": false,
+          "sharesCap": null
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-ms-print-20261029"
+          ],
+          "section": "$200 Uber Cash",
+          "access": "official-page",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "主卡关联Uber后1–11月各15美元、12月35美元Uber Cash；美国使用，月底夏威夷时间到期；不是账单报销。；电子钱包或第三方间接绑卡；美国境外；家庭profile；既往交易；仅主卡领取白金Uber Cash；不能因附属卡可触发其他报销就推断可另领；退款后的Uber Cash处理与到期日需在Uber账户核对，不视为账单退款。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-ms-print-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
     "id": "rule.amex-us-us-morgan-stanley-platinum-card.uber-one",
     "revision": 2,
     "revisionId": "rule.amex-us-us-morgan-stanley-platinum-card.uber-one@2026-10-29.2",
@@ -22718,6 +27240,152 @@
     "personalState": "not-in-public-knowledge"
   },
   {
+    "id": "rule.amex-us-us-morgan-stanley-platinum-card.uber-one",
+    "revision": 3,
+    "revisionId": "rule.amex-us-us-morgan-stanley-platinum-card.uber-one@2026-12-18.3",
+    "supersedes": "rule.amex-us-us-morgan-stanley-platinum-card.uber-one@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-morgan-stanley-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "ground-transport",
+      "dining"
+    ],
+    "programmeIds": [
+      "programme.uber-one"
+    ],
+    "content": {
+      "title": "Uber One 会员抵扣",
+      "summary": "每自然年最多120美元Uber One会员账单报销，可月付或年付；必须由卡实际支付，Uber Cash或优惠覆盖部分不报销。",
+      "howToUse": [
+        "确认是Uber One会员费并关闭Uber Cash，让合资格银行卡实际扣费。",
+        "月付或年付均可，主副卡合计自然年120美元。",
+        "不要与每月赠送的Uber Cash混为同一种福利。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Uber One Credit",
+      "summary": "Up to $120 a calendar year on monthly or annual Uber One membership fees charged to an eligible card.",
+      "howToUse": [
+        "Turn Uber Cash off for the membership fee so the card is charged directly.",
+        "This is separate from the monthly Uber Cash."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-ms-print-20261029",
+          "text": "Basic Card Members on U.S. Consumer Platinum Accounts are eligible to receive up to $120 in statement credits per calendar year on Uber One membership fees charged to an eligible Card."
+        },
+        {
+          "sourceId": "coupon-ms-print-20261029",
+          "text": "Valid on both monthly and annual Uber One membership purchases."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-year",
+      "amount": 120,
+      "currency": "USD",
+      "requiresEnrollment": false,
+      "partner": "Uber One",
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "not-required",
+        "eligibleCountries": [
+          "US"
+        ],
+        "eligibleMerchants": [
+          "Uber One"
+        ],
+        "eligibleChannels": [
+          "将合资格白金卡直接设为Uber One会员付款卡；关闭Uber Cash支付会员费"
+        ],
+        "excludedPurchases": [
+          "免费试用期间未实际扣费",
+          "由Uber Cash、Uber One credits或其他优惠支付的部分",
+          "通过Apple Pay或PayPal等第三方绑卡"
+        ],
+        "conditionalPurchases": [
+          "美国会员与账户适用，Northern Mariana、American Samoa、Guam和US Virgin Islands排除",
+          "会员自动续费；移除银行卡不会自动取消会员"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": 56,
+          "timingBasis": "merchant-reported-date",
+          "deadlineTimeZone": null
+        },
+        "refundPolicy": "退款、取消、退货或修改合资格交易可能导致抵扣不发放或被追回。",
+        "additionalCards": {
+          "eligible": true,
+          "sharesCap": true
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-ms-print-20261029"
+          ],
+          "section": "$120 Uber One Credit",
+          "access": "official-page",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每自然年最多120美元Uber One会员账单报销，可月付或年付；必须由卡实际支付，Uber Cash或优惠覆盖部分不报销。；免费试用期间未实际扣费；由Uber Cash、Uber One credits或其他优惠支付的部分；通过Apple Pay或PayPal等第三方绑卡；美国会员与账户适用，Northern Mariana、American Samoa、Guam和US Virgin Islands排除；会员自动续费；移除银行卡不会自动取消会员；退款、取消、退货或修改合资格交易可能导致抵扣不发放或被追回。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-ms-print-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
     "id": "rule.amex-us-us-morgan-stanley-platinum-card.walmart",
     "revision": 2,
     "revisionId": "rule.amex-us-us-morgan-stanley-platinum-card.walmart@2026-10-29.2",
@@ -22859,6 +27527,147 @@
     "personalState": "not-in-public-knowledge"
   },
   {
+    "id": "rule.amex-us-us-morgan-stanley-platinum-card.walmart",
+    "revision": 3,
+    "revisionId": "rule.amex-us-us-morgan-stanley-platinum-card.walmart@2026-12-18.3",
+    "supersedes": "rule.amex-us-us-morgan-stanley-platinum-card.walmart@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-morgan-stanley-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [
+      "programme.walmart"
+    ],
+    "content": {
+      "title": "Walmart+ 月费抵扣",
+      "summary": "每月仅首笔处理的Walmart+月费报销，最高12.95美元另加适用税；年费、Plus Ups及Business+不符合。",
+      "howToUse": [
+        "核对会员为月付，并使用主卡或附属卡付款。",
+        "年付不自动拆成月度报销；升级服务与Business+不适用。",
+        "不把12.95美元加税的规则显示成固定12.95美元绝对上限。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Walmart+ Monthly Membership Credit",
+      "summary": "A statement credit for one Walmart+ monthly membership fee each month, up to $12.95 plus applicable taxes; Plus Ups and Walmart Business+ are not eligible.",
+      "howToUse": [
+        "Pay a monthly Walmart+ membership with a card on the account."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-ms-print-20261029",
+          "text": "Basic U.S. Consumer Platinum Card Members can receive a statement credit for one Walmart+ monthly membership fee (up to $12.95 plus applicable taxes)"
+        },
+        {
+          "sourceId": "coupon-ms-print-20261029",
+          "text": "Purchases of any membership Plus Ups (for example, Walmart InHome) and purchases of Walmart Business+ memberships are not eligible for this benefit."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-month",
+      "amount": 12.95,
+      "currency": "USD",
+      "partner": "Walmart+",
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "unknown",
+        "eligibleCountries": [],
+        "eligibleMerchants": [
+          "Walmart+"
+        ],
+        "eligibleChannels": [
+          "直接向Walmart支付自动续费的月度Walmart+会员"
+        ],
+        "excludedPurchases": [
+          "年付Walmart+会员",
+          "Plus Ups（如InHome）",
+          "Walmart Business+"
+        ],
+        "conditionalPurchases": [
+          "每账户每月仅首笔处理的合资格会员费；不能每张附属卡各报一份",
+          "12.95美元为基数，另有适用税费；不能当作所有情形的绝对报销封顶"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": 56,
+          "timingBasis": "merchant-reported-date",
+          "deadlineTimeZone": null
+        },
+        "refundPolicy": "退款、取消、退货或修改合资格交易可能导致抵扣不发放或被追回。",
+        "additionalCards": {
+          "eligible": true,
+          "sharesCap": true
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-ms-print-20261029"
+          ],
+          "section": "Walmart+ Monthly Membership Credit",
+          "access": "official-page",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每月仅首笔处理的Walmart+月费报销，最高12.95美元另加适用税；年费、Plus Ups及Business+不符合。；年付Walmart+会员；Plus Ups（如InHome）；Walmart Business+；每账户每月仅首笔处理的合资格会员费；不能每张附属卡各报一份；12.95美元为基数，另有适用税费；不能当作所有情形的绝对报销封顶；退款、取消、退货或修改合资格交易可能导致抵扣不发放或被追回。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-ms-print-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
     "id": "rule.amex-us-us-morgan-stanley-platinum-card.clear",
     "revision": 2,
     "revisionId": "rule.amex-us-us-morgan-stanley-platinum-card.clear@2026-10-29.2",
@@ -22991,6 +27800,143 @@
     "review": {
       "checkedAt": "2026-10-29",
       "reviewAfter": "2026-11-28",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.amex-us-us-morgan-stanley-platinum-card.clear",
+    "revision": 3,
+    "revisionId": "rule.amex-us-us-morgan-stanley-platinum-card.clear@2026-12-18.3",
+    "supersedes": "rule.amex-us-us-morgan-stanley-platinum-card.clear@2026-10-29.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-morgan-stanley-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "airport"
+    ],
+    "programmeIds": [
+      "programme.clear"
+    ],
+    "content": {
+      "title": "CLEAR+ 会员抵扣",
+      "summary": "每自然年合计最高219美元CLEAR+年会员费；自动续费，适用税费和额外费用不在本次公布覆盖内。",
+      "howToUse": [
+        "确认实际年会员费及CLEAR批准，不把申请本身当作已获会员。",
+        "主副卡合计自然年219美元；本项会自动续费。",
+        "退款会影响已获抵扣；预计最长8周到账。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "CLEAR+ Credit",
+      "summary": "Up to $219 a calendar year when a card on the account pays for an annual CLEAR+ membership; CLEAR enrollment is required.",
+      "howToUse": [
+        "Pay for the CLEAR+ membership with a card on the account."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-ms-print-20261029",
+          "text": "Basic Card Members can earn up to $219 in statement credits per calendar year when their Platinum Card or Additional Cards on the Account are used to pay for an annual CLEAR+ Membership."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-year",
+      "amount": 219,
+      "currency": "USD",
+      "partner": "CLEAR+",
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "unknown",
+        "eligibleCountries": [],
+        "eligibleMerchants": [
+          "CLEAR+"
+        ],
+        "eligibleChannels": [
+          "合资格卡直接支付CLEAR+年会员费"
+        ],
+        "excludedPurchases": [
+          "适用税费和额外费用（按产品页说明）"
+        ],
+        "conditionalPurchases": [
+          "必须完成CLEAR会员申请及批准；银行不控制批准",
+          "CLEAR退款后已获账单抵扣会被追回"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": 56,
+          "timingBasis": "merchant-reported-date",
+          "deadlineTimeZone": null
+        },
+        "refundPolicy": "退款、取消、退货或修改合资格交易可能导致抵扣不发放或被追回。",
+        "additionalCards": {
+          "eligible": true,
+          "sharesCap": true
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-ms-print-20261029",
+            "coupon-ms-product-20261029"
+          ],
+          "section": "$219 CLEAR+ Credit",
+          "access": "official-page",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每自然年合计最高219美元CLEAR+年会员费；自动续费，适用税费和额外费用不在本次公布覆盖内。；适用税费和额外费用（按产品页说明）；必须完成CLEAR会员申请及批准；银行不控制批准；CLEAR退款后已获账单抵扣会被追回；退款、取消、退货或修改合资格交易可能导致抵扣不发放或被追回。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-ms-print-20261029",
+        "coupon-ms-product-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
@@ -23136,6 +28082,151 @@
     "review": {
       "checkedAt": "2026-10-29",
       "reviewAfter": "2026-11-28",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.amex-us-us-morgan-stanley-platinum-card.lodging",
+    "revision": 4,
+    "revisionId": "rule.amex-us-us-morgan-stanley-platinum-card.lodging@2026-12-18.4",
+    "supersedes": "rule.amex-us-us-morgan-stanley-platinum-card.lodging@2026-10-29.3",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-morgan-stanley-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "hotel-stay"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "住宿预订抵扣",
+      "summary": "每半年最多300美元住宿报销；2027-01-01起FHR、THC及Airbnb Luxe均须连续两晚并由Amex Travel合资格渠道预付。",
+      "howToUse": [
+        "先确认合资格卡角色与预付渠道，不把普通酒店直订或任意Airbnb当作符合。",
+        "2027-01-01起FHR、THC及Airbnb Luxe都必须至少连续两晚。",
+        "半年截止以美国中部时间为准，处理须在周期内；报销最长可能90天。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "$600 Lodging Credit",
+      "summary": "Up to $300 semi-annually (January to June, July to December) on new prepaid Fine Hotels + Resorts, The Hotel Collection and Airbnb Luxe bookings; from January 1, 2027 Fine Hotels + Resorts needs two nights.",
+      "howToUse": [
+        "Prepay through AmexTravel.com, the Amex Travel App or by phone; ordinary hotel or Airbnb bookings do not count.",
+        "From January 1, 2027 Fine Hotels + Resorts requires two nights."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-ms-print-20261029",
+          "text": "Basic Card Members on a U.S. Consumer Platinum Card Account are eligible to receive up to $300 in statement credits semi-annually (January to June, and July to December) for up to a total of $600 per calendar year"
+        },
+        {
+          "sourceId": "coupon-ms-print-20261029",
+          "text": "Effective January 1, 2027, Fine Hotels + Resorts bookings will require a minimum two-night stay to be eligible for the $600 Lodging Credit."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 300,
+      "currency": "USD",
+      "annualMaximum": 600,
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "unknown",
+        "eligibleCountries": [],
+        "eligibleMerchants": [
+          "Fine Hotels + Resorts",
+          "The Hotel Collection",
+          "Airbnb Luxe"
+        ],
+        "eligibleChannels": [
+          "Amex Travel网站或App预付Pay Now",
+          "FHR/THC可通过合资格卡背电话预付渠道"
+        ],
+        "excludedPurchases": [
+          "酒店现场另收的房费或杂费",
+          "保险费、利息、取消费、物业费等附加费用",
+          "非Amex Travel预订",
+          "非参与项目的酒店或Airbnb房源"
+        ],
+        "conditionalPurchases": [
+          "2027-01-01起FHR、THC及Airbnb Luxe均须连续两晚；具体卡角色及渠道仍须符合。",
+          "Airbnb Luxe需关联Airbnb与Amex账户；不是任意Airbnb房源",
+          "Companion Platinum仅能用于THC及Airbnb Luxe，不能据此使用FHR；卡片角色须确认"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": 90,
+          "timingBasis": "merchant-reported-date",
+          "deadlineTimeZone": "America/Chicago"
+        },
+        "refundPolicy": "退款、取消、退货或修改合资格交易可能导致抵扣不发放或被追回。",
+        "additionalCards": {
+          "eligible": true,
+          "sharesCap": true
+        },
+        "minimumNights": 2,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-ms-print-20261029"
+          ],
+          "section": "$600 Lodging Credit (also known as $600 Hotel Credit)",
+          "access": "official-page",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": "2027-01-01",
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每半年最多300美元住宿报销；2027-01-01起FHR、THC及Airbnb Luxe均须连续两晚并由Amex Travel合资格渠道预付。；酒店现场另收的房费或杂费；保险费、利息、取消费、物业费等附加费用；非Amex Travel预订；非参与项目的酒店或Airbnb房源；2027-01-01起FHR、THC及Airbnb Luxe均须连续两晚；具体卡角色及渠道仍须符合。；Airbnb Luxe需关联Airbnb与Amex账户；不是任意Airbnb房源；Companion Platinum仅能用于THC及Airbnb Luxe，不能据此使用FHR；卡片角色须确认"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-ms-print-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
@@ -49420,6 +54511,75 @@
     "personalState": "not-in-public-knowledge"
   },
   {
+    "id": "rule.chase-us-ihg-one-rewards-credit-card.earning-2",
+    "revision": 2,
+    "revisionId": "rule.chase-us-ihg-one-rewards-credit-card.earning-2@2026-12-18.2",
+    "supersedes": "rule.chase-us-ihg-one-rewards-credit-card.earning-2@2026-11-04.1",
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "chase-us-ihg-one-rewards-credit-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.ihg-one-rewards"
+    ],
+    "content": {
+      "title": "公用事业、网络电话和指定流媒体",
+      "summary": "限2026年12月31日前入账的消费。",
+      "sourceText": "purchases that post to your account through December 31, 2026 in the following rewards categories",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "限2026年12月31日前入账的消费。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 3,
+      "unit": "points-per-USD",
+      "spendCategory": "公用事业、网络电话和指定流媒体",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "限2026年12月31日前入账的消费。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-chase-us-ihg-one-rewards-credit-card"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
     "id": "rule.chase-us-ihg-one-rewards-credit-card.earning-3",
     "revision": 1,
     "revisionId": "rule.chase-us-ihg-one-rewards-credit-card.earning-3@2026-11-04.1",
@@ -52009,6 +57169,75 @@
     "personalState": "not-in-public-knowledge"
   },
   {
+    "id": "rule.chase-us-ihg-one-rewards-business-credit-card.earning-2",
+    "revision": 2,
+    "revisionId": "rule.chase-us-ihg-one-rewards-business-credit-card.earning-2@2026-12-18.2",
+    "supersedes": "rule.chase-us-ihg-one-rewards-business-credit-card.earning-2@2026-11-04.1",
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "chase-us-ihg-one-rewards-business-credit-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.ihg-one-rewards"
+    ],
+    "content": {
+      "title": "其他旅行和办公用品店",
+      "summary": "限2026年12月31日前入账；之后这部分按3倍。",
+      "sourceText": "purchases that post to your account through December 31, 2026",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "限2026年12月31日前入账；之后这部分按3倍。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 5,
+      "unit": "points-per-USD",
+      "spendCategory": "其他旅行和办公用品店",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "限2026年12月31日前入账；之后这部分按3倍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-chase-us-ihg-one-rewards-business-credit-card"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
     "id": "rule.chase-us-ihg-one-rewards-business-credit-card.earning-3",
     "revision": 1,
     "revisionId": "rule.chase-us-ihg-one-rewards-business-credit-card.earning-3@2026-11-04.1",
@@ -53038,6 +58267,89 @@
     "personalState": "not-in-public-knowledge"
   },
   {
+    "id": "rule.chase-us-southwest-rapid-rewards-premier-business-credit-card.a-list-tqp",
+    "revision": 2,
+    "revisionId": "rule.chase-us-southwest-rapid-rewards-premier-business-credit-card.a-list-tqp@2026-12-18.2",
+    "supersedes": "rule.chase-us-southwest-rapid-rewards-premier-business-credit-card.a-list-tqp@2026-11-04.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-southwest-rapid-rewards-premier-business-credit-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "spend-unlock",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [
+      "programme.southwest-rapid-rewards"
+    ],
+    "content": {
+      "title": "A-List 进度积分",
+      "summary": "每消费5,000美元得2,000 TQP，至2026年12月31日；个人进度未核实。",
+      "sourceText": "Earn 2,000 tier qualifying points (TQPs) toward A-List status for every $5,000 spent in purchases through 12/31/2026",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "每消费5,000美元得2,000 TQP，至2026年12月31日；个人进度未核实。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Tier qualifying points toward A-List",
+      "summary": "2,000 TQPs for each $5,000 spent on purchases posted by December 31, 2026.",
+      "howToUse": [
+        "Track progress in your Rapid Rewards account."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-chase-us-southwest-rapid-rewards-premier-business-credit-card",
+          "text": "You will earn 2,000 TQPs for each $5,000 spent on purchases posted to your account by December 31, 2026."
+        }
+      ]
+    },
+    "terms": {
+      "category": "spend-unlock",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每消费5,000美元得2,000 TQP，至2026年12月31日；个人进度未核实。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-chase-us-southwest-rapid-rewards-premier-business-credit-card"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
     "id": "rule.chase-us-southwest-rapid-rewards-premier-business-credit-card.anniversary-points",
     "revision": 1,
     "revisionId": "rule.chase-us-southwest-rapid-rewards-premier-business-credit-card.anniversary-points@2026-11-04.1",
@@ -53860,6 +59172,89 @@
     "review": {
       "checkedAt": "2026-11-04",
       "reviewAfter": "2027-02-02",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.chase-us-southwest-rapid-rewards-performance-business-credit-card.a-list-tqp",
+    "revision": 2,
+    "revisionId": "rule.chase-us-southwest-rapid-rewards-performance-business-credit-card.a-list-tqp@2026-12-18.2",
+    "supersedes": "rule.chase-us-southwest-rapid-rewards-performance-business-credit-card.a-list-tqp@2026-11-04.1",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "chase-us-southwest-rapid-rewards-performance-business-credit-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "spend-unlock",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [
+      "programme.southwest-rapid-rewards"
+    ],
+    "content": {
+      "title": "A-List 进度积分",
+      "summary": "每消费5,000美元得2,500 TQP，至2026年12月31日；个人进度未核实。",
+      "sourceText": "Earn 2,500 tier qualifying points (TQPs) toward A-List status for every $5,000 spent",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "每消费5,000美元得2,500 TQP，至2026年12月31日；个人进度未核实。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Tier qualifying points toward A-List",
+      "summary": "2,500 TQPs for each $5,000 spent on purchases posted by December 31, 2026.",
+      "howToUse": [
+        "Track progress in your Rapid Rewards account."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-chase-us-southwest-rapid-rewards-performance-business-credit-card",
+          "text": "You will earn 2,500 TQPs for each $5,000 spent on purchases posted to your account by December 31, 2026."
+        }
+      ]
+    },
+    "terms": {
+      "category": "spend-unlock",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每消费5,000美元得2,500 TQP，至2026年12月31日；个人进度未核实。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-chase-us-southwest-rapid-rewards-performance-business-credit-card"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
