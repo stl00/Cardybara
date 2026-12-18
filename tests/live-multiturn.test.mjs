@@ -24,10 +24,75 @@ test('the weekly workflow runs only on a schedule or by hand, on main, behind th
 
 test('the workflow caps spend at 0.50 USD through the script and uploads a public report plus a job summary',()=>{
  assert.match(yml,/node scripts\/eval-multiturn\.mjs --live --budget-usd=0\.50 --public /);
+ assert.doesNotMatch(yml.match(/node scripts\/eval-multiturn[^\n]*/)[0],/--limit|--case/,'the scheduled run is a full run, so the targets are scored');
  assert.match(yml,/--summary=live-multiturn\/summary\.md/);
  assert.match(yml,/GITHUB_STEP_SUMMARY/);
  assert.match(yml,/name: live-multiturn-report\n\s+path: live-multiturn\//);
- assert.doesNotMatch(yml,/issues: write|gh issue/,'no regression issue yet');
+});
+
+test('#1144: the workflow opens, updates or closes one regression issue on exit 0 or 1, never on exit 2 or a pull request',()=>{
+ assert.match(yml,/permissions:\n      contents: read\n      actions: read\n      issues: write\n    steps:/,'issues: write on the job only');
+ assert.equal(yml.match(/issues: write/g).length,1);
+ assert.doesNotMatch(yml.slice(0,yml.indexOf('\njobs:')),/issues: write/);
+ const step=yml.slice(yml.indexOf('- name: Open or update the regression issue'),yml.indexOf('- name: Fail on'));
+ assert.match(step,/if: steps\.eval\.outputs\.code == '0' \|\| steps\.eval\.outputs\.code == '1'/,'exit 2 opens nothing');
+ assert.match(step,/--title "Live multi-turn eval below target" --label live-eval-regression --label ai/);
+ assert.match(step,/gh issue close/);
+ assert.match(step,/summary\.md/);
+ assert.doesNotMatch(step,/report\.json|secrets\./,'the body is the summary and the run link only');
+ assert.match(yml,/- name: Fail on a missed target or a run that could not be made\n\s+if: steps\.eval\.outputs\.code != '0'\n\s+run: exit 1/);
+ const daily=fs.readFileSync(path.join(root,'.github/workflows/live-evals.yml'),'utf8');
+ assert.match(daily,/select\(\.title == "Live assistant eval regressed"\)/,'the shared label no longer lets the daily run touch the weekly issue');
+});
+
+test('#1144: the targets decide the verdict: 89% overall misses, long-range 69% misses with 95% overall, both on target pass',async()=>{
+ const {missedTargets,TARGETS,MIN_DIALOGUES}=await import('../evals/multiturn/summary.mjs');
+ assert.deepEqual([TARGETS.overall,TARGETS['long-range']],[0.9,0.7]);
+ const rep=(rate,lr,extra={})=>({summary:{n:80,rate,byKind:{'long-range':{n:10,rate:lr},ordinal:{n:10,rate:1}}},...extra});
+ assert.deepEqual(missedTargets(rep(0.89,0.9)).map(m=>m.target),['overall']);
+ assert.deepEqual(missedTargets(rep(0.95,0.69)).map(m=>m.target),['long-range']);
+ assert.deepEqual(missedTargets(rep(0.9,0.7)),[],'exactly on target passes');
+ assert.deepEqual(missedTargets(rep(0.95,0.9)),[]);
+ assert.deepEqual(missedTargets({summary:{n:0,rate:null,byKind:{}}}).map(m=>m.target),['overall','long-range'],'no dialogue is not a pass');
+ const short=rep(1,1,{stopped:{reason:'budget',before:'x',remaining:50}});short.summary.n=MIN_DIALOGUES-1;
+ assert.deepEqual(missedTargets(short).map(m=>m.target),['dialogues']);
+ short.summary.n=MIN_DIALOGUES;assert.deepEqual(missedTargets(short),[]);
+});
+
+test('#1144: a live run exits 1 below target and 0 on target, and the summary names the missed target',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'live-mt-')),env={...process.env,NODE_NO_WARNINGS:'1'};delete env.DEEPSEEK_API_KEY;
+ const run=(...args)=>spawnSync(process.execPath,['scripts/eval-multiturn.mjs',...args],{cwd:root,env,encoding:'utf8'});
+ try{
+  const base=path.join(dir,'base.json');
+  const ok=run('--live','--dry-run','--budget-usd=0.50','--out='+base,'--summary='+path.join(dir,'ok.md'));
+  assert.equal(ok.status,0,ok.stderr);
+  assert.match(fs.readFileSync(path.join(dir,'ok.md'),'utf8'),/Targets from #256 met/);
+  const saved=JSON.parse(fs.readFileSync(base,'utf8'));
+  const total=saved.cases.length,longRange=saved.cases.filter(c=>c.kind==='long-range');
+  // Rescoring recomputes every check from the recorded calls, so a case with no calls fails for real.
+  const rescored=(name,fail)=>{
+   const copy=structuredClone(saved);
+   for(const c of copy.cases)if(fail(c))c.calls=[];
+   const input=path.join(dir,name+'.in.json');fs.writeFileSync(input,JSON.stringify(copy));
+   const r=run('--rescore='+input,'--out='+path.join(dir,name+'.json'),'--summary='+path.join(dir,name+'.md'));
+   return {r,md:fs.readFileSync(path.join(dir,name+'.md'),'utf8'),report:JSON.parse(fs.readFileSync(path.join(dir,name+'.json'),'utf8'))};
+  };
+  // 89% overall: fail just over 10% of the dialogues, none of them long-range.
+  const others=saved.cases.filter(c=>c.kind!=='long-range'),k=Math.floor(total*0.11)+1,drop=new Set(others.slice(0,k).map(c=>c.id));
+  const low=rescored('low',c=>drop.has(c.id));
+  assert.ok(low.report.summary.rate<0.9&&low.report.summary.byKind['long-range'].rate===1,String(low.report.summary.rate));
+  assert.equal(low.r.status,1);assert.match(low.md,/Targets from #256 missed:\*\* follow-ups overall/);assert.doesNotMatch(low.md,/long-range\)\s+\d/);
+  // long-range below 70% (4 of 10 failed) while overall stays above 90%.
+  const lrDrop=new Set(longRange.slice(0,Math.ceil(longRange.length*0.4)).map(c=>c.id));
+  const lr=rescored('lr',c=>lrDrop.has(c.id));
+  assert.ok(lr.report.summary.rate>=0.9&&lr.report.summary.byKind['long-range'].rate<0.7);
+  assert.equal(lr.r.status,1);assert.match(lr.md,/missed:\*\* much earlier turns \(long-range\)/);
+  const fine=rescored('fine',()=>false);
+  assert.equal(fine.r.status,0,fine.r.stderr);
+  // A partial run is not scored.
+  assert.equal(run('--live','--dry-run','--budget-usd=0.50','--limit=2','--out='+path.join(dir,'p.json'),'--summary='+path.join(dir,'p.md')).status,0);
+  assert.match(fs.readFileSync(path.join(dir,'p.md'),'utf8'),/not checked on a partial/);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 
 test('a live run needs a budget, and the dry run prints the summary by reference kind with no key',()=>{
@@ -86,6 +151,8 @@ test('a provider refusal stops the live run, counts no failure and exits 2 (#713
  try{
   const refused=run(402);
   assert.equal(refused.r.status,2,refused.r.stderr);
+  assert.equal(refused.report.targets,undefined,'a refused run is not scored');
+  assert.match(refused.md,/not checked on a partial or provider-refused run/);
   const {before,...stopped}=refused.report.stopped;
   assert.deepEqual(stopped,{reason:'infrastructure',category:'provider_balance',httpStatus:402,remaining:2});
   assert.ok(before);

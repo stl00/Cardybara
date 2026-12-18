@@ -114,7 +114,8 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           gh label create live-eval-regression --repo "$REPO" --color B60205 --description "The scheduled live assistant eval regressed" --force
-          issue=$(gh issue list --repo "$REPO" --state open --label live-eval-regression --limit 1 --json number --jq '.[0].number // empty')
+          # The label is shared with the weekly multi-turn issue (#1144), so pick this workflow's issue by title.
+          issue=$(gh issue list --repo "$REPO" --state open --label live-eval-regression --limit 20 --json number,title --jq '[.[] | select(.title == "Live assistant eval regressed")][0].number // empty')
           { cat live-eval/summary.md; echo; echo "Run: $RUN_URL"; } > body.md
           if [ "$CODE" = "1" ]; then
             if [ -n "$issue" ]; then gh issue comment "$issue" --repo "$REPO" --body-file body.md

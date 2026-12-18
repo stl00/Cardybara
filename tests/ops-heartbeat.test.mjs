@@ -8,7 +8,7 @@ import {decide,newestReport,check,isDryRun,MARKER,WEEKLY_TITLE,WEEKLY_LABEL,TITL
  decideUndeployed,checkUndeployed,deployedCommit,prNumber,isGatewayFile,GATEWAY_DIR,GATEWAY_FILES,UNDEPLOYED_TITLE,UNDEPLOYED_DAYS,readVersion,needsVersion,GATEWAY_ORIGIN,WEEKLY_COMMIT,includesWeeklyCode,
  decideWebDeploy,checkWebDeploy,WEB_TITLE,WEB_THRESHOLD_HOURS,WEB_DOCS_URL,
  decideNightly,checkNightly,readNightlyRuns,isolated,NIGHTLY_TITLE,NIGHTLY_STALE_HOURS,
- decideLiveEval,checkLiveEval,readLiveEvalRuns,LIVE_TITLE,LIVE_JOB,LIVE_REPORT_STEP,LIVE_STALE_HOURS} from '../scripts/ops-heartbeat.mjs';
+ decideLiveEval,checkLiveEval,readLiveEvalRuns,LIVE_TITLE,LIVE_JOB,LIVE_REPORT_STEP,LIVE_STALE_HOURS,LIVE_WEEKLY,LIVE_WEEKLY_TITLE} from '../scripts/ops-heartbeat.mjs';
 import {TITLE as WEEKLY_SOURCE_TITLE,LABEL as WEEKLY_SOURCE_LABEL,reportBody,previousWeek} from '../gateway/src/weekly.js';
 import {buildGateway} from '../scripts/build-gateway.mjs';
 import {LABELS as ALERT_LABELS} from '../gateway/src/alerts.js';
@@ -789,4 +789,74 @@ test('live-eval: isolated in the CLI, both jobs get the variable, job and step n
  assert.ok(evals.includes('\n    name: '+LIVE_JOB+'\n'));
  assert.ok(evals.includes('- name: '+LIVE_REPORT_STEP+'\n'));
  for(const p of ['docs/GATEWAY.md','evals/README.md'])assert.ok(read(p).includes('`'+LIVE_TITLE+'`'),p);
+});
+
+// --- Weekly live multi-turn eval (#1144) ---
+
+const wrun=(n,d,made)=>({...nrun(n,'2026-11-'+String(d).padStart(2,'0')+'T10:17:00Z'),made,failed:'Fail on a missed target or a run that could not be made'});
+const W_NOW=Date.parse('2026-12-08T09:41:00Z');
+const weekly=o=>decideLiveEval({enabled:true,now:W_NOW,spec:LIVE_WEEKLY,...o});
+const wopen={number:9,updated_at:'2026-12-01T00:00:00Z'};
+
+test('live-multiturn: healthy, stopped after 8 days, two runs that could not be made, recovery closes, disabled does nothing', ()=>{
+ assert.equal(LIVE_WEEKLY.staleHours,8*24);
+ const fresh=[{...wrun(1,1,true),at:W_NOW-7*24*HOUR}];
+ assert.deepEqual([weekly({runs:fresh}).action,weekly({runs:fresh}).reason],['none','healthy']);
+ assert.equal(weekly({runs:fresh,open:wopen}).action,'close','a run that made its report again closes it');
+ const stale=[{...wrun(1,1,true),at:W_NOW-8*24*HOUR-1}];
+ const s=weekly({runs:stale});
+ assert.deepEqual([s.action,s.reason],['open','stopped']);
+ assert.match(s.body,/live-multiturn\.yml.*for more than 8 days/);
+ assert.equal(weekly({runs:[{...wrun(1,1,true),at:W_NOW-8*24*HOUR}]}).action,'none','exactly 8 days is still on time');
+ const two=weekly({runs:[{...wrun(2,2,false),at:W_NOW-2*24*HOUR},{...wrun(1,1,false),at:W_NOW-9*24*HOUR}]});
+ assert.deepEqual([two.action,two.reason],['open','could_not_run']);
+ assert.ok(two.body.includes('live-multiturn.yml')&&two.body.includes(runUrl(2)));
+ assert.equal(weekly({runs:[{...wrun(2,2,false),at:W_NOW-2*24*HOUR},{...wrun(1,1,true),at:W_NOW-9*24*HOUR}]}).action,'none','one miss is not enough');
+ assert.equal(weekly({runs:[{...wrun(2,2,true),at:W_NOW-2*24*HOUR},{...wrun(1,1,false),at:W_NOW-9*24*HOUR}],open:wopen}).action,'close');
+ assert.equal(weekly({enabled:false,runs:stale}).reason,'disabled');
+ assert.equal(weekly({enabled:undefined,runs:stale}).action,'none');
+});
+
+/** In-memory `gh` for the weekly workflow. rows: newest first, [n, days ago, job conclusion, report step conclusion]. */
+function weeklyRepo(rows,{openIssue=false}={}){
+ const calls=[];
+ const run=args=>{
+  calls.push(args);
+  if(args[0]==='issue')return args[1]==='list'?JSON.stringify(openIssue?[{number:9,title:LIVE_WEEKLY_TITLE,updatedAt:'2026-12-01T00:00:00Z'}]:[]):'';
+  const path=args[1];
+  if(path.startsWith('repos/o/r/actions/workflows/live-multiturn.yml/runs?branch=main&event=schedule&status=completed'))return JSON.stringify({workflow_runs:rows.map(([n,ago])=>({id:n,head_sha:sha(n),html_url:runUrl(n),created_at:new Date(W_NOW-ago*24*HOUR).toISOString()}))});
+  const [,,job,report]=rows.find(r=>r[0]===Number(path.match(/runs\/(\d+)\/jobs/)[1]));
+  return JSON.stringify({jobs:[{name:'Live multi-turn eval',conclusion:job,steps:[{name:'Open or update the regression issue',conclusion:report},{name:'Fail',conclusion:job==='failure'?'failure':'skipped'}]}]});
+ };
+ return {run,calls,writes:()=>calls.filter(a=>a[0]==='issue'&&a[1]!=='list')};
+}
+
+test('checkLiveEval weekly: a below-target run counts as made, exit 2 does not; issue title, labels, dry run, disabled', ()=>{
+ const miss=weeklyRepo([[3,2,'failure','success'],[2,9,'failure','skipped']]);
+ assert.equal(checkLiveEval({repo:'o/r',enabled:true,spec:LIVE_WEEKLY,now:W_NOW,run:miss.run,log:()=>{}}).action,'none','below target is the regression issue\'s business');
+ const rows=[[2,2,'failure','skipped'],[1,9,'failure','skipped']];
+ const g=weeklyRepo(rows);
+ checkLiveEval({repo:'o/r',enabled:true,spec:LIVE_WEEKLY,now:W_NOW,run:g.run,log:()=>{}});
+ assert.deepEqual(g.writes()[0].slice(0,10),['issue','create','--repo','o/r','--title',LIVE_WEEKLY_TITLE,'--label',LABELS[0],'--label',LABELS[1]]);
+ const dry=weeklyRepo(rows);
+ assert.equal(checkLiveEval({repo:'o/r',enabled:true,dryRun:true,spec:LIVE_WEEKLY,now:W_NOW,run:dry.run,log:()=>{}}).action,'open');
+ assert.deepEqual(dry.writes(),[]);
+ const back=weeklyRepo([[3,1,'success','success']],{openIssue:true});
+ checkLiveEval({repo:'o/r',enabled:true,spec:LIVE_WEEKLY,now:W_NOW,run:back.run,log:()=>{}});
+ assert.deepEqual(back.writes()[0].slice(0,3),['issue','close','9']);
+ const off=weeklyRepo(rows);
+ checkLiveEval({repo:'o/r',enabled:false,spec:LIVE_WEEKLY,run:off.run,log:()=>{}});
+ assert.deepEqual(off.calls,[]);
+});
+
+test('live-multiturn: isolated in the CLI, job and step names match live-multiturn.yml, a pull_request event stays a dry run, docs name it', ()=>{
+ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+ const cli=read('scripts/ops-heartbeat.mjs').split('if(process.argv[1]')[1];
+ assert.match(cli,/isolated\('live-multiturn',\(\)=>checkLiveEval\(\{repo,dryRun,enabled:process\.env\.LIVE_EVALS_ENABLED==='true',spec:LIVE_WEEKLY\}\)\)/);
+ assert.ok(cli.indexOf("isolated('live-multiturn'")<cli.indexOf('readComments({repo})'));
+ assert.equal(isDryRun({argv:['node','s'],env:{GITHUB_EVENT_NAME:'pull_request'}}),true);
+ const wf=read('.github/workflows/live-multiturn.yml');
+ assert.ok(wf.includes('\n    name: '+LIVE_WEEKLY.job+'\n'));
+ assert.ok(wf.includes('- name: '+LIVE_WEEKLY.reportStep+'\n'));
+ for(const p of ['docs/GATEWAY.md','evals/README.md'])assert.ok(read(p).includes('`'+LIVE_WEEKLY_TITLE+'`'),p);
 });
