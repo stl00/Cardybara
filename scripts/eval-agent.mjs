@@ -42,7 +42,7 @@ if(!live){
  }
  for(const c of publicRuleCases){
   const result=runWalletTool({id:c.id,function:{name:'get_card_rules',arguments:JSON.stringify(c.args)}},{...context,...(c.day?{day:c.day}:{})});
-  const rule=result.rules.find(r=>!c.role||r.terms.cardholderRole===c.role);
+  const rule=result.rules.find(r=>(!c.role||r.terms.cardholderRole===c.role)&&(!c.terms.spendCategory||r.terms.spendCategory===c.terms.spendCategory));
   check(c.id,{found:!!rule,terms:!!rule&&Object.entries(c.terms).every(([key,value])=>rule.terms[key]===value),sourced:!!rule?.sources.some(s=>s.url),regional:result.rules.every(r=>r.cards.every(card=>card.region===c.args.region))});
  }
  for(const c of planCases){

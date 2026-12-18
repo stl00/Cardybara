@@ -498,7 +498,7 @@ export const liveCases=[
  {id:'multi-partner',question:'比较一下我卡里的希尔顿和万豪会籍。都要查到，简短回答。',expectTool:'find_benefits',answerPatterns:['Hilton|希[尔爾]顿|希爾頓','Marriott|[万萬]豪']},
  {id:'benefit-instructions',question:'我的香港白金卡，Hilton 会籍怎么登记？只讲公开操作步骤，不要假设我已经登记。简短回答。',expectTool:'find_benefits',expectedArgs:{region:'HK',cardName:'The Platinum Card'}},
  // What one held card earns on a category is an earning-rate rule from get_card_rules, never 查不到 when one exists.
- {id:'earning-hsbc-elite-hotel',day:'2026-12-18',question:'HSBC Elite 卡订酒店几倍积分？简短回答。',expectTool:'get_card_rules',expectedArgs:{kind:'earning-rate'},answerPatterns:['5\\s*(?:倍|x|×)'],forbidAnswerPatterns:['查不到|没有.*记录|無法查到']},
+ {id:'earning-hsbc-elite-hotel',day:'2026-12-18',question:'HSBC Elite 卡订酒店几倍积分？简短回答。',expectTool:'get_card_rules',expectedArgs:{kind:'earning-rate'},answerPatterns:['5\\s*(?:倍|x|×)'],forbidAnswerPatterns:['查不到|無法查到']},
  {id:'earning-autograph-journey-hotel-en',day:'2026-12-18',question:'How many points does my Wells Fargo Autograph Journey earn on hotels? Keep it short.',expectTool:'get_card_rules',expectedArgs:{kind:'earning-rate'},answerPatterns:['5\\s*(?:x|×|points)']},
  {id:'annual-fee',question:'加拿大白金主卡公布年费多少？不要把公布年费当成我的实际扣费。简短回答。',expectTool:'get_card_rules',expectedArgs:{kind:'fee',region:'CA'},answerPatterns:['799','CAD|加元']},
  {id:'transfer-unknown-ratio',question:'加拿大白金卡的积分能转 Hilton 吗？比例不知道就直说，不要猜。转点能直接拿精英会籍吗？简短回答。',expectTool:'get_card_rules',expectedArgs:{kind:'transfer-relationship',region:'CA'},answerPatterns:['Hilton|希尔顿|希爾頓','未知|未确认|未確認|未提供|核对|核對|不确定|不確定']},

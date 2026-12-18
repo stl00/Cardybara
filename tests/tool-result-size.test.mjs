@@ -14,7 +14,7 @@ const LANGUAGES = ['en', 'zh-CN'];
 const WIDEST_CALLS = {
   choose_card: [{}],
   find_benefits: [{query: 'benefits'}],
-  get_card_rules: [{kind: 'fee'}, {kind: 'transfer-relationship'}],
+  get_card_rules: [{kind: 'fee'}, {kind: 'earning-rate'}, {kind: 'transfer-relationship'}],
   convert_points: [{}, {points: 50000}],
   query_credits: [{}],
   find_protections: [{}],

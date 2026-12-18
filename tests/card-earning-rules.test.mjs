@@ -38,3 +38,10 @@ test('a held card with no earning-rate rule returns none, not a default rate',()
  const r=rules({cardName:'No Such Card'});
  assert.deepEqual(r.rules,[]);assert.match(r.coverage,/no earning rate/);
 });
+
+test('a programme argument does not filter earning-rate rules away',()=>{
+ const r=rules({region:'US',cardName:'HSBC Elite',programme:'Membership Rewards'});
+ assert.ok(r.rules.some(x=>x.terms.multiplier===5));
+ const t=runWalletTool(call({kind:'transfer-relationship',programme:'No Such Programme'}),wallet);
+ assert.deepEqual(t.rules,[]);
+});
