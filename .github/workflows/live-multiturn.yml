@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      actions: read
+      issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,11 +34,16 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Run the multi-turn dialogues on the real model
+        id: eval
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
         run: |
           # --public keeps tool names and check outcomes only; the summary has pass rates overall and by reference kind.
+          # Exit 0: the #256 targets are met. 1: a target is missed (or too few dialogues ran). 2: the provider refused, no result.
+          set +e
           node scripts/eval-multiturn.mjs --live --budget-usd=0.50 --public --out=live-multiturn/report.json --summary=live-multiturn/summary.md
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          exit 0
       - name: Write the job summary
         if: always()
         run: |
@@ -49,3 +56,28 @@ jobs:
           path: live-multiturn/
           if-no-files-found: ignore
           retention-days: 90
+      - name: Open or update the regression issue
+        # Exit 0 or 1 only: a run the provider refused (2) is not a result and opens nothing. The body is the summary
+        # (counts, rates, dialogue kinds) and the run link: no model text or arguments.
+        if: steps.eval.outputs.code == '0' || steps.eval.outputs.code == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CODE: ${{ steps.eval.outputs.code }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # A script crash (exit 1 with no summary) has nothing to report; the job still fails below.
+          [ -f live-multiturn/summary.md ] || exit 0
+          gh label create live-eval-regression --repo "$REPO" --color B60205 --description "The scheduled live assistant eval regressed" --force
+          issue=$(gh issue list --repo "$REPO" --state open --label live-eval-regression --limit 20 --json number,title --jq '[.[] | select(.title == "Live multi-turn eval below target")][0].number // empty')
+          { cat live-multiturn/summary.md; echo; echo "Run: $RUN_URL"; } > body.md
+          if [ "$CODE" = "1" ]; then
+            if [ -n "$issue" ]; then gh issue comment "$issue" --repo "$REPO" --body-file body.md
+            else gh issue create --repo "$REPO" --title "Live multi-turn eval below target" --label live-eval-regression --label ai --body-file body.md; fi
+          elif [ -n "$issue" ]; then
+            gh issue comment "$issue" --repo "$REPO" --body-file body.md
+            gh issue close "$issue" --repo "$REPO" --reason completed
+          fi
+      - name: Fail on a missed target or a run that could not be made
+        if: steps.eval.outputs.code != '0'
+        run: exit 1
