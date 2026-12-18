@@ -13,7 +13,7 @@ import {clearWebhookKeys,openToken,plaidConfigured,REFRESH_COOLDOWN_SECONDS} fro
 
 const ORIGIN='chrome-extension://abcdefghijklmnopabcdefghijklmnop';
 const GW='https://gateway.test';
-const MIGRATION=['0001_accounts','0002_passkeys','0003_plaid'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
+const MIGRATION=['0001_accounts','0002_passkeys','0003_plaid','0004_plaid_created'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
 const EMAIL='synthetic.user@example.test',PASSWORD='synthetic-pass-0001';
 const T0=Date.parse('2026-11-16T12:00:00Z');
 const ACCESS='access-sandbox-synthetic-0001',PUBLIC='public-sandbox-synthetic-0001',ITEM='item_synthetic_0001';
@@ -28,7 +28,7 @@ const CREDIT=[{account_id:'acc_card_1',aprs:[{apr_type:'purchase_apr',apr_percen
  is_overdue:false,last_payment_amount:120,last_payment_date:'2026-10-20',last_statement_issue_date:'2026-11-01',last_statement_balance:390.25,minimum_payment_amount:35,next_payment_due_date:'2026-11-26'}];
 
 /** A fake Plaid API: records every call, answers from `state`, and serves the webhook verification key. */
-function fakePlaid(){
+function fakePlaid({origin='https://sandbox.plaid.com'}={}){
  const calls=[],state={pages:[{added:[txn('t1','2026-11-10',12.5),txn('t2','2026-11-11',40)],modified:[],removed:[],has_more:true,next_cursor:'c1'},
   {added:[txn('t3','2026-11-12',7.25)],modified:[],removed:[],has_more:false,next_cursor:'c2',transactions_update_status:'HISTORICAL_UPDATE_COMPLETE'}],
   mutateOnce:false,liabilitiesError:null,removeError:null,exchanges:0,key:null};
@@ -36,7 +36,7 @@ function fakePlaid(){
  const err=(code,type='ITEM_ERROR',status=400)=>new Response(JSON.stringify({error_type:type,error_code:code,error_message:state.errorMessage||'synthetic',display_message:null,request_id:'req-err-'+calls.length}),{status});
  async function fetch(url,init){
   const u=new URL(url);
-  assert.equal(u.origin,'https://sandbox.plaid.com','only the configured environment host is called');
+  assert.equal(u.origin,origin,'only the configured environment host is called');
   const body=JSON.parse(init.body);
   assert.equal(init.headers['Plaid-Version'],'2020-09-14');
   assert.equal(body.client_id,'synthetic-client-id');assert.equal(body.secret,'synthetic-plaid-secret');
@@ -62,10 +62,10 @@ function fakePlaid(){
  return {calls,state,fetch,count:p=>calls.filter(c=>c.path===p).length};
 }
 
-async function setup({vars={}}={}){
+async function setup({vars={},plaidOrigin}={}){
  clearWebhookKeys();
  const db=memoryD1();await db.exec(MIGRATION);
- const mail=memoryMail(),logs=[],plaid=fakePlaid(),pending=[];let clock=T0;
+ const mail=memoryMail(),logs=[],plaid=fakePlaid({origin:plaidOrigin}),pending=[];let clock=T0;
  const g=localGateway({vars:{ALLOWED_ORIGINS:ORIGIN,ACCOUNT_EMAIL_FROM:'Cardybara <no-reply@mail.cardybara.test>',...PLAID_VARS,...vars},bindings:{DB:db,EMAIL:mail},log:l=>logs.push(l),now:()=>clock,fetch:plaid.fetch,waitUntil:p=>pending.push(p)});
  const call=(method,path,body,{token,origin=ORIGIN,headers={}}={})=>g.handle(new Request(GW+path,{method,headers:{...(origin?{Origin:origin}:{}),...(token?{Authorization:'Bearer '+token}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{}),...headers},...(body!==undefined?{body:typeof body==='string'?body:JSON.stringify(body)}:{})}));
  const page=(path,body)=>call('POST',path,body,{origin:GW});
@@ -89,7 +89,7 @@ async function link(t,token){
 
 test('the migration creates exactly the tables accounts.js knows, Plaid included',async()=>{
  const db=memoryD1();await db.exec(MIGRATION);
- assert.deepEqual([...db.tables.keys()].sort(),[...TABLES].sort());
+ assert.deepEqual([...db.tables.keys()].sort(),[...TABLES,'plaid_items_created'].sort(),'plaid_items_created is kept on account deletion');
 });
 
 test('Plaid routes answer 503 plaid_unavailable until the keys and environment are set',async()=>{
@@ -296,6 +296,48 @@ test('ITEM_NOT_FOUND forgets the Item; a link session expires',async()=>{
  ({handle}=await link(t,token));
  t.advance(61*60);
  assert.deepEqual(await json(await t.page(ROUTES.plaidLinkToken,{handle})),{status:410,body:{error:{code:'link_expired'}}});
+});
+
+test('production: every Item created uses a slot for good; at the plan cap a new link is refused before Plaid is called',async()=>{
+ const t=await setup({vars:{PLAID_ENV:'production'},plaidOrigin:'https://production.plaid.com'});
+ const token=await signIn(t),created=()=>t.db.tables.get('plaid_items_created').length;
+ const settings=alerts=>t.g.env.INVITES.put('settings',JSON.stringify({alerts}));
+ const start=async body=>json(await t.call('POST',ROUTES.plaidLink,body,{token}));
+ let {handle}=await link(t,token);
+ assert.equal((await json(await t.page(ROUTES.plaidLinkComplete,{handle,publicToken:PUBLIC,metadata:META}))).body.status,'linked');
+ assert.equal(created(),1);
+ // The created row holds a random id and the time only: nothing that names the Item, user or bank.
+ assert.deepEqual(Object.keys(t.db.tables.get('plaid_items_created')[0]).sort(),['created_at','id']);
+ assert.ok(!JSON.stringify(t.db.tables.get('plaid_items_created')).includes(ITEM));
+ // The same public_token exchanged again (no institution, so no duplicate check) returns the same Item: no new slot.
+ ({handle}=await link(t,token));
+ assert.equal((await json(await t.page(ROUTES.plaidLinkComplete,{handle,publicToken:PUBLIC,metadata:{}}))).body.status,'linked');
+ assert.equal(created(),1);
+ // At the cap: a new link is refused with plaid_limit and Plaid is not called; repairing a login (update mode) still works.
+ await settings({plaidItemLimit:1});
+ const calls=t.plaid.count('/link/token/create');
+ assert.deepEqual(await start({}),{status:429,body:{error:{code:'plaid_limit'}}});
+ assert.equal(t.plaid.count('/link/token/create'),calls);
+ assert.equal((await start({itemId:ITEM})).status,200);
+ // Removing the Item frees nothing: held drops to 0, created stays 1, and the Items before the table count too.
+ assert.equal((await t.call('DELETE',ROUTES.plaidItem,{itemId:ITEM},{token})).status,200);
+ assert.equal(t.db.tables.get('plaid_items').length,0);assert.equal(created(),1);
+ await settings({plaidItemLimit:3,plaidItemsBefore:2});
+ assert.equal((await start({})).status,429);
+ await settings({plaidItemLimit:4,plaidItemsBefore:2});
+ assert.equal((await start({})).status,200);
+ // An invalid setting falls back to the default cap (20).
+ await settings({plaidItemLimit:'1',plaidItemsBefore:-5});
+ assert.equal((await start({})).status,200);
+});
+
+test('sandbox has no Item cap: the gateway never refuses a link on its own count there',async()=>{
+ const t=await setup();const token=await signIn(t);
+ const {handle}=await link(t,token);
+ await t.page(ROUTES.plaidLinkComplete,{handle,publicToken:PUBLIC,metadata:META});
+ assert.equal(t.db.tables.get('plaid_items_created').length,1);
+ await t.g.env.INVITES.put('settings',JSON.stringify({alerts:{plaidItemLimit:1}}));
+ assert.equal((await t.call('POST',ROUTES.plaidLink,{},{token})).status,200);
 });
 
 test('PWA: a listed web origin links and is sent back only there; other pages are refused; a used-up plan answers plaid_limit',async()=>{

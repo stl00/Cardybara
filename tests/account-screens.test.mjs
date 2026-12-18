@@ -15,7 +15,7 @@ import {newWalletCard} from '../src/walletRegistry.js';
 import {cardProducts} from '../src/productCatalog.js';
 
 const ORIGIN='https://app.cardybara.test',GATEWAY='https://gateway.test';
-const MIGRATION=['0001_accounts','0002_passkeys','0003_plaid'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
+const MIGRATION=['0001_accounts','0002_passkeys','0003_plaid','0004_plaid_created'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
 const EMAIL='synthetic.user@example.test',PASSWORD='synthetic-pass-0001',NEW_PASSWORD='synthetic-pass-0002';
 // Every clock here is T0, readAccount's included: with the real clock the 30-day sessions issued at T0 read as expired
 // from 2026-12-17T12:00Z on.

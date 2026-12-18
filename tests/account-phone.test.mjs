@@ -23,7 +23,7 @@ import {WALLET_CARDS_KEY, newWalletCard} from '../src/walletRegistry.js';
 import {cardProducts} from '../src/productCatalog.js';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const MIGRATION = ['0001_accounts', '0002_passkeys', '0003_plaid'].map(f => readFileSync(join(root, 'gateway/migrations', f + '.sql'), 'utf8')).join('\n');
+const MIGRATION = ['0001_accounts', '0002_passkeys', '0003_plaid','0004_plaid_created'].map(f => readFileSync(join(root, 'gateway/migrations', f + '.sql'), 'utf8')).join('\n');
 let buildDir;
 const chrome = await findChrome().then(() => {
   buildDir = prepareWebTestBuild();

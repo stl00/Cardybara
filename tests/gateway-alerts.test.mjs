@@ -787,7 +787,7 @@ test('plaid_slots: the refusal query reads Plaid points with the plaid_limit cod
  assert.match(PLAID_LIMIT_SQL,/SUM\(_sample_interval\)/);
 });
 
-const PLAID_MIGRATION=['0001_accounts','0002_passkeys','0003_plaid'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
+const PLAID_MIGRATION=['0001_accounts','0002_passkeys','0003_plaid','0004_plaid_created'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
 const SYN_USER='u_synthetic_0861',SYN_INST='Synthetic Bank 0861';
 async function plaidDb(statuses){
  const db=memoryD1();await db.exec(PLAID_MIGRATION);
@@ -807,7 +807,7 @@ test('plaid_slots: the D1 count returns only status names and numbers',async()=>
  for(const r of rows){assert.deepEqual(Object.keys(r).sort(),['n','status']);assert.equal(typeof r.n,'number');}
  assert.ok(!IDENTIFIERS.test(JSON.stringify(rows)));
  const counted=await countItems({DB:db});
- assert.deepEqual(counted,{held:18,byStatus:{ok:13,login_required:2,pending_disconnect:1,error:1,revoked:1},other:0});
+ assert.deepEqual(counted,{held:18,byStatus:{ok:13,login_required:2,pending_disconnect:1,error:1,revoked:1},other:0,created:0,before:0,used:18});
  // An unexpected stored status is counted as other, never echoed.
  await db.prepare('UPDATE plaid_items SET status = ? WHERE item_id = ?').bind('Synthetic Bank 0861 weird',`item_synthetic_1`).run();
  const other=await countItems({DB:db});
@@ -818,7 +818,12 @@ test('plaid_slots: the D1 count returns only status names and numbers',async()=>
  sqlite.prepare('INSERT INTO plaid_items (item_id, user_id, access_token_enc, institution_id, institution_name, account_keys, cursor, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run('item_synthetic_a',SYN_USER,'x','ins_synthetic_0861',SYN_INST,'[]','','ok',1);
  sqlite.prepare('INSERT INTO plaid_items (item_id, user_id, access_token_enc, institution_id, institution_name, account_keys, cursor, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run('item_synthetic_b',SYN_USER,'x','ins_synthetic_0861',SYN_INST,'[]','','error',1);
  const real={prepare:sql=>{const st=sqlite.prepare(sql);return {all:async()=>({results:st.all().map(r=>({...r}))})};}};
- assert.deepEqual(await countItems({DB:real}),{held:2,byStatus:{ok:1,login_required:0,pending_disconnect:0,error:1,revoked:0},other:0});
+ assert.deepEqual(await countItems({DB:real}),{held:2,byStatus:{ok:1,login_required:0,pending_disconnect:0,error:1,revoked:0},other:0,created:0,before:0,used:2});
+ // Items created count even after removal; the real statement counts the created table.
+ sqlite.prepare('INSERT INTO plaid_items_created (id, created_at) VALUES (?, ?)').run('c1',1);
+ sqlite.prepare('INSERT INTO plaid_items_created (id, created_at) VALUES (?, ?)').run('c2',1);
+ sqlite.prepare('INSERT INTO plaid_items_created (id, created_at) VALUES (?, ?)').run('c3',1);
+ assert.equal((await countItems({DB:real},{before:4})).used,7);
 });
 test('plaid_slots: a breach opens an incident with counts only, and freeing slots closes it; no DB or no Plaid keys is unknown',async()=>{
  const db=await plaidDb([...Array(15).fill('ok'),'login_required']);
@@ -829,7 +834,7 @@ test('plaid_slots: a breach opens an incident with counts only, and freeing slot
  assert.equal(issue.title,'Assistant alert: plaid_slots');assert.deepEqual(issue.labels,LABELS);
  assert.match(issue.body,/itemsHeld: 16/);assert.match(issue.body,/usedPercent: 80/);assert.match(issue.body,/itemLimit: 20/);
  assert.match(issue.body,/itemsByStatus: ok 15, login_required 1, pending_disconnect 0, error 0, revoked 0/);
- assert.match(issue.body,/plaidLimitRefusalsLast24Hours: 0/);assert.match(issue.body,/lower bound/);
+ assert.match(issue.body,/plaidLimitRefusalsLast24Hours: 0/);assert.match(issue.body,/itemsUsed: 16/);assert.match(issue.body,/removed ones included/);
  assert.ok(!IDENTIFIERS.test(issue.body+logs.join('')),'no item id, user id, institution or key');
  assert.ok(!/blob[0-9]|double[0-9]/.test(issue.body));
  // Two test users disconnect: back under 80%.
