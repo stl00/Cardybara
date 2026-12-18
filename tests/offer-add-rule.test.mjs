@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import translations from '../src/i18n/index.js';
 
 const read=p=>fs.readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
-// CLAUDE.md is changed by the owner in a separate step (see #1228 PR body); add it back to both lists then.
+// CLAUDE.md is held for the owner (#1261, split from #1228). When it is updated, add it to `four` below; this is not skipped silently, it is tracked there.
 const four=['PRIVACY.md','docs/BETA-INSTALL.md','docs/STORE_LISTING.md'];
 const all=[...four,'AGENTS.md','SECURITY.md','.github/pull_request_template.md'];
 
