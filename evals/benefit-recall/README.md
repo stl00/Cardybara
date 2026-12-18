@@ -425,6 +425,23 @@ Replay of `shipped-2026-12-01-f9558c85` (stored live → this code, keep-all jud
 
 Read the noise columns as bounds: the real judge lies between keep-all and reject-all on the questions the gate newly sends to it. Held-out recall cannot reach 90.9 without routing (16 never-searched questions); that needs the owner-approved live run of `npm run eval:benefit-recall:shipped`.
 
+## Live runs after #731 and the second gate pass (#719, 2026-12-17)
+
+Both runs: `npm run eval:benefit-recall:shipped` from a local checkout, cap 1 USD each under the owner's standing model-spend rule, model `deepseek-flash`, failed requests 0. Judge prompt, frozen set and held-out set unchanged.
+
+1. **main after #731** (`shipped-2026-12-17-9cbd9a2d`, about $0.119): routing worked (searched: dev 97.6%, held-out 98.3%, frozen 100%), held-out recall@12 **93.6** (pass), frozen noise **21.2%** (11/52, fail by one question). On dev, 9 of the 14 noisy no-answer questions never reached the judge: 4 had a best score of 21–25 with no worded rule, 5 had a worded rule whose best score was below 14 (the uncommon word hit only a rule body).
+2. **Gate, second pass** (tuned on the dev rows of run 1 only, by replaying their stored `find_benefits` calls): `JUDGE_GATE` becomes `{topScoreBelow:25,requireNoWorded:true,wordedTopScoreBelow:14}`. Dev noisy-unjudged 9 → 2, dev scored questions exposed to the judge 8 → 12 of 133; thresholds 26–28 cover no more noise and expose more.
+
+| Shipped path, live | main after #731 (`9cbd9a2d`) | second gate pass (`a23e7f14`) |
+| --- | --- | --- |
+| Frozen no-answer noise (target at most 20%) | 21.2% (11/52), fail | **5.8%** (3/52), pass |
+| Held-out recall@12 (target at least 90.9) | 93.6 (n=106), pass | **93.1** (n=106), pass |
+| Dev recall@12 · dev no-answer noise | 94.5 · 20.6% | 94.4 · 4.4% |
+| Judge asked, share of questions (dev / held-out / frozen) | 20.8% / 4.3% / 46.2% | 28.5% / 11.3% / 61.5% |
+| Spend | about $0.119 | about $0.114 |
+
+#575 verdict for `shipped-2026-12-17-a23e7f14`: **pass**. Reports are git-ignored and were not committed.
+
 ## Live re-measure after soft filters and routing (#290, 2026-11-15)
 
 One live run of `npm run eval:benefit-recall:live` from the `Live one-off measurement` workflow (run 43762741146, commit 7f8f822 on main after #145 and #180), owner-approved with a 0.50 USD cap. Model `deepseek-flash`, production system prompt and tools, synthetic portfolios only. 335 calls, 2.26M prompt tokens (95% cached), 31k output tokens: **about $0.083 at the assumed peak prices**. Model errors 0, failed requests 0, not run 0. Report: CI artifact `live-measure-recall` (`recall.json`: ids, tool names, `find_benefits` arguments and counts only). Everything below is read from that report. The same-ids and misfill numbers were computed offline from its stored calls, with no model and no spend; re-scoring the stored calls with the current search reproduces the live recall of every searching question exactly (121/121 dev, 96/96 held-out).

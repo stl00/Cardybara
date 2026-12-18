@@ -36,13 +36,17 @@ export async function judgeTopRules(question,rules,complete,{top=JUDGE_TOP}={}){
 // it is only asked when the deterministic search is weak. Weak means no returned rule is `worded` (an uncommon, non-concept
 // word of the question matched) and the best score is below a threshold. Both signals come from searchBenefitKnowledge's
 // retrieval fields; no model is involved. Chosen on the development set only (see evals/benefit-recall/README.md).
-export const JUDGE_GATE={topScoreBelow:21,requireNoWorded:true};
+// Second #719 pass (dev live run shipped-2026-12-17-9cbd9a2d): 21 → 25, and a worded match is weak too when its best score
+// is below wordedTopScoreBelow (the uncommon word hit only a rule's body, not its title). Dev noisy-unjudged 9 → 2 for
+// scored questions exposed to the judge 8 → 12 of 133; 26–28 covers no more noise and exposes more.
+export const JUDGE_GATE={topScoreBelow:25,requireNoWorded:true,wordedTopScoreBelow:14};
 export function isWeakMatch(rules,gate=JUDGE_GATE){
  // Rules a filtered search was topped up with (#719) are left out: they must not make a weak filtered match look strong.
  rules=(rules||[]).filter(r=>!r.retrieval?.widened);
  if(!rules.length)return false;
  const top=Math.max(...rules.map(r=>r.retrieval?.score??0));
- return top<gate.topScoreBelow&&(!gate.requireNoWorded||!rules.some(r=>r.retrieval?.worded));
+ if(!(top<gate.topScoreBelow))return false;
+ return !gate.requireNoWorded||!rules.some(r=>r.retrieval?.worded)||top<(gate.wordedTopScoreBelow??0);
 }
 // Strong match: results come back untouched and `complete` is never called. Weak match: judgeTopRules decides.
 export async function gatedJudge(question,rules,complete,{gate=JUDGE_GATE,top=JUDGE_TOP}={}){

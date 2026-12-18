@@ -42,7 +42,9 @@ const hit=(score,worded=false)=>({...rule('x'+score,'t','s'),retrieval:{score,wo
 test('weak means a low best score and no worded match; thresholds are configurable', () => {
  assert.equal(isWeakMatch([hit(8),hit(5)]),true);
  assert.equal(isWeakMatch([hit(JUDGE_GATE.topScoreBelow+1),hit(5)]),false,'high score is strong');
- assert.equal(isWeakMatch([hit(8,true),hit(5)]),false,'a worded match is strong');
+ assert.equal(isWeakMatch([hit(15,true),hit(5)]),false,'a worded match from wordedTopScoreBelow up is strong');
+ assert.equal(isWeakMatch([hit(8,true),hit(5)]),true,'a worded match that only scored on a rule body is still weak (#719)');
+ assert.equal(isWeakMatch([hit(8,true)],{topScoreBelow:21,requireNoWorded:true}),false,'without wordedTopScoreBelow any worded match is strong');
  assert.equal(isWeakMatch([]),false,'nothing returned: nothing to judge');
  assert.equal(isWeakMatch([hit(20)],{topScoreBelow:30,requireNoWorded:true}),true);
  assert.equal(isWeakMatch([hit(8,true)],{topScoreBelow:15,requireNoWorded:false}),true);
