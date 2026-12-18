@@ -38,6 +38,11 @@ export const STATUS={ok:'ok',loginRequired:'login_required',pendingDisconnect:'p
 // report count plaid_items rows by status with this one aggregate query: status names and numbers only, never an item
 // id, user id, institution or token. It calls no Plaid API.
 export const ITEM_COUNTS_SQL='SELECT status, COUNT(*) AS n FROM plaid_items GROUP BY status';
+// The trial counts every Item it ever created, removed ones too (/item/remove frees no slot), so plaid_items alone
+// undercounts: completeLink adds one row here per new Item (migration 0004), and nothing ever deletes one.
+export const ITEMS_CREATED_SQL='SELECT COUNT(*) AS n FROM plaid_items_created';
+/** The personal free trial's Item cap (PLAID_PLAN.md); KV settings.alerts.plaidItemLimit overrides it after an upgrade. */
+export const PLAID_ITEM_LIMIT=20;
 /** Whether the Items can be counted: a D1 binding and the Plaid keys (without them no Item can exist). */
 export const itemsCountable=env=>!!(env?.DB&&typeof env.DB.prepare==='function'&&typeof env.PLAID_CLIENT_ID==='string'&&env.PLAID_CLIENT_ID.length>0
  &&typeof env.PLAID_SECRET==='string'&&env.PLAID_SECRET.length>0);
@@ -45,9 +50,11 @@ export const itemsCountable=env=>!!(env?.DB&&typeof env.DB.prepare==='function'&
  * {held, byStatus:{ok, login_required, pending_disconnect, error, revoked}, other}: every row counts as held; a status
  * outside STATUS counts as `other`, so no stored string can reach a report. Throws when the query fails or a count is not a number.
  */
-export async function countItems(env){
+export async function countItems(env,{before=0}={}){
  const rows=(await env.DB.prepare(ITEM_COUNTS_SQL).all())?.results;
  if(!Array.isArray(rows))throw Error('plaid_counts');
+ const created=Number((await env.DB.prepare(ITEMS_CREATED_SQL).all())?.results?.[0]?.n);
+ if(!Number.isInteger(created)||created<0)throw Error('plaid_counts');
  const byStatus=Object.fromEntries([STATUS.ok,STATUS.loginRequired,STATUS.pendingDisconnect,STATUS.error,STATUS.revoked].map(s=>[s,0]));
  let held=0,other=0;
  for(const r of rows){
@@ -56,8 +63,20 @@ export async function countItems(env){
   held+=n;
   if(typeof r.status==='string'&&Object.hasOwn(byStatus,r.status))byStatus[r.status]+=n;else other+=n;
  }
- return {held,byStatus,other};
+ // Used against the plan's cap: every Item ever created (the table, plus those before it existed), never fewer than held.
+ return {held,byStatus,other,created,before,used:Math.max(held,created+before)};
 }
+/**
+ * The plan's Item cap and the Items created before plaid_items_created existed, from KV `settings.alerts` (the same
+ * plaidItemLimit the plaid_slots alert reads). A missing or invalid value is the default: limit 20, before 0.
+ */
+export function slotSettings(settings){
+ const a=settings&&typeof settings==='object'&&settings.alerts&&typeof settings.alerts==='object'?settings.alerts:{};
+ const limit=Number.isInteger(a.plaidItemLimit)&&a.plaidItemLimit>0&&a.plaidItemLimit<=100000?a.plaidItemLimit:PLAID_ITEM_LIMIT;
+ const before=Number.isInteger(a.plaidItemsBefore)&&a.plaidItemsBefore>=0&&a.plaidItemsBefore<=100000?a.plaidItemsBefore:0;
+ return {limit,before};
+}
+const readSettings=async env=>{try{return await env.INVITES?.get('settings',{type:'json'});}catch{return null;}};
 
 const validSecret=v=>typeof v==='string'&&v.length>=32;
 function tokenSecret(env){return validSecret(env.PLAID_TOKEN_KEY)?env.PLAID_TOKEN_KEY:env.LOCAL_DEV==='1'?'local-plaid-token-key-not-a-secret':null;}
@@ -293,6 +312,13 @@ export async function startLink(args){
   req.access_token=await openToken(a.env,row.item_id,row.access_token_enc);
  }else{
   // Transactions is fetched at Link; Liabilities is consented now and billed on first use (credit cards only).
+  // Production only (sandbox has no cap): refuse before Link when the plan's Items are used up, so a user does not sign
+  // in to the bank only to be refused at the exchange. An unreadable count leaves it to Plaid.
+  if(plaidEnv(a.env)==='production'){
+   const {limit,before}=slotSettings(await readSettings(a.env));
+   let items=null;try{items=await countItems(a.env,{before});}catch{}
+   if(items&&items.used>=limit)fail('plaid_limit');
+  }
   Object.assign(req,{products:['transactions'],additional_consented_products:['liabilities'],transactions:{days_requested:DAYS_REQUESTED},
    account_filters:{credit:{account_subtypes:['credit card']}}});
  }
@@ -365,8 +391,12 @@ export async function completeLink(args){
   try{const r=await plaidCall(ctxOf(a),'/institutions/get_by_id',{institution_id:meta.institutionId,country_codes:['US']});institutionName=str(r.institution?.name);}catch{}
  }
  // Persist the exchange before anything else; re-exchanging the same public_token returns this same Item.
- await run(a.env.DB,'INSERT OR IGNORE INTO plaid_items (item_id, user_id, access_token_enc, institution_id, institution_name, account_keys, cursor, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+ const stored=await run(a.env.DB,'INSERT OR IGNORE INTO plaid_items (item_id, user_id, access_token_enc, institution_id, institution_name, account_keys, cursor, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
   itemId,s.user_id,await sealToken(a.env,itemId,accessToken),meta.institutionId,institutionName,JSON.stringify(meta.accounts.map(accountKey)),'',STATUS.ok,now);
+ // A new Item uses one of the plan's slots for good; a re-exchange of the same token (no row inserted) does not.
+ if(stored?.meta?.changes>0){
+  try{await run(a.env.DB,'INSERT INTO plaid_items_created (id, created_at) VALUES (?, ?)',b64u(randomBytes(16)),now);}catch{}
+ }
  await done();
  const row=await itemRow(a.env,itemId);
  if(row.user_id!==s.user_id)fail('item_not_found');
