@@ -5,7 +5,7 @@ import {matchCardProduct} from './productCatalog.js';
 import {knowledgeSources,queryKnowledge,knowledgeEntities,ruleText,COVERAGE_TYPES,protectionChecks} from './knowledge.js';
 import {queryCredits,queryCreditLedger,CREDIT_USES,LEDGER_BASIS_CHOICES,LEDGER_PERIOD_CHOICES} from './creditQuery.js';
 import {transferOptions,pointsToReach,transferProgrammes,partnerMatches} from './transferRoutes.js';
-import {boundPlanLeg,boundTripLegs,fitFlightPlan,PLAN_BOUNDS} from './planBounds.js';
+import {boundPlanLeg,boundTripLegs,fitFlightPlan,fitConvertPoints,fitPointsAccounts,PLAN_BOUNDS} from './planBounds.js';
 import {valuationFor,resolvePointValue} from './pointValues.js';
 import {cardProgramme,poolingRules,poolingExplanation,pointsReach} from './pointsPooling.js';
 import {redemptionOptions,heldProductIdsOf} from './redemptionOptions.js';
@@ -367,11 +367,11 @@ function runTool(call,ctx,sink){
   const named=args.cardName?[]:poolingRules.filter(r=>wanted(r)&&!held.includes(r)&&(args.programme||args.region));
   const heldIds=heldProductIdsOf(cards),redemptions=rule=>FIXED_REDEMPTION_PROGRAMMES.includes(rule.programmeId)?{redemptions:{coverage:'The issuer\'s own fixed-value redemptions, from official pages. Quote a value per point or a dollar value only where value.status is rate-only or computed; for varies, unknown, needs-card or above-annual-cap give none. A pointsBoost.heldCards list holds "up to" ceilings stated by the held cards\' own pages: give one only as "up to" with its source and never turn it into a dollar amount for the stated points. Compare with transfers only by what convert_points returns; no value is known for a transferred point.',statedPoints:args.points??null,options:redemptionOptions(rule.programmeId,{points:args.points??null,heldProductIds:heldIds})}}:{};
   const view=(rule,isHeld)=>({...poolingExplanation(rule),held:isHeld,closure:closureTerms(rule,isHeld?[...new Set(reach.filter(m=>m.rule.id===rule.id).map(m=>m.productId))]:[]),...redemptions(rule),...(isHeld?{cards:reach.filter(m=>m.rule.id===rule.id).map(m=>({name:m.card.name,region:m.card.region,ownTransferPartners:m.ownTransfer,...(m.ownTransfer?{}:{transfersThrough:m.via.map(c=>c.name)})}))}:{})});
-  return {kind:'points-accounts',asOf:day,scope:{programme:args.programme||null,region:args.region||null,cardName:args.cardName||null,points:args.points??null},matchedCards:selected.map(c=>c.name),
+  return fitPointsAccounts({kind:'points-accounts',asOf:day,scope:{programme:args.programme||null,region:args.region||null,cardName:args.cardName||null,points:args.points??null},matchedCards:selected.map(c=>c.name),
    coverage:'How the cardholder\'s points accounts relate, by programme and region. Explain the rule in plain words, then each caveat with its source. No balances are read here; never invent one. Combining, linking and transfers are done by the user with the bank; nothing is done here.',
    programmes:[...held.map(r=>view(r,true)),...named.map(r=>view(r,false))],
    ...enteredBalances(ctx.balances,held.map(r=>r.id),selected),
-   ...(selected.some(c=>!cardProgramme(c))?{cardsOutside:selected.filter(c=>!cardProgramme(c)).map(c=>({name:c.name,region:c.region})),outsideNote:'No pooling rule covers these cards: say whether their points pool is not recorded, rather than guessing.'}:{})};
+   ...(selected.some(c=>!cardProgramme(c))?{cardsOutside:selected.filter(c=>!cardProgramme(c)).map(c=>({name:c.name,region:c.region})),outsideNote:'No pooling rule covers these cards: say whether their points pool is not recorded, rather than guessing.'}:{})});
  }
  if(name==='convert_points'){
   const selected=selectedCards(cards,args),found=transferOptions(selected,args,{asOf:day,held:cards});
@@ -382,9 +382,9 @@ function runTool(call,ctx,sink){
   const withRelationships=found.cardsWithoutTransferRecord.filter(w=>selected.some(c=>c.name===w.name&&c.region===w.region&&relationshipProducts.has(matchCardProduct(c).product?.id)));
   const relationshipHint=withRelationships.length?{transferRelationshipHint:{cards:withRelationships,note:'No rate rule lists these cards, but their transfer partners are recorded without rates. Before answering, call get_card_rules with kind transfer-relationship and each card\'s cardName and region (and programme, in English, if the user named one). Give no rate for them.'}}:{};
   const withoutRecord=found.cardsWithoutTransferRecord.length>withRelationships.length;
-  return {...enteredBalances(ctx.balances,pointsReach(cards).filter(m=>selected.includes(m.card)).map(m=>m.rule.id),selected),kind:'transfer-options',coverage:'Published transfer rules only. Rates and minimums are public terms, not proof that an account is linked or that a transfer will succeed. No award availability or point valuation.',asOf:day,scope:{region:args.region||null,cardName:args.cardName||null,partner:args.partner||null,points:args.points??null},matchedCards:selected.map(c=>c.name),...found,programmes,
+  return fitConvertPoints({...enteredBalances(ctx.balances,pointsReach(cards).filter(m=>selected.includes(m.card)).map(m=>m.rule.id),selected),kind:'transfer-options',coverage:'Published transfer rules only. Rates and minimums are public terms, not proof that an account is linked or that a transfer will succeed. No award availability or point valuation.',asOf:day,scope:{region:args.region||null,cardName:args.cardName||null,partner:args.partner||null,points:args.points??null},matchedCards:selected.map(c=>c.name),...found,programmes,
    ...(found.cardsWithoutTransferCard?{withoutTransferCardNote:'These cards earn the programme\'s points but no held card of the programme transfers them to partners, so no rate reaches them now. That is not proof the card can never transfer; points_accounts explains how the programme pools.'}:{}),...(withoutRecord?{withoutRecordNote:'No transfer rule lists these cards. That is not proof they cannot transfer: say no transfer record is held for them and give no rate.'}:{}),...relationshipHint,
-   ...(found.partnerFound||withRelationships.length?{}:{partnerNote:'No transfer rule of the held cards reaches this partner. Say so; do not offer other partners as if they were it.'})};
+   ...(found.partnerFound||withRelationships.length?{}:{partnerNote:'No transfer rule of the held cards reaches this partner. Say so; do not offer other partners as if they were it.'})});
  }
  if(name==='plan_flight'){
   // Every step from code (#82): the transfer path and its maths from verified rules, credits from query_credits,
