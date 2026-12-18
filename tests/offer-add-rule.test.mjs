@@ -4,12 +4,13 @@ import fs from 'node:fs';
 import translations from '../src/i18n/index.js';
 
 const read=p=>fs.readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
-const four=['CLAUDE.md','PRIVACY.md','docs/BETA-INSTALL.md','docs/STORE_LISTING.md'];
+// CLAUDE.md is changed by the owner in a separate step (see #1228 PR body); add it back to both lists then.
+const four=['PRIVACY.md','docs/BETA-INSTALL.md','docs/STORE_LISTING.md'];
 const all=[...four,'AGENTS.md','SECURITY.md','.github/pull_request_template.md'];
 
-test('the four bank-access files state the same single write exception',()=>{
+test('the bank-access files state the same single write exception',()=>{
  for(const f of four)assert.match(read(f),/adding a card-linked offer (the user chose|you chose)/i,f);
- for(const f of ['CLAUDE.md','PRIVACY.md','docs/BETA-INSTALL.md'])assert.match(read(f),/read-only, except adding a card-linked offer/i,f);
+ for(const f of ['PRIVACY.md','docs/BETA-INSTALL.md'])assert.match(read(f),/read-only, except adding a card-linked offer/i,f);
  assert.match(read('docs/STORE_LISTING.md'),/read-only[^\n]*adding (a )?card-linked offers? (the user chose|you choose)/i);
 });
 
@@ -24,7 +25,7 @@ test('no file still says offer enrolment or claims wider writes',()=>{
 });
 
 test('forbidden writes stay listed and automatic adds stay out',()=>{
- for(const f of ['CLAUDE.md','PRIVACY.md','docs/BETA-INSTALL.md']){
+ for(const f of ['PRIVACY.md','docs/BETA-INSTALL.md']){
   const s=read(f);
   for(const w of ['pay','transfer','redeem|redemption'])assert.match(s,new RegExp(w,'i'),`${f}: ${w}`);
   assert.match(s,/remov/i,`${f}: removing an offer`);
