@@ -22,15 +22,19 @@ const SCRIPT=`(()=>{
 const KEY='cardybara-plaid-link-v1',MAX_AGE=60*60*1000,RETURN_ORIGINS=__RETURN_ORIGINS__;
 const zh=/^zh/i.test(navigator.language||'');
 const T=zh?{
- title:'添加信用卡',lead:'通过 Plaid 安全连接你的美国信用卡。卡疲扒拉只读取余额、账单、还款日、APR 和交易，不能动钱；你的银行密码只交给银行和 Plaid。',
- only:'只会显示信用卡账户。',open:'添加信用卡',loading:'正在准备…',done:'已连接。可以关闭这个标签页，回到卡疲扒拉点「同步」。',
+ title:'添加信用卡',lead:'通过 Plaid 连接你的美国信用卡，余额、账单、还款日和 APR 会自动同步到卡疲扒拉。',
+ s1:'选择发卡银行',s2:'在银行页面登录并授权',s3:'勾选要添加的信用卡',
+ p1:'只读：能看余额、账单和交易，不能动钱',p2:'银行密码只交给银行和 Plaid，卡疲扒拉看不到',
+ only:'只显示信用卡账户',foot:'银行连接由 Plaid 提供',open:'添加信用卡',loading:'正在准备…',done:'已连接。可以关闭这个标签页，回到卡疲扒拉点「同步」。',
  repaired:'已重新连接。可以关闭这个标签页。',duplicate:'这张卡所在的登录已经连接过了，没有再次添加。可以关闭这个标签页。',
  expired:'这个连接链接已失效。请回到卡疲扒拉重新点「添加信用卡」。',cancelled:'已取消。需要时可以再试一次。',
  failed:'连接没有完成。',retry:'重试',unavailable:'连接服务暂时不可用，请稍后再试。',
  limit:'Plaid 连接名额已用完，暂时不能添加新的银行连接。已连接的卡照常同步。',back:'返回卡疲扒拉',backDone:'已连接，正在返回卡疲扒拉…'
 }:{
- title:'Add a credit card',lead:'Connect your US credit card securely through Plaid. Cardybara reads balances, statements, due dates, APRs and transactions only and cannot move money; your bank password goes only to your bank and Plaid.',
- only:'Only credit card accounts are shown.',open:'Add a credit card',loading:'Getting ready…',done:'Connected. You can close this tab and press Sync in Cardybara.',
+ title:'Add a credit card',lead:'Connect your US credit card through Plaid, and its balance, statements, due date and APR sync to Cardybara on their own.',
+ s1:'Pick your card issuer',s2:'Sign in on your bank\u2019s page',s3:'Tick the cards to add',
+ p1:'Read-only: sees balances, statements and transactions, cannot move money',p2:'Your bank password goes only to your bank and Plaid',
+ only:'Only credit card accounts are shown',foot:'Bank connection by Plaid',open:'Add a credit card',loading:'Getting ready…',done:'Connected. You can close this tab and press Sync in Cardybara.',
  repaired:'Reconnected. You can close this tab.',duplicate:'This login is already connected, so nothing was added. You can close this tab.',
  expired:'This link has expired. Go back to Cardybara and press Add a credit card again.',cancelled:'Cancelled. You can try again any time.',
  failed:'The connection did not finish.',retry:'Try again',unavailable:'The connection service is unavailable. Please try again later.',
@@ -44,7 +48,7 @@ T.lost=/^zh-(tw|hk|mo)|^zh-hant/i.test(navigator.language||'')
  :'Your bank sent you back to a different browser window, so nothing was connected. Open Cardybara from your Home Screen (or the tab where you started) and press Add a credit card again.';
 const $=id=>document.getElementById(id);
 document.documentElement.lang=zh?'zh':'en';
-$('title').textContent=T.title;$('lead').textContent=T.lead;$('only').textContent=T.only;
+for(const k of ['title','lead','s1','s2','s3','p1','p2','only','foot'])$(k).textContent=T[k];
 const button=$('open'),status=$('status'),backLink=$('back');
 const say=(text,kind)=>{status.textContent=text;status.className=kind||'';};
 // The handle: from the fragment on first load (then only in localStorage), from localStorage on the OAuth return.
@@ -75,7 +79,7 @@ const post=async(path,body)=>{
 };
 let handler=null,mode='new';
 async function start(){
- button.disabled=true;say(T.loading);
+ button.disabled=true;say(T.loading,'busy');
  if(!handle){say(oauthReturn?T.lost:T.expired,'error');return;}
  let r;
  try{r=await post('/v2/plaid/link/token',{handle});}catch{say(T.unavailable,'error');return;}
@@ -87,12 +91,14 @@ async function start(){
   ...(oauthReturn?{receivedRedirectUri:location.href}:{}),
   onLoad:()=>{if(oauthReturn)handler.open();else{button.disabled=false;say('');}},
   onSuccess:async(publicToken,meta)=>{
-   button.disabled=true;say(T.loading);
+   button.disabled=true;say(T.loading,'busy');
    const metadata={institution:meta?.institution?{institution_id:meta.institution.institution_id}:null,
     accounts:(meta?.accounts||[]).map(a=>({mask:a.mask,subtype:a.subtype})),link_session_id:meta?.link_session_id||null};
    let c;
    try{c=await post('/v2/plaid/link/complete',mode==='update'?{handle,metadata}:{handle,publicToken,metadata});}catch{say(T.unavailable,'error');return;}
    forget();
+   // Done: the button has nothing left to do, so only the message (and the way back) stays.
+   if(c.ok&&['linked','repaired','duplicate'].includes(c.data?.status))button.hidden=true;
    if(c.ok&&c.data?.status==='linked'){say(backUrl?T.backDone:T.done,'ok');goBack(addedUrl);}
    else if(c.ok&&c.data?.status==='repaired'){say(backUrl?T.backDone:T.repaired,'ok');goBack(backUrl);}
    else if(c.ok&&c.data?.status==='duplicate')say(T.duplicate,'ok');
@@ -106,7 +112,7 @@ async function start(){
    try{await post('/v2/plaid/link/exit',{handle,error:err?{error_type:err.error_type||null,error_code:err.error_code||null}:null,linkSessionId:meta?.link_session_id||null,status:meta?.status||null});}catch{}
    if(err&&isLimit(err.error_code))say(T.limit,'error');
    else if(err){say((err.display_message||T.failed),'error');button.textContent=T.retry;}
-   else say(T.cancelled);
+   else say(T.cancelled,'info');
    button.disabled=false;
   }
  });
@@ -116,15 +122,42 @@ button.addEventListener('click',()=>{if(handler)handler.open();});
 start();
 })();`;
 
-const STYLE=`:root{color-scheme:light dark;--bg:#f7f7f5;--fg:#1f1f1f;--muted:#5c5c5c;--accent:#1677ff;--ok:#237804;--err:#a8071a;--card:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#141414;--fg:#f0f0f0;--muted:#a6a6a6;--card:#1f1f1f;--ok:#73d13d;--err:#ff7875}}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-main{max-width:520px;margin:12vh auto;padding:28px 24px;background:var(--card);border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-h1{font-size:22px;margin:0 0 12px}p{margin:0 0 12px;color:var(--muted)}
-button{font:inherit;padding:10px 18px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer;margin-top:8px}
-button:disabled{opacity:.5;cursor:default}#status{margin-top:16px;min-height:1.5em;color:var(--fg)}#status.ok{color:var(--ok)}#status.error{color:var(--err)}
-#back{display:inline-block;margin-top:16px;color:var(--accent)}#back[hidden]{display:none}
-@media (max-width:560px){main{margin:16px;padding:20px 16px}}`;
+const STYLE=`:root{color-scheme:light dark;--bg:#f3f5f9;--fg:#1f1f1f;--muted:#5c6370;--line:#e6e9ef;--accent:#1677ff;--accent-hover:#0958d9;--tint:#e8f1ff;
+ --ok:#237804;--ok-bg:#f0faeb;--ok-line:#b7eb8f;--err:#a8071a;--err-bg:#fff2f0;--err-line:#ffccc7;--info-bg:#f5f6f8;--card:#fff;--shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.08)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--fg:#f0f2f5;--muted:#a3a9b4;--line:#2a2f38;--card:#181b21;--tint:#14243d;--accent:#3c89ff;--accent-hover:#5a9cff;
+ --ok:#73d13d;--ok-bg:#162312;--ok-line:#274916;--err:#ff7875;--err-bg:#2a1215;--err-line:#58181c;--info-bg:#1f232a;--shadow:0 8px 24px rgba(0,0,0,.4)}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;
+ background:radial-gradient(1200px 480px at 50% -10%,var(--tint),transparent 70%),var(--bg);color:var(--fg);
+ font:15px/1.55 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:440px;padding:32px 28px 28px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:22px;font-weight:600;font-size:15px;letter-spacing:.01em}
+.mark{width:36px;height:36px;flex:none}
+h1{font-size:24px;line-height:1.25;margin:0 0 8px;letter-spacing:-.01em}
+#lead{margin:0 0 22px;color:var(--muted)}
+.steps{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:10px;counter-reset:s}
+.steps li{display:flex;align-items:center;gap:12px;font-weight:500}
+.steps b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--accent);font-size:13px;font-weight:700}
+.trust{list-style:none;margin:0 0 24px;padding:14px 16px;display:grid;gap:8px;background:var(--info-bg);border-radius:12px;font-size:13.5px;color:var(--muted)}
+.trust li{display:flex;align-items:flex-start;gap:10px}
+.trust svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--ok)}
+button{display:flex;width:100%;height:48px;align-items:center;justify-content:center;font:inherit;font-weight:600;font-size:16px;border:0;border-radius:12px;
+ background:var(--accent);color:#fff;cursor:pointer;transition:background .15s,transform .05s}
+button:hover:not(:disabled){background:var(--accent-hover)}button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 40%,transparent);outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}button[hidden]{display:none}
+#status{margin-top:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--info-bg);font-size:14px;display:flex;gap:10px;align-items:flex-start}
+#status:empty{display:none}
+#status.ok{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-line)}
+#status.error{color:var(--err);background:var(--err-bg);border-color:var(--err-line)}
+#status.busy{color:var(--muted);border-color:transparent;background:transparent;justify-content:center;padding:4px}
+#status.busy::before{content:"";flex:none;width:16px;height:16px;margin-top:2px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite}
+#status.ok::before{content:"\\2713";font-weight:700}#status.error::before{content:"!";font-weight:700;width:1em;text-align:center}
+#back{display:block;margin-top:16px;text-align:center;color:var(--accent);text-decoration:none;font-weight:500}#back:hover{text-decoration:underline}#back[hidden]{display:none}
+footer{margin-top:18px;font-size:12.5px;color:var(--muted);text-align:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#status.busy::before{animation-duration:2.4s}button{transition:none}}
+@media (max-width:480px){body{justify-content:flex-start;padding:16px 12px}main{padding:24px 20px 22px;border-radius:16px}h1{font-size:22px}}`;
 
 /** The Link page as a Response with its own strict CSP. `returnOrigins`: the web origins it may send the user back to. */
 export function linkPage({returnOrigins=[]}={}){
@@ -133,7 +166,12 @@ export function linkPage({returnOrigins=[]}={}){
  const script=SCRIPT.replace('__RETURN_ORIGINS__',JSON.stringify(returnOrigins.filter(o=>typeof o==='string')).replace(/</g,'\\u003c'));
  const html=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer"><title>Cardybara · Plaid</title><style nonce="${n}">${STYLE}</style></head>
-<body><main><h1 id="title"></h1><p id="lead"></p><p id="only"></p><button id="open" type="button" disabled></button><div id="status" role="status" aria-live="polite"></div><a id="back" hidden></a></main>
+<body><main><header class="brand"><svg class="mark" viewBox="0 0 68 68" fill="none" aria-hidden="true"><rect x="3" y="17" width="61" height="44" rx="12" fill="#1677FF"/><path d="M3 31h61" stroke="#4096FF" stroke-width="7"/><rect x="9" y="42" width="9" height="11" rx="2.5" fill="#B7D7FF"/><path d="M12 42v11m-3-6h9" stroke="#6BA6F2" stroke-width="1"/><g transform="translate(8 0) scale(.86)"><g stroke="#493B31" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 40V25c0-10 7-16 17-16 9 0 15 5 17 13l7 5c3 2 4 5 4 9v9c0 7-5 12-13 12H30c-8 0-13-5-13-12Z" fill="#DCC5A6"/><path d="M20 17c-6-9-13-5-10 3l7 5" fill="#C2A17C"/><path d="M38 11c2-9 11-8 11 1v6" fill="#C2A17C"/><path d="M30 28h6m15 8h1m-12 9h12"/><path d="M22 53v5m19-2v3"/></g></g></svg><span>Cardybara</span></header>
+<h1 id="title"></h1><p id="lead"></p>
+<ol class="steps"><li><b>1</b><span id="s1"></span></li><li><b>2</b><span id="s2"></span></li><li><b>3</b><span id="s3"></span></li></ol>
+<ul class="trust"><li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span id="p1"></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="p2"></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><span id="only"></span></li></ul>
+<button id="open" type="button" disabled></button><div id="status" role="status" aria-live="polite"></div><a id="back" hidden></a></main>
+<footer id="foot"></footer>
 <script nonce="${n}" src="${LINK_SCRIPT}"></script><script nonce="${n}">${script}</script></body></html>`;
  const csp=[`default-src 'none'`,`script-src 'nonce-${n}' https://cdn.plaid.com`,`style-src 'nonce-${n}'`,`style-src-attr 'unsafe-inline'`,`frame-src https://cdn.plaid.com`,
   `connect-src 'self' https://*.plaid.com`,`img-src 'self' data: https://*.plaid.com`,`base-uri 'none'`,`form-action 'none'`,`frame-ancestors 'none'`].join('; ');
