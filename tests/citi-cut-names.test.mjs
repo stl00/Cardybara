@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {matchCardProduct} from '../src/productCatalog.js';
 import {presentCard} from '../src/cardName.js';
 import {discoverVisibleCards} from '../extension-next/discovery.js';
+import {PROVIDERS} from '../extension-next/providers.js';
 // Synthetic names only. Citi's page cuts a long product name to about ten characters and "...".
 const citi=name=>matchCardProduct({bank:'Citi US',region:'US',name});
 test('a cut-off name that fits one product is matched, with "...", the ellipsis sign and trademark marks',()=>{
@@ -30,7 +31,7 @@ test('Citi discovery uses a full name from title, aria-label or image alt when t
  const links=[link('Citi Doub...-2345',{title:'Citi Double Cash Card - 2345'}),link('Citi Stra...-3456',{},[kid('IMG',{alt:'Citi Strata Premier Card'})]),link('Citi Pref...-4567',{'aria-label':'Something else entirely'}),link('Wallaby Traveler Card-5678',{title:'Not used when nothing is cut'}),link('Citi Rewa...-6789',{title:'Citi Rewa...'})];
  globalThis.getComputedStyle=()=>({visibility:'visible'});
  globalThis.document={documentElement:{lang:'en-US'},querySelectorAll:s=>s==='input[type=password]'?[]:s==='a[href*="accountdetails"]'?links:[]};
- try{const r=discoverVisibleCards('Citi US',['en-US']);assert.equal(r.status,'found');
+ try{const r=discoverVisibleCards('Citi US',['en-US'],PROVIDERS['Citi US'].page);assert.equal(r.status,'found');
   assert.deepEqual(r.cards.map(c=>[c.tail,c.name]),[['2345','Citi Double Cash Card'],['3456','Citi Strata Premier Card'],['4567','Citi Pref...'],['5678','Wallaby Traveler Card'],['6789','Citi Rewa...']]);}
  finally{delete globalThis.document;delete globalThis.getComputedStyle;}
 });

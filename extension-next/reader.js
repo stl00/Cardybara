@@ -390,7 +390,8 @@
   const dueOn=bank==='Amex US'?String(page?.labels?.billing?.dueOn||'').toLowerCase():'your payment is due on';
   for(let i=0;i<lines.length-1;i++){if(!dueOn||lines[i].toLowerCase()!==dueOn)continue;const iso=issuerDate(lines[i+1],bank),both=lines.slice(i,i+2).join('\n');if(iso)dates.push({iso,evidence:both});else if(/^[A-Za-z]{3,9} \d{1,2}$/.test(lines[i+1])&&monthOf(lines[i+1].split(' ')[0]))partial.push({value:lines[i+1],evidence:both});}
   // Citi prints "Payment due on Nov 19, 2030" on one line.
- if(bank==='Citi US')for(const line of lines){const on=line.match(/^payment due on (.+)$/i);if(!on)continue;const iso=issuerDate(on[1],bank);if(iso)dates.push({iso,evidence:line});}
+ const citiDue=bank==='Citi US'?page?.labels?.billing?.dueOn:null;
+ if(typeof citiDue==='string')for(const line of lines){const on=line.match(new RegExp('^'+esc(citiDue)+' (.+)$','i'));if(!on)continue;const iso=issuerDate(on[1],bank);if(iso)dates.push({iso,evidence:line});}
  // A minimum printed with its date on one line, e.g. "$35.00 due Nov 19". The year is never assumed.
   for(let i=0;i<lines.length;i++){const combined=(lines[i+1]||'').match(/^\S*\d\S* due ([A-Za-z]{3,9} \d{1,2}(?:, 20\d{2})?)$/i);if(!combined||!labels.minimum.test(labelText(lines[i])))continue;const date=issuerDate(combined[1],bank),both=lines.slice(i,i+2).join('\n');if(date)dates.push({iso:date,evidence:both});else if(monthOf(combined[1].split(' ')[0]))partial.push({value:combined[1],evidence:both});}
   if(new Set(dates.map(d=>d.iso)).size===1)add('due','Payment due date',dates[0].iso,dates[0].evidence);
@@ -418,7 +419,8 @@
   items.push(...issuerDue(lines,bank,card,alias,page));
   // Citi prints the statement closing date as "Statement closing Nov 25, 2030" (#788). It is a date, not the
   // statementClosing amount; a second, different date gives nothing.
-  if(bank==='Citi US'){const closing=lines.map(l=>({l,m:l.match(/^statement closing (.+)$/i)})).filter(x=>x.m).map(x=>({iso:issuerDate(x.m[1],bank),evidence:x.l})).filter(x=>x.iso);if(new Set(closing.map(x=>x.iso)).size===1)items.push({kind:'billing',cardId:alias,key:'statementDate',title:'Statement closing date',value:null,currency:card.currency,date:closing[0].iso,status:'unknown',evidence:closing[0].evidence});}
+  const citiClosing=bank==='Citi US'?page?.labels?.billing?.closing:null;
+  if(typeof citiClosing==='string'){const closing=lines.map(l=>({l,m:l.match(new RegExp('^'+esc(citiClosing)+' (.+)$','i'))})).filter(x=>x.m).map(x=>({iso:issuerDate(x.m[1],bank),evidence:x.l})).filter(x=>x.iso);if(new Set(closing.map(x=>x.iso)).size===1)items.push({kind:'billing',cardId:alias,key:'statementDate',title:'Statement closing date',value:null,currency:card.currency,date:closing[0].iso,status:'unknown',evidence:closing[0].evidence});}
   const notices=lines.filter(l=>/^(?:暫時毋須付款|暂时毋须付款|No payment (?:is )?(?:required|due)|Payment not required at this time|You (?:don['’]t|do not) have a payment due right now)(?:[。.!！])?$/i.test(l));
   if(new Set(notices).size===1&&!items.some(i=>(i.key==='minimum'&&i.value>0)||['due','duePartial'].includes(i.key)))items.push({kind:'billing',cardId:alias,key:'paymentStatus',title:notices[0],value:null,currency:card.currency,date:'',status:'unknown',evidence:notices[0]});
   return items;

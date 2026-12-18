@@ -2,7 +2,7 @@ import {PROVIDERS} from './providers.js';
 
 // Only masked account identities cross the page boundary. Never read input values.
 // This function is serialized into the bank tab and must remain self-contained.
-// `page` is PROVIDERS[bank].page, the recipe's page data (#1142); Chase's and Amex's account selectors come from it.
+// `page` is PROVIDERS[bank].page, the recipe's page data (#1142); Chase's, Amex's and Citi's account selectors come from it.
 export function discoverVisibleCards(bank,locales,page=null){
  const visible=e=>!!e?.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
  if([...document.querySelectorAll('input[type=password]')].some(visible))return {status:'needs_login',cards:[]};
@@ -19,6 +19,10 @@ export function discoverVisibleCards(bank,locales,page=null){
  if(bank==='Chase'&&(typeof chase?.cardGroup!=='string'||typeof chase.accountButton!=='string'))return {status:'no_data',cards:[]};
  const amex=bank.startsWith('Amex ')?page?.selectors?.accounts:null,deposit=amex?page.labels?.accountLabels?.depositTile:null;
  if(bank.startsWith('Amex ')&&(!amex||!deposit))return {status:'no_data',cards:[]};
+ // Citi's details link selector, path and "Name-tail" separator are the recipe's page data (#1192); without them nothing is read.
+ const citi=bank==='Citi US'?{link:page?.selectors?.accounts?.detailsLink,path:page?.paths?.accountDetails?.[0],sep:page?.labels?.cardLine?.tailSeparator}:null;
+ if(citi&&!(typeof citi.link==='string'&&typeof citi.path==='string'&&typeof citi.sep==='string'))return {status:'no_data',cards:[]};
+ const esc=t=>String(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),citiTail=citi?new RegExp(esc(citi.sep)+'\\s*(\\d{4,5})$'):null,citiSuffix=citi?new RegExp('\\s*'+esc(citi.sep)+'\\s*\\d{4,5}$'):null;
  const chaseGroup=!!chase&&!!document.querySelector?.(chase.cardGroup);
  const selectors=chase?(chaseGroup?chase.cardGroup+' '+chase.accountButton:chase.accountButton):amex?[amex.headings,amex.tileName,amex.rows].join(','):bank==='HSBC HK'?'#account-summary-name,.account-detail-row,[role="option"],h1,h2,h3':'h1,h2,h3,[role="row"],article,[data-account-type="credit-card"]';
  // SC HK's details page prints the full card number. Only its last four digits leave this function.
@@ -31,11 +35,11 @@ export function discoverVisibleCards(bank,locales,page=null){
   const norm=v=>String(v||'').replace(/[®™℠]/g,'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''),prefix=norm(shown.replace(/(?:\.{3}|\u2026)$/,''));
   if(!prefix)return shown;
   const sources=[a,...(a.querySelectorAll?[...a.querySelectorAll('[title],[aria-label],img[alt]')]:[])].flatMap(e=>[e.getAttribute?.('title'),e.getAttribute?.('aria-label'),e.tagName==='IMG'?e.getAttribute?.('alt'):'']);
-  const full=sources.map(v=>String(v||'').replace(/\s*-\s*\d{4,5}$/,'').replace(/\s+/g,' ').trim()).find(v=>v&&!/(?:\.{3}|\u2026)$/.test(v)&&v.length<=100&&!/\d{4}/.test(v)&&norm(v).startsWith(prefix)&&norm(v).length>prefix.length);
+  const full=sources.map(v=>String(v||'').replace(citiSuffix,'').replace(/\s+/g,' ').trim()).find(v=>v&&!/(?:\.{3}|\u2026)$/.test(v)&&v.length<=100&&!/\d{4}/.test(v)&&norm(v).startsWith(prefix)&&norm(v).length>prefix.length);
   return full||shown;
  };
- const citiLinks=bank==='Citi US'?[...document.querySelectorAll('a[href*="accountdetails"]')].filter(a=>/\/accountdetails(?:\?|$)/.test(a.href||'')):[];
- if(citiLinks.length){const cards=citiLinks.flatMap(a=>{const text=(a.innerText||a.textContent||'').trim(),tail=text.match(/-\s*(\d{4,5})$/)?.[1];return tail&&text.length<=120&&!NEVER_A_CARD.test(text)&&!/(?:\d[ -]?){9,}/.test(text)?[{tail,name:fullCitiName(a,text.replace(/\s*-\s*\d{4,5}$/,'')).slice(0,100)}]:[];});return {status:cards.length?'found':'no_data',cards};}
+ const citiLinks=citi?[...document.querySelectorAll(citi.link)].filter(a=>new RegExp(esc(citi.path)+'(?:\\?|$)').test(a.href||'')):[];
+ if(citiLinks.length){const cards=citiLinks.flatMap(a=>{const text=(a.innerText||a.textContent||'').trim(),tail=text.match(citiTail)?.[1];return tail&&text.length<=120&&!NEVER_A_CARD.test(text)&&!/(?:\d[ -]?){9,}/.test(text)?[{tail,name:fullCitiName(a,text.replace(citiSuffix,'')).slice(0,100)}]:[];});return {status:cards.length?'found':'no_data',cards};}
  // BOA lists cards as links under the group headed "Credit cards", separate from deposit accounts.
  const boaGroup=bank==='BOA'?[...document.querySelectorAll('[id^="account-card-container-"]')].find(g=>/^credit cards?$/i.test((g.querySelector?.('h3')?.innerText||'').trim())):null;
  if(boaGroup){const cards=[...boaGroup.querySelectorAll('a')].filter(a=>visible(a)&&/\/myaccounts\/brain\/redirect\.go\?(?:.*&)?target=acctDetails(?:&|$)/.test(a.href||'')).flatMap(a=>{const text=(a.innerText||'').trim(),tail=text.match(/\s-\s(\d{4,5})$/)?.[1];return tail&&text.length<=120&&!/(?:\d[ -]?){9,}/.test(text)?[{tail,name:text.replace(/\s-\s\d{4,5}$/,'').slice(0,100)}]:[];});return {status:cards.length?'found':'no_data',cards};}

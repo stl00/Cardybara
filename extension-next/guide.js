@@ -6,13 +6,13 @@ function cardyGuidePageReady(config,doc=document){
  // SC HK prints no masked tail on its signed-in pages, whether or not cards are registered. A code prompt is not signed in yet.
  if(config.bank==='SC HK')return /\/nfs\/ibank\//.test(location.pathname)&&!([...doc.querySelectorAll('input[type=text],input[type=tel],input[type=number]')].some(visible)&&/one.?time|security code|verification code|sms|驗證碼|验证码|保安編碼/i.test(doc.body?.innerText||''));
  if(config.tails.length)return config.tails.some(t=>new RegExp('(?:^|[^0-9])'+t+'(?:[^0-9]|$)').test(doc.body?.innerText||''));
- // Chase's and Amex's selectors are the recipe's page data (#1175, config.page); without it the page is not ready.
+ // Chase's, Amex's and Citi's selectors are the recipe's page data (#1175, #1192, config.page); without it the page is not ready.
  const chase=config.bank==='Chase'?config.page?.selectors?.overview:null,amex=config.bank.startsWith('Amex ')?config.page?.selectors?.accounts:null;
  const selector=config.bank==='Chase'?chase&&chase.cardGroup+' '+chase.accountButton:config.bank.startsWith('Amex ')?amex?.signedIn:'h1,h2,h3,[role="option"],.account-detail-row,[id^="tile-"][id$="-name"]';
  if(!selector)return false;
  // HSBC prints full numbers in its account rows, and the selected card has its own number field.
  if(config.bank==='HSBC HK'&&[...doc.querySelectorAll('[id^="account-container-"],#account-number-value')].some(e=>visible(e)&&/(?<!\d)\d{4}[- ]\d{4}[- ]\d{4}[- ]\d{4}(?!\d)/.test(e.innerText||'')))return true;
- if(config.bank==='Citi US'&&[...doc.querySelectorAll('a[href*="accountdetails"]')].some(e=>/-\s*\d{4,5}$/.test((e.innerText||e.textContent||'').trim())))return true;
+ if(config.bank==='Citi US'){const link=config.page?.selectors?.accounts?.detailsLink,sep=config.page?.labels?.cardLine?.tailSeparator;if(typeof link!=='string'||typeof sep!=='string')return false;const tailed=new RegExp(sep.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*\\d{4,5}$');if([...doc.querySelectorAll(link)].some(e=>tailed.test((e.innerText||e.textContent||'').trim())))return true;}
  if(config.bank==='BOA'&&[...doc.querySelectorAll('[id^="account-card-container-"] a')].some(e=>visible(e)&&/\s-\s\d{4,5}$/.test((e.innerText||'').trim())))return true;
  return [...doc.querySelectorAll(selector)].some(e=>visible(e)&&/(?:[•●*xX]{2,}\s*|\.{3}\s*|\bending\s+(?:in\s+)?|尾號\s*|尾号\s*)(\d{4,5})(?!\d)/i.test(e.innerText||''));
 }
