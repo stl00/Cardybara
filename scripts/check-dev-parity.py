@@ -7,7 +7,9 @@ r=Path(__file__).resolve().parents[1]
 # Package-only documents and generated files, and the manifest, which is compared by its own rule below.
 PACKAGE_ONLY={'README.md','RELEASE-NOTES.txt','CHECKSUMS.json','manifest.json'}
 # The content script only serves a localhost wallet, which the dev build refuses by design.
-DEV_DROPS={'dashboard.js'}
+DEV_DROPS={'dashboard.js','index.html','cardybara.svg'}
+# The wallet page and its bundle (#1112): the dev build has none; the package keeps it only for the hand-over until #1119.
+WALLET_DIRS=('assets/','brand/')
 DEV_ONLY={'background-dev.js','read-core.js','dev-popup.html','dev-popup.js','dev-build-info.js','build-stamp.json','dev-structure-report.js'}
 args=dict(a.split('=',1) for a in sys.argv[1:] if '=' in a)
 # The package this checkout builds is named by its product version (scripts/version.mjs, #1137).
@@ -16,7 +18,7 @@ package=Path(args.get('--package-file',r/'release'/('cardybara-'+version+'.zip')
 def compare(dev):
  with zipfile.ZipFile(package) as z:
   names=set(z.namelist());problems=[]
-  for n in sorted(names-PACKAGE_ONLY-DEV_DROPS):
+  for n in sorted(n for n in names-PACKAGE_ONLY-DEV_DROPS if not n.startswith(WALLET_DIRS)):
    f=dev/n
    if not f.is_file():problems.append('missing from the dev build: '+n)
    # The same empty wallet, serialized by a different tool.

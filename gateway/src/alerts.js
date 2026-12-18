@@ -10,7 +10,7 @@
 import {readConfig,withSettings,callLedger,SETTINGS_KEY} from './gateway.js';
 import {PURGE_PER_TABLE,PURGED_TABLES} from './purge.js';
 import {commitLabel} from './release.js';
-import {countItems,itemsCountable} from './plaid.js';
+import {countItems,itemsCountable,slotSettings} from './plaid.js';
 import {PROVIDERS} from '../../extension-next/providers.js';
 import {HEALTH_OUTCOMES} from '../../extension-next/health-core.js';
 
@@ -40,7 +40,8 @@ export const DEFAULT_THRESHOLDS={
  // mailMonthlyIncluded, the mails a month that Workers Paid includes for Email Sending (docs/GATEWAY.md "Price and limits").
  mailMonthlyPercent:80,
  mailMonthlyIncluded:3000,
- // Plaid slots (#861): Items held (plaid_items rows, every status) reach plaidSlotsPercent of plaidItemLimit, the Items
+ // Plaid slots (#861): Items used (every Item created, plaid_items_created plus plaidItemsBefore, never fewer than the
+ // plaid_items rows) reach plaidSlotsPercent of plaidItemLimit, the Items
  // the Plaid plan allows (20 on the trial, PLAID_PLAN.md; raise it here when the plan changes).
  plaidSlotsPercent:80,
  plaidItemLimit:20,
@@ -69,7 +70,7 @@ export const SIGNALS=['budget','errors','repair','fallback','latency','silence',
 export const LABELS=['agent-incident','P1'];
 export const DOCS_URL='https://github.com/stl00/Cardybara/blob/main/docs/GATEWAY.md#alerts-and-switches';
 const TITLE='Assistant alert: ';
-const MEANING={budget:'monthly budget used',errors:'error rate, last hour (or 24 hours or 7 days when the hour is too quiet)',repair:'repair rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',fallback:'fallback rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',latency:'p95 answer duration vs the p95 of its baseline, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days when the hour is too quiet)',silence:'no turns recorded, last 3 hours',push:'push sender stalled, last hour',accounts:'server errors on account, Plaid and web push subscription routes, last hour (or 24 hours or 7 days when the hour is too quiet)',purge:'hourly purge of expired account rows failing (last 3 hours) or falling behind (last 24 hours)',mail:'sign-in code mails sent this month (UTC) vs the included monthly Email Sending quota',plaid_slots:'Plaid Items held vs the plan\'s Item limit (a lower bound: the trial may also count removed Items), or a plaid_limit refusal in the last 24 hours',abuse:'sign-in and code refusals or rate limiting on the account routes, or a forged Plaid webhook, last hour',sync_refused:'wallet sync pushes refused as invalid_document (the gateway\'s wallet schema is behind a client: undeployed gateway change) or too_large (a wallet over WALLET_MAX_BYTES), last hour (or 24 hours or 7 days when the hour has no pushes)',bank_reads:'a bank\'s share of structure_changed and partial reads, last 24 hours (the connector\'s read-health reports; the bank page probably changed)',blind:'alert check could not read its sources'};
+const MEANING={budget:'monthly budget used',errors:'error rate, last hour (or 24 hours or 7 days when the hour is too quiet)',repair:'repair rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',fallback:'fallback rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',latency:'p95 answer duration vs the p95 of its baseline, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days when the hour is too quiet)',silence:'no turns recorded, last 3 hours',push:'push sender stalled, last hour',accounts:'server errors on account, Plaid and web push subscription routes, last hour (or 24 hours or 7 days when the hour is too quiet)',purge:'hourly purge of expired account rows failing (last 3 hours) or falling behind (last 24 hours)',mail:'sign-in code mails sent this month (UTC) vs the included monthly Email Sending quota',plaid_slots:'Plaid Items used (every Item created, removed ones included, as the trial counts them) vs the plan\'s Item limit, or a plaid_limit refusal in the last 24 hours',abuse:'sign-in and code refusals or rate limiting on the account routes, or a forged Plaid webhook, last hour',sync_refused:'wallet sync pushes refused as invalid_document (the gateway\'s wallet schema is behind a client: undeployed gateway change) or too_large (a wallet over WALLET_MAX_BYTES), last hour (or 24 hours or 7 days when the hour has no pushes)',bank_reads:'a bank\'s share of structure_changed and partial reads, last 24 hours (the connector\'s read-health reports; the bank page probably changed)',blind:'alert check could not read its sources'};
 
 /** Defaults with each valid number of settings.alerts applied; an invalid one is ignored and named in `invalid`. */
 export function readThresholds(settings){
@@ -428,8 +429,9 @@ function plaidSlots(plaid,t){
  const refusals=plaid&&typeof plaid.refusals==='number'?plaid.refusals:null,items=plaid?.items;
  const figures={itemLimit:t.plaidItemLimit,thresholdPercent:t.plaidSlotsPercent,plaidLimitRefusalsLast24Hours:refusals==null?'unreadable':round(refusals)};
  if(!items)return {signal:'plaid_slots',state:'unknown',figures};
- const pct=100*items.held/t.plaidItemLimit;
- const all={itemsHeld:items.held,usedPercent:round(pct),...figures,itemsByStatus:itemsByStatus(items)};
+ // Used: every Item created (the trial counts removed ones too), never fewer than held; a count without it is held only.
+ const used=Number.isInteger(items.used)?items.used:items.held,pct=100*used/t.plaidItemLimit;
+ const all={itemsUsed:used,itemsHeld:items.held,usedPercent:round(pct),...figures,itemsByStatus:itemsByStatus(items)};
  if(pct>=t.plaidSlotsPercent||refusals>0)return {signal:'plaid_slots',state:'breach',figures:all};
  return {signal:'plaid_slots',state:refusals==null?'unknown':'ok',figures:all};
 }
@@ -590,7 +592,7 @@ export async function runAlerts(env,{fetch=(...a)=>globalThis.fetch(...a),now=Da
    if(!env.CF_ACCOUNT_ID)blind.push('account_id_missing');
   }
   // Plaid slots (#861): one aggregate count from D1, never a Plaid API call. Without a DB or Plaid keys it stays unknown.
-  if(itemsCountable(env)){try{plaidItems=await countItems(env);}catch{say('plaid_items_unreadable');plaidItems=null;}}
+  if(itemsCountable(env)){try{plaidItems=await countItems(env,{before:slotSettings(settings).before});}catch{say('plaid_items_unreadable');plaidItems=null;}}
   const plaid={items:plaidItems,refusals:plaidRefusals};
   const results=evaluate({hour,week,spend,recent,push,pushRecent,accounts,accountsLonger,errorsLonger,rateLonger,purge,mail,plaid,latency,abuse,syncRefused,bankReads},thresholds);
   results.push(await blindVerdict(blind,{kv:env.INVITES,now:now(),thresholds,say}));

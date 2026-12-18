@@ -11,7 +11,7 @@ import {createAccountClient,RENEW_WINDOW_SECONDS} from '../src/accountClient.js'
 import {ACCOUNT_SESSION_KEY,startWalletSync,setSyncOn} from '../src/walletSync.js';
 
 const ORIGIN='https://app.cardybara.test',GATEWAY='https://gateway.test';
-const MIGRATION=['0001_accounts','0002_passkeys','0003_plaid'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
+const MIGRATION=['0001_accounts','0002_passkeys','0003_plaid','0004_plaid_created'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
 const PASSWORD='synthetic-pass-0001';
 const T0=Date.parse('2026-11-16T12:00:00Z'),DAY=86400;
 

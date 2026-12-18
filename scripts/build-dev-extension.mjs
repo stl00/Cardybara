@@ -7,7 +7,6 @@ import {createHash} from 'node:crypto';
 import {homedir} from 'node:os';
 import {dirname,join,relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {spawnSync} from 'node:child_process';
 import {structureReport,redactStructureText} from './dev-collector/structure-report.js';
 import {releaseConfig,scopeSource,SCOPE_FILE} from './build-scope.mjs';
 // Loopback pages the dev build's bridge answers besides the PWA's origin (any port, like the extension's match patterns).
@@ -18,7 +17,8 @@ const DEV_BRIDGE_MATCHES=['http://127.0.0.1/*','http://localhost/*'];
 const root=join(dirname(fileURLToPath(import.meta.url)),'..'),target=process.env.CARDYBARA_DEV_EXTENSION_DIR||join(homedir(),'.cardybara','dev-connector'),work=target+'.building';
 const {devConnectorKey,connectorKey}=releaseConfig(new URL('../',import.meta.url));
 if(!devConnectorKey||devConnectorKey===connectorKey){console.error('release.json needs a devConnectorKey of its own (not connectorKey)');process.exit(1);}
-if(!process.argv.includes('--no-wallet')&&!process.argv.includes('--reuse-wallet')){const r=spawnSync('npx',['vite','build'],{cwd:root,stdio:'inherit'});if(r.status)process.exit(r.status);}
+// No wallet page (#1112): the wallet is the PWA, and the popup's Open wallet goes there. --no-wallet and --reuse-wallet are
+// accepted for old callers and change nothing.
 // Never replace a folder this script didn't build, such as a mistyped path.
 const existing=await readdir(target).catch(()=>[]);if(existing.length&&!existing.includes('build-stamp.json')){console.error('Refusing to replace a folder that is not a dev extension: '+target);process.exit(1);}
 // Never give a loaded build a different id: a folder whose build carries another key, or none, is left as it is.
@@ -30,7 +30,6 @@ await cp(join(root,'extension-next'),work,{recursive:true,filter:p=>{const rel=r
 await cp(join(root,'extension-dev'),work,{recursive:true});
 // The release package's bank scope (release.json), unless CARDYBARA_ALL_BANKS=1 keeps every bank for a bank workstream.
 await writeFile(join(work,SCOPE_FILE),scopeSource(process.env.CARDYBARA_ALL_BANKS==='1'?null:releaseConfig(new URL('../',import.meta.url))));
-if(!process.argv.includes('--no-wallet'))for(const name of ['index.html','cardybara.svg','assets','brand'])await cp(join(root,'dist',name),join(work,name),{recursive:true,filter:p=>{const rel=relative(join(root,'dist'),p);return !rel.split('/').includes('archive')&&(isDir(p)||rel===name||walletFile.test(p));}});
 await cp(join(root,'public/data.example.json'),join(work,'data.json'));
 await rm(join(work,'dashboard.js'),{force:true});
 // A file injected as is, so a strict page CSP cannot block it. Its last expression is the report.
