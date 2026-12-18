@@ -19,6 +19,7 @@ const issuerHosts={
  'Wells Fargo':{page:['creditcards.wellsfargo.com'],image:['creditcards.wellsfargo.com']},
  'BOA':{page:['www.bankofamerica.com'],image:['www.bankofamerica.com']},
  'HSBC HK':{page:['www.hsbc.com.hk'],image:['www.hsbc.com.hk']},
+ 'HSBC US':{page:['www.us.hsbc.com'],image:['www.us.hsbc.com']},
  'SC HK':{page:['www.sc.com'],image:['www.sc.com']},
  'Bilt':{page:['www.bilt.com'],image:['img.bilt.com']},
 };
