@@ -15,9 +15,16 @@ const chrome = await findChrome().then(() => { buildDir = prepareWebTestBuild();
   return false;
 });
 const skip = !chrome && 'no working Chrome on this machine';
+// The ledger sits behind the Ledger button on Credits and opens in a sheet.
+const openLedger = async c => {
+  await c.until(`document.querySelector('.wallet-ledger-open')`, 'the Ledger button');
+  await c.tap('.wallet-ledger-open');
+  await c.until(`document.querySelector('.wallet-ledger-drawer .wallet-ledger')`, 'the wallet credit summary');
+};
 
 const busy = fn => withPhone(async c => {
   await c.goto('/#credits');
+  await openLedger(c);
   await c.until(`document.querySelector('.wallet-ledger-row .info-tip')`, 'the ⓘ of a card with no fee date');
   await fn(c);
 }, {dir: buildDir, init: INIT + BUSY_SETUP});
@@ -26,6 +33,7 @@ const press = async (c, key, code, modifiers = 0) => {
   await c.page('Input.dispatchKeyEvent', {type: 'keyDown', key, code: key, windowsVirtualKeyCode: code, modifiers, text});
   await c.page('Input.dispatchKeyEvent', {type: 'keyUp', key, code: key, windowsVirtualKeyCode: code, modifiers});
 };
+const CARD_OPEN = `document.querySelector('.ant-drawer-open .card-drawer')&&!document.querySelector('.wallet-ledger-drawer.ant-drawer-open')`;
 const TIP = `document.querySelector('.wallet-ledger-row .info-tip')`;
 const ACTION_FOCUSED = `document.activeElement?.classList.contains('info-tip-action')`;
 
@@ -56,7 +64,7 @@ test('busy Credits: the keyboard opens the ⓘ, reaches Set annual fee date and 
     await press(c, 'Enter', 13);
     await c.until(ACTION_FOCUSED, 'open once more');
     await press(c, 'Enter', 13);
-    await c.until(`document.querySelector('.ant-drawer-open .ant-drawer-section')`, 'the card drawer');
+    await c.until(CARD_OPEN, 'the card drawer, with the ledger sheet closed');
   });
 });
 
@@ -65,6 +73,6 @@ test('busy Credits: a tap on the ⓘ and then Set annual fee date opens the card
     await c.tap('.wallet-ledger-row .info-tip');
     await c.until(`document.querySelector('.info-tip-action')`, 'the action');
     await c.tap('.info-tip-action');
-    await c.until(`document.querySelector('.ant-drawer-open .ant-drawer-section')`, 'the card drawer');
+    await c.until(CARD_OPEN, 'the card drawer, with the ledger sheet closed');
   });
 });

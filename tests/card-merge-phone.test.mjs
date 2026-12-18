@@ -24,7 +24,7 @@ import {CARD_EDITS_KEY} from '../src/cardEdits.js';
 import {MERGE_DECLINED_KEY} from '../src/cardMergeFlow.js';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const MIGRATION = ['0001_accounts', '0002_passkeys', '0003_plaid'].map(f => readFileSync(join(root, 'gateway/migrations', f + '.sql'), 'utf8')).join('\n');
+const MIGRATION = ['0001_accounts', '0002_passkeys', '0003_plaid','0004_plaid_created'].map(f => readFileSync(join(root, 'gateway/migrations', f + '.sql'), 'utf8')).join('\n');
 let buildDir;
 const chrome = await findChrome().then(() => {
   buildDir = prepareWebTestBuild();
