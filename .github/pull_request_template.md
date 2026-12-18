@@ -18,4 +18,4 @@ Not run / still unknown:
 
 - [ ] UI strings added in zh-CN, zh-TW and en
 - [ ] No real amounts, card numbers, screenshots, wallet data, keys or personal paths in the diff, description or test fixtures
-- [ ] Bank access remains read-only
+- [ ] Bank access remains read-only, except adding a card-linked offer the user chose
