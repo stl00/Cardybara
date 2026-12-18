@@ -287,3 +287,12 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .mobile-tabbar.is-over{z
  .page-credits .credit-row:not(:hover):not(:focus-within) .more-menu-trigger:not(.ant-dropdown-open),
  .page-overview .credit-row:not(:hover):not(:focus-within):not(:has(.ant-dropdown-open)) .credit-row-actions{opacity:0}
 }
+/* Credits ledger (opened from the Ledger button): totals first, then one row per card, three labelled figures each. */
+.wallet-ledger-period{margin-bottom:12px}
+.wallet-ledger-totals{display:grid;gap:12px;padding:12px;margin-bottom:12px;border-radius:8px;background:var(--ant-color-fill-alter)}
+.wallet-ledger-row{padding:12px 0;border-top:1px solid var(--ant-color-border-secondary)}
+.wallet-ledger-card{display:flex;flex-wrap:wrap;align-items:center;column-gap:4px;margin-bottom:6px}
+.wallet-ledger-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}
+.wallet-ledger-grid>div{display:flex;flex-direction:column;min-width:0}
+.wallet-ledger-label{font-size:12px}
+.wallet-ledger-amount{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
