@@ -11,7 +11,7 @@ import {startWalletSync} from '../src/walletSync.js';
 import {readWalletDocument,replaceWalletDocument} from '../src/walletDocument.js';
 
 const ORIGIN='https://app.cardybara.test',GATEWAY='https://gateway.test';
-const MIGRATION=['0001_accounts','0002_passkeys','0003_plaid'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
+const MIGRATION=['0001_accounts','0002_passkeys','0003_plaid','0004_plaid_created'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
 const EMAIL='synthetic.user@example.test',PASSWORD='synthetic-pass-0001',NEW_PASSWORD='synthetic-pass-0002';
 const T0=Date.parse('2026-11-23T12:00:00Z');
 const memory=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};};

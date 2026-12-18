@@ -75,7 +75,7 @@ test('an import stored by the old code is cleaned on start-up, once',async()=>{
 test('a profile that imported such a backup syncs it, and a second profile gets the cards',async()=>{
  const ORIGIN='https://app.cardybara.test',GATEWAY='https://gateway.test',EMAIL='synthetic.user@example.test',PASSWORD='synthetic-pass-0001';
  const T0=Date.parse('2026-11-17T12:00:00Z');
- const db=memoryD1();await db.exec(['0001_accounts','0002_passkeys','0003_plaid'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n'));
+ const db=memoryD1();await db.exec(['0001_accounts','0002_passkeys','0003_plaid','0004_plaid_created'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n'));
  const mail=memoryMail();
  const g=localGateway({vars:{ALLOWED_ORIGINS:ORIGIN,ACCOUNT_EMAIL_FROM:'Cardybara <no-reply@mail.cardybara.test>'},bindings:{DB:db,EMAIL:mail},log:()=>{},now:()=>T0});
  const puts=[];

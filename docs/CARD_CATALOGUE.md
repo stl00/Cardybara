@@ -42,4 +42,4 @@ CSR 原 reserve.jpg 含底部蓝黑背景边；替换为 Chase 官网 card_sapph
 
 ## 2026-12-17 更新
 
-新增 HSBC US（#1188）：Premier World Mastercard 和 Elite World Elite Mastercard，即 us.hsbc.com 当前列出的全部信用卡。只能手动添加或由 Plaid 带入，不读取账户；与 HSBC HK 是两家独立的银行。卡面图未收录：HSBC US 网站条款禁止未经书面同意复制，是否展示由 owner 决定。
+新增 HSBC US（#1188）：Premier World Mastercard 和 Elite World Elite Mastercard，即 us.hsbc.com 当前列出的全部信用卡。只能手动添加或由 Plaid 带入，不读取账户；与 HSBC HK 是两家独立的银行。卡面图：HSBC US 网站条款禁止未经书面同意复制，owner 于 2026-12-18 决定照常显示（与 HSBC HK 相同），来源见 `public/ASSET-SOURCES.md`。
