@@ -8,7 +8,10 @@
     "问题报告预览 · {0}": "Problem report preview · {0}",
     "报告只有页面结构和字段是否读到；金额、卡号、姓名、日期都已换成占位符。请先看一遍，确认后自己保存，再发给开发者。不会自动发送。": "The report holds only page structure and which fields were read; amounts, card numbers, names and dates are replaced by placeholders. Look it over, save it yourself, then send it to the developer. Nothing is sent automatically.",
     "这次没有记录到页面结构，报告只含任务状态。": "No page structure was recorded this time; the report holds the run status only.",
-    "保存报告": "Save report"
+    "保存报告": "Save report",
+    "添加优惠前请确认": "Before adding offers",
+    "Cardybara 只会在你点击后，把你选的优惠添加到你选的卡，并在银行页面上读回确认。它不会付款、转账、兑换积分、移除优惠或修改银行设置，也不会自行添加其他优惠。添加记录（商家、卡、时间、结果）只保存在本机；只有你打开账户同步才会同步。": "Cardybara adds only the offers you choose, to the card you choose, only after you tap, and reads the bank page again to confirm. It never pays, transfers, redeems points, removes offers or changes bank settings, and never adds other offers by itself. The log of adds (merchant, card, time, result) stays on this device unless you turn on account sync.",
+    "我同意，继续添加": "I agree, continue"
   },
   "zh-TW": {
     "部分字段已读取": "部分字段已讀取",
@@ -19,6 +22,9 @@
     "问题报告预览 · {0}": "問題報告預覽 · {0}",
     "报告只有页面结构和字段是否读到；金额、卡号、姓名、日期都已换成占位符。请先看一遍，确认后自己保存，再发给开发者。不会自动发送。": "報告只有頁面結構和欄位是否讀到；金額、卡號、姓名、日期都已換成占位符。請先看一遍，確認後自行儲存，再傳給開發者。不會自動傳送。",
     "这次没有记录到页面结构，报告只含任务状态。": "這次沒有記錄到頁面結構，報告只含任務狀態。",
-    "保存报告": "儲存報告"
+    "保存报告": "儲存報告",
+    "添加优惠前请确认": "添加優惠前請確認",
+    "Cardybara 只会在你点击后，把你选的优惠添加到你选的卡，并在银行页面上读回确认。它不会付款、转账、兑换积分、移除优惠或修改银行设置，也不会自行添加其他优惠。添加记录（商家、卡、时间、结果）只保存在本机；只有你打开账户同步才会同步。": "Cardybara 只會在你點擊後，把你選的優惠添加到你選的卡，並在銀行頁面上讀回確認。它不會付款、轉帳、兌換積分、移除優惠或修改銀行設定，也不會自行添加其他優惠。添加記錄（商家、卡、時間、結果）只保存在本機；只有你開啟帳戶同步才會同步。",
+    "我同意，继续添加": "我同意，繼續添加"
   }
 }
