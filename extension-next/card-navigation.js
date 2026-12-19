@@ -41,7 +41,8 @@ export function amexSavedOffers(page=null){
  if(location.hostname!=='global.americanexpress.com'||!/^\/offers(?:\/|$)/.test(location.pathname))return false;
  const text=e=>(e.innerText||e.getAttribute('aria-label')||(e.id?document.querySelector('label[for="'+CSS.escape(e.id)+'"]')?.innerText:'')||'').trim();
  const tab=[...document.querySelectorAll('[role=radio],input[type=radio],[role=tab]')].find(e=>{const shown=text(e).replace(/\s*\(\d+\)$/,'').toLowerCase();return [tabs.saved,tabs.added,tabs.registered].some(t=>t.toLowerCase()===shown);});
- if(!tab||tab.getAttribute('aria-checked')==='true'||tab.getAttribute('aria-selected')==='true'||tab.checked||!tab.getClientRects().length)return false;
+ // Only the view switch is ever clicked, never anything inside an offer row (#1122).
+ if(!tab||tab.closest('[aria-label="'+(page.labels.offerLabels?.info||'offer info')+'"]')||tab.getAttribute('aria-checked')==='true'||tab.getAttribute('aria-selected')==='true'||tab.checked||!tab.getClientRects().length)return false;
  tab.click();return true;
 }
 // Opens the observed HK account-view menu solely to discover its viewing URLs.
