@@ -69,3 +69,19 @@ test('the Connections page lists what the connector reads, offers as not yet, re
   assert.match(connections({connected: false, status: 'none'}, 'zh-CN'), /连接器还没有连接/);
   assert.match(connections({connected: true, status: 'older'}, 'en-US'), /older version/);
 });
+
+test('main.jsx user-facing t() keys with 扩展/连接器 wording have en-US and zh-TW entries, and none still say 扩展 (#1225)', () => {
+  const src = readFileSync(new URL('../src/main.jsx', import.meta.url), 'utf8');
+  const catalog = {'en-US': {}, 'zh-TW': {}};
+  for (const f of ['app', 'banks']) {
+    const j = JSON.parse(readFileSync(new URL(`../src/i18n/${f}.json`, import.meta.url), 'utf8'));
+    for (const l of Object.keys(catalog)) Object.assign(catalog[l], j[l]);
+  }
+  const keys = [...src.matchAll(/\bt\((["'])((?:(?!\1).)*)\1\)/g)].map(m => m[2]).filter(k => /扩展|连接器/.test(k));
+  assert.ok(keys.length >= 6, 'the setup dialog and the error messages are covered');
+  // the Chrome menu label "加载已解压的扩展程序" is Chrome's own wording, not ours
+  for (const k of keys) {
+    assert.ok(!/扩展/.test(k) || k.includes('加载已解压的扩展程序'), `main.jsx still says 扩展: ${k}`);
+    for (const l of Object.keys(catalog)) assert.ok(catalog[l][k], `${l} entry missing for: ${k}`);
+  }
+});
