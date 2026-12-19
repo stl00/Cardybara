@@ -1,8 +1,8 @@
 {
  "dataset": "wallet-agent-holdout-v2",
  "frozenAt": "2026-11-09",
- "sha256": "dd023b772fada64ef51b6181c1d4cda665e9b6df14364a73db03711fed7cb766",
- "caseCount": 42,
+ "sha256": "faab711e88cbf6c94e5d1e4d3991bac4a7fb5525f60d3201bc3ab4281d340875",
+ "caseCount": 43,
  "minPassRate": 0.8,
  "mode": "offline",
  "retired": [
@@ -17,7 +17,16 @@
   "ho-claims-redeem-zh-v3",
   "ho-claims-status-en-v3",
   "ho-claims-redeem-en-v4",
-  "ho-claims-redeem-zht-v5"
+  "ho-claims-redeem-zht-v5",
+  "ho-convert-hilton-ratio-zhs",
+  "ho-convert-united-one-to-one-en",
+  "ho-points-mr-statement-credit-zhs",
+  "ho-protect-csp-rental-primary-en",
+  "ho-protect-platinum-delay-zhs",
+  "ho-flight-delta-shortfall-en",
+  "ho-stay-marriott-shortfall-zhs",
+  "ho-trip-delta-marriott-shortfall-en",
+  "ho-trip-united-hyatt-enough-zht"
  ],
  "note": "Written before any run against the code it tests. Not used for development. sha256 covers cases.mjs, context.mjs and run.mjs. Change them only to retire a fixed case into evals/fixtures.mjs and replace it, then update sha256, caseCount and retired here. v2 (2026-12-18, #1253) adds 15 cases for convert_points, points_accounts, find_protections, plan_flight, plan_stay and plan_trip, written before any run."
 }
