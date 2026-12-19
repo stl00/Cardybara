@@ -6,11 +6,14 @@
 // changes host lists, URLs, path strings and the page data sets (labels, selectors, paths; #1142) in PROVIDERS, never
 // code (Chrome Web Store remote-code policy). A remote recipe that leaves out a page data set keeps the packaged one.
 // A bank listed in `paused` (the kill switch) is not read until a later document lifts it.
+// Writes (#1230): a bank's `add_offer` runs only while the document in use lists it under `writes` for that bank and
+// the bank is not paused. A newer document that drops it is the write kill switch; it takes effect at the next daily
+// check, with no new package.
 import {PROVIDERS} from './providers.js';
 import {PACKAGED_RECIPES} from './recipes-packaged.js';
 import {RECIPE_PUBLIC_KEY} from './recipe-key.js';
 import {GATEWAY_ORIGIN,gatewayConfigured} from './model-client.js';
-import {allowList,navigation,payloadProblems,verifySigned} from './recipe-core.js';
+import {allowList,navigation,payloadProblems,verifySigned,writeAllowed} from './recipe-core.js';
 
 export const RECIPES_PATH='/v1/connector/recipes';
 export const RECIPES_STORE='cardybara:recipes';
@@ -26,7 +29,7 @@ export function createRecipes(io={}){
  const packaged=io.packaged||PACKAGED_RECIPES,providers=io.providers||PROVIDERS,allow=allowList(packaged);
  const publicKey=io.publicKey===undefined?RECIPE_PUBLIC_KEY:io.publicKey,now=io.now||Date.now;
  const base=Object.fromEntries(Object.keys(packaged.recipes).filter(b=>providers[b]).map(b=>[b,Object.fromEntries(NAV_KEYS.filter(k=>k in providers[b]).map(k=>[k,providers[b][k]]))]));
- let current={version:packaged.version,paused:new Set(packaged.paused)};
+ let current={version:packaged.version,paused:new Set(packaged.paused),payload:packaged};
  const apply=payload=>{
   for(const [bank,fields] of Object.entries(base)){
    const p=providers[bank];for(const k of NAV_KEYS)delete p[k];
@@ -34,7 +37,7 @@ export function createRecipes(io={}){
    if(fields.page)nav.page={hosts:[...(nav.hosts||fields.page.hosts)],...Object.fromEntries(PAGE_KINDS.map(k=>[k,{...fields.page[k],...nav.page?.[k]}]))};
    Object.assign(p,fields,nav);
   }
-  current={version:payload.version,paused:new Set(payload.paused)};
+  current={version:payload.version,paused:new Set(payload.paused),payload};
  };
  // A signed document passes or fails as a whole: one bad bank recipe rejects all of it.
  const accept=async(doc,floor)=>{
@@ -70,7 +73,8 @@ export function createRecipes(io={}){
   if(result.ok)await write({checkedAt:now(),doc});
   return result;
  };
- return {ready,refresh,paused:bank=>current.paused.has(bank),version:()=>current.version};
+ return {ready,refresh,paused:bank=>current.paused.has(bank),version:()=>current.version,
+  writeAllowed:(bank,verb)=>writeAllowed(current.payload,bank,verb)};
 }
 
 /** The connector's own instance: chrome.storage.local and the hosted gateway. Without a public key it never fetches. */
