@@ -96,6 +96,9 @@ const buttonShown = text => `[...document.querySelectorAll('button')].some(b=>b.
 const deadControls = scope => `[...document.querySelectorAll(${JSON.stringify(scope + ' button,' + scope + ' a')})].filter(e=>e.disabled||e.getAttribute('aria-disabled')==='true'||(e.tagName==='A'&&!e.getAttribute('href'))).map(e=>e.outerHTML.slice(0,80))`;
 const shots = process.env.CARDYBARA_BRIDGE_SHOTS;
 const shot = async (c, name) => { if (!shots) return; await c.pause(800); await c.shot(join(shots, name + '.png')); };
+// #1225: the connector's status mark in the desktop header. null when there is none.
+const markState = `(()=>{const m=document.querySelector('.app-header .connector-mark');return m&&m.offsetParent?m.dataset.status:null})()`;
+
 const connectionsArea = `document.querySelector('.connector-entry,.connection-intro')?.scrollIntoView({block:'start',behavior:'instant'})`;
 
 test('the PWA connects, stops, reads, shows the bank tab and makes a problem report through the packaged connector, with no extension page', {skip, timeout: 240000}, async t => {
@@ -209,6 +212,28 @@ test('the PWA finds the unpacked dev build by its own id and starts a read throu
   }, opts(env, {origin: APP_ORIGIN, connector: env.ext}));
 });
 
+test('with the connector, every desktop page shows the connected mark; it opens Connections, which lists what the connector reads', {skip, timeout: 180000}, async t => {
+  const env = await setup(t);
+  await withPhone(async c => {
+    await c.goto('/');
+    await c.until(`!!document.querySelector('.app-header .connector-mark.connected')`, 'the connected mark', 30000);
+    for (const page of ['overview', 'wallet', 'advisor', 'settings']) {
+      await c.evaluate(`location.hash=${JSON.stringify(page)}`);
+      await c.until(`location.hash==='#${page}'&&!!document.querySelector('.app-header .page-title')`, page + ' page', 20000);
+      assert.equal(await c.evaluate(markState), 'connected', page + ': the mark says connected');
+    }
+    await c.evaluate(`document.querySelector('.app-header .connector-mark').click()`);
+    await c.until(connectorReady, 'the mark opens Connections', 20000);
+    assert.equal(await c.evaluate(`document.querySelector('.page-connections').innerText.includes('连接器已连接')`), true);
+    const reads = await c.evaluate(`Object.fromEntries([...document.querySelectorAll('.page-connections .connector-reads-row')].map(r=>[r.dataset.read,r.dataset.on]))`);
+    assert.deepEqual(reads, {statement: 'yes', points: 'yes', offers: 'no'}, 'offers read "not yet" on this build');
+    assert.match(await c.evaluate(`document.querySelector('.page-connections .connector-reads').innerText`), /暂未支持[\s\S]*只读/);
+    assert.doesNotMatch(await c.evaluate(`document.querySelector('.page-connections').innerText`), /Chrome 扩展/, 'one word: connector');
+    await shot(c, 'desktop-connector-mark');
+    assert.deepEqual(c.errors.filter(e => !/favicon|ERR_NAME_NOT_RESOLVED|net::/.test(e)), [], 'no page errors');
+  }, opts(env, {origin: APP_ORIGIN, connector: env.ext}));
+});
+
 test('negative controls: no connector, or the PWA on another origin, leave collection absent and show the install entry', {skip, timeout: 180000}, async t => {
   const env = await setup(t);
   const installEntry = async (c, what) => {
@@ -217,6 +242,10 @@ test('negative controls: no connector, or the PWA on another origin, leave colle
     assert.equal(await c.evaluate(`typeof chrome==='object'&&!!chrome.runtime?.connect`), false);
     // Desktop Chrome could have the connector: the Connections page is there, with one entry saying how to get it.
     assert.equal(await c.evaluate(navHasConnections), true, what + ': Connections in the menu');
+    // #1225: the header says the connector is not connected, and the mark opens the install entry.
+    assert.equal(await c.evaluate(markState), 'none', what + ': not-connected mark');
+    await c.evaluate(`document.querySelector('.app-header .connector-mark').click()`);
+    await c.until(`location.hash==='#connections'`, what + ': the mark opens Connections', 20000);
     await c.evaluate('location.hash="connections"');
     await c.until(`!!document.querySelector('.page-connections .connector-install')`, what + ': the install entry', 20000);
     assert.equal(await c.evaluate(hasConnections), false, what + ': no bank connections without the connector');
@@ -253,6 +282,7 @@ test('on a phone, Settings says bank reading needs the connector on a computer, 
     assert.equal(await c.evaluate('navigator.userAgentData.mobile'), true);
     await c.evaluate('location.hash="connections"'); await c.pause(800);
     assert.equal(await c.evaluate(`!!document.querySelector('.page-connections')`), false, 'no Connections page on a phone');
+    assert.equal(await c.evaluate(`!!document.querySelector('.connector-mark')`), false, 'no connector mark on a phone');
     await c.evaluate('location.hash="settings"');
     await c.until(`!!document.querySelector('.page-settings .connector-desktop-hint')`, 'the desktop hint in Settings', 20000);
     const hint = await c.evaluate(`document.querySelector('.connector-desktop-hint').innerText`);
