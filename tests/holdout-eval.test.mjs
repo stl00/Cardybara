@@ -7,6 +7,7 @@ import {execFileSync,spawnSync} from 'node:child_process';
 import {holdoutManifest,holdoutSha256,holdoutCaseIds} from '../evals/holdout/run.mjs';
 import * as dev from '../evals/fixtures.mjs';
 import * as held from '../evals/holdout/cases.mjs';
+import {dialogues} from '../evals/multiturn/dialogues.mjs';
 import {validateAcceptance} from '../scripts/acceptance.mjs';
 import {productVersion} from '../scripts/version.mjs';
 import {BUILD_ID} from '../extension-next/build-info.js';
@@ -21,10 +22,21 @@ test('held-out cases do not overlap the development set, and retired ones moved 
  for(const id of ids)assert.ok(!devIds.has(id),id);
  const devQueries=new Set([...dev.retrievalCases.map(c=>c.query),...dev.liveCases.map(c=>c.question)]);
  for(const c of held.retrievalCases)assert.ok(!devQueries.has(c.query),c.query);
+ // #1253: nor the multi-turn dialogues, by id or by any question they ask or script.
+ const dialogueIds=new Set(dialogues.map(d=>d.id)),dialogueText=JSON.stringify(dialogues);
+ for(const id of ids)assert.ok(!dialogueIds.has(id),'held-out id in a multi-turn dialogue: '+id);
+ for(const c of held.toolCases){assert.ok(c.question&&c.tool&&c.check&&c.args,c.id);assert.ok(!dialogueText.includes(JSON.stringify(c.question).slice(1,-1)),'held-out question in a multi-turn dialogue: '+c.question);assert.ok(!dev.liveCases.some(l=>l.question===c.question),c.question);}
  for(const id of holdoutManifest.retired){assert.ok(!ids.includes(id),'a retired case is still held out: '+id);assert.ok(devIds.has(id),'a retired case was not moved to evals/fixtures.mjs: '+id);}
 });
 // The candidate names its release tag by its manifest version (#1137).
 function makeZip(file,build,version){execFileSync('python3',['-c',"import json,sys,zipfile\nwith zipfile.ZipFile(sys.argv[1],'w') as z:\n z.writestr('build-info.js',\"export const BUILD_ID='\"+sys.argv[2]+\"';\\n\")\n z.writestr('manifest.json',json.dumps({'manifest_version':3,'version':sys.argv[3]}))",file,build,version]);}
+test('the extension covers each of the six later tools with at least two cases, in three languages (#1253)',()=>{
+ const by=t=>held.toolCases.filter(c=>c.tool===t);
+ for(const t of ['convert_points','points_accounts','find_protections','plan_flight','plan_stay','plan_trip'])assert.ok(by(t).length>=2,t);
+ assert.ok(held.toolCases.length>=12);assert.equal(holdoutManifest.dataset,'wallet-agent-holdout-v2');
+ for(const re of [/[\u4e00-\u9fff]/,/^[\x00-\x7f]+$/])assert.ok(held.toolCases.some(c=>re.test(c.question)));
+ assert.ok(held.toolCases.some(c=>/[們點聯這麼嗎]|凱|搭|兩張/.test(c.question)),'Traditional Chinese');
+});
 test('the held-out run needs a clean checkout of the release tag and the frozen set, and records itself in the private report',t=>{
  const dir=mkdtempSync(path.join(tmpdir(),'cardybara-holdout-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
  // A copy of the code the eval reads, in its own repository, so the tag and working tree can be changed safely.
