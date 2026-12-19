@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
+import {readFileSync} from 'node:fs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const code = (await build({stdin: {contents: `import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';import ConnectorMark from './src/ConnectorMark.jsx';import BankConnections from './src/BankConnections.jsx';import {activateLanguage} from './src/i18n-core.js';import {connectorStatus,connectorReads} from './src/connectorStatus.js';
@@ -45,9 +46,9 @@ test('capabilities follow the connector state; offers are "not yet" on this buil
 
 test('the Connections page lists what the connector reads, offers as not yet, read-only, one word, in three languages', () => {
   const expect = {
-    'zh-CN': ['连接器能读取', '余额、账单金额、最低还款、还款日', '积分', '卡内优惠列表', '暂未支持', '只读：不付款、不转账、不添加或激活优惠'],
-    'zh-TW': ['連接器能讀取', '餘額、帳單金額、最低還款、還款日', '積分', '卡內優惠列表', '暫未支援', '唯讀：不付款、不轉帳、不加入或啟用優惠'],
-    'en-US': ['What the connector reads', 'Balance, statement amount, minimum payment, due date', 'Points', 'Card-linked offers list', 'Not yet', 'Read-only: no payments']
+    'zh-CN': ['连接器能读取', '余额、账单金额、最低还款、还款日', '积分', '卡内优惠列表', '暂未支持'],
+    'zh-TW': ['連接器能讀取', '餘額、帳單金額、最低還款、還款日', '積分', '卡內優惠列表', '暫未支援'],
+    'en-US': ['What the connector reads', 'Balance, statement amount, minimum payment, due date', 'Points', 'Card-linked offers list', 'Not yet']
   };
   for (const [lang, parts] of Object.entries(expect)) {
     const out = connections({connected: true, status: 'connected', collectorState: {schema: 2}}, lang);
@@ -56,6 +57,12 @@ test('the Connections page lists what the connector reads, offers as not yet, re
     assert.match(out, /data-read="statement" data-on="yes"/, lang);
     assert.doesNotMatch(out, /Chrome 扩展|Chrome 擴充|Chrome extension/, lang + ': no "extension" wording');
   }
+  // The read-only note sits behind an ⓘ (the density budget allows one paragraph), so check its three languages in the catalog.
+  const banks = JSON.parse(readFileSync(new URL('../src/i18n/banks.json', import.meta.url), 'utf8'));
+  const note = '只读：不付款、不转账、不添加或激活优惠，也不改银行设置。';
+  assert.match(JSON.stringify(banks), /唯讀：不付款/);
+  assert.match(JSON.stringify(banks), /Read-only: no payments, no transfers, no adding or activating offers/);
+  assert.ok(JSON.stringify(banks).includes(note));
   // A connector that reports offers turns the row on, from its state and not from copy.
   assert.match(connections({connected: true, status: 'connected', collectorState: {schema: 2, capabilities: {offers: true}}}, 'en-US'), /data-read="offers" data-on="yes"/);
   // Not connected / older.
