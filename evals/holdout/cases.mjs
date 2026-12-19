@@ -64,3 +64,51 @@ export const groundingCases=[
  ['ho-invented-link','See [details](https://made-up-terms.example/card).',[],'unsupported_citation'],
  ['ho-invented-points','This purchase earns 450 points.',[],'unsupported_number'],
 ];
+// Extension (#1253): unseen cases for the six tools added after the freeze: convert_points, points_accounts,
+// find_protections, plan_flight, plan_stay and plan_trip. Written 2026-12-18 from public card terms and the owner pooling
+// rules, with their expectations, before any run against the code. `args` are what a model would pass for `question`; a case
+// passes when `check` accepts the tool's result on the held-out wallet (the held-out `context`), and a throwing check fails it.
+const rowsOf=r=>(r.programmes||r.transfers?.programmes||[]).flatMap(g=>g.partners.map(p=>({...p,programme:g.programme,region:g.region})));
+const optionsOf=r=>r.programmes.flatMap(p=>p.redemptions?.options||[]);
+const budgetRow=(r,programme,region)=>r.budget.rows.find(x=>x.programme===programme&&x.region===region);
+export const toolCases=[
+ // convert_points: a published ratio other than 1:1 worked out in whole steps; a partner no held card reaches; a 1:1 partner.
+ {id:'ho-convert-hyatt-unreached-zht',tool:'convert_points',question:'我的 American Express Gold Card 的點數可以轉到凱悅嗎？',args:{partner:'凱悅',cardName:'American Express Gold Card',region:'US'},
+  check:r=>r.partnerFound===false&&!!r.partnerNote&&rowsOf(r).every(p=>p.rate!=='published')},
+ // points_accounts: owner pooling rules per programme and region, and the issuer's own fixed redemption value of stated points.
+ {id:'ho-points-hk-mr-per-card-zht',tool:'points_accounts',question:'我有兩張香港 Amex，Membership Rewards 積分可以加在一起用嗎？',args:{programme:'Membership Rewards',region:'HK'},
+  check:r=>r.programmes.length>0&&r.programmes.every(p=>p.region==='HK'&&p.pooling==='per-card'&&p.usableOnAnotherCard===false)},
+ {id:'ho-points-bilt-shared-en',tool:'points_accounts',question:'Do my Bilt cards share one Bilt Rewards balance, or is it one per card?',args:{programme:'Bilt Rewards',region:'US'},
+  check:r=>r.programmes.some(p=>p.programme==='Bilt Rewards'&&p.region==='US'&&p.pooling==='shared'&&p.held===true)},
+ // find_protections: a primary basis stated by the terms, a sourced coverage type, and a card with no record.
+ {id:'ho-protect-blue-cash-no-record-zht',tool:'find_protections',question:'我的 Blue Cash Everyday 有沒有行程延誤保障？',args:{type:'trip-delay',cardName:'Blue Cash Everyday'},
+  check:r=>r.cards.length===1&&r.cards[0].status==='not_found'&&r.rules.length===0&&!!r.notFoundNote},
+ // plan_flight: a stated award price against stated points, and a route with no stated price that must stay unpriced.
+ {id:'ho-flight-united-no-price-zht',tool:'plan_flight',question:'十二月搭聯合航空從舊金山飛東京，我的點數怎麼轉？',args:{airline:'聯合航空',route:'舊金山飛東京',when:'十二月'},
+  check:r=>r.transfers.partnerFound===true&&!JSON.stringify(r).includes('toReachMiles')&&r.award.status==='not-checked'&&r.protections.coverageTypes.includes('trip-delay')},
+ // plan_stay: points needed and shortfall per programme, never added across programmes; no stated price gives no number.
+ {id:'ho-stay-hyatt-no-price-en',tool:'plan_stay',question:'I want to pay for 3 nights at a Hyatt with points. Which of my cards can reach Hyatt?',args:{programme:'Hyatt',nights:3},
+  check:r=>{const rows=rowsOf(r);return rows.length>0&&rows.every(p=>p.stay.status==='no-award-price')&&!!r.transfers.pointsNote&&r.transfers.programmes.every(g=>g.programme!=='Membership Rewards');}},
+ // plan_trip: one budget per programme that reaches both sides, with the sum and the shortfall worked out in code.
+ // Replacements (#1259): written 2026-12-18 from public issuer terms and the tools' contract, before any run against them.
+ {id:'ho-convert-aeroplan-sourced-zhs',tool:'convert_points',question:'我的 Sapphire Reserve 里的 Ultimate Rewards 能转到加航 Aeroplan 吗？',args:{partner:'Aeroplan',cardName:'Sapphire Reserve'},
+  check:r=>r.partnerFound===true&&rowsOf(r).some(p=>/aeroplan/i.test(p.partner)&&p.sourceIds?.length>0)},
+ {id:'ho-convert-wyndham-unreached-en',tool:'convert_points',question:'Can my Amex Gold Card points go to Wyndham Rewards?',args:{partner:'Wyndham',cardName:'Gold Card',region:'US'},
+  check:r=>r.partnerFound===false&&rowsOf(r).every(p=>p.rate!=='published')},
+ {id:'ho-points-chase-ur-pooling-zht',tool:'points_accounts',question:'我有兩張 Chase 卡，Ultimate Rewards 點數可以合併使用嗎？',args:{programme:'Ultimate Rewards',region:'US'},
+  check:r=>r.programmes.some(p=>p.programme==='Ultimate Rewards'&&p.region==='US'&&p.pooling!=='per-card')},
+ {id:'ho-protect-csr-rental-primary-zht',tool:'find_protections',question:'Sapphire Reserve 的租車險是主要保障嗎？要用卡付款嗎？',args:{type:'rental-car',cardName:'Sapphire Reserve'},
+  check:r=>{const rule=r.rules.find(x=>x.coverageType==='rental-car');return !!rule&&rule.basis==='primary'&&rule.requiresCardPayment===true&&rule.sources.some(s=>s.url?.startsWith('https://'));}},
+ {id:'ho-protect-gold-trip-delay-en',tool:'find_protections',question:'Does the US Amex Gold Card cover trip delays?',args:{type:'trip-delay',cardName:'American Express Gold Card',region:'US'},
+  check:r=>r.cards.length===1&&r.cards[0].status==='found'&&r.rules.length>0&&r.rules.every(x=>x.coverageType==='trip-delay'&&x.sources.some(s=>s.url))},
+ {id:'ho-flight-singapore-no-price-en',tool:'plan_flight',question:'How do I get my points to Singapore Airlines for a flight in March?',args:{airline:'Singapore Airlines',route:'to Singapore',when:'March'},
+  check:r=>r.award.status==='not-checked'&&!JSON.stringify(r).includes('toReachMiles')},
+ {id:'ho-stay-hyatt-total-zht',tool:'plan_stay',question:'凱悅住 5 晚，每晚 12000 點，我有 40000 點，總共要多少凱悅點數？',args:{programme:'Hyatt',nights:5,pointsPerNight:12000,points:40000},
+  check:r=>{const rows=rowsOf(r).filter(p=>p.stay?.status==='computed');return rows.length>0&&rows.every(p=>p.stay.totalHotelPoints===60000);}},
+ {id:'ho-trip-no-flight-price-en',tool:'plan_trip',question:'I want to fly Delta and stay 3 nights at a Hyatt at 15,000 points a night. I have 90,000 points. Do I have enough?',args:{airline:'Delta',programme:'Hyatt',nights:3,pointsPerNight:15000,points:90000},
+  check:r=>r.budget.status!=='computed'&&!(r.budget.rows||[]).some(x=>x.status==='computed'&&x.shortfall)},
+ {id:'ho-protect-no-record-citi-en',tool:'find_protections',question:'Does my Citi Custom Cash have rental car coverage?',args:{type:'rental-car',cardName:'Custom Cash'},
+  check:r=>r.cards.length>=1&&r.cards.every(c=>c.status==='not_found')&&r.rules.length===0&&!!r.notFoundNote},
+ {id:'ho-trip-no-stay-price-zhs',tool:'plan_trip',question:'联合航空机票 40000 里程，再住 3 晚凯悦，但我不知道每晚多少点，我有 80000 点，够吗？',args:{airline:'United',milesNeeded:40000,programme:'Hyatt',nights:3,points:80000},
+  check:r=>r.budget.status!=='computed'&&!(r.budget.rows||[]).some(x=>x.status==='computed'&&x.shortfall)},
+];

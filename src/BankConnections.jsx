@@ -10,6 +10,7 @@ import ProblemReport from './ProblemReport';
 import {visibleConnections} from './walletRegistry.js';
 import {setAsideOffSite} from './offSiteCard.js';
 import {t,useI18n,formatDateTime,formatReadDate} from './i18n';
+import {connectorReads} from './connectorStatus.js';
 const {Text,Paragraph}=Typography;
 const sectionNames={card:'余额与账单',reward:'积分'};
 const phases={reading_all_data:'正在读取银行数据',understanding_page:'正在整理页面数据',reading_next_page:'正在读取下一页',complete:'本轮读取结束'};
@@ -17,10 +18,19 @@ const statuses={load_error:'银行概览尚未显示完整卡片信息',navigati
 // The bank connections wherever the platform can read bank pages (`platform.collection`: the extension, the dev server, or
 // the PWA once the connector answered, #1117); this component does not know which. `localService`: the platform has the
 // local debugging service (only `npm run dev`).
-export default function BankConnections({data,connected,collectorConnected,collectorState,sendCollector,bankState,isBusy,refreshBank,urls,onSetup,onRestore,refreshing,onFocus,localService=false}){
+// What this connector reads, from the connector's own state (#1225); offers read "not yet" until a connector says it reads them.
+function ConnectorReads({state}){
+ const reads=connectorReads(state);
+ const rows=[['statement','余额、账单金额、最低还款、还款日'],['points','积分'],['offers','卡内优惠列表']];
+ return <div className="connector-reads" style={{marginTop:12}}>
+  <Text type="secondary">{t('连接器能读取')}</Text><InfoTip title={t('只读：不付款、不转账、不添加或激活优惠，也不改银行设置。')}/>
+  {rows.map(([kind,label])=><div className="connector-reads-row" data-read={kind} data-on={reads[kind]?'yes':'no'} key={kind}><Text>{t(label)}</Text><Text type="secondary">{reads[kind]?t('已支持'):t('暂未支持')}</Text></div>)}
+ </div>;
+}
+export default function BankConnections({data,connected,status=connected?'connected':'none',collectorConnected,collectorState,sendCollector,bankState,isBusy,refreshBank,urls,onSetup,onRestore,refreshing,onFocus,localService=false}){
  useI18n();
  const guides={needs_login:'请在银行官网登录，然后在引导条点击“读取本页”。',needs_confirmation:'请在银行 App 完成确认，再读取页面。',no_data:'未识别到金额。请打开具体卡片详情后重试。',ambiguous:'账户或币种不明确，暂未更新金额。',load_error:'银行页面没有正常加载，请在官网检查后重试。',timeout:'读取超时，已保留之前的数据。'};
- return <><div className="connection-intro"><Flex align="center" justify="space-between" wrap gap={16}><Space><span className={`connection-indicator ${connected?'ready':''}`}><CheckCircleOutlined/></span><div><Text strong>{connected?t('浏览器采集已就绪'):t('先连接 Chrome 扩展')}</Text><InfoTip title={t('你在银行官网登录，卡疲扒拉读取当前页面。')}/></div></Space><Button onClick={onSetup} icon={<LinkOutlined/>}>{connected?t('查看使用说明'):t('连接扩展')}</Button></Flex></div>
+ return <><div className="connection-intro"><Flex align="center" justify="space-between" wrap gap={16}><Space><span className={`connection-indicator ${connected?'ready':''}`}><CheckCircleOutlined/></span><div><Text strong>{connected?t('连接器已连接'):t('连接器还没有连接')}</Text><InfoTip title={t('你在银行官网登录，卡疲扒拉读取当前页面。')}/></div></Space><Button onClick={onSetup} icon={<LinkOutlined/>}>{connected?t('查看使用说明'):t('安装连接器')}</Button></Flex>{status==='older'&&<Alert type="warning" showIcon title={t('连接器版本较旧，请更新到最新版本后再读取。')} style={{marginTop:12}}/>}<ConnectorReads state={collectorState}/></div>
  <Row gutter={[20,20]}>{visibleConnections(data).map(connection=>{
   const cards=data.cards.filter(card=>card.bank===connection.bank);
   const rawJob=collectorState?.run?.jobs.find(job=>job.bank===connection.bank);

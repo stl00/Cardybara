@@ -89,7 +89,8 @@ Other banks can't be connected in this version; you can still note their cards (
 ### 6. What the wallet reads and doesn't
 - Reads: each card's balance, statement amount, minimum payment and due date; Amex Membership Rewards and Chase Ultimate Rewards points.
 - Never reads: passwords, codes, cookies, full card numbers; transactions; co-brand airline or hotel points.
-- Never does: payments, transfers, redemptions, offer enrolment, bank setting changes.
+- Does: read-only, except adding a card-linked offer you chose (only after your tap and a first-use consent; one offer, or all offers for one card after a confirm).
+- Never does: payments, transfers, redemptions, removing an offer, bank setting changes, card or account changes, or adding offers on its own.
 - You enter the annual fee date, hidden cards and point valuations yourself.
 
 ### 7. Report a problem

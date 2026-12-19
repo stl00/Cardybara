@@ -12,7 +12,7 @@ import {purgeExpired,PURGE_SQL,PURGED_TABLES,LIMIT_WINDOW_SECONDS} from '../gate
 import worker from '../gateway/src/worker.js';
 import {PURGE_DOUBLES,purgePoint} from '../gateway/src/metrics.js';
 
-const MIGRATION=['0001_accounts','0002_passkeys','0003_plaid'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
+const MIGRATION=['0001_accounts','0002_passkeys','0003_plaid','0004_plaid_created'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
 const T0=Date.parse('2026-12-01T12:00:00Z'),NOW=Math.floor(T0/1000);
 const USER='u_synthetic_0001',EMAIL='synthetic.user@example.test',TOKEN_HASH='th_synthetic_';
 const insert=(db,table,row)=>db.prepare(`INSERT INTO ${table} (${Object.keys(row).join(', ')}) VALUES (${Object.keys(row).map(()=>'?').join(', ')})`).bind(...Object.values(row)).run();

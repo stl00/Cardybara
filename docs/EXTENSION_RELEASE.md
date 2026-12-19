@@ -89,3 +89,12 @@ chrome://extensions 详情操作。卸载扩展不清除网站 localStorage。
 - https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle
 
 没有对参考项目做全仓安全审计，也未安装 Nextcard。
+
+## 商店审核风险：单一用途变更（#1228）
+
+2026-12-18 起连接器的写入例外（只添加用户自己选的卡内优惠，#1226）改变了商店列表的 single purpose 和 short description，不再是纯只读。风险：
+
+- 商店审核可能认为“读取 + 添加优惠”超出“钱包整理”的单一用途，要求拆分、补充说明或拒绝；提交前先看当时的 Chrome Web Store 单一用途与用户数据政策，再决定措辞。
+- 隐私声明、权限用途和审核说明必须同步写明唯一的写动作和首次使用同意；`PRIVACY.md`、`docs/STORE_LISTING.md`、`docs/BETA-INSTALL.md`三处措辞（`CLAUDE.md` 待负责人另行更新后加入）由 `tests/offer-add-rule.test.mjs` 保持一致。
+- 审核者看不到真实银行账户：需要合成页面的演示说明。
+- 若被拒，退路是商店版保持只读、添加优惠仅在非商店构建（或不提交），由负责人决定；本项目尚未提交商店。

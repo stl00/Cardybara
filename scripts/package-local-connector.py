@@ -8,7 +8,7 @@ for name in ['providers.js','dashboard.js']:
  files[name]=files[name].decode().replace('<150000','<2200000').encode()
 m=json.loads(files['manifest.json']);m['version']='1.2.1';m['name']='Cardybara · 本地钱包连接器';m['description']='由普通本地钱包发起银行只读刷新；登录仍在银行官网完成。';m['host_permissions']=sorted(set(m['host_permissions'])|{'http://127.0.0.1/*'});m['content_scripts'][0]['matches']=['http://127.0.0.1/*'];files['manifest.json']=(json.dumps(m,ensure_ascii=False,indent=2)+'\n').encode()
 # Keep the existing standalone UI as a fallback; the popup's main entrance is now the ordinary local wallet.
-files['popup.html']=files['popup.html'].decode().replace('href="index.html#overview"',f'href="{local}/#overview"').encode()
+files['popup.html']=files['popup.html'].decode().replace('href="https://cardybara.dev/#overview"',f'href="{local}/#overview"').encode()
 files['index.html']=(root/'dist/index.html').read_bytes();files['cardybara.svg']=(root/'dist/cardybara.svg').read_bytes()
 for folder in ['assets','brand']:
  for p in (root/'dist'/folder).rglob('*'):

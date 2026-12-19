@@ -17,6 +17,12 @@ const chrome = await findChrome().then(() => { buildDir = prepareWebTestBuild();
   return false;
 });
 const skip = !chrome && 'no working Chrome on this machine';
+// The ledger sits behind the Ledger button on Credits and opens in a sheet.
+const openLedger = async c => {
+  await c.until(`document.querySelector('.wallet-ledger-open')`, 'the Ledger button');
+  await c.tap('.wallet-ledger-open');
+  await c.until(`document.querySelector('.wallet-ledger-drawer .wallet-ledger')`, 'the wallet credit summary');
+};
 
 const card = (id, bank, name, tail) => ({id, bank, name, tail, identitySource: 'manual'});
 const CARDS = [
@@ -42,7 +48,7 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
   test(`${lang} 375 px: the wallet credit summary lists each card, totals per currency and does not overflow`, {timeout: 90000, skip}, async () => {
     await withPhone(async c => {
       await c.goto('/#credits');
-      await c.until(`document.querySelector('.wallet-ledger')`, 'the wallet credit summary');
+      await openLedger(c);
       const text = await summary(c);
       assert.equal((await c.evaluate(`document.querySelectorAll('.wallet-ledger-row').length`)), 4, `${lang}: one row per card`);
       assert.ok(text.includes('US$') && text.includes('HK$'), `${lang}: both currencies appear`);
@@ -74,7 +80,7 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
   test(`${lang} 375 px: the wallet credit summary previous view labels its period and does not overflow`, {timeout: 90000, skip}, async () => {
     await withPhone(async c => {
       await c.goto('/#credits');
-      await c.until(`document.querySelector('.wallet-ledger')`, 'the wallet credit summary');
+      await openLedger(c);
       assert.equal((await c.evaluate(`document.querySelectorAll('.wallet-ledger-period-range').length`)), 0, `${lang}: no period range in the current view`);
       await c.evaluate(`[...document.querySelectorAll('.wallet-ledger-period .ant-segmented-item')].find(e=>e.innerText.trim()===${JSON.stringify(PREV[lang])}).click()`);
       await c.until(`document.querySelector('.wallet-ledger-previous-note')`, 'the previous-period note');
@@ -96,7 +102,7 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
   test(`${lang} 375 px: an undated card with only a used four-year credit shows that line alone`, {timeout: 90000, skip}, async () => {
     await withPhone(async c => {
       await c.goto('/#credits');
-      await c.until(`document.querySelector('.wallet-ledger')`, 'the wallet credit summary');
+      await openLedger(c);
       await c.evaluate(seedFourYear('synthetic-venture', TT));
       await c.until(`document.querySelector('.wallet-ledger-offcycle')`, 'the four-year / one-off line');
       assert.equal((await c.evaluate(`document.querySelectorAll('.wallet-ledger-figures').length`)), 0, `${lang}: no line of zeros`);
