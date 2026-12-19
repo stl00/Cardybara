@@ -5,6 +5,7 @@ import {walletLedgerSummary} from './walletLedger';
 import {CardIdentity} from './Identity';
 import InfoTip from './InfoTip';
 import {usePhone} from './usePhone.js';
+import {useBackLayer} from './backLayer.js';
 const {Text}=Typography;
 const cash=(n,c)=>`${({USD:'US$',HKD:'HK$',CAD:'CA$'})[c]||c} ${n.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2})}`;
 /** Wallet-wide credit summary: one row per card on its current card year (the calendar year for a card without a fee date, #833), and a total per currency (#568). Amounts hide in hidden mode. */
@@ -39,6 +40,7 @@ export default function WalletLedgerSummary(props){
  useI18n();
  const phone=usePhone();
  const [open,setOpen]=useState(false);
+ useBackLayer(open,()=>setOpen(false));
  const {cards,events,day}=props;
  if(!walletLedgerSummary(cards,events,day).rows.length)return null;
  return <><Button className="wallet-ledger-open" onClick={()=>setOpen(true)}>{t('账本')}</Button>
