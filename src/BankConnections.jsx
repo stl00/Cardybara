@@ -23,9 +23,8 @@ function ConnectorReads({state}){
  const reads=connectorReads(state);
  const rows=[['statement','余额、账单金额、最低还款、还款日'],['points','积分'],['offers','卡内优惠列表']];
  return <div className="connector-reads" style={{marginTop:12}}>
-  <Text type="secondary">{t('连接器能读取')}</Text>
+  <Text type="secondary">{t('连接器能读取')}</Text><InfoTip label={t('只读：不付款、不转账、不添加或激活优惠，也不改银行设置。')} title={t('只读：不付款、不转账、不添加或激活优惠，也不改银行设置。')}/>
   {rows.map(([kind,label])=><div className="connector-reads-row" data-read={kind} data-on={reads[kind]?'yes':'no'} key={kind}><Text>{t(label)}</Text><Text type="secondary">{reads[kind]?t('已支持'):t('暂未支持')}</Text></div>)}
-  <Text type="secondary">{t('只读：不付款、不转账、不添加或激活优惠，也不改银行设置。')}</Text>
  </div>;
 }
 export default function BankConnections({data,connected,status=connected?'connected':'none',collectorConnected,collectorState,sendCollector,bankState,isBusy,refreshBank,urls,onSetup,onRestore,refreshing,onFocus,localService=false}){
