@@ -6,6 +6,7 @@ import {BACKUP_EVENT,noteFirstCard,readNudgeInputs,recordDismiss,showBackupNudge
 
 // #572: one dismissible, non-blocking notice on the wallet page of the web build. #749: the wallet page's one primary is
 // adding a card, so "Export now" is a plain button and "Later" is the notice's own close control (still named "Later").
+// #1170: with no `onExport` (desktop, where the Data menu already has Export backup) the notice names the menu and has no button.
 export default function BackupNudge({web,cardCount,onExport}){
  useI18n();
  const read=()=>{
@@ -19,6 +20,6 @@ export default function BackupNudge({web,cardCount,onExport}){
  if(!show)return null;
  return <Alert className="backup-nudge" type="info" showIcon style={{marginBottom:20}}
   closable={{'aria-label':t('以后再说')}} onClose={()=>recordDismiss()}
-  title={t('钱包已经有一阵子没有导出备份了。把它存成一个文件，换手机或浏览器清理数据时才不会丢。')}
-  action={<Button size="small" className="backup-export" onClick={()=>onExport()}>{t('现在导出')}</Button>}/>;
+  title={onExport?t('钱包已经有一阵子没有导出备份了。把它存成一个文件，换手机或浏览器清理数据时才不会丢。'):t('钱包已经有一阵子没有导出备份了。在右上角「数据管理」里选「导出备份」，存成一个文件，换手机或浏览器清理数据时才不会丢。')}
+  action={onExport?<Button size="small" className="backup-export" onClick={()=>onExport()}>{t('现在导出')}</Button>:undefined}/>;
 }

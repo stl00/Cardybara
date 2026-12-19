@@ -287,6 +287,10 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .mobile-tabbar.is-over{z
  .page-credits .credit-row:not(:hover):not(:focus-within) .more-menu-trigger:not(.ant-dropdown-open),
  .page-overview .credit-row:not(:hover):not(:focus-within):not(:has(.ant-dropdown-open)) .credit-row-actions{opacity:0}
 }
+/* Quiet UI, issue 1170: a connected bank's ⋯ on Settings shows on hover, keyboard focus or while its menu is open, like a row's. */
+@media (min-width:768px) and (not (pointer:coarse)){
+ .page-settings .plaid-group:not(:hover):not(:focus-within) .more-menu-trigger:not(.ant-dropdown-open){opacity:0}
+}
 /* Credits ledger (opened from the Ledger button): totals first, then one row per card, three labelled figures each. */
 .wallet-ledger-period{margin-bottom:12px}
 .wallet-ledger-totals{display:grid;gap:12px;padding:12px;margin-bottom:12px;border-radius:8px;background:var(--ant-color-fill-alter)}
