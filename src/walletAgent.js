@@ -5,7 +5,7 @@ import {matchCardProduct} from './productCatalog.js';
 import {knowledgeSources,queryKnowledge,knowledgeEntities,ruleText,COVERAGE_TYPES,protectionChecks} from './knowledge.js';
 import {queryCredits,queryCreditLedger,CREDIT_USES,LEDGER_BASIS_CHOICES,LEDGER_PERIOD_CHOICES} from './creditQuery.js';
 import {transferOptions,pointsToReach,transferProgrammes,partnerMatches} from './transferRoutes.js';
-import {boundPlanLeg,boundTripLegs,fitFlightPlan,fitConvertPoints,fitPointsAccounts,PLAN_BOUNDS} from './planBounds.js';
+import {boundPlanLeg,boundTripLegs,fitFlightPlan,fitConvertPoints,fitPointsAccounts,fitProtections,PLAN_BOUNDS} from './planBounds.js';
 import {valuationFor,resolvePointValue} from './pointValues.js';
 import {cardProgramme,poolingRules,poolingExplanation,pointsReach} from './pointsPooling.js';
 import {redemptionOptions,heldProductIdsOf} from './redemptionOptions.js';
@@ -470,10 +470,10 @@ function runTool(call,ctx,sink){
  }
  if(name==='find_protections'){
   const selected=selectedCards(cards,args),found=protectionRecords(selected,{type:args.type,day,language}),rules=found.rules;
-  return {kind:'protections',coverage:'Public summaries of protection benefits. The card\'s guide to benefits controls; this is not insurance advice. A missing record means no record is held, not that the card has no coverage.',asOf:day,scope:{type:args.type||null,region:args.region||null,cardName:args.cardName||null},matchedCards:selected.map(c=>c.name),
+  return fitProtections({kind:'protections',coverage:'Public summaries of protection benefits. The card\'s guide to benefits controls; this is not insurance advice. A missing record means no record is held, not that the card has no coverage.',asOf:day,scope:{type:args.type||null,region:args.region||null,cardName:args.cardName||null},matchedCards:selected.map(c=>c.name),
    cards:found.cards,
    totalMatches:rules.length,truncated:rules.length>24,rules:rules.slice(0,24),
-   ...(found.cards.some(c=>c.status==='not_found')?{notFoundNote:'For cards marked not_found, say no protection record is held for them and that their guide to benefits may still list coverage. Never say they have no coverage. '+CHECKED_NOTE}:{})};
+   ...(found.cards.some(c=>c.status==='not_found')?{notFoundNote:'For cards marked not_found, say no protection record is held for them and that their guide to benefits may still list coverage. Never say they have no coverage. '+CHECKED_NOTE}:{})});
  }
  if(name==='query_credits'){
   if(args.yearBasis)return {...queryCreditLedger({basis:args.yearBasis,yearPeriod:args.yearPeriod||'current'},{cards:selectedCards(cards,args),events,day}),scope:{region:args.region||null,cardName:args.cardName||null}};
