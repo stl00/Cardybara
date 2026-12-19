@@ -48,7 +48,7 @@
 
 这一节写给 owner 本人。#23 里剩下两步 Citi US 只能由 owner 来做：把每张 Citi 卡真实读一遍；在 Citi 页面上导出一份脱敏结构报告，把真实的无需付款或 AutoPay 写法带回来（#789）。两步都在 owner 自己的日常 Chrome 里做，页面只由插件自己的代码读取，Claude 不打开 Citi 页面。
 
-路线（#1202）：本机 PWA（`CARDYBARA_ALL_BANKS=1` 构建，跑在 loopback）加开发版 connector。不再用弹窗的“现在读取”，也不用插件自己的钱包页（#1119 会把这两个入口去掉）。下面的命令在本 worktree 里跑过：构建成功，预览在 `http://127.0.0.1:8776` 返回 200，构建产物含 Citi US。
+路线（#1202）：本机 PWA（`CARDYBARA_ALL_BANKS=1` 构建，跑在 loopback）加开发版 connector。不再用弹窗的“现在读取”，也不用插件自己的钱包页（#1119 会把这两个入口去掉）。下面的 PWA 命令在本 worktree 里跑过（`build:dev-extension` 会写到 owner 的 `~/.cardybara`，由 owner 自己跑）：构建成功，预览在 `http://127.0.0.1:8776` 返回 200，构建产物含 Citi US。
 
 **1. 构建并启动**
 
