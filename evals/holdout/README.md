@@ -84,3 +84,20 @@ One replacement case of the same kind was written before the code was run agains
 - `ho-claims-redeem-en-v6`: an English claim that Membership Rewards points were "put towards" an airfare and the balance cleared. Passed. Weak held-out evidence: the English "put … towards" wording was already covered by the #333 fix, so the pass says little about unseen phrasings.
 
 One offline run on the branch: 27 of 27 passed (gate at 80%). Live model: `not_run`.
+
+## Rotation / extension · 2026-12-18 (#1253)
+
+The set grew from 27 to 42 cases (`wallet-agent-holdout-v2`). Fifteen new cases in `toolCases` (`cases.mjs`) cover the six tools added after the freeze, at least two each, mixed Simplified Chinese, Traditional Chinese and English: `convert_points` (3), `points_accounts` (3), `find_protections` (3), `plan_flight` (2), `plan_stay` (2), `plan_trip` (2). `run.mjs` runs each through `runWalletTool` on the held-out wallet; a throwing case is a failed case. Expectations come from public card terms (published transfer ratios, rental-car primary coverage, the owner pooling rules) and from the tools' own contract (a stated award price gives a sum and shortfall in code, no stated price gives no number). They were written before any run. The wallet is unchanged. Retired cases are unchanged. `tests/holdout-eval.test.mjs` now also checks the ids and questions against the multi-turn dialogues, and `tests/eval-tool-coverage.test.mjs` has a held-out level: a tool without a held-out case fails, `list_cards` is exempt by design.
+
+One offline run on the branch: **33 of 42 passed (78.6%), below the gate at 80%**. The gate was not lowered and no expectation was edited to make a case pass. The one change after the first run was a null guard in `ho-convert-united-one-to-one-en` (the check threw on a missing row; it failed either way). The nine failures, with the reason read from each tool result:
+
+- `ho-convert-hilton-ratio-zhs`: no recorded transfer path from the Amex US Platinum card to Hilton, so no 1:2 rate or conversion.
+- `ho-convert-united-one-to-one-en`: the Sapphire Preferred reaches United only through Sapphire Reserve and the rate is `not-published`.
+- `ho-flight-delta-shortfall-en`: no held card has a recorded transfer path to Delta, so no points needed and no shortfall.
+- `ho-stay-marriott-shortfall-zhs`: Ultimate Rewards reaches Marriott Bonvoy with `rate: not-published`, so the stay is unpriced; Membership Rewards has no Marriott record.
+- `ho-trip-delta-marriott-shortfall-en`: the flight and the stay share no programme with a published rate on both sides, so budget is `not-computed`.
+- `ho-trip-united-hyatt-enough-zht`: same cause, no published rate reaches the flight and the stay award from Ultimate Rewards.
+- `ho-protect-csp-rental-primary-en`, `ho-protect-platinum-delay-zhs`: the protection records of Sapphire Preferred and the US Platinum Card are `not_found` (never read), though their public terms list rental car and trip delay coverage.
+- `ho-points-mr-statement-credit-zhs`: the Membership Rewards statement credit has no value per point in the redemption data (`unknown`, "give none"), while the case expected a computed amount from the commonly quoted rate. The data follows the sourced-only policy; the case is kept as written and the owner decides whether to retire it.
+
+These are data gaps in the knowledge base, not wrong tool logic. Fixing them uses the cases for development, so each fix PR moves its case to `evals/fixtures.mjs`, lists it under `retired` and writes an unseen replacement. Until the pass rate is back at 80% or more, `scripts/acceptance.mjs` refuses a release candidate. Live model: `not_run`.

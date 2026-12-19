@@ -11,7 +11,12 @@ export const STEP_TYPES=['openDetailsPage','labelSet','selectorList','pathAllowL
 const DATA_TYPES={labelSet:'labels',selectorList:'selectors',pathAllowList:'paths'};
 const RECIPE_KEYS=['hosts','entry','regionPaths','steps'];
 const STEP_KEYS={openDetailsPage:['type','fromPaths','url'],labelSet:['type','name','labels'],selectorList:['type','name','selectors'],pathAllowList:['type','name','paths']};
-const PAYLOAD_KEYS=['schema','version','paused','recipes'];
+const PAYLOAD_KEYS=['schema','version','paused','recipes','writes'];
+// The only write verbs the connector has (#1230, owner-approved 2026-12-18 for user-started adds only). Each is code in
+// the package (offer-add.js); a recipe can switch one off for a bank (the kill switch) but never define a new one,
+// and a remote recipe can never switch on a verb the packaged recipe does not already allow for that bank.
+// `writes` is optional: a bank with no entry has every write switched off.
+export const WRITE_VERBS=['add_offer'];
 export const MAX_PAYLOAD_BYTES=65536;
 const PATH_PART=/^[a-z0-9/_.-]{1,80}$/;
 const NAME=/^[a-z][A-Za-z0-9]{0,39}$/;
@@ -36,7 +41,9 @@ const keyed=(o,test)=>plain(o)&&Object.keys(o).length>=1&&Object.keys(o).length<
  * (type and keys). No new bank, no new host, no new set and no new key.
  */
 export function allowList(packaged){
+ const writes=plain(packaged.writes)?packaged.writes:{};
  return Object.fromEntries(Object.entries(packaged.recipes).map(([bank,r])=>[bank,{hosts:[...r.hosts],
+  writes:own(writes,bank)&&Array.isArray(writes[bank])?writes[bank].filter(v=>WRITE_VERBS.includes(v)):[],
   sets:Object.fromEntries((Array.isArray(r.steps)?r.steps:[]).filter(s=>plain(s)&&own(DATA_TYPES,s.type)&&typeof s.name==='string').map(s=>[s.name,{type:s.type,keys:dataKeys(s)}]))}]));
 }
 
@@ -86,8 +93,28 @@ export function payloadProblems(payload,allow){
  if(!Array.isArray(payload.paused)||!payload.paused.every(b=>typeof b==='string')||!plain(payload.recipes))return ['schema'];
  const problems=[];
  if(!payload.paused.every(b=>own(allow,b)))problems.push('unknown_bank');
+ if(own(payload,'writes'))problems.push(...writesProblems(payload.writes,allow));
  for(const [bank,recipe] of Object.entries(payload.recipes))problems.push(...recipeProblems(bank,recipe,allow));
  return [...new Set(problems)];
+}
+
+// The per-bank write switches: {bank: [verb]}. A verb outside WRITE_VERBS, or one the allow-list does not give that
+// bank, is `verb_not_allowed`; the whole document is then rejected like any other allow-list break.
+function writesProblems(writes,allow){
+ if(!plain(writes))return ['schema'];
+ const problems=[];
+ for(const [bank,verbs] of Object.entries(writes)){
+  if(!own(allow,bank)){problems.push('unknown_bank');continue;}
+  if(!Array.isArray(verbs)||verbs.length>8||!verbs.every(v=>typeof v==='string')||new Set(verbs).size!==verbs.length){problems.push('schema');continue;}
+  if(!verbs.every(v=>WRITE_VERBS.includes(v)&&(allow[bank].writes||[]).includes(v)))problems.push('verb_not_allowed');
+ }
+ return problems;
+}
+
+/** Whether a payload that passed payloadProblems switches `verb` on for `bank`: listed in `writes`, and the bank not paused. */
+export function writeAllowed(payload,bank,verb){
+ return WRITE_VERBS.includes(verb)&&!!payload&&Array.isArray(payload.paused)&&!payload.paused.includes(bank)
+  &&plain(payload.writes)&&own(payload.writes,bank)&&Array.isArray(payload.writes[bank])&&payload.writes[bank].includes(verb);
 }
 
 const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
