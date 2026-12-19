@@ -218,6 +218,16 @@
               "type": "null"
             }
           ]
+        },
+        "anniversarySwitch": {
+          "description": "Optional (#1183). The rule changes per account at its first card anniversary on or after date: side 'before' is the earlier terms, 'after' the new ones.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["date", "side"],
+          "properties": {
+            "date": {"type": "string", "format": "date"},
+            "side": {"enum": ["before", "after"]}
+          }
         }
       }
     },

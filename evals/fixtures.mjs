@@ -485,6 +485,15 @@ export const ledgerCases=[
  {id:'ledger-wallet-totals-hant',question:'我所有卡今年（日曆年）的 credit 一共返還了多少？',only:[CSR,'amex-ca-ca-platinum-card'],args:{yearBasis:'calendar-year'},feeDates:{...reserveFee,'amex-ca-ca-platinum-card':{month:8,day:1}},events:[],check:r=>r.cards.length===2&&r.walletTotals.length===2&&r.walletTotals.find(t=>t.currency==='USD')?.available===2175&&r.walletTotals.find(t=>t.currency==='CAD')?.available===400&&r.walletTotals.every(t=>t.cards===1&&t.used===0),answer:/全部卡合計（按幣種，不跨幣種相加）:\n- USD: 已標記已用 0 \/ 可用 2175[^\n]*\n- CAD: 已標記已用 0 \/ 可用 400/},
  {id:'ledger-wallet-totals-en',question:'How much did all my credits return this calendar year?',only:[CSR,'amex-ca-ca-platinum-card'],args:{yearBasis:'calendar-year'},feeDates:{...reserveFee,'amex-ca-ca-platinum-card':{month:8,day:1}},events:[],check:r=>r.walletTotals.map(t=>t.currency).sort().join()==='CAD,USD',answer:/All cards, per currency \(currencies are never added together\):\n- USD: marked used 0 \/ available 2175[^\n]*\n- CAD: marked used 0 \/ available 400/}
 ];
+// #1183: "which Bilt credits do I have this card year" around the Bilt Card 2.0 switch. Synthetic Palladium with a made-up fee date
+// 06-15 opened 2026, read 2027-07-01 with no marks. Hand-worked: the previous card year 2026-06-15..2027-06-14 has one Bilt Cash at the
+// earlier 200 and two half-year hotel credits at 200 (starting 2026-07-01 and 2027-01-01) = 600, and never the 2027 Bilt Cash (600);
+// the current card year 2027-06-15..2028-06-14 has only the 2027 Bilt Cash 600 and no hotel credit.
+const BILT_PALLADIUM='bilt-us-bilt-palladium-card';
+export const biltSwitchCases=[
+ {id:'ledger-bilt-switch-previous-en',day:'2027-07-01',question:'How much did my Bilt Palladium credits return in the previous card year?',args:{cardName:'Bilt Palladium',yearBasis:'card-year',yearPeriod:'previous'},feeDates:{[BILT_PALLADIUM]:{month:6,day:15,year:2026}},events:[],check:r=>returned(r,{available:600})&&periodIs(r,'2026-06-15','2027-06-14')&&r.cards[0].credits.map(c=>c.title).length===2&&r.cards[0].credits.every(c=>c.cycles>=1)&&!r.cards[0].credits.some(c=>c.available===600),answer:/previous card year/i},
+ {id:'ledger-bilt-switch-current-hans',day:'2027-07-01',question:'我的 Bilt Palladium 这个卡年有哪些 credit？返还了多少？',args:{cardName:'Bilt Palladium',yearBasis:'card-year'},feeDates:{[BILT_PALLADIUM]:{month:6,day:15,year:2026}},events:[],check:r=>returned(r,{available:600,used:0})&&r.cards[0].period.start==='2027-06-15'&&r.cards[0].credits.length===1&&r.cards[0].credits[0].available===600,answer:/2027-06-15 – 2028-06-14/},
+];
 export const liveCases=[
  {id:'dining',question:'在美国餐厅消费100美元用哪张卡？请简短回答并保留来源。',expectTool:'choose_card',answerPatterns:['Gold'],expectedArgs:{category:'dining',country:'US',currency:'USD',amount:100}},
  {id:'answers-before-asking',question:'我在餐厅花100，要刷哪张？',expectTool:'choose_card',answersFirst:true},

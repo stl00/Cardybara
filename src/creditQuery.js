@@ -8,6 +8,7 @@ import {CREDIT_CATEGORIES,creditCategoriesForRule} from './creditCategories.js';
 import {creditApplicability} from './creditApplicability.js';
 import {creditLedger,hasCalendarFigures,LEDGER_BASES} from './creditLedger.js';
 import {cleanFeeDate} from './feeDate.js';
+import {switchApplies} from './feeDate.js';
 import {translations} from './i18n/index.js';
 const MAX_ITEMS=30;
 const NO_FIXED_CYCLE=new Set(['ongoing','per-stay','per-trip','event-based']);
@@ -33,6 +34,8 @@ function tripRows(lookup,productId,id,win,card){
   }
   const period=benefitPeriod(rule.terms,day,{feeDate:card.feeDate});
   if(!period){rows.push({rule});break;}
+  // A rule that changes at the card's first anniversary on or after a date has no row for a cycle its side does not cover (#1183).
+  if(!switchApplies({period:rule.terms.period,anniversarySwitch:rule.validity.anniversarySwitch},period,card.feeDate)){day=addDays(period.end,1);continue;}
   rows.push({rule,period,overlap:{start:day,end:period.end<win.end?period.end:win.end}});
   day=addDays(period.end,1);
  }
@@ -145,7 +148,7 @@ export function queryCredits({use,when,destination,reuseRememberedDates},{cards,
     }
    }
    // A credit whose current cycle closes before the dates does not carry over to them. Monthly cycles always reset, so saying so adds only noise.
-   const nowRule=lookup.active(productId,id,day),current=nowRule&&benefitPeriod(nowRule.terms,day,{feeDate:card.feeDate});
+   const nowRule=lookup.active(productId,id,day),nowPeriod=nowRule&&benefitPeriod(nowRule.terms,day,{feeDate:card.feeDate}),current=nowPeriod&&switchApplies({period:nowRule.terms.period,anniversarySwitch:nowRule.validity.anniversarySwitch},nowPeriod,card.feeDate)?nowPeriod:null;
    if(current&&current.end<window.start&&cycleRows.length&&nowRule.terms.period!=='calendar-month')groups.outsideDates.push({...describe(card,{rule:nowRule},destination,day,use,brief,purchase),reason:'current-cycle-ends-before-dates',cycle:{start:current.start,end:current.end},status:statusOf(current).status,datesCycleStarts:cycleRows[0].period.start});
   }
  }
