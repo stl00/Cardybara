@@ -235,18 +235,18 @@ const desktop = (route, baseline, mode = 'enforce') => {
   return {...phone, id: 'desktop-' + route, label: phone.label + ', web 1280x800', route, runtime: 'desktop', mode, baseline,
     ...(mirror?.mustNotShow && {mustNotShow: mirror.mustNotShow})};
 };
-// The four left in report were over budget when first measured; #1170 brings them within it.
+// Four of these were over budget when first measured (2026-12-14, recorded below); #1170 brought them within it and they enforce.
 SCREENS.push(
   desktop('overview', {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0}),
-  desktop('wallet', {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 5, primaries: 1, unnamed: 0}, 'report'),
+  desktop('wallet', {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 5, primaries: 1, unnamed: 0}),
   desktop('drawer', {buttons: 3, tags: 0, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0}),
   desktop('credits', {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 1, buttons: 4, primaries: 1, unnamed: 0}),
   desktop('rewards', {paragraphs: 0, alerts: 0, buttons: 2, primaries: 0, unnamed: 0}),
   desktop('advisor', {alerts: 0, paragraphs: 1, buttons: 4, primaries: 1, filterRows: 1, unnamed: 0}),
-  desktop('settings', {buttons: 8, tags: 3, alerts: 1, paragraphs: 0, tagsPerRow: 1, buttonsPerRow: 0, primaries: 1, unnamed: 0}, 'report'),
-  desktop('overview-busy', {buttons: 6, tags: 3, alerts: 2, paragraphs: 1, primaries: 1, unnamed: 0}, 'report'),
+  desktop('settings', {buttons: 8, tags: 3, alerts: 1, paragraphs: 0, tagsPerRow: 1, buttonsPerRow: 0, primaries: 1, unnamed: 0}),
+  desktop('overview-busy', {buttons: 6, tags: 3, alerts: 2, paragraphs: 1, primaries: 1, unnamed: 0}),
   desktop('credits-busy', {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, paragraphs: 1, buttons: 2, primaries: 0, unnamed: 0}),
-  {id: 'desktop-connections', label: 'Bank connections, no connector, web 1280x800', route: 'connector-install', runtime: 'desktop', mode: 'report', within: '.app-content',
+  {id: 'desktop-connections', label: 'Bank connections, no connector, web 1280x800', route: 'connector-install', runtime: 'desktop', mode: 'enforce', within: '.app-content',
     budget: {alerts: 1, paragraphs: 1, buttons: 6, primaries: 1, unnamed: 0},
     baseline: {alerts: 0, paragraphs: 3, buttons: 5, primaries: 2, unnamed: 0}},
 );
