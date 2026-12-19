@@ -65,9 +65,11 @@ test('a dropped step, a missing part or an extra command is reported', () => {
   assert.deepEqual(coverage(without(workflow, '      - run: npm run check:fixtures\n')).problems, ['no CI job runs check:fixtures']);
   assert.deepEqual(coverage(without(workflow, '      - run: npm run test:collector-chrome\n')).problems, ['no CI job runs test:collector-chrome']);
   assert.match(coverage(workflow.replace('part: [1, 2, 3, 4]', 'part: [1, 2, 3]')).problems.join(), /no CI job runs check:agent/);
-  assert.match(coverage(workflow.replace('shard: [1, 2]', 'shard: [1]')).problems.join(), /no CI job runs test:refresh/);
-  assert.match(coverage(workflow.replace('matrix.shard }}/2', 'matrix.shard }}/3')).problems.join(), /no CI job runs test:refresh/);
-  assert.match(coverage(workflow.replace('shard: [1, 2, 3]', 'shard: [1, 2]')).problems.join(), /no CI job runs test:web/);
+  // test:refresh is sharded in the first job that has a matrix, test:web in the later one: change the right occurrence.
+  const replaceLast = (text, from, to) => { const at = text.lastIndexOf(from); assert.ok(at >= 0, from); return text.slice(0, at) + to + text.slice(at + from.length); };
+  assert.match(coverage(workflow.replace('shard: [1, 2, 3]', 'shard: [1, 2]')).problems.join(), /no CI job runs test:refresh/);
+  assert.match(coverage(workflow.replace('test:refresh -- --test-shard=${{ matrix.shard }}/3', 'test:refresh -- --test-shard=${{ matrix.shard }}/4')).problems.join(), /no CI job runs test:refresh/);
+  assert.match(coverage(replaceLast(workflow, 'shard: [1, 2, 3]', 'shard: [1, 2]')).problems.join(), /no CI job runs test:web/);
   assert.match(coverage(workflow.replace('test:web -- --test-shard=${{ matrix.shard }}/3', 'test:web -- --test-shard=${{ matrix.shard }}/4')).problems.join(), /no CI job runs test:web/);
   const longer = {...scripts, 'check:agent': scripts['check:agent'] + ' && node extra.mjs'};
   assert.throws(() => part('check:agent', '1/4', longer), /runs 5 commands but CI splits it in 4/);
