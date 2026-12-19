@@ -29,6 +29,7 @@ test('the Citi section says cardybara.dev has no Citi US and does not send the o
 test('the commands the section names exist and check:citi covers the path', () => {
   for (const name of ['build:web', 'build:dev-extension', 'preview', 'debug:bank']) assert.ok(pkg.scripts[name], name);
   assert.match(pkg.scripts.preview, /--port 8776/);
-  for (const file of ['connector-recipes', 'connector-bridge-citi-chrome']) assert.ok(pkg.scripts['check:citi'].includes(`tests/${file}.test.mjs`), file);
+  assert.ok(pkg.scripts['check:citi'].includes('tests/connector-recipes.test.mjs'));
+  assert.ok(pkg.scripts['test:web'].includes('tests/connector-bridge-citi-chrome.test.mjs'), 'the Chrome suite stays in test:web');
   for (const file of pkg.scripts['check:citi'].match(/tests\/[\w-]+\.test\.mjs/g)) assert.ok(fs.existsSync(new URL('../' + file, import.meta.url)), file);
 });

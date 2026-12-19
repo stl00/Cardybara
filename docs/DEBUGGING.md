@@ -64,7 +64,7 @@ npm run preview -- --mode web                       # 在 http://127.0.0.1:8776 
 - **为什么不用 `https://cardybara.dev`：** 它是发布范围的构建，`release.json` 的 `banks` 只有 `["Chase","Amex US"]`，没有 Citi US 的连接入口，connector 的发布范围也不提供。PR #799 原来写的“开发版或 beta 版”不对，以这里为准。
 - **`npm run dev` 不是这条路：** 它不按 `release.json` 限定，本地钱包里也有 Citi US，但它走的是专用 Chrome 的采集（见“本地真实采集”），不经过插件，所以这一节的真实读取不用它。它和预览共用 8776 端口，不能同时开；因此这条路上 `.debug/plugin-diagnostics/latest.json` 收不到自动诊断（读取报告靠下面第 3 步在 PWA 里保存）。
 - **回环页面怎么找到 connector：** 开发版的 id 固定（#1165），PWA 构建里已带上它；开发版 connector 的 bridge 只回答 `externally_connectable` 列出的页面，其中有 `http://127.0.0.1/*` 和 `http://localhost/*`。要用 `http://127.0.0.1:8776` 或 `http://localhost:8776` 打开。
-- 合成页面的自动化回归是 `npm run check:citi` 里的 `tests/connector-bridge-citi-chrome.test.mjs`（真实 Chrome，只用合成 Citi 页面，不碰真实银行），它证明这条路在合成页面上通；真实 Citi 页面仍要 owner 来读。
+- 这条路在合成页面上的回归是 `tests/connector-bridge-citi-chrome.test.mjs`（真实 Chrome，只用合成 Citi 页面，不碰真实银行）。它是 Chrome 套件，按 `tests/check-citi-subset.test.mjs` 的规定不进 `check:citi`，只在 `npm run test:web` 里跑；改了 Citi 读取或 bridge 后另外单独跑 `node scripts/run-test-files.mjs tests/connector-bridge-citi-chrome.test.mjs`。`check:citi` 含 `tests/connector-recipes.test.mjs`。真实 Citi 页面仍要 owner 来读。
 
 **2. 读取，然后逐卡核对**
 
