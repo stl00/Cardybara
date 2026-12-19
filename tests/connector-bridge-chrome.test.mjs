@@ -227,7 +227,7 @@ test('with the connector, every desktop page shows the connected mark; it opens 
     assert.equal(await c.evaluate(`document.querySelector('.page-connections').innerText.includes('连接器已连接')`), true);
     const reads = await c.evaluate(`Object.fromEntries([...document.querySelectorAll('.page-connections .connector-reads-row')].map(r=>[r.dataset.read,r.dataset.on]))`);
     assert.deepEqual(reads, {statement: 'yes', points: 'yes', offers: 'no'}, 'offers read "not yet" on this build');
-    assert.match(await c.evaluate(`document.querySelector('.page-connections .connector-reads').innerText`), /暂未支持[\s\S]*只读/);
+    assert.match(await c.evaluate(`document.querySelector('.page-connections .connector-reads').innerText`), /暂未支持/, 'offers read "not yet"; the read-only note sits behind the info tip');
     assert.doesNotMatch(await c.evaluate(`document.querySelector('.page-connections').innerText`), /Chrome 扩展/, 'one word: connector');
     await shot(c, 'desktop-connector-mark');
     assert.deepEqual(c.errors.filter(e => !/favicon|ERR_NAME_NOT_RESOLVED|net::/.test(e)), [], 'no page errors');
