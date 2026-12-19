@@ -560,3 +560,34 @@ export const liveCases=[
  {id:'credits-by-card',question:'我的 Sapphire Reserve 本期有哪些 credit？没标记的不要当成没用。',expectTool:'query_credits'},
  {id:'follow-up',question:'那换成加拿大，100加元的餐厅呢？简短回答。',memory:{lastPurchase:{category:'dining',country:'US',currency:'USD',amount:100}},expectTool:'choose_card',expectedArgs:{category:'dining',country:'CA',currency:'CAD',amount:100}}
 ];
+
+// #1259: nine held-out tool cases retired from evals/holdout. The held-out wallet is pinned to 2026-10-29 and cannot see
+// knowledge recorded later, so these run here at the day the data was last recorded. Five passed as written once main held
+// the rules; four are real gaps that the issuer pages read on 2026-12-18 do not close, so their checks state the honest
+// answer (no rate, no number) instead of the expectation that no public source supports.
+const rowsOf=r=>(r.programmes||r.transfers?.programmes||[]).flatMap(g=>g.partners.map(p=>({...p,programme:g.programme,region:g.region})));
+const budgetRow=(r,programme,region)=>r.budget.rows.find(x=>x.programme===programme&&x.region===region);
+export const TOOL_CASE_DAY='2026-12-18';
+export const toolCases=[
+ {id:'ho-convert-hilton-ratio-zhs',tool:'convert_points',question:'我的 Amex 白金卡有 2000 点 Membership Rewards，转到希尔顿能换多少积分？',args:{partner:'希尔顿',points:2000,cardName:'The Platinum Card',region:'US'},
+  check:r=>{const row=rowsOf(r).find(p=>/hilton/i.test(p.partner)&&p.rate==='published');return row?.conversion?.status==='computed'&&row.conversion.receive===4000&&row.conversion.unusedPoints===0;}},
+ {id:'ho-protect-csp-rental-primary-en',tool:'find_protections',question:'Is the rental car coverage on my Sapphire Preferred primary, and do I have to pay with the card?',args:{type:'rental-car',cardName:'Sapphire Preferred'},
+  check:r=>{const rule=r.rules.find(x=>x.coverageType==='rental-car');return !!rule&&rule.basis==='primary'&&rule.requiresCardPayment===true&&rule.sources.some(s=>s.url?.startsWith('https://'));}},
+ {id:'ho-protect-platinum-delay-zhs',tool:'find_protections',question:'美国 Amex 白金卡有航班延误保障吗？',args:{type:'trip-delay',cardName:'The Platinum Card',region:'US'},
+  check:r=>r.cards.length===1&&r.cards[0].status==='found'&&r.rules.length>0&&r.rules.every(x=>x.coverageType==='trip-delay'&&x.sources.some(s=>s.url))},
+ {id:'ho-flight-delta-shortfall-en',tool:'plan_flight',question:'A Delta award to Atlanta is 60,000 miles and I have 45,000 points. How short am I?',args:{airline:'Delta',route:'to Atlanta',milesNeeded:60000,points:45000},
+  check:r=>r.award.status==='not-checked'&&rowsOf(r).some(p=>/delta/i.test(p.partner)&&p.toReachMiles?.spend===60000&&p.shortfall?.pointsShort===15000&&p.shortfall.enough===false)},
+ {id:'ho-trip-delta-marriott-shortfall-en',tool:'plan_trip',question:'Delta is 50,000 miles and 3 nights at Marriott are 20,000 points a night. I have 100,000 points. Is that enough?',args:{airline:'Delta',milesNeeded:50000,programme:'Marriott',nights:3,pointsPerNight:20000,points:100000},
+  check:r=>{const row=budgetRow(r,'Membership Rewards','US');return r.budget.status==='computed'&&row?.status==='computed'&&row.flightPoints===50000&&row.stayPoints===60000&&row.totalPoints===110000&&row.shortfall.pointsShort===10000&&row.shortfall.enough===false&&r.budget.rows.filter(x=>x.status==='computed').every(x=>x.programme==='Membership Rewards');}},
+ // Chase's Sapphire Preferred page names United but states no ratio of its own (only "most partners 1:1", which the data does not treat as a rate).
+ {id:'ho-convert-united-one-to-one-en',tool:'convert_points',question:'I have 25,000 Ultimate Rewards points on my Sapphire Preferred. How many United miles is that?',args:{partner:'United',points:25000,cardName:'Sapphire Preferred'},
+  check:r=>{const row=rowsOf(r).find(p=>/united/i.test(p.partner));return !!row&&row.rate==='not-published'&&row.conversion?.status==='ratio-unknown';}},
+ // Amex publishes no value per point for a statement credit that can be read signed out.
+ {id:'ho-points-mr-statement-credit-zhs',tool:'points_accounts',question:'我有 40000 点美国 Amex Membership Rewards，直接抵账单能值多少钱？',args:{programme:'Membership Rewards',region:'US',points:40000},
+  check:r=>{const o=r.programmes.flatMap(p=>p.redemptions?.options||[]).find(x=>/statement/i.test(x.kind+x.id));return !!o&&o.value?.status==='unknown'&&!/\b240\b/.test(JSON.stringify(o.value));}},
+ // Ultimate Rewards reaches Marriott with no stated rate, so that programme's stay stays unpriced.
+ {id:'ho-stay-marriott-shortfall-zhs',tool:'plan_stay',question:'万豪每晚 25000 点，住 4 晚，我有 60000 点，差多少？',args:{programme:'万豪',nights:4,pointsPerNight:25000,points:60000},
+  check:r=>{const ur=rowsOf(r).find(p=>p.programme==='Ultimate Rewards');return ur?.stay?.status==='rate-not-published';}},
+ {id:'ho-trip-united-hyatt-enough-zht',tool:'plan_trip',question:'聯合航空機票要 70000 哩，凱悅住 4 晚每晚 15000 點，我有 150000 點，夠嗎？',args:{airline:'United',milesNeeded:70000,programme:'Hyatt',nights:4,pointsPerNight:15000,points:150000},
+  check:r=>budgetRow(r,'Ultimate Rewards','US')?.status==='not-computed'},
+];
