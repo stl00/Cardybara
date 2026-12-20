@@ -66,6 +66,26 @@ jobs:
       - run: npm run build:release
       - run: npm run build:web
       - run: npm run test:web -- --test-shard=${{ matrix.shard }}/3
+  holdout:
+    name: Held-out assistant eval
+    # The frozen held-out set (evals/holdout, #41) gates every production deploy, not only connector tags (#1254).
+    # Offline: no key, no secret. Main pushes only, so the set is not a per-PR development loop.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node scripts/eval-holdout.mjs --web
   preview:
     name: Deploy PR preview
     # Same-repository branches only; a fork's pull request never reaches the secrets.
@@ -115,9 +135,9 @@ jobs:
           echo "Web preview for ${HEAD_SHA:0:7}: https://pr-${PR_NUMBER}.cardybara-app.pages.dev" >> "$GITHUB_STEP_SUMMARY"
   production:
     name: Deploy production
-    # Runs only when the build and the web tests of this same commit passed.
+    # Runs only when the build, the web tests and the held-out assistant eval of this same commit passed.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build, web-tests]
+    needs: [build, web-tests, holdout]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: web
