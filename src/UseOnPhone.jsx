@@ -1,6 +1,7 @@
 import React from 'react';
 import {QRCode,Typography} from 'antd';
 import {t,useI18n} from './i18n';
+import InfoTip from './InfoTip.jsx';
 import {runtimeKind} from './runtime.js';
 import {APP_ORIGIN} from './extensionSignIn.js';
 import {usePhone} from './usePhone.js';
@@ -20,10 +21,10 @@ export default function UseOnPhone({kind=runtimeKind(),account=null,on=false,pho
  useI18n();
  const phoneHook=usePhone(),phone=phoneProp??phoneHook,standalone=standaloneProp??isStandalone();
  if(!showPhoneEntry({kind,phone,standalone}))return null;
- const state=phoneState(account,on),line=stateLine(state);
- return <div className="use-on-phone"><Text strong>{t('在手机上使用')}</Text>
+ const state=phoneState(account,on),line=stateLine(state),steps=t('用 iPhone 相机扫码，在 Safari 打开，点“分享”选“添加到主屏幕”，再用同一个账号登录。');
+ return <div className="use-on-phone">{kind==='web'?<span className="settings-title"><Text strong>{t('在手机上使用')}</Text><InfoTip title={steps}/></span>:<Text strong>{t('在手机上使用')}</Text>}
   <div className="use-on-phone-body"><QRCode type="svg" value={PHONE_ADDRESS} size={112} bordered={false} errorLevel="M" aria-label={t('手机上打开钱包的二维码')}/>
    <div><Text copyable className="use-on-phone-address">{PHONE_ADDRESS}</Text>
-    <Text type="secondary" className="use-on-phone-steps" style={{display:'block'}}>{t('用 iPhone 相机扫码，在 Safari 打开，点“分享”选“添加到主屏幕”，再用同一个账号登录。')}</Text>
+    {kind!=='web'&&<Text type="secondary" className="use-on-phone-steps" style={{display:'block'}}>{steps}</Text>}
     {line&&<Text type="warning" className="use-on-phone-state" style={{display:'block'}}>{line}</Text>}</div></div></div>;
 }
