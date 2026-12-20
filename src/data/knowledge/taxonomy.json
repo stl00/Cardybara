@@ -130,5 +130,117 @@
     "cashback-percent",
     "HKD-per-mile",
     "miles-per-USD"
-  ]
+  ],
+  "facets": {
+    "form": [
+      "statement-credit",
+      "wallet-credit",
+      "checkout-discount",
+      "percent-discount",
+      "bogo",
+      "certificate",
+      "elite-status",
+      "subscription",
+      "access",
+      "fee-waiver",
+      "fee-refund",
+      "earning-boost",
+      "redemption-discount",
+      "cash-bonus",
+      "protection",
+      "service",
+      "account-feature",
+      "unknown"
+    ],
+    "unlock": [
+      "automatic",
+      "enrollment",
+      "link-card",
+      "activation-each-period",
+      "spend-threshold",
+      "renewal",
+      "booking-channel",
+      "relationship",
+      "unknown"
+    ],
+    "scopeChannels": [
+      "amex-fhr",
+      "amex-thc",
+      "amex-travel",
+      "chase-the-edit",
+      "chase-travel",
+      "front-desk",
+      "issuer-app-booking",
+      "direct",
+      "unknown"
+    ],
+    "scopeBasis": [
+      "mcc",
+      "merchant-name",
+      "channel",
+      "currency",
+      "unknown"
+    ],
+    "scopeGeography": [
+      "local",
+      "overseas",
+      "countries",
+      "unknown"
+    ],
+    "scopeCardholders": [
+      "basic-only",
+      "all-cards-share-cap",
+      "each-card-own-cap",
+      "unknown"
+    ],
+    "quotaPeriods": [
+      "calendar-year",
+      "calendar-half-year",
+      "calendar-quarter",
+      "calendar-month",
+      "account-anniversary",
+      "fee-month-year",
+      "rolling-four-years",
+      "activation-based",
+      "fixed-date",
+      "ongoing",
+      "per-stay",
+      "earned-year-plus-next",
+      "event-based",
+      "annual-fee",
+      "promotion-period",
+      "per-trip"
+    ],
+    "choiceWhat": [
+      "airline",
+      "category",
+      "merchant",
+      "unknown"
+    ],
+    "choiceFrequency": [
+      "once",
+      "each-period",
+      "each-use",
+      "unknown"
+    ]
+  },
+  "formToCategory": {
+    "statement-credit": "credit",
+    "wallet-credit": "credit",
+    "cash-bonus": "credit",
+    "checkout-discount": "promo",
+    "percent-discount": "promo",
+    "bogo": "promo",
+    "certificate": "promo",
+    "redemption-discount": "promo",
+    "elite-status": "membership",
+    "subscription": "membership",
+    "access": "lounge",
+    "fee-waiver": "fee",
+    "fee-refund": "fee",
+    "earning-boost": "earning",
+    "protection": "protection",
+    "service": "hotel-service",
+    "account-feature": "channel"
+  }
 }
