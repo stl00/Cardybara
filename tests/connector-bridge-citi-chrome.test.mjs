@@ -8,6 +8,8 @@
 // online.citi.com and www.citi.com are mapped to loopback and served tests/fixtures/synthetic-citi.html, with one card set
 // to the no-payment wording. Negative controls: the release-scoped PWA build shows no Citi US connect entry; a connector
 // that drops the statement closing label, or the due label, makes the same flow fail.
+// #1284: an expired Citi session (the synthetic page signs out and reloads, as expireBankSession does for the packaged-extension E2E)
+// sends the PWA back to needs-login with both cards' readings and read dates kept, and a sign-in lets the next read finish.
 // Synthetic data only; real Citi reads stay not_run (they need the owner's login). Runs in CI's `npm run test:web`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,7 +22,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {withPhone} from './helpers/mobile-chrome.mjs';
 import {staticHandler} from '../scripts/web-chrome.mjs';
-import {dropCitiClosing, CITI_HOSTS, CITI_LOGIN_PHASES, citiRewardsProblem, findGuide, stubGuideOn} from '../scripts/e2e-extension.mjs';
+import {dropCitiClosing, expireBankSession, CITI_HOSTS, CITI_LOGIN_PHASES, citiRewardsProblem, findGuide, stubGuideOn} from '../scripts/e2e-extension.mjs';
 import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
 import {reportProblems} from '../extension-next/bridge.js';
 import {APP_ORIGIN} from '../src/extensionSignIn.js';
@@ -102,6 +104,16 @@ const REWARD_WORDS = {reward: ['积分', '積分', 'Points'], notCollected: ['�
 const citiConnection = `(()=>{const c=[...document.querySelectorAll('.account-connection')].find(c=>c.querySelector('.ant-card-head')?.textContent.includes('Citi'));if(!c||!c.querySelector('.bank-card-coverage'))return null;const text=s=>[...c.querySelectorAll(s)].map(t=>t.innerText.trim());return {bank:text('.bank-section-progress .ant-tag'),cards:text('.bank-card-coverage .ant-tag')};})()`;
 const buttonShown = text => `[...document.querySelectorAll('button')].some(b=>b.offsetParent&&b.textContent.includes(${JSON.stringify(text)}))`;
 const errors = c => c.errors.filter(e => !/favicon|ERR_NAME_NOT_RESOLVED|net::/.test(e));
+
+// A card's drawer on the PWA wallet: balance, minimum, due date and statement date, with the data-source section open.
+async function openDrawer(c, name) {
+  await c.evaluate(`[...document.querySelectorAll('.page-wallet *')].find(e=>!e.children.length&&e.textContent.includes(${JSON.stringify(name)})).click()`);
+  await c.until(`!!document.querySelector('.ant-drawer-open .card-drawer .card-key-numbers')`, name + ' drawer', 20000);
+  await c.evaluate(`document.querySelector('.ant-drawer-open .card-section-source .ant-collapse-header')?.click()`);
+  await c.pause(600);
+  return c.evaluate(`(()=>{const d=document.querySelector('.ant-drawer-open .card-drawer');const n=k=>d.querySelector('[data-number="'+k+'"]')?.innerText.replace(/\\s+/g,' ')||'';return {text:d.innerText,due:n('due'),minimum:n('minimum'),noPayment:d.querySelector('.card-no-payment')?.innerText||'',labels:[...d.querySelectorAll('.ant-descriptions-item-label')].map(e=>e.textContent)};})()`);
+}
+async function closeDrawer(c) { await c.evaluate(`document.querySelector('.ant-drawer-open .card-drawer .ant-drawer-close,.ant-drawer-open .ant-drawer-close')?.click()`); await c.pause(600); }
 
 // Connects Citi US from the PWA, signs in on the synthetic page as the owner would, and checks each card in the wallet.
 async function readCitiFromPwa(env, t) {
@@ -341,3 +353,114 @@ for (const [name, mutate, fails] of [
     await assert.rejects(readCitiFromPwa(env, t), fails);
   });
 }
+
+// #1284: the session lapses after a first read. The PWA must show Citi US as needing a sign-in (with the guide asking for it), both
+// cards must keep their balance, due date and statement date with the read dates they had, and after the sign-in the read finishes
+// and moves the dates. `whileWaiting` is the negative control's change to the stored readings while the run waits for a sign-in.
+const sortedKeys = v => Array.isArray(v) ? v.map(sortedKeys) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sortedKeys(v[k])])) : v;
+const citiPatches = c => c.evaluate(`(JSON.parse(localStorage.getItem('cardybara-bank-live-v1')||'{}')['Citi US']?.patches||[])`);
+const citiStatusTag = `(()=>{const c=[...document.querySelectorAll('.account-connection')].find(c=>c.querySelector('.ant-card-head')?.textContent.includes('Citi'));return c?c.querySelector('.connection-card-summary .ant-tag')?.innerText.trim()||'':''})()`;
+const citiNextStep = `(()=>{const c=[...document.querySelectorAll('.account-connection')].find(c=>c.querySelector('.ant-card-head')?.textContent.includes('Citi'));return c?.querySelector('.bank-next-step')?.innerText||''})()`;
+const citiRefresh = `(()=>{const c=[...document.querySelectorAll('.account-connection')].find(c=>c.querySelector('.ant-card-head')?.textContent.includes('Citi'));const b=c&&[...c.querySelectorAll('button')].find(b=>b.textContent.trim()==='刷新银行');if(!b||b.disabled)return false;b.click();return true;})()`;
+// The readings that must survive: per card its id, the due date, statement date, payment wording and available credit, and every read time.
+const kept = patches => patches.map(p => ({id: p.id, capturedAt: p.capturedAt, fieldCapturedAt: p.fieldCapturedAt, fields: Object.fromEntries(['available', 'due', 'statementDate', 'minimum', 'paymentStatus'].filter(k => p.fields?.[k] !== undefined).map(k => [k, p.fields[k]]))})).sort((a, b) => a.id < b.id ? -1 : 1);
+
+async function expiredCitiFromPwa(env, {whileWaiting} = {}) {
+  await withPhone(async c => {
+    await c.browser('Target.setDiscoverTargets', {discover: true});
+    await c.goto('/');
+    const pwaTarget = async () => (await c.browser('Target.getTargets')).targetInfos.find(x => x.type === 'page' && x.url.startsWith(APP_ORIGIN)).targetId;
+    const citiTabs = async () => (await c.browser('Target.getTargets')).targetInfos.filter(x => x.type === 'page' && CITI_HOSTS.includes(new URL(x.url || 'about:blank').hostname));
+    await c.evaluate('location.hash="connections"');
+    await c.until(connectorReady, 'the connector ready on the PWA connections page', 20000);
+    await c.until(clickConnect('Citi'), 'the Citi US connect button', 20000);
+    let bank;
+    for (let i = 0; i < 200 && !bank; i++) { bank = (await citiTabs()).at(-1); if (!bank) await c.pause(100); }
+    assert.ok(bank, 'the connector opened a Citi tab');
+    const {sessionId} = await c.browser('Target.attachToTarget', {targetId: bank.targetId, flatten: true});
+    const onBank = async expression => (await c.browser('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true}, sessionId)).result.value;
+    for (let i = 0; i < 200 && !(await onBank('!!document.getElementById("sign-in")')); i++) await c.pause(100);
+    await onBank('document.getElementById("sign-in").click()');
+    await c.browser('Target.activateTarget', {targetId: await pwaTarget()});
+    // The first read: both cards, each with its own reading, and the run over (the refresh button is back).
+    await c.until(CARDS_READ, 'both Citi cards read through the connector', 90000);
+    await c.until(`(()=>{const c=[...document.querySelectorAll('.account-connection')].find(c=>c.querySelector('.ant-card-head')?.textContent.includes('Citi'));const b=c&&[...c.querySelectorAll('button')].find(b=>b.textContent.trim()==='刷新银行');return !!b&&!b.disabled;})()`, 'the first Citi run finished', 90000);
+    const before = kept(await citiPatches(c));
+    assert.equal(before.length, 2, 'both cards hold a reading: ' + JSON.stringify(before));
+    const [first, second] = before.map(p => p.fields), tails = before.map(p => p.id.slice(-4));
+    assert.deepEqual(tails, ['2345', '6789']);
+    assert.equal(first.due, '2030-12-19'); assert.equal(first.statementDate, '2030-11-25'); assert.equal(first.available, 8765.44);
+    assert.equal(second.statementDate, '2030-11-26'); assert.ok(second.paymentStatus, 'the no-payment card keeps its wording'); assert.equal(second.due, undefined);
+    assert.ok(before.every(p => Number.isFinite(Date.parse(p.capturedAt))), 'each reading has its read date');
+    // The session lapses: every open Citi page is signed out and reloaded; a fresh tab would start signed out and prove nothing.
+    const expired = await expireBankSession({cdp: {send: (m, p, s) => c.browser(m, p, s)}, targets: citiTabs});
+    assert.ok(expired >= 1, 'an open Citi page was expired');
+    await c.pause(1500);
+    await c.browser('Target.activateTarget', {targetId: await pwaTarget()});
+    await c.until(citiRefresh, 'the Citi refresh button', 20000);
+    // The PWA asks for a sign-in: the connection's state says so and its next step tells the user to sign in on the bank's site.
+    await c.until(`${citiStatusTag}.includes('需要登录')`, 'Citi US back at needs-login on the PWA', 60000);
+    assert.match(await c.evaluate(citiNextStep), /请在银行官网登录/, 'the guide asks the user to sign in');
+    if (whileWaiting) await whileWaiting(c);
+    assert.deepEqual(sortedKeys(kept(await citiPatches(c))), sortedKeys(before), 'both Citi cards keep their readings and read dates at needs-login');
+    // The reading guide on the bank's sign-in page asks for the same sign-in.
+    let signIn = null, signInSession = null;
+    for (let i = 0; i < 300 && !signIn; i++) {
+      for (const tab of await citiTabs()) {
+        const {sessionId: s} = await c.browser('Target.attachToTarget', {targetId: tab.targetId, flatten: true});
+        let g = null;
+        try { g = (await c.browser('Runtime.evaluate', {expression: '!!document.getElementById("sign-in")', returnByValue: true}, s)).result.value && await guideOn(c, s); } catch { /* loading */ }
+        if (g && CITI_LOGIN_PHASES.includes(g.phase)) { signIn = tab; signInSession = s; break; }
+        await c.browser('Target.detachFromTarget', {sessionId: s}).catch(() => {});
+      }
+      if (!signIn) await c.pause(100);
+    }
+    assert.ok(signIn, 'the reading guide asks for a sign-in on a Citi page');
+    // The wallet still shows both cards with their balance, due date and statement date.
+    await c.browser('Target.activateTarget', {targetId: await pwaTarget()});
+    await c.evaluate('location.hash="wallet"');
+    await c.until(`document.body.innerText.includes('1,234.56')`, 'the Citi balance still on the wallet', 20000);
+    const first2 = await openDrawer(c, 'Wallaby');
+    assert.match(first2.text, /1,234\.56/, 'the balance is kept');
+    assert.match(first2.due, /2030-12-19|Dec 19|12-19|12月19/, 'the due date is kept: ' + first2.due);
+    assert.match(first2.text, /2030-11-25|Nov 25|11-25|11月25/, 'the statement date is kept');
+    await closeDrawer(c);
+    const second2 = await openDrawer(c, 'Dingo');
+    assert.match(second2.text, /2030-11-26|Nov 26|11-26|11月26/, 'the second card keeps its statement date');
+    await closeDrawer(c);
+    await c.evaluate('location.hash="connections"');
+    // The owner signs in again on the synthetic page: the read finishes and moves the dates.
+    await c.browser('Runtime.evaluate', {expression: 'document.getElementById("sign-in").click()', returnByValue: true}, signInSession);
+    await c.until(`${citiStatusTag}.includes('本次刷新完成')`, 'the second Citi read finished on the PWA', 120000);
+    const after = kept(await citiPatches(c));
+    assert.equal(after.length, 2);
+    for (const [i, p] of after.entries()) {
+      assert.deepEqual(p.fields, before[i].fields, 'the card reads the same synthetic values again: ' + p.id);
+      assert.ok(Date.parse(p.capturedAt) > Date.parse(before[i].capturedAt), 'the read date moved forward for ' + p.id);
+      for (const k of Object.keys(p.fields)) assert.ok(Date.parse(p.fieldCapturedAt[k]) > Date.parse(before[i].fieldCapturedAt[k]), `${k} read date moved forward for ${p.id}`);
+    }
+    assert.deepEqual(errors(c), [], 'no page errors');
+  }, opts(env, {origin: APP_ORIGIN, connector: env.ext}));
+}
+const CARDS_READ = `Object.values(JSON.parse(localStorage.getItem('cardybara-bank-live-v1')||'{}')).some(e=>['2345','6789'].every(t=>e.patches?.some(p=>p.id.endsWith('-'+t)&&Object.keys(p.fields||{}).some(k=>k!=='available'))))`;
+
+test('an expired Citi US session goes back to needs-login in the PWA, keeps both cards and their read dates, and reads again after a sign-in', {skip, timeout: 420000}, async t => {
+  await expiredCitiFromPwa(await setup(t));
+});
+
+// #1284 negative controls: stored Citi readings cleared while the run waits at needs-login, and a connector that no longer sees the
+// expired page's sign-in form (it reads the page as an empty read instead of asking for a sign-in).
+test('negative control: Citi readings cleared at needs-login fail the expired-session flow', {skip, timeout: 420000}, async t => {
+  await assert.rejects(expiredCitiFromPwa(await setup(t), {whileWaiting: c => c.evaluate(`(()=>{const k='cardybara-bank-live-v1',l=JSON.parse(localStorage.getItem(k)||'{}');delete l['Citi US'];localStorage.setItem(k,JSON.stringify(l));return true;})()`)}), /keep their readings and read dates at needs-login/);
+});
+
+test('negative control: a connector that reads the expired page as an empty read fails the expired-session flow', {skip, timeout: 420000}, async t => {
+  const env = await setup(t, {mutate: async dir => {
+    for (const file of ['discovery.js', 'reader.js']) {
+      const path = join(dir, file), text = await readFile(path, 'utf8'), next = text.replace(/(input\[type=["']?password["']?\]['"`)\]]*)\.some\((visible|shown)\)/g, '$1.some(()=>false)');
+      assert.notEqual(next, text, file + ' tests for a visible password field');
+      await writeFile(path, next);
+    }
+  }});
+  await assert.rejects(expiredCitiFromPwa(env), /back at needs-login on the PWA|asks the user to sign in|asks for a sign-in/);
+});
