@@ -68,7 +68,7 @@ export const syncCopy=on=>on?t('你的钱包会在你登录的设备间同步。
 export default function AccountSettings({gateway,variant='card',onSettings}){
  const sheet=variant==='sheet',row=variant==='row';
  useI18n();const {message:toast}=App.useApp();
- const client=useMemo(()=>createAccountClient({gateway,storage:store(),mirror:platform.account?.mirror,webSignIn:platform.account?.passkeySignIn,walletEmpty:()=>localWalletEmpty({storage:store(),readBenefits:readBenefitEvents,readCosts:readCostEvents})}),[gateway]);
+ const client=useMemo(()=>createAccountClient({gateway,storage:store(),webSignIn:platform.account?.passkeySignIn,walletEmpty:()=>localWalletEmpty({storage:store(),readBenefits:readBenefitEvents,readCosts:readCostEvents})}),[gateway]);
  const [account,setAccount]=useState(()=>readAccount(store()));
  const [on,setOn]=useState(()=>syncIsOn(store()));
  const [status,setStatus]=useState(latestSyncStatus);
