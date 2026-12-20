@@ -895,7 +895,7 @@ export const scriptedChat=[
 // The synthetic bank keeps its sign-in in the tab's sessionStorage. Expiring it signs every open
 // bank page out and reloads it, as a bank shows its sign-in page when a session times out. A new
 // bank tab starts signed out anyway. Returns how many open bank pages were signed out.
-async function expireBankSession({cdp,targets}){
+export async function expireBankSession({cdp,targets}){
  let n=0;
  for(const t of await targets()){
   const {sessionId}=await cdp.send('Target.attachToTarget',{targetId:t.targetId,flatten:true});
