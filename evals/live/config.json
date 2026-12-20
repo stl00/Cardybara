@@ -5,6 +5,7 @@
  "maxCases": 14,
  "attempts": 3,
  "passesNeeded": 2,
+ "confirmAttempts": 3,
  "cases": [
   "answers-before-asking",
   "redemption-cash-vs-transfer",

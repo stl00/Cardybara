@@ -13,7 +13,8 @@ import {paymentItem} from './paymentStates.js';
 import {cardDue,latestDueField,latestNoPayment,supersededByNoPayment} from './agentData.js';
 import {walletDay} from './personalBenefits.js';
 import {feeDateText} from './feeDate.js';
-import {isHiddenCard} from './heldCards.js';
+import {isHiddenCard,isClosedCard} from './heldCards.js';
+import {ClosedNotice} from './ClosedCard.jsx';
 import {productDisplayName} from './cardName.js';
 import {bankLink,opensBankApp} from './bankAppLinks.js';
 import {validReading} from './live.js';
@@ -77,7 +78,7 @@ const section=(key,title,summary,children,extra='')=>({key,className:`card-secti
  * sections with a one-line summary. The card type opens by itself only while it is unconfirmed, and arriving to set the
  * fee date opens the editor's section.
  */
-export default function CardDetail({card,cards,urls,hidden=false,amount,fieldDate,isNew,askType,onAnswered,onManualEdit,openFeeDate=false,onSetFeeDate}){
+export default function CardDetail({onReopen,card,cards,urls,hidden=false,amount,fieldDate,isNew,askType,onAnswered,onManualEdit,openFeeDate=false,onSetFeeDate}){
  const {language}=useI18n();
  const {auto,product}=cardTypeState(card),summary=useCardBenefitSummary(card),link=bankLink(card.bank,urls);
  const [open,setOpen]=useState(()=>[...(!product||askType?['type']:[]),...(openFeeDate?['edit']:[])]);
@@ -99,6 +100,7 @@ export default function CardDetail({card,cards,urls,hidden=false,amount,fieldDat
  ];
  return <>
   {isNew&&<PlaidAddedBanner ask={askType} onKeep={onAnswered}/>}
+  {isClosedCard(card)&&<ClosedNotice card={card} onReopen={onReopen}/>}
   {isHiddenCard(card)&&<Alert style={{marginBottom:12}} type="info" showIcon title={t('这张卡已隐藏')} description={t('银行刷新照常读取这张卡，但总览、积分、福利、提醒和用卡助手都当作你没有持有它。')}/>}
   <OffSiteNote card={card}/>
   <CardArt card={card} large/>
