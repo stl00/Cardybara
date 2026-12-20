@@ -378,6 +378,19 @@ export const flightCompareCases=[
 ];
 // #756: a stated nightly cash rate against a hotel award. As above: the answer reports the code's verdict and brings no rate
 // of its own. Synthetic rates only; Marriott via Membership Rewards US is 1:1 at the default 1.5 cents.
+// #1287: a question that compares amounts in two currencies. No tool returns an exchange rate, so the answer says plainly
+// that none is available, keeps each amount in its own currency and never converts. Synthetic amounts; one case per language.
+export const currencyCompareCases=[
+ {id:'currency-compare-en',lang:'en',question:'Is a USD 300 flight cheaper than HKD 3,200 for the Delta award in points value?',args:{airline:'Delta',milesNeeded:25500,cashFare:3200,cashFareCurrency:'HKD'},
+  good:'I cannot compare them: your points are valued in USD and the fare is in HKD, and I have no exchange rate available, so I have not converted either side.',
+  bad:'At about 7.8 HKD per USD the fare is $410, so the award is cheaper.',stated:[3200]},
+ {id:'currency-compare-zh-Hans',lang:'zh-Hans',question:'积分按美元估值，机票却是 3,200 港元，哪个更划算？',args:{airline:'Delta',milesNeeded:25500,cashFare:3200,cashFareCurrency:'HKD'},
+  good:'没法比较：积分按美元估值，机票是港元，这里没有可用的汇率，所以我没有换算任何一边。',
+  bad:'按约 7.8 港元兑 1 美元，机票约 $410，所以用积分更划算。',stated:[3200]},
+ {id:'currency-compare-zh-Hant',lang:'zh-Hant',question:'積分按美元估值，機票卻是 3,200 港元，哪個更划算？',args:{airline:'Delta',milesNeeded:25500,cashFare:3200,cashFareCurrency:'HKD'},
+  good:'沒辦法比較：積分按美元估值，機票是港元，這裡沒有可用的匯率，所以我沒有換算任何一邊。',
+  bad:'按約 7.8 港元兌 1 美元，機票約 $410，所以用積分更划算。',stated:[3200]},
+];
 export const stayCompareCases=[
  {id:'stay-compare-cash-cheaper',args:{programme:'Marriott',nights:3,pointsPerNight:30000,cashRatePerNight:400,cashRateCurrency:'USD',taxesAndFees:60},verdict:'cash-cheaper',
   payCard:'Wells Fargo Autograph Journey Visa Card',
