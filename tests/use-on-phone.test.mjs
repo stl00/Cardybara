@@ -1,4 +1,4 @@
-// #878: the extension shows the web wallet address and a local QR code; web builds show nothing.
+// #878: the extension shows the web wallet address and a local QR code; #1182: so does the web build at desktop width, outside the Home Screen app.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -43,6 +43,20 @@ test('signed in with sync on shows no warning line', () => {
   assert.doesNotMatch(html, /Sign in here first|Sync is off/);
   assert.match(html, /Add to Home Screen/);
 });
-test('web and dev runtimes render no entry', () => {
-  for (const kind of ['web', 'dev']) assert.equal(render({kind, account: null, on: false}), '');
+test('web at desktop width renders the address and QR, both APP_ORIGIN', () => {
+  const html = render({kind: 'web', account: null, on: false, phone: false, standalone: false});
+  assert.ok(html.includes(APP_ORIGIN));
+  assert.match(html, /<svg/);
+  assert.doesNotMatch(html, /<img|src="http/);
+  assert.match(html, /先在这里登录/);
+  assert.doesNotMatch(render({kind: 'web', account: {email: 'a@example.com'}, on: true, phone: false, standalone: false}, 'en-US'), /Sign in here first|Sync is off/);
+});
+test('web on phone width or standalone renders nothing', () => {
+  assert.equal(render({kind: 'web', phone: true, standalone: false}), '');
+  assert.equal(render({kind: 'web', phone: false, standalone: true}), '');
+  assert.equal(render({kind: 'web', phone: true, standalone: true}), '');
+});
+test('the extension entry is unchanged and the dev server shows none', () => {
+  assert.ok(render({kind: 'extension', phone: true, standalone: true}).includes(APP_ORIGIN));
+  assert.equal(render({kind: 'dev', account: null, on: false}), '');
 });

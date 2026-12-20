@@ -244,6 +244,8 @@ SCREENS.push(
   desktop('rewards', {paragraphs: 0, alerts: 0, buttons: 2, primaries: 0, unnamed: 0}),
   desktop('advisor', {alerts: 0, paragraphs: 1, buttons: 4, primaries: 1, filterRows: 1, unnamed: 0}),
   desktop('settings', {buttons: 8, tags: 3, alerts: 1, paragraphs: 0, tagsPerRow: 1, buttonsPerRow: 0, primaries: 1, unnamed: 0}),
+  // #1182: the account panel at desktop width carries the use-on-phone entry (steps behind an ⓘ); baseline recorded 2026-12-19 with the steps in the open (2 paragraphs).
+  desktop('account', {alerts: 0, paragraphs: 2, buttons: 5, primaries: 0, unnamed: 0}),
   desktop('overview-busy', {buttons: 6, tags: 3, alerts: 2, paragraphs: 1, primaries: 1, unnamed: 0}),
   desktop('credits-busy', {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, paragraphs: 1, buttons: 2, primaries: 0, unnamed: 0}),
   {id: 'desktop-connections', label: 'Bank connections, no connector, web 1280x800', route: 'connector-install', runtime: 'desktop', mode: 'enforce', within: '.app-content',

@@ -142,7 +142,7 @@ test('a desktop- screen (#1169) runs at 1280x800 on the web build, and an over-b
   assert.equal((await runDensity({dir, screens: [screen('report')], routes, init: ''})).failed, false);
 });
 
-const DESKTOP_IDS = ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'advisor', 'settings', 'overview-busy', 'credits-busy'].map(id => 'desktop-' + id).concat('desktop-connections');
+const DESKTOP_IDS = ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'advisor', 'settings', 'account', 'overview-busy', 'credits-busy'].map(id => 'desktop-' + id).concat('desktop-connections');
 
 test('the desktop- screens (#1169) mirror the phone screens\' budgets and guards; none is left in report', () => {
   for (const id of DESKTOP_IDS.slice(0, -1)) {
