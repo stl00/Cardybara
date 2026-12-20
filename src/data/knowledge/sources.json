@@ -3484,5 +3484,19 @@
     "url": "https://www.americanexpress.com/us/credit-cards/card-application/apply/prospect/terms/hilton-honors-aspire-credit-card/26129-10-0",
     "checkedAt": "2026-12-18",
     "authority": "official"
+  },
+  {
+    "id": "platinum-hk-campaign",
+    "url": "https://www.americanexpress.com/en-hk/campaigns/platinum-card/",
+    "title": "Amex HK · The Platinum Card 活动页（餐饮与度假抵扣）",
+    "checkedAt": "2026-12-18",
+    "authority": "official"
+  },
+  {
+    "id": "peninsula-platinum-hk",
+    "url": "https://www.americanexpress.com/hk/en/charge-cards/peninsula-platinum-card/",
+    "title": "Amex HK · American Express Peninsula Platinum Card",
+    "checkedAt": "2026-12-18",
+    "authority": "official"
   }
 ]
