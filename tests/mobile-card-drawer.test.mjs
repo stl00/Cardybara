@@ -56,7 +56,7 @@ test('key numbers and one bank link on top, everything else collapsed with a sum
     await c.tap('.ant-drawer-header .more-menu-trigger');
     await c.until(`document.querySelector('.ant-dropdown-menu-item-danger')`, 'the header menu');
     const menu = await c.evaluate(`[...document.querySelectorAll('.ant-dropdown-menu-item')].map(e=>e.innerText.trim())`);
-    assert.deepEqual(menu, ['Favorite card', 'Hide this card', 'Remove this card']);
+    assert.deepEqual(menu, ['Favorite card', 'Hide this card', 'Mark as closed…', 'Remove this card']);
     assert.deepEqual(c.errors, []);
   }, {dir: buildDir, init});
 });

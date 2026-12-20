@@ -4,6 +4,10 @@ import StarOutlined from '@ant-design/icons/es/icons/StarOutlined';
 import StarFilled from '@ant-design/icons/es/icons/StarFilled';
 import EyeOutlined from '@ant-design/icons/es/icons/EyeOutlined';
 import EyeInvisibleOutlined from '@ant-design/icons/es/icons/EyeInvisibleOutlined';
+import UndoOutlined from '@ant-design/icons/es/icons/UndoOutlined';
+import StopOutlined from '@ant-design/icons/es/icons/StopOutlined';
+import {isClosedCard} from './heldCards.js';
+import {closedText} from './ClosedCard.jsx';
 import {t,useI18n,formatReadDate} from './i18n';
 import {BankMark,bankName} from './Identity';
 import CardArt from './CardArt';
@@ -16,9 +20,12 @@ const {Text,Paragraph}=Typography;
 const LONG_PRESS_MS=500,SLOP=10;
 
 /** The favorite and hide actions of one card, used by its tile and by its detail drawer. */
-export const cardActions=(favorite,hidden)=>[
+export const cardActions=(favorite,hidden,closed=false)=>closed?[
+ {key:'reopen',icon:<UndoOutlined/>,label:t('恢复为持有')},
+]:[
  {key:'favorite',icon:favorite?<StarFilled/>:<StarOutlined/>,label:favorite?t('取消收藏'):t('收藏卡片')},
  {key:'hide',icon:hidden?<EyeOutlined/>:<EyeInvisibleOutlined/>,label:hidden?t('取消隐藏'):t('隐藏这张卡')},
+ {key:'close',icon:<StopOutlined/>,label:t('标记为已销卡…')},
 ];
 
 // A finger held still on the tile opens its menu. The release must then neither close the menu (the mouse events a browser
@@ -45,18 +52,19 @@ function useLongPress(onLongPress){
  * the name is the keyboard and screen reader target, stretched over the tile. Favorite and hide sit in a ⋯ menu that
  * shows on hover or keyboard focus and opens on a long press; the detail drawer has the same menu.
  */
-export default function WalletTile({card,amount,favorite,hidden,isNew,onOpen,onToggleFavorite,onToggleHidden}){
+export default function WalletTile({card,amount,favorite,hidden,isNew,onOpen,onToggleFavorite,onToggleHidden,onClose,onReopen}){
  useI18n();
  const [menu,setMenu]=useState(false),longPress=useLongPress(()=>setMenu(true));
- const due=tileDue(card,usePaymentMarks());
+ const closed=isClosedCard(card),due=closed?null:tileDue(card,usePaymentMarks());
  const stop=e=>e.stopPropagation();
  const value=card.balance!=null?amount(card.balance,card.currency):card.available!=null?amount(card.available,card.currency):null;
  return <Col xs={24} sm={12} xl={8} xxl={6}><Card hoverable className={'wallet-card'+(isNew?' is-new':'')} cover={<div className="card-cover"><CardArt card={card}/></div>} onClick={onOpen} {...longPress}>
-  <div className={'card-more'+(menu?' is-open':'')} onClick={stop} onPointerDown={stop}><MoreMenu size="middle" label={t('{0} 的更多操作',[card.name])} items={cardActions(favorite,hidden)} open={menu} onOpenChange={setMenu}
-   onClick={key=>{setMenu(false);key==='favorite'?onToggleFavorite():onToggleHidden();}}/></div>
+  <div className={'card-more'+(menu?' is-open':'')} onClick={stop} onPointerDown={stop}><MoreMenu size="middle" label={t('{0} 的更多操作',[card.name])} items={cardActions(favorite,hidden,closed)} open={menu} onOpenChange={setMenu}
+   onClick={key=>{setMenu(false);key==='favorite'?onToggleFavorite():key==='hide'?onToggleHidden():key==='close'?onClose():onReopen();}}/></div>
   <Flex align="center" gap={8}><BankMark bank={card.bank} size={20}/><button type="button" className="card-title" aria-haspopup="dialog" aria-label={`${bankName(card.bank)} · ${card.name}`}>{card.name}</button></Flex>
   <Flex className="card-bottom" justify="space-between" align="center" wrap gap={6}>
    <Text type="secondary" className="card-tail">{card.tail?`•••• ${card.tail}`:t('尾号待识别')}</Text>
+   {closed&&<Tag className="closed-tag">{closedText(card)}</Tag>}
    {due&&(due.kind==='overdue'?<Tag color="error">{t('还款日已过')}</Tag>:due.kind==='date'?<Tag color="warning">{due.date.slice(5).replace('-','/')}{t(' 还款')}</Tag>:<Tag>{t('{0}（银行未提供年份）',[due.label])}</Tag>)}
    <span className="card-balance">{card.balance==null&&card.available!=null&&<Text type="secondary">{t('可用信用额')} </Text>}{value!=null?<Text strong className="card-amount">{value}</Text>:<Text type="secondary" className="card-amount-unknown">{t('待更新')}</Text>}</span>
   </Flex>

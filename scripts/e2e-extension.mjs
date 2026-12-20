@@ -1269,6 +1269,7 @@ async function manageCards({cdp,evaluate,sessions,until,words,pageText,feeDate,q
  await openCard(TAIL);
  await until('the card menu',()=>evaluate('wallet',`(()=>{const b=document.querySelector('.ant-drawer-open .ant-drawer-header .more-menu-trigger');if(!b)return false;b.click();return true;})()`));
  await until('the remove menu item',()=>evaluate('wallet',`(()=>{const i=[...document.querySelectorAll('.ant-dropdown-menu-item-danger')].find(i=>i.offsetParent);if(!i)return false;i.click();return true;})()`));
+ await until('the closed-card question',()=>press('.remove-card-modal button','仍要移除'));
  await until('the remove confirmation',()=>press('.ant-modal-confirm button','移除'));
  await until('the manual card to leave the wallet',async()=>!(await pageText('wallet')).includes(renamed)&&!(await local('cardybara-wallet-cards-v1'))?.some(c=>c.tail===TAIL));
  if((await edits()).some(e=>e.cardId===added.id))throw new StepError('the removed card left its edits behind');
