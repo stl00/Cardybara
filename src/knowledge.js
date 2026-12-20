@@ -7,6 +7,7 @@ import sources from './data/knowledge/sources.json' with {type:'json'};
 import storedRules from './data/knowledge/rules.json' with {type:'json'};
 import {cardProducts} from './productCatalog.js';
 import {validateCoupon} from './couponKnowledge.js';
+import earningCategories from './data/earning-categories.json' with {type:'json'};
 const copy=value=>structuredClone(value);
 // A programme's transfer rule reaches every card the catalogue links to that programme.
 const rules=storedRules.map(r=>r.terms?.appliesTo==='linked-products'?{...r,productIds:[...new Set([...r.productIds,...cardProducts.filter(p=>p.transferProgrammeId===r.terms.fromProgrammeId).map(p=>p.id)])]}:r);
@@ -122,6 +123,56 @@ export function validateForeignTransactionFee(r){
  else if(!quotes.some(q=>rate===0?/\bnone\b|\bno foreign transaction fee|foreign currency\b.*:\s*waived\b|\bforeign transaction fee:\s*0%/i.test(q):new RegExp('(?<![\\d.])'+String(rate).replace('.','\\.')+'%').test(q)))errors.push('rate not stated in a quote');
  return errors;
 }
+// Benefit facets (#1244): optional, closed enums from taxonomy.facets. category must equal the derived value of form.
+export function validateFacets(r){
+ const f=r.facets;if(f===undefined)return [];
+ const errors=[],T=taxonomy.facets,isObj=v=>v&&typeof v==='object'&&!Array.isArray(v),inList=(v,list)=>list.includes(v);
+ if(!isObj(f))return ['facets must be an object'];
+ for(const k of Object.keys(f))if(!['form','unlock','scope','quota','stacking','requiresChoice'].includes(k))errors.push('unknown facet: '+k);
+ if(f.form!==undefined){
+  if(!inList(f.form,T.form))errors.push('unknown form: '+f.form);
+  else if(f.form!=='unknown'&&r.category!==taxonomy.formToCategory[f.form])errors.push(`category ${r.category} does not match form ${f.form}`);
+ }
+ if(f.unlock!==undefined){
+  const u=f.unlock;
+  if(!isObj(u)||!inList(u.type,T.unlock))errors.push('unknown unlock type');
+  else{
+   if(u.amount!=null&&!(typeof u.amount==='number'&&u.amount>0))errors.push('unlock amount must be positive');
+   if(u.type!=='spend-threshold'&&(u.amount!=null||u.currency!=null||u.window!=null))errors.push('unlock amount, currency and window belong to spend-threshold');
+   if(u.currency!=null&&!/^[A-Z]{3}$/.test(u.currency))errors.push('unlock currency must be ISO 4217');
+  }
+ }
+ if(f.scope!==undefined){
+  const s=f.scope;
+  if(!isObj(s))errors.push('scope must be an object');
+  else{
+   for(const k of Object.keys(s))if(!['channels','merchants','basis','geography','cardholders'].includes(k))errors.push('unknown scope key: '+k);
+   if(s.channels!==undefined&&(!Array.isArray(s.channels)||s.channels.some(c=>!inList(c,T.scopeChannels))||new Set(s.channels).size!==s.channels.length))errors.push('unknown scope channel');
+   if(s.merchants!==undefined&&(!Array.isArray(s.merchants)||s.merchants.some(m=>!Object.hasOwn(earningCategories.merchantGroups,m))))errors.push('unknown scope merchant');
+   if(s.basis!==undefined&&!inList(s.basis,T.scopeBasis))errors.push('unknown scope basis');
+   if(s.cardholders!==undefined&&!inList(s.cardholders,T.scopeCardholders))errors.push('unknown scope cardholders');
+   if(s.geography!==undefined){
+    const g=s.geography;
+    if(!isObj(g)||!inList(g.kind,T.scopeGeography))errors.push('unknown scope geography');
+    else if(g.kind==='countries'){if(!Array.isArray(g.countries)||!g.countries.length||g.countries.some(c=>!/^[A-Z]{2}$/.test(c)))errors.push('geography countries must be ISO 3166 codes');}
+    else if(g.countries!==undefined)errors.push('countries only with geography kind countries');
+   }
+  }
+ }
+ if(f.quota!==undefined){
+  const q=f.quota;
+  if(!isObj(q)||!Number.isInteger(q.uses)||q.uses<1||!inList(q.period,T.quotaPeriods))errors.push('quota needs positive integer uses and a known period');
+ }
+ if(f.stacking!==undefined){
+  const s=f.stacking;
+  if(!isObj(s)||Object.entries(s).some(([k,v])=>!['creditedSpendEarns','stacksWithMerchantOffers'].includes(k)||![true,false,null].includes(v)))errors.push('stacking values must be true, false or null');
+ }
+ if(f.requiresChoice!==undefined){
+  const c=f.requiresChoice;
+  if(!isObj(c)||!inList(c.what,T.choiceWhat)||!inList(c.frequency,T.choiceFrequency))errors.push('unknown requiresChoice');
+ }
+ return errors;
+}
 export function validateKnowledge(records=rules){
  const errors=[],ids=new Map(),revIds=new Set(),sourceIds=new Set(sources.map(s=>s.id)),productIds=new Set(cardProducts.map(p=>p.id)),programmeIds=new Set(entities.programmes.map(p=>p.id));
  for(const r of records){
@@ -153,6 +204,7 @@ export function validateKnowledge(records=rules){
   }else if(r.content.translatedFrom)fail('translated content without an original');
   for(const [lang,t] of Object.entries(r.translations||{}))if(!ORIGINAL_LANGUAGES.includes(lang)||sameLanguage(lang,r.original?.lang)||sameLanguage(lang,'zh-CN')||!t.title||!t.summary||!t.howToUse?.length)fail('invalid display translation');
   for(const error of validateDecisionFields(r))fail(error);
+  for(const error of validateFacets(r))fail('facets: '+error);
   if(r.conditions.coverage!=='partial'||!r.conditions.unparsedText)fail('conditions must preserve unresolved text');
   for(const c of r.conditions.all)if(!taxonomy.conditionOps.includes(c.op)||!taxonomy.conditionFields.includes(c.field))fail('unsupported condition');
   if(r.personalState!=='not-in-public-knowledge')fail('personal state in public knowledge');
