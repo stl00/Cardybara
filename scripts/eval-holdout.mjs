@@ -7,9 +7,18 @@ import {fileURLToPath} from 'node:url';
 import {artifactBuildId,artifactTag,candidateSourceCommit} from './acceptance.mjs';
 import {BUILD_ID} from '../extension-next/build-info.js';
 import {runHoldout,holdoutManifest,holdoutSha256} from '../evals/holdout/run.mjs';
+import {holdoutWebGate} from './holdout-gate.mjs';
 const fail=why=>{console.error(why);process.exit(1);};
-const [zip,reportPath]=process.argv.slice(2);
-if(!zip||!reportPath)fail('Usage: node scripts/eval-holdout.mjs CANDIDATE.zip PRIVATE-REPORT.json');
+const args=process.argv.slice(2);
+// --web (#1254): the gate for a PWA production deploy. It needs no ZIP or report and writes nothing; it prints only the summary.
+if(args.includes('--web')){
+ if(args.length!==1)fail('Usage: node scripts/eval-holdout.mjs --web');
+ const gate=holdoutWebGate({sha256:holdoutSha256(),manifest:holdoutManifest,run:runHoldout});
+ for(const line of gate.lines)(gate.ok?console.log:console.error)(line);
+ process.exit(gate.ok?0:1);
+}
+const [zip,reportPath]=args;
+if(!zip||!reportPath)fail('Usage: node scripts/eval-holdout.mjs CANDIDATE.zip PRIVATE-REPORT.json | --web');
 const root=fileURLToPath(new URL('..',import.meta.url)),git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
 // The eval runs this checkout's source, so it must be exactly the source the candidate was built from.
 // Untracked files are ignored, so a report or ZIP kept in the checkout does not block the run; a change to tracked code does.
