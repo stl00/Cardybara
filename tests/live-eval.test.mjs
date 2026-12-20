@@ -405,3 +405,81 @@ test('stay-points-hotel completes through the real agent loop with the plan_stay
  assert.equal(r.detail.error,undefined);
  assert.ok(Object.values(r.checks).every(Boolean),JSON.stringify(r.checks));
 });
+
+// Confirmation batch (#1302). Scripted outcomes, no network: `outcomes[id]` lists pass/fail per attempt in order.
+const confirmRules={attempts:3,passesNeeded:2,confirmAttempts:3,budgetUsd:1,model:'deepseek-flash',cases:[]};
+const goodBaseline=(...names)=>({kind:'live-eval',status:'good',cases:names.map(id=>({id,status:'pass'}))});
+const confirmRun=async({outcomes,names,baseline,spend=meter({price:priceFor(config.model),budget:1}),rulesOver={}})=>{
+ const seen={},cfg={...confirmRules,...rulesOver};
+ const runCase=async c=>{const i=seen[c.id]=(seen[c.id]??-1)+1;spend.record({prompt_tokens:1000,completion_tokens:100});return {checks:{completed:outcomes[c.id][i]},detail:{toolNames:[],ms:1}};};
+ const run=await runLiveEval({config:cfg,cases:ids(...names),runCase,spend,baseline});
+ return {run,report:buildReport({config:cfg,run,baseline,spend}),spend,seen};
+};
+
+test('a failure that passes on confirmation is unstable, not a regression',async()=>{
+ const {run,report,spend}=await confirmRun({names:['t'],baseline:goodBaseline('t'),outcomes:{t:[false,true,false,true,true,true]}});
+ const r=run.results[0];assert.equal(r.status,'pass');assert.equal(r.passes,4);assert.equal(r.tries.length,6);
+ assert.equal(report.status,'good');assert.deepEqual(report.regressions,[]);assert.deepEqual(report.unstable,['t']);
+ const md=summary(report);assert.match(md,/Unstable/);assert.match(md,/`t`: 4 of 6 attempts passed/);
+ assert.ok(spend.spent()<=confirmRules.budgetUsd);
+});
+
+test('a failure that stays below the pooled bar is a regression',async()=>{
+ const {report,run,spend}=await confirmRun({names:['t'],baseline:goodBaseline('t'),outcomes:{t:[false,true,false,false,true,false]}});
+ assert.equal(run.results[0].status,'fail');assert.equal(report.status,'regression');assert.deepEqual(report.regressions,['t']);
+ assert.deepEqual(report.unstable,[]);assert.deepEqual(report.unconfirmed,[]);assert.ok(spend.spent()<=confirmRules.budgetUsd);
+});
+
+test('the confirmation batch is at most confirmAttempts long',async()=>{
+ const full=await confirmRun({names:['t'],baseline:goodBaseline('t'),outcomes:{t:[false,true,false,false,false,true,true]}});
+ assert.equal(full.run.results[0].status,'fail');assert.equal(full.run.results[0].tries.length,6);
+ const early=await confirmRun({names:['t'],baseline:goodBaseline('t'),outcomes:{t:[false,true,false,true,true,true,true]}});
+ assert.equal(early.run.results[0].status,'pass');assert.equal(early.run.results[0].tries.length,6);assert.equal(early.seen.t,5,'no seventh attempt');
+});
+
+test('a failure the budget cannot confirm stays a regression and the summary says so',async()=>{
+ const spend=meter({price:priceFor(config.model),budget:1});
+ let n=0;const real=spend.canStartDialogue;spend.canStartDialogue=()=>(n++<3)&&real();
+ const {report,run}=await confirmRun({names:['t'],baseline:goodBaseline('t'),spend,outcomes:{t:[false,true,false]}});
+ assert.equal(run.results[0].unconfirmed,true);assert.equal(run.results[0].tries.length,3);
+ assert.equal(report.status,'regression');assert.deepEqual(report.regressions,['t']);assert.deepEqual(report.unconfirmed,['t']);
+ assert.match(summary(report),/Not confirmed for budget/);assert.ok(spend.spent()<=1);
+});
+
+test('a real meter never lets confirmation pass the cap',async()=>{
+ const spend=meter({price:priceFor(config.model),budget:0.05});
+ const runCase=async()=>{spend.record({prompt_tokens:30000,completion_tokens:1800});return {checks:{completed:false},detail:{}};};
+ const run=await runLiveEval({config:confirmRules,cases:ids('t'),runCase,spend,baseline:goodBaseline('t')});
+ assert.ok(spend.spent()<=0.05,'the cap holds');assert.ok(run.results[0].tries.length<=6);
+});
+
+test('a case with no baseline pass gets no confirmation batch',async()=>{
+ for(const baseline of [null,{kind:'live-eval',status:'good',cases:[{id:'t',status:'fail'}]}]){
+  const {run,report}=await confirmRun({names:['t'],baseline,outcomes:{t:[false,true,false,true,true,true]}});
+  assert.equal(run.results[0].tries.length,3);assert.equal(run.results[0].status,'fail');assert.deepEqual(report.unstable,[]);assert.deepEqual(report.regressions,[]);
+ }
+ const off=await confirmRun({names:['t'],baseline:goodBaseline('t'),rulesOver:{confirmAttempts:0},outcomes:{t:[false,true,false]}});
+ assert.equal(off.run.results[0].tries.length,3);assert.deepEqual(off.report.regressions,['t']);
+});
+
+test('a provider refusal during confirmation is an infrastructure error',async()=>{
+ const seen={n:0},spend=freeSpend();
+ const runCase=async()=>{const i=seen.n++;return i<3?{checks:{completed:i===1},detail:{}}:{checks:{completed:false},detail:{provider:{infrastructure:true,category:'quota',httpStatus:402}}};};
+ const run=await runLiveEval({config:confirmRules,cases:ids('t'),runCase,spend,baseline:goodBaseline('t')});
+ assert.equal(run.results[0].status,'infrastructure_error');assert.equal(run.stopped.reason,'infrastructure');
+ assert.equal(buildReport({config:confirmRules,run,baseline:goodBaseline('t'),spend}).status,'infrastructure_error');
+});
+
+test('the dry run exercises confirmation without a key, and the pinned config enables it',()=>{
+ assert.equal(config.confirmAttempts,3);assert.equal(config.budgetUsd,0.3);assert.equal(config.maxCases,14);
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'live-eval-')),env={...process.env,NODE_NO_WARNINGS:'1'};delete env.DEEPSEEK_API_KEY;
+ const run=(...args)=>spawnSync(process.execPath,['scripts/live-eval.mjs',...args],{cwd:root,env,encoding:'utf8'});
+ try{
+  assert.equal(run('--dry-run','--out='+path.join(dir,'good')).status,0);
+  const bad=run('--dry-run','--out='+path.join(dir,'bad'),'--baseline='+path.join(dir,'good','report.json'),'--fail='+config.cases[0]);
+  assert.equal(bad.status,1);
+  const rep=JSON.parse(fs.readFileSync(path.join(dir,'bad','report.json'),'utf8')),c=rep.cases.find(x=>x.id===config.cases[0]);
+  assert.equal(c.tries.length,5,'2 failures decide the first batch, then 3 confirmation attempts');
+  assert.equal(rep.confirmAttempts,3);assert.ok(rep.spend.usd<=rep.budgetUsd);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
