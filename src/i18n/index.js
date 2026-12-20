@@ -9,6 +9,7 @@ import assistant from './assistant.json' with {type:'json'};
 import banks from './banks.json' with {type:'json'};
 import benefits from './benefits.json' with {type:'json'};
 import cards from './cards.json' with {type:'json'};
+import closedCards from './closed-cards.json' with {type:'json'};
 import common from './common.json' with {type:'json'};
 import extension from './extension.json' with {type:'json'};
 import handover from './handover.json' with {type:'json'};
@@ -21,7 +22,7 @@ import purchase from './purchase.json' with {type:'json'};
 import rewards from './rewards.json' with {type:'json'};
 import web from './web.json' with {type:'json'};
 
-export const catalogFiles = {account, about, app, assistant, banks, benefits, cards, common, extension, handover, knowledge, 'knowledge-rules': knowledgeRules, onboarding, payments, plaid, purchase, rewards, web};
+export const catalogFiles = {account, about, app, assistant, banks, benefits, cards, 'closed-cards': closedCards, common, extension, handover, knowledge, 'knowledge-rules': knowledgeRules, onboarding, payments, plaid, purchase, rewards, web};
 
 export function mergeCatalog(files) {
   const merged = {};
