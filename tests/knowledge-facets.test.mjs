@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {validateKnowledge,validateFacets,ruleRevisions} from '../src/knowledge.js';
 const taxonomy=JSON.parse(readFileSync(new URL('../src/data/knowledge/taxonomy.json',import.meta.url)));
 const schema=JSON.parse(readFileSync(new URL('../docs/knowledge/rule.schema.json',import.meta.url)));
-const base=ruleRevisions('rule.amex-us-us-american-express-gold-card.dining').at(-1);
+const {facets:_backfilled,...base}=ruleRevisions('rule.amex-us-us-american-express-gold-card.dining').at(-1);
 const withFacets=facets=>structuredClone({...base,facets});
 const gold={form:'statement-credit',unlock:{type:'enrollment'},scope:{channels:['direct'],basis:'merchant-name',geography:{kind:'countries',countries:['US']},cardholders:'all-cards-share-cap'},quota:{uses:12,period:'calendar-month'},stacking:{creditedSpendEarns:null,stacksWithMerchantOffers:null},requiresChoice:{what:'unknown',frequency:'unknown'}};
 test('every form derives exactly one existing category',()=>{

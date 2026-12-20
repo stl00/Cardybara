@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runWalletTool,validateToolCall,agentTools} from '../src/walletAgent.js';
-import {validateCoverage,validateKnowledge,queryKnowledge,COVERAGE_TYPES} from '../src/knowledge.js';
+import {validateCoverage,validateKnowledge,queryKnowledge,ruleRevisions,COVERAGE_TYPES} from '../src/knowledge.js';
 import {SYSTEM} from '../src/chatProtocol.js';
 const cards=JSON.parse(readFileSync(new URL('./fixtures/wallet-products.json',import.meta.url))).cards;
 const context={cards,events:[],day:'2026-11-10',language:'en'};
@@ -132,7 +132,7 @@ test('a wallet holding Platinum and a Delta card gets Platinum protections with 
  assert.deepEqual(rental.rules.map(r=>r.basis).sort(),['not-stated','secondary']);
  // #326 (2026-12-02): Platinum rental revised from the heading-only product page to Amex's public Description of Coverage PDF.
  const plat=queryKnowledge({productId:'amex-us-us-the-platinum-card',category:'protection'}).rules.find(r=>r.terms.coverage.type==='rental-car');
- assert.equal(plat.revision,2);assert.equal(plat.supersedes,'rule.amex-us-us-the-platinum-card.rental@2026-11-15.1');
+ assert.equal(plat.revision,3);assert.equal(plat.supersedes.split('@')[0],'rule.amex-us-us-the-platinum-card.rental');/* rev 3 is the #1245 facet backfill */assert.equal(ruleRevisions(plat.id)[1].supersedes,'rule.amex-us-us-the-platinum-card.rental@2026-11-15.1');
  assert.equal(plat.evidence.checkedAt,'2026-12-02');assert.equal(plat.terms.amount,null);assert.equal(plat.terms.coverage.basis,null);
  assert.match(plat.original.summary,/U\.S\. Platinum Card members/);assert.match(plat.original.summary,/always excess insurance/);assert.match(plat.original.summary,/AMEX Assurance Company/);
  assert.ok(plat.original.quotes.some(q=>q.text.includes('U.S. Platinum Card member')));
@@ -173,14 +173,14 @@ test('Amex Gold protections carry the terms its product page states and the othe
  assert.equal(rules.length,3);
  // 2026-12-08: the signed-out benefit guide says Purchase Protection also covers loss, and states Extended Warranty; no amounts.
  const pp=all.find(r=>r.terms.coverage.type==='purchase-protection'),ew=all.find(r=>r.terms.coverage.type==='extended-warranty');
- assert.equal(all.length,5);assert.equal(pp.revision,2);assert.match(pp.original.summary,/damaged, stolen or lost.*90 days/);
- assert.equal(ew.revision,1);assert.match(ew.original.summary,/one extra year/);
+ assert.equal(all.length,5);assert.equal(pp.revision,3);assert.match(pp.original.summary,/damaged, stolen or lost.*90 days/);
+ assert.equal(ew.revision,2);assert.match(ew.original.summary,/one extra year/);
  for(const r of [pp,ew]){assert.equal(r.evidence.checkedAt,'2026-12-08');assert.equal(r.evidence.fullTermsReviewed,false);assert.equal(r.terms.amount,null);assert.equal(r.terms.coverage.basis,null);
   assert.deepEqual(r.evidence.sourceIds,['card-amex-us-us-american-express-gold-card-explore-benefits']);}
- assert.equal(by('rental-car').revision,2);assert.equal(by('rental-car').terms.coverage.basis,'secondary');
+ assert.equal(by('rental-car').revision,3);assert.equal(by('rental-car').terms.coverage.basis,'secondary');
  assert.deepEqual(by('rental-car').terms.coverage.exclusions,['Coverage is not available for vehicles rented in Australia, Italy, and New Zealand.']);
- assert.equal(by('trip-delay').revision,2);assert.match(by('trip-delay').original.summary,/12 hours.*\$300 per trip/);
- const bag=by('lost-luggage');assert.equal(bag.revision,1);assert.match(bag.original.summary,/\$1,250 for carry-on and \$500 for checked/);
+ assert.equal(by('trip-delay').revision,3);assert.match(by('trip-delay').original.summary,/12 hours.*\$300 per trip/);
+ const bag=by('lost-luggage');assert.equal(bag.revision,2);assert.match(bag.original.summary,/\$1,250 for carry-on and \$500 for checked/);
  assert.ok(rules.every(r=>r.evidence.checkedAt==='2026-11-16'&&r.evidence.verification==='official-summary'&&r.evidence.fullTermsReviewed===false));
  // Platinum's product page shows only headings: nothing beyond the type is claimed (#439 added four more from its terms page).
  const plat=queryKnowledge({productId:'amex-us-us-the-platinum-card',category:'protection'}).rules;
