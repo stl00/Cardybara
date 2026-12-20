@@ -267,7 +267,7 @@ const REPORT_CARDS = [
 ];
 const NEVER = ['4,417.31', '4417', '5,582.69', '8,826.62', '8826', '1,173.38', '10,000', 'Quokka', 'Numbat', 'Voyager', 'Cashback', 'evidence', 'tabId'];
 
-async function citiReportFromPwa(env) {
+async function citiReportFromPwa(env, {complete = false} = {}) {
   let shown;
   await withPhone(async c => {
     await c.browser('Target.setDiscoverTargets', {discover: true});
@@ -285,9 +285,11 @@ async function citiReportFromPwa(env) {
     await onBank('document.getElementById("sign-in").click()');
     await c.browser('Target.activateTarget', {targetId: await pwaTarget()});
     // The report button shows once the read has ended with a card missing a field; ask for it until the connector has both card pages.
+    if (complete) await c.until(`[...document.querySelectorAll('.account-connection')].some(x => x.querySelector('.ant-card-head')?.textContent.includes('Citi') && x.querySelectorAll('.bank-card-coverage .ant-tag').length >= 2)`, 'the finished read on the Citi connection', 120000);
     await c.until(clickButton('生成问题报告'), 'the problem report button', 120000);
     await c.until(`document.querySelector('.problem-report-json')?.textContent.includes('cardybara-problem-report')`, 'the report preview', 20000);
     shown = JSON.parse(await c.evaluate(`document.querySelector('.problem-report-json').textContent`));
+    if (complete) assert.equal(await c.evaluate(`document.querySelector('.problem-report-hint')?.textContent||''`) !== '', true, 'the not-verified hint beside the button; run ' + JSON.stringify(shown.run) + JSON.stringify(shown.cards));
     assert.deepEqual(errors(c), [], 'no page errors');
   }, opts(env, {origin: APP_ORIGIN, connector: env.ext}));
   return shown;
@@ -463,4 +465,22 @@ test('negative control: a connector that reads the expired page as an empty read
     }
   }});
   await assert.rejects(expiredCitiFromPwa(env), /back at needs-login on the PWA|asks the user to sign in|asks for a sign-in/);
+});
+
+// #1307: after a complete synthetic Citi read (every card has its due date or the no-payment line, nothing partial), the Citi
+// connection still shows the report button because Citi US is not verified on a real account, and the saved report keeps the
+// per-card pages and the Statement closing wording (the #1201 checks). Negative control: tests/problem-report.test.mjs fails
+// when the button is gated on needsReport alone.
+test('a complete Citi US read still offers the structure report with the card pages', {skip, timeout: 360000}, async t => {
+  const env = await setup(t);
+  const shown = await citiReportFromPwa(env, {complete: true});
+  assert.equal(shown.bank, 'Citi US');
+  assert.notEqual(shown.run?.status, 'partial', 'the read was complete, not partial');
+  assert.deepEqual(reportProblems(shown), [], 'the report passes the bridge check');
+  const pages = shown.structure?.cards || [];
+  assert.ok(pages.length >= 2 && pages.every(p => /^card-\d+$/.test(p.card)), 'card pages in the report: ' + pages.map(p => p.card));
+  const texts = pages.flatMap(p => p.rows.map(r => r.text || ''));
+  assert.ok(texts.some(x => /^Statement closing \w+ ##, ####$/.test(x)), 'Statement closing with # for each digit: ' + texts.slice(0, 40).join(' | '));
+  const report = JSON.stringify(shown);
+  for (const never of ['1,234.56', '2345', '6789', 'Wallaby', 'Dingo', 'tabId']) assert.ok(!report.includes(never), never + ' in the report');
 });
