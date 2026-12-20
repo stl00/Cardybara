@@ -204,7 +204,23 @@
     "连接器已连接": "Connector connected",
     "需要在 Google Chrome 中安装一次连接器": "Install the connector once in Google Chrome",
     "下载卡疲扒拉连接器": "Download the Cardybara connector",
-    "关闭 Chrome 后无法执行网页按钮刷新；需手机验证时请本人在银行完成。安装连接器后才能验证实际银行读取是否可用。": "Refresh buttons cannot run while Chrome is closed. Complete phone verification yourself at the bank. Actual bank reading can only be verified after installing the connector."
+    "关闭 Chrome 后无法执行网页按钮刷新；需手机验证时请本人在银行完成。安装连接器后才能验证实际银行读取是否可用。": "Refresh buttons cannot run while Chrome is closed. Complete phone verification yourself at the bank. Actual bank reading can only be verified after installing the connector.",
+    "钱包里还没有卡片。": "There are no cards in the wallet yet.",
+    "还没有读取过卡片优惠。连接银行并刷新后，这里会列出每张卡的优惠。": "No card offers have been read yet. After you connect a bank and refresh, each card's offers are listed here.",
+    "卡片优惠由浏览器里的银行连接器读取。安装连接器并读取银行后，这里会列出每张卡的优惠。": "Card offers are read by the bank connector in your browser. After you install it and read a bank, each card's offers are listed here.",
+    "{0}：只读到一部分优惠，列表可能不全（{1}）": "{0}: only part of the offers were read, so the list may be incomplete ({1})",
+    "还没有读取这些卡的优惠：{0}": "Offers not read yet for: {0}",
+    "按卡片筛选": "Filter by card",
+    "按到期筛选": "Filter by end date",
+    "即将结束 · {0}": "Ending soon · {0}",
+    "即将结束": "Ending soon",
+    "已结束": "Ended",
+    "到期 {0}": "Ends {0}",
+    "未列明到期日": "No end date listed",
+    "去银行页面添加": "Add on the bank's site",
+    "这里只显示银行页面上读到的优惠，不会替你添加。想添加请到银行页面自己操作。": "Only offers read from the bank's pages are shown. Cardybara does not add them for you; add one on the bank's own site.",
+    "nav|优惠": "Offers",
+    "之前保存的优惠摘要 · {0}": "Earlier saved offer summaries · {0}"
   },
   "zh-TW": {
     "待更新": "待更新",
@@ -411,6 +427,22 @@
     "连接器已连接": "連接器已連接",
     "需要在 Google Chrome 中安装一次连接器": "需要在 Google Chrome 中安裝一次連接器",
     "下载卡疲扒拉连接器": "下載卡疲扒拉連接器",
-    "关闭 Chrome 后无法执行网页按钮刷新；需手机验证时请本人在银行完成。安装连接器后才能验证实际银行读取是否可用。": "關閉 Chrome 後無法執行網頁按鈕刷新；需手機驗證時請本人在銀行完成。安裝連接器後才能驗證實際銀行讀取是否可用。"
+    "关闭 Chrome 后无法执行网页按钮刷新；需手机验证时请本人在银行完成。安装连接器后才能验证实际银行读取是否可用。": "關閉 Chrome 後無法執行網頁按鈕刷新；需手機驗證時請本人在銀行完成。安裝連接器後才能驗證實際銀行讀取是否可用。",
+    "钱包里还没有卡片。": "錢包裡還沒有卡片。",
+    "还没有读取过卡片优惠。连接银行并刷新后，这里会列出每张卡的优惠。": "還沒有讀取過卡片優惠。連接銀行並重新整理後，這裡會列出每張卡的優惠。",
+    "卡片优惠由浏览器里的银行连接器读取。安装连接器并读取银行后，这里会列出每张卡的优惠。": "卡片優惠由瀏覽器裡的銀行連接器讀取。安裝連接器並讀取銀行後，這裡會列出每張卡的優惠。",
+    "{0}：只读到一部分优惠，列表可能不全（{1}）": "{0}：只讀到一部分優惠，列表可能不全（{1}）",
+    "还没有读取这些卡的优惠：{0}": "還沒有讀取這些卡的優惠：{0}",
+    "按卡片筛选": "按卡片篩選",
+    "按到期筛选": "按到期篩選",
+    "即将结束 · {0}": "即將結束 · {0}",
+    "即将结束": "即將結束",
+    "已结束": "已結束",
+    "到期 {0}": "到期 {0}",
+    "未列明到期日": "未列明到期日",
+    "去银行页面添加": "前往銀行頁面添加",
+    "这里只显示银行页面上读到的优惠，不会替你添加。想添加请到银行页面自己操作。": "這裡只顯示銀行頁面上讀到的優惠，不會替你添加。想添加請到銀行頁面自己操作。",
+    "nav|优惠": "優惠",
+    "之前保存的优惠摘要 · {0}": "之前儲存的優惠摘要 · {0}"
   }
 }
