@@ -171,8 +171,10 @@ export async function capturePage(bank,cards,contextIds=[],page=null){
   const beforeCount=observations.filter(o=>o.kind==='offer').length;
   for(const region of document.querySelectorAll(page.selectors.offers.region)){
    if(!visible(region)||observations.length>=500||size>400000)continue;const control=region.querySelector(page.selectors.offers.add),saved=offerView==='added';if(!control&&!saved)continue;
-   const content=offerContent(region),title=control?control.getAttribute('aria-label').replace(new RegExp('^'+esc(words.offerLabels.addPrefix)+'\\s*'),'').trim():(content.paragraphs[1]||region.querySelector('img[alt]')?.getAttribute('alt')||'').trim(),text=replace(content.text).trim();
-   if(!title||!text.includes(title)||text.length>1400)continue;
+   const content=offerContent(region),alt=(region.querySelector('img[alt]')?.getAttribute('alt')||'').trim(),usMerchant=bank==='Amex US'&&alt&&content.paragraphs.includes(alt)?alt:'',title=control?control.getAttribute('aria-label').replace(new RegExp('^'+esc(words.offerLabels.addPrefix)+'\\s*'),'').trim():(usMerchant||(bank==='Amex US'?'':content.paragraphs[1]||alt)).trim(),text=replace(content.text+(bank==='Amex US'&&control?'\n'+control.getAttribute('aria-label'):'')).trim();
+   // An available row says so through its own add control's label, which is read and never invoked.
+   // Two anchors for the merchant (#1122): the bank's own name for it and a line of the row that says the same. A reordered or renamed row that breaks either is skipped, so coverage reports it instead of a wrong merchant being kept.
+   if(!title||!text.includes(title)||text.length>1400||(bank==='Amex US'&&!text.split('\n').some(l=>l.trim()===title)))continue;
    const regionKey=region.id||title+'|'+text;if(offerRegionsSeen.has(regionKey))continue;offerRegionsSeen.add(regionKey);
    const evidence='[C1]\n'+text;blocks.push({id:'B'+(blocks.length+1),text:evidence});seen.add(text);size+=evidence.length;
    const iso=text.match(/(?:^|[^0-9])(20\d{2}-\d{2}-\d{2})(?!\d)/),date=text.match(/\b(\d{1,2})\/(\d{1,2})\/(20\d{2})\b/);
