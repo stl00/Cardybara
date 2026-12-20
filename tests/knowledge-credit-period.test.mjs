@@ -74,7 +74,7 @@ test('Bilt Cash rules carry the account-anniversary period (#612)',()=>{
 // stl00/Cardybara#614: Wells Fargo states 12 months from the first of the month after the annual fee is assessed (page read 2026-11-24).
 test('Autograph Journey airline credit carries the fee-month-year period (#614)',()=>{
  const rule=rules.filter(r=>r.id==='rule.wells-fargo-us-autograph-journey-visa-card.airline-credit').sort((a,b)=>b.revision-a.revision)[0];
- assert.equal(rule.revision,2);assert.equal(rule.terms.period,'fee-month-year');
+ assert.equal(rule.revision,3);/* rev 3 is the #1245 facet backfill */assert.equal(rule.terms.period,'fee-month-year');
 });
 // stl00/Cardybara#1240: Amex HK statement credits read from the issuer pages (synthetic expectations, no personal data).
 test('Amex HK Platinum has dining and vacation credits with amounts and quotes (#1240)',()=>{

@@ -185,7 +185,7 @@ test('Amex Gold protections carry the terms its product page states and the othe
  // Platinum's product page shows only headings: nothing beyond the type is claimed (#439 added four more from its terms page).
  const plat=queryKnowledge({productId:'amex-us-us-the-platinum-card',category:'protection'}).rules;
  // Rental is revision 2 from the public Description of Coverage PDF (#326, 2026-12-02); still no basis.
- assert.equal(plat.length,7);assert.ok(plat.every(r=>r.terms.coverage.basis===null&&(r.revision===1||r.id.endsWith('.rental'))||/\.(trip-cancel|trip-delay)$/.test(r.id)));
+ assert.equal(plat.length,7);assert.ok(plat.every(r=>r.terms.coverage.basis===null&&(r.revision===2||r.id.endsWith('.rental'))||/\.(trip-cancel|trip-delay)$/.test(r.id)));
 });
 
 // #343: Capital One and Citi US pages that name protections; a page that names none records nothing.
