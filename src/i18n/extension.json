@@ -11,7 +11,8 @@
     "保存报告": "Save report",
     "添加优惠前请确认": "Before adding offers",
     "Cardybara 只会在你点击后，把你选的优惠添加到你选的卡，并在银行页面上读回确认。它不会付款、转账、兑换积分、移除优惠或修改银行设置，也不会自行添加其他优惠。添加记录（商家、卡、时间、结果）只保存在本机；只有你打开账户同步才会同步。": "Cardybara adds only the offers you choose, to the card you choose, only after you tap, and reads the bank page again to confirm. It never pays, transfers, redeems points, removes offers or changes bank settings, and never adds other offers by itself. The log of adds (merchant, card, time, result) stays on this device unless you turn on account sync.",
-    "我同意，继续添加": "I agree, continue"
+    "我同意，继续添加": "I agree, continue",
+    "这家银行还没在真实账户上验证，可以保存页面结构帮助核对。": "This bank has not been verified on a real account yet. You can save the page structure to help check it."
   },
   "zh-TW": {
     "部分字段已读取": "部分字段已讀取",
@@ -25,6 +26,7 @@
     "保存报告": "儲存報告",
     "添加优惠前请确认": "添加優惠前請確認",
     "Cardybara 只会在你点击后，把你选的优惠添加到你选的卡，并在银行页面上读回确认。它不会付款、转账、兑换积分、移除优惠或修改银行设置，也不会自行添加其他优惠。添加记录（商家、卡、时间、结果）只保存在本机；只有你打开账户同步才会同步。": "Cardybara 只會在你點擊後，把你選的優惠添加到你選的卡，並在銀行頁面上讀回確認。它不會付款、轉帳、兌換積分、移除優惠或修改銀行設定，也不會自行添加其他優惠。添加記錄（商家、卡、時間、結果）只保存在本機；只有你開啟帳戶同步才會同步。",
-    "我同意，继续添加": "我同意，繼續添加"
+    "我同意，继续添加": "我同意，繼續添加",
+    "这家银行还没在真实账户上验证，可以保存页面结构帮助核对。": "這家銀行還沒在真實帳戶上驗證，可以儲存頁面結構幫助核對。"
   }
 }
