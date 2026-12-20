@@ -116,7 +116,25 @@ async function openDrawer(c, name) {
 async function closeDrawer(c) { await c.evaluate(`document.querySelector('.ant-drawer-open .card-drawer .ant-drawer-close,.ant-drawer-open .ant-drawer-close')?.click()`); await c.pause(600); }
 
 // Connects Citi US from the PWA, signs in on the synthetic page as the owner would, and checks each card in the wallet.
-async function readCitiFromPwa(env, t) {
+// The connector's own worker reports the manifest the browser loaded (not the file on disk): both Citi hosts must be in its host permissions.
+async function assertCitiHostPermissions(c) {
+  let worker;
+  for (let i = 0; i < 100 && !worker; i++) { worker = (await c.browser('Target.getTargets')).targetInfos.find(x => x.type === 'service_worker' && x.url.startsWith(`chrome-extension://${c.connectorId}/`)); if (!worker) await c.pause(100); }
+  assert.ok(worker, 'the connector worker is running');
+  const {sessionId} = await c.browser('Target.attachToTarget', {targetId: worker.targetId, flatten: true});
+  const hosts = (await c.browser('Runtime.evaluate', {expression: 'chrome.runtime.getManifest().host_permissions', returnByValue: true}, sessionId)).result.value || [];
+  await c.browser('Target.detachFromTarget', {sessionId}).catch(() => {});
+  for (const h of CITI_HOSTS) assert.ok(hosts.includes(`https://${h}/*`), `no host permission for https://${h}/* in the installed connector`);
+}
+// The stop from the Citi guide: one press of its stop button on the page behind `sessionId`. Injectable so a negative control can send nothing.
+async function stopFromCitiGuide(c, sessionId) {
+  const g = await guideOn(c, sessionId).catch(() => null);
+  if (!g) return;
+  const node = await c.browser('DOM.resolveNode', {backendNodeId: g.stop}, sessionId).catch(() => null);
+  if (node) await c.browser('Runtime.callFunctionOn', {objectId: node.object.objectId, functionDeclaration: 'function(){this.click()}'}, sessionId).catch(() => {});
+}
+
+async function readCitiFromPwa(env, t, {stopGuide = stopFromCitiGuide} = {}) {
   const targets = [];
   await withPhone(async c => {
     await c.browser('Target.setDiscoverTargets', {discover: true});
@@ -126,6 +144,7 @@ async function readCitiFromPwa(env, t) {
     const citiTabs = async () => (await c.browser('Target.getTargets')).targetInfos.filter(x => x.type === 'page' && CITI_HOSTS.includes(new URL(x.url || 'about:blank').hostname));
     await c.evaluate('location.hash="connections"');
     await c.until(connectorReady, 'the connector ready on the PWA connections page', 20000);
+    await assertCitiHostPermissions(c);
     await c.until(`${entryNames}.some(n=>n.includes('Citi'))`, 'a Citi US entry on the PWA connections page', 20000);
     await c.until(clickConnect('Citi'), 'the Citi US connect button', 20000);
     // The connector opens the bank; the synthetic page asks for a sign-in on www.citi.com, which the owner would do.
@@ -222,8 +241,7 @@ async function readCitiFromPwa(env, t) {
     const cancelled = `!(${buttonShown('停止本轮刷新')})&&document.querySelector('.page-connections')?.innerText.includes('已取消')`;
     let stopped = false;
     for (let i = 0; i < 100 && !stopped; i++) {
-      const g = await guideOn(c, stopSession).catch(() => null);
-      if (g) { const node = await c.browser('DOM.resolveNode', {backendNodeId: g.stop}, stopSession).catch(() => null); if (node) await c.browser('Runtime.callFunctionOn', {objectId: node.object.objectId, functionDeclaration: 'function(){this.click()}'}, stopSession).catch(() => {}); }
+      await stopGuide(c, stopSession);
       for (let k = 0; k < 10 && !stopped; k++) { stopped = await c.evaluate(cancelled); if (!stopped) await c.pause(100); }
     }
     await c.browser('Target.activateTarget', {targetId: await pwaTarget()});
@@ -355,6 +373,21 @@ for (const [name, mutate, fails] of [
     await assert.rejects(readCitiFromPwa(env, t), fails);
   });
 }
+
+// #1308: the two Citi negative controls the packaged-extension E2E (BROKEN_CITI) had and this suite lacked.
+test('negative control: a connector without the online.citi.com host permission fails the PWA Citi flow', {skip, timeout: 300000}, async t => {
+  const env = await setup(t, {mutate: async dir => {
+    const file = join(dir, 'manifest.json'), manifest = JSON.parse(await readFile(file, 'utf8'));
+    assert.ok(manifest.host_permissions.includes('https://online.citi.com/*'), 'the manifest holds the online.citi.com host permission before the mutation');
+    manifest.host_permissions = manifest.host_permissions.filter(h => !h.includes('online.citi.com'));
+    await writeFile(file, JSON.stringify(manifest, null, 2));
+  }});
+  await assert.rejects(readCitiFromPwa(env, t), /no host permission for https:\/\/online\.citi\.com\/\* in the installed connector/);
+});
+
+test('negative control: a Citi guide stop that is never sent fails the PWA Citi flow', {skip, timeout: 300000}, async t => {
+  await assert.rejects(readCitiFromPwa(await setup(t), t, {stopGuide: async () => {}}), /the Citi run cancelled from the guide, shown on the PWA/);
+});
 
 // #1284: the session lapses after a first read. The PWA must show Citi US as needing a sign-in (with the guide asking for it), both
 // cards must keep their balance, due date and statement date with the read dates they had, and after the sign-in the read finishes
