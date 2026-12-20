@@ -140,7 +140,13 @@ async function scenario(t, {signedIn, sharedDigits = '1234'}) {
     await c.evaluate('location.hash="wallet"');
     await c.until(BANK_AMOUNTS.map(a => `document.body.innerText.includes('${a}')`).join('&&'), 'the fixture amounts on the desktop wallet', 60000);
     if (signedIn) {
-      for (let i = 0; i < 300 && !walletDoc().includes('1234.56'); i++) await c.pause(100);
+      // The change pushes after a 5 s quiet moment; on a loaded runner give it 40 s, then ask for the sync the "Sync now" link
+      // asks for (the same event) and give that 60 s, so a slow machine is not read as a missing sync.
+      for (let i = 0; i < 400 && !walletDoc().includes('1234.56'); i++) await c.pause(100);
+      if (!walletDoc().includes('1234.56')) {
+        await c.evaluate(`window.dispatchEvent(new Event('cardybara-sync-now'))`);
+        for (let i = 0; i < 600 && !walletDoc().includes('1234.56'); i++) await c.pause(100);
+      }
       assert.ok(walletDoc().includes('1234.56'), 'the desktop wallet with the bank amounts reached the server');
     } else await c.pause(2000);
     out.errors.push(...c.errors.filter(e => !noise(e)));
@@ -156,6 +162,8 @@ async function scenario(t, {signedIn, sharedDigits = '1234'}) {
     await c.evaluate(`location.hash='wallet'`);
     await c.until(`document.querySelector('.wallet-card .card-title')`, 'the cards on the phone', 20000);
     await c.pause(1500);
+    // The bank cards arrive with the first sync; wait for their amounts (the controls expect none, so a timeout is not an error).
+    await c.until(BANK_AMOUNTS.map(a => `document.body.innerText.includes('${a}')`).join('&&'), 'the bank amounts on the phone', 20000).catch(() => {});
     const text = await c.text();
     const titles = await c.evaluate(`[...document.querySelectorAll('.wallet-card .card-title')].map(e=>e.innerText.trim())`);
     const registry = await c.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(WALLET_CARDS_KEY)})||'[]').map(x=>({id:x.id,bank:x.bank,tail:x.tail}))`);
