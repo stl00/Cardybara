@@ -16,7 +16,7 @@ test('no two menu entries share a key or an icon', () => {
 
 test('the primary group is overview, wallet, the assistant and credits; more holds the rest', () => {
   assert.deepEqual(NAV.primary.map(i => i.key), ['overview', 'wallet', 'advisor', 'credits']);
-  assert.deepEqual(NAV.more.map(i => i.key), ['rewards', 'connections', 'catalog', 'guide', 'settings']);
+  assert.deepEqual(NAV.more.map(i => i.key), ['rewards', 'offers', 'connections', 'catalog', 'guide', 'settings']);
 });
 
 test('connections is shown only where the runtime can collect bank pages', () => {
