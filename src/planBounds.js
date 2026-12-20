@@ -122,3 +122,17 @@ function boundPointsLists(result,keys,max,note,partnerCards=0){
 export const fitConvertPoints=result=>boundPointsLists(result,['matchedCards','cardsWithoutTransferRecord','cardsWithoutTransferCard'],POINTS_BOUNDS.cards,'Every partner row and rate above covers all held cards; a partner row\'s cards list names only some of the cards that reach it (its omittedCards says how many more).',POINTS_BOUNDS.partnerCards);
 /** points_accounts: the held-card lists cut; each programme's rule, closure terms and redemptions stay whole. */
 export const fitPointsAccounts=result=>boundPointsLists(result,['matchedCards','cardsOutside'],POINTS_BOUNDS.cards,'Every programme rule above covers all held cards.');
+
+// #1176: find_protections with no narrowing lists every held card (matchedCards and one cards row each) and up to 24 full
+// protection rules; on a wallet holding the whole catalogue that is more than one chat message. Only a result over
+// PROTECTIONS_RESULT_CHARS is cut, so a narrowed call or a smaller wallet's result is unchanged. totalMatches and the
+// scope stay; what a cut list left out is counted, and a card or rule left out is never described as uncovered.
+export const PROTECTIONS_RESULT_CHARS=45000;
+export const PROTECTIONS_BOUNDS={found:12,notFound:12,matchedCards:24,rules:12};
+export function fitProtections(result){
+ if(JSON.stringify(result).length<=PROTECTIONS_RESULT_CHARS)return result;
+ const b=PROTECTIONS_BOUNDS,cards=boundProtectionCards({cards:result.cards},b),matched=cut(result.matchedCards,b.matchedCards),rules=cut(result.rules,b.rules);
+ const omitted={cards:cards.omittedCards||{found:0,notFound:0},matchedCards:matched?.omitted||0,rules:rules?.omitted||0};
+ return {...result,cards:cards.cards,...(matched?{matchedCards:matched.shown}:{}),...(rules?{rules:rules.shown,truncated:true}:{}),omitted,
+  omittedNote:`This result is cut: omitted gives how many cards with a protection record (cards.found) and without (cards.notFound), how many held card names (matchedCards) and how many rules were left out; totalMatches counts every rule. Something left out is not shown, which says nothing about its coverage: never call it uncovered or a card with no record. Say the lists were cut; to see the rest, call find_protections narrowed by type, cardName or region.`};
+}

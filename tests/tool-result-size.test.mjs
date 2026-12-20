@@ -25,10 +25,8 @@ const WIDEST_CALLS = {
   list_cards: [{}],
 };
 // Dated exemptions {tool, reason, issue, since}: allowed only with an open issue number. Remove an entry when the tool is under the bar.
-const EXEMPTIONS = [
-  {tool: 'find_protections', issue: 1176, since: '2026-12-17', reason: 'Widest call in zh-CN is about 82% of the limit; #1176 trims it.'},
-];
-const OPEN_ISSUES = new Set([1176]); // the issues above are open; drop a number when its issue closes
+const EXEMPTIONS = []; // #1176 trimmed find_protections (src/planBounds.js fitProtections), so none is exempted now
+const OPEN_ISSUES = new Set(); // the issues above are open; drop a number when its issue closes
 
 const registry = agentTools.map(t => t.function.name);
 const sizeOf = (tool, args, language, wallet = context) => {
@@ -77,11 +75,12 @@ test('each exemption names its tool, reason, open issue number and date', () => 
   }
 });
 
-test('negative control: removing the exemption of a tool still over the bar fails', () => {
-  const left = EXEMPTIONS.filter(e => e.tool !== 'find_protections');
-  const found = problems(registry, WIDEST_CALLS, real, left);
-  assert.ok(found.every(p => p.startsWith('find_protections ')));
-  assert.ok(found.some(p => /^find_protections widest result \d+ chars is over 48000 and has no exemption$/.test(p)));
+test('negative control: a tool over the bar with no exemption fails, and passes with one', () => {
+  const fake = (tool, args, language) => tool === 'find_protections' ? {chars: BAR + 1, valid: true} : real(tool, args, language);
+  const found = problems(registry, WIDEST_CALLS, fake, EXEMPTIONS);
+  assert.deepEqual(found, [`find_protections widest result ${BAR + 1} chars is over ${BAR} and has no exemption`]);
+  const exempt = [{tool: 'find_protections', issue: 1176, since: '2026-12-17', reason: 'a synthetic exemption for this control'}];
+  assert.deepEqual(problems(registry, WIDEST_CALLS, fake, exempt, new Set([1176])), []);
 });
 
 test('negative control: a fake tool with a 50,000-character result fails, a stale exemption fails', () => {
@@ -89,7 +88,7 @@ test('negative control: a fake tool with a 50,000-character result fails, a stal
   const calls = {...WIDEST_CALLS, fake_tool: [{}]};
   assert.deepEqual(problems([...registry, 'fake_tool'], calls, fake, EXEMPTIONS), [`fake_tool widest result 50000 chars is over ${BAR} and has no exemption`]);
   const stale = [...EXEMPTIONS, {tool: 'list_cards', issue: 1176, since: '2026-12-17', reason: 'stale exemption for a small tool'}];
-  assert.deepEqual(problems(registry, WIDEST_CALLS, real, stale), [`list_cards is under ${BAR} (${real('list_cards', {}, 'en').chars}) but still exempted`]);
+  assert.deepEqual(problems(registry, WIDEST_CALLS, real, stale, new Set([1176])), [`list_cards is under ${BAR} (${real('list_cards', {}, 'en').chars}) but still exempted`]);
   assert.deepEqual(problems(registry, WIDEST_CALLS, real, [...EXEMPTIONS, {tool: 'list_cards', issue: 5, reason: 'x'}]).filter(p => p.includes('not open')), ['exemption for list_cards names issue 5, which is not open']);
 });
 
