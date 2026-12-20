@@ -144,7 +144,7 @@ test('a desktop- screen (#1169) runs at 1280x800 on the web build, and an over-b
 
 const DESKTOP_IDS = ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'advisor', 'settings', 'overview-busy', 'credits-busy'].map(id => 'desktop-' + id).concat('desktop-connections');
 
-test('the desktop- screens (#1169) mirror the phone screens\' budgets and guards; the ones left in report are named', () => {
+test('the desktop- screens (#1169) mirror the phone screens\' budgets and guards; none is left in report', () => {
   for (const id of DESKTOP_IDS.slice(0, -1)) {
     const phone = SCREENS.find(s => 'desktop-' + s.id === id), wide = SCREENS.find(s => s.id === id);
     assert.equal(wide.runtime, 'desktop', id);
@@ -157,8 +157,8 @@ test('the desktop- screens (#1169) mirror the phone screens\' budgets and guards
   const connections = SCREENS.find(s => s.id === 'desktop-connections'), {tagsPerRow, ...mirrored} = SCREENS.find(s => s.id === 'ext-connections').budget;
   assert.equal(connections.route, 'connector-install');
   assert.deepEqual(connections.budget, mirrored);
-  // #1170 brings these within budget.
-  assert.deepEqual(SCREENS.filter(s => s.runtime === 'desktop' && s.mode === 'report').map(s => s.id), ['desktop-wallet', 'desktop-settings', 'desktop-overview-busy', 'desktop-connections']);
+  // #1170: every desktop screen enforces.
+  assert.deepEqual(SCREENS.filter(s => s.runtime === 'desktop' && s.mode === 'report').map(s => s.id), []);
 });
 
 test('the extension screens (#751) mirror the phone screens\' budgets; the ones left in report are named', () => {
