@@ -7,6 +7,7 @@ import InstallAppButton from './InstallAppButton.jsx';
 import usePlaidLink from './usePlaidLink.js';
 import {SignInElsewhere} from './WalletOnboarding.jsx';
 import {guideSteps,browserPlatform,installKind,isStandalone} from './webFirstLaunch.js';
+import {useBackLayer} from './backLayer.js';
 const {Paragraph,Title}=Typography;
 const INSTALL={
  ios:'iPhone / iPad（Safari）：点底部的“分享”，选“添加到主屏幕”。',
@@ -34,7 +35,7 @@ export function GuideStep({step,platform,standalone,onExport,installPrompt,headi
 // Skipping or closing counts as finished, so the caller records "seen" in `onClose`. With `plaidGateway` the primary
 // starts Plaid Link; the hook lives here, so it continues into Link after a sign-in even once the guide is closed.
 export default function WebFirstLaunchGuide({open,onClose,onAddCard,onExport,installPrompt,plaidGateway=null,platform=browserPlatform(),standalone=isStandalone(),plaid=!!appPlatform.plaid&&gatewayConfigured,cards=0}){
- useI18n();const link=usePlaidLink({gateway:plaidGateway,active:!!plaidGateway}),connects=!!plaidGateway&&!link.unavailable;
+ useI18n();useBackLayer(open,onClose);const link=usePlaidLink({gateway:plaidGateway,active:!!plaidGateway}),connects=!!plaidGateway&&!link.unavailable;
  const primary=()=>{onClose();if(connects)link.press();else onAddCard?.();};
  return <Modal className="web-guide" open={open} onCancel={onClose} centered title={t('开始使用 Cardybara')} destroyOnHidden
   styles={{body:{maxHeight:'60vh',overflowY:'auto'}}} width={440}

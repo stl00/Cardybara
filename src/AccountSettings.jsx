@@ -13,6 +13,7 @@ import {localWalletEmpty} from './walletEmpty.js';
 import {readBenefitEvents} from './personalStore.js';
 import {readCostEvents} from './costStore';
 import {ACCOUNT_CHANGE_EVENT,SYNC_CHANGE_EVENT,SYNC_NOW_EVENT,SYNC_STATUS_EVENT,createAccountClient,emailLooksValid,passwordLongEnough,PASSWORD_MIN,readAccount,setSync,syncIsOn} from './accountClient.js';
+import {useBackLayer} from './backLayer.js';
 const {Paragraph,Text}=Typography;
 
 // Account and sync (stl00/Cardybara#415, epic #410): signed out is the default and the wallet works without any of this.
@@ -77,6 +78,7 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
  const [err,setErr]=useState(null),[note,setNote]=useState(null),[busy,setBusy]=useState(false);
  const [pw,setPw]=useState(false),[cur,setCur]=useState(''),[next,setNext]=useState('');
  const [del,setDel]=useState(false),[delPw,setDelPw]=useState('');
+ useBackLayer(del,()=>{setDel(false);setErr(null);setDelPw('');});
  const [pkOk,setPkOk]=useState(false),[pks,setPks]=useState([]);
  // Signed in on a device that last synced another account (#1179): sync waits for the user's choice.
  const [choice,setChoice]=useState(false);

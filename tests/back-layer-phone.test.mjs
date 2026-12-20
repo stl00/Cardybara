@@ -42,10 +42,10 @@ const openCard = async c => {
 };
 // The account sheet asks the gateway about passkeys: no name resolves here, so nothing leaves the machine.
 const args = ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'];
-const phone = (name, fn) => test(name, {timeout: 120000, skip}, () => withPhone(async c => {
+const phone = (name, fn, extra = '') => test(name, {timeout: 120000, skip}, () => withPhone(async c => {
   await fn(c);
   assert.deepEqual(c.errors.filter(e => !e.includes('/v2/account/passkey/status')), []);
-}, {dir: buildDir, init, args}));
+}, {dir: buildDir, init: init + extra, args}));
 
 phone('Back closes the card and stays on the wallet; the next Back goes to the previous page', async c => {
   await start(c);
@@ -144,3 +144,36 @@ phone('Back closes the account sheet and keeps the page', async c => {
   await back(c);
   assert.equal(await hash(c), '#overview');
 });
+
+// #1257: the Ledger sheet and the credit dialogs on Credits. A fee date makes the synthetic card's ledger and credits appear.
+// The wallet summary needs two cards with a ledger.
+const CREDIT_CARDS = [...CARDS, {id: 'synthetic-second', bank: 'Chase', name: 'Sapphire Reserve', tail: '2222', currency: 'USD', identitySource: 'manual'}];
+const FEE = `localStorage.setItem('cardybara-wallet-cards-v1',${JSON.stringify(JSON.stringify(CREDIT_CARDS))});localStorage.setItem('cardybara-card-edits-v1',${JSON.stringify(JSON.stringify([{cardId: 'synthetic-known', feeDate: {month: 3, day: 15}}, {cardId: 'synthetic-second', feeDate: {month: 8, day: 1}}]))});`;
+const LEDGER = '.wallet-ledger-drawer .ant-drawer-section';
+const USAGE = '.ant-modal-wrap .ant-modal-container';
+
+phone('Back closes the Ledger sheet and keeps the page; the next Back goes on', async c => {
+  await c.goto('/#overview');
+  await c.pause(500);
+  await c.goto('/#credits');
+  await c.until(`document.querySelector('.wallet-ledger-open')`, 'the Ledger button');
+  await c.tap('.wallet-ledger-open');
+  await appears(c, LEDGER);
+  await back(c);
+  await gone(c, LEDGER);
+  assert.equal(await hash(c), '#credits');
+  await back(c);
+  assert.notEqual(await hash(c), '#credits');
+}, FEE);
+
+phone('Back closes the Record Credit usage dialog and keeps the page', async c => {
+  await c.goto('/#credits');
+  await c.until(`document.querySelector('.credit-row .more-menu-trigger')`, 'a credit row');
+  await c.tap('.credit-row .more-menu-trigger');
+  await c.until(`document.querySelector('[data-menu-id$="-amount"]')`, 'the amount item');
+  await c.evaluate(`document.querySelector('[data-menu-id$="-amount"]').click()`);
+  await appears(c, USAGE);
+  await back(c);
+  await gone(c, USAGE);
+  assert.equal(await hash(c), '#credits');
+}, FEE);
