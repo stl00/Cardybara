@@ -32,7 +32,7 @@ export const extension={
   }
  },
  // Account and sync (#416): the same `/v2/account` routes as the web wallet. `allow` asks once for the gateway's host permission
- // (a click must be on the stack); `mirror` keeps the session token in chrome.storage.local too, for the background. No passkey
+ // (a click must be on the stack). The session is never copied into chrome.storage.local (#1263). No passkey
  // sign-in goes through the PWA: `passkeySignIn` opens it with chrome.identity.launchWebAuthFlow (#472) and answers the session or null.
  account:{
   passkeySignIn:async()=>{
@@ -41,8 +41,7 @@ export const extension={
    if(!url)return null;
    return sessionFromRedirect(await chrome.identity.launchWebAuthFlow({url,interactive:true}),id);
   },
-  allow:origin=>chrome.permissions.request({origins:[origin+'/*']}),
-  mirror:session=>session?chrome.storage.local.set({'cardybara-account-session-v1':session}):chrome.storage.local.remove('cardybara-account-session-v1')
+  allow:origin=>chrome.permissions.request({origins:[origin+'/*']})
  },
  // Plaid-linked credit cards (PLAID_PLAN.md): the gateway hosts Plaid Link (an MV3 page may not load remote script); the
  // wallet opens that page in a normal tab. The web wallet (web.js) goes there in its own window instead.

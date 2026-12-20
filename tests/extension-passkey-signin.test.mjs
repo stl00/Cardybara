@@ -90,9 +90,9 @@ test('chrome.identity appears in the adapter only, and the manifest asks for the
  assert.match(readFileSync(new URL('../src/platform/extension.js',import.meta.url),'utf8'),/chrome\.identity\.launchWebAuthFlow/);
 });
 
-test('client: with webSignIn the session is stored, mirrored and never given back to the screen',async()=>{
- const storage=memory(),mirrored=[],calls=[];
- const mk=webSignIn=>createAccountClient({gateway:'https://gateway.test',storage,win:new EventTarget(),mirror:s=>mirrored.push(s),webSignIn,credentials:undefined,
+test('client: with webSignIn the session is stored and never given back to the screen',async()=>{
+ const storage=memory(),calls=[];
+ const mk=webSignIn=>createAccountClient({gateway:'https://gateway.test',storage,win:new EventTarget(),webSignIn,credentials:undefined,
   fetchFn:async(u)=>{calls.push(u);return new Response(JSON.stringify({enabled:true}),{status:200,headers:{'Content-Type':'application/json'}});}});
  const c=mk(async()=>SESSION);
  assert.equal(await c.passkeysAvailable(),true,'the extension needs the gateway status, not a local authenticator');
@@ -100,7 +100,6 @@ test('client: with webSignIn the session is stored, mirrored and never given bac
  assert.deepEqual(r,{ok:true,email:SESSION.email,expiresAt:SESSION.expiresAt});
  assert.equal(JSON.stringify(r).includes(SESSION.token),false);
  assert.equal(JSON.parse(storage.getItem('cardybara-account-session-v1')).token,SESSION.token);
- assert.equal(mirrored[0].token,SESSION.token);
  // Closed window, no session, or a throw: cancelled, nothing stored.
  for(const f of [async()=>null,async()=>{throw new Error('closed');},async()=>({token:''})]){
   storage.removeItem('cardybara-account-session-v1');

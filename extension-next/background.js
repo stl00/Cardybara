@@ -193,4 +193,6 @@ chrome.runtime.onMessageExternal?.addListener((raw,sender,reply)=>{
  return true;
 });
 // After an update in place, a wallet the page offered but the PWA has not confirmed opens the PWA once (#1118).
+// #1263: the old wallet page mirrored the account session here; the connector never signs in, so remove that leftover (that key only).
+chrome.runtime.onInstalled?.addListener(()=>{void(async()=>{await chrome.storage.local.remove('cardybara-account-session-v1');})().catch(()=>{});});
 chrome.runtime.onInstalled?.addListener(details=>{void(async()=>{const stored=(await chrome.storage.local.get(HANDOVER_KEY))[HANDOVER_KEY];if(!openAfterUpdate(stored,details,VERSION)||!BRIDGE.has(APP_ORIGIN))return;await chrome.storage.local.set({[HANDOVER_KEY]:{...stored,openedFor:VERSION}});await chrome.tabs.create({url:`${APP_ORIGIN}/#wallet-handover=${chrome.runtime.id}`});})().catch(()=>{});});
