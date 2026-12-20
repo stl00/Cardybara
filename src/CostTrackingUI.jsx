@@ -10,6 +10,7 @@ import {walletDay} from './personalBenefits';
 import {anniversaryPeriod,cardYears,feeDateText} from './feeDate.js';
 import {loadCardEdits,saveCardEdits} from './CardEditor.jsx';
 import {migrateFeeDatesOnce} from './cardEdits.js';
+import {useBackLayer} from './backLayer.js';
 // Cards whose card years recorded before the single fee date have been turned into a fee date.
 const FEE_DATE_MIGRATION_KEY='cardybara-fee-date-migration-v1';
 function migrateFeeDates(events){
@@ -46,7 +47,7 @@ export function PortfolioMetrics({cards,benefitEvents,hidden=false}){
  </Card>;
 }
 export function FeeTracker({card,benefitEvents,hidden=false}){
- const w=useWords(),{events,ready,error,save}=useCostLedger(),{message}=App.useApp(),[editing,setEditing]=useState(null),[form]=Form.useForm(),[accountForm]=Form.useForm(),[accountOpen,setAccountOpen]=useState(false),[busy,setBusy]=useState(false);const archived=latestCosts(events).filter(e=>e.kind==='fee'&&e.cardId===card.id&&e.value.deleted);const rows=feeCycles(events,card.id),active=rows.find(e=>e.value.start<=walletDay()&&e.value.end>=walletDay()),net=actualCost(active),credits=creditValueForCycle(active,benefitEvents),config=latestCosts(events).find(e=>e.kind==='account'&&e.cardId===card.id)?.value;
+ const w=useWords(),{events,ready,error,save}=useCostLedger(),{message}=App.useApp(),[editing,setEditing]=useState(null),[form]=Form.useForm(),[accountForm]=Form.useForm(),[accountOpen,setAccountOpen]=useState(false),[busy,setBusy]=useState(false);useBackLayer(!!editing,()=>setEditing(null));useBackLayer(accountOpen,()=>setAccountOpen(false));const archived=latestCosts(events).filter(e=>e.kind==='fee'&&e.cardId===card.id&&e.value.deleted);const rows=feeCycles(events,card.id),active=rows.find(e=>e.value.start<=walletDay()&&e.value.end>=walletDay()),net=actualCost(active),credits=creditValueForCycle(active,benefitEvents),config=latestCosts(events).find(e=>e.kind==='account'&&e.cardId===card.id)?.value;
  // The card year comes from the card's one fee date; a record keeps the year it was made for.
  const today=walletDay(),years=cardYears(card.feeDate,today).filter(y=>!rows.some(r=>r.value.start<=y.end&&r.value.end>=y.start)),current=anniversaryPeriod(card.feeDate,today);
  const open=event=>{const fee=profileForCard(card)?.fees,year=years[0];form.setFieldsValue(event?event.value:{start:year?.start,end:year?.end,currency:card.currency,listedFee:fee?.currency===card.currency?fee.primaryAnnual:null,charged:null,refund:0,waiver:'unknown',note:''});setEditing(event||'new')};
@@ -65,7 +66,7 @@ export function FeeTracker({card,benefitEvents,hidden=false}){
  </Card>;
 }
 export function CreditAmountModal({task,previous,onClose,onSave}){
- const w=useWords(),[form]=Form.useForm(),[busy,setBusy]=useState(false),{message}=App.useApp();useEffect(()=>{if(task)form.setFieldsValue({amount:task.fillFull?task.limit:previous?.usage?.amount??(previous?.status==='used'?task.limit:null),value:previous?.usage?.value??null,date:previous?.usage?.date||(task.period.end<walletDay()?task.period.end:walletDay())})},[task?.key]);
+ const w=useWords(),[form]=Form.useForm(),[busy,setBusy]=useState(false),{message}=App.useApp();useBackLayer(!!task,onClose);useEffect(()=>{if(task)form.setFieldsValue({amount:task.fillFull?task.limit:previous?.usage?.amount??(previous?.status==='used'?task.limit:null),value:previous?.usage?.value??null,date:previous?.usage?.date||(task.period.end<walletDay()?task.period.end:walletDay())})},[task?.key]);
  return <Modal title={w('记录 Credit 使用','Record Credit usage','記錄 Credit 使用')} open={!!task} onCancel={onClose} confirmLoading={busy} onOk={async()=>{let v;try{v=await form.validateFields();if(v.value!=null&&v.value>v.amount)throw Error()}catch{message.error(w('实际价值不能大于已用金额','Personal value cannot exceed used amount','實際價值不能大於已用金額'));return;}setBusy(true);try{await onSave(v);onClose()}catch{message.error(w('保存失败','Save failed','儲存失敗'))}finally{setBusy(false)}}} destroyOnHidden>
  <Paragraph>{task&&<ItemLogo ruleId={task.ruleId}/>}{task&&ruleField(task.title,task,'title')} · {task&&money(task.limit,task.currency)}</Paragraph><Form form={form} layout="vertical"><Form.Item name="amount" label={w('本期累计已用金额','Total used this period','本期累計已用金額')} rules={[{required:true}]}><NumberInput min={0} max={task?.limit} precision={2} style={{width:'100%'}}/></Form.Item><Form.Item name="date" label={w('计入哪天（用于归属年费周期）','Usage date (assigns value to a card year)','計入哪天（用於歸屬年費週期）')} rules={[{required:true}]}><Input type="date" min={task?.period.start} max={walletDay()<task?.period.end?walletDay():task?.period.end}/></Form.Item><Form.Item name="value" label={w('这些 Credit 对你的实际价值（可留空）','Personal value of this usage (optional)','這些 Credit 對你的實際價值（可留空）')}><NumberInput min={0} max={task?.limit} precision={2} style={{width:'100%'}}/></Form.Item></Form><Paragraph type="secondary">{w('填写本期累计值，修改会替代此前记录，不重复累加。留空估值表示尚未评估，填 0 才表示对你没有价值。','Enter cumulative period totals; edits replace earlier observations, not add to them. Blank value means unvalued; 0 explicitly means no personal value.','填寫本期累計值，修改會替代此前記錄，不重複累加。留空估值表示尚未評估，填 0 才表示對你沒有價值。')}</Paragraph>
  </Modal>;

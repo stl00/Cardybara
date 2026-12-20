@@ -5,6 +5,7 @@ import platform from './platform';
 import {readBenefitEvents,importBenefitEvents} from './personalStore.js';
 import {readCostEvents,importCostEvents} from './costStore';
 import {handoverId,receivedHandover,importHandover,ask} from './walletHandover.js';
+import {useBackLayer} from './backLayer.js';
 
 // #1118: the PWA's side of the wallet hand-over. The extension's wallet page opens this address with its own extension
 // id; the PWA asks that install for the wallet, imports it with the backup's merge rules after the user agrees, and
@@ -25,9 +26,10 @@ export default function WalletHandoverImport({knownCard}){
   const h=receivedHandover(answer);
   setStep(h?{kind:'ready',handover:h}:{kind:'empty'});
  })();return()=>{live=false;};},[id]);
- if(!id||!step)return null;
  const close=()=>{setStep(null);history.replaceState(null,'',location.pathname+location.search);};
  const done=()=>{location.replace(location.pathname+location.search);};
+ useBackLayer(!!id&&!!step&&step.kind!=='asking',step?.kind==='moved'?done:close);
+ if(!id||!step)return null;
  const move=async()=>{setStep(s=>({...s,busy:true}));try{
   const r=await importHandover(step.handover,{storage:localStorage,importBenefitEvents,importCostEvents,readBenefitEvents,readCostEvents,knownCard});
   if(r.missing.length){setStep({kind:'partial',cards:r.cards,want:step.handover.cards});return;}

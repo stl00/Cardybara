@@ -5,12 +5,14 @@ import {bankName} from './Identity';
 import {collectReport,needsReport,reportFileName} from '../extension-next/problem-report.js';
 import {askReport} from './problemReportRequest.js';
 import {saveFile} from './saveFile.js';
+import {useBackLayer} from './backLayer.js';
 // After a read that ended partial, failed or with a card missing a field, the wallet offers the same sanitized
 // report as the extension popup (#196). The tester reads all of it, then saves the file. Nothing is sent: the report
 // reaches this page only because the person pressed the button, and leaves it only as the file they save.
 // Without an answer from the reader, the report holds the run and field states only (collectReport outside the extension).
 export default function ProblemReport({bank,job,state,send}){
  useI18n();const [text,setText]=useState(null),[asking,setAsking]=useState(false);
+ useBackLayer(text!=null,()=>setText(null));
  if(!needsReport(job,state?.records?.[bank]))return null;
  const save=()=>saveFile(reportFileName(bank),new Blob([text+'\n'],{type:'application/json'}));
  const hasPage=text!=null&&JSON.parse(text).structure!=null;

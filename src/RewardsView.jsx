@@ -20,6 +20,7 @@ import {heldPointsBoostLimits} from './pointsBoostLimits.js';
 import {bestPointsOption} from './bestPointsOption.js';
 import {POOLING_TEXT,poolingRule,poolingRuleForRow,pointsReach,programmeTotals,shownInPooledEntry} from './pointsPooling';
 import {MANUAL_BALANCES_EVENT,MANUAL_BALANCE_PROGRAMMES,MAX_MANUAL_BALANCE,readManualBalances,setManualBalance} from './manualBalances.js';
+import {useBackLayer} from './backLayer.js';
 const {Paragraph,Text,Link}=Typography;
 // Quiet UI (#688): one short line, the explanation behind its ⓘ.
 function Note({text,tip,type='secondary'}){return <div><Text type={type}>{text}</Text>{tip?<> <InfoTip label={text} title={tip}/></>:null}</div>;}
@@ -33,6 +34,7 @@ export const balanceDateLine=r=>r.source==='manual'||(r.manualCount&&r.manualCou
 // clears every entry of the programme. Hidden mode prefills nothing.
 function ManualBalance({rule,cards,hidden}){
  const [open,setOpen]=useState(false),[card,setCard]=useState(null),[value,setValue]=useState(null),[saved,setSaved]=useState([]),[failed,setFailed]=useState(false);
+ useBackLayer(open,()=>setOpen(false));
  const members=pointsReach(cards).filter(m=>m.rule.id===rule.id).map(m=>m.card),shared=rule.pooling==='shared',ids=members.map(c=>c.id);
  if(!members.length)return null;
  const target=shared?null:card??members[0].id;
