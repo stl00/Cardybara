@@ -1,7 +1,7 @@
 // End-to-end test of the packaged extension: the exact release ZIP, installed in a clean Chrome
 // profile, against a local synthetic bank. No bank is contacted and no secret is used.
 //
-//   node scripts/e2e-extension.mjs <release-dir-or-zip> [--out <dir>] [--restart] [--expired-login] [--cancel] [--chat [--hosted]] [--cards] [--citi] [--upgrade-from <previous-release-dir-or-zip>]
+//   node scripts/e2e-extension.mjs <release-dir-or-zip> [--out <dir>] [--restart] [--expired-login] [--cancel] [--chat [--hosted]] [--cards] [--citi] [--upgrade-from <previous-release-dir-or-zip> [--key-transition]]
 //
 // --restart (nightly set): after the main path, close Chrome and start it again on the same
 // profile; the extension must still be installed and the records it read must still be there.
@@ -25,6 +25,15 @@
 // After the update, before any wallet page is open, the tested worker must have removed them all (the
 // parser settings keep only the reading scope); the hosted-service notice must show on the first wallet
 // open and not on the second; and a chat turn must answer through the hosted gateway.
+// A previous package from before release.json had a connectorKey has no manifest `key`, so its unpacked id comes
+// from its path, while the tested package's id comes from its key (#1136). Chrome treats those as two extensions with
+// two storage origins (#1152). So the upgrade check is split. Without --key-transition the tested package's key is
+// written into the extracted previous manifest, both share one id, and every assertion above holds in full; that is the
+// code and storage-format upgrade. Two keyed packages with different keys fail here. With --key-transition (a previous
+// package with no key, the tested one with a key) the previous manifest is left as it is: the new id must equal the one
+// the key gives and the connector id in release.json, and differ from the old one. The wallet hand-over to the PWA
+// (#1118) is not implemented, so the run then fails on purpose: until it lands the next connector tag waits for it
+// and no tester's wallet is stranded. If the previous package already has a key there is no transition to test.
 // --cards: after the main path, the user adds a card by hand by picking its product from the catalogue panel
 // and setting its annual fee date, sees its anniversary credit get a real cycle, edits it, corrects the
 // name of a card the bank page showed and resets that correction, then removes the manual card
@@ -46,7 +55,7 @@
 // package is never changed. On failure, screenshots of the wallet and the synthetic bank page and
 // a log are written to --out (default .debug/e2e) for CI to upload.
 import {spawn,execFileSync} from 'node:child_process';
-import {createHash,createPublicKey} from 'node:crypto';
+import {createHash,createPublicKey,generateKeyPairSync} from 'node:crypto';
 import {cp,mkdtemp,mkdir,readFile,readdir,rm,writeFile,stat} from 'node:fs/promises';
 import {createServer} from 'node:https';
 import {tmpdir} from 'node:os';
@@ -57,6 +66,7 @@ import {pipeCdp,pressUntil,startChrome} from './e2e-chrome.mjs';
 import {readZipEntry,zipEntryNames} from './read-zip.mjs';
 import {leakedValue} from './wallet-leak.mjs';
 import {GATEWAY_ORIGIN} from '../extension-next/model-client.js';
+import {connectorId,idFromKey} from './connector-id.mjs';
 import {localGateway} from '../gateway/src/local.mjs';
 import {providerResponse} from '../tests/helpers/agent-target.mjs';
 
@@ -98,6 +108,19 @@ let log=[],lastState=null;
 const note=(...a)=>{const line=`[${new Date().toISOString()}] `+a.join(' ');log.push(line);console.log(line);};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 class StepError extends Error{}
+// Which manifest `key` the previous package gets for the same-id upgrade check (#1152). Pure, so tests/ can cover it.
+export function planUpgradeKey(previous,tested,{transition=false}={}){
+ if(transition){
+  if(!tested.key)throw new StepError('--key-transition needs a tested package with a manifest key');
+  if(previous.key)return {inject:false,skip:true,why:'the previous package already has a key, so there is no key transition to test'};
+  return {inject:false,skip:false};
+ }
+ if(!tested.key)return {inject:false,skip:false};
+ if(!previous.key)return {inject:true,skip:false};
+ if(previous.key!==tested.key)throw new StepError('the previous and tested packages carry different manifest keys, so the extension id changes; this is not a same-id upgrade');
+ return {inject:false,skip:false};
+}
+export const HANDOVER_PENDING='the key transition keeps the wallet only through the hand-over to the PWA (#1118), which is not implemented: the old extension\'s wallet is not visible to the new id';
 async function until(what,fn,ms=STEP_MS){
  const end=Date.now()+ms;let last;
  for(;;){try{const v=await fn();if(v)return v;}catch(e){if(e instanceof StepError)throw e;last=e;}if(Date.now()>end)throw new StepError(`timed out waiting for ${what}`+(last?` (last error: ${last.message})`:''));await sleep(150);}
@@ -273,10 +296,11 @@ export const NEVER_TAMPERED='the negative control never changed a request to the
 export const tamperScript=tamper=>`(()=>{const real=window.fetch;window.__e2eTampered=0;window.fetch=async(url,init)=>{if(new URL(url?.url??url,location.href).pathname==='/v1/chat'&&init?.body){const body=JSON.parse(init.body),before=JSON.stringify(body);(${tamper})(body);const after=JSON.stringify(body);if(after!==before){window.__e2eTampered++;init={...init,body:after};}}return real(url,init);};return true;})()`;
 
 // --- the main path -------------------------------------------------------------------------
-export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,restart=false,beforeRestart,expiredLogin=false,expire=expireBankSession,requireExpired=true,cancel=false,stop=stopFromWallet,stopGuide=stopFromGuide,stopWaiting=stopFromWallet,chat=false,chatKey=TEST_KEY,chatScript=null,hosted=false,tamper=null,clientDailyRequests=50,afterMain=null,cards=false,citi=false,citiWhileWaiting=null,citiStopGuide=stopFromGuide,cardFeeDate={month:2,day:29},cardQuery=null,upgradeFrom=null,mutatePrevious,swap=true}={}){
+export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,restart=false,beforeRestart,expiredLogin=false,expire=expireBankSession,requireExpired=true,cancel=false,stop=stopFromWallet,stopGuide=stopFromGuide,stopWaiting=stopFromWallet,chat=false,chatKey=TEST_KEY,chatScript=null,hosted=false,tamper=null,clientDailyRequests=50,afterMain=null,cards=false,citi=false,citiWhileWaiting=null,citiStopGuide=stopFromGuide,cardFeeDate={month:2,day:29},cardQuery=null,upgradeFrom=null,mutatePrevious,swap=true,keyTransition=false}={}){
  if([restart,expiredLogin,cancel,chat,cards,citi,!!upgradeFrom].filter(Boolean).length>1)throw Error('run --restart, --expired-login, --cancel, --chat, --cards, --citi and --upgrade-from separately: each starts from the end of the main path');
  if(hosted&&!chat)throw Error('--hosted is a variant of --chat');
  chatScript??=hosted?scriptedHostedChat:scriptedChat;
+ if(keyTransition&&!upgradeFrom)throw new StepError('--key-transition needs --upgrade-from');
  if(stepMs)STEP_MS=stepMs;log=[];lastState=null;
  const work=await mkdtemp(join(tmpdir(),'cardybara-e2e-'));
  const sessions={};let browser,bank;
@@ -285,7 +309,7 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
   note('testing',basename(zip));
   // With --upgrade-from the previous package is installed first, in the directory the tested package
   // later replaces; the tested package waits next to it.
-  let ext,next=null;
+  let ext,next=null,nextKey=null;
   if(upgradeFrom){
    const previous=await locateZip(resolve(upgradeFrom));
    note('upgrading from',basename(previous.zip));
@@ -294,7 +318,14 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
    await checkManifest(ext);
    next=await extractPackage(zip,sums,join(work,'next'));
    if(mutate){await mutate(next);note('negative control: package deliberately broken after extraction');}
-   await checkManifest(next);
+   const nextManifest=await checkManifest(next);nextKey=nextManifest.key;
+   const plan=planUpgradeKey(JSON.parse(await readFile(join(ext,'manifest.json'),'utf8')),nextManifest,{transition:keyTransition});
+   if(plan.skip){note('SKIP: '+plan.why);return;}
+   if(plan.inject){
+    const pm=JSON.parse(await readFile(join(ext,'manifest.json'),'utf8'));pm.key=nextManifest.key;
+    await writeFile(join(ext,'manifest.json'),JSON.stringify(pm,null,2));
+    note('the previous package had no manifest key; the tested package\'s key was added so both share one extension id (the key transition is checked by --key-transition)');
+   }
    if(await sameFiles(ext,next))note('the previous package is identical to the tested one: the upgrade check only proves the records survive reinstalling it');
   }else{
    ext=await extractPackage(zip,sums,join(work,'extension'));
@@ -473,6 +504,15 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
    // harness installs the same unpacked directory again. Chrome derives an unpacked extension's id
    // from its path, so this must be the same extension with the profile's storage, not a new one.
    const {id:againId}=await cdp.send('Extensions.loadUnpacked',{path:ext}).catch(e=>{throw new StepError('extension did not load after a restart: '+e.message);});
+   if(keyTransition){
+    // The previous package had no key, so its id came from its path; the tested package's id must come from its key.
+    const wantId=idFromKey(nextKey),releaseId=connectorId({});
+    if(againId!==wantId)throw new StepError(`the tested package came back as ${againId}, not the id its manifest key gives (${wantId})`);
+    if(againId!==releaseId)throw new StepError(`the tested package's id ${againId} is not the connector id in release.json (${releaseId}) that the PWA talks to`);
+    if(againId===id)throw new StepError('the extension id did not change, so this was not a key transition');
+    note(`PASS: the id changed from ${id} to ${againId}, the one the manifest key and release.json give`);
+    throw new StepError(HANDOVER_PENDING);
+   }
    if(againId!==id)throw new StepError(`the extension came back as ${againId}, not ${id}`);
    const recordsKept=async()=>{
     const kept=await state();
@@ -1327,6 +1367,12 @@ export const BROKEN_UPGRADE={
  'a tested package that never replaces the previous one':[/still runs the previous package/,{swap:false,mutatePrevious:async dir=>{const m=JSON.parse(await readFile(join(dir,'manifest.json'),'utf8')),f=join(dir,m.background.service_worker);await writeFile(f,await readFile(f,'utf8')+'\n// previous package\n');}}],
  'a worker that skips retiring the own key':[/timed out waiting for the synthetic own key to be gone from storage/,{mutate:skipOwnKeyRetirement}],
 };
+// With --upgrade-from --key-transition: the tested package's key is not the one release.json names (so the id the PWA
+// talks to would be wrong). The previous package is made keyless first so the check applies whatever it really was.
+const otherKey=()=>generateKeyPairSync('rsa',{modulusLength:2048}).publicKey.export({type:'spki',format:'der'}).toString('base64');
+export const BROKEN_TRANSITION={
+ 'a tested package whose key is not the connector key in release.json':[/is not the connector id in release\.json/,{mutatePrevious:async dir=>{const f=join(dir,'manifest.json'),m=JSON.parse(await readFile(f,'utf8'));delete m.key;await writeFile(f,JSON.stringify(m,null,2));},mutate:async dir=>{const f=join(dir,'manifest.json'),m=JSON.parse(await readFile(f,'utf8'));m.key=otherKey();await writeFile(f,JSON.stringify(m,null,2));}}],
+};
 async function sameFiles(a,b){
  const list=async(dir,base=dir)=>(await Promise.all((await readdir(dir,{withFileTypes:true})).map(e=>e.isDirectory()?list(join(dir,e.name),base):[join(dir,e.name).slice(base.length+1)]))).flat().sort();
  const [x,y]=[await list(a),await list(b)];
@@ -1334,12 +1380,12 @@ async function sameFiles(a,b){
  for(const f of x)if(!(await readFile(join(a,f))).equals(await readFile(join(b,f))))return false;
  return true;
 }
-export async function negativeControls(input,{out,restart=false,expiredLogin=false,cancel=false,chat=false,hosted=false,cards=false,citi=false,upgradeFrom=null}){
+export async function negativeControls(input,{out,restart=false,expiredLogin=false,cancel=false,chat=false,hosted=false,cards=false,citi=false,upgradeFrom=null,keyTransition=false}){
  const escaped=[];
  // With --restart, --expired-login or --cancel only that scenario's controls run; the package controls run
  // in their own step.
  const extended=restart||expiredLogin||cancel||chat||cards||citi||!!upgradeFrom;
- const controls=[...(extended?[]:Object.entries(BROKEN).map(([name,[reason,mutate]])=>[name,reason,{mutate}])),...(restart?Object.entries(BROKEN_RESTART).map(([name,[reason,beforeRestart]])=>[name,reason,{restart:true,beforeRestart}]):[]),...(expiredLogin?Object.entries(BROKEN_EXPIRED_LOGIN).map(([name,[reason,expire]])=>[name,reason,{expiredLogin:true,expire,requireExpired:false}]):[]),...(cancel?Object.entries(BROKEN_CANCEL).map(([name,[reason,broken]])=>[name,reason,{cancel:true,...broken}]):[]),...(chat?Object.entries(hosted?BROKEN_HOSTED_CHAT:BROKEN_CHAT).map(([name,[reason,broken]])=>[name,reason,{chat:true,hosted,...broken}]):[]),...(cards?Object.entries(BROKEN_CARDS).map(([name,[reason,broken]])=>[name,reason,{cards:true,...broken}]):[]),...(citi?Object.entries(BROKEN_CITI).map(([name,[reason,broken]])=>[name,reason,{citi:true,...broken}]):[]),...(upgradeFrom?Object.entries(BROKEN_UPGRADE).map(([name,[reason,broken]])=>[name,reason,{upgradeFrom,...broken}]):[])];
+ const controls=[...(extended?[]:Object.entries(BROKEN).map(([name,[reason,mutate]])=>[name,reason,{mutate}])),...(restart?Object.entries(BROKEN_RESTART).map(([name,[reason,beforeRestart]])=>[name,reason,{restart:true,beforeRestart}]):[]),...(expiredLogin?Object.entries(BROKEN_EXPIRED_LOGIN).map(([name,[reason,expire]])=>[name,reason,{expiredLogin:true,expire,requireExpired:false}]):[]),...(cancel?Object.entries(BROKEN_CANCEL).map(([name,[reason,broken]])=>[name,reason,{cancel:true,...broken}]):[]),...(chat?Object.entries(hosted?BROKEN_HOSTED_CHAT:BROKEN_CHAT).map(([name,[reason,broken]])=>[name,reason,{chat:true,hosted,...broken}]):[]),...(cards?Object.entries(BROKEN_CARDS).map(([name,[reason,broken]])=>[name,reason,{cards:true,...broken}]):[]),...(citi?Object.entries(BROKEN_CITI).map(([name,[reason,broken]])=>[name,reason,{citi:true,...broken}]):[]),...(upgradeFrom&&!keyTransition?Object.entries(BROKEN_UPGRADE).map(([name,[reason,broken]])=>[name,reason,{upgradeFrom,...broken}]):[]),...(upgradeFrom&&keyTransition?Object.entries(BROKEN_TRANSITION).map(([name,[reason,broken]])=>[name,reason,{upgradeFrom,keyTransition,...broken}]):[])];
  for(const [name,reason,options] of controls){
   console.log(`--- negative control: ${name}`);
   const error=await run(input,{out:join(out,name.replace(/\W+/g,'-')),...options,stepMs:12000}).then(()=>null,e=>e);
@@ -1353,8 +1399,8 @@ export async function negativeControls(input,{out,restart=false,expiredLogin=fal
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const valued=['--out','--upgrade-from'];
  const args=process.argv.slice(2),take=flag=>{const i=args.indexOf(flag);if(i<0)return undefined;if(valued.includes(flag)&&!args[i+1]){console.error(flag+' needs a path');process.exit(2);}return args.splice(i,valued.includes(flag)?2:1).at(-1);};
- const outArg=take('--out'),upgradeFrom=take('--upgrade-from')||null,controls=take('--negative-controls'),restart=!!take('--restart'),expiredLogin=!!take('--expired-login'),cancel=!!take('--cancel'),chat=!!take('--chat'),hosted=!!take('--hosted')||chat,cards=!!take('--cards'),citi=!!take('--citi');
- if(!args[0]){console.error('usage: node scripts/e2e-extension.mjs <release-dir-or-zip> [--out <dir>] [--negative-controls] [--restart] [--expired-login] [--cancel] [--chat [--hosted]] [--cards] [--citi] [--upgrade-from <previous-release-dir-or-zip>]');process.exit(2);}
+ const outArg=take('--out'),upgradeFrom=take('--upgrade-from')||null,controls=take('--negative-controls'),restart=!!take('--restart'),expiredLogin=!!take('--expired-login'),cancel=!!take('--cancel'),chat=!!take('--chat'),hosted=!!take('--hosted')||chat,cards=!!take('--cards'),citi=!!take('--citi'),keyTransition=!!take('--key-transition');
+ if(!args[0]){console.error('usage: node scripts/e2e-extension.mjs <release-dir-or-zip> [--out <dir>] [--negative-controls] [--restart] [--expired-login] [--cancel] [--chat [--hosted]] [--cards] [--citi] [--upgrade-from <previous-release-dir-or-zip> [--key-transition]]');process.exit(2);}
  const out=resolve(outArg||join(root,'.debug/e2e'));
- (controls?negativeControls(args[0],{out,restart,expiredLogin,cancel,chat,hosted,cards,citi,upgradeFrom}):run(args[0],{out,restart,expiredLogin,cancel,chat,hosted,cards,citi,upgradeFrom})).then(()=>process.exit(0),e=>{console.error(e.message);process.exit(1);});
+ (controls?negativeControls(args[0],{out,restart,expiredLogin,cancel,chat,hosted,cards,citi,upgradeFrom,keyTransition}):run(args[0],{out,restart,expiredLogin,cancel,chat,hosted,cards,citi,upgradeFrom,keyTransition})).then(()=>process.exit(0),e=>{console.error(e.message);process.exit(1);});
 }
