@@ -27,6 +27,7 @@ export function selectCases(config,liveCases){
  if(new Set(config.cases).size!==config.cases.length)throw Error('duplicate live eval case');
  if(config.cases.length>config.maxCases)throw Error(`live eval lists ${config.cases.length} cases, over the cap of ${config.maxCases}`);
  if(!(config.passesNeeded>=1&&config.passesNeeded<=config.attempts))throw Error('passesNeeded must be between 1 and attempts');
+ if(config.confirmAttempts!==undefined&&!(Number.isInteger(config.confirmAttempts)&&config.confirmAttempts>=0))throw Error('confirmAttempts must be a non-negative integer');
  if(!(config.budgetUsd>0))throw Error('budgetUsd must be positive');
  return config.cases.map(id=>byId.get(id));
 }
@@ -45,22 +46,42 @@ export function verdict(passes,fails,{attempts,passesNeeded}){
  * #709) stops the run: the case is `infrastructure_error`, not a failure, and the rest are `not_run`, because every
  * later request would meet the same refusal and be charged its worst case.
  */
-export async function runLiveEval({config,cases,runCase,spend,log=()=>{}}){
- const results=[],transcripts=[];let stopped=null;
+export async function runLiveEval({config,cases,runCase,spend,log=()=>{},baseline=null}){
+ const results=[],transcripts=[],before=new Map((baseline?.cases||[]).map(c=>[c.id,c.status])),confirmAttempts=config.confirmAttempts||0;
+ let stopped=null;
  for(const c of cases){
-  const tries=[];let passes=0,fails=0,decided=null;
-  while(!decided&&tries.length<config.attempts){
-   if(!spend.canStartDialogue()){stopped={reason:'budget',before:c.id};break;}
-   const before=spend.spent(),r=await runCase(c),passed=Object.values(r.checks).every(Boolean);
+  const tries=[];let passes=0,fails=0,decided=null,unstable=null,unconfirmed=false;
+  // One attempt: run the case once and record it. Returns false when a provider refusal ended the case.
+  const attempt=async()=>{
+   const spentBefore=spend.spent(),r=await runCase(c),passed=Object.values(r.checks).every(Boolean);
    passed?passes++:fails++;
    const provider=r.detail?.provider;
-   tries.push({passed,checks:r.checks,toolNames:r.detail?.toolNames||[],...(r.detail?.error?{error:r.detail.error}:{}),...(r.detail?.errorCode?{errorCode:r.detail.errorCode}:{}),...(provider?{provider:{category:provider.category,httpStatus:provider.httpStatus}}:{}),...(r.detail?.codes?{codes:r.detail.codes}:{}),ms:r.detail?.ms??null,usd:+(spend.spent()-before).toFixed(5)});
+   tries.push({passed,checks:r.checks,toolNames:r.detail?.toolNames||[],...(r.detail?.error?{error:r.detail.error}:{}),...(r.detail?.errorCode?{errorCode:r.detail.errorCode}:{}),...(provider?{provider:{category:provider.category,httpStatus:provider.httpStatus}}:{}),...(r.detail?.codes?{codes:r.detail.codes}:{}),ms:r.detail?.ms??null,usd:+(spend.spent()-spentBefore).toFixed(5)});
    if(!passed&&r.detail?.transcript)transcripts.push({id:c.id,attempt:tries.length,failedChecks:Object.entries(r.checks).filter(([,ok])=>!ok).map(([k])=>k),...(r.detail.error?{error:r.detail.error}:{}),...(r.detail.codes?{codes:r.detail.codes}:{}),transcript:r.detail.transcript});
-   if(!passed&&provider?.infrastructure){fails--;decided='infrastructure_error';stopped={reason:'infrastructure',before:c.id,category:provider.category,httpStatus:provider.httpStatus};break;}
+   if(!passed&&provider?.infrastructure){fails--;decided='infrastructure_error';stopped={reason:'infrastructure',before:c.id,category:provider.category,httpStatus:provider.httpStatus};return false;}
+   return true;
+  };
+  while(!decided&&tries.length<config.attempts){
+   if(!spend.canStartDialogue()){stopped={reason:'budget',before:c.id};break;}
+   if(!await attempt())break;
    decided=verdict(passes,fails,config);
   }
-  results.push({id:c.id,status:decided||'not_run',passes,fails,tries});
-  log(`${c.id}: ${decided||'not_run'} (${passes}/${tries.length})${stopped?.reason==='infrastructure'?` ${stopped.category}${stopped.httpStatus?', HTTP '+stopped.httpStatus:''}`:''}`);
+  // Confirmation (#1302): a case that would be a regression gets more attempts, pooled with the first ones and judged
+  // at the same ratio (passesNeeded of attempts). It runs inside the same meter, so the cap holds; a failure the
+  // budget leaves unconfirmed stays a regression.
+  if(decided==='fail'&&confirmAttempts>0&&before.get(c.id)==='pass'){
+   const pooled=config.attempts+confirmAttempts,bar=Math.ceil(config.passesNeeded*pooled/config.attempts);
+   // The whole confirmation batch runs unless the bar is reached first, so a failing case is always looked at again.
+   const firstBatch=tries.length;
+   while(decided==='fail'){
+    if(passes>=bar){decided='pass';unstable={passes,attempts:tries.length,bar};break;}
+    if(tries.length>=firstBatch+confirmAttempts)break;
+    if(!spend.canStartDialogue()){unconfirmed=true;stopped=stopped||{reason:'budget',before:c.id};break;}
+    if(!await attempt())break;
+   }
+  }
+  results.push({id:c.id,status:decided||'not_run',passes,fails,tries,...(unstable?{unstable}:{}),...(unconfirmed?{unconfirmed:true}:{})});
+  log(`${c.id}: ${decided||'not_run'} (${passes}/${tries.length})${unstable?' unstable, confirmed':''}${unconfirmed?' unconfirmed for budget':''}${stopped?.reason==='infrastructure'?` ${stopped.category}${stopped.httpStatus?', HTTP '+stopped.httpStatus:''}`:''}`);
   if(stopped)break;
  }
  for(const c of cases.slice(results.length))results.push({id:c.id,status:'not_run',passes:0,fails:0,tries:[]});
@@ -80,7 +101,8 @@ export function compare(results,baseline){
  const fixed=cases.filter(c=>!c.carried&&c.status==='pass'&&before.get(c.id)==='fail').map(c=>c.id);
  const notRun=cases.filter(c=>c.carried||c.status==='not_run').map(c=>c.id);
  const infrastructure=cases.filter(c=>c.status==='infrastructure_error').map(c=>c.id);
- return {cases,regressions,failing,fixed,notRun,infrastructure};
+ const unstable=cases.filter(c=>!c.carried&&c.unstable).map(c=>c.id),unconfirmed=cases.filter(c=>!c.carried&&c.unconfirmed&&regressions.includes(c.id)).map(c=>c.id);
+ return {cases,regressions,failing,fixed,notRun,infrastructure,unstable,unconfirmed};
 }
 
 export const TRANSCRIPT_CAP=4000;
@@ -111,6 +133,8 @@ export function summary(report){
  const line=id=>{const c=report.cases.find(x=>x.id===id);return `- \`${id}\`: ${c.passes} of ${c.tries.length} attempts passed${failedChecks(c)?'; failed checks: '+failedChecks(c):''}`;};
  const out=[`**Live assistant eval: ${report.status}**`,'',`Model \`${report.model}\`${report.target==='hosted'?`, hosted Worker version \`${report.version}\``:''}, commit \`${report.commit||'unknown'}\`, ${report.cases.filter(c=>c.status==='pass').length} of ${report.cases.length} cases passing, spend $${report.spend.usd.toFixed(4)} of a $${report.budgetUsd} cap.`,`Compared with: ${report.newBaselineCandidate?'a report of another Worker version, so this run is a new baseline candidate, not a regression check':report.baseline?`last good run at \`${report.baseline.commit||'unknown'}\` (${report.baseline.createdAt})`:'no earlier good run'}.`];
  if(report.regressions.length)out.push('','Passed in the last good run and fail now:',...report.regressions.map(line));
+ if(report.unconfirmed?.length)out.push('','Not confirmed for budget (the confirmation batch could not start within the cap, so these stay regressions): '+report.unconfirmed.map(id=>'`'+id+'`').join(', '));
+ if(report.unstable?.length)out.push('','Unstable (failed the first attempts, passed after a confirmation batch; not a regression):',...report.unstable.map(id=>{const c=report.cases.find(x=>x.id===id);return `- \`${id}\`: ${c.passes} of ${c.tries.length} attempts passed (bar ${c.unstable.bar})`;}));
  if(report.failing.length)out.push('','Failing, and not passing in the last good run either:',...report.failing.map(line));
  if(report.fixed.length)out.push('','Passing again: '+report.fixed.map(id=>'`'+id+'`').join(', '));
  const st=report.stopped;
@@ -129,10 +153,10 @@ export function buildReport({config,run,baseline,spend,accept=false,dryRun=false
  if(newVersion)baseline=null;
  // A run the provider stopped (#709) is neither good, so it never becomes a baseline, nor a regression of the assistant.
  const c=compare(run.results,baseline),status=c.regressions.length&&!accept?'regression':run.stopped?.reason==='infrastructure'?'infrastructure_error':'good';
- return {schema:1,kind:'live-eval',status,accepted:accept&&c.regressions.length>0,mode:dryRun?'dry-run':'live',target,...(target==='hosted'?{version}:{}),...(newVersion?{newBaselineCandidate:true}:{}),syntheticWallet:true,model:config.model,commit,createdAt:now.toISOString(),budgetUsd:config.budgetUsd,attempts:config.attempts,passesNeeded:config.passesNeeded,
+ return {schema:1,kind:'live-eval',status,accepted:accept&&c.regressions.length>0,mode:dryRun?'dry-run':'live',target,...(target==='hosted'?{version}:{}),...(newVersion?{newBaselineCandidate:true}:{}),syntheticWallet:true,model:config.model,commit,createdAt:now.toISOString(),budgetUsd:config.budgetUsd,attempts:config.attempts,passesNeeded:config.passesNeeded,confirmAttempts:config.confirmAttempts||0,
   baseline:baseline?{commit:baseline.commit||null,createdAt:baseline.createdAt||null}:null,
   spend:{usd:+spend.spent().toFixed(5),...spend.usage},...(run.stopped?{stopped:run.stopped}:{}),
-  regressions:c.regressions,failing:c.failing,fixed:c.fixed,notRun:c.notRun,infrastructure:c.infrastructure,cases:c.cases};
+  regressions:c.regressions,failing:c.failing,fixed:c.fixed,unstable:c.unstable,unconfirmed:c.unconfirmed,notRun:c.notRun,infrastructure:c.infrastructure,cases:c.cases};
 }
 
 async function main(){
@@ -178,7 +202,7 @@ async function main(){
   const chat=async payload=>{let metered=false;try{const m=await chatAgent(env,payload,fetch,undefined,{onUsage:x=>{metered=true;spend.record(x);}});if(!metered)spend.unmetered();return m;}catch(error){if(!metered)spend.unmetered();throw error;}};
   runCase=c=>runLiveCase(c,{chat});
  }
- const run=await runLiveEval({config,cases,runCase,spend,log:console.log});
+ const run=await runLiveEval({config,cases,runCase,spend,log:console.log,baseline:target==='hosted'&&baseline?.version!==version?null:baseline});
  const report=buildReport({config,run,baseline,spend,accept:flag('accept'),dryRun,commit:process.env.GITHUB_SHA||null,target,version});
  await mkdir(out,{recursive:true});
  await writeFile(resolve(out,'report.json'),JSON.stringify(report,null,2)+'\n');

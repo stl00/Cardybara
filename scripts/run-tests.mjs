@@ -36,6 +36,7 @@ export const SEPARATE = {
   'tests/first-launch-language-phone.test.mjs': 'test:web',
   'tests/connector-bridge-chrome.test.mjs': 'test:web',
   'tests/connector-bridge-citi-chrome.test.mjs': 'test:web',
+  'tests/connector-sync-chrome.test.mjs': 'test:web',
   // Agent model plumbing and multi-turn evals run with the agent evals.
   'tests/model-client.test.mjs': 'check:agent',
   'tests/agent-scripted-model.test.mjs': 'check:agent',
