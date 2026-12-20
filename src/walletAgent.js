@@ -161,7 +161,7 @@ export function flightCashComparison({args,programmes,valuation,credits}){
   if(row.rate!=='published'||row.toReachMiles?.status!=='computed'){rows.push({...base,status:'rate-not-published',note:'No published transfer rate, so the points spent are unknown and nothing is compared. Do not guess one.'});continue;}
   const point=valuation.programmes.find(v=>v.group===g.programme+'|'+g.region);
   if(!point){rows.push({...base,status:'no-point-value',note:'No value per point is known for this programme, so no cash equivalent is worked out.'});continue;}
-  if(point.currency!==cur){rows.push({...base,status:'currency-mismatch',pointValueCurrency:point.currency,cashFareCurrency:cur,note:'The points are valued in '+point.currency+' and the fare is in '+cur+'. Say the currencies differ and compare nothing; do not convert.'});continue;}
+  if(point.currency!==cur){rows.push({...base,status:'currency-mismatch',pointValueCurrency:point.currency,cashFareCurrency:cur,note:'The points are valued in '+point.currency+' and the fare is in '+cur+'. Say the currencies differ and that no exchange rate is available here, so nothing is compared; do not convert.'});continue;}
   const spend=row.toReachMiles.spend,awardCents=Math.round(spend*point.cents+taxes*CENT),fareCents=Math.round(fare*CENT),taxCents=Math.round(taxes*CENT);
   const side=(cash)=>awardCents<cash?'award-cheaper':awardCents>cash?'cash-cheaper':'equal';
   const net=Math.max(fareCents-creditTotal,0);
@@ -189,7 +189,7 @@ export function stayCashComparison({args,programmes,valuation,credits}){
   if(row.rate!=='published'||row.stay?.status!=='computed'){rows.push({...base,status:'rate-not-published',...(row.rate==='published'&&row.stay?.status?{transferStatus:row.stay.status}:{}),note:'No published transfer rate reaches this award, so the points spent are unknown and nothing is compared. Do not guess one.'});continue;}
   const point=valuation.programmes.find(v=>v.group===g.programme+'|'+g.region);
   if(!point){rows.push({...base,status:'no-point-value',note:'No value per point is known for this programme, so no cash equivalent is worked out.'});continue;}
-  if(point.currency!==cur){rows.push({...base,status:'currency-mismatch',pointValueCurrency:point.currency,cashRateCurrency:cur,note:'The points are valued in '+point.currency+' and the cash rate is in '+cur+'. Say the currencies differ and compare nothing; do not convert.'});continue;}
+  if(point.currency!==cur){rows.push({...base,status:'currency-mismatch',pointValueCurrency:point.currency,cashRateCurrency:cur,note:'The points are valued in '+point.currency+' and the cash rate is in '+cur+'. Say the currencies differ and that no exchange rate is available here, so nothing is compared; do not convert.'});continue;}
   const spend=row.stay.spend,awardCents=Math.round(spend*point.cents),total=row.stay.totalHotelPoints;
   const side=cash=>awardCents<cash?'award-cheaper':awardCents>cash?'cash-cheaper':'equal';
   const net=Math.max(cashCents-creditTotal,0);
