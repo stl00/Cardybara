@@ -57,10 +57,9 @@ export function readAccount(storage,nowMs=Date.now()){
   return {email:typeof v.email==='string'?v.email:'',expiresAt:Number.isFinite(v.expiresAt)?v.expiresAt:null};
  }catch{return null}
 }
-// `mirror(session|null)` lets a platform keep a second copy of the session where its background can read it (the
-// extension's own storage area, src/platform/extension.js). It never throws into the screens.
-const writeSession=(storage,{token,expiresAt},email,mirror)=>{storage.setItem(ACCOUNT_SESSION_KEY,JSON.stringify({token,expiresAt,email}));try{Promise.resolve(mirror?.({token,expiresAt,email})).catch(()=>{});}catch{}accountChanged();};
-const dropSession=(storage,mirror)=>{storage.removeItem(ACCOUNT_SESSION_KEY);try{Promise.resolve(mirror?.(null)).catch(()=>{});}catch{}accountChanged();};
+// The session lives in the page's own storage only; no platform keeps a second copy of it (#1263).
+const writeSession=(storage,{token,expiresAt},email)=>{storage.setItem(ACCOUNT_SESSION_KEY,JSON.stringify({token,expiresAt,email}));accountChanged();};
+const dropSession=storage=>{storage.removeItem(ACCOUNT_SESSION_KEY);accountChanged();};
 const tokenOf=storage=>{try{return JSON.parse(storage.getItem(ACCOUNT_SESSION_KEY))?.token||null}catch{return null}};
 
 /** Turns sync on or off for this device and tells the page, which starts or stops the sync loop. */
@@ -74,7 +73,7 @@ export const syncIsOn=storage=>readSyncState(storage).on;
  * `gateway` is the origin; every call answers `{ok:true,...body}` or `{ok:false,code}` and never throws.
  * `code` is a gateway error code, 'offline' when the request did not get through, or 'error'.
  */
-export function createAccountClient({gateway,storage=globalThis.localStorage,fetchFn=(...a)=>globalThis.fetch(...a),now=()=>Date.now(),win=globalThis.window,mirror=null,credentials=globalThis.navigator?.credentials,webSignIn=null,walletEmpty=async()=>false}){
+export function createAccountClient({gateway,storage=globalThis.localStorage,fetchFn=(...a)=>globalThis.fetch(...a),now=()=>Date.now(),win=globalThis.window,credentials=globalThis.navigator?.credentials,webSignIn=null,walletEmpty=async()=>false}){
  async function call(method,path,body,{auth=false}={}){
   const headers={};
   if(body!==undefined)headers['Content-Type']='application/json';
@@ -89,7 +88,7 @@ export function createAccountClient({gateway,storage=globalThis.localStorage,fet
  }
  const norm=e=>String(e).trim();
  /** A session came back: keep it and answer without the token. */
- const keep=async(r,email)=>{if(r.ok&&typeof r.token==='string'){writeSession(storage,r,email,mirror);await signedInSync(email);return {ok:true,email,expiresAt:r.expiresAt};}return r;};
+ const keep=async(r,email)=>{if(r.ok&&typeof r.token==='string'){writeSession(storage,r,email);await signedInSync(email);return {ok:true,email,expiresAt:r.expiresAt};}return r;};
  /** The account changed: its sync copy is not this device's any more. */
  const forgetSync=()=>setSync(storage,false,win);
  /** Sign-in is the consent point (owner 2026-11-23): sync starts on, from a clean state so another account's base never carries over. */
@@ -124,7 +123,7 @@ export function createAccountClient({gateway,storage=globalThis.localStorage,fet
     let s;try{s=await webSignIn();}catch{return {ok:false,code:'cancelled'};}
     if(typeof s?.token!=='string'||!s.token)return {ok:false,code:'cancelled'};
     const email=typeof s.email==='string'?s.email:'';
-    writeSession(storage,s,email,mirror);await signedInSync(email);
+    writeSession(storage,s,email);await signedInSync(email);
     return {ok:true,email,expiresAt:s.expiresAt};
    }
    const o=await call('POST','/v2/account/passkey/login/options',{});
@@ -174,7 +173,7 @@ export function createAccountClient({gateway,storage=globalThis.localStorage,fet
   changePassword:(currentPassword,newPassword)=>call('POST','/v2/account/password',{currentPassword,newPassword},{auth:true}),
   /**
    * Keeps a device in use signed in (#766): when the stored session has less than RENEW_WINDOW_SECONDS left, one
-   * POST /v2/account/session/renew, and the new expiry is written here and to the platform mirror like a sign-in.
+   * POST /v2/account/session/renew, and the new expiry is written here like a sign-in.
    * Signed out, expired or outside the window: no request. A refusal (401 included) leaves the stored session as it
    * is, so the next signed-in call takes today's signed-out path.
    */
@@ -189,7 +188,7 @@ export function createAccountClient({gateway,storage=globalThis.localStorage,fet
    if(!Number.isFinite(r.expiresAt))return {ok:false,code:'error'};
    // Only if the stored session is still the one renewed (a sign-out or another sign-in may have happened meanwhile).
    if(tokenOf(storage)!==v.token)return {ok:false,code:'unauthorized'};
-   if(r.expiresAt!==v.expiresAt)writeSession(storage,{token:v.token,expiresAt:r.expiresAt},typeof v.email==='string'?v.email:'',mirror);
+   if(r.expiresAt!==v.expiresAt)writeSession(storage,{token:v.token,expiresAt:r.expiresAt},typeof v.email==='string'?v.email:'');
    return {ok:true,renewed:r.expiresAt>v.expiresAt,expiresAt:r.expiresAt};
   },
   /**
@@ -205,13 +204,13 @@ export function createAccountClient({gateway,storage=globalThis.localStorage,fet
   /** Signs out on the server when it can be reached; the session is dropped here either way. Local data is untouched. */
   async signOut(){
    const r=await call('DELETE','/v2/account/session',undefined,{auth:true});
-   dropSession(storage,mirror);forgetSync();
+   dropSession(storage);forgetSync();
    return {ok:true,serverSignedOut:r.ok};
   },
   /** Deletes the server account and its wallet copy. Only after the server says so is the local session dropped; the local wallet is never touched. */
   async deleteAccount(password){
    const r=await call('DELETE','/v2/account',{password},{auth:true});
-   if(r.ok||r.code==='unauthorized'){dropSession(storage,mirror);forgetSync();}
+   if(r.ok||r.code==='unauthorized'){dropSession(storage);forgetSync();}
    return r;
   },
  };

@@ -22,12 +22,12 @@ const entries = html => [...html.matchAll(/data-(nav-key|action)="([^"]+)"/g)].m
 
 test('web: the more pages without connections, then export, import, language and settings', async () => {
   const {render} = await load();
-  assert.deepEqual(entries(render(props(false))), ['nav:rewards', 'nav:catalog', 'nav:guide', 'action:export', 'action:import', 'action:language', 'action:settings']);
+  assert.deepEqual(entries(render(props(false))), ['nav:rewards', 'nav:offers', 'nav:catalog', 'nav:guide', 'action:export', 'action:import', 'action:language', 'action:settings']);
 });
 
 test('where the runtime collects, the bank connections tile is there too', async () => {
   const {render} = await load();
-  assert.deepEqual(entries(render(props(true))).filter(e => e.startsWith('nav:')), ['nav:rewards', 'nav:connections', 'nav:catalog', 'nav:guide']);
+  assert.deepEqual(entries(render(props(true))).filter(e => e.startsWith('nav:')), ['nav:rewards', 'nav:offers', 'nav:connections', 'nav:catalog', 'nav:guide']);
 });
 
 test('the current more page is marked, and the footer links are in the sheet', async () => {
