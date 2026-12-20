@@ -140,14 +140,16 @@ async function scenario(t, {signedIn, sharedDigits = '1234'}) {
     await c.evaluate('location.hash="wallet"');
     await c.until(BANK_AMOUNTS.map(a => `document.body.innerText.includes('${a}')`).join('&&'), 'the fixture amounts on the desktop wallet', 60000);
     if (signedIn) {
-      // The change pushes after a 5 s quiet moment; on a loaded runner give it 40 s, then ask for the sync the "Sync now" link
-      // asks for (the same event) and give that 60 s, so a slow machine is not read as a missing sync.
-      for (let i = 0; i < 400 && !walletDoc().includes('1234.56'); i++) await c.pause(100);
-      if (!walletDoc().includes('1234.56')) {
+      // The readings and the cards they belong to reach the server in separate pushes (each after a 5 s quiet moment), the
+      // amounts first; the phone needs both, so wait for the document to hold the amounts and both bank cards. On a loaded
+      // runner give the auto push 40 s, then ask for the sync the "Sync now" link asks for (the same event) and give that 60 s.
+      const pushed = () => ['1234.56', '67.89', 'Synthetic Rewards', 'Synthetic Cash'].every(x => walletDoc().includes(x));
+      for (let i = 0; i < 400 && !pushed(); i++) await c.pause(100);
+      if (!pushed()) {
         await c.evaluate(`window.dispatchEvent(new Event('cardybara-sync-now'))`);
-        for (let i = 0; i < 600 && !walletDoc().includes('1234.56'); i++) await c.pause(100);
+        for (let i = 0; i < 600 && !pushed(); i++) await c.pause(100);
       }
-      assert.ok(walletDoc().includes('1234.56'), 'the desktop wallet with the bank amounts reached the server');
+      assert.ok(pushed(), 'the desktop wallet with the bank amounts and cards reached the server');
     } else await c.pause(2000);
     out.errors.push(...c.errors.filter(e => !noise(e)));
   }, {dir: env.web, args: env.args, origin: APP_ORIGIN, viewport: DESKTOP, mobile: false, connector: env.ext, language: 'en-US',
