@@ -122,8 +122,6 @@ for old in rules:
         if fhr:
             r['original']['summary'] = 'Complimentary benefits including up to US$100 experience credit for food and beverage or spa when you book Fine Hotels + Resorts through American Express Travel Online; benefits depend on the hotel and booking and are not cash back.'
             r['original']['quotes'].append({'sourceId': 'platinum-hk', 'text': 'Up to US$100 experience credit to use towards food and beverage or spa'})
-        else:
-            r['original']['quotes'][0]['text'] = r['original']['quotes'][0]['text']
         stamp(r)
         replaced[old['revisionId']] = r
 
