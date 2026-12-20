@@ -73,7 +73,9 @@ def classify(r):
     if cat == 'lounge':
         return 'access', 'rule'
     if re.search(r'appreciation bonus|engagement bonus', t) or s == 'cashplus':
-        return 'cash-bonus', 'rule'
+        # A bonus the quotes say is paid as a card statement credit is a statement credit; one paid elsewhere
+        # (e.g. into a linked cash account) is a cash bonus, which does not derive `credit`.
+        return ('statement-credit' if re.search(r'statement credit', q, re.I) else 'cash-bonus'), 'rule'
     if re.search(r'^complimentary (dashpass|apple)|soho friends', t):
         return 'subscription', 'rule'
     if re.search(r'priority pass|admirals club membership|united club membership|sky club|lounge', t) and not re.search(r'\$\d+ off', t):
@@ -89,7 +91,7 @@ def classify(r):
     if re.search(r'bonus points|bonus miles|anniversary (bonus |miles|points|avios)|points on |accelerator|local spending|rewards bonus|earning bonus|preferred rewards|rewardcash|bonus per|better-together|prime card bonus|choice category boost|\d+x |mobile payment rewards|relationship|housing', t) or s in ('first-year', 'housing-points', 'balance-bonus', 'extra-rc', 'local-bonus', 'accelerator', 'mobile', 'smartly-earning-bonus', 'relationship-bonus', 'bonus-per-stay', 'stay-bonus'):
         return 'earning-boost', 'rule'
     if s == 'gift-card':
-        return 'cash-bonus', 'rule'
+        return 'certificate', 'rule'
     if WALLET.search(t) or WALLET.search(q):
         return 'wallet-credit', 'rule'
     if re.search(r'checked bag|boarding|concierge|premier access|lifestyle collection|premier collection|the edit|fine hotels|hotel collection|room rate|property credit|bag', t) and not re.search(r'credit', t):
@@ -146,6 +148,8 @@ def unlock_for(r):
             return {'type': 'link-card'}
         if e == 'not-required':
             return {'type': 'automatic'}
+    if re.search(r'\bCashPlus account\b', q):
+        return {'type': 'relationship'}
     if t.get('requiresEnrollment') is True:
         return {'type': 'enrollment'}
     if re.search(r'\benroll|\bregister|\bsign up for|\bactivate\b', q, re.I):
@@ -217,6 +221,57 @@ def facets_for(r):
     return f, category, cov, reason
 
 
+# Golden-row fixes (epic #1242 table) that the facet pass alone does not make. Each is its own revision after the
+# facet revision and is backed by a quote the rule already carries; nothing is read from outside the repository.
+UBER_CASH = 'rule.amex-us-us-the-platinum-card.uber-cash'
+COSTCO = 'citi-us-costco-anywhere-visa-business-card-by-citi'
+DUPLICATE = f'rule.{COSTCO}.purchase-protection'
+PROTECTION = f'rule.{COSTCO}.protection-purchase-protection'
+
+
+def next_revision(prev):
+    new = copy.deepcopy(prev)
+    new['revision'] = prev['revision'] + 1
+    new['revisionId'] = f"{prev['id']}@{REVISION_DATE}.{new['revision']}"
+    new['supersedes'] = prev['revisionId']
+    return new
+
+
+def golden_fixes(out):
+    """Row 11: Platinum Uber Cash December bonus as a month schedule (its quote: $15 each month plus a bonus $20 in
+    December). Row 17: the Costco membership purchase-protection rule duplicates the protection rule; it is withdrawn
+    in favour of that rule, which first takes over the duplicate's longer quote so no issuer wording leaves the
+    current knowledge."""
+    ids = {r['revisionId'] for r in out}
+    head = {}
+    for r in out:
+        if r['id'] not in head or head[r['id']]['revision'] < r['revision']:
+            head[r['id']] = r
+    added = []
+    u = head[UBER_CASH]
+    if 'monthlyAmounts' not in u['terms']:
+        assert any('plus a bonus $20 in December' in q['text'] for q in u['original']['quotes'])
+        assert u['terms']['amount'] == 15 and u['terms']['period'] == 'calendar-month'
+        new = next_revision(u)
+        new['terms']['monthlyAmounts'] = [15] * 11 + [35]
+        added.append(new)
+    d, p = head[DUPLICATE], head[PROTECTION]
+    if d['status'] != 'withdrawn':
+        quotes = p['original']['quotes']
+        missing = [q for q in d['original']['quotes'] if q not in quotes]
+        if missing:
+            new = next_revision(p)
+            new['original']['quotes'] = quotes + copy.deepcopy(missing)
+            added.append(new)
+        new = next_revision(d)
+        new['status'] = 'withdrawn'
+        new['terms']['replacedByRuleId'] = PROTECTION
+        added.append(new)
+    assert not ids & {r['revisionId'] for r in added}
+    out.extend(added)
+    return len(added)
+
+
 def main():
     report = {'fallback': [], 'unknownForm': [], 'categoryMoves': {}}
     moves = Counter()
@@ -243,9 +298,10 @@ def main():
             report['unknownForm'].append(r['id'])
         if reason != 'rule':
             report['fallback'].append({'id': r['id'], 'form': f['form'], 'reason': reason})
+    fixes = golden_fixes(out)
     path.write_text(json.dumps(out, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     report['categoryMoves'] = dict(moves)
-    print(f'new revisions: {n}')
+    print(f'new revisions: {n} facet, {fixes} golden-row fixes')
     for k, v in sorted(moves.items()):
         print(' ', k, v)
     print('unknown form:', len(report['unknownForm']), 'fallback:', len(report['fallback']))

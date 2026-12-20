@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ruleRevisions} from '../src/knowledge.js';
-// Epic #1242 golden examples. Rows 9, 10, 12-16, 19-21 are asserted on the rule's "Should be" facets; row 18 and
-// row 17 are asserted as described below; rows 11, 22 and 23 are test.todo because their data is out of this PR's scope
-// (schedule #1248, earning #1250). HK structures such as vacation credits, quotas and accelerators are #1247; the three HK
-// fee rows that this backfill already reclassifies (6, 7, 8) are asserted too.
+// Epic #1242 golden examples. Rows 9-16 and 19-21 are asserted on the rule's "Should be" facets; rows 11, 17 and 18
+// are asserted as described below. Rows 22 and 23 are earning rules whose fields (caps, basis, activation) do not
+// exist in the schema yet; they were split from #1245 into #1314 (after #1250) and stay test.todo until then. HK
+// structures such as vacation credits, quotas and accelerators are #1247; the three HK fee rows that this backfill
+// already reclassifies (6, 7, 8) are asserted too.
 const current=id=>ruleRevisions('rule.'+id).filter(r=>r.status==='published').at(-1);
 const facetsOf=id=>current(id).facets;
 const GOLDEN=[
@@ -17,7 +18,7 @@ const GOLDEN=[
  {n:14,id:'amex-us-us-delta-skymiles-gold-card.delta-flight',category:'credit',form:'statement-credit',unlock:'spend-threshold'},
  {n:15,id:'chase-us-ihg-one-rewards-premier-select-credit-card.food-beverage',category:'credit',form:'statement-credit',period:'calendar-quarter'},
  {n:16,id:'amex-us-us-hilton-honors-aspire-card.property',category:'credit',form:'statement-credit',period:'per-stay'},
- {n:19,id:'amex-us-us-morgan-stanley-platinum-card.cashplus',category:'credit',form:'cash-bonus'},
+ {n:19,id:'amex-us-us-morgan-stanley-platinum-card.cashplus',category:'promo',form:'cash-bonus',unlock:'relationship'},
  {n:20,id:'bilt-us-bilt-palladium-card.bilt-cash',category:'credit',form:'wallet-credit'},
  {n:21,id:'chase-us-united-quest.award-discount',category:'promo',form:'redemption-discount'},
  {n:6,id:'hsbc-hk-hk-visa-gold-card.fee-waiver',category:'fee',form:'fee-waiver'},
@@ -55,16 +56,28 @@ test('golden #18 capital-one quicksilver no foreign fee is a withdrawn benefit p
  assert.equal(fee.terms.rate,0);
  assert.equal(fee.facets,undefined);
 });
-// Row 17: the Costco Citi `purchase-protection` membership rule duplicates the existing `protection-purchase-protection`
-// rule, which already is the "Should be" (form protection + coverage). The duplicate stays an account-feature until a
-// withdrawal decision is made (issue comment on #1245).
-test('golden #17 costco purchase protection is carried by the protection rule with coverage',()=>{
- const r=current('citi-us-costco-anywhere-visa-business-card-by-citi.protection-purchase-protection');
+// Row 11: Platinum Uber Cash carries the December bonus as a month schedule, like the Morgan Stanley Platinum.
+test('golden #11 amex platinum uber-cash has a December bonus month schedule',()=>{
+ const r=current('amex-us-us-the-platinum-card.uber-cash');
+ assert.equal(r.terms.period,'calendar-month');
+ assert.equal(r.terms.amount,15);
+ assert.deepEqual(r.terms.monthlyAmounts,[...Array(11).fill(15),35]);
+ assert.deepEqual(r.terms.monthlyAmounts,current('amex-us-us-morgan-stanley-platinum-card.uber').terms.monthlyAmounts);
+ assert.ok(r.original.quotes.some(q=>q.text.includes('$15 in Uber Cash each month, plus a bonus $20 in December')));
+});
+// Row 17: the Costco Citi `purchase-protection` membership rule duplicated `protection-purchase-protection`, which
+// already is the "Should be" (form protection + coverage). The duplicate is withdrawn in favour of it, and the
+// protection rule now carries the duplicate's quote too, so no issuer wording leaves the current knowledge.
+test('golden #17 costco purchase protection is one protection rule with coverage; the membership duplicate is withdrawn',()=>{
+ const base='citi-us-costco-anywhere-visa-business-card-by-citi';
+ const dup=ruleRevisions(`rule.${base}.purchase-protection`).at(-1);
+ assert.equal(dup.status,'withdrawn');
+ assert.equal(dup.terms.replacedByRuleId,`rule.${base}.protection-purchase-protection`);
+ const r=current(base+'.protection-purchase-protection');
  assert.equal(r.category,'protection');
  assert.equal(r.facets.form,'protection');
  assert.equal(r.terms.coverage.type,'purchase-protection');
+ for(const q of dup.original.quotes)assert.ok(r.original.quotes.some(x=>x.sourceId===q.sourceId&&x.text===q.text),q.text);
 });
-test.todo('golden #17 the duplicate Costco membership purchase-protection rule is withdrawn (needs a withdrawal decision)');
-test.todo('golden #11 amex platinum uber-cash has a December bonus month schedule (schedule row, #1248)');
-test.todo('golden #22 amex gold earning has spendCap, basis and quotes (earning row, #1250)');
-test.todo('golden #23 chase freedom flex rotating 5% has requiresActivation (earning row, #1250)');
+test.todo('golden #22 amex gold earning has spendCap, basis and quotes (split to #1314, after #1250)');
+test.todo('golden #23 chase freedom flex rotating 5% has requiresActivation (split to #1314, after #1250)');
