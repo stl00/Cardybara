@@ -20,7 +20,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {withPhone} from './helpers/mobile-chrome.mjs';
 import {staticHandler} from '../scripts/web-chrome.mjs';
-import {dropCitiClosing, CITI_HOSTS} from '../scripts/e2e-extension.mjs';
+import {dropCitiClosing, CITI_HOSTS, CITI_LOGIN_PHASES, citiRewardsProblem, findGuide, stubGuideOn} from '../scripts/e2e-extension.mjs';
 import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
 import {reportProblems} from '../extension-next/bridge.js';
 import {APP_ORIGIN} from '../src/extensionSignIn.js';
@@ -88,6 +88,19 @@ const connectorReady = `!!document.querySelector('.page-connections .connection-
 const entryNames = `[...document.querySelectorAll('.account-connection .ant-card-head')].map(h=>h.textContent)`;
 const clickConnect = bank => `(()=>{const want=${bankWords};const card=[...document.querySelectorAll('.account-connection')].find(c=>c.querySelector('.ant-card-head')?.textContent.includes(${JSON.stringify(bank)}));const b=card&&[...card.querySelectorAll('button')].find(b=>want.includes(b.textContent.trim()));if(!b)return false;b.click();return true;})()`;
 const clickButton = text => `(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&b.textContent.includes(${JSON.stringify(text)}));if(!b||b.disabled)return false;b.click();return true;})()`;
+// The reading guide the connector draws on a bank page sits in a closed shadow root; the debugging protocol reaches it with pierce.
+// Returns {phase, stop} for the guide on the page behind `sessionId`, or null when the guide or its stop button is missing.
+async function guideOn(c, sessionId) {
+  const found = findGuide((await c.browser('DOM.getDocument', {depth: -1, pierce: true}, sessionId)).root);
+  if (!found) return null;
+  const phase = await c.browser('DOM.resolveNode', {backendNodeId: found.phase.backendNodeId}, sessionId);
+  const text = await c.browser('Runtime.callFunctionOn', {objectId: phase.object.objectId, functionDeclaration: 'function(){return this.textContent}', returnByValue: true}, sessionId);
+  return {phase: text.result.value || '', stop: found.stop.backendNodeId};
+}
+// The three languages' words for the reward tag and its not-collected note, from the PWA's own dictionary.
+const REWARD_WORDS = {reward: ['积分', '積分', 'Points'], notCollected: ['此版本不采集', '此版本不採集', 'Not collected in this version']};
+const citiConnection = `(()=>{const c=[...document.querySelectorAll('.account-connection')].find(c=>c.querySelector('.ant-card-head')?.textContent.includes('Citi'));if(!c||!c.querySelector('.bank-card-coverage'))return null;const text=s=>[...c.querySelectorAll(s)].map(t=>t.innerText.trim());return {bank:text('.bank-section-progress .ant-tag'),cards:text('.bank-card-coverage .ant-tag')};})()`;
+const buttonShown = text => `[...document.querySelectorAll('button')].some(b=>b.offsetParent&&b.textContent.includes(${JSON.stringify(text)}))`;
 const errors = c => c.errors.filter(e => !/favicon|ERR_NAME_NOT_RESOLVED|net::/.test(e));
 
 // Connects Citi US from the PWA, signs in on the synthetic page as the owner would, and checks each card in the wallet.
@@ -111,7 +124,23 @@ async function readCitiFromPwa(env, t) {
     const onBank = async expression => (await c.browser('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true}, sessionId)).result.value;
     for (let i = 0; i < 200 && !(await onBank('!!document.getElementById("sign-in")')); i++) await c.pause(100);
     assert.equal(await onBank('!!document.getElementById("sign-in")'), true, 'the synthetic sign-in form');
+    // #867: the reading guide is on the www sign-in page, in its needs-login phase.
+    assert.equal(await onBank('location.hostname'), 'www.citi.com', 'the sign-in page is on www.citi.com');
+    let signInGuide = null;
+    for (let i = 0; i < 200 && !signInGuide; i++) { const g = await guideOn(c, sessionId); if (g && CITI_LOGIN_PHASES.includes(g.phase)) signInGuide = g; else await c.pause(100); }
+    assert.ok(signInGuide, 'the reading guide with a needs-login phase on www.citi.com');
     await onBank('document.getElementById("sign-in").click()');
+    // The sign-in moves the tab to online.citi.com, where the guide must come back while the cards are read.
+    let onlineGuide = null;
+    for (let i = 0; i < 300 && !onlineGuide; i++) {
+      for (const tab of (await citiTabs()).filter(x => new URL(x.url).hostname === 'online.citi.com')) {
+        const {sessionId: s} = await c.browser('Target.attachToTarget', {targetId: tab.targetId, flatten: true});
+        try { onlineGuide = await guideOn(c, s); } catch { /* the page is still loading */ } finally { await c.browser('Target.detachFromTarget', {sessionId: s}).catch(() => {}); }
+        if (onlineGuide) break;
+      }
+      if (!onlineGuide) await c.pause(100);
+    }
+    assert.ok(onlineGuide, 'the reading guide on online.citi.com');
     // The readings reach the PWA's wallet through the bridge.
     await c.browser('Target.activateTarget', {targetId: await pwaTarget()});
     await c.evaluate('location.hash="wallet"');
@@ -145,6 +174,49 @@ async function readCitiFromPwa(env, t) {
     assert.ok(second.labels.some(l => statementLabel.test(l)), 'a statement date row on the second card: ' + JSON.stringify(second.labels));
     assert.match(second.text, /2030-11-26|Nov 26|11-26|11月26/, 'the statement date of the second card');
     await closeDrawer();
+    // #827: the Citi connection and both cards show rewards as not collected, the reward section is not_collected and no reward is read.
+    await c.evaluate('location.hash="connections"');
+    await c.until(`!!(${citiConnection})`, 'the Citi US connection with its card coverage', 20000);
+    const tags = await c.evaluate(citiConnection);
+    assert.equal(citiRewardsProblem(tags, REWARD_WORDS), null, JSON.stringify(tags));
+    // The bank's reward tag carries the note only for the `not_collected` section status (src/BankConnections.jsx), so the check above is that status.
+    const rewardRows = await c.evaluate(`(JSON.parse(localStorage.getItem('cardybara-reward-readings-v1')||'null')?.rows||[]).filter(r=>r.bank==='Citi US').length`);
+    assert.equal(rewardRows, 0, 'the wallet holds no reward reading for a Citi card');
+    // #867: after the session lapses, a refresh waits for a sign-in; stopping from the guide cancels the run and keeps the records.
+    const sorted = v => Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v;
+    // The readings kept (each card's patches); the attempt time of the new run moves and is not a reading.
+    const liveOf = async () => JSON.stringify(sorted(await c.evaluate(`(JSON.parse(localStorage.getItem('cardybara-bank-live-v1')||'{}')['Citi US']?.patches||[])`)));
+    const before = await liveOf();
+    for (const tab of await citiTabs()) {
+      const {sessionId: s} = await c.browser('Target.attachToTarget', {targetId: tab.targetId, flatten: true});
+      await c.browser('Runtime.evaluate', {expression: 'sessionStorage.removeItem("synthetic-signed-in");location.reload();true'}, s).catch(() => {});
+      await c.browser('Target.detachFromTarget', {sessionId: s}).catch(() => {});
+    }
+    await c.browser('Target.activateTarget', {targetId: await pwaTarget()});
+    await c.until(`(()=>{const c=[...document.querySelectorAll('.account-connection')].find(c=>c.querySelector('.ant-card-head')?.textContent.includes('Citi'));const b=c&&[...c.querySelectorAll('button')].find(b=>b.textContent.trim()==='刷新银行');if(!b||b.disabled)return false;b.click();return true;})()`, 'the Citi refresh button', 20000);
+    let stopTab = null, stopSession = null;
+    for (let i = 0; i < 300 && !stopTab; i++) {
+      for (const tab of await citiTabs()) {
+        const {sessionId: s} = await c.browser('Target.attachToTarget', {targetId: tab.targetId, flatten: true});
+        let g = null;
+        try { g = (await c.browser('Runtime.evaluate', {expression: '!!document.getElementById("sign-in")', returnByValue: true}, s)).result.value && await guideOn(c, s); } catch { /* loading */ }
+        if (g && CITI_LOGIN_PHASES.includes(g.phase)) { stopTab = {tab, g}; stopSession = s; break; }
+        await c.browser('Target.detachFromTarget', {sessionId: s}).catch(() => {});
+      }
+      if (!stopTab) await c.pause(100);
+    }
+    assert.ok(stopTab, 'the reading guide waits for a sign-in on a Citi page');
+    // The guide mounts again when the reloaded page finishes loading, so the stop button is found afresh for each press.
+    const cancelled = `!(${buttonShown('停止本轮刷新')})&&document.querySelector('.page-connections')?.innerText.includes('已取消')`;
+    let stopped = false;
+    for (let i = 0; i < 100 && !stopped; i++) {
+      const g = await guideOn(c, stopSession).catch(() => null);
+      if (g) { const node = await c.browser('DOM.resolveNode', {backendNodeId: g.stop}, stopSession).catch(() => null); if (node) await c.browser('Runtime.callFunctionOn', {objectId: node.object.objectId, functionDeclaration: 'function(){this.click()}'}, stopSession).catch(() => {}); }
+      for (let k = 0; k < 10 && !stopped; k++) { stopped = await c.evaluate(cancelled); if (!stopped) await c.pause(100); }
+    }
+    await c.browser('Target.activateTarget', {targetId: await pwaTarget()});
+    await c.until(`!(${buttonShown('停止本轮刷新')})&&document.querySelector('.page-connections')?.innerText.includes('已取消')`, 'the Citi run cancelled from the guide, shown on the PWA', 20000);
+    assert.equal(await liveOf(), before, 'the Citi records are kept after the stop');
     targets.push(...(await c.browser('Target.getTargets')).targetInfos);
     assert.deepEqual(errors(c), [], 'no page errors');
   }, opts(env, {origin: APP_ORIGIN, connector: env.ext, onEvent: m => { if (m.method === 'Target.targetCreated') targets.push(m.params.targetInfo); }}));
@@ -249,6 +321,22 @@ for (const [name, mutate, fails] of [
   }, /the due date: /],
 ]) {
   test(`mutation: a connector that ${name} fails the PWA Citi flow`, {skip, timeout: 300000}, async t => {
+    const env = await setup(t, {mutate});
+    await assert.rejects(readCitiFromPwa(env, t), fails);
+  });
+}
+
+// #1283 negative controls for the two new checks: the same flow against a connector that reads a Citi reward, and against one with no
+// guide on online.citi.com.
+for (const [name, mutate, fails] of [
+  ['records a Citi reward reading', async dir => {
+    const file = join(dir, 'mvp.js'), rule = "const readCards=new Set(items.filter(i=>i.kind==='reward').map(i=>i.cardId));", text = await readFile(file, 'utf8');
+    assert.equal(text.split(rule).length - 1, 1, 'the reward coverage line is in the packaged mvp.js once');
+    await writeFile(file, text.replace(rule, "const readCards=new Set([...items.filter(i=>i.kind==='reward').map(i=>i.cardId),...cards.filter(c=>c.bank==='Citi US').map(c=>c.id)]);"));
+  }, /connection does not show its rewards as not collected|cards do not both show/],
+  ['shows no reading guide on online.citi.com', dir => stubGuideOn(dir, 'online.citi.com'), /the reading guide on online\.citi\.com/],
+]) {
+  test(`negative control: a connector that ${name} fails the PWA Citi flow`, {skip, timeout: 300000}, async t => {
     const env = await setup(t, {mutate});
     await assert.rejects(readCitiFromPwa(env, t), fails);
   });
