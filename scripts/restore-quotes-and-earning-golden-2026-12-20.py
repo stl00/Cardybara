@@ -3,13 +3,15 @@
 
 1. Quotes: where a rule's latest revision no longer carries a quote that an earlier revision had, a new
    superseding revision appends that quote verbatim (and cites its source again). Nothing else changes.
-2. Row 22 (Amex Gold restaurants and U.S. supermarkets): a revision adds the issuer's verbatim earning
-   sentence (from the `gold-us-earn` page, re-read 2026-12-20), then one adds `spendCap` in the shape
-   Freedom Flex already uses and `facets.scope.basis: unknown` (the sentence states no basis).
-3. Row 23 (Freedom Flex rotating 5%): a revision records the quote the rule already carries in
-   `content.sourceText`, then one adds `facets.unlock: activation-each-period`, which that quote states.
+2. Row 22 (Amex Gold restaurants and U.S. supermarkets): a revision adds an `original` (these rules had none) with
+   the issuer's earning sentence, then one adds `spendCap` in the shape Freedom Flex already uses and
+   `facets.scope.basis: unknown` (the sentence states no basis). The sentences were read on 2026-12-20 from the
+   signed-out issuer page https://www.americanexpress.com/en-us/account/get-started/gold/earn-rewards
+   (source `gold-us-earn`); the restaurant quote stops at "per calendar year", the part confirmed verbatim.
+3. Row 23 (Freedom Flex rotating 5%): a revision adds `facets.unlock: activation-each-period`, which the quote the
+   rule already carries in `content.sourceText` states. No new text.
 
-Offline and idempotent: reads and writes only rules.json.
+The script itself is offline and idempotent: it reads and writes only rules.json.
 """
 import copy
 import json
@@ -70,7 +72,7 @@ HOW = ['Check the card, region and current official terms first.', CAP_NOTE,
 for suffix, title, cap, quote in [
     ('earning-restaurant', 'Restaurants worldwide', 50000,
      'Earn 4X Membership Rewards® points when you dine at restaurants worldwide on up to $50,000 in purchases '
-     'per calendar year with the American Express® Gold Card.'),
+     'per calendar year'),
     ('earning-supermarket', 'U.S. supermarkets', 25000,
      'Earn 4X Membership Rewards® points at U.S. supermarkets on up to $25,000 in purchases per calendar year.'),
 ]:
@@ -92,16 +94,7 @@ for suffix, title, cap, quote in [
 # 3. Freedom Flex rotating categories.
 FLEX = 'rule.chase-us-chase-freedom-flex-credit-card.earning-0'
 if 'facets' not in chains[FLEX][-1]:
-    r = revise(FLEX)
-    quote = r['content']['sourceText']
-    assert quote.startswith('Activate each quarter')
-    r['original'] = original(
-        'Quarterly rotating categories', 'Activate each quarter; 5% on up to $1,500 combined, then 1%.',
-        ['Check the card, current official terms and conditions first.',
-         'Activate each quarter; 5% on up to $1,500 combined, then 1%.',
-         'Your eligibility, activation and remaining cap are not verified; the knowledge base does not act for you.'],
-        r['evidence']['sourceIds'][0], quote)
-    r['content']['translatedFrom'] = 'en-US'
+    assert chains[FLEX][-1]['content']['sourceText'].startswith('Activate each quarter')
     r = revise(FLEX)
     r['facets'] = {'unlock': {'type': 'activation-each-period'}}
 

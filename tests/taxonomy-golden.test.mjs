@@ -93,5 +93,5 @@ test('golden #23 chase freedom flex rotating 5% requires activation each quarter
  const r=current('chase-us-chase-freedom-flex-credit-card.earning-0');
  assert.equal(r.facets.unlock.type,'activation-each-period');
  assert.equal(r.terms.spendCap.period,'calendar-quarter');
- assert.ok(r.original.quotes.some(q=>q.text.startsWith('Activate each quarter to earn 5%')));
+ assert.ok(r.content.sourceText.startsWith('Activate each quarter to earn 5%'));
 });

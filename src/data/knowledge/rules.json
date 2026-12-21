@@ -270197,7 +270197,7 @@
       "quotes": [
         {
           "sourceId": "gold-us-earn",
-          "text": "Earn 4X Membership Rewards® points when you dine at restaurants worldwide on up to $50,000 in purchases per calendar year with the American Express® Gold Card."
+          "text": "Earn 4X Membership Rewards® points when you dine at restaurants worldwide on up to $50,000 in purchases per calendar year"
         }
       ]
     }
@@ -270285,7 +270285,7 @@
       "quotes": [
         {
           "sourceId": "gold-us-earn",
-          "text": "Earn 4X Membership Rewards® points when you dine at restaurants worldwide on up to $50,000 in purchases per calendar year with the American Express® Gold Card."
+          "text": "Earn 4X Membership Rewards® points when you dine at restaurants worldwide on up to $50,000 in purchases per calendar year"
         }
       ]
     },
@@ -270498,8 +270498,7 @@
         "先核对卡种、当前官方条款和适用条件。",
         "每季须激活，合计前1,500美元；之后按1%。",
         "个人资格、登记和剩余额度未核实；知识库不代办操作。"
-      ],
-      "translatedFrom": "en-US"
+      ]
     },
     "terms": {
       "multiplier": 5,
@@ -270542,110 +270541,6 @@
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge",
-    "original": {
-      "lang": "en-US",
-      "title": "Quarterly rotating categories",
-      "summary": "Activate each quarter; 5% on up to $1,500 combined, then 1%.",
-      "howToUse": [
-        "Check the card, current official terms and conditions first.",
-        "Activate each quarter; 5% on up to $1,500 combined, then 1%.",
-        "Your eligibility, activation and remaining cap are not verified; the knowledge base does not act for you."
-      ],
-      "quotes": [
-        {
-          "sourceId": "card-chase-us-chase-freedom-flex-credit-card",
-          "text": "Activate each quarter to earn 5% cash back on up to $1,500 in combined purchases"
-        }
-      ]
-    }
-  },
-  {
-    "id": "rule.chase-us-chase-freedom-flex-credit-card.earning-0",
-    "revision": 3,
-    "revisionId": "rule.chase-us-chase-freedom-flex-credit-card.earning-0@2026-12-20.3",
-    "supersedes": "rule.chase-us-chase-freedom-flex-credit-card.earning-0@2026-12-20.2",
-    "status": "published",
-    "kind": "earning-rate",
-    "productIds": [
-      "chase-us-chase-freedom-flex-credit-card"
-    ],
-    "market": {
-      "country": "US",
-      "issuer": "Chase"
-    },
-    "category": "earning",
-    "scenarioIds": [
-      "reward-redemption"
-    ],
-    "programmeIds": [],
-    "content": {
-      "title": "每季轮换类别",
-      "summary": "每季须激活，合计前1,500美元；之后按1%。",
-      "sourceText": "Activate each quarter to earn 5% cash back on up to $1,500 in combined purchases",
-      "howToUse": [
-        "先核对卡种、当前官方条款和适用条件。",
-        "每季须激活，合计前1,500美元；之后按1%。",
-        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
-      ],
-      "translatedFrom": "en-US"
-    },
-    "terms": {
-      "multiplier": 5,
-      "unit": "cashback-percent",
-      "spendCategory": "每季轮换类别",
-      "spendCap": {
-        "amount": 1500,
-        "currency": "USD",
-        "period": "calendar-quarter"
-      },
-      "creditedSpendMayNotEarn": null
-    },
-    "validity": {
-      "effectiveFrom": null,
-      "effectiveThrough": null,
-      "enrollBy": null
-    },
-    "conditions": {
-      "coverage": "partial",
-      "all": [],
-      "unparsedText": "每季须激活，合计前1,500美元；之后按1%。"
-    },
-    "evidence": {
-      "sourceIds": [
-        "card-chase-us-chase-freedom-flex-credit-card"
-      ],
-      "checkedAt": "2026-11-04",
-      "verification": "official-summary",
-      "supports": [
-        "content.summary",
-        "content.sourceText",
-        "terms",
-        "validity"
-      ],
-      "fullTermsReviewed": false
-    },
-    "review": {
-      "checkedAt": "2026-11-04",
-      "reviewAfter": "2027-02-02",
-      "state": "reviewed-summary"
-    },
-    "personalState": "not-in-public-knowledge",
-    "original": {
-      "lang": "en-US",
-      "title": "Quarterly rotating categories",
-      "summary": "Activate each quarter; 5% on up to $1,500 combined, then 1%.",
-      "howToUse": [
-        "Check the card, current official terms and conditions first.",
-        "Activate each quarter; 5% on up to $1,500 combined, then 1%.",
-        "Your eligibility, activation and remaining cap are not verified; the knowledge base does not act for you."
-      ],
-      "quotes": [
-        {
-          "sourceId": "card-chase-us-chase-freedom-flex-credit-card",
-          "text": "Activate each quarter to earn 5% cash back on up to $1,500 in combined purchases"
-        }
-      ]
-    },
     "facets": {
       "unlock": {
         "type": "activation-each-period"
