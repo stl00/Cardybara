@@ -32,43 +32,32 @@ function quoteLosses(rev,prev){
  const kept=(rev.original?.quotes||[]).map(q=>JSON.stringify(q));
  return (prev.original?.quotes||[]).filter(q=>!kept.includes(JSON.stringify(q)));
 }
-// Earlier revisions already on main before the facet backfill (issuer page re-read, 2026-11-16 to 2026-12-08)
-// re-worded or replaced a quote. Revisions are immutable, so they cannot be fixed; each is pinned here to the exact
-// quotes it lost, so the list tolerates only those known losses. A new loss, an extra loss on a listed revision, a
-// listed revision that carries facets or is dated on or after the backfill, all fail.
+// Revisions are immutable, and some written before the facet backfill re-worded a quote of their predecessor. Their
+// wording was restored by later revisions, so two checks hold with no exceptions by rule or revision:
+// the latest revision of every rule carries every quote any earlier revision had, and every revision from the backfill
+// date on keeps every quote of the revision it supersedes (so a new revision cannot drop one and restore it later).
 const BACKFILL_DATE='2026-12-20';
-const REWORDED_BEFORE_BACKFILL=new Map([
- ['rule.amex-us-us-hilton-honors-aspire-card.flight@2026-12-18.3',['coupon-aspire-flight-20261029|However, the total amount of statement credits','coupon-aspire-flight-20261029|Eligible purchases do not include purchases of: charter flights']],
- ['rule.amex-us-us-hilton-honors-aspire-card.resort@2026-12-18.3',['coupon-aspire-resort-20261029|Basic Hilton Honors American Express Aspire Card Members can receive']],
- ['rule.amex-us-us-american-express-gold-card.trip-delay@2026-11-16.2',['card-amex-us-us-american-express-gold-card|Trip Delay Insurance']],
- ['rule.amex-us-us-american-express-gold-card.rental@2026-11-16.2',['card-amex-us-us-american-express-gold-card|Car Rental Loss and Damage Insurance']],
- ['rule.amex-us-us-the-platinum-card.rental@2026-12-02.2',['card-amex-us-us-the-platinum-card|Car Rental Loss and Damage Insurance']],
- ['rule.barclays-us-wyndham-rewards-earner-premier-card.meal-delivery@2026-12-04.2',['card-barclays-us-wyndham-rewards-earner-premier-card|up to $10 per month and $120 in the aggregate per calendar year.']],
- ['rule.barclays-us-jetblue-business-card.foreign-transaction-fee@2026-12-04.2',['ftf-barclays-us-jetblue-business-card|No foreign transaction fees on international purchases.']],
- ['rule.amex-us-us-american-express-gold-card.purchase-protection@2026-12-08.2',['card-amex-us-us-american-express-gold-card-benefits|Coverage Limits Apply']],
-]);
-// A pin is `sourceId|start of the lost quote text`.
-const matchesPin=(q,pin)=>{const i=pin.indexOf('|');return q.sourceId===pin.slice(0,i)&&q.text.startsWith(pin.slice(i+1));};
-test('no superseding revision drops or edits a quote of the revision it supersedes',()=>{
+test('the latest revision of every rule carries every quote of every earlier revision',()=>{
+ let checked=0;
+ for(const r of rules){
+  const head=latest.get(r.id);
+  if(r===head)continue;
+  assert.deepEqual(quoteLosses(head,r),[],`${head.revisionId}: quote of ${r.revisionId} dropped or edited`);
+  checked++;
+ }
+ assert.ok(checked>1000);
+});
+test('no superseding revision from the backfill on drops or edits a quote of the revision it supersedes',()=>{
  let checked=0;
  for(const r of rules){
   if(!r.supersedes)continue;
   const prev=byRevision.get(r.supersedes);
   assert.ok(prev,r.revisionId+' supersedes an unknown revision');
-  const lost=quoteLosses(r,prev);
-  const pins=REWORDED_BEFORE_BACKFILL.get(r.revisionId);
-  if(pins){
-   assert.ok(r.revisionId.split('@')[1]<BACKFILL_DATE&&!r.facets,r.revisionId+' is not an earlier, pre-backfill revision');
-   assert.equal(lost.length,pins.length,r.revisionId+': lost quotes differ from the pinned ones');
-   for(const pin of pins)assert.ok(lost.some(q=>matchesPin(q,pin)),r.revisionId+': pinned loss not found: '+pin);
-  }
-  else assert.deepEqual(lost,[],r.revisionId+': quote dropped or edited');
+  if(r.revisionId.split('@')[1]<BACKFILL_DATE)continue;
+  assert.deepEqual(quoteLosses(r,prev),[],r.revisionId+': quote dropped or edited');
   checked++;
  }
- assert.ok(checked>1000);
-});
-test('the pinned list of earlier quote losses stays closed',()=>{
- assert.equal(REWORDED_BEFORE_BACKFILL.size,8,'do not add revisions here; a new revision must carry every quote');
+ assert.ok(checked>900);
 });
 test('facet backfill revisions carry original, evidence and content verbatim',()=>{
  let checked=0;

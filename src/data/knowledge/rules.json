@@ -269172,5 +269172,1484 @@
         "type": "unknown"
       }
     }
+  },
+  {
+    "id": "rule.amex-us-us-hilton-honors-aspire-card.resort",
+    "revision": 5,
+    "revisionId": "rule.amex-us-us-hilton-honors-aspire-card.resort@2026-12-20.5",
+    "supersedes": "rule.amex-us-us-hilton-honors-aspire-card.resort@2026-12-20.4",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-hilton-honors-aspire-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "hotel-stay"
+    ],
+    "programmeIds": [
+      "programme.hilton-honors"
+    ],
+    "content": {
+      "title": "Hilton Resort 抵扣",
+      "summary": "1–6月和7–12月各最多200美元；仅参与Hilton Resort直接合资格消费；预付不可退房价及SLH排除，店内杂费须挂房账。",
+      "howToUse": [
+        "先核对酒店是否在Aspire Resort Credit参与名单，不能只看Hilton品牌。",
+        "核对房价不是Advance Purchase或Non-Refundable；餐饮和水疗须挂房账并用Aspire结算。",
+        "按半年200美元账户上限管理；名单和实际到账仍需核对。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "$400 Hilton Resort Credit",
+      "summary": "Up to $200 from January through June and $200 from July through December for eligible purchases directly with participating Hilton Resorts.",
+      "howToUse": [
+        "Charge resort purchases to the room and pay directly with the resort; prepaid non-refundable rates are excluded."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-aspire-terms-20261218",
+          "text": "Basic Hilton Honors American Express Aspire Card Members can receive up to a total of $200 in statement credits semi-annually (January through June; and July through December), for up to $400 back annually for eligible purchases made directly with participating Hilton Resorts on their Card Account."
+        },
+        {
+          "sourceId": "coupon-aspire-resort-20261029",
+          "text": "Basic Hilton Honors American Express Aspire Card Members can receive up to a total of $200 in statement credits semi-annually (January through June; and July through December), for up to $400 back annually for eligible purchases made directly with participating Hilton Resorts on their Card Account."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 200,
+      "currency": "USD",
+      "annualMaximum": 400,
+      "partner": "Hilton Honors",
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "unknown",
+        "eligibleCountries": [],
+        "eligibleMerchants": [
+          "Hilton Aspire Resort Credit官方名单内参与度假酒店"
+        ],
+        "eligibleChannels": [
+          "直接向参与Resort付款",
+          "餐饮/水疗等杂费先挂房账，再以Aspire结算"
+        ],
+        "excludedPurchases": [
+          "非参与名单的普通Hilton酒店",
+          "SLH酒店",
+          "Advance Purchase或Non-Refundable房价"
+        ],
+        "conditionalPurchases": [
+          "餐厅/水疗直接结账，未挂房账时不保证符合"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": null,
+          "timingBasis": "unknown",
+          "deadlineTimeZone": null
+        },
+        "refundPolicy": "退款、取消和改订后的处理仍须核对原条款；不推定退款恢复额度。",
+        "additionalCards": {
+          "eligible": null,
+          "sharesCap": true
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-aspire-terms-20261218"
+          ],
+          "section": "$400 Hilton Resort Credit",
+          "access": "official-indexed-terms",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。",
+            "原始条款端点直接读取403；附属卡细节、到账窗口及退款处理需补充可直接读取的官方条款。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "1–6月和7–12月各最多200美元；仅参与Hilton Resort直接合资格消费；预付不可退房价及SLH排除，店内杂费须挂房账。；非参与名单的普通Hilton酒店；SLH酒店；Advance Purchase或Non-Refundable房价；餐厅/水疗直接结账，未挂房账时不保证符合；退款、取消和改订后的处理仍须核对原条款；不推定退款恢复额度。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-aspire-terms-20261218",
+        "coupon-aspire-resort-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "decisionFields": {
+      "channels": {
+        "value": [
+          "direct"
+        ],
+        "sourceId": "coupon-aspire-terms-20261218",
+        "quote": "eligible purchases made directly with participating Hilton Resorts"
+      }
+    },
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "unknown"
+      },
+      "scope": {
+        "cardholders": "all-cards-share-cap"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-us-us-hilton-honors-aspire-card.flight",
+    "revision": 5,
+    "revisionId": "rule.amex-us-us-hilton-honors-aspire-card.flight@2026-12-20.5",
+    "supersedes": "rule.amex-us-us-hilton-honors-aspire-card.flight@2026-12-20.4",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-hilton-honors-aspire-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "travel",
+      "airport"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "机票抵扣",
+      "summary": "每自然季合计最多50美元机票账单抵扣；航空公司或Amex直接机票渠道，包机、私人飞机、度假套票航班排除。",
+      "howToUse": [
+        "确认是定期客运机票以及航空公司或Amex直接购票渠道。",
+        "每季50美元按账户合计；不是全年200美元可一次使用，也不等同白金卡航空杂费抵扣。",
+        "商户报送日期可能影响归季；到账最长可达12周。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Flight credit",
+      "summary": "Up to $50 each calendar quarter and at most $200 a calendar year per account for flights bought from airlines or Amex Travel; charter, private jet and vacation-package flights are excluded.",
+      "howToUse": [
+        "Buy flights directly from an airline or through Amex Travel with the card."
+      ],
+      "quotes": [
+        {
+          "sourceId": "coupon-aspire-terms-20261218",
+          "text": "can receive up to a total of $50 in statement credits each calendar quarter, for up to $200 annually for eligible purchases of airfare made directly with an airline"
+        },
+        {
+          "sourceId": "coupon-aspire-terms-20261218",
+          "text": "Eligible purchases do not include purchases of: charter flights, private jet flights, or flights that are part of vacation packages."
+        },
+        {
+          "sourceId": "coupon-aspire-flight-20261029",
+          "text": "However, the total amount of statement credits for eligible purchases will not exceed $200 per Card Account per calendar year."
+        },
+        {
+          "sourceId": "coupon-aspire-flight-20261029",
+          "text": "Eligible purchases do not include purchases of: charter flights, private jet flights, or flights that are part of vacation packages."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-quarter",
+      "amount": 50,
+      "currency": "USD",
+      "annualMaximum": 200,
+      "coupon": {
+        "schema": 1,
+        "delivery": "statement-credit",
+        "capScope": "card-account",
+        "enrollment": "unknown",
+        "eligibleCountries": [],
+        "eligibleMerchants": [],
+        "eligibleChannels": [
+          "航空公司直接销售的定期客运航班机票",
+          "AmexTravel.com",
+          "Amex Travel App"
+        ],
+        "excludedPurchases": [
+          "包机",
+          "私人飞机",
+          "度假套票中的航班"
+        ],
+        "conditionalPurchases": [
+          "其他第三方渠道可能不符合；不把Travel Bank储值经验当作官方机票条款"
+        ],
+        "redemption": {
+          "mode": "cumulative",
+          "couponsPerPeriod": null,
+          "perCouponAmount": null,
+          "separateOrders": null,
+          "unusedPortionForfeited": null
+        },
+        "carryover": null,
+        "posting": {
+          "maximumDays": 84,
+          "timingBasis": "merchant-reported-date",
+          "deadlineTimeZone": null
+        },
+        "refundPolicy": "退货、退款、取消或修改交易可能导致抵扣不发放或被追回。",
+        "additionalCards": {
+          "eligible": true,
+          "sharesCap": true
+        },
+        "minimumNights": null,
+        "review": {
+          "checkedAt": "2026-12-18",
+          "sourceIds": [
+            "coupon-aspire-terms-20261218"
+          ],
+          "section": "$200 Flight Credit",
+          "access": "official-indexed-terms",
+          "unresolved": [
+            "个人登记、账户资格、剩余额度及实际到账仍需个人证据。",
+            "原始权益端点直接读取403；本批依据官方可索引条款，尚未完整核对所有支付例外。"
+          ]
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每自然季合计最多50美元机票账单抵扣；航空公司或Amex直接机票渠道，包机、私人飞机、度假套票航班排除。；包机；私人飞机；度假套票中的航班；其他第三方渠道可能不符合；不把Travel Bank储值经验当作官方机票条款；退货、退款、取消或修改交易可能导致抵扣不发放或被追回。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "coupon-aspire-terms-20261218",
+        "coupon-aspire-flight-20261029"
+      ],
+      "checkedAt": "2026-12-18",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.howToUse",
+        "terms",
+        "terms.coupon",
+        "conditions.unparsedText",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-18",
+      "reviewAfter": "2027-03-18",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "decisionFields": {
+      "excludedPurchases": {
+        "value": [
+          "charter-flight",
+          "private-jet-flight",
+          "vacation-package-flight"
+        ],
+        "sourceId": "coupon-aspire-terms-20261218",
+        "quote": "Eligible purchases do not include purchases of: charter flights, private jet flights, or flights that are part of vacation packages."
+      }
+    },
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "unknown"
+      },
+      "scope": {
+        "channels": [
+          "amex-travel"
+        ],
+        "cardholders": "all-cards-share-cap"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-us-us-the-platinum-card.rental",
+    "revision": 4,
+    "revisionId": "rule.amex-us-us-the-platinum-card.rental@2026-12-20.4",
+    "supersedes": "rule.amex-us-us-the-platinum-card.rental@2026-12-20.3",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-the-platinum-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Amex US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "ground-transport"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "租车损坏保障",
+      "summary": "官网公开的租车损失与损坏保险说明（Description of Coverage）写明：适用于美国 Platinum Card 持卡人；用该卡预订、拒绝租车公司的全额 CDW、本人为主租人、还车时用该卡支付全部租金时，保障租赁车辆的损坏或被盗；始终属超额（excess）保险；澳大利亚、爱尔兰、以色列、意大利、牙买加和新西兰的租车公司不在保障内；连续租期不超过 30 天；原价 $75,000 及以上的车不在保障内；车辆赔付按维修费、批发价或发票价三者较低者计，未写固定上限；本人和乘客的随身物品各最高 $1,000、全部乘员合计 $2,000；承保方为 AMEX Assurance Company。该说明不是保单本身，具体条件以保单为准。",
+      "howToUse": [
+        "官网公开的租车损失与损坏保险说明（Description of Coverage）写明：适用于美国 Platinum Card 持卡人；用该卡预订、拒绝租车公司的全额 CDW、本人为主租人、还车时用该卡支付全部租金时，保障租赁车辆的损坏或被盗；始终属超额（excess）保险；澳大利亚、爱尔兰、以色列、意大利、牙买加和新西兰的租车公司不在保障内；连续租期不超过 30 天；原价 $75,000 及以上的车不在保障内；车辆赔付按维修费、批发价或发票价三者较低者计，未写固定上限；本人和乘客的随身物品各最高 $1,000、全部乘员合计 $2,000；承保方为 AMEX Assurance Company。该说明不是保单本身，具体条件以保单为准。",
+        "该条目基于官网公开的保障说明文件，未逐条核对全部除外责任；核对完整保单、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Car Rental Loss and Damage Insurance",
+      "summary": "The official public Description of Coverage says Car Rental Loss and Damage Insurance applies to U.S. Platinum Card members. When the Card is used to reserve, the full collision damage waiver is declined, the cardmember is the primary renter and the Card pays for the entire rental, it covers damage to or theft of a rental auto. It is always excess insurance. Rentals from companies in Australia, Ireland, Israel, Italy, Jamaica and New Zealand are not covered; rentals are covered for no more than 30 consecutive days; cars with an original MSRP of $75,000 or more are not covered. The car is paid at the lesser of repair cost, wholesale value or invoice price, with no fixed cap stated. Personal property is covered up to $1,000 for the cardmember and for passengers, $2,000 in total. Underwritten by AMEX Assurance Company. The document is not the policy itself.",
+      "howToUse": [
+        "This is based on the official public Description of Coverage; not every exclusion was reviewed. Check the policy, the exclusions and the claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-amex-us-us-the-platinum-card-car-rental-doc",
+          "text": "You are eligible for coverage under the Policy if you are a U.S. Platinum Card member"
+        },
+        {
+          "sourceId": "card-amex-us-us-the-platinum-card-car-rental-doc",
+          "text": "declines the full Collision Damage Waiver or similar option (CDW), or pays for a partial collision damage waiver"
+        },
+        {
+          "sourceId": "card-amex-us-us-the-platinum-card-car-rental-doc",
+          "text": "uses the Card to pay for the entire auto rental from the Rental Company at the time of vehicle return"
+        },
+        {
+          "sourceId": "card-amex-us-us-the-platinum-card-car-rental-doc",
+          "text": "other than those located in Australia, Ireland, Israel, Italy, Jamaica, and New Zealand."
+        },
+        {
+          "sourceId": "card-amex-us-us-the-platinum-card-car-rental-doc",
+          "text": "This coverage is always excess insurance."
+        },
+        {
+          "sourceId": "card-amex-us-us-the-platinum-card-car-rental-doc",
+          "text": "In no event shall coverage be provided when the Cardmember rents a Rental Auto beyond 30 consecutive days from the same Rental Company"
+        },
+        {
+          "sourceId": "card-amex-us-us-the-platinum-card-car-rental-doc",
+          "text": "expensive autos, which means autos with an original manufacturer's suggested retail price of $75,000 or more when new"
+        },
+        {
+          "sourceId": "card-amex-us-us-the-platinum-card-car-rental-doc",
+          "text": "Cardmember property and Passenger property are each covered for up to $1,000 while the total coverage for all occupants is $2,000."
+        },
+        {
+          "sourceId": "card-amex-us-us-the-platinum-card-car-rental-doc",
+          "text": "This coverage is underwritten by AMEX Assurance Company"
+        },
+        {
+          "sourceId": "card-amex-us-us-the-platinum-card",
+          "text": "Car Rental Loss and Damage Insurance"
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "rental-car",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": [
+          "other than those located in Australia, Ireland, Israel, Italy, Jamaica, and New Zealand."
+        ]
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "官网公开的租车损失与损坏保险说明（Description of Coverage）写明：适用于美国 Platinum Card 持卡人；用该卡预订、拒绝租车公司的全额 CDW、本人为主租人、还车时用该卡支付全部租金时，保障租赁车辆的损坏或被盗；始终属超额（excess）保险；澳大利亚、爱尔兰、以色列、意大利、牙买加和新西兰的租车公司不在保障内；连续租期不超过 30 天；原价 $75,000 及以上的车不在保障内；车辆赔付按维修费、批发价或发票价三者较低者计，未写固定上限；本人和乘客的随身物品各最高 $1,000、全部乘员合计 $2,000；承保方为 AMEX Assurance Company。该说明不是保单本身，具体条件以保单为准。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-amex-us-us-the-platinum-card-car-rental-doc",
+        "card-amex-us-us-the-platinum-card"
+      ],
+      "checkedAt": "2026-12-02",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-02",
+      "reviewAfter": "2027-03-02",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "protection",
+      "unlock": {
+        "type": "unknown"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-us-us-american-express-gold-card.trip-delay",
+    "revision": 4,
+    "revisionId": "rule.amex-us-us-american-express-gold-card.trip-delay@2026-12-20.4",
+    "supersedes": "rule.amex-us-us-american-express-gold-card.trip-delay@2026-12-20.3",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-american-express-gold-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "旅行延误保障",
+      "summary": "往返行程全额用符合资格的卡支付、因承保原因延误超过 12 小时时，可报销同一张卡支付的部分额外费用，每次旅行最高 $300，每张符合资格的卡每连续 12 个月最多 2 次理赔；承保方为 New Hampshire Insurance Company（AIG 旗下）。保障摘要；除外责任、地域和理赔条件须查完整保障指南。",
+      "howToUse": [
+        "往返行程全额用符合资格的卡支付、因承保原因延误超过 12 小时时，可报销同一张卡支付的部分额外费用，每次旅行最高 $300，每张符合资格的卡每连续 12 个月最多 2 次理赔；承保方为 New Hampshire Insurance Company（AIG 旗下）。保障摘要；除外责任、地域和理赔条件须查完整保障指南。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Trip Delay Insurance",
+      "summary": "When a round-trip is paid for entirely with the Eligible Card and a covered reason delays the trip more than 12 hours, it can reimburse certain additional expenses bought on the same card, up to $300 per trip, with at most 2 claims per Eligible Card per 12 consecutive months. Underwritten by New Hampshire Insurance Company, an AIG Company.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-amex-us-us-american-express-gold-card",
+          "text": "If a round-trip is paid for entirely with your Eligible Card and a covered reason delays your trip more than 12 hours,"
+        },
+        {
+          "sourceId": "card-amex-us-us-american-express-gold-card",
+          "text": "up to $300 per trip, maximum 2 claims per Eligible Card per 12 consecutive month period."
+        },
+        {
+          "sourceId": "card-amex-us-us-american-express-gold-card",
+          "text": "Coverage is provided by New Hampshire Insurance Company, an AIG Company."
+        },
+        {
+          "sourceId": "card-amex-us-us-american-express-gold-card",
+          "text": "Trip Delay Insurance"
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "trip-delay",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "往返行程全额用符合资格的卡支付、因承保原因延误超过 12 小时时，可报销同一张卡支付的部分额外费用，每次旅行最高 $300，每张符合资格的卡每连续 12 个月最多 2 次理赔；承保方为 New Hampshire Insurance Company（AIG 旗下）。保障摘要；除外责任、地域和理赔条件须查完整保障指南。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-amex-us-us-american-express-gold-card"
+      ],
+      "checkedAt": "2026-11-16",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-11-16",
+      "reviewAfter": "2027-02-14",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "protection",
+      "unlock": {
+        "type": "unknown"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-us-us-american-express-gold-card.rental",
+    "revision": 4,
+    "revisionId": "rule.amex-us-us-american-express-gold-card.rental@2026-12-20.4",
+    "supersedes": "rule.amex-us-us-american-express-gold-card.rental@2026-12-20.3",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-american-express-gold-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "ground-transport"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "租车损坏保障",
+      "summary": "用符合资格的卡预订并支付全部租金、并在租车柜台拒绝 CDW 时，可保障承保地区内租赁车辆的损坏或被盗；属次要保障，不含责任险；澳大利亚、意大利和新西兰租的车不在保障内。保障摘要；除外责任、地域和理赔条件须查完整保障指南。",
+      "howToUse": [
+        "用符合资格的卡预订并支付全部租金、并在租车柜台拒绝 CDW 时，可保障承保地区内租赁车辆的损坏或被盗；属次要保障，不含责任险；澳大利亚、意大利和新西兰租的车不在保障内。保障摘要；除外责任、地域和理赔条件须查完整保障指南。",
+        "该条目仅为官网产品页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Car Rental Loss and Damage Insurance",
+      "summary": "When you use the Eligible Card to reserve and pay for the entire rental and decline the collision damage waiver at the counter, it covers damage to or theft of a rental vehicle in a covered territory. It is secondary coverage and does not include liability. Vehicles rented in Australia, Italy and New Zealand are not covered.",
+      "howToUse": [
+        "This is a summary of the official product page; the Guide to Benefits controls. Check the exclusions, eligibility and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-amex-us-us-american-express-gold-card",
+          "text": "When you use your Eligible Card to reserve and pay for the Entire Rental and decline the collision damage waiver (CDW)"
+        },
+        {
+          "sourceId": "card-amex-us-us-american-express-gold-card",
+          "text": "This product provides secondary coverage and does not include liability coverage."
+        },
+        {
+          "sourceId": "card-amex-us-us-american-express-gold-card",
+          "text": "Coverage is not available for vehicles rented in Australia, Italy, and New Zealand."
+        },
+        {
+          "sourceId": "card-amex-us-us-american-express-gold-card",
+          "text": "Car Rental Loss and Damage Insurance"
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "rental-car",
+        "basis": "secondary",
+        "requiresCardPayment": null,
+        "exclusions": [
+          "Coverage is not available for vehicles rented in Australia, Italy, and New Zealand."
+        ]
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "用符合资格的卡预订并支付全部租金、并在租车柜台拒绝 CDW 时，可保障承保地区内租赁车辆的损坏或被盗；属次要保障，不含责任险；澳大利亚、意大利和新西兰租的车不在保障内。保障摘要；除外责任、地域和理赔条件须查完整保障指南。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-amex-us-us-american-express-gold-card"
+      ],
+      "checkedAt": "2026-11-16",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-11-16",
+      "reviewAfter": "2027-02-14",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "protection",
+      "unlock": {
+        "type": "unknown"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-us-us-american-express-gold-card.purchase-protection",
+    "revision": 4,
+    "revisionId": "rule.amex-us-us-american-express-gold-card.purchase-protection@2026-12-20.4",
+    "supersedes": "rule.amex-us-us-american-express-gold-card.purchase-protection@2026-12-20.3",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-us-us-american-express-gold-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "protection",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "购物保障",
+      "summary": "官网会员权益页列出购物保障（Purchase Protection）：无需登记，承保意外损坏、被盗或遗失，自购买日起最长 90 天，并注明“Coverage Limits Apply”。页面未写赔付额、主要或次要保障和承保方；具体条件和除外责任须查完整保障指南。",
+      "howToUse": [
+        "官网会员权益页列出购物保障（Purchase Protection）：无需登记，承保意外损坏、被盗或遗失，自购买日起最长 90 天，并注明“Coverage Limits Apply”。页面未写赔付额、主要或次要保障和承保方；具体条件和除外责任须查完整保障指南。",
+        "该条目仅为官网公开权益页摘要；核对完整保障指南、承保方、除外责任和所需证明后再判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Purchase Protection",
+      "summary": "The public benefits page says Purchase Protection needs no enrollment and covers Covered Purchases made on the Eligible Card that are accidentally damaged, stolen or lost, for up to 90 days from the purchase date. It states no limit amount, primary or secondary basis, or underwriter.",
+      "howToUse": [
+        "This is a summary of the official public benefits page; the Guide to Benefits controls. Check the limits, exclusions and claim requirements before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-amex-us-us-american-express-gold-card-explore-benefits",
+          "text": "when they’re accidentally damaged, stolen, or lost"
+        },
+        {
+          "sourceId": "card-amex-us-us-american-express-gold-card-explore-benefits",
+          "text": "up to 90 days from the Covered Purchase date"
+        },
+        {
+          "sourceId": "card-amex-us-us-american-express-gold-card-explore-benefits",
+          "text": "Coverage Limits Apply"
+        },
+        {
+          "sourceId": "card-amex-us-us-american-express-gold-card-benefits",
+          "text": "Coverage Limits Apply"
+        }
+      ]
+    },
+    "terms": {
+      "category": "protection",
+      "period": "event-based",
+      "amount": null,
+      "currency": null,
+      "coverage": {
+        "type": "purchase-protection",
+        "basis": null,
+        "requiresCardPayment": null,
+        "exclusions": []
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "官网会员权益页列出购物保障（Purchase Protection）：无需登记，承保意外损坏、被盗或遗失，自购买日起最长 90 天，并注明“Coverage Limits Apply”。页面未写赔付额、主要或次要保障和承保方；具体条件和除外责任须查完整保障指南。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-amex-us-us-american-express-gold-card-explore-benefits",
+        "card-amex-us-us-american-express-gold-card-benefits"
+      ],
+      "checkedAt": "2026-12-08",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-08",
+      "reviewAfter": "2027-03-08",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "protection",
+      "unlock": {
+        "type": "unknown"
+      }
+    }
+  },
+  {
+    "id": "rule.barclays-us-wyndham-rewards-earner-premier-card.meal-delivery",
+    "revision": 4,
+    "revisionId": "rule.barclays-us-wyndham-rewards-earner-premier-card.meal-delivery@2026-12-20.4",
+    "supersedes": "rule.barclays-us-wyndham-rewards-earner-premier-card.meal-delivery@2026-12-20.3",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "barclays-us-wyndham-rewards-earner-premier-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Barclays"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "外卖配送抵扣",
+      "summary": "每月最多 $10，每自然年最多 $120。",
+      "sourceText": "up to $10 per month and $120 in the aggregate per calendar year",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "每月最多 $10，每自然年最多 $120。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-year",
+      "amount": 120,
+      "currency": "USD"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每月最多 $10，每自然年最多 $120。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-barclays-us-wyndham-rewards-earner-premier-card"
+      ],
+      "checkedAt": "2026-12-04",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-04",
+      "reviewAfter": "2027-03-04",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Meal delivery credit",
+      "summary": "Up to $10 per month and $120 per calendar year.",
+      "howToUse": [
+        "Check the current terms with the issuer before relying on it."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-barclays-us-wyndham-rewards-earner-premier-card",
+          "text": "up to $10 per month and $120 in the aggregate per calendar year"
+        },
+        {
+          "sourceId": "card-barclays-us-wyndham-rewards-earner-premier-card",
+          "text": "up to $10 per month and $120 in the aggregate per calendar year."
+        }
+      ]
+    },
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "unknown"
+      }
+    }
+  },
+  {
+    "id": "rule.barclays-us-jetblue-business-card.foreign-transaction-fee",
+    "revision": 3,
+    "revisionId": "rule.barclays-us-jetblue-business-card.foreign-transaction-fee@2026-12-20.3",
+    "supersedes": "rule.barclays-us-jetblue-business-card.foreign-transaction-fee@2026-12-04.2",
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "barclays-us-jetblue-business-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Barclays"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "境外交易手续费",
+      "summary": "发卡行公布不收境外交易手续费；商户、ATM 或汇率换算方的费用不在内。",
+      "sourceText": "No foreign transaction fees on international purchases",
+      "howToUse": [
+        "刷卡前以当前官方费率条款为准。",
+        "发卡行公布不收境外交易手续费；商户、ATM 或汇率换算方的费用不在内。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Foreign transaction fee",
+      "summary": "No foreign transaction fee.",
+      "howToUse": [
+        "Check the current official pricing terms before you pay.",
+        "No foreign transaction fee."
+      ],
+      "quotes": [
+        {
+          "sourceId": "ftf-barclays-us-jetblue-business-card",
+          "text": "No foreign transaction fees on international purchases"
+        },
+        {
+          "sourceId": "ftf-barclays-us-jetblue-business-card",
+          "text": "No foreign transaction fees on international purchases."
+        }
+      ]
+    },
+    "terms": {
+      "period": "foreign-transaction",
+      "rate": 0,
+      "amount": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "发卡行公布不收境外交易手续费；商户、ATM 或汇率换算方的费用不在内。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "ftf-barclays-us-jetblue-business-card"
+      ],
+      "checkedAt": "2026-12-04",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-04",
+      "reviewAfter": "2027-03-04",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.amex-us-us-american-express-gold-card.earning-restaurant",
+    "revision": 2,
+    "revisionId": "rule.amex-us-us-american-express-gold-card.earning-restaurant@2026-12-20.2",
+    "supersedes": "rule.amex-us-us-american-express-gold-card.earning-restaurant@2026-10-27.1",
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "amex-us-us-american-express-gold-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "餐厅",
+      "summary": "分类自然年上限后回到基础倍率；商户类别排除项适用。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "分类自然年上限后回到基础倍率；商户类别排除项适用。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "spendCategory": "餐厅",
+      "multiplier": 4,
+      "unit": "points-per-USD",
+      "annualSpendCap": 50000,
+      "capCurrency": "USD"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "分类自然年上限后回到基础倍率；商户类别排除项适用。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "gold-us-earn"
+      ],
+      "checkedAt": "2026-12-20",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity",
+        "original"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-20",
+      "reviewAfter": "2027-03-20",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Restaurants worldwide",
+      "summary": "After the calendar-year category cap the base rate applies; merchant category exclusions apply.",
+      "howToUse": [
+        "Check the card, region and current official terms first.",
+        "After the calendar-year category cap the base rate applies; merchant category exclusions apply.",
+        "Then check your own eligibility, enrollment and remaining cap; the knowledge base does not act for you."
+      ],
+      "quotes": [
+        {
+          "sourceId": "gold-us-earn",
+          "text": "Earn 4X Membership Rewards® points when you dine at restaurants worldwide on up to $50,000 in purchases per calendar year with the American Express® Gold Card."
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.amex-us-us-american-express-gold-card.earning-restaurant",
+    "revision": 3,
+    "revisionId": "rule.amex-us-us-american-express-gold-card.earning-restaurant@2026-12-20.3",
+    "supersedes": "rule.amex-us-us-american-express-gold-card.earning-restaurant@2026-12-20.2",
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "amex-us-us-american-express-gold-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "餐厅",
+      "summary": "分类自然年上限后回到基础倍率；商户类别排除项适用。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "分类自然年上限后回到基础倍率；商户类别排除项适用。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "spendCategory": "餐厅",
+      "multiplier": 4,
+      "unit": "points-per-USD",
+      "annualSpendCap": 50000,
+      "capCurrency": "USD",
+      "spendCap": {
+        "amount": 50000,
+        "currency": "USD",
+        "period": "calendar-year"
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "分类自然年上限后回到基础倍率；商户类别排除项适用。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "gold-us-earn"
+      ],
+      "checkedAt": "2026-12-20",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity",
+        "original"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-20",
+      "reviewAfter": "2027-03-20",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Restaurants worldwide",
+      "summary": "After the calendar-year category cap the base rate applies; merchant category exclusions apply.",
+      "howToUse": [
+        "Check the card, region and current official terms first.",
+        "After the calendar-year category cap the base rate applies; merchant category exclusions apply.",
+        "Then check your own eligibility, enrollment and remaining cap; the knowledge base does not act for you."
+      ],
+      "quotes": [
+        {
+          "sourceId": "gold-us-earn",
+          "text": "Earn 4X Membership Rewards® points when you dine at restaurants worldwide on up to $50,000 in purchases per calendar year with the American Express® Gold Card."
+        }
+      ]
+    },
+    "facets": {
+      "scope": {
+        "basis": "unknown"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-us-us-american-express-gold-card.earning-supermarket",
+    "revision": 2,
+    "revisionId": "rule.amex-us-us-american-express-gold-card.earning-supermarket@2026-12-20.2",
+    "supersedes": "rule.amex-us-us-american-express-gold-card.earning-supermarket@2026-10-27.1",
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "amex-us-us-american-express-gold-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "美国超市",
+      "summary": "分类自然年上限后回到基础倍率；商户类别排除项适用。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "分类自然年上限后回到基础倍率；商户类别排除项适用。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "spendCategory": "美国超市",
+      "multiplier": 4,
+      "unit": "points-per-USD",
+      "annualSpendCap": 25000,
+      "capCurrency": "USD"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "分类自然年上限后回到基础倍率；商户类别排除项适用。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "gold-us-earn"
+      ],
+      "checkedAt": "2026-12-20",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity",
+        "original"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-20",
+      "reviewAfter": "2027-03-20",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "U.S. supermarkets",
+      "summary": "After the calendar-year category cap the base rate applies; merchant category exclusions apply.",
+      "howToUse": [
+        "Check the card, region and current official terms first.",
+        "After the calendar-year category cap the base rate applies; merchant category exclusions apply.",
+        "Then check your own eligibility, enrollment and remaining cap; the knowledge base does not act for you."
+      ],
+      "quotes": [
+        {
+          "sourceId": "gold-us-earn",
+          "text": "Earn 4X Membership Rewards® points at U.S. supermarkets on up to $25,000 in purchases per calendar year."
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.amex-us-us-american-express-gold-card.earning-supermarket",
+    "revision": 3,
+    "revisionId": "rule.amex-us-us-american-express-gold-card.earning-supermarket@2026-12-20.3",
+    "supersedes": "rule.amex-us-us-american-express-gold-card.earning-supermarket@2026-12-20.2",
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "amex-us-us-american-express-gold-card"
+    ],
+    "market": {
+      "issuer": "Amex US",
+      "country": "US"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "美国超市",
+      "summary": "分类自然年上限后回到基础倍率；商户类别排除项适用。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "分类自然年上限后回到基础倍率；商户类别排除项适用。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "spendCategory": "美国超市",
+      "multiplier": 4,
+      "unit": "points-per-USD",
+      "annualSpendCap": 25000,
+      "capCurrency": "USD",
+      "spendCap": {
+        "amount": 25000,
+        "currency": "USD",
+        "period": "calendar-year"
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "分类自然年上限后回到基础倍率；商户类别排除项适用。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "gold-us-earn"
+      ],
+      "checkedAt": "2026-12-20",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity",
+        "original"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-20",
+      "reviewAfter": "2027-03-20",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "U.S. supermarkets",
+      "summary": "After the calendar-year category cap the base rate applies; merchant category exclusions apply.",
+      "howToUse": [
+        "Check the card, region and current official terms first.",
+        "After the calendar-year category cap the base rate applies; merchant category exclusions apply.",
+        "Then check your own eligibility, enrollment and remaining cap; the knowledge base does not act for you."
+      ],
+      "quotes": [
+        {
+          "sourceId": "gold-us-earn",
+          "text": "Earn 4X Membership Rewards® points at U.S. supermarkets on up to $25,000 in purchases per calendar year."
+        }
+      ]
+    },
+    "facets": {
+      "scope": {
+        "basis": "unknown"
+      }
+    }
+  },
+  {
+    "id": "rule.chase-us-chase-freedom-flex-credit-card.earning-0",
+    "revision": 2,
+    "revisionId": "rule.chase-us-chase-freedom-flex-credit-card.earning-0@2026-12-20.2",
+    "supersedes": "rule.chase-us-chase-freedom-flex-credit-card.earning-0@2026-11-04.1",
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "chase-us-chase-freedom-flex-credit-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "每季轮换类别",
+      "summary": "每季须激活，合计前1,500美元；之后按1%。",
+      "sourceText": "Activate each quarter to earn 5% cash back on up to $1,500 in combined purchases",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "每季须激活，合计前1,500美元；之后按1%。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "multiplier": 5,
+      "unit": "cashback-percent",
+      "spendCategory": "每季轮换类别",
+      "spendCap": {
+        "amount": 1500,
+        "currency": "USD",
+        "period": "calendar-quarter"
+      },
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每季须激活，合计前1,500美元；之后按1%。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-chase-us-chase-freedom-flex-credit-card"
+      ],
+      "checkedAt": "2026-11-04",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-11-04",
+      "reviewAfter": "2027-02-02",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Quarterly rotating categories",
+      "summary": "Activate each quarter; 5% on up to $1,500 combined, then 1%.",
+      "howToUse": [
+        "Check the card, current official terms and conditions first.",
+        "Activate each quarter; 5% on up to $1,500 combined, then 1%.",
+        "Your eligibility, activation and remaining cap are not verified; the knowledge base does not act for you."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-chase-us-chase-freedom-flex-credit-card",
+          "text": "Activate each quarter to earn 5% cash back on up to $1,500 in combined purchases"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.chase-us-chase-freedom-flex-credit-card.earning-0",
+    "revision": 3,
+    "revisionId": "rule.chase-us-chase-freedom-flex-credit-card.earning-0@2026-12-20.3",
+    "supersedes": "rule.chase-us-chase-freedom-flex-credit-card.earning-0@2026-12-20.2",
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "chase-us-chase-freedom-flex-credit-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "每季轮换类别",
+      "summary": "每季须激活，合计前1,500美元；之后按1%。",
+      "sourceText": "Activate each quarter to earn 5% cash back on up to $1,500 in combined purchases",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "每季须激活，合计前1,500美元；之后按1%。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "multiplier": 5,
+      "unit": "cashback-percent",
+      "spendCategory": "每季轮换类别",
+      "spendCap": {
+        "amount": 1500,
+        "currency": "USD",
+        "period": "calendar-quarter"
+      },
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每季须激活，合计前1,500美元；之后按1%。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-chase-us-chase-freedom-flex-credit-card"
+      ],
+      "checkedAt": "2026-11-04",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-11-04",
+      "reviewAfter": "2027-02-02",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Quarterly rotating categories",
+      "summary": "Activate each quarter; 5% on up to $1,500 combined, then 1%.",
+      "howToUse": [
+        "Check the card, current official terms and conditions first.",
+        "Activate each quarter; 5% on up to $1,500 combined, then 1%.",
+        "Your eligibility, activation and remaining cap are not verified; the knowledge base does not act for you."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-chase-us-chase-freedom-flex-credit-card",
+          "text": "Activate each quarter to earn 5% cash back on up to $1,500 in combined purchases"
+        }
+      ]
+    },
+    "facets": {
+      "unlock": {
+        "type": "activation-each-period"
+      }
+    }
   }
 ]

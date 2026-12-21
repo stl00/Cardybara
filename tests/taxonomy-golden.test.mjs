@@ -1,11 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ruleRevisions} from '../src/knowledge.js';
-// Epic #1242 golden examples. Rows 9-16 and 19-21 are asserted on the rule's "Should be" facets; rows 11, 17 and 18
-// are asserted as described below. Rows 22 and 23 are earning rules whose fields (caps, basis, activation) do not
-// exist in the schema yet; they were split from #1245 into #1314 (after #1250) and stay test.todo until then. HK
-// structures such as vacation credits, quotas and accelerators are #1247; the three HK fee rows that this backfill
-// already reclassifies (6, 7, 8) are asserted too.
+// Epic #1242 golden examples. Rows 9-16 and 19-21 are asserted on the rule's "Should be" facets; rows 11, 17, 18, 22
+// and 23 are asserted as described below. HK structures such as vacation credits, quotas and accelerators are #1247;
+// the three HK fee rows that this backfill already reclassifies (6, 7, 8) are asserted too.
 const current=id=>ruleRevisions('rule.'+id).filter(r=>r.status==='published').at(-1);
 const facetsOf=id=>current(id).facets;
 const GOLDEN=[
@@ -79,5 +77,21 @@ test('golden #17 costco purchase protection is one protection rule with coverage
  assert.equal(r.terms.coverage.type,'purchase-protection');
  for(const q of dup.original.quotes)assert.ok(r.original.quotes.some(x=>x.sourceId===q.sourceId&&x.text===q.text),q.text);
 });
-test.todo('golden #22 amex gold earning has spendCap, basis and quotes (split to #1314, after #1250)');
-test.todo('golden #23 chase freedom flex rotating 5% has requiresActivation (split to #1314, after #1250)');
+// Rows 22 and 23 are earning rules: caps, basis and activation, each next to the issuer's own sentence.
+test('golden #22 amex gold earning has spendCap, basis and quotes',()=>{
+ for(const [suffix,amount] of [['earning-restaurant',50000],['earning-supermarket',25000]]){
+  const r=current('amex-us-us-american-express-gold-card.'+suffix);
+  assert.deepEqual(r.terms.spendCap,{amount,currency:'USD',period:'calendar-year'});
+  assert.equal(r.terms.annualSpendCap,amount);
+  // The issuer sentence states no basis (MCC, merchant name), so it stays unknown.
+  assert.equal(r.facets.scope.basis,'unknown');
+  const dollars='$'+amount.toLocaleString('en-US');
+  assert.ok(r.original.quotes.some(q=>q.sourceId==='gold-us-earn'&&q.text.includes(`on up to ${dollars} in purchases per calendar year`)));
+ }
+});
+test('golden #23 chase freedom flex rotating 5% requires activation each quarter',()=>{
+ const r=current('chase-us-chase-freedom-flex-credit-card.earning-0');
+ assert.equal(r.facets.unlock.type,'activation-each-period');
+ assert.equal(r.terms.spendCap.period,'calendar-quarter');
+ assert.ok(r.original.quotes.some(q=>q.text.startsWith('Activate each quarter to earn 5%')));
+});
