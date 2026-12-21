@@ -75,6 +75,12 @@ const LEDGER_AMOUNTS = '.wallet-ledger-figures,.wallet-ledger-offcycle';
 // not against the screen's `buttons`, which keeps for the page's own controls (Ledger, ⋯, Filter).
 const CREDIT_DATA = LEDGER_AMOUNTS + ',.credit-row-facts';
 const CREDIT_ROWS = '.credit-row';
+// #1288: the Ledger panel behind the Credits page's Ledger button (bottom sheet on a phone, side panel at desktop width),
+// header included. Its figures, the per-currency totals too, are data. Every count was 0 when first measured (2026-12-20,
+// before any change); paragraphs is 0, so one always-on caveat line fails.
+const LEDGER = {mode: 'enforce', within: '.wallet-ledger-drawer.ant-drawer-open .ant-drawer-section', paragraphExclude: LEDGER_AMOUNTS + ',.wallet-ledger-totals',
+  budget: {buttons: 4, tags: 2, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
+  baseline: {buttons: 0, tags: 0, alerts: 0, paragraphs: 0, primaries: 0, unnamed: 0}};
 
 export const SCREENS = [
   {
@@ -97,6 +103,7 @@ export const SCREENS = [
     budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, paragraphs: 1, buttons: 4, primaries: 1, unnamed: 0},
     baseline: {tagsPerRow: 4, buttonsPerRow: 2, filterRows: 2, alerts: 0, paragraphs: 5, buttons: 1, primaries: 0, unnamed: 0},
   },
+  {id: 'ledger', label: 'Credit ledger', ...LEDGER},
   {
     id: 'rewards', label: 'Rewards', mode: 'enforce', within: '.app-content',
     budget: {paragraphs: 0, alerts: 1, buttons: 4, primaries: 1, unnamed: 0},
@@ -176,6 +183,8 @@ export const SCREENS = [
     baseline: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 8, buttons: 1, primaries: 0, unnamed: 0},
     mustNotShow: noProvenance('.credit-row'),
   },
+  // #1288: the busy wallet has cards with no fee date, so the panel shows their ⓘ.
+  {id: 'ledger-busy', label: 'Credit ledger, busy', ...LEDGER},
 ];
 
 const extension = (route, mode, baseline) => {
@@ -212,6 +221,7 @@ const ZH_BASELINE = {
   wallet: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 4, primaries: 1, unnamed: 0},
   drawer: {buttons: 2, tags: 0, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
   credits: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 0, buttons: 1, primaries: 0, unnamed: 0},
+  ledger: {buttons: 0, tags: 0, alerts: 0, paragraphs: 0, primaries: 0, unnamed: 0},
   rewards: {paragraphs: 0, alerts: 0, buttons: 1, primaries: 0, unnamed: 0},
   guide: {alerts: 0, paragraphs: 0, buttons: 0, primaries: 0, unnamed: 0},
   catalog: {alerts: 0, paragraphs: 0, buttons: 0, primaries: 0, unnamed: 0},
@@ -224,6 +234,7 @@ const ZH_BASELINE = {
   'wallet-busy': {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 4, primaries: 1, unnamed: 0},
   'drawer-busy': {buttons: 2, tags: 1, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
   'credits-busy': {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 0, buttons: 1, primaries: 0, unnamed: 0},
+  'ledger-busy': {buttons: 0, tags: 0, alerts: 0, paragraphs: 0, primaries: 0, unnamed: 0},
 };
 const chinese = phone => ({...phone, id: phone.id + '-zh', label: phone.label + ', zh-CN', route: phone.id, language: 'zh-CN', baseline: ZH_BASELINE[phone.id],
   ...(phone.mustShow && {mustShow: phone.mustShow.map(m => ({...m, tag: m.tag === OVERDUE_TAG ? OVERDUE_TAG_ZH : m.tag}))})});
@@ -241,6 +252,7 @@ SCREENS.push(
   desktop('wallet', {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 5, primaries: 1, unnamed: 0}),
   desktop('drawer', {buttons: 3, tags: 0, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0}),
   desktop('credits', {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 1, buttons: 4, primaries: 1, unnamed: 0}),
+  desktop('ledger', {buttons: 0, tags: 0, alerts: 0, paragraphs: 0, primaries: 0, unnamed: 0}),
   desktop('rewards', {paragraphs: 0, alerts: 0, buttons: 2, primaries: 0, unnamed: 0}),
   desktop('advisor', {alerts: 0, paragraphs: 1, buttons: 4, primaries: 1, filterRows: 1, unnamed: 0}),
   desktop('settings', {buttons: 8, tags: 3, alerts: 1, paragraphs: 0, tagsPerRow: 1, buttonsPerRow: 0, primaries: 1, unnamed: 0}),
