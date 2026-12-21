@@ -96,6 +96,9 @@ export const ROUTES = {
   wallet: async c => { await c.goto('/#wallet'); await c.until(`document.querySelectorAll('.wallet-card').length===5`, 'five card tiles'); },
   drawer: async c => { await ROUTES.wallet(c); await c.tap('.wallet-card .card-title'); await c.until(`document.querySelector('.ant-drawer-open .ant-drawer-section')`, 'the card drawer'); },
   credits: async c => { await c.goto('/#credits'); await c.until(`document.querySelector('.credit-row')`, 'credit rows'); },
+  // #1288: the wallet-wide Credit ledger, the side panel (bottom sheet on a phone) behind the Credits page's Ledger button.
+  ledger: async c => { await ROUTES.credits(c); await c.tap('.wallet-ledger-open'); await c.until(`document.querySelector('.wallet-ledger-drawer.ant-drawer-open .wallet-ledger-row')`, 'the Ledger panel'); },
+  'ledger-busy': async c => { await ROUTES.ledger(c); },
   rewards: async c => { await c.goto('/#rewards'); await c.until(`document.querySelector('.ant-layout-content')?.innerText.trim().length>0`, 'Rewards'); },
   guide: async c => { await c.goto('/#guide'); await c.until(`document.querySelector('.guide-details')`, 'Guide'); },
   catalog: async c => { await c.goto('/#catalog'); await c.until(`document.querySelector('.catalog-product')`, 'Catalog'); },
@@ -115,7 +118,8 @@ export const ROUTES = {
 // #740: the empty wallet, the first thing a new user sees. The same page with no cards stored.
 const EMPTY_SETUP = `localStorage.removeItem('cardybara-wallet-cards-v1');localStorage.removeItem('cardybara-card-edits-v1');localStorage.removeItem('cardybara-backup-nudge-v1');`;
 const SETUP = {settings: SETTINGS_SETUP, account: ACCOUNT_SETUP, 'overview-empty': EMPTY_SETUP, 'wallet-empty': EMPTY_SETUP,
-  'overview-busy': BUSY_SETUP, 'wallet-busy': BUSY_SETUP, 'drawer-busy': BUSY_SETUP, 'credits-busy': BUSY_SETUP};
+  'overview-busy': BUSY_SETUP, 'wallet-busy': BUSY_SETUP, 'drawer-busy': BUSY_SETUP, 'credits-busy': BUSY_SETUP,
+  'ledger-busy': BUSY_SETUP};
 
 // Runs in the page.
 const measureExpression = screen => `(()=>{
