@@ -1,4 +1,4 @@
-import {queryKnowledge,knowledgeEntities} from './knowledge.js';
+import {queryKnowledge,knowledgeEntities,isListedBenefit} from './knowledge.js';
 import {matchCardProduct} from './productCatalog.js';
 import {expandQuery,askedText,programmesForFilter,toSimplified} from './benefitVocabulary.js';
 import {unheldProduct} from './namedProduct.js';
@@ -146,7 +146,7 @@ function searchOnce(question,cards,asOf,filters){
   // judged before the category boosts below, and it does not get those boosts.
   if(filtered&&!inFilter&&wordScore<OUTSIDE_FILTER_MIN)continue;
   const boosted=!filtered||inFilter;
-  if(boosted&&score&&/省|抵扣|优惠|優惠|credit|save|discount/i.test(text)&&['credit','promo','hotel-service'].includes(r.category))score+=8;
+  if(boosted&&score&&/省|抵扣|优惠|優惠|credit|save|discount/i.test(text)&&(isListedBenefit(r)||r.category==='hotel-service'))score+=8;
   if(boosted&&score&&/会籍|會籍|status|membership/i.test(text)&&r.category==='membership')score+=10;
   if(boosted&&score&&/休息室|贵宾|貴賓|lounge/i.test(text)&&r.category==='lounge')score+=10;
   // A filtered rule stays in even without a word match, but is counted, so the tool can tell a filter-only result apart.

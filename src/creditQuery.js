@@ -1,8 +1,8 @@
 // The one credit query. Code filters, overlaps cycles with the dates, reads manual marks and joins terms; the model only explains the result.
-import {queryKnowledge,knowledgeSources,ruleText} from './knowledge.js';
+import {queryKnowledge,knowledgeSources,ruleText,isListedBenefit,isSpendUnlock,countQuota} from './knowledge.js';
 import {benefitPeriod,profileForCard} from './benefitRules.js';
 import {matchCardProduct} from './productCatalog.js';
-import {taskMark,dismissedKeys,dismissKey,offCycleStatus} from './personalBenefits.js';
+import {taskMark,isUnlockedMark,dismissedKeys,dismissKey,offCycleStatus} from './personalBenefits.js';
 import {resolveTripDates,addDays,isRealDate} from './tripDates.js';
 import {CREDIT_CATEGORIES,creditCategoriesForRule} from './creditCategories.js';
 import {creditApplicability} from './creditApplicability.js';
@@ -14,7 +14,7 @@ const NO_FIXED_CYCLE=new Set(['ongoing','per-stay','per-trip','event-based']);
 const UNKNOWN_CYCLE_REASON={'account-anniversary':'anniversary-date-unknown','fee-month-year':'anniversary-date-unknown','activation-based':'activation-date-unknown','rolling-four-years':'last-use-date-unknown','earned-year-plus-next':'earning-year-unknown','fixed-date':'promotion-dates-unverified','promotion-period':'promotion-dates-unverified'};
 // A general travel credit may also pay for a hotel, but its terms may not say so; matchKind flags that for the answer.
 const travelWideForHotel=(rule,use)=>use==='hotel'&&Number.isFinite(rule.terms.amount)&&creditCategoriesForRule(rule).includes('travel');
-const relevant=(rule,use)=>(['credit','promo'].includes(rule.category)||rule.category==='hotel-service'&&Number.isFinite(rule.terms.amount))&&(!use||creditCategoriesForRule(rule).includes(use)||travelWideForHotel(rule,use));
+const relevant=(rule,use)=>(isListedBenefit(rule)||rule.category==='hotel-service'&&Number.isFinite(rule.terms.amount))&&(!use||creditCategoriesForRule(rule).includes(use)||travelWideForHotel(rule,use));
 function ruleLookup(){
  const cache=new Map();
  const list=(productId,asOf,includeInactive)=>{const key=[productId,asOf,includeInactive].join('|');if(!cache.has(key))cache.set(key,queryKnowledge({productId,kind:'benefit',asOf,includeInactive}).rules);return cache.get(key);};
@@ -58,6 +58,7 @@ function describe(card,row,destination,asOf,use,brief,purchase){
   publicLimit:publicLimit(rule,asOf),currency:rule.terms.currency||card.currency,
   ...(rule.terms.perTransactionCap?{perTransactionCap:rule.terms.perTransactionCap}:{}),
   ...(rule.terms.spendThreshold?{spendThreshold:rule.terms.spendThreshold}:{}),
+  ...(countQuota(rule)?{uses:countQuota(rule)}:{}),
   periodType:rule.terms.period,condition:rule.content.summary,
   enrollment:enrollmentOf(rule),...(rule.validity.enrollBy?{enrollBy:rule.validity.enrollBy}:{}),
   channels:coupon?.eligibleChannels?.length?coupon.eligibleChannels:null,
@@ -136,7 +137,7 @@ export function queryCredits({use,when,destination,reuseRememberedDates},{cards,
     }
     const {status,marked}=statusOf(row.period),endsWithinDates=row.period.end<=window.end;
     if(endsWithinDates)boundaries.add(addDays(row.period.end,1));
-    const entry={...item,cycle:{start:row.period.start,end:row.period.end},resetsOn:addDays(row.period.end,1),datesInCycle:row.overlap,status,...(endsWithinDates?{cycleEndsWithinDates:true,nextCycleStarts:addDays(row.period.end,1)}:{})};
+    const entry={...item,...(isSpendUnlock(row.rule)&&!isUnlockedMark(marked.mark)?{lockedUntilSpend:true}:{}),cycle:{start:row.period.start,end:row.period.end},resetsOn:addDays(row.period.end,1),datesInCycle:row.overlap,status,...(endsWithinDates?{cycleEndsWithinDates:true,nextCycleStarts:addDays(row.period.end,1)}:{})};
     if(['used','skipped'].includes(status))groups.markedUsed.push(entry);
     else if(status==='unknown')groups.unknownStatus.push(marked.changed?{...entry,reason:'marked-before-terms-changed',markedBeforeTermsChanged:earlierMark(marked.mark)}:entry);
     else{
@@ -158,6 +159,7 @@ export function queryCredits({use,when,destination,reuseRememberedDates},{cards,
  return {
   tool:'query_credits',today:day,...(use?{use}:{}),...(destination?{destination}:{}),...(brief?{brief:true}:{}),
   window:{start:window.start,end:window.end,precision:window.precision,assumptions:window.assumptions,phrase:window.phrase},
+  ...(Object.values(groups).some(g=>g.some(x=>x.lockedUntilSpend))?{lockedMeaning:'lockedUntilSpend: the credit unlocks only after a spend threshold and the user has not marked it unlocked. Do not present it as available money.'}:{}),
   statusMeaning:{unknown:'No manual mark exists. Not confirmed used or unused.',unused:'The user marked it unused.',partial:'The user marked part of it used.',used:'The user marked it used up.',skipped:'The user chose not to use it this cycle.','dismissed-by-user':'The user chose to stop reminders for this credit. It is neither used nor unused; its value is not counted.'},
   ...([...groups.unknownStatus,...groups.cycleUnknown].some(x=>x.reason==='marked-before-terms-changed')?{reasonMeaning:{'marked-before-terms-changed':'The user marked this cycle before the credit\'s amount, currency, quantity or period changed (markedBeforeTermsChanged shows that mark). It needs confirming and is not used.'}}:{}),
   coverage:'Status comes only from manual marks; banks are not read for benefit use. Public limits are not remaining balances. Enrollment and account eligibility are not known. Cycles are assigned from the dates asked about; where posting.timingBasis is merchant-reported-date, the date the merchant reports decides the cycle. Not an exhaustive benefit inventory.',

@@ -7,6 +7,7 @@ import {BankIdentity,RegionLabel} from './Identity';
 import {CARD_EDITS_KEY,readCardEdits,withCardEdit,regionBanks,validCardName,cleanBill} from './cardEdits.js';
 import {anniversaryPeriod,cleanFeeDate,feeDateText} from './feeDate.js';
 import {profileForCard} from './benefitRules.js';
+import {isTrackableCredit} from './knowledge.js';
 import {matchCardProduct} from './productCatalog.js';
 import {withCardProductChoice} from './cardProductChoice.js';
 import {loadCardProductChoices,saveCardProductChoices} from './CardProductPicker.jsx';
@@ -41,7 +42,7 @@ export function renameCard(card,name,{onManualEdit}){
 }
 /** Credits on this card that reset on the account anniversary and are in force today. */
 export function anniversaryCredits(card,asOf=walletDay()){
- return (profileForCard(card)?.benefits||[]).filter(b=>['credit','promo'].includes(b.category)&&['account-anniversary','fee-month-year'].includes(b.period)&&!b.applicability&&!(b.validFrom&&b.validFrom>asOf)&&!(b.validThrough&&b.validThrough<asOf));
+ return (profileForCard(card)?.benefits||[]).filter(b=>isTrackableCredit(b)&&['account-anniversary','fee-month-year'].includes(b.period)&&!b.applicability&&!(b.validFrom&&b.validFrom>asOf)&&!(b.validThrough&&b.validThrough<asOf));
 }
 /**
  * Month and day, and the year only if the user knows it. Empty means not set: nothing is filled in for the
