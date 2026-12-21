@@ -111,3 +111,15 @@ Read from public issuer pages on 2026-12-18 (signed out, WebFetch): Chase's Sapp
 All nine cases moved to `evals/fixtures.mjs` (`toolCases`), run by `tests/retired-tool-cases.test.mjs` at `2026-12-18`. Five pass as written (Hilton 1:2, Delta and Marriott trip shortfall, Sapphire Preferred rental car, Platinum trip delay). Four are real data gaps, so their dev checks state the honest answer instead of a number no source supports: United rate `not-published`, Ultimate Rewards to Marriott `rate-not-published`, the trip budget `not-computed`, and the MR statement credit value `unknown`. This changes no held-out expectation: the nine are out of the held-out set.
 
 Ten unseen replacements (nine for the retired cases plus one more plan_trip case so each tool keeps two) were written before any run. One offline run: **40 of 43 passed (93.0%)**, gate unchanged at 80%. The three failures stay open: `ho-convert-aeroplan-sourced-zhs`, `ho-protect-gold-trip-delay-en`, `ho-stay-hyatt-total-zht`. Their causes were not diagnosed here; fixing one retires it, as for any failing case. Live model: `not_run`.
+
+## Rotation · 2026-12-20 (#1318)
+
+The three failures left open by #1259, each read from its tool result on the held-out wallet (pinned `2026-10-29`):
+
+- `ho-convert-aeroplan-sourced-zhs`: case expectation. It reads `sourceIds`, a field `convert_points` never returns; the row cites its official source under `sources`.
+- `ho-protect-gold-trip-delay-en`: late-dated record. The Gold Card trip-delay rule was checked on 2026-11-16, after the pinned day.
+- `ho-stay-hyatt-total-zht`: late-dated record, plus one tool gap. No Hyatt rate is recorded on the pinned day, and the case expects a `computed` row, which needs one. The gap: `plan_stay` gave no hotel-point total from a stated nightly price when the rate is unpublished, although that total needs no rate. Fixed in `stayRows` (`totalHotelPoints` is now returned with `rate-not-published` and the other uncomputed statuses); regression in `tests/stay-plan.test.mjs`.
+
+All three moved to `evals/fixtures.mjs` (`toolCases`), run at `2026-12-18`. The Gold and Hyatt checks are as written. The Aeroplan development check states what the data holds: an official source, and no published rate. No held-out expectation was edited; the three are out of the held-out set.
+
+Three unseen replacements (`ho-convert-ana-one-to-one-zht`, `ho-protect-csp-baggage-delay-zhs`, `ho-stay-hilton-shortfall-en`) were written before any run. One offline run: **40 of 43 passed (93.0%)**, gate unchanged at 80%. **All three replacements failed.** Their causes were not diagnosed here (reading them would use them for development), so the margin is what it was before this rotation. Tracked in #1323. Live model: `not_run`.

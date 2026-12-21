@@ -1,7 +1,7 @@
 {
  "dataset": "wallet-agent-holdout-v2",
  "frozenAt": "2026-11-09",
- "sha256": "faab711e88cbf6c94e5d1e4d3991bac4a7fb5525f60d3201bc3ab4281d340875",
+ "sha256": "1ebf14fe3fcab662e8d9e4f210d43aea4a425d2b1f76cf7fc0785b67dc29cb9d",
  "caseCount": 43,
  "minPassRate": 0.8,
  "mode": "offline",
@@ -26,7 +26,10 @@
   "ho-flight-delta-shortfall-en",
   "ho-stay-marriott-shortfall-zhs",
   "ho-trip-delta-marriott-shortfall-en",
-  "ho-trip-united-hyatt-enough-zht"
+  "ho-trip-united-hyatt-enough-zht",
+  "ho-convert-aeroplan-sourced-zhs",
+  "ho-protect-gold-trip-delay-en",
+  "ho-stay-hyatt-total-zht"
  ],
  "note": "Written before any run against the code it tests. Not used for development. sha256 covers cases.mjs, context.mjs and run.mjs. Change them only to retire a fixed case into evals/fixtures.mjs and replace it, then update sha256, caseCount and retired here. v2 (2026-12-18, #1253) adds 15 cases for convert_points, points_accounts, find_protections, plan_flight, plan_stay and plan_trip, written before any run."
 }
