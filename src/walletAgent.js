@@ -257,9 +257,10 @@ export function stayRows(programmes,{nights,pointsPerNight,points}){
  return programmes.map(g=>({...g,partners:g.partners.map(({sourceIds,...row})=>{
   const sources=knowledgeSources(sourceIds);
   if(total==null)return {...row,sources,stay:{status:'no-award-price',note:'No award price per night was stated, so no points needed or shortfall can be worked out. Ask for it if the user wants it.'}};
-  if(row.rate!=='published')return {...row,sources,stay:{status:'rate-not-published',note:'No published transfer rate, so the points needed are unknown. Say so and give no number.'}};
+  // #1318: the hotel points the stated price adds up to need no transfer rate; the card points to spend do.
+  if(row.rate!=='published')return {...row,sources,stay:{status:'rate-not-published',totalHotelPoints:total,note:'No published transfer rate, so the card points to transfer are unknown. totalHotelPoints is the stated price times the nights, in hotel points; give no card-point number.'}};
   const reach=pointsToReach(total,row);
-  if(reach.status!=='computed')return {...row,sources,stay:{status:reach.status,...reach}};
+  if(reach.status!=='computed')return {...row,sources,stay:{...reach,totalHotelPoints:total}};
   const shortfall=points!=null?{statedPoints:points,pointsShort:Math.max(reach.spend-points,0),enough:points>=reach.spend}:null;
   return {...row,sources,stay:{status:'computed',nights,pointsPerNight,totalHotelPoints:total,...reach,...(shortfall?{shortfall}:{})}};
  })}));
