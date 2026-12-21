@@ -18,6 +18,19 @@ const TAP_SETTLE_MS = 20000;
 // slot is taken here, at import, before any test timer starts.
 await holdFileSlot();
 
+// What DevTools answers when the document an evaluation ran in was replaced under it (a reload or another navigation).
+const NAVIGATED = /Inspected target navigated or closed|Execution context was destroyed|Cannot find context with specified id/;
+
+// Calls `check` until it answers truthy (true) or `ms` have passed (false). A check cut off by a navigation has no answer
+// yet, so it is asked again on the new document (#1184); any other error is thrown.
+export async function poll(check, ms) {
+  for (let t = 0; t < ms / 50; t++) {
+    try { if (await check()) return true; } catch (e) { if (!NAVIGATED.test(e.message)) throw e; }
+    await wait(50);
+  }
+  return false;
+}
+
 function cdpPipe(child) {
   let next = 0, buffer = Buffer.alloc(0), gone = null;
   const pending = new Map(), listeners = [];
@@ -130,7 +143,7 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
       goto: async path => { await page('Page.navigate', {url: origin + (extension && path.startsWith('/#') ? '/index.html' + path.slice(1) : path)}); await ctl.until(`!!document.querySelector('#root > *')`); },
       // Polls a page expression until it is truthy.
       until: async (expr, what = expr, ms = 8000) => {
-        for (let t = 0; t < ms / 50; t++) { if (await evaluate(`!!(${expr})`)) return; await wait(50); }
+        if (await poll(() => evaluate(`!!(${expr})`), ms)) return;
         const state = await evaluate(`(()=>{const v=e=>e&&getComputedStyle(e).display!=='none';return JSON.stringify({modals:[...document.querySelectorAll('.ant-modal-wrap,.ant-drawer')].filter(v).map(e=>e.className.replace(/css-\\S+/g,'').trim().slice(0,80)),errors:[...document.querySelectorAll('.ant-form-item-explain-error,.ant-alert-error')].map(e=>e.innerText.slice(0,80)),focus:document.activeElement?.className?.toString().slice(0,60),hash:location.hash,taps:(window.__taps||[]).slice(-6),now:Math.round(performance.now())})})()`).catch(e => 'unreadable: ' + e.message);
         if (process.env.CARDYBARA_FAIL_SHOTS) await ctl.shot(join(process.env.CARDYBARA_FAIL_SHOTS, `fail-${Date.now()}.png`)).catch(() => {});
         throw Error('timed out waiting for ' + what + ' ' + state);
