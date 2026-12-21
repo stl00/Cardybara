@@ -337,7 +337,7 @@ export const flightProtectionCases=[
 // file is not touched and the record is put back afterwards, even when `fn` throws.
 export const SYNTHETIC_TRIP_CANCELLATION_RULE='rule.amex-hk-hk-american-express-explorer-credit-card.travel-insurance';
 export function withSyntheticTripCancellation(fn){
- const rule=storedRules.find(r=>r.id===SYNTHETIC_TRIP_CANCELLATION_RULE);
+ const rule=storedRules.filter(r=>r.id===SYNTHETIC_TRIP_CANCELLATION_RULE).sort((x,y)=>y.revision-x.revision)[0];/* the latest revision is the one queries resolve to */
  if(!rule)throw new Error('synthetic base record missing: '+SYNTHETIC_TRIP_CANCELLATION_RULE);
  const saved=rule.terms.coverage;
  rule.terms.coverage={type:'trip-cancellation',basis:null,requiresCardPayment:true,exclusions:[]};

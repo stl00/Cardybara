@@ -9,7 +9,7 @@ test('agents query and group hotel benefits without classifying prose themselves
  const result=queryKnowledge({productId:csr,scenarioId:'hotel-stay',kind:'benefit'});
  assert.ok(result.count>=5);assert.ok(result.rules.some(r=>r.id===id('edit')));
  assert.ok(!result.rules.some(r=>r.id===id('travel')));
- const groups=groupKnowledge(result,'category');assert.ok(groups.membership);assert.ok(groups.credit);assert.ok(groups['spend-unlock']);
+ const groups=groupKnowledge(result,'category');assert.ok(groups.membership);assert.ok(groups.credit);assert.ok(groups['hotel-service']);
 });
 test('programme relationship does not fabricate status, ratio or account linkage',()=>{
  const result=queryKnowledge({programmeId:'programme.world-of-hyatt',productId:csr});
@@ -39,7 +39,7 @@ test('missing and incomplete conditions never produce an eligible or action resu
 test('migration preserves existing pilot facts, limits, fees, partners and HSBC findings',()=>{
  const archived=JSON.parse(readFileSync(new URL('../docs/knowledge/benefit-profiles-before-normalization-2026-10-27.json',import.meta.url),'utf8')).profiles[0];const view=benefitProfileView({asOf:'2026-10-27'})[0];
  assert.deepEqual(view.fees,archived.fees);assert.deepEqual(view.earningRates,archived.earningRates);
- for(const b of archived.benefits){const migrated=view.benefits.find(x=>x.id===b.id);for(const [k,v] of Object.entries(b))assert.deepEqual(migrated[k],v,`${b.id}.${k}`);assert.ok(migrated.howToUse.length);}
+ for(const b of archived.benefits){const migrated=view.benefits.find(x=>x.id===b.id);for(const [k,v] of Object.entries(b)){if(k==='category')continue;/* category is derived from facets.form since #1245 */assert.deepEqual(migrated[k],v,`${b.id}.${k}`);}assert.ok(migrated.howToUse.length);}
  assert.deepEqual(view.transferPartners.map(p=>p.programme).sort(),archived.transferPartners.map(p=>p.programme).sort());
 });
 test('query outputs cannot mutate canonical store and unknown IDs fail explicitly',()=>{
@@ -52,11 +52,11 @@ test('query outputs cannot mutate canonical store and unknown IDs fail explicitl
 
 test('future-announced revision does not displace a currently effective rule',()=>{
  const old=getKnowledgeRule(id('travel'));old.validity.effectiveFrom='2026-01-01';old.validity.effectiveThrough='2026-12-31';
- const next=structuredClone(old);next.revision=2;next.revisionId=next.id+'@2026-12-01.2';next.supersedes=old.revisionId;next.evidence.checkedAt='2026-12-01';next.validity.effectiveFrom='2027-01-01';next.validity.effectiveThrough='2027-12-31';
- assert.equal(resolveRuleRevisions([old,next],{asOf:'2026-12-15'})[0].revision,1);
- assert.equal(resolveRuleRevisions([old,next],{asOf:'2027-01-01'})[0].revision,2);
+ const next=structuredClone(old);next.revision=old.revision+1;next.revisionId=next.id+'@2026-12-01.'+next.revision;next.supersedes=old.revisionId;next.evidence.checkedAt='2026-12-01';next.validity.effectiveFrom='2027-01-01';next.validity.effectiveThrough='2027-12-31';
+ assert.equal(resolveRuleRevisions([old,next],{asOf:'2026-12-15'})[0].revision,old.revision);
+ assert.equal(resolveRuleRevisions([old,next],{asOf:'2027-01-01'})[0].revision,next.revision);
  assert.equal(resolveRuleRevisions([old,next],{asOf:'2028-01-01'}).length,0);
- assert.equal(resolveRuleRevisions([old,next],{asOf:'2027-01-01',knownAt:'2026-11-01',includeInactive:true})[0].revision,1);
+ assert.equal(resolveRuleRevisions([old,next],{asOf:'2027-01-01',knownAt:'2026-11-01',includeInactive:true})[0].revision,old.revision);
 });
 test('enrollment query does not confuse unknown enrollment requirement with no enrollment',()=>{
  const yes=queryKnowledge({requiresEnrollment:true});assert.ok(yes.count>0);assert.ok(yes.rules.every(r=>r.terms.requiresEnrollment===true));

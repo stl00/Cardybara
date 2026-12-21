@@ -373,7 +373,7 @@ test('the owner question: plan, answer first with assumed dates, no clarifying t
  assert.deepEqual(r.tools,['query_credits']);assert.equal(r.answer,goodDecember);assert.equal(r.trace.at(-1).passed,true);
  assert.deepEqual(r.memory.trip,{use:'hotel',start:'2026-12-01',end:'2026-12-31',precision:'holiday',assumed:true});
  const tool=JSON.parse(m.requests[1].messages.at(-1).content);assert.equal(tool.window.start,'2026-12-01');assert.equal(tool.today,TODAY);
- const trace=r.trace.find(t=>t.name==='query_credits');assert.equal(trace.groups.unknownStatus,4);assert.ok(!JSON.stringify(trace).includes('Edit'));
+ const trace=r.trace.find(t=>t.name==='query_credits');assert.equal(trace.groups.unknownStatus,5);/* the IHG food credit is a credit since #1245 */assert.ok(!JSON.stringify(trace).includes('Edit'));
 });
 test('"那 1 月呢" keeps the trip scenario across turns and re-reads evidence',async()=>{
  const first=await runAgentTurn({history:[],question:'12月圣诞节住酒店，还有什么 credit 没用？',context:wallet,request:script([[call({use:'hotel',when:'12月圣诞节'})],goodDecember]).request});

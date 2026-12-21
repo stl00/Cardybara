@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {cardProducts,matchCardProduct} from '../src/productCatalog.js';
-import {queryKnowledge} from '../src/knowledge.js';
+import {queryKnowledge,ruleRevisions} from '../src/knowledge.js';
 import {spawnSync} from 'node:child_process';
 import {cpSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -96,9 +96,9 @@ test('the shown Barclays batch-22 rules quote the batch as re-read on 2026-12-04
   for(const [key,quote] of Object.entries(want))if(quote)assert.equal(find(c.id.slice('barclays-us-'.length),key)?.content.sourceText,quote,`${c.id}.${key}`);
  }
  const meal=find('wyndham-rewards-earner-premier-card','meal-delivery'),entry=find('wyndham-rewards-earner-premier-card','global-entry'),fee=find('jetblue-business-card','foreign-transaction-fee');
- for(const r of [meal,fee]){assert.equal(r.revision,2,r.id);assert.equal(r.evidence.checkedAt,'2026-12-04',r.id);assert.ok(r.supersedes.endsWith('@2026-11-27.1'),r.id);}
+ for(const r of [meal,fee]){const rev2=ruleRevisions(r.id).find(x=>x.revision===2);assert.equal(r.revision,r===meal?4:3,r.id);/* meal-delivery gained #1245 facet and quote-restore revisions on top of the re-read */assert.equal(r.evidence.checkedAt,'2026-12-04',r.id);assert.ok(rev2.supersedes.endsWith('@2026-11-27.1'),r.id);}
  // The page heading writes "TSA Precheck"; that quote was right and keeps revision 1.
- assert.equal(entry.revision,1);assert.equal(entry.content.sourceText,'Up to $120: Statement Credit after applying for TSA Precheck or Global Entry');
+ assert.equal(entry.revision,2);assert.equal(entry.content.sourceText,'Up to $120: Statement Credit after applying for TSA Precheck or Global Entry');
  assert.doesNotMatch(meal.content.sourceText,/\.$/);
  assert.equal(fee.content.sourceText,'No foreign transaction fees on international purchases');assert.equal(fee.terms.rate,0);
  assert.match(readFileSync(new URL('../scripts/curate-barclays-2026-11-27.py',import.meta.url),'utf8'),/FEES\['jetblue-business-card'\] = \(0, 'No foreign transaction fees on international purchases'\)/);

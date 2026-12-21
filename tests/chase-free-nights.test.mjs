@@ -19,7 +19,7 @@ test('each card has its anniversary free night, with the issuer wording and sour
  assert.deepEqual(validateKnowledge().errors,[]);
  for(const [id,[number,programme,cap]] of Object.entries(CARDS)){
   const card=batchCard(number,id),rule=getKnowledgeRule(`rule.${id}.anniversary-free-night`,{asOf:DAY});
-  assert.equal(rule.revision,1,id);assert.equal(rule.kind,'benefit');assert.equal(rule.category,'hotel-service');
+  assert.equal(rule.revision,2,id);assert.equal(rule.kind,'benefit');assert.equal(rule.category,'promo');assert.equal(rule.facets.form,'certificate');
   assert.equal(rule.terms.period,'account-anniversary',id);assert.equal(rule.terms.quantity,1,id);assert.equal(rule.terms.awardPoints,cap??undefined,id);
   // A free night is not money: no amount is invented for it.
   assert.equal(rule.terms.amount,null,id);assert.equal(rule.terms.spendThreshold,undefined,id);assert.deepEqual(rule.conditions.all,[],id);
@@ -42,7 +42,7 @@ test('the extra free night after calendar-year spend carries its threshold',()=>
   const ruleId=`rule.${id}.spend-free-night`;
   if(!spend){assert.equal(ruleRevisions(ruleId).length,0,'the Boundless page states no spend-unlocked night');continue;}
   const [amount,cap]=spend,rule=getKnowledgeRule(ruleId,{asOf:DAY});
-  assert.equal(rule.category,'spend-unlock');assert.equal(rule.terms.period,'calendar-year');assert.equal(rule.terms.spendThreshold,amount,id);
+  assert.equal(rule.category,'promo');assert.equal(rule.facets.unlock.type,'spend-threshold');assert.equal(rule.terms.period,'calendar-year');assert.equal(rule.terms.spendThreshold,amount,id);
   assert.equal(rule.terms.spendScope,undefined,id);assert.equal(rule.terms.awardPoints,cap??undefined,id);
   assert.ok(rule.original.quotes.some(q=>q.text.includes('$'+amount.toLocaleString('en-US'))),id);
   assert.deepEqual(rule.conditions.all,[{field:'account.eligibleCalendarYearSpend',op:'gte',value:amount,currency:'USD',timeScope:'current-or-earned-year-needs-account-proof'}],id);

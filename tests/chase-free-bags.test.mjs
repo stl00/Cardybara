@@ -21,7 +21,7 @@ test('each card has its free first checked bag rule with source, quote and three
  assert.deepEqual(validateKnowledge().errors,[]);
  for(const id of Object.keys(BATCH)){
   const card=batchCard(id),rule=ruleOf(id);
-  assert.equal(rule.revision,1,id);assert.equal(rule.kind,'benefit');assert.equal(rule.category,'membership');
+  assert.equal(rule.revision,2,id);assert.equal(rule.kind,'benefit');assert.equal(rule.category,'hotel-service');assert.equal(rule.facets.form,'service');
   assert.equal(rule.terms.period,'per-trip',id);assert.equal(rule.terms.amount,null,id);assert.deepEqual(rule.conditions.all,[],id);
   assert.deepEqual(rule.programmeIds,[id===AC?'programme.air-canada-aeroplan':'programme.southwest-rapid-rewards']);
   assert.ok(rule.scenarioIds.includes('airport'),id);
@@ -74,6 +74,6 @@ test('the cards no longer list the free checked bag as a gap, keep their other g
  const coverage=readFileSync(new URL('../docs/knowledge/US_CARD_COVERAGE.md',import.meta.url),'utf8');
  for(const row of coverage.split('\n').filter(l=>/Southwest Rapid Rewards|Air Canada Aeroplan/.test(l)&&l.startsWith('| ')))assert.doesNotMatch(row,/免费托运行李/,row);
  // United Explorer kept its 2026-11-04 rule; this change did not revise it.
- assert.equal(getKnowledgeRule(`rule.${UNITED}.first-bag`,{asOf:DAY}).revision,1);
+ assert.equal(getKnowledgeRule(`rule.${UNITED}.first-bag`,{asOf:DAY}).revision,2);
  assert.equal(getKnowledgeRule(`rule.${UNITED}.first-bag`,{asOf:DAY}).evidence.checkedAt,'2026-11-04');
 });

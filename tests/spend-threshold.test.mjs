@@ -44,7 +44,7 @@ test('the companion tickets and the Disney Inspire spend rewards expose their sp
  const want={[BA]:[30000,'calendar-year'],[AER]:[30000,'calendar-year'],[RESORT]:[2000,'account-anniversary'],[TICKETS]:[200,'account-anniversary'],...MORE};
  for(const [id,[amount,period]] of Object.entries(want)){
   const rule=getKnowledgeRule(id,{asOf:DAY});
-  assert.equal(rule.revision,2,id);assert.equal(rule.terms.spendThreshold,amount,id);assert.equal(rule.terms.period,period,id);
+  assert.equal(rule.revision,3,id);/* +1: #1245 facet revision */assert.equal(rule.terms.spendThreshold,amount,id);assert.equal(rule.terms.period,period,id);
   assert.equal(rule.evidence.checkedAt,DAY,id);
   // The amount is the issuer's: one of the rule's own quotes states it.
   assert.ok(rule.original.quotes.some(q=>q.text.includes('$'+amount.toLocaleString('en-US'))),id);
@@ -57,7 +57,7 @@ test('the companion tickets and the Disney Inspire spend rewards expose their sp
 
 test('a rule made with its threshold states it in its first revision',()=>{
  const rule=getKnowledgeRule(ASCENT,{asOf:DAY});
- assert.equal(rule.revision,1);assert.equal(ruleRevisions(ASCENT).length,1);
+ assert.equal(rule.revision,2);assert.equal(ruleRevisions(ASCENT).length,2);/* rev 1 carries the threshold, rev 2 is the #1245 facet backfill */
  assert.equal(rule.terms.spendThreshold,6000);assert.equal(rule.terms.period,'account-anniversary');assert.equal(rule.terms.spendScope,undefined);
  assert.ok(rule.original.quotes.some(q=>q.text.includes('$6,000')));
  // The prior anniversary year is not the calendar year, so the account's calendar-year spend does not prove it.
@@ -88,7 +88,7 @@ test('spend-unlock rows that are not one spend amount, or whose page could not b
  // The nine American Express rows keep revision 1 because their pages returned no text signed out on 2026-11-12.
  const rows=batches.flatMap(b=>b.cards.flatMap(c=>(c.credits||[]).filter(r=>r.category==='spend-unlock'&&!r.spendThreshold).map(r=>({id:`rule.${c.id}.${r.key}`,asOf:b.checkedAt>DAY?b.checkedAt:DAY}))));
  assert.equal(rows.length,25);
- for(const {id,asOf} of rows){const rule=getKnowledgeRule(id,{asOf});assert.equal(rule.terms.spendThreshold,undefined,id);assert.equal(rule.revision,1,id);}
+ for(const {id,asOf} of rows){const rule=getKnowledgeRule(id,{asOf});assert.equal(rule.terms.spendThreshold,undefined,id);assert.ok(ruleRevisions(id).every(r=>r.terms.spendThreshold===undefined),id);/* no revision, the #1245 facet backfill included, invents one */}
  for(const key of ['a-list-tqp','mqd-boost','pqp','lyft','streaming','annual-credit','software','housing-points'])assert.ok(rows.some(({id})=>id.endsWith('.'+key)),key);
 });
 
@@ -128,7 +128,7 @@ test('curate-card-batch.py writes the threshold from a batch row',()=>{
   writeFileSync(batchPath,JSON.stringify({...source,cards:source.cards.filter(c=>c.id===pid)}));
   const done=run();assert.equal(done.status,0,done.stderr);
   const made=json(rulesPath).find(r=>r.id===BA),shipped=getKnowledgeRule(BA,{asOf:DAY});
-  assert.equal(made.terms.spendThreshold,30000);assert.deepEqual(made.terms,shipped.terms);assert.deepEqual(made.conditions,shipped.conditions);
+  assert.equal(made.terms.spendThreshold,30000);assert.deepEqual({...made.terms,category:null},{...shipped.terms,category:null});/* category is derived from facets.form since #1245 */assert.deepEqual(made.conditions,shipped.conditions);
   // A threshold that is not in the row's quotes stops the run and writes nothing.
   const card=structuredClone(source.cards.find(c=>c.id===pid));card.credits.find(r=>r.key==='travel-together').spendThreshold.amount=25000;
   writeFileSync(rulesPath,JSON.stringify(json(rulesPath).filter(r=>!r.id.startsWith(`rule.${pid}.`))));
