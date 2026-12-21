@@ -227,7 +227,7 @@
   "formToCategory": {
     "statement-credit": "credit",
     "wallet-credit": "credit",
-    "cash-bonus": "credit",
+    "cash-bonus": "promo",
     "checkout-discount": "promo",
     "percent-discount": "promo",
     "bogo": "promo",

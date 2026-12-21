@@ -105,11 +105,13 @@ CLI输出JSON，适合后续Agent调用，不要求读取网页或启动模型�
 
 | form | category | form | category |
 | --- | --- | --- | --- |
-| `statement-credit`, `wallet-credit`, `cash-bonus` | `credit` | `elite-status`, `subscription` | `membership` |
-| `checkout-discount`, `percent-discount`, `bogo`, `certificate`, `redemption-discount` | `promo` | `access` | `lounge` |
+| `statement-credit`, `wallet-credit` | `credit` | `elite-status`, `subscription` | `membership` |
+| `checkout-discount`, `percent-discount`, `bogo`, `certificate`, `redemption-discount`, `cash-bonus` | `promo` | `access` | `lounge` |
 | `fee-waiver`, `fee-refund` | `fee` | `earning-boost` | `earning` |
 | `protection` | `protection` | `service` | `hotel-service` |
 | `account-feature` | `channel` | | |
+
+`cash-bonus` is cash paid outside the card, for example into a linked cash account; it is not money to spend on the card, so it derives `promo` and `credit` holds only `statement-credit` and `wallet-credit` (#1245). A bonus whose quotes say it is paid as a card statement credit is `statement-credit`.
 
 ### Example
 

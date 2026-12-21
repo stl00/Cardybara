@@ -75,7 +75,7 @@ test('batch 12 records what the Bank of America pages state and leaves the rest 
  assert.equal(find(cash,'fee-primary').terms.amount,0);assert.equal(find(cash,'earning-0').terms.multiplier,1.5);assert.equal(find(cash,'earning-0').terms.unit,'cashback-percent');
  assert.equal(find(cash,'bofa-rewards-bonus').terms.amount,null,'the page gives no bonus rate');
  assert.equal(find(ascent,'fee-primary').terms.amount,95);assert.deepEqual([0,1,2].map(i=>find(ascent,`earning-${i}`).terms.multiplier),[3,2,1]);
- const fare=find(ascent,'companion-fare');assert.equal(fare.category,'spend-unlock');assert.equal(fare.terms.period,'account-anniversary');assert.equal(fare.terms.spendThreshold,6000);assert.match(fare.original.quotes.map(q=>q.text).join(' '),/\$6,000/);
+ const fare=find(ascent,'companion-fare');assert.equal(fare.facets.unlock.type,'spend-threshold');/* category is derived from the form since #1245 */assert.equal(fare.terms.period,'account-anniversary');assert.equal(fare.terms.spendThreshold,6000);assert.match(fare.original.quotes.map(q=>q.text).join(' '),/\$6,000/);
  assert.equal(product(ascent).transferProgrammeId,undefined,'the page names no transfer partners');
  // Claims with no quote behind them stay out: reward expiry on the cash card, local transit and rideshare on the 2x tier.
  assert.doesNotMatch(JSON.stringify(find(cash,'earning-0')),/expire|过期/);assert.doesNotMatch(JSON.stringify(find(ascent,'earning-1')),/transit|rideshare|交通|网约车/);

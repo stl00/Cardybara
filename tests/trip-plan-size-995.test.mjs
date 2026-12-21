@@ -57,8 +57,9 @@ test('plan_trip on the whole-catalogue wallet keeps its budget, with headroom un
  assert.ok(r.stay.transfers.programmes.some(g=>g.partners.some(p=>p.partner==='Marriott Bonvoy')));
  for(const leg of [r.flight,r.stay]){
   assert.ok(leg.transfers.omittedCards&&Object.values(leg.transfers.omittedCards).every(n=>n>0));assert.match(leg.transfers.omittedCardsNote,/cardName or region/);
-  assert.equal(leg.credits.truncated,true);assert.ok(leg.credits.omittedItems>0);assert.match(leg.credits.omittedNote,/query_credits/);
-  assert.equal(Object.values(leg.credits.groups).reduce((n,g)=>n+g.length,0)+leg.credits.omittedItems,leg.credits.totalItems);
+  // The flight leg held 10 credits before #1245 moved fee waivers out of credit, so only the stay leg is still cut.
+  if(leg===r.stay){assert.equal(leg.credits.truncated,true);assert.ok(leg.credits.omittedItems>0);assert.match(leg.credits.omittedNote,/query_credits/);}
+  assert.equal(Object.values(leg.credits.groups).reduce((n,g)=>n+g.length,0)+(leg.credits.omittedItems||0),leg.credits.totalItems);
  }
 });
 
@@ -70,7 +71,7 @@ test('with a stated cash price on both legs plan_trip still fits one message and
 });
 
 test('trip-points-whole-hant completes through the real agent loop with the plan, budget included, sent to the model',async()=>{
- const replies=[{role:'assistant',content:'',tool_calls:[call('plan_trip',ENGLISH)]},{role:'assistant',content:'按 2026-12-20 至 2026-12-25 計算。同一個 Membership Rewards 帳戶：機票 80,000 點加酒店 100,000 點，合計 180,000 點，比你的 150,000 點還差 30,000 點，不夠。機位和房態未查。'}];
+ const replies=[{role:'assistant',content:'',tool_calls:[call('plan_trip',ENGLISH)]},{role:'assistant',content:'按 2026-12-20 至 2026-12-25 計算。同一個 Membership Rewards 帳戶：機票 80,000 點加酒店 100,000 點，合計 180,000 點，比你的 150,000 點還差 30,000 點，不夠。機位和房態未查。另有未標記的航空抵扣：IHG Premier 的 United TravelBank、Morgan Stanley Platinum Card 的航司雜費抵扣、Hilton Honors Aspire Card 的機票抵扣。'}];
  const sent=[];let n=0;
  const fetcher=async(url,init)=>{sent.push(JSON.parse(init.body));const message=replies[Math.min(n++,1)];return Response.json({id:'x',object:'chat.completion',choices:[{index:0,message,finish_reason:message.tool_calls?'tool_calls':'stop'}],usage:{prompt_tokens:1,completion_tokens:1}});};
  const r=await runLiveCase(c,{chat:p=>chatAgent({DEEPSEEK_API_KEY:'canned'},p,fetcher)});
