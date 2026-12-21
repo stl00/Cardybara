@@ -1,7 +1,7 @@
 // End-to-end test of the packaged extension: the exact release ZIP, installed in a clean Chrome
 // profile, against a local synthetic bank. No bank is contacted and no secret is used.
 //
-//   node scripts/e2e-extension.mjs <release-dir-or-zip> [--out <dir>] [--restart] [--expired-login] [--cancel] [--chat [--hosted]] [--cards] [--citi] [--upgrade-from <previous-release-dir-or-zip> [--key-transition]]
+//   node scripts/e2e-extension.mjs <release-dir-or-zip> [--out <dir>] [--restart] [--expired-login] [--cancel] [--chat [--hosted]] [--cards] [--citi] [--upgrade-from <previous-release-dir-or-zip> [--key-transition] [--hand-over]]
 //
 // --restart (nightly set): after the main path, close Chrome and start it again on the same
 // profile; the extension must still be installed and the records it read must still be there.
@@ -32,8 +32,13 @@
 // code and storage-format upgrade. Two keyed packages with different keys fail here. With --key-transition (a previous
 // package with no key, the tested one with a key) the previous manifest is left as it is: the new id must equal the one
 // the key gives and the connector id in release.json, and differ from the old one. The wallet hand-over to the PWA
-// (#1118) is not implemented, so the run then fails on purpose: until it lands the next connector tag waits for it
+// the key gives and the connector id in release.json, and differ from the old one, and the previous package's wallet page
+// must hand its wallet to the PWA (built from this checkout, served on its own origin) before it is replaced (#1319,
+// scripts/e2e-handover.mjs): the PWA holds the same cards and amounts, the old worker records the confirmation, and the
+// new install has nothing to hand over. A previous package without the hand-over fails, so the next connector tag waits
 // and no tester's wallet is stranded. If the previous package already has a key there is no transition to test.
+// --hand-over: the key transition from a package that has the hand-over, installed as the old keyless install was (its
+// manifest key removed), so the path is tested whatever the last tag is.
 // --cards: after the main path, the user adds a card by hand by picking its product from the catalogue panel
 // and setting its annual fee date, sees its anniversary credit get a real cycle, edits it, corrects the
 // name of a card the bank page showed and resets that correction, then removes the manual card
@@ -67,6 +72,7 @@ import {readZipEntry,zipEntryNames} from './read-zip.mjs';
 import {leakedValue} from './wallet-leak.mjs';
 import {GATEWAY_ORIGIN} from '../extension-next/model-client.js';
 import {connectorId,idFromKey} from './connector-id.mjs';
+import {APP_HOST,NO_HANDOVER,NOT_CONFIRMED,OLD_INSTALL_GONE,checkAfterReplacement,handOver,hasHandover,pwaHandler} from './e2e-handover.mjs';
 import {localGateway} from '../gateway/src/local.mjs';
 import {providerResponse} from '../tests/helpers/agent-target.mjs';
 
@@ -120,7 +126,6 @@ export function planUpgradeKey(previous,tested,{transition=false}={}){
  if(previous.key!==tested.key)throw new StepError('the previous and tested packages carry different manifest keys, so the extension id changes; this is not a same-id upgrade');
  return {inject:false,skip:false};
 }
-export const HANDOVER_PENDING='the key transition keeps the wallet only through the hand-over to the PWA (#1118), which is not implemented: the old extension\'s wallet is not visible to the new id';
 async function until(what,fn,ms=STEP_MS){
  const end=Date.now()+ms;let last;
  for(;;){try{const v=await fn();if(v)return v;}catch(e){if(e instanceof StepError)throw e;last=e;}if(Date.now()>end)throw new StepError(`timed out waiting for ${what}`+(last?` (last error: ${last.message})`:''));await sleep(150);}
@@ -189,16 +194,17 @@ async function checkRunningWorker({cdp,sessions,id,dir,main}){
 // --- synthetic bank ------------------------------------------------------------------------
 async function syntheticBank(work){
  const key=join(work,'bank-key.pem'),cert=join(work,'bank-cert.pem');
- execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',key,'-out',cert,'-days','1','-subj','/CN='+BANK_HOST,'-addext',`subjectAltName=DNS:${BANK_HOST},DNS:${MODEL_HOST},DNS:${GATEWAY_HOST},DNS:${PAGE_HOST},${CITI_HOSTS.map(h=>`DNS:${h}`).join(',')}`],{stdio:'ignore'});
+ execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',key,'-out',cert,'-days','1','-subj','/CN='+BANK_HOST,'-addext',`subjectAltName=DNS:${BANK_HOST},DNS:${MODEL_HOST},DNS:${GATEWAY_HOST},DNS:${PAGE_HOST},DNS:${APP_HOST},${CITI_HOSTS.map(h=>`DNS:${h}`).join(',')}`],{stdio:'ignore'});
  const page=await readFile(join(root,'tests/fixtures/synthetic-bank.html'));
  const citiPage=await readFile(join(root,'tests/fixtures/synthetic-citi.html'));
  const requests=[];let held=null;
  const model={script:null,requests:[]};
  // The gateway starts once the extension id is known (it allows only that origin); until then it refuses.
- const gateway={handle:null,requests:[],logs:[]},pageServer={handle:null};
+ const gateway={handle:null,requests:[],logs:[]},pageServer={handle:null},appServer={handle:null};
  const server=createServer({key:await readFile(key),cert:await readFile(cert)},(req,res)=>{
   if((req.headers.host||'').split(':')[0]===MODEL_HOST){syntheticProvider(model,req,res);return;}
   if((req.headers.host||'').split(':')[0]===GATEWAY_HOST){serveGateway(gateway,req,res);return;}
+  if((req.headers.host||'').split(':')[0]===APP_HOST){if(appServer.handle)appServer.handle(req,res);else res.writeHead(404).end();return;}
   if((req.headers.host||'').split(':')[0]===PAGE_HOST){if(pageServer.handle)pageServer.handle(req,res);else res.writeHead(404).end();return;}
   requests.push(req.headers.host+req.url);note('synthetic bank served',req.method,req.url);
   if(req.url==='/favicon.ico'){res.writeHead(404).end();return;}
@@ -209,7 +215,7 @@ async function syntheticBank(work){
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const spki=createHash('sha256').update(createPublicKey(await readFile(cert)).export({type:'spki',format:'der'})).digest('base64');
- return {port:server.address().port,spki,requests,model,gateway,page:pageServer,
+ return {port:server.address().port,spki,requests,model,gateway,page:pageServer,app:appServer,
   async startGateway({origin,dailyRequests}){
    const g=localGateway({vars:{PROVIDER_KEY:GATEWAY_PROVIDER_KEY,ALLOWED_ORIGINS:origin,DAILY_REQUESTS_PER_CLIENT:String(dailyRequests)},log:line=>{gateway.logs.push(line);note('gateway',line);},
     // The gateway's upstream is the same scripted provider, reached in process.
@@ -281,7 +287,7 @@ async function launch(profile,bank){
   '--headless=new','--no-first-run','--no-default-browser-check','--disable-sync','--disable-component-update','--window-size=1280,900',
   // The bank host goes to the synthetic bank, the model host to the synthetic provider and the gateway
   // host to the gateway's own code (one local server, routed by Host); nothing else resolves.
-  `--host-rules=MAP ${BANK_HOST} 127.0.0.1:${bank.port}, MAP ${MODEL_HOST} 127.0.0.1:${bank.port}, MAP ${GATEWAY_HOST} 127.0.0.1:${bank.port}, ${CITI_HOSTS.map(h=>`MAP ${h} 127.0.0.1:${bank.port}`).join(', ')}, MAP * ~NOTFOUND`,
+  `--host-rules=MAP ${BANK_HOST} 127.0.0.1:${bank.port}, MAP ${MODEL_HOST} 127.0.0.1:${bank.port}, MAP ${GATEWAY_HOST} 127.0.0.1:${bank.port}, MAP ${APP_HOST} 127.0.0.1:${bank.port}, ${CITI_HOSTS.map(h=>`MAP ${h} 127.0.0.1:${bank.port}`).join(', ')}, MAP * ~NOTFOUND`,
   '--ignore-certificate-errors-spki-list='+bank.spki,
   ...(process.platform==='linux'?['--no-sandbox']:[]),'about:blank'];
  const child=spawn(await findChrome(),args,{stdio:['ignore','ignore','pipe','pipe','pipe']});
@@ -296,11 +302,12 @@ export const NEVER_TAMPERED='the negative control never changed a request to the
 export const tamperScript=tamper=>`(()=>{const real=window.fetch;window.__e2eTampered=0;window.fetch=async(url,init)=>{if(new URL(url?.url??url,location.href).pathname==='/v1/chat'&&init?.body){const body=JSON.parse(init.body),before=JSON.stringify(body);(${tamper})(body);const after=JSON.stringify(body);if(after!==before){window.__e2eTampered++;init={...init,body:after};}}return real(url,init);};return true;})()`;
 
 // --- the main path -------------------------------------------------------------------------
-export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,restart=false,beforeRestart,expiredLogin=false,expire=expireBankSession,requireExpired=true,cancel=false,stop=stopFromWallet,stopGuide=stopFromGuide,stopWaiting=stopFromWallet,chat=false,chatKey=TEST_KEY,chatScript=null,hosted=false,tamper=null,clientDailyRequests=50,afterMain=null,cards=false,citi=false,citiWhileWaiting=null,citiStopGuide=stopFromGuide,cardFeeDate={month:2,day:29},cardQuery=null,upgradeFrom=null,mutatePrevious,swap=true,keyTransition=false}={}){
+export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,restart=false,beforeRestart,expiredLogin=false,expire=expireBankSession,requireExpired=true,cancel=false,stop=stopFromWallet,stopGuide=stopFromGuide,stopWaiting=stopFromWallet,chat=false,chatKey=TEST_KEY,chatScript=null,hosted=false,tamper=null,clientDailyRequests=50,afterMain=null,cards=false,citi=false,citiWhileWaiting=null,citiStopGuide=stopFromGuide,cardFeeDate={month:2,day:29},cardQuery=null,upgradeFrom=null,mutatePrevious,swap=true,keyTransition=false,handOverOnly=false,handOverStep='full'}={}){
+ if(handOverOnly)keyTransition=true;
  if([restart,expiredLogin,cancel,chat,cards,citi,!!upgradeFrom].filter(Boolean).length>1)throw Error('run --restart, --expired-login, --cancel, --chat, --cards, --citi and --upgrade-from separately: each starts from the end of the main path');
  if(hosted&&!chat)throw Error('--hosted is a variant of --chat');
  chatScript??=hosted?scriptedHostedChat:scriptedChat;
- if(keyTransition&&!upgradeFrom)throw new StepError('--key-transition needs --upgrade-from');
+ if(keyTransition&&!upgradeFrom)throw new StepError('--key-transition and --hand-over need --upgrade-from');
  if(stepMs)STEP_MS=stepMs;log=[];lastState=null;
  const work=await mkdtemp(join(tmpdir(),'cardybara-e2e-'));
  const sessions={};let browser,bank;
@@ -309,12 +316,16 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
   note('testing',basename(zip));
   // With --upgrade-from the previous package is installed first, in the directory the tested package
   // later replaces; the tested package waits next to it.
-  let ext,next=null,nextKey=null;
+  let ext,next=null,nextKey=null,handover=false;
   if(upgradeFrom){
    const previous=await locateZip(resolve(upgradeFrom));
    note('upgrading from',basename(previous.zip));
    ext=await extractPackage(previous.zip,previous.sums,join(work,'extension'));
    if(mutatePrevious){await mutatePrevious(ext);note('negative control: previous package changed after extraction');}
+   if(handOverOnly){
+    const f=join(ext,'manifest.json'),pm=JSON.parse(await readFile(f,'utf8'));delete pm.key;await writeFile(f,JSON.stringify(pm,null,2));
+    note('the previous package is installed without a manifest key, as the old keyless install was');
+   }
    await checkManifest(ext);
    next=await extractPackage(zip,sums,join(work,'next'));
    if(mutate){await mutate(next);note('negative control: package deliberately broken after extraction');}
@@ -326,6 +337,8 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
     await writeFile(join(ext,'manifest.json'),JSON.stringify(pm,null,2));
     note('the previous package had no manifest key; the tested package\'s key was added so both share one extension id (the key transition is checked by --key-transition)');
    }
+   handover=keyTransition&&await hasHandover(ext);
+   if(handOverOnly&&!handover)throw new StepError(NO_HANDOVER);
    if(await sameFiles(ext,next))note('the previous package is identical to the tested one: the upgrade check only proves the records survive reinstalling it');
   }else{
    ext=await extractPackage(zip,sums,join(work,'extension'));
@@ -334,6 +347,7 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
    if(citi)await offerCiti(ext);
   }
   bank=await syntheticBank(work);
+  if(handover){bank.app.handle=await pwaHandler(root,join(work,'web'));note('built the PWA; serving it on its own origin');}
   let profile=join(work,'profile'),cdp;
   // Chrome sometimes starts slowly or hangs on a cold runner (stl00/Cardybara#211), so the start waits for
   // it within a bound and launches it once more if it never answers. A first start relaunches on a fresh
@@ -357,8 +371,8 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
   // Install the unpacked package into the clean profile.
   const {id}=await cdp.send('Extensions.loadUnpacked',{path:ext}).catch(e=>{throw new StepError('extension did not load: '+e.message);});
   note('extension loaded',id);
-  const attachWorker=async()=>{
-   const worker=await until('the extension service worker',async()=>(await cdp.send('Target.getTargets')).targetInfos.find(t=>t.type==='service_worker'&&t.url.startsWith(`chrome-extension://${id}/`)));
+  const attachWorker=async(extensionId=id)=>{
+   const worker=await until('the extension service worker',async()=>(await cdp.send('Target.getTargets')).targetInfos.find(t=>t.type==='service_worker'&&t.url.startsWith(`chrome-extension://${extensionId}/`)));
    sessions.worker=(await cdp.send('Target.attachToTarget',{targetId:worker.targetId,flatten:true})).sessionId;
    await cdp.send('Runtime.enable',{},sessions.worker);
   };
@@ -486,6 +500,10 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
     if(seeded?.['cardybara-model-key']?.key!==OLD_OWN_KEY||seeded['cardybara-dev-own-key']!==true||seeded['cardybara-parser-settings']?.cloudConsent!==true)throw new StepError('the synthetic own key was gone before the update');
     note('seeded the previous package with a synthetic own model key, the developer flag and the parser consent');
    }
+   if(handover){
+    await handOver({cdp,evaluate,attach,sessions,until,words,state,note,StepError},{id,step:handOverStep});
+    await sleep(2000); // let the PWA's storage reach the disk before Chrome closes
+   }
    const exited=new Promise(r=>browser.child.once('exit',r));
    await cdp.send('Browser.close').catch(()=>{});
    let timer;await Promise.race([exited,new Promise(r=>{timer=setTimeout(r,STEP_MS);})]);clearTimeout(timer);
@@ -511,7 +529,11 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
     if(againId!==releaseId)throw new StepError(`the tested package's id ${againId} is not the connector id in release.json (${releaseId}) that the PWA talks to`);
     if(againId===id)throw new StepError('the extension id did not change, so this was not a key transition');
     note(`PASS: the id changed from ${id} to ${againId}, the one the manifest key and release.json give`);
-    throw new StepError(HANDOVER_PENDING);
+    if(!handover)throw new StepError(NO_HANDOVER);
+    await until('the new install\'s service worker',async()=>{await attachWorker(againId);return evaluate('worker','!!globalThis.chrome?.storage?.local');});
+    await checkAfterReplacement({cdp,evaluate,attach,sessions,until,words,state,note,StepError});
+    note('PASS: the wallet was handed to the PWA before the replacement, and the PWA still holds it under the new extension id');
+    return;
    }
    if(againId!==id)throw new StepError(`the extension came back as ${againId}, not ${id}`);
    const recordsKept=async()=>{
@@ -1381,12 +1403,19 @@ async function sameFiles(a,b){
  for(const f of x)if(!(await readFile(join(a,f))).equals(await readFile(join(b,f))))return false;
  return true;
 }
-export async function negativeControls(input,{out,restart=false,expiredLogin=false,cancel=false,chat=false,hosted=false,cards=false,citi=false,upgradeFrom=null,keyTransition=false}){
+// With --hand-over: the package is replaced, or the old install removed, without the PWA holding the wallet.
+export const BROKEN_HANDOVER={
+ 'a package replaced without the hand-over':[new RegExp(NOT_CONFIRMED+' \\(PWA cards 0 of 2, confirmed none\\)'),{handOverStep:'skip'}],
+ 'a PWA that never imports the offered wallet':[new RegExp(NOT_CONFIRMED+' \\(PWA cards 0 of 2, confirmed none\\)'),{handOverStep:'no-import'}],
+ 'a confirmation with an empty PWA wallet':[new RegExp(NOT_CONFIRMED+' \\(PWA cards 0 of 2, confirmed 2\\)'),{handOverStep:'forged'}],
+ 'the old install removed before the PWA confirmed':[new RegExp(OLD_INSTALL_GONE),{handOverStep:'remove-first'}],
+};
+export async function negativeControls(input,{out,restart=false,expiredLogin=false,cancel=false,chat=false,hosted=false,cards=false,citi=false,upgradeFrom=null,keyTransition=false,handOverOnly=false}){
  const escaped=[];
  // With --restart, --expired-login or --cancel only that scenario's controls run; the package controls run
  // in their own step.
  const extended=restart||expiredLogin||cancel||chat||cards||citi||!!upgradeFrom;
- const controls=[...(extended?[]:Object.entries(BROKEN).map(([name,[reason,mutate]])=>[name,reason,{mutate}])),...(restart?Object.entries(BROKEN_RESTART).map(([name,[reason,beforeRestart]])=>[name,reason,{restart:true,beforeRestart}]):[]),...(expiredLogin?Object.entries(BROKEN_EXPIRED_LOGIN).map(([name,[reason,expire]])=>[name,reason,{expiredLogin:true,expire,requireExpired:false}]):[]),...(cancel?Object.entries(BROKEN_CANCEL).map(([name,[reason,broken]])=>[name,reason,{cancel:true,...broken}]):[]),...(chat?Object.entries(hosted?BROKEN_HOSTED_CHAT:BROKEN_CHAT).map(([name,[reason,broken]])=>[name,reason,{chat:true,hosted,...broken}]):[]),...(cards?Object.entries(BROKEN_CARDS).map(([name,[reason,broken]])=>[name,reason,{cards:true,...broken}]):[]),...(citi?Object.entries(BROKEN_CITI).map(([name,[reason,broken]])=>[name,reason,{citi:true,...broken}]):[]),...(upgradeFrom&&!keyTransition?Object.entries(BROKEN_UPGRADE).map(([name,[reason,broken]])=>[name,reason,{upgradeFrom,...broken}]):[]),...(upgradeFrom&&keyTransition?Object.entries(BROKEN_TRANSITION).map(([name,[reason,broken]])=>[name,reason,{upgradeFrom,keyTransition,...broken}]):[])];
+ const controls=[...(extended?[]:Object.entries(BROKEN).map(([name,[reason,mutate]])=>[name,reason,{mutate}])),...(restart?Object.entries(BROKEN_RESTART).map(([name,[reason,beforeRestart]])=>[name,reason,{restart:true,beforeRestart}]):[]),...(expiredLogin?Object.entries(BROKEN_EXPIRED_LOGIN).map(([name,[reason,expire]])=>[name,reason,{expiredLogin:true,expire,requireExpired:false}]):[]),...(cancel?Object.entries(BROKEN_CANCEL).map(([name,[reason,broken]])=>[name,reason,{cancel:true,...broken}]):[]),...(chat?Object.entries(hosted?BROKEN_HOSTED_CHAT:BROKEN_CHAT).map(([name,[reason,broken]])=>[name,reason,{chat:true,hosted,...broken}]):[]),...(cards?Object.entries(BROKEN_CARDS).map(([name,[reason,broken]])=>[name,reason,{cards:true,...broken}]):[]),...(citi?Object.entries(BROKEN_CITI).map(([name,[reason,broken]])=>[name,reason,{citi:true,...broken}]):[]),...(upgradeFrom&&handOverOnly?Object.entries(BROKEN_HANDOVER).map(([name,[reason,broken]])=>[name,reason,{upgradeFrom,handOverOnly,...broken}]):[]),...(upgradeFrom&&!handOverOnly&&!keyTransition?Object.entries(BROKEN_UPGRADE).map(([name,[reason,broken]])=>[name,reason,{upgradeFrom,...broken}]):[]),...(upgradeFrom&&!handOverOnly&&keyTransition?Object.entries(BROKEN_TRANSITION).map(([name,[reason,broken]])=>[name,reason,{upgradeFrom,keyTransition,...broken}]):[])];
  for(const [name,reason,options] of controls){
   console.log(`--- negative control: ${name}`);
   const error=await run(input,{out:join(out,name.replace(/\W+/g,'-')),...options,stepMs:12000}).then(()=>null,e=>e);
@@ -1400,8 +1429,8 @@ export async function negativeControls(input,{out,restart=false,expiredLogin=fal
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const valued=['--out','--upgrade-from'];
  const args=process.argv.slice(2),take=flag=>{const i=args.indexOf(flag);if(i<0)return undefined;if(valued.includes(flag)&&!args[i+1]){console.error(flag+' needs a path');process.exit(2);}return args.splice(i,valued.includes(flag)?2:1).at(-1);};
- const outArg=take('--out'),upgradeFrom=take('--upgrade-from')||null,controls=take('--negative-controls'),restart=!!take('--restart'),expiredLogin=!!take('--expired-login'),cancel=!!take('--cancel'),chat=!!take('--chat'),hosted=!!take('--hosted')||chat,cards=!!take('--cards'),citi=!!take('--citi'),keyTransition=!!take('--key-transition');
- if(!args[0]){console.error('usage: node scripts/e2e-extension.mjs <release-dir-or-zip> [--out <dir>] [--negative-controls] [--restart] [--expired-login] [--cancel] [--chat [--hosted]] [--cards] [--citi] [--upgrade-from <previous-release-dir-or-zip> [--key-transition]]');process.exit(2);}
+ const outArg=take('--out'),upgradeFrom=take('--upgrade-from')||null,controls=take('--negative-controls'),restart=!!take('--restart'),expiredLogin=!!take('--expired-login'),cancel=!!take('--cancel'),chat=!!take('--chat'),hosted=!!take('--hosted')||chat,cards=!!take('--cards'),citi=!!take('--citi'),keyTransition=!!take('--key-transition'),handOverOnly=!!take('--hand-over');
+ if(!args[0]){console.error('usage: node scripts/e2e-extension.mjs <release-dir-or-zip> [--out <dir>] [--negative-controls] [--restart] [--expired-login] [--cancel] [--chat [--hosted]] [--cards] [--citi] [--upgrade-from <previous-release-dir-or-zip> [--key-transition] [--hand-over]]');process.exit(2);}
  const out=resolve(outArg||join(root,'.debug/e2e'));
- (controls?negativeControls(args[0],{out,restart,expiredLogin,cancel,chat,hosted,cards,citi,upgradeFrom,keyTransition}):run(args[0],{out,restart,expiredLogin,cancel,chat,hosted,cards,citi,upgradeFrom,keyTransition})).then(()=>process.exit(0),e=>{console.error(e.message);process.exit(1);});
+ (controls?negativeControls(args[0],{out,restart,expiredLogin,cancel,chat,hosted,cards,citi,upgradeFrom,keyTransition,handOverOnly}):run(args[0],{out,restart,expiredLogin,cancel,chat,hosted,cards,citi,upgradeFrom,keyTransition,handOverOnly})).then(()=>process.exit(0),e=>{console.error(e.message);process.exit(1);});
 }

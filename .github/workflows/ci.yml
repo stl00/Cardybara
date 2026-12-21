@@ -307,9 +307,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
   # The first keyed connector package replaces a keyless one with a different extension id (stl00/Cardybara#1152). The
-  # same-id upgrade check above covers the code and storage format; this job covers the id change and, once #1118
-  # lands, the wallet hand-over to the PWA. It is red until then on purpose. On a tag it blocks the draft release;
-  # on a nightly or manual run its failure is reported but does not fail the workflow.
+  # same-id upgrade check above covers the code and storage format; this job covers the id change and the wallet
+  # hand-over to the PWA, starting from the last tag. It is red while that tag has no hand-over (#1118), on purpose. On a
+  # tag it blocks the draft release; on a nightly or manual run its failure is reported but does not fail the workflow.
   upgrade-key-transition:
     name: Upgrade key transition
     needs: package
@@ -331,6 +331,14 @@ jobs:
         with:
           name: cardybara-extension
           path: package-under-test
+      # The wallet hand-over to the PWA before the package is replaced (stl00/Cardybara#1319). The package it starts from
+      # is pinned: the last one with a wallet page and the hand-over, to be installed in place of an older one.
+      - name: Build the package with the wallet hand-over
+        run: scripts/build-previous-package.sh handover-package 0d62626ea67356a069291e341417448d0ce15f54
+      - name: The wallet is handed to the PWA before the package is replaced
+        run: node scripts/e2e-extension.mjs package-under-test --upgrade-from handover-package --hand-over --out e2e-output/hand-over
+      - name: A package replaced or removed without the hand-over must fail that check
+        run: node scripts/e2e-extension.mjs package-under-test --upgrade-from handover-package --hand-over --negative-controls --out e2e-output/hand-over-negative
       - name: Build the previous package
         run: scripts/build-previous-package.sh previous-package
       - name: The new connector id comes from the key, and the wallet follows it to the PWA
