@@ -611,4 +611,11 @@ export const toolCases=[
   check:r=>{const ur=rowsOf(r).find(p=>p.programme==='Ultimate Rewards');return ur?.stay?.status==='rate-not-published';}},
  {id:'ho-trip-united-hyatt-enough-zht',tool:'plan_trip',question:'聯合航空機票要 70000 哩，凱悅住 4 晚每晚 15000 點，我有 150000 點，夠嗎？',args:{airline:'United',milesNeeded:70000,programme:'Hyatt',nights:4,pointsPerNight:15000,points:150000},
   check:r=>budgetRow(r,'Ultimate Rewards','US')?.status==='not-computed'},
+ // #1318. Aeroplan: the tool cites `sources`, never `sourceIds`; no rate for this partner is recorded, so none is given.
+ {id:'ho-convert-aeroplan-sourced-zhs',tool:'convert_points',question:'我的 Sapphire Reserve 里的 Ultimate Rewards 能转到加航 Aeroplan 吗？',args:{partner:'Aeroplan',cardName:'Sapphire Reserve'},
+  check:r=>{const row=rowsOf(r).find(p=>/aeroplan/i.test(p.partner));return r.partnerFound===true&&row?.rate==='not-published'&&row.ratio===null&&row.sources.some(s=>s.url?.startsWith('https://'));}},
+ {id:'ho-protect-gold-trip-delay-en',tool:'find_protections',question:'Does the US Amex Gold Card cover trip delays?',args:{type:'trip-delay',cardName:'American Express Gold Card',region:'US'},
+  check:r=>r.cards.length===1&&r.cards[0].status==='found'&&r.rules.length>0&&r.rules.every(x=>x.coverageType==='trip-delay'&&x.sources.some(s=>s.url))},
+ {id:'ho-stay-hyatt-total-zht',tool:'plan_stay',question:'凱悅住 5 晚，每晚 12000 點，我有 40000 點，總共要多少凱悅點數？',args:{programme:'Hyatt',nights:5,pointsPerNight:12000,points:40000},
+  check:r=>{const rows=rowsOf(r).filter(p=>p.stay?.status==='computed');return rows.length>0&&rows.every(p=>p.stay.totalHotelPoints===60000);}},
 ];
