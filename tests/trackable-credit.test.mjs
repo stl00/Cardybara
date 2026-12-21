@@ -102,3 +102,22 @@ test('row facts state cycle, unlock, channel and nights, translated, and groups 
  assert.deepEqual(groupByScenario([{scenario:'dining'},{scenario:null},{scenario:'travel'}]).map(g=>g.id),['travel','dining','other']);
  assert.deepEqual(groupByScenario([{scenario:'dining'},{scenario:'travel'},{scenario:'dining'}],{firstSeen:true}).map(g=>[g.id,g.items.length]),[['dining',2],['travel',1]]);
 });
+
+// The expected totals come from the published terms alone, as the category test counted them before #1246.
+test('ledger totals are unchanged for credits that were already tracked',()=>{
+ const PER_YEAR={'calendar-month':12,'calendar-quarter':4,'calendar-half-year':2,'calendar-year':1};
+ const yearly=b=>Math.round((b.monthlyAmounts?b.monthlyAmounts.reduce((a,n)=>a+n,0):b.amount*PER_YEAR[b.period])*(b.quantity||1)*100)/100;
+ const periods=new Set();let checked=0;
+ for(const {profile,product} of products){
+  // Left out on purpose: spend-unlocked credits start locked, and a cash bonus is not a credit to use (#1242).
+  const old=profile.benefits.filter(b=>inForce(b)&&['credit','promo'].includes(b.category)&&PER_YEAR[b.period]&&(b.amount>0||b.monthlyAmounts)
+   &&!b.validFrom&&!b.validThrough&&!isSpendUnlock(b)&&b.facets?.form!=='cash-bonus');
+  const [ledger]=creditLedger([card(product,{feeDate:FEE})],[],DAY,{basis:'calendar-year'});
+  const available=new Map((ledger?.credits||[]).map(x=>[x.ruleId,x.available]));
+  assert.deepEqual(old.map(b=>[b.knowledgeRuleId,available.get(b.knowledgeRuleId)]),old.map(b=>[b.knowledgeRuleId,yearly(b)]),product.id);
+  for(const b of old)periods.add(b.period);
+  checked+=old.length;
+ }
+ assert.ok(checked>50);
+ assert.equal(periods.size,4);
+});
