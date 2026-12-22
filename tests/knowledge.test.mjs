@@ -5,6 +5,10 @@ import {queryKnowledge,getKnowledgeRule,groupKnowledge,inspectRuleRequirements,v
 import {profileForCard,benefitStatus,benefitPeriod} from '../src/benefitRules.js';
 const csr='chase-us-sapphire-reserve',id=name=>'rule.'+csr+'.'+name;
 test('knowledge snapshot has valid foreign keys, provenance and revision chains',()=>{const result=validateKnowledge();assert.equal(result.valid,true);assert.deepEqual(result.errors,[]);assert.ok(result.uniqueRules>=259);assert.ok(result.rules>=result.uniqueRules);assert.ok(result.sources>=54);});
+test('the knowledge day is not behind any checked rule, which would keep that rule hidden in the app',()=>{
+ const rules=JSON.parse(readFileSync(new URL('../src/data/knowledge/rules.json',import.meta.url)));
+ assert.deepEqual(rules.filter(r=>r.evidence?.checkedAt>knowledgeManifest.asOf).map(r=>r.revisionId),[]);
+});
 test('agents query and group hotel benefits without classifying prose themselves',()=>{
  const result=queryKnowledge({productId:csr,scenarioId:'hotel-stay',kind:'benefit'});
  assert.ok(result.count>=5);assert.ok(result.rules.some(r=>r.id===id('edit')));

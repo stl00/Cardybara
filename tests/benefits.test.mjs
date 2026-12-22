@@ -42,7 +42,7 @@ test('personal usage requires explicit bank label, same period, currency and rea
 test('public benefits retain provenance and do not pretend personal verification',()=>{
  assert.equal(profile.benefits.length,32);
  assert.equal(profile.transferPartners.length,14);
- for(const b of profile.benefits){assert.equal(b.accountState,'unverified');assert.ok(['2026-10-27','2026-10-29','2026-12-18'].includes(b.checkedAt))/* 12-18: the #1204 re-check, visible since #1376 */;for(const id of b.sourceIds){assert.ok(benefitSources[id]);assert.notEqual(id,'forum-csr');}}
+ for(const b of profile.benefits){assert.equal(b.accountState,'unverified');assert.ok(['2026-10-27','2026-10-29','2026-12-18'].includes(b.checkedAt));for(const id of b.sourceIds){assert.ok(benefitSources[id]);assert.notEqual(id,'forum-csr');}}
  for(const p of profile.transferPartners){assert.equal(p.relationship,'transfer-only');assert.equal(p.ratio,null);assert.equal(p.accountLinked,'unverified');}
  assert.equal(hsbcRewardCash.liveAccountVerifiedThisRun,false);
  assert.equal(hsbcRewardCash.capabilities.find(c=>c.feature==='EveryMile／Privé 兑换').channel,'app-only');
