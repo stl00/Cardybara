@@ -19,6 +19,10 @@ const BANK_ISSUER={
  'Wells Fargo':/\b(?:(?:from|by)\s+)?wells\s+fargo\b/giu,
  'Bilt':/\b(?:(?:from|by)\s+)?bilt\b/giu,
  'HSBC US':/\b(?:(?:from|by)\s+)?hsbc(?:\s+(?:bank\s+)?usa?)?\b/giu,
+ 'BOC HK':/\b(?:(?:from|by)\s+)?(?:boc|bank\s+of\s+china)\b|中銀香港|中银香港|中銀|中银/giu,
+ 'CNCBI':/\b(?:(?:from|by)\s+)?(?:cncbi|china\s+citic\s+bank(?:\s+international)?)\b|信銀國際|信银国际/giu,
+ 'Hang Seng':/\b(?:(?:from|by)\s+)?hang\s+seng\b|恒生|恆生/giu,
+ 'Citi HK':/\b(?:(?:from|by)\s+)?citi(?:bank)?\b|花旗/giu,
 };
 // Card networks and their tiers that Plaid names often add and catalogue names often leave out (#837). Set aside only in the
 // last loose step, on both sides; product words such as "Select", "Plus" or "One" are not network phrases and stay.

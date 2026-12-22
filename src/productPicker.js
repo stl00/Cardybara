@@ -11,7 +11,7 @@ export const PICKER_BANKS=[...FIRST,...[...ACTIVE_BANKS,...MANUAL_BANK_NAMES].fi
 const bankRank=bank=>{const i=PICKER_BANKS.indexOf(bank);return i<0?PICKER_BANKS.length:i;};
 
 // Names a user may type for an issuer or a region, in the three wallet languages.
-const ISSUER_NAMES={Amex:['American Express','Amex','美国运通','美國運通','运通','運通'],Chase:['Chase','大通'],'Bank of America':['Bank of America','BofA','美国银行','美國銀行','美银','美銀'],HSBC:['HSBC','汇丰','滙豐','匯豐'],Citi:['Citi','Citibank','花旗'],'Standard Chartered':['Standard Chartered','SC','渣打'],Bilt:['Bilt']};
+const ISSUER_NAMES={Amex:['American Express','Amex','美国运通','美國運通','运通','運通'],Chase:['Chase','大通'],'Bank of America':['Bank of America','BofA','美国银行','美國銀行','美银','美銀'],HSBC:['HSBC','汇丰','滙豐','匯豐'],Citi:['Citi','Citibank','花旗'],BOC:['BOC','Bank of China','中银香港','中銀香港','中银','中銀'],CNCBI:['CNCBI','China CITIC Bank International','信银国际','信銀國際','中信银行国际','中信銀行國際'],'Hang Seng':['Hang Seng','恒生','恆生'],'Standard Chartered':['Standard Chartered','SC','渣打'],Bilt:['Bilt']};
 const REGION_NAMES={US:['US','USA','United States','美国','美國'],HK:['HK','Hong Kong','香港'],CA:['CA','Canada','加拿大']};
 export function bankTerms(bank){
  const p=bankProfile(bank);

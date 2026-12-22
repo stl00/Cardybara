@@ -21,7 +21,7 @@ import {readPlaidLinks,savePlaidLinks,mergePlaidLinks,plaidLinksSection,normaliz
 // The bank snapshot rows (cards, rewards, transactions ...) stay at the top level, as older backups have them, so an
 // older build can still read a file written here. Every other section is `{schema:1,...}` and is merged and
 // validated by the module that owns it; nothing here copies their rules.
-export const WALLET_FORMAT_VERSION=11;
+export const WALLET_FORMAT_VERSION=12;
 export const FAVORITES_KEY='cardybara-favorites',IMPORT_KEY='cardybara-import';
 /** Storage key (localStorage) or database (IndexedDB) -> the document section that carries it. */
 export const DOCUMENT_STORAGE={
@@ -99,11 +99,13 @@ const MAX_FAVORITES=200,MAX_REMOVED=200,MAX_CARDS=40;
 // 11 (#1121): card offers (offerReadings: per bank and card, merchant, value as printed, end date, added or available) follow
 // the wallet, which an older build would drop when it merges; it reads a version 11 copy without writing and asks for a
 // reload. Version 10 documents carry over unchanged and get an empty section.
+// 12 (#1357): BOC HK, CNCBI, Hang Seng, Mox and Citi HK are known banks, whose cards an older build rejects; it reads a
+// version 12 copy without writing and asks for a reload. Version 11 documents carry over unchanged.
 const rematchBanks=version=>doc=>({...doc,formatVersion:version,
  ...(Array.isArray(doc.cards)?{cards:rematchCards(doc.cards)}:{}),
  ...(plain(doc.walletCards)?{walletCards:{...doc.walletCards,cards:rematchCards(doc.walletCards.cards),removed:rematchRemovals(doc.walletCards.removed)}}:{}),
 });
-const MIGRATIONS={0:doc=>({...doc,formatVersion:1}),1:doc=>({...doc,formatVersion:2}),2:rematchBanks(3),3:doc=>({...doc,formatVersion:4}),4:doc=>({...doc,formatVersion:5}),5:doc=>({...doc,formatVersion:6}),6:doc=>({...doc,formatVersion:7}),7:doc=>({...doc,formatVersion:8}),8:doc=>({...doc,formatVersion:9}),9:rematchBanks(10),10:doc=>({...doc,formatVersion:11})};
+const MIGRATIONS={0:doc=>({...doc,formatVersion:1}),1:doc=>({...doc,formatVersion:2}),2:rematchBanks(3),3:doc=>({...doc,formatVersion:4}),4:doc=>({...doc,formatVersion:5}),5:doc=>({...doc,formatVersion:6}),6:doc=>({...doc,formatVersion:7}),7:doc=>({...doc,formatVersion:8}),8:doc=>({...doc,formatVersion:9}),9:rematchBanks(10),10:doc=>({...doc,formatVersion:11}),11:doc=>({...doc,formatVersion:12})};
 const EMPTY={
  walletCards:()=>({cards:[],removed:[]}),cardEdits:()=>({schema:1,edits:[]}),cardProducts:()=>({schema:1,choices:[]}),
  paymentMarks:()=>({schema:1,marks:[]}),pointValues:()=>storedPointValues([]),reminderSettings:()=>normalizeSettings(null),

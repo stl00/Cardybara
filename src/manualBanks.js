@@ -4,7 +4,9 @@
 import {PROVIDERS} from '../extension-next/providers.js';
 
 const us=(issuer,url)=>({issuer,region:'US',currency:'USD',url});
-// US issuers the catalogue knows that have no bank adapter. The url is the bank's public sign-in page, or one that leads to it (checked 2026-12-03, #758; HSBC US 2026-12-17).
+const hk=(issuer,url)=>({issuer,region:'HK',currency:'HKD',url});
+// US and Hong Kong issuers the catalogue knows that have no bank adapter. The url is the bank's public sign-in page, or one that leads to it (checked 2026-12-03, #758; HSBC US 2026-12-17). The Hong Kong urls
+// are public card pages of each bank (checked 2026-12-22, #1357).
 export const MANUAL_BANKS={
  'Capital One':us('Capital One','https://verified.capitalone.com/auth/signin'),
  Discover:us('Discover','https://www.discover.com/login/'),
@@ -13,6 +15,12 @@ export const MANUAL_BANKS={
  Bilt:us('Bilt','https://www.bilt.com/login'),
  Barclays:us('Barclays','https://cards.barclaycardus.com/'),
  'HSBC US':us('HSBC','https://www.us.hsbc.com/online/dashboard/'),
+ 'BOC HK':hk('BOC','https://www.bochk.com/en/creditcard.html'),
+ CNCBI:hk('CNCBI','https://www.cncbinternational.com/personal/credit-cards/en/index.jsp'),
+ 'Hang Seng':hk('Hang Seng','https://www.hangseng.com/en-hk/personal/cards/overview/'),
+ Mox:hk('Mox','https://mox.com/features/mox-credit/'),
+ // Its own bank, never "Citi US": another issuer company, region and currency.
+ 'Citi HK':hk('Citi','https://www.citibank.com.hk/en/credit-cards/index.html'),
 };
 export const MANUAL_BANK_NAMES=Object.keys(MANUAL_BANKS);
 // Plaid's institution names for Barclays US ("Barclays - Cards", "Barclaycard US"). Link offers US institutions only.
