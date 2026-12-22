@@ -93,3 +93,35 @@ test('passing through the desktop layout does not reopen the sheet', {timeout: 6
     assert.equal(s.over, false);
   }, {init});
 });
+
+test('the card facts: the fee date editor opens again after a cancel, and no two touch targets overlap (#1373)', {timeout: 90000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
+  ensureBuild();
+  const card = (id, bank, name, tail) => ({id, bank, name, tail, currency: 'USD', identitySource: 'manual'});
+  const cards = [card('synthetic-a', 'Chase', 'Sapphire Reserve', '8888'), card('synthetic-b', 'BOA', 'Bank of America Unlimited Cash Rewards', '9999')];
+  const open = async (c, tail) => {
+    await c.goto(`/?card=${tail}#wallet`);
+    await c.until(`document.querySelectorAll('.wallet-card').length===2`, 'two cards');
+    await c.evaluate(`[...document.querySelectorAll('.wallet-card')].find(e=>e.innerText.includes('${tail}')).querySelector('.card-title').click()`);
+    await c.until(`document.querySelector('.ant-drawer-open .card-facts .info-tip')`, 'the card facts');
+    await c.pause(500);
+  };
+  const boxes = `[...document.querySelectorAll('.card-facts button')].map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(Math.round)})`;
+  const overlaps = all => all.flatMap((a, i) => all.slice(i + 1).filter(b => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]).map(b => [a, b]));
+  for (const width of [375, 430]) await withPhone(async c => {
+    await open(c, '9999');
+    const tips = await c.evaluate(boxes);
+    assert.equal(tips.length, 2, 'one ⓘ for the rate and one for the foreign fee');
+    assert.deepEqual(overlaps(tips), [], `${width}px`);
+    if (width !== 375) return;
+    await open(c, '8888');
+    assert.deepEqual(overlaps(await c.evaluate(boxes)), []);
+    for (const time of ['first', 'second']) {
+      await c.tap('.card-facts [data-fact="feeDate"] .card-fact-action');
+      await c.until(`document.querySelector('.card-edit-modal input')`, `the editor, ${time} time`);
+      await c.pause(400);
+      await c.tap('.card-edit-modal .ant-modal-footer .ant-btn');
+      await c.until(`!document.querySelector('.card-edit-modal input')`, `the editor to close, ${time} time`);
+      await c.pause(400);
+    }
+  }, {init: init + `localStorage.setItem('cardybara-wallet-cards-v1',${JSON.stringify(JSON.stringify(cards))});`, viewport: {...PHONE, width}});
+});

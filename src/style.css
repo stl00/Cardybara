@@ -244,7 +244,7 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .mobile-tabbar.is-over{z
 @media(max-width:767px){.plaid-cards .ant-btn{min-height:44px;min-width:44px}.settings-advanced .ant-collapse-header{min-height:44px;align-items:center!important}}
 /* Quiet wallet tiles (issue 684): the name button stretches over the tile; the ⋯ shows on hover, focus or while open. */
 .wallet-card{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.card-title{flex:1;min-width:0;min-height:44px;padding:0;border:0;background:none;font:inherit;font-weight:600;text-align:left;line-height:1.6;color:var(--ant-color-text);cursor:pointer;overflow-wrap:anywhere}
+.card-title{flex:0 1 auto;min-width:0;min-height:44px;padding:0;border:0;background:none;font:inherit;font-weight:600;text-align:left;line-height:1.6;color:var(--ant-color-text);cursor:pointer;overflow-wrap:anywhere}
 .card-title::after{content:'';position:absolute;inset:0;z-index:1}
 .card-title:focus-visible{outline:0}.card-title:focus-visible::after{outline:2px solid var(--ant-color-primary);outline-offset:-2px;border-radius:inherit}
 .card-bottom{margin-top:0}.card-bottom .ant-tag{margin:0}.card-tail{font-size:12px}.card-balance{margin-inline-start:auto}.card-balance>.ant-typography-secondary{font-size:12px}
@@ -267,9 +267,17 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .mobile-tabbar.is-over{z
 .card-drawer .ant-drawer-body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .card-identity-line{margin-bottom:12px}
 .card-key-numbers{margin-bottom:16px;text-align:center}.card-key-numbers .ant-tag{margin:8px 0 0}
-.card-key-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.card-key-grid>div{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
+.card-key-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:575px){.card-key-grid{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}}.card-key-grid>div{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
 .card-key-value{font-size:16px;font-variant-numeric:tabular-nums}.card-key-note{font-size:12px}
 .card-no-payment{margin-top:8px}
+/* Issue 1373, the card's basic facts: label and value rows, always visible. */
+.card-facts{margin:16px 0;padding:12px 0;border-block:1px solid var(--ant-color-border-secondary)}.card-facts[data-state]{text-align:center}
+.card-fact{display:grid;grid-template-columns:minmax(120px,30%) minmax(0,1fr);gap:12px;padding:4px 0;line-height:22px}.card-fact dt{font-weight:400;color:var(--ant-color-text-secondary)}.card-fact dd{margin:0;overflow-wrap:anywhere}
+/* Two rows with an ⓘ can be neighbours: each is as tall as its touch target, so the targets never overlap. */
+@media(max-width:767px){.card-fact:has(.info-tip){min-height:44px}}
+.card-rate{display:inline-block}.card-rate-gap{display:block}.card-rate b{font-weight:600;font-variant-numeric:tabular-nums}
+/* The ⓘ and the text buttons keep their full touch target without making the row taller. */
+.card-fact .info-tip{margin-block:-11px;vertical-align:middle}.card-fact .card-fact-action.ant-btn{padding:0;margin-block:-11px;vertical-align:middle}
 .card-sections{margin:12px -12px 0}.card-sections>.ant-collapse-item>.ant-collapse-header{min-height:44px}
 .card-sections>.ant-collapse-item>.ant-collapse-header>.ant-collapse-title{min-width:0}
 .card-section-label{display:flex;flex-direction:column;min-width:0}.card-section-summary{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px}

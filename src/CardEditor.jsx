@@ -6,12 +6,10 @@ import {t,useI18n} from './i18n';
 import {BankIdentity,RegionLabel} from './Identity';
 import {CARD_EDITS_KEY,readCardEdits,withCardEdit,regionBanks,validCardName,cleanBill} from './cardEdits.js';
 import {anniversaryPeriod,cleanFeeDate,feeDateText} from './feeDate.js';
-import {profileForCard} from './benefitRules.js';
-import {isTrackableCredit} from './knowledge.js';
 import {matchCardProduct} from './productCatalog.js';
 import {withCardProductChoice} from './cardProductChoice.js';
 import {loadCardProductChoices,saveCardProductChoices} from './CardProductPicker.jsx';
-import {walletDay} from './personalBenefits.js';
+import {anniversaryCredits,walletDay} from './personalBenefits.js';
 import {datesPatch,localToday} from './closedCardForm.js';
 import {writeStored} from './walletStorage.js';
 const {Text,Paragraph}=Typography;
@@ -40,10 +38,6 @@ export function renameCard(card,name,{onManualEdit}){
  }else return saveCardEdits(withCardEdit(loadCardEdits(),card,{name:card.detected?.name===next?null:next}));
  return true;
 }
-/** Credits on this card that reset on the account anniversary and are in force today. */
-export function anniversaryCredits(card,asOf=walletDay()){
- return (profileForCard(card)?.benefits||[]).filter(b=>isTrackableCredit(b)&&['account-anniversary','fee-month-year'].includes(b.period)&&!b.applicability&&!(b.validFrom&&b.validFrom>asOf)&&!(b.validThrough&&b.validThrough<asOf));
-}
 /**
  * Month and day, and the year only if the user knows it. Empty means not set: nothing is filled in for the
  * user, so an unknown fee date never turns into the 1st of a month.
@@ -67,7 +61,7 @@ export function CardEditSection({card,cards,onSave,onManualEdit,openFeeDate=fals
  const save=patch=>{try{if(!saveCardEdits(withCardEdit(loadCardEdits(),card,patch)))return false;onSave?.();return true;}catch{message.error(t('保存失败，刚才的设置没有生效。'));return false;}};
  const reset=field=>{if(save({[field]:null}))message.success(t('已恢复为银行读取的值。'));};
  const edit=()=>{form.setFieldsValue({name:card.name,tail:card.tail||'',bank:card.bank,feeDate:card.feeDate||null,openedOn:card.openedOn||'',bonusOn:card.bonusOn||'',closedOn:card.closed?.on||'',closedUnknown:!!card.closed&&!card.closed.on});setOpen(true);};
- // Arriving from a credit row that asks for the fee date opens the editor straight away, once per card.
+ // Asking for the fee date opens the editor straight away. `openFeeDate` is the number of the request, so asking again after a cancel opens it again.
  useEffect(()=>{if(openFeeDate&&!card.feeDate)edit();},[openFeeDate,card.id]);
  const submit=async()=>{
   let v;try{v=await form.validateFields()}catch{return;}

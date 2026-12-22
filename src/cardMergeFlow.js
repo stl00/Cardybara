@@ -3,6 +3,7 @@ import {WALLET_CARDS_KEY} from './walletRegistry.js';
 import {CARD_EDITS_KEY,readCardEdits} from './cardEdits.js';
 import {CARD_PRODUCT_KEY,readCardProductChoices} from './cardProductChoice.js';
 import {copyManualBalances,uncopyManualBalances} from './manualBalances.js';
+import {moveLoggedChanges} from './changeLog.js';
 import {writeStored,writeStoredAll} from './walletStorage.js';
 // The wallet-side flow of the card merge engine (stl00/Cardybara#457): reads the stores, plans, applies the merges
 // that are unambiguous, saves everything the engine changed, and keeps the undo record and the pairs the user declined.
@@ -66,7 +67,7 @@ export async function runCardMerges({storage,io}){
  const ms=readMergeState(storage),applied=[];
  for(const {manualId,bankId} of plan.merges){
   const bank=state.registry.find(c=>c.id===bankId);if(!bank)continue;
-  try{const r=applyCardMerge(state,manualId,bank,ms.cycle+1);if(!await save(storage,io,r.state,r.undo.moved,state))continue;copyManualBalances(storage,manualId,bankId);state=r.state;applied.push(r.undo);}catch{}
+  try{const r=applyCardMerge(state,manualId,bank,ms.cycle+1);if(!await save(storage,io,r.state,r.undo.moved,state))continue;copyManualBalances(storage,manualId,bankId);r.undo.logged=moveLoggedChanges(storage,manualId,bankId);state=r.state;applied.push(r.undo);}catch{}
  }
  if(applied.length)writeMergeState(storage,{...ms,undos:[...ms.undos,...applied].slice(-MAX_UNDOS)});
  return {applied,open:questions(state,plan.ambiguous)};
@@ -79,6 +80,7 @@ export async function answerMerge({storage,io,bankId,manualId,candidates}){
  const ms=readMergeState(storage),r=applyCardMerge(state,manualId,bank,ms.cycle+1);
  if(!await save(storage,io,r.state,r.undo.moved,state))throw Error('not_saved');
  copyManualBalances(storage,manualId,bankId);
+ r.undo.logged=moveLoggedChanges(storage,manualId,bankId);
  // The others were not it: they stay as they are and are not offered for this card again.
  writeDeclined(storage,[...readDeclined(storage),...candidates.filter(id=>id!==manualId).map(id=>({manualId:id,bankId}))]);
  writeMergeState(storage,{...ms,undos:[...ms.undos,r.undo].slice(-MAX_UNDOS)});
@@ -91,6 +93,7 @@ export async function undoMerge({storage,io,bankId,manualId}){
  const state=await load(storage,io),r=undoCardMerge(state,undo,ms.cycle);
  if(!await save(storage,io,r.state,undo.moved,state))throw Error('not_saved');
  uncopyManualBalances(storage,manualId,bankId);
+ if(Array.isArray(undo.logged))moveLoggedChanges(storage,bankId,manualId,undo.logged);
  writeDeclined(storage,[...readDeclined(storage),r.declined]);
  writeMergeState(storage,{...ms,undos:ms.undos.filter(u=>u!==undo&&!(u.bankId===bankId&&u.manualId===manualId))});
  return undo.manual;
