@@ -264,3 +264,18 @@ SCREENS.push(
     budget: {alerts: 1, paragraphs: 1, buttons: 6, primaries: 1, unnamed: 0},
     baseline: {alerts: 0, paragraphs: 3, buttons: 5, primaries: 2, unnamed: 0}},
 );
+
+// #1289: the PWA at desktop width with a connector connected (the test-only stand-in of scripts/density-check.mjs: Amex US read in
+// full, Chase partly read; this build's scope, release.json "banks", has only those two banks), so the connected Bank connections
+// page and the status mark of #1264 have a budget before #1119/#1120 remove the ext- screens. Budgets are those of
+// ext-connections and desktop-overview. Baselines recorded 2026-12-22, before any UI change.
+// The connected Overview meets its budget and enforces. The connected Bank connections page is over on paragraphs (3) and
+// tagsPerRow (7: status, two section tags and two per card); it stays `report` until its follow-up (#1419, Split from #1289) moves
+// the section and coverage tags and the read notes behind the collapsed read detail. Its alerts, buttons, primaries and unnamed
+// are within budget.
+SCREENS.push(
+  {id: 'desktop-connections-connected', label: 'Bank connections, connector connected, web 1280x800', route: 'connections-connected', runtime: 'desktop', mode: 'report', within: '.app-content', rows: '.connection-card',
+    budget: {alerts: 1, paragraphs: 1, buttons: 6, primaries: 1, tagsPerRow: 1, unnamed: 0},
+    baseline: {alerts: 0, paragraphs: 3, buttons: 4, primaries: 1, tagsPerRow: 7, unnamed: 0}},
+  {...SCREENS.find(s => s.id === 'desktop-overview'), id: 'desktop-overview-connected', label: 'Overview, connector connected, web 1280x800', route: 'overview-connected', baseline: {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0}},
+);

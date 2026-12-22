@@ -157,8 +157,12 @@ test('the desktop- screens (#1169) mirror the phone screens\' budgets and guards
   const connections = SCREENS.find(s => s.id === 'desktop-connections'), {tagsPerRow, ...mirrored} = SCREENS.find(s => s.id === 'ext-connections').budget;
   assert.equal(connections.route, 'connector-install');
   assert.deepEqual(connections.budget, mirrored);
+  // #1289: the connected screens carry the budgets of their no-connector or extension mirrors.
+  assert.deepEqual(SCREENS.find(s => s.id === 'desktop-connections-connected').budget, SCREENS.find(s => s.id === 'ext-connections').budget);
+  assert.deepEqual(SCREENS.find(s => s.id === 'desktop-overview-connected').budget, SCREENS.find(s => s.id === 'desktop-overview').budget);
   // #1170: every desktop screen enforces.
-  assert.deepEqual(SCREENS.filter(s => s.runtime === 'desktop' && s.mode === 'report').map(s => s.id), []);
+  // #1289: except the connected Bank connections page, recorded over budget with a follow-up (see density-budgets.mjs).
+  assert.deepEqual(SCREENS.filter(s => s.runtime === 'desktop' && s.mode === 'report').map(s => s.id), ['desktop-connections-connected']);
 });
 
 test('the extension screens (#751) mirror the phone screens\' budgets; the ones left in report are named', () => {
@@ -243,7 +247,7 @@ test('within budget passes; an enforcing screen that was not measured fails', ()
 const PHONE_IDS = ['overview', 'wallet', 'drawer', 'credits', 'ledger', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'advisor', 'account', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy', 'ledger-busy'];
 
 test('the budgets cover the screens of #683, each with today\'s numbers recorded', () => {
-  assert.deepEqual(SCREENS.map(s => s.id), ['overview', 'wallet', 'drawer', 'credits', 'ledger', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'advisor', 'account', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy', 'ledger-busy', 'ext-connections', 'ext-overview', 'ext-wallet', 'ext-drawer', 'ext-credits', 'ext-rewards', 'ext-advisor', ...PHONE_IDS.map(id => id + '-zh'), ...DESKTOP_IDS]);
+  assert.deepEqual(SCREENS.map(s => s.id), ['overview', 'wallet', 'drawer', 'credits', 'ledger', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'advisor', 'account', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy', 'ledger-busy', 'ext-connections', 'ext-overview', 'ext-wallet', 'ext-drawer', 'ext-credits', 'ext-rewards', 'ext-advisor', ...PHONE_IDS.map(id => id + '-zh'), ...DESKTOP_IDS, 'desktop-connections-connected', 'desktop-overview-connected']);
   for (const s of SCREENS) {
     assert.ok(['report', 'enforce'].includes(s.mode), s.id);
     assert.deepEqual(Object.keys(s.baseline), Object.keys(s.budget), s.id);
@@ -327,4 +331,15 @@ test('a zh-CN screen is opened in Chinese (#1079)', {timeout: 90000, skip: !chro
   const screen = {id: 'lang', label: 'Language', mode: 'enforce', language: 'zh-CN', budget: {buttons: 1}};
   const routes = {lang: async c => { await c.goto('/named.html'); assert.equal(await c.evaluate(`localStorage.getItem('cardybara-language')`), 'zh-CN'); }};
   await runDensity({dir, screens: [screen], routes, init: `localStorage.setItem('cardybara-language','en-US');`});
+});
+
+// #1289: the connected desktop screens run against the test-only connector stand-in, and a run that does not see a connected
+// state fails instead of measuring the install entry.
+test('the connected desktop screens see a connected state; without the stand-in the route fails (#1289)', {timeout: 240000, skip: !chrome && 'no working Chrome on this machine'}, async () => {
+  const {measured} = await runDensity({screens: SCREENS.filter(s => /-connected$/.test(s.id))});
+  assert.ok(measured['desktop-connections-connected'].rows >= 2, 'at least two bank cards');
+  assert.equal(measured['desktop-overview-connected'].unnamed, 0);
+  const screen = SCREENS.find(s => s.id === 'desktop-connections-connected');
+  await assert.rejects(runDensity({screens: [screen], setup: {}}), /connected Bank connections page/, 'no stand-in: the install entry is not measured');
+  assert.equal(SCREENS.find(s => s.id === 'desktop-overview-connected').mode, 'enforce');
 });
