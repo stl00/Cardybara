@@ -83,6 +83,15 @@ test('a use-counted benefit is a row of N of M uses with no dollar total',()=>{
  assert.throws(()=>event(task,'partial',{uses:1.5}),/invalid_quota_uses/);
 });
 
+test('Atmos Summit lounge passes are two per calendar quarter, not eight per year',()=>{
+ const {product}=products.find(x=>x.product.id==='boa-us-atmos-rewards-summit-visa-infinite'),c=card(product);
+ const on=day=>creditTasks([c],day).find(t=>t.ruleId==='rule.boa-us-atmos-rewards-summit-visa-infinite.lounge');
+ const q4=on('2026-12-22'),q1=on('2027-01-01');
+ assert.deepEqual([q4.uses,q4.cycle,q4.period.start,q4.period.end],[2,'calendar-quarter','2026-10-01','2026-12-31']);
+ assert.deepEqual([q1.uses,q1.period.start,q1.period.end],[2,'2027-01-01','2027-03-31']);
+ assert.notEqual(q4.key,q1.key);
+});
+
 test('the predicate follows form, and unclassified rules keep the category answer',()=>{
  assert.equal(isTrackableCredit({category:'hotel-service',facets:{form:'statement-credit'},amount:1}),true);
  assert.equal(isTrackableCredit({category:'lounge',facets:{form:'access',quota:{uses:2,period:'calendar-year'}}}),true);
