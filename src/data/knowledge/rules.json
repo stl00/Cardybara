@@ -187793,6 +187793,104 @@
     }
   },
   {
+    "id": "rule.boa-us-atmos-rewards-summit-visa-infinite.lounge",
+    "revision": 3,
+    "revisionId": "rule.boa-us-atmos-rewards-summit-visa-infinite.lounge@2026-12-22.3",
+    "supersedes": "rule.boa-us-atmos-rewards-summit-visa-infinite.lounge@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "boa-us-atmos-rewards-summit-visa-infinite"
+    ],
+    "market": {
+      "issuer": "BOA",
+      "country": "US"
+    },
+    "category": "lounge",
+    "scenarioIds": [
+      "airport"
+    ],
+    "programmeIds": [
+      "programme.alaska-lounge"
+    ],
+    "content": {
+      "title": "Alaska Lounge 通行券",
+      "summary": "每季度2张，全年共8张；有效期、航班和携客要求以计划细则为准。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "每季度2张，全年共8张；有效期、航班和携客要求以计划细则为准。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Alaska Lounge passes",
+      "summary": "Two passes each calendar quarter, eight a year, to any Alaska Lounge; validity, flight and guest rules follow the program terms.",
+      "howToUse": [
+        "Two passes are issued per quarter; check the program terms for when they expire."
+      ],
+      "quotes": [
+        {
+          "sourceId": "atmos-us",
+          "text": "Enjoy a relaxing start to your trip with eight passes each year to any of the Alaska Lounges"
+        },
+        {
+          "sourceId": "boa-atmos-summit-product",
+          "text": "Receive 8 Alaska Lounge passes every calendar year (2 per quarter)."
+        }
+      ]
+    },
+    "terms": {
+      "category": "lounge",
+      "period": "calendar-quarter",
+      "amount": null,
+      "currency": null,
+      "quantity": 2,
+      "partner": "Alaska Lounge"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每季度2张，全年共8张；有效期、航班和携客要求以计划细则为准。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "atmos-us",
+        "boa-atmos-summit-product"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "access",
+      "unlock": {
+        "type": "unknown"
+      },
+      "quota": {
+        "uses": 2,
+        "period": "calendar-quarter"
+      }
+    }
+  },
+  {
     "id": "rule.boa-us-atmos-rewards-summit-visa-infinite.status-points",
     "revision": 2,
     "revisionId": "rule.boa-us-atmos-rewards-summit-visa-infinite.status-points@2026-12-20.2",
