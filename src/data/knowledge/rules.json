@@ -270548,6 +270548,504 @@
     }
   },
   {
+    "id": "rule.hsbc-hk.rewardcash.channel-1",
+    "revision": 2,
+    "revisionId": "rule.hsbc-hk.rewardcash.channel-1@2026-12-20.2",
+    "supersedes": "rule.hsbc-hk.rewardcash.channel-1@2026-10-27.1",
+    "status": "published",
+    "kind": "channel-capability",
+    "productIds": [],
+    "market": {
+      "country": "HK",
+      "issuer": "HSBC"
+    },
+    "category": "channel",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.hsbc-rewardcash"
+    ],
+    "content": {
+      "title": "里数兑换入口（Reward+ 与表格）",
+      "summary": "官网说明可在 Reward+ 把奖赏钱兑换为里数或积分；部分卡种和计划另有登记及邮寄表格。可兑换计划和比率按卡种区分。",
+      "howToUse": [
+        "核对适用卡种及官方条款。",
+        "官网说明可在 Reward+ 把奖赏钱兑换为里数或积分；部分卡种和计划另有登记及邮寄表格。可兑换计划和比率按卡种区分。",
+        "执行前核对个人账户状态；知识库不自动执行登记、付款或转点。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "terms": {
+      "channel": "app",
+      "liveAccountVerified": false
+    },
+    "validity": {
+      "effectiveFrom": "2026-10-12",
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "官网说明可在 Reward+ 把奖赏钱兑换为里数或积分；部分卡种和计划另有登记及邮寄表格。可兑换计划和比率按卡种区分。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-mileage-programme"
+      ],
+      "checkedAt": "2026-12-20",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-20",
+      "reviewAfter": "2027-03-20",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-HK",
+      "title": "Converting RewardCash to miles",
+      "summary": "Convert RewardCash to miles or points in the HSBC Reward+ app; some programmes also have mail-in forms.",
+      "howToUse": [
+        "Check the programmes and rate for your card before converting."
+      ],
+      "quotes": [
+        {
+          "sourceId": "hsbc-mileage-programme",
+          "text": "Turn your RewardCash into miles or points instantly for most programmes"
+        },
+        {
+          "sourceId": "hsbc-mileage-programme",
+          "text": "Complete a conversion form and submit it to us via mail."
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.hsbc-hk.rewardcash.channel-4",
+    "revision": 2,
+    "revisionId": "rule.hsbc-hk.rewardcash.channel-4@2026-12-20.2",
+    "supersedes": "rule.hsbc-hk.rewardcash.channel-4@2026-10-27.1",
+    "status": "published",
+    "kind": "channel-capability",
+    "productIds": [],
+    "market": {
+      "country": "HK",
+      "issuer": "HSBC"
+    },
+    "category": "channel",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.hsbc-rewardcash"
+    ],
+    "content": {
+      "title": "Pay with RC／活动登记记录",
+      "summary": "Reward+ 的账户页面显示 Pay with RC 扣款记录和最近12个月的奖赏钱赚取、兑换记录，已登记优惠在“Registered offers”查看；扣款也会反映在网上理财。",
+      "howToUse": [
+        "核对适用卡种及官方条款。",
+        "Reward+ 的账户页面显示 Pay with RC 扣款记录和最近12个月的奖赏钱赚取、兑换记录，已登记优惠在“Registered offers”查看；扣款也会反映在网上理财。",
+        "执行前核对个人账户状态；知识库不自动执行登记、付款或转点。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "terms": {
+      "channel": "app",
+      "liveAccountVerified": false
+    },
+    "validity": {
+      "effectiveFrom": "2026-10-12",
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Reward+ 的账户页面显示 Pay with RC 扣款记录和最近12个月的奖赏钱赚取、兑换记录，已登记优惠在“Registered offers”查看；扣款也会反映在网上理财。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-reward-plus-tncs"
+      ],
+      "checkedAt": "2026-12-20",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-20",
+      "reviewAfter": "2027-03-20",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-HK",
+      "title": "Pay with RC and offer registration records",
+      "summary": "Reward+ shows Pay with RC records, 12 months of RewardCash records and registered offers; offsets also appear in internet banking.",
+      "howToUse": [
+        "Check the record after paying with RewardCash; a confirmed instruction cannot be cancelled."
+      ],
+      "quotes": [
+        {
+          "sourceId": "hsbc-reward-plus-tncs",
+          "text": "the record will be displayed instantly in transaction history on the “Account” page of Reward+."
+        },
+        {
+          "sourceId": "hsbc-reward-plus-tncs",
+          "text": "You can view your RewardCash earning and redemption records by using the \"Account\" function of Reward+. Records of the most recent 12 months will be shown."
+        },
+        {
+          "sourceId": "hsbc-reward-plus-tncs",
+          "text": "Your data will be saved in the \"Registered offers\" section and you can view your registration records there."
+        },
+        {
+          "sourceId": "hsbc-reward-plus-tncs",
+          "text": "it will also be quickly reflected in Mobile Banking App and PIB, as part of your credit card account information."
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.boa-us-atmos-rewards-summit-visa-infinite.partner-fees",
+    "revision": 3,
+    "revisionId": "rule.boa-us-atmos-rewards-summit-visa-infinite.partner-fees@2026-12-20.3",
+    "supersedes": "rule.boa-us-atmos-rewards-summit-visa-infinite.partner-fees@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "boa-us-atmos-rewards-summit-visa-infinite"
+    ],
+    "market": {
+      "issuer": "BOA",
+      "country": "US"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "travel",
+      "airport"
+    ],
+    "programmeIds": [
+      "programme.atmos-rewards"
+    ],
+    "content": {
+      "title": "伙伴奖励预订费豁免",
+      "summary": "合资格伙伴奖励机票的预订费豁免；航司附加费和政府税费仍适用。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "合资格伙伴奖励机票的预订费豁免；航司附加费和政府税费仍适用。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Waived partner award booking fees",
+      "summary": "Partner award booking fees are waived when booking partner flights with points; partner surcharges and government taxes and fees still apply.",
+      "howToUse": [
+        "Expect partner surcharges and taxes on partner awards."
+      ],
+      "quotes": [
+        {
+          "sourceId": "atmos-us",
+          "text": "Waived partner award booking fees: When using points to book with our partners, save up to"
+        },
+        {
+          "sourceId": "atmos-us",
+          "text": "Partner-imposed surcharges and government taxes and fees apply."
+        },
+        {
+          "sourceId": "boa-atmos-summit-product",
+          "text": "redemption fees are waived when booking travel on Alaska Airlines' network of airline partners."
+        },
+        {
+          "sourceId": "alaska-atmos-summit-announcement",
+          "text": "When using points to book with our partners, save up to $25 per person on every roundtrip flight."
+        },
+        {
+          "sourceId": "alaska-atmos-summit-announcement",
+          "text": "Partner-imposed surcharges and government taxes and fees apply."
+        }
+      ]
+    },
+    "terms": {
+      "category": "fee",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null,
+      "partner": "Atmos Rewards"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "合资格伙伴奖励机票的预订费豁免；航司附加费和政府税费仍适用。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "boa-atmos-summit-product",
+        "alaska-atmos-summit-announcement",
+        "atmos-us"
+      ],
+      "checkedAt": "2026-12-20",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-20",
+      "reviewAfter": "2027-03-20",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "fee-waiver",
+      "unlock": {
+        "type": "unknown"
+      }
+    }
+  },
+  {
+    "id": "rule.hsbc-hk-hk-pulse-dual-currency-diamond.mobile",
+    "revision": 3,
+    "revisionId": "rule.hsbc-hk-hk-pulse-dual-currency-diamond.mobile@2026-12-20.3",
+    "supersedes": "rule.hsbc-hk-hk-pulse-dual-currency-diamond.mobile@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "hsbc-hk-hk-pulse-dual-currency-diamond"
+    ],
+    "market": {
+      "issuer": "HSBC HK",
+      "country": "HK"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "内地澳门流动支付奖赏",
+      "summary": "2026年7月1日至12月31日：内地澳门二维码或流动支付签账获额外5倍奖赏钱（约2%），限首 HK$80,000 合资格签账，无需登记。页面所称最高4.4%另含须登记的自主奖赏。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "2026年7月1日至12月31日：内地澳门二维码或流动支付签账获额外5倍奖赏钱（约2%），限首 HK$80,000 合资格签账，无需登记。页面所称最高4.4%另含须登记的自主奖赏。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Mainland China and Macau mobile payment rewards (2026)",
+      "summary": "Extra 5 times RewardCash on QR code or mobile payments in mainland China and Macau until 31 December 2026, on the first HK$80,000 of eligible transactions.",
+      "howToUse": [
+        "Pay by QR code or mobile payment in Renminbi or Macau Pataca; some transaction types are excluded."
+      ],
+      "quotes": [
+        {
+          "sourceId": "hsbc-pulse",
+          "text": "Earn up to extra 2% RC using QR code payment or mobile payment in mainland China and Macau"
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2026",
+          "text": "The promotional period is from 1 July 2026 until 31 December 2026, both days inclusive."
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2026",
+          "text": "you will be entitled to extra 5 times RewardCash for the Eligible Transactions (which are made through QR Code Payment and/or Mobile Payment in mainland China and Macau)"
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2026",
+          "text": "Your first HKD80,000 Eligible Transactions are entitled to receive the offer."
+        }
+      ]
+    },
+    "terms": {
+      "category": "earning",
+      "period": "promotion-period",
+      "amount": null,
+      "currency": null,
+      "requiresEnrollment": false
+    },
+    "validity": {
+      "effectiveFrom": "2026-07-01",
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "2026年7月1日至12月31日：内地澳门二维码或流动支付签账获额外5倍奖赏钱（约2%），限首 HK$80,000 合资格签账，无需登记。页面所称最高4.4%另含须登记的自主奖赏。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-pulse-srp-2026",
+        "hsbc-pulse"
+      ],
+      "checkedAt": "2026-12-20",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-20",
+      "reviewAfter": "2027-03-20",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "earning-boost",
+      "unlock": {
+        "type": "automatic"
+      }
+    }
+  },
+  {
+    "id": "rule.hsbc-hk-hk-pulse-dual-currency-diamond.mobile",
+    "revision": 4,
+    "revisionId": "rule.hsbc-hk-hk-pulse-dual-currency-diamond.mobile@2026-12-20.4",
+    "supersedes": "rule.hsbc-hk-hk-pulse-dual-currency-diamond.mobile@2026-12-20.3",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "hsbc-hk-hk-pulse-dual-currency-diamond"
+    ],
+    "market": {
+      "issuer": "HSBC HK",
+      "country": "HK"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "内地澳门流动支付奖赏",
+      "summary": "2027年：先在 Reward+ 登记，当月合资格签账累积满 RMB3,000 后，内地澳门二维码或流动支付签账获额外2.6%奖赏钱，每月上限 $100 奖赏钱。页面所称最高5%另含须登记的自主奖赏。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "2027年：先在 Reward+ 登记，当月合资格签账累积满 RMB3,000 后，内地澳门二维码或流动支付签账获额外2.6%奖赏钱，每月上限 $100 奖赏钱。页面所称最高5%另含须登记的自主奖赏。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Mainland China and Macau mobile payment rewards (2027)",
+      "summary": "In 2027, an extra 2.6% RewardCash after RMB3,000 of eligible spending in a calendar month, capped at $100 RewardCash a month; register in Reward+ first.",
+      "howToUse": [
+        "Register in the Reward+ app before spending; earlier transactions do not count."
+      ],
+      "quotes": [
+        {
+          "sourceId": "hsbc-pulse",
+          "text": "Earn up to extra 2% RC using QR code payment or mobile payment in mainland China and Macau"
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2026",
+          "text": "The promotional period is from 1 July 2026 until 31 December 2026, both days inclusive."
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2026",
+          "text": "you will be entitled to extra 5 times RewardCash for the Eligible Transactions (which are made through QR Code Payment and/or Mobile Payment in mainland China and Macau)"
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2026",
+          "text": "Your first HKD80,000 Eligible Transactions are entitled to receive the offer."
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2027",
+          "text": "The promotional period is from 1 January 2027 until 31 December 2027, both days inclusive."
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2027",
+          "text": "you can earn extra RewardCash at 2.6% on Eligible Transactions made through QR Code Payment and/or Mobile Payment in mainland China and Macau after you have accumulated RMB3,000 in Eligible Transactions in a calendar month"
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2027",
+          "text": "The extra RewardCash earned is capped at $100 RewardCash per calendar month"
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2027",
+          "text": "successfully register via HSBC Reward+ App before making any Eligible Transactions"
+        }
+      ]
+    },
+    "terms": {
+      "category": "earning",
+      "period": "promotion-period",
+      "amount": null,
+      "currency": null,
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": "2027-01-01",
+      "effectiveThrough": "2027-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [
+        {
+          "field": "account.enrolled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "unparsedText": "2027年：先在 Reward+ 登记，当月合资格签账累积满 RMB3,000 后，内地澳门二维码或流动支付签账获额外2.6%奖赏钱，每月上限 $100 奖赏钱。页面所称最高5%另含须登记的自主奖赏。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-pulse-srp-2027",
+        "hsbc-pulse-srp-2026",
+        "hsbc-pulse"
+      ],
+      "checkedAt": "2026-12-20",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-20",
+      "reviewAfter": "2027-03-20",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "earning-boost",
+      "unlock": {
+        "type": "enrollment"
+      }
+    }
+  },
+  {
     "id": "rule.amex-hk-hk-the-platinum-card.dining-credit-local",
     "revision": 3,
     "revisionId": "rule.amex-hk-hk-the-platinum-card.dining-credit-local@2026-12-22.3",
