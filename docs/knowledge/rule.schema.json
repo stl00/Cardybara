@@ -282,6 +282,16 @@
               "type": "null"
             }
           ]
+        },
+        "anniversarySwitch": {
+          "description": "Optional (#1183). The rule changes per account at its first card anniversary on or after date: side 'before' is the earlier terms, which end the day before that anniversary even in the middle of a calendar cycle; 'after' is the new ones, for card years that start on or after date.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["date", "side"],
+          "properties": {
+            "date": {"type": "string", "format": "date"},
+            "side": {"enum": ["before", "after"]}
+          }
         }
       }
     },
