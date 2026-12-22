@@ -270,7 +270,7 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .mobile-tabbar.is-over{z
 .card-key-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:575px){.card-key-grid{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}}.card-key-grid>div{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
 .card-key-value{font-size:16px;font-variant-numeric:tabular-nums}.card-key-note{font-size:12px}
 .card-no-payment{margin-top:8px}
-/* The card's basic facts (#1373): label and value rows, always visible. */
+/* Issue 1373, the card's basic facts: label and value rows, always visible. */
 .card-facts{margin:16px 0;padding:12px 0;border-block:1px solid var(--ant-color-border-secondary)}.card-facts[data-state]{text-align:center}
 .card-fact{display:grid;grid-template-columns:minmax(120px,30%) minmax(0,1fr);gap:12px;padding:4px 0;line-height:22px}.card-fact dt{font-weight:400;color:var(--ant-color-text-secondary)}.card-fact dd{margin:0;overflow-wrap:anywhere}
 /* Two rows with an ⓘ can be neighbours: each is as tall as its touch target, so the targets never overlap. */
