@@ -1,5 +1,5 @@
 import {paymentView} from './paymentStates.js';
-import {activeTasks,creditTasks,taskStatus,offCycleRows,fourYearReuse} from './personalBenefits.js';
+import {activeTasks,isLocked,creditTasks,taskStatus,offCycleRows,fourYearReuse} from './personalBenefits.js';
 import {nextFeeDay} from './feeDate.js';
 import {profileForCard} from './benefitRules.js';
 import {REMINDER_LOG_KEY,REMINDER_SCHEDULE_KEY,SCHEDULE_SCHEMA,SINGLE_LIMIT,pruneSent,readLog,reminderDay} from '../extension-next/reminder-core.js';
@@ -52,7 +52,7 @@ export const EARLY_CREDIT_DAYS=30;
 export function creditReminders(cards,events,settings,asOf){
  const out=[];
  for(const task of activeTasks(creditTasks(cards,asOf),events)){
-  if(['used','skipped'].includes(taskStatus(task,events,asOf)))continue;
+  if(isLocked(task,events)||['used','skipped'].includes(taskStatus(task,events,asOf)))continue;
   const days=Math.round((Date.parse(task.period.end+'T00:00:00Z')-Date.parse(asOf+'T00:00:00Z'))/DAY_MS);
   const early=days>settings.creditDays&&days<=EARLY_CREDIT_DAYS&&EARLY_CREDIT_CYCLES.has(task.cycle);
   if(days>settings.creditDays&&!early)continue;

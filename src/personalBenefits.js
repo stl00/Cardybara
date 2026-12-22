@@ -1,7 +1,7 @@
 import {profileForCard,benefitPeriod} from './benefitRules.js';
 import {creditCategoriesForRuleId} from './creditCategories.js';
 import {cleanFeeDate} from './feeDate.js';
-import {ruleRevisions} from './knowledge.js';
+import {ruleRevisions,isTrackableCredit,isListedBenefit,countQuota,facetFields} from './knowledge.js';
 export const PERSONAL_SCHEMA=1;
 const statuses=new Set(['unknown','unused','partial','used','skipped','dismissed','restored']);
 // "Stop reminding" lasts across cycles, so it is keyed by card and rule, not by one cycle. Restoring
@@ -32,10 +32,11 @@ export const walletDay=()=>walletDayOf(new Date());
 export function creditTasks(cards,asOf=walletDay()){
  const rows=[];
  for(const card of cards)for(const b of profileForCard(card)?.benefits||[]){
-  if(!['credit','promo'].includes(b.category)||b.validFrom&&b.validFrom>asOf||b.validThrough&&b.validThrough<asOf||b.applicability)continue;
-  const period=benefitPeriod(b,asOf,{feeDate:card.feeDate}),limit=b.monthlyAmounts?.[Number(asOf.slice(5,7))-1]??b.amount;
+  if(!isTrackableCredit(b)||b.validFrom&&b.validFrom>asOf||b.validThrough&&b.validThrough<asOf||b.applicability)continue;
+  const uses=countQuota(b),cycle=uses?b.facets.quota.period:b.period;
+  const period=benefitPeriod(uses?{...b,period:cycle}:b,asOf,{feeDate:card.feeDate}),limit=uses??(b.monthlyAmounts?.[Number(asOf.slice(5,7))-1]??b.amount);
   if(!period||!Number.isFinite(limit)||limit<=0)continue;
-  rows.push({key:JSON.stringify([card.id,b.knowledgeRuleId,period.start,period.end]),cardId:card.id,ruleId:b.knowledgeRuleId,revisionId:b.revisionId,title:b.title,condition:b.condition,sourceIds:b.sourceIds,limit:b.quantity?limit*b.quantity:limit,currency:b.currency||card.currency,period,cycle:b.period||null,requiresEnrollment:b.requiresEnrollment??null,categories:creditCategoriesForRuleId(b.knowledgeRuleId),...(b.original?{original:structuredClone(b.original)}:{}),...(b.translations?{translations:structuredClone(b.translations)}:{}),...(b.coupon?{coupon:structuredClone(b.coupon)}:{})});
+  rows.push({key:JSON.stringify([card.id,b.knowledgeRuleId,period.start,period.end]),cardId:card.id,ruleId:b.knowledgeRuleId,revisionId:b.revisionId,title:b.title,condition:b.condition,sourceIds:b.sourceIds,limit:!uses&&b.quantity?limit*b.quantity:limit,currency:b.currency||card.currency,period,cycle:cycle||null,...facetFields(b),requiresEnrollment:b.requiresEnrollment??null,categories:creditCategoriesForRuleId(b.knowledgeRuleId),...(b.original?{original:structuredClone(b.original)}:{}),...(b.translations?{translations:structuredClone(b.translations)}:{}),...(b.coupon?{coupon:structuredClone(b.coupon)}:{})});
  }
  return rows.sort((a,b)=>a.period.end.localeCompare(b.period.end)||a.cardId.localeCompare(b.cardId));
 }
@@ -51,9 +52,9 @@ export function feeDateNeededRows(cards,asOf=walletDay()){
  for(const card of cards){
   if(cleanFeeDate(card.feeDate))continue;
   for(const b of profileForCard(card)?.benefits||[]){
-   if(!['credit','promo'].includes(b.category)||!FEE_DATE_PERIODS.has(b.period)||b.validFrom&&b.validFrom>asOf||b.validThrough&&b.validThrough<asOf||b.applicability)continue;
+   if(!isListedBenefit(b)||!FEE_DATE_PERIODS.has(countQuota(b)?b.facets.quota.period:b.period)||b.validFrom&&b.validFrom>asOf||b.validThrough&&b.validThrough<asOf||b.applicability)continue;
    const limit=b.monthlyAmounts?.[Number(asOf.slice(5,7))-1]??b.amount,known=Number.isFinite(limit)&&limit>0;
-   rows.push({state:'needs-fee-date',key:JSON.stringify([card.id,b.knowledgeRuleId,'needs-fee-date']),cardId:card.id,ruleId:b.knowledgeRuleId,revisionId:b.revisionId,title:b.title,condition:b.condition,sourceIds:b.sourceIds,limit:known?(b.quantity?limit*b.quantity:limit):null,currency:b.currency||card.currency,categories:creditCategoriesForRuleId(b.knowledgeRuleId),...(b.original?{original:structuredClone(b.original)}:{}),...(b.translations?{translations:structuredClone(b.translations)}:{})});
+   rows.push({state:'needs-fee-date',key:JSON.stringify([card.id,b.knowledgeRuleId,'needs-fee-date']),cardId:card.id,ruleId:b.knowledgeRuleId,revisionId:b.revisionId,title:b.title,condition:b.condition,sourceIds:b.sourceIds,limit:known?(b.quantity?limit*b.quantity:limit):null,currency:b.currency||card.currency,cycle:b.period||null,...facetFields(b),categories:creditCategoriesForRuleId(b.knowledgeRuleId),...(b.original?{original:structuredClone(b.original)}:{}),...(b.translations?{translations:structuredClone(b.translations)}:{})});
   }
  }
  return rows.sort((a,b)=>a.cardId.localeCompare(b.cardId)||a.ruleId.localeCompare(b.ruleId));
@@ -74,17 +75,22 @@ export const nextFourYears=day=>{const d=new Date(day+'T00:00:00Z');d.setUTCFull
 export function offCycleRows(cards,asOf=walletDay()){
  const rows=[];
  for(const card of cards)for(const b of profileForCard(card)?.benefits||[]){
-  if(!['credit','promo'].includes(b.category)||b.validFrom&&b.validFrom>asOf||b.validThrough&&b.validThrough<asOf||b.applicability)continue;
+  if(!isListedBenefit(b)||b.validFrom&&b.validFrom>asOf||b.validThrough&&b.validThrough<asOf||b.applicability)continue;
   const limit=b.monthlyAmounts?.[Number(asOf.slice(5,7))-1]??b.amount,hasLimit=Number.isFinite(limit)&&limit>0;
-  if(CYCLE_PERIODS.has(b.period)){
-   if(FEE_DATE_PERIODS.has(b.period)&&!cleanFeeDate(card.feeDate))continue; // needs-fee-date row
-   if(hasLimit&&benefitPeriod(b,asOf,{feeDate:card.feeDate}))continue; // cycle task
+  const uses=countQuota(b),cycle=uses?b.facets.quota.period:b.period;
+  if(CYCLE_PERIODS.has(cycle)){
+   if(FEE_DATE_PERIODS.has(cycle)&&!cleanFeeDate(card.feeDate))continue; // needs-fee-date row
+   if(isTrackableCredit(b)&&(hasLimit||uses)&&benefitPeriod(uses?{...b,period:cycle}:b,asOf,{feeDate:card.feeDate}))continue; // cycle task
   }
   const kind=b.period==='rolling-four-years'?'four-year':ONE_OFF_PERIODS.has(b.period)?'one-off':!b.period&&hasLimit?'cycle-not-stated':'ongoing';
-  rows.push({state:kind,key:kind==='ongoing'||kind==='cycle-not-stated'?dismissKey(card.id,b.knowledgeRuleId):JSON.stringify([card.id,b.knowledgeRuleId,kind]),cardId:card.id,ruleId:b.knowledgeRuleId,revisionId:b.revisionId,title:b.title,condition:b.condition,sourceIds:b.sourceIds,limit:hasLimit?(b.quantity?limit*b.quantity:limit):null,currency:b.currency||card.currency,period:b.period||null,categories:creditCategoriesForRuleId(b.knowledgeRuleId),...(b.original?{original:structuredClone(b.original)}:{}),...(b.translations?{translations:structuredClone(b.translations)}:{})});
+  rows.push({state:kind,key:kind==='ongoing'||kind==='cycle-not-stated'?dismissKey(card.id,b.knowledgeRuleId):JSON.stringify([card.id,b.knowledgeRuleId,kind]),cardId:card.id,ruleId:b.knowledgeRuleId,revisionId:b.revisionId,title:b.title,condition:b.condition,sourceIds:b.sourceIds,limit:hasLimit?(b.quantity?limit*b.quantity:limit):null,currency:b.currency||card.currency,period:b.period||null,...facetFields(b),categories:creditCategoriesForRuleId(b.knowledgeRuleId),...(b.original?{original:structuredClone(b.original)}:{}),...(b.translations?{translations:structuredClone(b.translations)}:{})});
  }
  return rows.sort((a,b)=>a.cardId.localeCompare(b.cardId)||a.ruleId.localeCompare(b.ruleId));
 }
+/** A spend-unlocked credit counts once the user marked it unlocked, or marked it used. */
+export const isUnlockedMark=mark=>!!mark&&(mark.unlocked===true||mark.status==='used'||mark.status==='partial');
+/** True while a spend-unlocked row is still behind its threshold: shown as locked, never as money to use. */
+export function isLocked(row,events){return !!row.spendUnlock&&!isUnlockedMark(latestOf(events,row.key));}
 export const latestOf=(events,key)=>events.filter(e=>e.key===key).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||String(b.id).localeCompare(String(a.id)))[0];
 // The terms that decide what a mark means. Wording, evidence and sources can change without touching what the user recorded.
 const MARK_TERMS=['amount','monthlyAmounts','currency','quantity','period'];
@@ -130,6 +136,8 @@ export function taskMark(task,events,asOf=walletDay(),options){
  return {status:latest.status||'unknown',mark:latest,changed:false};
 }
 export function taskStatus(task,events,asOf,options){return taskMark(task,events,asOf,options).status;}
+// Optional fields of a mark (#1246). Older cached builds drop them and keep the mark.
+const unlockedOf=e=>e.unlocked===true?{unlocked:true}:{};
 export function validatePersonalEvent(e){
  if(!e||e.schema!==1||typeof e.id!=='string'||e.id.length>100||typeof e.key!=='string'||e.key.length>600||!statuses.has(e.status)||typeof e.at!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(e.at)||!Number.isFinite(Date.parse(e.at))||Date.parse(e.at)>Date.now()+300000)throw Error('invalid_personal_event');
  const key=JSON.parse(e.key);
@@ -140,14 +148,15 @@ export function validatePersonalEvent(e){
   const allowed=kind==='four-year'?['used','unknown','unused']:['used','skipped','unknown'];
   if(!allowed.includes(e.status))throw Error('invalid_personal_key');
   if(kind==='four-year'&&e.status==='used'){if(!isRealDate(e.usedOn)||e.usedOn>walletDay())throw Error('invalid_used_on');}else if(e.usedOn!=null)throw Error('invalid_used_on');
-  return {schema:1,id:e.id,key:e.key,status:e.status,at:e.at,...(e.usedOn?{usedOn:e.usedOn}:{}),revisionId:typeof e.revisionId==='string'&&e.revisionId.length<300?e.revisionId:null};
+  return {schema:1,id:e.id,key:e.key,status:e.status,at:e.at,...(e.usedOn?{usedOn:e.usedOn}:{}),...unlockedOf(e),revisionId:typeof e.revisionId==='string'&&e.revisionId.length<300?e.revisionId:null};
  }
  if(!Array.isArray(key)||key.length!==4||key.some(x=>typeof x!=='string')||!key[1].startsWith('rule.')||!/^\d{4}-\d{2}-\d{2}$/.test(key[2])||!/^\d{4}-\d{2}-\d{2}$/.test(key[3])||key[2]>key[3])throw Error('invalid_personal_key');
  if(e.revisionId!=null&&(typeof e.revisionId!=='string'||!e.revisionId.startsWith(key[1]+'@')))throw Error('invalid_personal_revision');
  let usage;if(e.usage!=null){const u=e.usage;if(!['used','partial'].includes(e.status)||!u||!Number.isFinite(u.amount)||u.amount<0||!Number.isFinite(u.limit)||u.limit<=0||u.amount>u.limit||!(u.value===null||Number.isFinite(u.value)&&u.value>=0&&u.value<=u.amount)||!['USD','HKD','CAD','CNY','GBP'].includes(u.currency)||typeof u.title!=='string'||u.title.length>200||typeof u.date!=='string'||u.date<key[2]||u.date>key[3]||!/^\d{4}-\d{2}-\d{2}$/.test(u.date)||new Date(u.date+'T00:00:00Z').toISOString().slice(0,10)!==u.date||u.date>walletDay())throw Error('invalid_credit_usage');usage={amount:u.amount,value:u.value,limit:u.limit,currency:u.currency,title:u.title,date:u.date};}
- return {schema:1,id:e.id,key:e.key,status:e.status,at:e.at,...(usage?{usage}:{}),revisionId:typeof e.revisionId==='string'&&e.revisionId.length<300?e.revisionId:null};
+ if(e.uses!=null&&!(Number.isInteger(e.uses)&&e.uses>=0&&e.uses<=100&&['unused','partial','used'].includes(e.status)))throw Error('invalid_quota_uses');
+ return {schema:1,id:e.id,key:e.key,status:e.status,at:e.at,...(usage?{usage}:{}),...(e.uses!=null?{uses:e.uses}:{}),...unlockedOf(e),revisionId:typeof e.revisionId==='string'&&e.revisionId.length<300?e.revisionId:null};
 }
-export function reminderTasks(tasks,events,asOf=walletDay(),days=3){const now=Date.parse(asOf+'T00:00:00Z');return activeTasks(tasks,events).filter(t=>['unknown','unused','partial'].includes(taskStatus(t,events,asOf))&&(Date.parse(t.period.end+'T00:00:00Z')-now)/86400000<=days);}
+export function reminderTasks(tasks,events,asOf=walletDay(),days=3){const now=Date.parse(asOf+'T00:00:00Z');return activeTasks(tasks,events).filter(t=>!isLocked(t,events)&&['unknown','unused','partial'].includes(taskStatus(t,events,asOf))&&(Date.parse(t.period.end+'T00:00:00Z')-now)/86400000<=days);}
 /**
  * Four-year credits the user marked used with a date and still wants to hear about, each with the day it can be
  * used again. An unmarked row has no next date and never appears (it is not guessed). Rows come from offCycleRows,

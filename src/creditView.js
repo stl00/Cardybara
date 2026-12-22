@@ -1,4 +1,4 @@
-import {activeTasks,taskMark,offCycleStatus} from './personalBenefits.js';
+import {activeTasks,isLocked,taskMark,offCycleStatus} from './personalBenefits.js';
 import {CREDIT_CATEGORIES} from './creditCategories.js';
 import {CYCLE_ORDER,cycleGroup,cycleGroupLabel} from './creditCycle.js';
 // What the benefit view shows: a short list of what is ending, with everything else behind a
@@ -13,7 +13,8 @@ export function daysLeft(task,asOf){return Math.round((Date.parse(task.period.en
  */
 export function creditView(tasks,events,asOf,{state='todo',category='all',cycle='all',query='',textOf=task=>task.title,live=true}={}){
  // A dismissed credit is out of every state, done included; it is listed apart, where it can be restored.
- const rows=activeTasks(tasks,events).map(task=>{const {status,changed,mark}=taskMark(task,events,asOf),days=daysLeft(task,asOf);return {task,status,days,endingSoon:live&&!isDone(status)&&days<=ENDING_SOON_DAYS,...(changed?{changed,earlier:mark}:{})};});
+ const tracked=activeTasks(tasks,events),lockedTasks=tracked.filter(task=>isLocked(task,events));
+ const rows=tracked.filter(task=>!isLocked(task,events)).map(task=>{const {status,changed,mark}=taskMark(task,events,asOf),days=daysLeft(task,asOf);return {task,status,days,endingSoon:live&&!isDone(status)&&days<=ENDING_SOON_DAYS,...(changed?{changed,earlier:mark}:{})};});
  const open=rows.filter(r=>!isDone(r.status)),done=rows.filter(r=>isDone(r.status));
  const pool=state==='done'?done:state==='all'?rows:open;
  const categories=CREDIT_CATEGORIES.map(({id,label})=>({id,label,count:pool.filter(r=>r.task.categories?.includes(id)).length})).filter(c=>c.count);
@@ -21,7 +22,8 @@ export function creditView(tasks,events,asOf,{state='todo',category='all',cycle=
  const cycles=CYCLE_ORDER.map(id=>({id,label:cycleGroupLabel(id),count:pool.filter(r=>cycleGroup(r.task.cycle)===id).length})).filter(c=>c.count),activeCycle=cycles.some(c=>c.id===cycle)?cycle:'all';
  const active=categories.some(c=>c.id===category)?category:'all',needle=query.trim().toLowerCase();
  const matches=pool.filter(r=>(activeCycle==='all'||cycleGroup(r.task.cycle)===activeCycle)&&(active==='all'||r.task.categories?.includes(active))&&(!needle||textOf(r.task).toLowerCase().includes(needle)));
- return {rows:matches,open,done,pool,categories,ending:open.filter(r=>r.endingSoon),category:active,cycles,cycle:activeCycle,filtered:active!=='all'||activeCycle!=='all'||!!needle};
+ const locked=state==='done'?[]:lockedTasks.filter(task=>(activeCycle==='all'||cycleGroup(task.cycle)===activeCycle)&&(active==='all'||task.categories?.includes(active))&&(!needle||textOf(task).toLowerCase().includes(needle)));
+ return {rows:matches,locked,open,done,pool,categories,ending:open.filter(r=>r.endingSoon),category:active,cycles,cycle:activeCycle,filtered:active!=='all'||activeCycle!=='all'||!!needle};
 }
 
 /** Splits off-cycle rows (already matched against the search) for the list: rows with a mark, long-term perks, and cycle-not-stated rows (no mark, no status). */
