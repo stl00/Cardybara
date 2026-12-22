@@ -12,7 +12,7 @@ import {creditTasks,offCycleRows,offCycleStatus,taskStatus,validatePersonalEvent
 import {readWalletDocument,writeWalletDocument,replaceWalletDocument,migrateWalletDocument,WALLET_FORMAT_VERSION} from '../src/walletDocument.js';
 import {CHANGE_EVENTS,mergeWalletDocuments,createWalletSync,setSyncOn,readSyncState} from '../src/walletSync.js';
 import {FAVORITES_KEY} from '../src/walletDocument.js';
-import {WALLET_REMOVED_KEY} from '../src/walletRegistry.js';
+import {WALLET_REMOVED_KEY,withoutRemovedCards} from '../src/walletRegistry.js';
 import {runCardMerges,undoMerge} from '../src/cardMergeFlow.js';
 import {validWalletDocument} from '../gateway/src/walletSchema.js';
 import {checkAccountBody} from '../scripts/check-web.mjs';
@@ -310,7 +310,9 @@ test('sync: an added card undone while sync was off does not come back from the 
  setSyncOn(A.storage,false);assert.equal((await A.undo(r.setId)).ok,true);
  assert.equal(JSON.parse(A.storage.getItem(WALLET_REMOVED_KEY)).length,1);
  setSyncOn(A.storage,true);await settled(server,A,B);
- for(const w of [A,B])assert.equal(w.shown().length,3);
+ // The bank's own card with those digits still shows when it is read later, on both devices.
+ const real={...manual('Chase','Freedom Unlimited','4444','bank-cfu'),identitySource:'bank-page'};
+ for(const w of [A,B]){assert.equal(w.shown().length,3);assert.deepEqual(withoutRemovedCards([real],JSON.parse(w.storage.getItem(WALLET_REMOVED_KEY))),[real]);}
 });
 
 test('a full product name is that product only, and part of a name asks even when one card fits',async()=>{

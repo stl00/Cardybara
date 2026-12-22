@@ -13,7 +13,7 @@ import {cleanFeeDate} from './feeDate.js';
 import {heldCards,isClosedCard,isHiddenCard} from './heldCards.js';
 import {creditTasks,feeDateNeededRows,latestOf,offCycleRows,offCycleStatus,taskMark,walletDay} from './personalBenefits.js';
 import {cardProducts,matchCardProduct,normalizeProductName,productCore} from './productCatalog.js';
-import {WALLET_CARDS_KEY,WALLET_REMOVED_KEY,mergeWalletCards,newWalletCard,removeWalletCard} from './walletRegistry.js';
+import {WALLET_CARDS_KEY,WALLET_REMOVED_KEY,mergeWalletCards,newWalletCard} from './walletRegistry.js';
 import {localToday} from './closedCardForm.js';
 import {CHANGE_KINDS,CHANGE_LOG_EVENT,CHANGE_LOG_KEY,MAX_CHANGES,SOURCES,cleanAgentName,mergeChangeLogs,readChangeLog} from './changeLog.js';
 import {DOCUMENT_STORAGE} from './walletDocument.js';
@@ -309,10 +309,9 @@ function undoAdd(state,c,storage){
  // Records made for the card since would be left without a card.
  if(!untouched||state.costs.some(e=>e.cardId===c.card)||state.events.some(e=>{try{return JSON.parse(e.key)[0]===c.card}catch{return false}}))throw Error('changed_since');
  if(OTHER_STORES.some(k=>storage.getItem(k)?.includes(c.card)))throw Error('changed_since');
- // The removal below also hides a bank-read card with these digits, so it is not made while there is one.
- if([...state.cards,...state.registry].some(o=>o.id!==c.card&&o.bank===card.bank&&tailsOf(o).some(t=>sameDigits(t,card.tail))))throw Error('changed_since');
- // Recorded as the wallet's own removal is, or a device that synced the card before would bring it back.
- return {...state,...removeWalletCard(state.registry,state.removed,card),edits:withoutCardEdits(state.edits,c.card),choices:state.choices.filter(x=>x.cardId!==c.card)};
+ // Recorded as removed, or a device that synced the card before would bring it back. Without its digits: those would also
+ // hide the bank's own card (walletRegistry.js), which the user did not ask for by taking back a proposal.
+ return {...state,registry:state.registry.filter(x=>x.id!==c.card),removed:[...state.removed.filter(r=>r.id!==c.card),{id:c.card,bank:card.bank,tail:''}],edits:withoutCardEdits(state.edits,c.card),choices:state.choices.filter(x=>x.cardId!==c.card)};
 }
 /** The ledger only grows, so undoing a mark adds one that says what the mark before it said. Its id is its own: the same undo
  * on two devices makes two marks, which merge, not one id with two times, which would not. */
