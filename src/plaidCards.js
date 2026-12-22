@@ -20,8 +20,8 @@ import {matchCardProduct} from './productCatalog.js';
 import {cleanPageName} from './cardName.js';
 
 // Issuer from the institution name: the US issuers the catalogue knows. Anything else matches none of them. The names that
-// are also common words are matched only at the start.
-const ISSUERS=[[/american express|\bamex\b/i,'Amex US'],[/\bchase\b/i,'Chase'],[/bank of america/i,'BOA'],[/\bciti(bank)?\b/i,'Citi US'],
+// are also common words are matched only at the start. A Citi name that says Hong Kong is not Citi US (#1357).
+const ISSUERS=[[/american express|\bamex\b/i,'Amex US'],[/\bchase\b/i,'Chase'],[/bank of america/i,'BOA'],[/^(?!.*(?:\bhk\b|hong\s*kong|香港)).*\bciti(bank)?\b/i,'Citi US'],
  [/\bcapital one\b/i,'Capital One'],[/^discover\b/i,'Discover'],[/^u\.? ?s\.? ?bank\b/i,'U.S. Bank'],[/\bwells fargo\b/i,'Wells Fargo'],[/^bilt\b/i,'Bilt'],[BARCLAYS_US,'Barclays'],[HSBC_US,'HSBC US']];
 // The four whose Plaid cards kept Plaid's account name first before #676.
 const NAME_FIRST=new Set(['Amex US','Chase','BOA','Citi US']);

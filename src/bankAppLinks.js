@@ -18,7 +18,12 @@ export const noAppLink={
  'Capital One':'www.capitalone.com lists only /cars for the Auto Navigator app; verified.capitalone.com has webcredentials only',
  Discover:'www.discover.com, portal.discover.com and card.discover.com list no paths',
  'U.S. Bank':'www.usbank.com lists only PayPal and /authentify/authorize OAuth paths whose parameters are not public; onlinebanking.usbank.com has no file',
- 'HSBC US':'www.us.hsbc.com lists only /auth, /mAuth/getOAuthCode and /mobile-app paths whose parameters are not public (checked 2026-12-17)'
+ 'HSBC US':'www.us.hsbc.com lists only /auth, /mAuth/getOAuthCode and /mobile-app paths whose parameters are not public (checked 2026-12-17)',
+ 'BOC HK':'www.bochk.com serves no apple-app-site-association file (404, checked 2026-12-22)',
+ CNCBI:'not checked: www.cncbinternational.com refused automated requests on 2026-12-22',
+ 'Hang Seng':'www.hangseng.com serves no apple-app-site-association file (404, checked 2026-12-22)',
+ Mox:'mox.com publishes app paths, but none is confirmed as an account entry (checked 2026-12-22)',
+ 'Citi HK':'www.citibank.com.hk serves no apple-app-site-association file (404, checked 2026-12-22)'
 };
 export const isTouchDevice=()=>{try{return navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches}catch{return false}};
 export const opensBankApp=(bank,touch=isTouchDevice())=>Boolean(touch&&bankAppLinks[bank]);
