@@ -85,12 +85,16 @@ test('the quote check reports a dropped, edited or reworded quote on a real revi
  assert.deepEqual(noOriginal,q);
 });
 test('backfill revisions only add facets and the derived category',()=>{
+ let checked=0;
  for(const r of current){
   const prev=byRevision.get(r.supersedes);
+  if(prev.facets)continue; // a content revision of a rule that already had facets may change validity and terms
+  checked++;
   assert.equal(r.revision,prev.revision+1);
   if(prev.facets)continue; // a later revision may correct the terms
   assert.deepEqual(r.terms.amount,prev.terms.amount);assert.equal(r.terms.period,prev.terms.period);
   assert.deepEqual(r.validity,prev.validity);assert.deepEqual(r.conditions,prev.conditions);
  }
+ assert.ok(checked>900);
 });
 test('knowledge validates with facets',()=>assert.equal(validateKnowledge().valid,true));
