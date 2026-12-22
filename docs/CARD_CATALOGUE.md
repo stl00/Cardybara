@@ -39,3 +39,7 @@ CSR 原 reserve.jpg 含底部蓝黑背景边；替换为 Chase 官网 card_sapph
 ## 2026-11-04 更新
 
 产品增至 117 种，美国常见卡片按批次录入，见 [knowledge/US_CARD_COVERAGE.md](knowledge/US_CARD_COVERAGE.md)。新增 Capital One、Discover、U.S. Bank、Wells Fargo 的产品资料，这些银行暂不支持自动读取，卡片上有标注；上文“七家银行”指首批。新增产品暂无卡面图，因为发卡行图片的使用条款未确认。
+
+## 2026-12-17 更新
+
+新增 HSBC US（#1188）：Premier World Mastercard 和 Elite World Elite Mastercard，即 us.hsbc.com 当前列出的全部信用卡。只能手动添加或由 Plaid 带入，不读取账户；与 HSBC HK 是两家独立的银行。卡面图：HSBC US 网站条款禁止未经书面同意复制，owner 于 2026-12-18 决定照常显示（与 HSBC HK 相同），来源见 `public/ASSET-SOURCES.md`。

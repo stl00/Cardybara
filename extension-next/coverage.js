@@ -23,3 +23,32 @@ export function offerCoverage(items,coverage,cards){
  }
  return {count,expected:allCountsKnown?expected:null,complete};
 }
+
+// Card offers for the hand-over (#1122), from rule-read items and the bank's own counts. Per card: the rows that
+// carry a merchant, a value line and a status, and whether the list was read to its stated end. A row whose value
+// cannot be told from the page text is left out and makes the card `partial`, never guessed. `structure_changed`
+// means the page states offers but none could be read from it.
+const NOT_VALUE=/^(?:expires?|valid (?:until|through)|ends?|registered to card|added to card|available|add to card|add offer|register your card)\b|已儲存至卡中|已储存至卡中|[•*]{2,}\s*\d/i;
+const DATES=/\b20\d{2}-\d{2}-\d{2}\b|\b\d{1,2}\/\d{1,2}\/20\d{2}\b/g;
+export function offerValueText(item){
+ const lines=String(item.evidence||'').replace(/^\[C\d+\]\n/,'').split('\n').map(l=>l.trim()).filter(Boolean);
+ const found=new Set();
+ for(const line of lines){
+  if(line===item.title||NOT_VALUE.test(line))continue;
+  const text=line.replace(/\s*\b(?:Expires?|Valid (?:until|through)|Ends?)\b.*$/i,'').replace(DATES,'').replace(/\s+/g,' ').trim();
+  if(/\d/.test(text)&&text!==item.title)found.add(text);
+ }
+ const [only]=[...found];
+ return found.size===1&&only.length<=OFFER_VALUE_MAX&&!/[<>\u0000-\u001f]/.test(only)&&!/(?:\d[ -]?){9,}/.test(only)?only:null;
+}
+const OFFER_VALUE_MAX=60;
+export function offerReadings(items,coverage,cards){
+ return cards.map(card=>{
+  const own=items.filter(i=>i.kind==='offer'&&i.cardId===card.id),rows=[],seen=new Set();
+  for(const i of own){const valueText=offerValueText(i);if(!valueText||!i.title||i.title.length>80||(i.status!=='added'&&i.status!=='available'))continue;const key=i.status+'|'+i.title+'|'+valueText;if(seen.has(key))continue;seen.add(key);rows.push({merchant:i.title,valueText,endDate:i.date||null,status:i.status});}
+  const stated=coverage.filter(c=>c.cardId===card.id),expected=stated.reduce((n,c)=>n+c.expected,0);
+  const complete=offerCoverage(own,coverage,[card]).complete&&rows.length===own.length;
+  const outcome=complete?'complete':!rows.length&&expected>0?'structure_changed':'partial';
+  return {id:card.id,complete,outcome,offers:rows};
+ });
+}

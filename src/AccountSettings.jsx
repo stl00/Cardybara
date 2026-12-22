@@ -9,7 +9,11 @@ import InfoTip from './InfoTip.jsx';
 import RightOutlined from '@ant-design/icons/es/icons/RightOutlined';
 import {readSyncState} from './walletSync.js';
 import UseOnPhone from './UseOnPhone.jsx';
+import {localWalletEmpty} from './walletEmpty.js';
+import {readBenefitEvents} from './personalStore.js';
+import {readCostEvents} from './costStore';
 import {ACCOUNT_CHANGE_EVENT,SYNC_CHANGE_EVENT,SYNC_NOW_EVENT,SYNC_STATUS_EVENT,createAccountClient,emailLooksValid,passwordLongEnough,PASSWORD_MIN,readAccount,setSync,syncIsOn} from './accountClient.js';
+import {useBackLayer} from './backLayer.js';
 const {Paragraph,Text}=Typography;
 
 // Account and sync (stl00/Cardybara#415, epic #410): signed out is the default and the wallet works without any of this.
@@ -64,7 +68,7 @@ export const syncCopy=on=>on?t('你的钱包会在你登录的设备间同步。
 export default function AccountSettings({gateway,variant='card',onSettings}){
  const sheet=variant==='sheet',row=variant==='row';
  useI18n();const {message:toast}=App.useApp();
- const client=useMemo(()=>createAccountClient({gateway,storage:store(),mirror:platform.account?.mirror,webSignIn:platform.account?.passkeySignIn}),[gateway]);
+ const client=useMemo(()=>createAccountClient({gateway,storage:store(),webSignIn:platform.account?.passkeySignIn,walletEmpty:()=>localWalletEmpty({storage:store(),readBenefits:readBenefitEvents,readCosts:readCostEvents})}),[gateway]);
  const [account,setAccount]=useState(()=>readAccount(store()));
  const [on,setOn]=useState(()=>syncIsOn(store()));
  const [status,setStatus]=useState(latestSyncStatus);
@@ -74,7 +78,11 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
  const [err,setErr]=useState(null),[note,setNote]=useState(null),[busy,setBusy]=useState(false);
  const [pw,setPw]=useState(false),[cur,setCur]=useState(''),[next,setNext]=useState('');
  const [del,setDel]=useState(false),[delPw,setDelPw]=useState('');
+ useBackLayer(del,()=>{setDel(false);setErr(null);setDelPw('');});
  const [pkOk,setPkOk]=useState(false),[pks,setPks]=useState([]);
+ // Signed in on a device that last synced another account (#1179): sync waits for the user's choice.
+ const [choice,setChoice]=useState(false);
+ useEffect(()=>{if(row||!account){setChoice(false);return;}let live=true;client.accountChoicePending().then(v=>live&&setChoice(v)).catch(()=>live&&setChoice(false));return()=>{live=false;};},[client,account,on]);
  useEffect(()=>{const h=e=>{setStatus(e.detail);setSyncedAt(readSyncState(store()).syncedAt??null);};window.addEventListener(SYNC_STATUS_EVENT,h);return()=>window.removeEventListener(SYNC_STATUS_EVENT,h);},[]);
  // Another view (the header or Settings) signed in or out, or turned sync on or off.
  useEffect(()=>{const a=()=>setAccount(readAccount(store())),o=()=>setOn(syncIsOn(store()));window.addEventListener(ACCOUNT_CHANGE_EVENT,a);window.addEventListener(SYNC_CHANGE_EVENT,o);return()=>{window.removeEventListener(ACCOUNT_CHANGE_EVENT,a);window.removeEventListener(SYNC_CHANGE_EVENT,o);};},[]);
@@ -85,13 +93,13 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
  useEffect(()=>{
   if(sheet||!pkOk||account||mode!=='signin'||platform.account?.passkeySignIn)return;
   const ac=new AbortController();
-  client.signInWithPasskey({conditional:true,signal:ac.signal}).then(r=>{if(r.ok){setAccount(readAccount(store()));setOn(true);setStatus('syncing');toast.success(t('已登录。'));}}).catch(()=>{});
+  client.signInWithPasskey({conditional:true,signal:ac.signal}).then(r=>{if(r.ok){setAccount(readAccount(store()));setOn(syncIsOn(store()));setStatus('syncing');toast.success(t('已登录。'));}}).catch(()=>{});
   return()=>ac.abort();
  },[client,pkOk,account,mode]);
  const fail=r=>setErr(errorText(r.code,r.retryAfter));
  const go=m=>{setMode(m);setErr(null);setNote(null);setCode('');setPassword('');};
  const run=async fn=>{setBusy(true);setErr(null);try{try{await platform.account?.allow(gateway);}catch{/* without the permission the request itself fails and says so */}await fn();}finally{setBusy(false);}};
- const signedIn=r=>{setAccount(readAccount(store()));setOn(true);setStatus('syncing');setEmail('');setPassword('');setCode('');setMode('signin');toast.success(t('已登录。'));};
+ const signedIn=r=>{setAccount(readAccount(store()));setOn(syncIsOn(store()));setStatus('syncing');setEmail('');setPassword('');setCode('');setMode('signin');toast.success(t('已登录。'));};
  const checkEmail=()=>emailLooksValid(email)?true:(setErr(errorText('bad_request')),false);
 
  const signUp=()=>checkEmail()&&(passwordLongEnough(password)?run(async()=>{
@@ -124,7 +132,13 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
  });
  const removePk=id=>run(async()=>{const r=await client.removePasskey(id);if(!r.ok)return fail(r);setPks(p=>p.filter(x=>x.id!==id));toast.success(t('已移除通行密钥。'));});
  const signOut=()=>run(async()=>{await client.signOut();setAccount(null);setOn(false);setStatus(null);setPw(false);toast.success(t('已退出登录。这台设备上的钱包没有动。'));});
- const toggle=v=>{setSync(store(),v);setOn(v);setStatus(v?'syncing':null);setSyncedAt(readSyncState(store()).syncedAt??null);};
+ const toggle=async v=>{
+  const r=await client.setSyncEnabled(v);
+  if(!r.ok){setOn(false);setChoice(true);return;}
+  setOn(v);setStatus(v?'syncing':null);setSyncedAt(readSyncState(store()).syncedAt??null);
+ };
+ const merge=()=>run(async()=>{await client.mergeIntoAccount();setChoice(false);setOn(true);setStatus('syncing');});
+ const separate=()=>run(async()=>{await client.keepSeparate();setChoice(false);setOn(false);setStatus(null);});
  const changePw=()=>passwordLongEnough(next)?run(async()=>{
   const r=await client.changePassword(cur,next);
   if(!r.ok)return fail(r);
@@ -152,6 +166,11 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
  // The Home Screen app has no reload button (#977). Shown or absent, never disabled (#682).
  const syncNow=account&&canSyncNow(syncLine({on,status,syncedAt}))&&<Button type="link" size="small" className="account-sync-now" style={{padding:0,minHeight:44,minWidth:44}} onClick={()=>window.dispatchEvent(new Event(SYNC_NOW_EVENT))}>{t('立即同步')}</Button>;
 
+const choicePanel=choice&&<Alert className="account-switch-choice" type="warning" showIcon title={t('这台设备上有另一个账号的钱包')} description={<Flex vertical gap={8}>
+  <Text>{t('这台设备上次同步的是另一个账号。把这里的钱包合并进当前账号，对方会看到这些卡和记录。你选之前，不会上传任何东西。')}</Text>
+  <Flex gap={8} wrap><Button type="primary" loading={busy} onClick={merge} className="account-switch-merge">{t('把这台设备的钱包合并进这个账号')}</Button><Button loading={busy} onClick={separate} className="account-switch-separate">{t('保持分开')}</Button></Flex>
+  <Text type="secondary">{t('保持分开：这个账号在这台设备上不同步，本机钱包不变。想从空白开始：先导出一份备份，再换一个浏览器配置文件登录。')}</Text>
+ </Flex>} style={{marginBottom:12}}/>;
  let body;
  if(row){
   const line=account&&(on?lineText(syncLine({on,status,syncedAt})):t('同步已关闭'));
@@ -171,11 +190,13 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
     <Text className="account-sync-status" type={on&&syncWarns(status)?'danger':'secondary'}>{on?lineText(syncLine({on,status,syncedAt})):t('同步已关闭')}</Text>
     {syncNow}
    </Flex>
+   {choicePanel}
    <Button onClick={onSettings} className="account-open-settings">{t('账号设置')}</Button>
   </Flex>;
  }else if(account){
   body=<Flex vertical gap={16}>
    <div><Text type="secondary">{t('已登录')}</Text><div className="account-email" style={{wordBreak:'break-all'}}><Text strong>{account.email||t('（邮箱未记录）')}</Text></div></div>
+   {choicePanel}
    <div>
     <label className="account-sync-switch"><Switch aria-label={t('在设备间同步钱包')} checked={on} onChange={toggle}/><Text strong>{t('在设备间同步钱包')}</Text>{on&&<InfoTip title={t('钱包的一份副本存在 Cardybara 服务器上，同一账号的其他设备会合并成同一个钱包。关闭后不再同步，服务器上的副本保留，直到你删除账号。')}/>}</label>
     <Paragraph type="secondary" className="account-sync-copy" style={{marginTop:8,marginBottom:0}}>{syncCopy(on)}</Paragraph>

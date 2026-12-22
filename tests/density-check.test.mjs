@@ -142,9 +142,9 @@ test('a desktop- screen (#1169) runs at 1280x800 on the web build, and an over-b
   assert.equal((await runDensity({dir, screens: [screen('report')], routes, init: ''})).failed, false);
 });
 
-const DESKTOP_IDS = ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'advisor', 'settings', 'overview-busy', 'credits-busy'].map(id => 'desktop-' + id).concat('desktop-connections');
+const DESKTOP_IDS = ['overview', 'wallet', 'drawer', 'credits', 'ledger', 'rewards', 'advisor', 'settings', 'account', 'overview-busy', 'credits-busy'].map(id => 'desktop-' + id).concat('desktop-connections');
 
-test('the desktop- screens (#1169) mirror the phone screens\' budgets and guards; the ones left in report are named', () => {
+test('the desktop- screens (#1169) mirror the phone screens\' budgets and guards; none is left in report', () => {
   for (const id of DESKTOP_IDS.slice(0, -1)) {
     const phone = SCREENS.find(s => 'desktop-' + s.id === id), wide = SCREENS.find(s => s.id === id);
     assert.equal(wide.runtime, 'desktop', id);
@@ -157,8 +157,8 @@ test('the desktop- screens (#1169) mirror the phone screens\' budgets and guards
   const connections = SCREENS.find(s => s.id === 'desktop-connections'), {tagsPerRow, ...mirrored} = SCREENS.find(s => s.id === 'ext-connections').budget;
   assert.equal(connections.route, 'connector-install');
   assert.deepEqual(connections.budget, mirrored);
-  // #1170 brings these within budget.
-  assert.deepEqual(SCREENS.filter(s => s.runtime === 'desktop' && s.mode === 'report').map(s => s.id), ['desktop-wallet', 'desktop-settings', 'desktop-overview-busy', 'desktop-connections']);
+  // #1170: every desktop screen enforces.
+  assert.deepEqual(SCREENS.filter(s => s.runtime === 'desktop' && s.mode === 'report').map(s => s.id), []);
 });
 
 test('the extension screens (#751) mirror the phone screens\' budgets; the ones left in report are named', () => {
@@ -223,12 +223,12 @@ test('the provenance guard is on the busy screens, their zh-CN runs and the exte
 });
 
 test('the busy screens (#750) have the calm budgets and check the overdue tag', () => {
-  for (const id of ['overview', 'wallet', 'drawer', 'credits']) {
+  for (const id of ['overview', 'wallet', 'drawer', 'credits', 'ledger']) {
     const calm = SCREENS.find(s => s.id === id), busy = SCREENS.find(s => s.id === id + '-busy');
     assert.deepEqual(busy.budget, calm.budget, id);
     for (const k of ['within', 'rows', 'rowButtonExclude', 'buttonExclude', 'filters', 'paragraphExclude']) assert.equal(busy[k], calm[k], `${id} ${k}`);
   }
-  for (const id of ['overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy']) assert.equal(SCREENS.find(s => s.id === id).mode, 'enforce', id);
+  for (const id of ['overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy', 'ledger-busy']) assert.equal(SCREENS.find(s => s.id === id).mode, 'enforce', id);
   assert.deepEqual(SCREENS.find(s => s.id === 'overview-busy').mustShow.map(m => [m.row, m.tag, m.firstViewport]), [['.payment-row[data-state="overdue"]', OVERDUE_TAG, true]]);
   assert.deepEqual(SCREENS.find(s => s.id === 'wallet-busy').mustShow.map(m => [m.row, m.rowText, m.tag]), [['.wallet-card', '•••• 1111', OVERDUE_TAG]]);
 });
@@ -240,10 +240,10 @@ test('within budget passes; an enforcing screen that was not measured fails', ()
   assert.equal(judge([screen], {}).failed, true);
 });
 
-const PHONE_IDS = ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'advisor', 'account', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy'];
+const PHONE_IDS = ['overview', 'wallet', 'drawer', 'credits', 'ledger', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'advisor', 'account', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy', 'ledger-busy'];
 
 test('the budgets cover the screens of #683, each with today\'s numbers recorded', () => {
-  assert.deepEqual(SCREENS.map(s => s.id), ['overview', 'wallet', 'drawer', 'credits', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'advisor', 'account', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy', 'ext-connections', 'ext-overview', 'ext-wallet', 'ext-drawer', 'ext-credits', 'ext-rewards', 'ext-advisor', ...PHONE_IDS.map(id => id + '-zh'), ...DESKTOP_IDS]);
+  assert.deepEqual(SCREENS.map(s => s.id), ['overview', 'wallet', 'drawer', 'credits', 'ledger', 'rewards', 'guide', 'catalog', 'settings', 'overview-empty', 'wallet-empty', 'advisor', 'account', 'overview-busy', 'wallet-busy', 'drawer-busy', 'credits-busy', 'ledger-busy', 'ext-connections', 'ext-overview', 'ext-wallet', 'ext-drawer', 'ext-credits', 'ext-rewards', 'ext-advisor', ...PHONE_IDS.map(id => id + '-zh'), ...DESKTOP_IDS]);
   for (const s of SCREENS) {
     assert.ok(['report', 'enforce'].includes(s.mode), s.id);
     assert.deepEqual(Object.keys(s.baseline), Object.keys(s.budget), s.id);

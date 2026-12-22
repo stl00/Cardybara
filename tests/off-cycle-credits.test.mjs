@@ -5,15 +5,16 @@ import {readFileSync} from 'node:fs';
 import {benefitProfiles} from '../src/benefitRules.js';
 import {cardProducts} from '../src/productCatalog.js';
 import {ACTIVE_BANKS} from '../extension-next/providers.js';
+import {isListedBenefit} from '../src/knowledge.js';
 import {newWalletCard} from '../src/walletRegistry.js';
 import {creditTasks,feeDateNeededRows,offCycleRows,offCycleStatus,nextFourYears,validatePersonalEvent,activeTasks,dismissKey} from '../src/personalBenefits.js';
 
 const DAY='2026-11-10';
-const inForce=b=>['credit','promo'].includes(b.category)&&!b.applicability&&!(b.validFrom&&b.validFrom>DAY)&&!(b.validThrough&&b.validThrough<DAY);
+const inForce=b=>isListedBenefit(b)&&!b.applicability&&!(b.validFrom&&b.validFrom>DAY)&&!(b.validThrough&&b.validThrough<DAY);
 const products=benefitProfiles.filter(p=>p.coverage!=='variant-unconfirmed').map(p=>cardProducts.find(x=>x.id===p.productId)).filter(p=>p&&ACTIVE_BANKS.includes(p.bank));
 const card=(product,i,extra={})=>({...newWalletCard({bank:product.bank,name:'Synthetic '+i,tail:String(1000+i)},'manual-'+i),productId:product.id,...extra});
 
-test('every credit/promo rule appears in exactly one of: cycle task, needs-fee-date, four-year, one-off, ongoing',()=>{
+test('every listed benefit rule appears in exactly one of: cycle task, needs-fee-date, four-year, one-off, ongoing',()=>{
  const counts={task:0,'needs-fee-date':0,'four-year':0,'one-off':0,ongoing:0,'cycle-not-stated':0};
  for(const feeDate of [undefined,{month:5,day:20}])for(const [i,product] of products.entries()){
   const c=card(product,i,feeDate?{feeDate}:{}),expected=benefitProfiles.find(p=>p.productId===product.id).benefits.filter(inForce).map(b=>b.knowledgeRuleId).sort();

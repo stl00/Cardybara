@@ -8,6 +8,8 @@
 export const WALLET_SECTIONS={
  walletCards:'object',cardEdits:'object',cardProducts:'object',paymentMarks:'object',pointValues:'object',
  reminderSettings:'object',favorites:'array',personalBenefits:'object',costLedger:'object',
+ // Card offers (#1121): per bank and card, merchant, value as printed, end date, status, read time, source (src/offerReadings.js).
+ offerReadings:'object',
 };
 // The bank snapshot rows readWalletDocument keeps at the top level (#411). These six are arrays; any other
 // snapshot key must be an array or object with a plain name. Scalars at the top level are refused.

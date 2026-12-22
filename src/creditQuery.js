@@ -1,26 +1,26 @@
 // The one credit query. Code filters, overlaps cycles with the dates, reads manual marks and joins terms; the model only explains the result.
-import {queryKnowledge,knowledgeSources,ruleText} from './knowledge.js';
+import {queryKnowledge,knowledgeSources,ruleText,isListedBenefit,isSpendUnlock,countQuota} from './knowledge.js';
 import {benefitPeriod,profileForCard} from './benefitRules.js';
 import {matchCardProduct} from './productCatalog.js';
-import {taskMark,dismissedKeys,dismissKey,offCycleStatus} from './personalBenefits.js';
+import {taskMark,isUnlockedMark,dismissedKeys,dismissKey,offCycleStatus} from './personalBenefits.js';
 import {resolveTripDates,addDays,isRealDate} from './tripDates.js';
 import {CREDIT_CATEGORIES,creditCategoriesForRule} from './creditCategories.js';
 import {creditApplicability} from './creditApplicability.js';
 import {creditLedger,hasCalendarFigures,LEDGER_BASES} from './creditLedger.js';
-import {cleanFeeDate} from './feeDate.js';
-import {switchApplies} from './feeDate.js';
+import {cleanFeeDate,switchPeriod,neverApplies,isLastCycle} from './feeDate.js';
 import {translations} from './i18n/index.js';
 const MAX_ITEMS=30;
 const NO_FIXED_CYCLE=new Set(['ongoing','per-stay','per-trip','event-based']);
 const UNKNOWN_CYCLE_REASON={'account-anniversary':'anniversary-date-unknown','fee-month-year':'anniversary-date-unknown','activation-based':'activation-date-unknown','rolling-four-years':'last-use-date-unknown','earned-year-plus-next':'earning-year-unknown','fixed-date':'promotion-dates-unverified','promotion-period':'promotion-dates-unverified'};
 // A general travel credit may also pay for a hotel, but its terms may not say so; matchKind flags that for the answer.
 const travelWideForHotel=(rule,use)=>use==='hotel'&&Number.isFinite(rule.terms.amount)&&creditCategoriesForRule(rule).includes('travel');
-const relevant=(rule,use)=>(['credit','promo'].includes(rule.category)||rule.category==='hotel-service'&&Number.isFinite(rule.terms.amount))&&(!use||creditCategoriesForRule(rule).includes(use)||travelWideForHotel(rule,use));
+const relevant=(rule,use)=>(isListedBenefit(rule)||rule.category==='hotel-service'&&Number.isFinite(rule.terms.amount))&&(!use||creditCategoriesForRule(rule).includes(use)||travelWideForHotel(rule,use));
 function ruleLookup(){
  const cache=new Map();
  const list=(productId,asOf,includeInactive)=>{const key=[productId,asOf,includeInactive].join('|');if(!cache.has(key))cache.set(key,queryKnowledge({productId,kind:'benefit',asOf,includeInactive}).rules);return cache.get(key);};
  return {list,active:(productId,id,day)=>list(productId,day,false).find(r=>r.id===id)||null,any:(productId,id,day)=>list(productId,day,true).find(r=>r.id===id)||null};
 }
+const switchRule=rule=>({period:rule.terms.period,anniversarySwitch:rule.validity.anniversarySwitch});
 /** One row per cycle overlapping the dates, using the rule revision in force on the first overlapping day. */
 function tripRows(lookup,productId,id,win,card){
  const rows=[];let day=win.start;
@@ -32,12 +32,13 @@ function tripRows(lookup,productId,id,win,card){
    if(from&&from>day&&from<=win.end){rows.push({rule:latest,outside:'rule-not-started',from:day,through:addDays(from,-1)});day=from;continue;}
    rows.push({rule:latest,outside:from&&from>day?'rule-not-started':'rule-expired',from:day,through:win.end});break;
   }
-  const period=benefitPeriod(rule.terms,day,{feeDate:card.feeDate});
-  if(!period){rows.push({rule});break;}
-  // A rule that changes at the card's first anniversary on or after a date has no row for a cycle its side does not cover (#1183).
-  if(!switchApplies({period:rule.terms.period,anniversarySwitch:rule.validity.anniversarySwitch},period,card.feeDate)){day=addDays(period.end,1);continue;}
-  rows.push({rule,period,overlap:{start:day,end:period.end<win.end?period.end:win.end}});
-  day=addDays(period.end,1);
+  const span=benefitPeriod(rule.terms,day,{feeDate:card.feeDate});
+  if(!span){if(neverApplies(switchRule(rule),card.feeDate,day))break;rows.push({rule});break;}
+  // A rule that changes at a card anniversary has no row for the days its side does not cover (#1183).
+  const period=switchPeriod(switchRule(rule),span,card.feeDate);
+  if(!period||period.end<day){day=addDays(span.end,1);continue;}
+  rows.push({rule,span,period,overlap:{start:day,end:period.end<win.end?period.end:win.end}});
+  day=addDays(span.end,1);
  }
  return rows;
 }
@@ -61,6 +62,7 @@ function describe(card,row,destination,asOf,use,brief,purchase){
   publicLimit:publicLimit(rule,asOf),currency:rule.terms.currency||card.currency,
   ...(rule.terms.perTransactionCap?{perTransactionCap:rule.terms.perTransactionCap}:{}),
   ...(rule.terms.spendThreshold?{spendThreshold:rule.terms.spendThreshold}:{}),
+  ...(countQuota(rule)?{uses:countQuota(rule)}:{}),
   periodType:rule.terms.period,condition:rule.content.summary,
   enrollment:enrollmentOf(rule),...(rule.validity.enrollBy?{enrollBy:rule.validity.enrollBy}:{}),
   channels:coupon?.eligibleChannels?.length?coupon.eligibleChannels:null,
@@ -122,7 +124,7 @@ export function queryCredits({use,when,destination,reuseRememberedDates},{cards,
     if(row){const {publicLimit:_,perTransactionCap:_c,spendThreshold:_s,...item}=describe(card,{rule:row.rule},destination,row.overlap?.start||window.start,use,brief,purchase);groups.dismissedByUser.push({...item,status:'dismissed-by-user'});}
     continue;
    }
-   const statusOf=period=>{const task={key:JSON.stringify([card.id,id,period.start,period.end]),ruleId:id,revisionId:base?.revisionId,period},marked=taskMark(task,events,day);return {task,status:marked.status,marked};};
+   const statusOf=(period,span)=>{const task={key:JSON.stringify([card.id,id,span.start,span.end]),ruleId:id,revisionId:base?.revisionId,period},marked=taskMark(task,events,day);return {task,status:marked.status,marked};};
    const unverified=row=>row.rule.terms.applicability||profile?.coverage==='variant-unconfirmed';
    const cycleRows=rows.filter(r=>r.period&&!unverified(r));
    // An unverified product version has no usable cycle, so one row says so however many cycles the dates cross.
@@ -137,9 +139,10 @@ export function queryCredits({use,when,destination,reuseRememberedDates},{cards,
      else groups.cycleUnknown.push({...item,reason:UNKNOWN_CYCLE_REASON[period]||(period==null?'cycle-not-stated':'cycle-dates-unknown'),cycle:null,status:'unknown',...unknownCycleFacts(period,card,id,events,base?.revisionId)});
      continue;
     }
-    const {status,marked}=statusOf(row.period),endsWithinDates=row.period.end<=window.end;
+    const {status,marked}=statusOf(row.period,row.span),endsWithinDates=row.period.end<=window.end;
+    const last=isLastCycle(switchRule(row.rule),row.period,card.feeDate); // nothing starts after it, so no reset day
     if(endsWithinDates)boundaries.add(addDays(row.period.end,1));
-    const entry={...item,cycle:{start:row.period.start,end:row.period.end},resetsOn:addDays(row.period.end,1),datesInCycle:row.overlap,status,...(endsWithinDates?{cycleEndsWithinDates:true,nextCycleStarts:addDays(row.period.end,1)}:{})};
+    const entry={...item,...(isSpendUnlock(row.rule)&&!isUnlockedMark(marked.mark)?{lockedUntilSpend:true}:{}),cycle:{start:row.period.start,end:row.period.end},...(last?{endsForGood:true}:{resetsOn:addDays(row.period.end,1)}),datesInCycle:row.overlap,status,...(endsWithinDates?{cycleEndsWithinDates:true,...(last?{}:{nextCycleStarts:addDays(row.period.end,1)})}:{})};
     if(['used','skipped'].includes(status))groups.markedUsed.push(entry);
     else if(status==='unknown')groups.unknownStatus.push(marked.changed?{...entry,reason:'marked-before-terms-changed',markedBeforeTermsChanged:earlierMark(marked.mark)}:entry);
     else{
@@ -148,8 +151,8 @@ export function queryCredits({use,when,destination,reuseRememberedDates},{cards,
     }
    }
    // A credit whose current cycle closes before the dates does not carry over to them. Monthly cycles always reset, so saying so adds only noise.
-   const nowRule=lookup.active(productId,id,day),nowPeriod=nowRule&&benefitPeriod(nowRule.terms,day,{feeDate:card.feeDate}),current=nowPeriod&&switchApplies({period:nowRule.terms.period,anniversarySwitch:nowRule.validity.anniversarySwitch},nowPeriod,card.feeDate)?nowPeriod:null;
-   if(current&&current.end<window.start&&cycleRows.length&&nowRule.terms.period!=='calendar-month')groups.outsideDates.push({...describe(card,{rule:nowRule},destination,day,use,brief,purchase),reason:'current-cycle-ends-before-dates',cycle:{start:current.start,end:current.end},status:statusOf(current).status,datesCycleStarts:cycleRows[0].period.start});
+   const nowRule=lookup.active(productId,id,day),nowSpan=nowRule&&benefitPeriod(nowRule.terms,day,{feeDate:card.feeDate}),nowPeriod=nowSpan&&switchPeriod(switchRule(nowRule),nowSpan,card.feeDate),current=nowPeriod&&nowPeriod.end>=day?nowPeriod:null;
+   if(current&&current.end<window.start&&cycleRows.length&&nowRule.terms.period!=='calendar-month')groups.outsideDates.push({...describe(card,{rule:nowRule},destination,day,use,brief,purchase),reason:'current-cycle-ends-before-dates',cycle:{start:current.start,end:current.end},status:statusOf(current,nowSpan).status,datesCycleStarts:cycleRows[0].period.start});
   }
  }
  const conditions=[...groups.markedUnused,...groups.unknownStatus,...groups.noFixedCycle,...groups.cycleUnknown].filter(x=>['required','link-card'].includes(x.enrollment)||x.channels||x.decision?.needs).map(x=>({card:x.card,cardRegion:x.cardRegion,title:x.title,enrollment:x.enrollment,channels:x.channels,...(x.minimumNights?{minimumNights:x.minimumNights}:{}),...(x.decision?.needs?{needs:x.decision.needs}:{})}));
@@ -161,6 +164,8 @@ export function queryCredits({use,when,destination,reuseRememberedDates},{cards,
  return {
   tool:'query_credits',today:day,...(use?{use}:{}),...(destination?{destination}:{}),...(brief?{brief:true}:{}),
   window:{start:window.start,end:window.end,precision:window.precision,assumptions:window.assumptions,phrase:window.phrase},
+  ...(Object.values(groups).some(g=>g.some(x=>x.lockedUntilSpend))?{lockedMeaning:'lockedUntilSpend: the credit unlocks only after a spend threshold and the user has not marked it unlocked. Do not present it as available money.'}:{}),
+  ...(Object.values(groups).some(g=>g.some(x=>x.endsForGood))?{endsForGoodMeaning:'endsForGood: the card stops having this credit after cycle.end, its first card anniversary on or after the change date, and the unused part expires. There is no next cycle. The day is worked out from the fee date, so it is an estimate, and it assumes the user made no Legacy Election.'}:{}),
   statusMeaning:{unknown:'No manual mark exists. Not confirmed used or unused.',unused:'The user marked it unused.',partial:'The user marked part of it used.',used:'The user marked it used up.',skipped:'The user chose not to use it this cycle.','dismissed-by-user':'The user chose to stop reminders for this credit. It is neither used nor unused; its value is not counted.'},
   ...([...groups.unknownStatus,...groups.cycleUnknown].some(x=>x.reason==='marked-before-terms-changed')?{reasonMeaning:{'marked-before-terms-changed':'The user marked this cycle before the credit\'s amount, currency, quantity or period changed (markedBeforeTermsChanged shows that mark). It needs confirming and is not used.'}}:{}),
   coverage:'Status comes only from manual marks; banks are not read for benefit use. Public limits are not remaining balances. Enrollment and account eligibility are not known. Cycles are assigned from the dates asked about; where posting.timingBasis is merchant-reported-date, the date the merchant reports decides the cycle. Not an exhaustive benefit inventory.',

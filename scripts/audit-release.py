@@ -55,6 +55,7 @@ if '--package' in sys.argv:
   # The bridge (#1114): only the PWA's origin may connect, and the key is release.json's or none.
   assert m.get('externally_connectable')=={'matches':['https://cardybara.dev/*']},'externally_connectable must list only the PWA origin'
   assert m.get('key')==cfg.get('connectorKey'),'manifest key differs from release.json connectorKey'
+  assert m.get('key') is None or m.get('key')!=cfg.get('devConnectorKey'),'the package carries the dev connector key'
   assert m['manifest_version']==3 and m['version']==version and 'version_name' not in m,'manifest version must be the product version '+version
   # The wallet's About view shows the same version (src/version.js), so the two can never disagree.
   shown=re.compile(rb'["\'`]'+re.escape(version.encode())+rb'["\'`]')

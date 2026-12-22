@@ -82,6 +82,52 @@ CLI输出JSON，适合后续Agent调用，不要求读取网页或启动模型�
 
 分类Agent、来源核对Agent、使用说明Agent可以按这些契约工作，但本实现没有启动任何后台Agent，也没有并行写入协调服务。多Agent实际写入时需串行合并同一规则修订并重跑校验；不得同时覆盖同一JSON文件。未来规模扩大再增加写入队列或数据库事务。
 
+## Benefit facets
+
+`category` mixes value form, unlock, domain and account mechanics, so catch-all buckets grow (#1242, #1244). A rule may carry an optional `facets` object with orthogonal facets. Every facet is a closed enum plus `unknown`; the lists live in `taxonomy.json` under `facets`, mirrored in `rule.schema.json`, and `validateKnowledge` (`npm run knowledge -- validate`) rejects values outside them. A missing facet means "not classified yet" (backfill is a later issue), never "no". Facets are the index; the detail stays in `terms.coupon` and `terms`, so nothing is stored twice.
+
+| Facet | Values | Maps to |
+| --- | --- | --- |
+| `form` | `statement-credit`, `wallet-credit`, `checkout-discount`, `percent-discount`, `bogo`, `certificate`, `elite-status`, `subscription`, `access`, `fee-waiver`, `fee-refund`, `earning-boost`, `redemption-discount`, `cash-bonus`, `protection`, `service`, `account-feature` | `terms.coupon.delivery` for the first three; `category` through the derivation table below |
+| `unlock` | `type`: `automatic`, `enrollment`, `link-card`, `activation-each-period`, `spend-threshold`, `renewal`, `booking-channel`, `relationship`; `amount`, `currency`, `window` only with `spend-threshold` | `terms.coupon.enrollment`, `terms.requiresEnrollment`, `conditions.all` |
+| `scope.channels` | canonical ids: `amex-fhr`, `amex-thc`, `amex-travel`, `chase-the-edit`, `chase-travel`, `front-desk`, `issuer-app-booking`, `direct` | `terms.coupon.eligibleChannels` (free text stays the detail) |
+| `scope.merchants` | keys of `merchantGroups` in `src/data/earning-categories.json` | `terms.coupon.eligibleMerchants` |
+| `scope.basis` | `mcc`, `merchant-name`, `channel`, `currency` | how eligibility is decided |
+| `scope.geography` | `kind`: `local`, `overseas`, `countries` (with ISO `countries`) | `terms.coupon.eligibleCountries` |
+| `scope.cardholders` | `basic-only`, `all-cards-share-cap`, `each-card-own-cap` | `terms.coupon.capScope`, `terms.coupon.additionalCards` |
+| `quota` | `uses` (integer >= 1) per `period` (a `taxonomy.periods` value), for benefits with no dollar amount such as BOGO, lounge passes, upgrades | `terms.period` |
+| `stacking` | `creditedSpendEarns`, `stacksWithMerchantOffers`, each `true` / `false` / `null` | replaces `terms.creditedSpendMayNotEarn` (old field stays until backfill; old builds keep reading it) |
+| `requiresChoice` | `what`: `airline`, `category`, `merchant`; `frequency`: `once`, `each-period`, `each-use` | the user's pick, for example the Platinum airline fee credit |
+
+### form to category
+
+`category` stays on every rule and `scenarioIds` is unchanged, so old builds keep working. When `facets.form` is set (not `unknown`), `category` must equal the derived value from `taxonomy.formToCategory`, and validation fails otherwise. `unknown` derives nothing.
+
+| form | category | form | category |
+| --- | --- | --- | --- |
+| `statement-credit`, `wallet-credit` | `credit` | `elite-status`, `subscription` | `membership` |
+| `checkout-discount`, `percent-discount`, `bogo`, `certificate`, `redemption-discount`, `cash-bonus` | `promo` | `access` | `lounge` |
+| `fee-waiver`, `fee-refund` | `fee` | `earning-boost` | `earning` |
+| `protection` | `protection` | `service` | `hotel-service` |
+| `account-feature` | `channel` | | |
+
+`cash-bonus` is cash paid outside the card, for example into a linked cash account; it is not money to spend on the card, so it derives `promo` and `credit` holds only `statement-credit` and `wallet-credit` (#1245). A bonus whose quotes say it is paid as a card statement credit is `statement-credit`.
+
+### Example
+
+`rule.amex-us-us-american-express-gold-card.dining` ($10 monthly dining credit, enrollment required, US merchants, cap shared with additional cards, evidence as already recorded in the rule). Its `terms.coupon` keeps the dollar amounts, merchant names and exclusions. The facets would add:
+
+```json
+"facets": {
+  "form": "statement-credit",
+  "unlock": {"type": "enrollment"},
+  "scope": {"basis": "merchant-name", "geography": {"kind": "countries", "countries": ["US"]}, "cardholders": "all-cards-share-cap"},
+  "quota": {"uses": 12, "period": "calendar-month"}
+}
+```
+
+This PR adds the schema and validation only; no rule in `rules.json` carries facets yet.
+
 ## 个人数据边界
 
 公共规则库不存用户卡尾号、真实余额、登录凭据、会员号码、已用抵扣。以后个人观察层单独保存 accountRef、ruleId、revisionId、observedAt、sourceType、value、period；加入wallet时再计算，不把个人观察回写公共事实。

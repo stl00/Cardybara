@@ -67,7 +67,7 @@ test('co-brands are found by brand, in English and Chinese, across banks',()=>{
 test('Chinese product names and issuer names find cards, in either script',()=>{
  assert.equal(first('美國運通白金卡'),'amex-hk-hk-the-platinum-card');
  assert.equal(first('美国运通白金卡'),'amex-hk-hk-the-platinum-card');
- assert.ok(ids('滙豐').length>0&&ids('滙豐').every(id=>id.startsWith('hsbc-hk-')));
+ assert.ok(ids('滙豐').length>0&&ids('滙豐').every(id=>/^hsbc-(?:hk|us)-/.test(id)));
  assert.deepEqual(ids('汇丰'),ids('滙豐'));
  assert.ok(ids('大通').length>0&&ids('大通').every(id=>id.startsWith('chase-')));
 });

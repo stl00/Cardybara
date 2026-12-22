@@ -87,7 +87,7 @@
     "id": "gold-us-earn",
     "url": "https://www.americanexpress.com/en-us/account/get-started/gold/earn-rewards",
     "title": "Amex US Gold · 赚点规则",
-    "checkedAt": "2026-10-27",
+    "checkedAt": "2026-12-20",
     "authority": "official"
   },
   {
@@ -3434,6 +3434,111 @@
     "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/business/prospect/marriott-bonvoy-business-american-express-card/42732-9-0?key=tncBody&rwdFlag=rwd",
     "title": "Amex · Marriott Bonvoy Business 官方申请条款页（保障条款）",
     "checkedAt": "2026-12-14",
+    "authority": "official"
+  },
+  {
+    "id": "card-hsbc-us-premier-world-mastercard",
+    "url": "https://www.us.hsbc.com/credit-cards/products/premier/",
+    "title": "HSBC US · HSBC Premier World Mastercard 官方产品页",
+    "checkedAt": "2026-12-17",
+    "authority": "official"
+  },
+  {
+    "id": "card-hsbc-us-premier-world-mastercard-guide",
+    "url": "https://us.hsbc.com/gtb-premier/",
+    "title": "HSBC US · Premier 积分与福利指南（2026年9月16日生效）",
+    "checkedAt": "2026-12-17",
+    "authority": "official"
+  },
+  {
+    "id": "card-hsbc-us-premier-world-mastercard-compare",
+    "url": "https://www.us.hsbc.com/content/dam/hsbc/us/docs/pdf/credit-card-offers/compare-hsbc-credit-cards.pdf",
+    "title": "HSBC US · Premier 与 Elite 信用卡福利对比（2026年11月）",
+    "checkedAt": "2026-12-17",
+    "authority": "official"
+  },
+  {
+    "id": "card-hsbc-us-elite-world-elite-mastercard",
+    "url": "https://www.us.hsbc.com/credit-cards/products/elite/",
+    "title": "HSBC US · HSBC Elite World Elite Mastercard 官方产品页",
+    "checkedAt": "2026-12-17",
+    "authority": "official"
+  },
+  {
+    "id": "card-hsbc-us-elite-world-elite-mastercard-guide",
+    "url": "https://us.hsbc.com/gtb-elite/",
+    "title": "HSBC US · Elite 积分与福利指南（2026年9月16日生效）",
+    "checkedAt": "2026-12-17",
+    "authority": "official"
+  },
+  {
+    "id": "card-hsbc-us-elite-world-elite-mastercard-compare",
+    "url": "https://www.us.hsbc.com/content/dam/hsbc/us/docs/pdf/credit-card-offers/compare-hsbc-credit-cards.pdf",
+    "title": "HSBC US · Premier 与 Elite 信用卡福利对比（2026年11月）",
+    "checkedAt": "2026-12-17",
+    "authority": "official"
+  },
+  {
+    "id": "coupon-aspire-terms-20261218",
+    "title": "Amex Hilton Aspire 官方公开申请条款页（机票与 Resort 抵扣）",
+    "url": "https://www.americanexpress.com/us/credit-cards/card-application/apply/prospect/terms/hilton-honors-aspire-credit-card/26129-10-0",
+    "checkedAt": "2026-12-18",
+    "authority": "official"
+  },
+  {
+    "id": "platinum-hk-campaign",
+    "url": "https://www.americanexpress.com/en-hk/campaigns/platinum-card/",
+    "title": "Amex HK · The Platinum Card 活动页（餐饮与度假抵扣）",
+    "checkedAt": "2026-12-18",
+    "authority": "official"
+  },
+  {
+    "id": "peninsula-platinum-hk",
+    "url": "https://www.americanexpress.com/hk/en/charge-cards/peninsula-platinum-card/",
+    "title": "Amex HK · American Express Peninsula Platinum Card",
+    "checkedAt": "2026-12-18",
+    "authority": "official"
+  },
+  {
+    "id": "hsbc-mileage-programme",
+    "title": "HSBC · 里数计划公开页面",
+    "url": "https://www.hsbc.com.hk/credit-cards/rewards/mileage-programme/",
+    "checkedAt": "2026-12-20",
+    "authority": "official"
+  },
+  {
+    "id": "hsbc-reward-plus-tncs",
+    "title": "HSBC · Reward+ 条款及细则",
+    "url": "https://www.hsbc.com.hk/content/dam/hsbc/hk/docs/credit-cards/rewards/app/reward-plus-tncs.pdf",
+    "checkedAt": "2026-12-20",
+    "authority": "official"
+  },
+  {
+    "id": "boa-atmos-summit-product",
+    "title": "BOA · Atmos Summit 产品页",
+    "url": "https://www.bankofamerica.com/credit-cards/products/alaska-airlines-infinite-credit-card/",
+    "checkedAt": "2026-12-20",
+    "authority": "official"
+  },
+  {
+    "id": "alaska-atmos-summit-announcement",
+    "title": "Alaska Airlines · Atmos Summit 官方发布",
+    "url": "https://news.alaskaair.com/loyalty/alaska-airlines-and-bank-of-america-present-a-new-premium-credit-card/",
+    "checkedAt": "2026-12-20",
+    "authority": "official"
+  },
+  {
+    "id": "hsbc-pulse-srp-2026",
+    "title": "HSBC · Pulse 钻石卡特别奖赏条款（2026年下半年）",
+    "url": "https://www.hsbc.com.hk/content/dam/hsbc/hk/docs/credit-cards/unionpay-dual-currency/diamond-card-terms-and-conditions.pdf",
+    "checkedAt": "2026-12-20",
+    "authority": "official"
+  },
+  {
+    "id": "hsbc-pulse-srp-2027",
+    "title": "HSBC · Pulse 钻石卡特别奖赏条款（2027年）",
+    "url": "https://www.hsbc.com.hk/content/dam/hsbc/hk/docs/credit-cards/diamond/special-reward-terms-and-conditions.pdf",
+    "checkedAt": "2026-12-20",
     "authority": "official"
   }
 ]

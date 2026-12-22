@@ -67,7 +67,7 @@ test('no workflow has an unquoted one-line run command that YAML reads as a mapp
 
 test('production deploy needs the build and the web checks and runs only for main pushes', () => {
   const p = all.production;
-  assert.deepEqual([...p.needs].sort(), ['build', 'web-tests']);
+  assert.deepEqual([...p.needs].sort(), ['build', 'holdout', 'web-tests']);
   assert.equal(p.if, "github.event_name == 'push' && github.ref == 'refs/heads/main'");
   assert.ok(all['web-tests'].text.includes('npm run test:web'));
   assert.ok(all.build.text.includes('npm run build:web') && all.build.text.includes('npm run check:web'));
@@ -105,8 +105,18 @@ test('the production gate runs every test:web shard and production needs it', ()
   assert.match(bad('shard: [1, 2, 3]', 'shard: [1, 2, 4]'), /shards test:web in 3/);
   assert.match(bad('matrix.shard }}/3', 'matrix.shard }}/4'), /shards test:web in 4/);
   assert.match(bad('npm run test:web -- --test-shard=${{ matrix.shard }}/3', 'npm run test:web'), /does not shard/);
-  assert.match(bad('needs: [build, web-tests]', 'needs: [build]'), /production does not need web-tests/);
+  assert.match(bad('needs: [build, web-tests, holdout]', 'needs: [build, holdout]'), /production does not need web-tests/);
   assert.match(bad('      fail-fast: false\n', ''), /cancel each other/);
+});
+
+test('production needs the held-out eval job of the same run, on main pushes only, read-only and keyless', () => {
+  const h = all.holdout;
+  assert.ok(h, 'holdout job');
+  assert.ok(all.production.needs.includes('holdout'));
+  assert.equal(h.if, all.production.if);
+  assert.ok(h.text.includes('run: node scripts/eval-holdout.mjs --web'));
+  assert.match(h.text, /permissions:\n {6}contents: read\n/);
+  assert.ok(!/secrets\.|environment:|continue-on-error/.test(h.text));
 });
 
 test('the preview is for pull requests of this repository only and needs the build', () => {

@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PROVIDERS,allowed,guidedPage} from '../extension-next/providers.js';
-import {amexCards,amexSavedOffers} from '../extension-next/card-navigation.js';
+import {amexCards,amexSavedOffers,citiCards} from '../extension-next/card-navigation.js';
 import {discoverVisibleCards} from '../extension-next/discovery.js';
 import vm from 'node:vm';
 import {PACKAGED_RECIPES} from '../extension-next/recipes-packaged.js';
@@ -286,6 +286,107 @@ test('no recipe opens a money or enrolment page on the shared Amex host',()=>{
   PROVIDERS['Amex US'].page={...saved,paths:{sharedOverview:['/payments','/transfer','/offers','/enroll']}};
   for(const path of ['/payments','/transfer','/enroll','/offers/enroll','/offers/activate'])assert.ok(!guidedPage('Amex US','https://global.americanexpress.com'+path),path);
  }finally{PROVIDERS['Amex US'].page=saved;}
+});
+
+// A synthetic Citi summary page: account details links named "Name-tail", one other account, and the page's own host and path.
+const citiSummary=(hostname='online.citi.com',pathname='/US/ag/dashboard/summary')=>{const clicked=[];
+ const a=(text,path)=>({innerText:text,textContent:text,href:`https://online.citi.com${path}?x=1`,getClientRects:()=>[{}],click:()=>clicked.push(text)});
+ const links=[a('Wallaby Traveler-2345','/accountdetails'),a('Dingo Card-6789','/accountdetails'),a('Savings-9999','/US/ag/payments')];
+ globalThis.location={hostname,pathname,origin:'https://online.citi.com',href:`https://online.citi.com${pathname}`};
+ globalThis.getComputedStyle=()=>({visibility:'visible'});
+ globalThis.document={documentElement:{lang:'en-US'},getElementById:()=>null,querySelectorAll:s=>s==='a[href]'?links:s.includes('accountdetails')?links.slice(0,2):[]};
+ return clicked;};
+const citiPageOf=p=>p.recipes['Citi US'].steps;
+
+test('Citi US page data comes from the recipe and matches the values the code had before (#1192 migration)',()=>{
+ const page=PROVIDERS['Citi US'].page;
+ assert.deepEqual(page.selectors.accounts,{detailsLink:'a[href*="accountdetails"]'});
+ assert.deepEqual(page.paths,{accountDetails:['/accountdetails'],summaryRoute:['/US/ag/dashboard/summary'],cardRoute:['/US/ag/dashboard/credit-card']});
+ assert.deepEqual(page.labels.dashboardHost,{host:'online.citi.com'});assert.deepEqual(page.labels.cardLine,{tailSeparator:'-'});
+ assert.deepEqual(page.labels.billing,{dueOn:'Payment due on',closing:'Statement closing'});
+ assert.deepEqual(allowList(PACKAGED_RECIPES)['Citi US'].sets.billing,{type:'labelSet',keys:['closing','dueOn']});
+});
+
+test('a signed newer recipe that changes a Citi label is applied, and a synthetic page with the new wording parses (#1192)',async()=>{
+ const {pub,priv}=await keyPair();
+ const payload=newer(p=>{const steps=citiPageOf(p);steps.find(s=>s.name==='billing').labels={dueOn:'Payment due by',closing:'Statement closes'};});
+ const {r,providers}=connector({publicKey:pub,fetch:serve(await signRecipes(JSON.stringify(payload),priv))});
+ assert.deepEqual(await r.refresh(),{ok:true,version:payload.version});
+ const page=providers['Citi US'].page;assert.equal(page.labels.billing.dueOn,'Payment due by');
+ const sandbox={self:{}};vm.createContext(sandbox);vm.runInContext(readFileSync(new URL('../extension-next/reader.js',import.meta.url),'utf8'),sandbox);
+ const read=(text,data)=>JSON.parse(JSON.stringify(sandbox.self.CardyReader.issuerBilling(text,'Citi US',{id:'x',tail:'2345',currency:'USD'},[],'C1',data)));
+ const dates=items=>Object.fromEntries(items.filter(i=>i.date).map(i=>[i.key,i.date]));
+ const wording='Wallaby Traveler Card - 2345\nCurrent Balance\n$12.34\nStatement closes Nov 25, 2030\nPayment due by Dec 19, 2030';
+ assert.deepEqual(dates(read(wording,page)),{due:'2030-12-19',statementDate:'2030-11-25'});
+ assert.deepEqual(dates(read(wording,PROVIDERS['Citi US'].page)),{},'the packaged wording does not match the new page');
+ const old=wording.replace('Statement closes','Statement closing').replace('Payment due by','Payment due on');
+ assert.deepEqual(dates(read(old,PROVIDERS['Citi US'].page)),{due:'2030-12-19',statementDate:'2030-11-25'});
+ assert.deepEqual(dates(read(old,page)),{},'the new recipe no longer reads the old wording');
+ // The date order (month first) and the credit-as-closing rule stay in code and still apply with the new labels.
+ assert.equal(dates(read(wording.replace('Dec 19, 2030','12/03/2030').replace(/Payment due by/,'Payment Due Date\n'),page)).due,'2030-12-03');
+});
+
+test('Citi page code does nothing without page data',async()=>{
+ const clicked=citiSummary();
+ assert.deepEqual(await citiCards('list',null,[],null),[]);assert.deepEqual(await citiCards('select','2345',[],null),[]);assert.deepEqual(clicked,[]);
+ assert.equal(discoverVisibleCards('Citi US',['en-US'],null).status,'no_data');
+ const sandbox={self:{}};vm.createContext(sandbox);vm.runInContext(readFileSync(new URL('../extension-next/reader.js',import.meta.url),'utf8'),sandbox);
+ const text='Wallaby Traveler Card - 2345\nCurrent Balance\n$12.34\nStatement closing Nov 25, 2030\nPayment due on Dec 19, 2030';
+ assert.deepEqual(JSON.parse(JSON.stringify(sandbox.self.CardyReader.issuerBilling(text,'Citi US',{id:'x',tail:'2345',currency:'USD'},[],'C1',null))).filter(i=>i.date),[]);
+ const guide=readFileSync(new URL('../extension-next/guide.js',import.meta.url),'utf8'),ctx={self:{},location:{pathname:'/US/ag/dashboard/summary'}};vm.createContext(ctx);
+ vm.runInContext(guide.slice(0,guide.indexOf('(()=>{'))+';self.ready=cardyGuidePageReady;',ctx);
+ const doc={body:{innerText:''},querySelectorAll:s=>s==='input[type=password]'?[]:[{innerText:'Wallaby Traveler-2345',textContent:'Wallaby Traveler-2345',getClientRects:()=>[{}]}]};
+ ctx.getComputedStyle=()=>({visibility:'visible'});
+ assert.equal(ctx.self.ready({bank:'Citi US',tails:[],page:null},doc),false);
+ assert.equal(ctx.self.ready({bank:'Citi US',tails:[],page:PROVIDERS['Citi US'].page},doc),true);
+});
+
+test('Citi page code follows a changed route and link selector from a signed recipe (#1192)',async()=>{
+ const {pub,priv}=await keyPair();
+ const payload=newer(p=>{const steps=citiPageOf(p);steps.find(s=>s.name==='summaryRoute').paths=['/US/ag/dashboard/overview'];});
+ const {r,providers}=connector({publicKey:pub,fetch:serve(await signRecipes(JSON.stringify(payload),priv))});
+ assert.deepEqual(await r.refresh(),{ok:true,version:payload.version});
+ citiSummary('online.citi.com','/US/ag/dashboard/overview');
+ assert.deepEqual(await citiCards('list',null,[],providers['Citi US'].page),['2345','6789']);
+ assert.deepEqual(await citiCards('list',null,[],PROVIDERS['Citi US'].page),[],'the packaged route no longer matches');
+ const clicked=citiSummary();
+ assert.deepEqual(await citiCards('list',null,[],PROVIDERS['Citi US'].page),['2345','6789']);
+ assert.deepEqual(await citiCards('select','0001',[],PROVIDERS['Citi US'].page),[]);
+ const sel=await citiCards('select','2345',[],PROVIDERS['Citi US'].page);assert.deepEqual(sel,{arriving:'https://online.citi.com/US/ag/dashboard/credit-card',tail:'2345'});
+ await new Promise(r=>setTimeout(r,250));assert.deepEqual(clicked,['Wallaby Traveler-2345']);
+ citiSummary('www.citi.com');assert.deepEqual(await citiCards('list',null,[],PROVIDERS['Citi US'].page),[],'another host is not the dashboard');
+});
+
+test('Citi page data outside the vocabulary or the packaged sets is rejected; packaged stays (#1192)',async()=>{
+ const {pub,priv}=await keyPair();
+ const citi=edit=>newer(p=>{edit(citiPageOf(p));});
+ const set=(steps,name)=>steps.find(s=>s.name===name);
+ const cases={
+  'selector type outside the vocabulary':[citi(steps=>{steps.push({type:'xpathList',name:'accounts',xpaths:{detailsLink:'//a'}});}),'step_not_allowed'],
+  'new selector set':[citi(steps=>{steps.push({type:'selectorList',name:'pay',selectors:{button:'#pay'}});}),'step_not_allowed'],
+  'new key in a set':[citi(steps=>{set(steps,'accounts').selectors.pay='#pay';}),'step_not_allowed'],
+  'selector with a single quote':[citi(steps=>{set(steps,'accounts').selectors.detailsLink="a[href='x']";}),'schema'],
+  'selector with a brace':[citi(steps=>{set(steps,'accounts').selectors.detailsLink='a{color:red}';}),'schema'],
+  'label as a regular expression-like list':[citi(steps=>{set(steps,'billing').labels.dueOn=['Payment due on'];}),'schema'],
+  'label with a quote':[citi(steps=>{set(steps,'billing').labels.dueOn='Payment "due" on';}),'schema'],
+  'path as a regular expression':[citi(steps=>{set(steps,'summaryRoute').paths=['/(payments)'];}),'schema'],
+  'new host in the dashboard host':[citi(steps=>{set(steps,'dashboardHost').labels.origin='evil.test';}),'step_not_allowed'],
+ };
+ for(const [name,[payload,problem]] of Object.entries(cases)){
+  const storage=memory();const {r,providers}=connector({publicKey:pub,fetch:serve(await rawSign(payload,priv)),storage});
+  assert.ok(payloadProblems(payload,allowList(PACKAGED_RECIPES)).includes(problem),name);
+  assert.deepEqual(await r.refresh(),{ok:false,reason:'schema'},name);
+  assert.deepEqual(providers['Citi US'].page,PROVIDERS['Citi US'].page,name);assert.equal(storage.data[RECIPES_STORE].doc,undefined,name);
+ }
+});
+
+test('no Citi recipe path allows a payment, transfer or settings page',()=>{
+ const paths=Object.values(PROVIDERS['Citi US'].page.paths).flat();
+ assert.deepEqual(paths.sort(),['/US/ag/dashboard/credit-card','/US/ag/dashboard/summary','/accountdetails']);
+ for(const path of paths)assert.ok(!/pay|transfer|setting|profile|zelle|enroll|bill|wire/i.test(path),path);
+ assert.ok(!/pay|transfer|setting|enroll/i.test(PROVIDERS['Citi US'].page.selectors.accounts.detailsLink));
+ // The page-data paths open nothing: a payment page on a Citi host is outside the guided pages either way.
+ assert.ok(!guidedPage('Citi US','https://evil.test/US/ag/dashboard/summary'));
 });
 
 test('gateway unreachable, erroring or empty: the packaged recipes stay',async()=>{

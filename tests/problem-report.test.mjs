@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {PROVIDERS} from '../extension-next/providers.js';
 import {redactStructureText} from '../extension-next/structure-report.js';
 import {buildReport,collectReport,needsReport,cardFields,replayText,reportFileName,STRUCTURE_KEY} from '../extension-next/problem-report.js';
+import {reportOffer,unverifiedHint} from '../src/problemReportOffer.js';
 import {problemStructureSource} from '../scripts/build-problem-structure.mjs';
 
 const dir=new URL('./fixtures/',import.meta.url);
@@ -129,11 +131,16 @@ test('the wallet offers 生成问题报告 on a bank whose read was partial or m
  const props=(jobs,recs)=>({data:{connections:[{bank:'Chase'},{bank:'Amex US'}],cards:[]},connected:true,collectorConnected:true,collectorState:{runtimeBuild:'b',disabled:[],records:recs,run:{status:'complete',jobs}},
   sendCollector(){},bankState:()=>'',isBusy:()=>false,refreshBank(){},urls:{},onSetup(){},onRestore(){},refreshing:false,onFocus(){}});
  const offers=html=>(html.match(/problem-report-button/g)||[]).length;
- const partial=module.exports.render(props([{bank:'Chase',status:'partial'},{bank:'Amex US',status:'updated'}],{'Amex US':full}));
- assert.equal(offers(partial),1,'only the bank with the partial read');assert.ok(partial.includes('生成问题报告'));
+ const partial=module.exports.render(props([{bank:'Amex US',status:'partial'},{bank:'Chase',status:'updated'}],{Chase:full}));
+ assert.equal(offers(partial),1,'only the bank with the partial read (Chase is verified on a real account, so its full read offers nothing)');assert.ok(partial.includes('生成问题报告'));
  assert.equal(offers(module.exports.render(props([{bank:'Chase',status:'load_error'}],{}))),1,'a failed read');
  assert.equal(offers(module.exports.render(props([{bank:'Chase',status:'updated'}],{Chase:records}))),1,'a card missing a field');
- assert.equal(offers(module.exports.render(props([{bank:'Chase',status:'updated'},{bank:'Amex US',status:'capturing'}],{Chase:full}))),0,'not after a full read or while reading');
+ assert.equal(offers(module.exports.render(props([{bank:'Chase',status:'updated'},{bank:'Amex US',status:'capturing'}],{Chase:full}))),0,'not after a full read of a verified bank, or while reading');
+ const unverified=module.exports.render(props([{bank:'Amex US',status:'updated'}],{'Amex US':full}));
+ assert.equal(offers(unverified),1,'a full read of a bank not verified on a real account (#1307)');assert.ok(unverified.includes('problem-report-hint'));
+ assert.equal(offers(module.exports.render(props([{bank:'Amex US',status:'capturing'},{bank:'Chase',status:'cancelled'}],{}))),0,'running or cancelled jobs never offer');
+ assert.ok(module.exports.render(props([{bank:'Amex US',status:'updated'}],{'Amex US':full}),'en-US').includes('has not been verified on a real account'));
+ assert.ok(module.exports.render(props([{bank:'Amex US',status:'updated'}],{'Amex US':full}),'zh-TW').includes('還沒在真實帳戶上驗證'));
  assert.equal(offers(module.exports.render(props([],{}))),0,'no run, no offer');
  assert.ok(module.exports.render(props([{bank:'Chase',status:'partial'}],{}),'en-US').includes('Create problem report'));
  assert.ok(module.exports.render(props([{bank:'Chase',status:'partial'}],{}),'zh-TW').includes('產生問題報告'));
@@ -157,6 +164,26 @@ test('month-name dates replay as valid synthetic dates and Citi reads due and st
  const r=R.parseAccount(text,'Citi US',card,'en-US','2030-11-01T00:00:00Z');
  assert.ok(r&&r.fields.minimum>0,'minimum still reads: '+text);
  // due and statement date are billing items, read by issuerBilling (parseAccount carries amounts only)
- const dates=Object.fromEntries(JSON.parse(JSON.stringify(R.issuerBilling(text,'Citi US',card))).filter(i=>i.date).map(i=>[i.key,i.date]));
+ const dates=Object.fromEntries(JSON.parse(JSON.stringify(R.issuerBilling(text,'Citi US',card,[],'C1',PROVIDERS['Citi US'].page))).filter(i=>i.date).map(i=>[i.key,i.date]));
  assert.equal(dates.due,'2030-12-12');assert.equal(dates.statementDate,'2030-11-12');
+});
+
+// #1307: a complete read of a bank not yet verified on a real account still offers the report (the owner's everyday Chrome
+// cannot run diagnose:bank). The gate is the bank's evidence level, never its name.
+test('a finished read offers the report when the bank is not verified on a real account',()=>{
+ const full={a:{balance:1,statement:1,minimum:1,due:1},b:{balance:1,statement:1,paymentStatus:1}};
+ assert.equal(PROVIDERS['Chase'].evidence,'one-account');assert.notEqual(PROVIDERS['Citi US'].evidence,'one-account');
+ assert.equal(reportOffer('Citi US',{status:'updated'},full),'unverified','complete Citi US read');
+ assert.equal(reportOffer('Chase',{status:'updated'},full),null,'complete Chase read');
+ assert.equal(reportOffer('Citi US',{status:'partial'},full),'problem','partial Citi US read');
+ assert.equal(reportOffer('Chase',{status:'partial'},full),'problem','partial Chase read');
+ assert.equal(reportOffer('Citi US',{status:'updated'},records),'problem','a card missing a field keeps the problem wording');
+ for(const status of ['queued','opening','navigating','capturing','cancelled'])for(const bank of ['Citi US','Chase'])assert.equal(reportOffer(bank,{status},full),null,bank+' '+status);
+ assert.equal(reportOffer('Citi US',null,full),null,'no job');
+ assert.equal(unverifiedHint('Citi US',{status:'updated'}),true,'hint also when a card misses a field');
+ assert.equal(unverifiedHint('Chase',{status:'updated'}),false);assert.equal(unverifiedHint('Citi US',{status:'partial'}),false);
+ // The evidence level decides, not the name: a stand-in provider table moves a bank across the line.
+ const table=(a,b)=>({'Citi US':{evidence:a},Chase:{evidence:b}});
+ assert.equal(reportOffer('Chase',{status:'updated'},full,table('one-account','unverified')),'unverified');
+ assert.equal(reportOffer('Citi US',{status:'updated'},full,table('one-account','unverified')),null);
 });

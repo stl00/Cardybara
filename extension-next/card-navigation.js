@@ -41,7 +41,8 @@ export function amexSavedOffers(page=null){
  if(location.hostname!=='global.americanexpress.com'||!/^\/offers(?:\/|$)/.test(location.pathname))return false;
  const text=e=>(e.innerText||e.getAttribute('aria-label')||(e.id?document.querySelector('label[for="'+CSS.escape(e.id)+'"]')?.innerText:'')||'').trim();
  const tab=[...document.querySelectorAll('[role=radio],input[type=radio],[role=tab]')].find(e=>{const shown=text(e).replace(/\s*\(\d+\)$/,'').toLowerCase();return [tabs.saved,tabs.added,tabs.registered].some(t=>t.toLowerCase()===shown);});
- if(!tab||tab.getAttribute('aria-checked')==='true'||tab.getAttribute('aria-selected')==='true'||tab.checked||!tab.getClientRects().length)return false;
+ // Only the view switch is ever clicked, never anything inside an offer row (#1122).
+ if(!tab||tab.closest('[aria-label="'+(page.labels.offerLabels?.info||'offer info')+'"]')||tab.getAttribute('aria-checked')==='true'||tab.getAttribute('aria-selected')==='true'||tab.checked||!tab.getClientRects().length)return false;
  tab.click();return true;
 }
 // Opens the observed HK account-view menu solely to discover its viewing URLs.
@@ -81,13 +82,17 @@ export async function boaCards(action,tail){
 }
 
 // Citi summary: each card has an account details link named "Name-tail". Other accounts link elsewhere, and only this target is returned.
-export async function citiCards(action,tail){
- if(location.hostname!=='online.citi.com'||!/^\/US\/ag\/dashboard\/summary\/?$/.test(location.pathname))return [];
+// The host, routes and "Name-tail" separator are the recipe's page data (#1192); without them nothing is read or clicked.
+export async function citiCards(action,tail,cards=[],page=null){
+ const host=page?.labels?.dashboardHost?.host,summary=page?.paths?.summaryRoute?.[0],card=page?.paths?.cardRoute?.[0],details=page?.paths?.accountDetails?.[0],sep=page?.labels?.cardLine?.tailSeparator;
+ if(![host,summary,card,details,sep].every(v=>typeof v==='string'))return [];
+ const esc=t=>String(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),tailOf=new RegExp(esc(sep)+'\\s*(\\d{4,5})$');
+ if(location.hostname!==host||!new RegExp('^'+esc(summary)+'/?$').test(location.pathname))return [];
  if(action==='close')return [];
- const rowsNow=()=>[...document.querySelectorAll('a[href]')].filter(a=>{const u=new URL(a.href,location.href);return u.origin===location.origin&&u.pathname==='/accountdetails';}).map(a=>({a,tail:(a.innerText||a.textContent||'').trim().match(/-\s*(\d{4,5})$/)?.[1]})).filter(r=>r.tail);
+ const rowsNow=()=>[...document.querySelectorAll('a[href]')].filter(a=>{const u=new URL(a.href,location.href);return u.origin===location.origin&&u.pathname===details;}).map(a=>({a,tail:(a.innerText||a.textContent||'').trim().match(tailOf)?.[1]})).filter(r=>r.tail);
  const end=Date.now()+12000;let rows=rowsNow();while(!rows.length&&Date.now()<end){await new Promise(r=>setTimeout(r,200));rows=rowsNow();}
  if(action==='list')return [...new Set(rows.map(r=>r.tail))];
  // This link only works when clicked in the page. The click starts a full navigation, which would cut off this script's reply, so it runs just after.
- if(action==='select'){const hrefs=new Set(rows.filter(r=>r.tail===tail).map(r=>r.a.href));if(hrefs.size!==1)return [];const link=rows.find(r=>r.tail===tail).a;setTimeout(()=>link.click(),150);return {arriving:'https://online.citi.com/US/ag/dashboard/credit-card',tail};}
+ if(action==='select'){const hrefs=new Set(rows.filter(r=>r.tail===tail).map(r=>r.a.href));if(hrefs.size!==1)return [];const link=rows.find(r=>r.tail===tail).a;setTimeout(()=>link.click(),150);return {arriving:'https://'+host+card,tail};}
  return [];
 }

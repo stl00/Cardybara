@@ -68,7 +68,7 @@ export function applyCardMerge(state,manualId,bank,cycle){
  const own=state.edits.find(e=>e.cardId===manualId),theirs=state.edits.find(e=>e.cardId===bank.id);
  // The bank decides tail and bank; the user's own fields win over anything older on the bank-read card.
  const carried={};
- for(const f of ['feeDate','feeDateConflict','hidden','bill'])if(own?.[f]!=null)carried[f]=own[f];
+ for(const f of ['feeDate','feeDateConflict','hidden','bill','closed','openedOn','bonusOn'])if(own?.[f]!=null)carried[f]=own[f];
  if(manual.name&&manual.name!==bank.name)carried.name=own?.name||manual.name;else if(own?.name)carried.name=own.name;
  const mergedRow={...theirs,...carried,cardId:bank.id};
  const edits=[...without(state.edits,manualId).filter(e=>e.cardId!==bank.id),...(Object.keys(mergedRow).length>1?[mergedRow]:[])];

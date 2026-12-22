@@ -15,6 +15,8 @@ import {createReminderWorker} from './reminder-worker.js';
 import {connectorRecipes} from './recipes.js';
 import {sendHealth,healthEnabled} from './health.js';
 import {HEALTH_SETTING} from './health-core.js';
+import {createAddOfferService} from './offer-add-service.js';
+import {addOfferAdapter} from './offer-add-adapters.js';
 createReminderWorker({chrome}).listen();
 // #1130: an own model key, the developer flag and the parser's model consent from an older build are deleted on update
 // (idempotent, so every worker start runs it); the wallet then shows its one notice (model-client.js takeAssistantNotice).
@@ -34,6 +36,8 @@ const isWallet=url=>{try{return new URL(url).origin===ORIGIN||url.split('#')[0]=
 export const ready=(async()=>{await chrome.storage.local.setAccessLevel({accessLevel:'TRUSTED_CONTEXTS'});await agent.recover();return engine.recover();})();
 // Bank reading recipes (#1125): the stored signed one, if any, applies before a read; a newer one is asked for at most daily.
 const recipes=connectorRecipes(chrome);void ready.then(()=>recipes.refresh()).catch(()=>{});
+// The add_offer service (#1237): reachable only over the bridge below. It runs in a bank tab the user already has open.
+const addOffers=createAddOfferService({recipes,storage:chrome.storage.local,tabs:chrome.tabs,scripting:chrome.scripting,chooseBankTab,adapter:addOfferAdapter,state:()=>engine.load()});
 const bounded=(promise,ms=8000)=>{let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('operation_timeout')),ms)})]).finally(()=>clearTimeout(timer));};
 function publicState(s){return {schema:2,runtimeBuild:BUILD_ID,revision:s.revision,discoveredCards:s.discoveredCards||[],run:s.run?{id:s.run.id,status:s.run.status,startedAt:s.run.startedAt,jobs:s.run.jobs.map(({bank,status,received,finishedAt,guideExpiresAt,phase,sections,pages,rejected,rejectReasons,tabId,diagnostic,readError,cardErrors})=>({bank,status,received,finishedAt,guideExpiresAt,phase,sections,pages,rejected,rejectReasons,tabId,diagnostic,readError,cardErrors}))}:null,records:s.records,disabled:s.disabled,lastBankJobs:s.lastBankJobs||{},agentRecords:s.agentRecords||[]};}
 async function exposedState(s){const d=await chrome.storage.local.get('cardybara:last-capture-error');return {...publicState(s),lastCaptureError:d['cardybara:last-capture-error']||null,healthReports:await healthEnabled(chrome)};}
@@ -121,7 +125,7 @@ async function guideCommand(raw,sender){
  if(sender.id!==chrome.runtime.id||sender.frameId!==0||!Number.isInteger(sender.tab?.id)||!raw||Object.keys(raw).some(k=>!['type','requestId','runId','attemptId'].includes(k))||![raw.requestId,raw.runId,raw.attemptId].every(v=>typeof v==='string'&&/^[a-zA-Z0-9-]{1,64}$/.test(v)))throw Error('guide_request');
  const old=await engine.load(),job=old.run?.jobs.find(j=>j.attemptId===raw.attemptId);
  if(!job||old.run.id!==raw.runId||job.tabId!==sender.tab.id||!guidedPage(job.bank,sender.url))throw Error('guide_scope');
- if(raw.type==='guide-wallet'){const owner=await bounded(chrome.tabs.get(old.run.owner)).catch(()=>null);if(owner&&isWallet(owner.url))await chrome.tabs.update(owner.id,{active:true});else await chrome.tabs.create({url:walletUrl()+'#connections',active:true});return {ok:true,guide:guideView(old,job)};}
+ if(raw.type==='guide-wallet'){const owner=await bounded(chrome.tabs.get(old.run.owner)).catch(()=>null);if(owner&&isWallet(owner.url))await chrome.tabs.update(owner.id,{active:true});else await chrome.tabs.create({url:APP_ORIGIN+'/#connections',active:true});return {ok:true,guide:guideView(old,job)};}
  const action=raw.type==='guide-read'?'read':raw.type==='guide-stop'?'stop':'state';
  const state=await engine.guide(raw,sender.tab.id,action),j=state.run.jobs.find(j=>j.bank===job.bank);
  if(action==='read'){await chrome.alarms.create('cardybara:'+j.attemptId,{when:j.deadline});void notify(state);void loaded(j.tabId,sender.url);}
@@ -139,7 +143,7 @@ const FAILED='操作未完成，请检查扩展状态或重试。';
 // One validated request (protocol.js request()) from the run's owner: the wallet page's tab, or a PWA tab over the bridge.
 async function perform(m,owner){
  let s;
-  if(m.type==='refresh'){s=await engine.start(m,owner);void notify(s);void next();}
+  if(m.type==='refresh'){if(m.banks.some(b=>addOffers.busy(b)))throw Error('add_offer_running');s=await engine.start(m,owner);void notify(s);void next();}
   else if(m.type==='focus-bank'){s=await engine.load();const job=s.run?.jobs.find(j=>j.bank===m.bank);if(!Number.isInteger(job?.tabId))throw Error('bank_tab_missing');const tab=await chrome.tabs.get(job.tabId);if(!guidedPage(m.bank,tab.url))throw Error('bank_tab_changed');await chrome.tabs.update(tab.id,{active:true});}
   else if(m.type==='health-reports'){await chrome.storage.local.set({[HEALTH_SETTING]:m.enabled});s=await engine.load();}
   else if(m.type==='cancel'){s=await engine.cancel(owner);await notify(s);}
@@ -171,6 +175,8 @@ async function handover(m){
  return {type:'ack',ok:true,requestId:m.requestId,version:VERSION,handover:bridgeHandover(stored)};
 }
 async function bridgeAnswer(m,sender){
+ if(m.type==='add_offer')try{await ready;return {type:'ack',ok:true,requestId:m.requestId,version:VERSION,add:await addOffers.add(m.add,{resume:m.resume})};}catch(error){return {type:'error',ok:false,requestId:m.requestId,error:FAILED,...(error?.refusal?{reason:error.refusal}:{})};}
+ if(m.type==='action-log')try{await ready;return {type:'ack',ok:true,requestId:m.requestId,version:VERSION,actionLog:await addOffers.actionLog()};}catch{return {type:'error',ok:false,requestId:m.requestId,error:FAILED};}
  if(m.type.startsWith('wallet-handover'))try{await ready;return await handover(m);}catch{return {type:'error',ok:false,requestId:m.requestId,error:FAILED};}
  try{await ready;const s=await perform(m,sender.tab.id);return {type:m.type==='hello'?'ready':'ack',ok:true,requestId:m.requestId,version:VERSION,state:bridgeState(await exposedState(s)),...(m.type==='problem-report'?{report:bridgeReport(await problemReport(m.bank,s))}:{})};}
  catch{return {type:'error',ok:false,requestId:m.requestId,error:FAILED};}
@@ -187,4 +193,6 @@ chrome.runtime.onMessageExternal?.addListener((raw,sender,reply)=>{
  return true;
 });
 // After an update in place, a wallet the page offered but the PWA has not confirmed opens the PWA once (#1118).
+// #1263: the old wallet page mirrored the account session here; the connector never signs in, so remove that leftover (that key only).
+chrome.runtime.onInstalled?.addListener(()=>{void(async()=>{await chrome.storage.local.remove('cardybara-account-session-v1');})().catch(()=>{});});
 chrome.runtime.onInstalled?.addListener(details=>{void(async()=>{const stored=(await chrome.storage.local.get(HANDOVER_KEY))[HANDOVER_KEY];if(!openAfterUpdate(stored,details,VERSION)||!BRIDGE.has(APP_ORIGIN))return;await chrome.storage.local.set({[HANDOVER_KEY]:{...stored,openedFor:VERSION}});await chrome.tabs.create({url:`${APP_ORIGIN}/#wallet-handover=${chrome.runtime.id}`});})().catch(()=>{});});

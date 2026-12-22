@@ -1,8 +1,7 @@
 import {profileForCard,benefitPeriod,benefitProfiles} from './benefitRules.js';
-import {dismissKey,dismissedKeys,ONE_OFF_PERIODS,taskMark,offCycleStatus,latestOf} from './personalBenefits.js';
-import {anniversaryPeriod,cleanFeeDate,feeDayIn} from './feeDate.js';
-import {ruleRevisions,knowledgeManifest} from './knowledge.js';
-import {switchApplies} from './feeDate.js';
+import {dismissKey,dismissedKeys,ONE_OFF_PERIODS,taskMark,offCycleStatus,latestOf,isUnlockedMark} from './personalBenefits.js';
+import {anniversaryPeriod,cleanFeeDate,feeDayIn,switchPeriod} from './feeDate.js';
+import {ruleRevisions,knowledgeManifest,isTrackableCredit,countQuota,isSpendUnlock} from './knowledge.js';
 // Per-card credit ledger. A pure function of cards, the user's own marks and a day: no clock, no storage, so the
 // wallet page and the assistant read the same numbers. Amounts are the published per-cycle limits; "used" is only
 // what the user marked. A cycle that ended with no mark is "not captured": the wallet does not know, and never
@@ -65,13 +64,18 @@ export function revisionCycles(b,window,feeDate,knownAt,records=ruleRevisions(b.
  }
  return out.sort((x,y)=>x.period.start<y.period.start?-1:1);
 }
-function cycleRow(card,rule,period,events,asOf,{partialAtLimit=false}={}){
- const key=JSON.stringify([card.id,rule.knowledgeRuleId,period.start,period.end]);
+// `span` is the published cycle; a rule that ends at a card anniversary may cut it short or leave it out (#1183). The key
+// keeps the published cycle, the same as the credit list.
+function cycleRow(card,rule,span,events,asOf,{partialAtLimit=false}={}){
+ const period=switchPeriod(rule,span,card.feeDate);if(!period)return null;
+ const key=JSON.stringify([card.id,rule.knowledgeRuleId,span.start,span.end]);
  const per=rule.monthlyAmounts?.[Number(period.start.slice(5,7))-1]??rule.amount;
  if(!Number.isFinite(per)||per<=0)return null;
  const limit=cents(rule.quantity?per*rule.quantity:per),ended=period.end<asOf;
  // An ended cycle keeps a mark made under an older revision of the rule; a current one only while its terms are unchanged (#771).
  const {status,mark}=taskMark({key,ruleId:rule.knowledgeRuleId,revisionId:rule.revisionId,period},events,asOf),b=ZERO();b.available=limit;
+ // Money still behind a spend threshold is not available until the user says it is unlocked (#1246).
+ if(isSpendUnlock(rule)&&!isUnlockedMark(mark))return null;
  const rest=amount=>{b[ended?'notCaptured':'open']+=amount;};
  if(status==='skipped')b.skipped=limit;
  else if(status==='used'||status==='partial'){
@@ -124,10 +128,10 @@ function earlierProductLine(card,profile,events,window,feeDate,asOf,opened,first
  const line={used:0,count:0,credits:[]};
  for(const id of [...ids].sort()){
   const b=knownRule(id);
-  if(!b||!['credit','promo'].includes(b.category)||b.applicability)continue;
+  if(!b||!isTrackableCredit(b)||b.applicability)continue;
   let used=0,count=0;
   if(CYCLES.has(b.period)){
-   for(const p of cyclesInWindow(b,sinceOpened(b,window,firstDay),feeDate).filter(p=>(!opened||p.end>=opened)&&switchApplies(b,p,feeDate)&&(!b.validFrom||b.validFrom<=p.end)&&(!b.validThrough||b.validThrough>=p.start))){
+   for(const p of cyclesInWindow(b,sinceOpened(b,window,firstDay),feeDate).filter(p=>(!opened||p.end>=opened)&&(!b.validFrom||b.validFrom<=p.end)&&(!b.validThrough||b.validThrough>=p.start))){
     const row=cycleRow(card,b,p,events,asOf,{partialAtLimit:true});
     if(row&&row.used>0&&(row.status==='used'||row.status==='partial')){used=cents(used+row.used);count++;}
    }
@@ -171,7 +175,7 @@ export function creditLedger(cards,events,asOf,{basis='card-year',previous=false
   const entry={cardId:card.id,basis,previous,currency:card.currency||profile.fees?.currency,period:window,annualFee:fee,...ZERO(),credits:[],needsFeeDate:false,beforeCard:notOpenYet,excluded:{cardYearCredits:0,oneOffOrOngoing:0},offCycle:{available:0,used:0,count:0,credits:[]}};
   const totals=ZERO();
   for(const b of profile.benefits||[]){
-   if(!['credit','promo'].includes(b.category)||b.applicability)continue;
+   if(!isTrackableCredit(b)||countQuota(b)||b.applicability)continue; // uses have no dollar total
    const isDismissed=dismissed.has(dismissKey(card.id,b.knowledgeRuleId));
    if(!CYCLES.has(b.period)){
     if(!isDismissed)entry.excluded.oneOffOrOngoing++;
@@ -187,8 +191,7 @@ export function creditLedger(cards,events,asOf,{basis='card-year',previous=false
    const from=sinceOpened(b,window,firstDay);
    const cycles=revisionCycles(b,from,feeDate,knowledgeAsOf||knowledgeManifest.asOf)||cyclesInWindow(b,from,feeDate).filter(p=>(!b.validFrom||b.validFrom<=p.end)&&(!b.validThrough||b.validThrough>=p.start)).map(p=>({period:p,rule:b}));
    // A cycle that contains the opening day stays, so a mark in it is never dropped.
-   // A rule that changes at the first card anniversary on or after a date counts only the cycles its side covers (#1183).
-   const rows=cycles.filter(c=>(!opened||c.period.end>=opened)&&switchApplies(b,c.period,feeDate)).map(c=>cycleRow(card,c.rule,c.period,events,asOf)).filter(r=>r&&(!isDismissed||r.used>0&&(r.status==='used'||r.status==='partial')));
+   const rows=cycles.filter(c=>!opened||c.period.end>=opened).map(c=>cycleRow(card,c.rule,c.period,events,asOf)).filter(r=>r&&(!isDismissed||r.used>0&&(r.status==='used'||r.status==='partial')));
    if(!rows.length)continue;
    const credit={ruleId:b.knowledgeRuleId,title:b.title,cycle:b.period,cycles:rows.length,...rows.reduce(sum,ZERO()),...(isDismissed?{dismissed:true}:{})};
    entry.credits.push(credit);sum(totals,credit);

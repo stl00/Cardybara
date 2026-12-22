@@ -18,6 +18,7 @@ const BANK_ISSUER={
  'U.S. Bank':/\b(?:(?:from|by)\s+)?u\.?\s?s\.?\s?bank\b/giu,
  'Wells Fargo':/\b(?:(?:from|by)\s+)?wells\s+fargo\b/giu,
  'Bilt':/\b(?:(?:from|by)\s+)?bilt\b/giu,
+ 'HSBC US':/\b(?:(?:from|by)\s+)?hsbc(?:\s+(?:bank\s+)?usa?)?\b/giu,
 };
 // Card networks and their tiers that Plaid names often add and catalogue names often leave out (#837). Set aside only in the
 // last loose step, on both sides; product words such as "Select", "Plus" or "One" are not network phrases and stay.

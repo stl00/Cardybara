@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.2.0",
-  "snapshotId": "cardybara-public-knowledge-2026-12-14.amex-business-terms-protections-1",
-  "asOf": "2026-12-14",
+  "snapshotId": "cardybara-public-knowledge-2026-12-17.hsbc-us",
+  "asOf": "2026-12-17",
   "locale": "zh-CN",
   "files": [
     "taxonomy.json",
@@ -2713,6 +2713,47 @@
         "个人登记、使用进度及完整保障细则尚未核实。"
       ],
       "feeNotes": null
+    },
+    "hsbc-us-premier-world-mastercard": {
+      "checkedAt": "2026-12-17",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "HSBC US"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "持有 HSBC Private Banking 账户、Premier Elite 身份或为 HSBC 员工时年费可全额返还；个人是否符合未核实。",
+        "对比资料写有最长 1 年的延长保修，但福利指南没有相应条款，所以未录入。",
+        "开户奖励未录入。",
+        "转点比例会因伙伴而不同，公开资料没有列出；对比资料写有 11 家航空伙伴，但只列出 10 家名称。",
+        "须已有美国 HSBC Premier 支票账户才能申请；个人是否符合未核实。",
+        "行李延误的赔付上限，对比资料写每次 1,000 美元，福利指南写 250 美元；这里采用指南。",
+        "酒店房间失窃保障和 ID Theft Protection 未录入，见福利指南。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "hsbc-us-elite-world-elite-mastercard": {
+      "checkedAt": "2026-12-17",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "HSBC US"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "持有 HSBC Private Banking 账户时年费可全额返还；Premier Elite 身份或 HSBC 员工的年费为 295 美元；个人是否符合未核实。",
+        "开户奖励未录入。",
+        "转点比例会因伙伴而不同，公开资料没有列出；对比资料写有 11 家航空伙伴，但只列出 10 家名称。",
+        "须已有美国 HSBC Premier 支票账户才能申请；个人是否符合未核实。",
+        "行李延误的赔付上限，对比资料写每次 1,000 美元，福利指南写 250 美元；这里采用指南。",
+        "酒店房间失窃保障和 ID Theft Protection 未录入，见福利指南。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
     }
   },
   "hsbcRewardCash": {
@@ -2900,7 +2941,9 @@
     "barclays-us-barclays-view-mastercard",
     "barclays-us-holland-america-line-rewards-visa-card",
     "barclays-us-princess-cruises-rewards-visa-card",
-    "barclays-us-priceline-vip-rewards-visa-card"
+    "barclays-us-priceline-vip-rewards-visa-card",
+    "hsbc-us-premier-world-mastercard",
+    "hsbc-us-elite-world-elite-mastercard"
   ],
   "protectionChecks": {
     "amex-us-us-corporate-card": {

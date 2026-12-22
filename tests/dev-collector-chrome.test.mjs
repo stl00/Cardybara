@@ -11,7 +11,9 @@ import {createChromeAdapter,hostPermissions} from '../scripts/dev-collector/chro
 import {syntheticPrepareTab} from '../scripts/dev-collector/synthetic-bank.mjs';
 import {PROVIDERS} from '../extension-next/providers.js';
 import {chaseCards} from '../extension-next/chase-navigation.js';
-import {amexCards,boaCards,citiCards} from '../extension-next/card-navigation.js';
+import {amexCards,amexSavedOffers,boaCards,citiCards} from '../extension-next/card-navigation.js';
+import {collectCoverage,offerReadings} from '../extension-next/coverage.js';
+import {readOfferReadings,storeCollectorOffers} from '../src/offerReadings.js';
 import {validateModel} from '../extension-next/agent-core.js';
 import {discoverVisibleCards} from '../extension-next/discovery.js';
 import {hsbcCards,hsbcMoreDetails} from '../extension-next/hsbc-navigation.js';
@@ -161,14 +163,14 @@ test('Citi US: cards come from their details links, and billing from the card da
   // The www host signs in; the real summary lives on online.citi.com.
   mark=events.length;await chrome.tabs.update(tab.id,{url:'https://online.citi.com/'});await until(()=>events.slice(mark).some(e=>e.status==='complete'));
   await exec(()=>{sessionStorage.setItem('synthetic-signed-in','1');location.href='/US/ag/dashboard/summary';});await until(()=>exec(()=>/summary/.test(location.pathname)&&!!document.querySelector('h2')).catch(()=>false));
-  const found=await exec(discoverVisibleCards,['Citi US',['en-US']]);assert.deepEqual(found.cards.map(c=>c.tail),['2345','6789'],'no checking account, no payment link');
+  const found=await exec(discoverVisibleCards,['Citi US',['en-US'],PROVIDERS['Citi US'].page]);assert.deepEqual(found.cards.map(c=>c.tail),['2345','6789'],'no checking account, no payment link');
   const cards=found.cards.map(c=>({id:'c'+c.tail,bank:'Citi US',tail:c.tail,currency:'USD'}));
-  assert.deepEqual(await exec(citiCards,['list',null]),['2345','6789']);assert.deepEqual(await exec(citiCards,['select','0001']),[]);
+  assert.deepEqual(await exec(citiCards,['list',null,[],PROVIDERS['Citi US'].page]),['2345','6789']);assert.deepEqual(await exec(citiCards,['select','0001',[],PROVIDERS['Citi US'].page]),[]);
   for(const [tail,want,due] of [['2345',{balance:1234.56,available:8765.44,creditLimit:10000,statement:321,minimum:35},'2030-12-19'],['6789',{balance:-7.2,available:4932.11,creditLimit:5000,statement:0,minimum:0},'2030-12-20']]){
-   const sel=await exec(citiCards,['select',tail]);assert.match(sel.arriving,/\/US\/ag\/dashboard\/credit-card$/);
+   const sel=await exec(citiCards,['select',tail,[],PROVIDERS['Citi US'].page]);assert.match(sel.arriving,/\/US\/ag\/dashboard\/credit-card$/);
    await until(()=>exec(()=>/credit-card/.test(location.pathname)).catch(()=>false));
    await until(()=>chrome.scripting.executeScript({target:{tabId:tab.id},files:['reader.js']}).then(()=>true).catch(()=>false));
-   const raw=await exec(capturePage,['Citi US',cards,['c'+tail]]);assert.equal(raw.error,undefined,tail);assert.deepEqual(raw.aliases.map(a=>a.cardId),['c'+tail]);
+   const raw=await exec(capturePage,['Citi US',cards,['c'+tail],PROVIDERS['Citi US'].page]);assert.equal(raw.error,undefined,tail);assert.deepEqual(raw.aliases.map(a=>a.cardId),['c'+tail]);
    assert.deepEqual(Object.fromEntries(raw.observations.filter(o=>o.kind==='card').map(o=>[o.key,o.value])),want,tail);assert.equal(raw.observations.find(o=>o.key==='due')?.date,due);assert.ok(!raw.observations.some(o=>o.kind==='reward'));
    mark=events.length;await chrome.tabs.update(tab.id,{url:'https://online.citi.com/US/ag/dashboard/summary'});await until(()=>exec(()=>/summary/.test(location.pathname)&&!!document.querySelector('h2')).catch(()=>false));
   }
@@ -200,17 +202,17 @@ test('generated Citi US pages read the same however cards are named, counted or 
   for(const [name,rows] of Object.entries(variants)){
    await exec(json=>{sessionStorage.setItem('synthetic-signed-in','1');sessionStorage.setItem('synthetic-cards',json);location.href='/US/ag/dashboard/summary';},[JSON.stringify(rows)]);
    await summary();await until(()=>exec(rows=>document.querySelectorAll('h3').length===rows,[rows.length]).catch(()=>false));
-   const found=await exec(discoverVisibleCards,['Citi US',['en-US']]);
+   const found=await exec(discoverVisibleCards,['Citi US',['en-US'],PROVIDERS['Citi US'].page]);
    assert.deepEqual(found.cards.map(c=>c.tail),rows.map(r=>r.tail),name+': every card in page order, no other account, no payment link');
-   assert.deepEqual(await exec(citiCards,['list',null]),rows.map(r=>r.tail),name);
-   assert.deepEqual(await exec(citiCards,['select','0001']),[],name+': a non-card account is not selectable');
+   assert.deepEqual(await exec(citiCards,['list',null,[],PROVIDERS['Citi US'].page]),rows.map(r=>r.tail),name);
+   assert.deepEqual(await exec(citiCards,['select','0001',[],PROVIDERS['Citi US'].page]),[],name+': a non-card account is not selectable');
    const cards=rows.map(r=>({id:'c'+r.tail,bank:'Citi US',tail:r.tail,currency:'USD'}));
    const picked=rows.length<=3?rows:[rows[0],rows[Math.floor(rows.length/2)],rows.at(-1)];
    for(const row of picked){
-    const sel=await exec(citiCards,['select',row.tail]);assert.match(sel.arriving,/\/US\/ag\/dashboard\/credit-card$/,name);
+    const sel=await exec(citiCards,['select',row.tail,[],PROVIDERS['Citi US'].page]);assert.match(sel.arriving,/\/US\/ag\/dashboard\/credit-card$/,name);
     await until(()=>exec(()=>/credit-card/.test(location.pathname)&&!!document.querySelector('div')).catch(()=>false));
     await until(()=>chrome.scripting.executeScript({target:{tabId:tab.id},files:['reader.js']}).then(()=>true).catch(()=>false));
-    const raw=await exec(capturePage,['Citi US',cards,['c'+row.tail]]);assert.equal(raw.error,undefined,name+' '+row.tail);
+    const raw=await exec(capturePage,['Citi US',cards,['c'+row.tail],PROVIDERS['Citi US'].page]);assert.equal(raw.error,undefined,name+' '+row.tail);
     assert.deepEqual(raw.aliases.map(a=>a.cardId),['c'+row.tail],name+': this card only');
     assert.deepEqual(Object.fromEntries(raw.observations.filter(o=>o.kind==='card').map(o=>[o.key,o.value])),{balance:money(row.balance),available:money(row.available),creditLimit:money(row.limit),statement:money(row.last),minimum:money(row.min)},name+' '+row.tail);
     assert.equal(raw.observations.find(o=>o.key==='due')?.date,iso(row.due),name+' '+row.tail);
@@ -249,7 +251,7 @@ test('Citi US: a reading keeps each card dashboard\'s structure in the problem r
   for(const [name,rows] of [['default two cards',null],['second card owes nothing',generated]]){
    await exec(json=>{sessionStorage.setItem('synthetic-signed-in','1');if(json)sessionStorage.setItem('synthetic-cards',json);else sessionStorage.removeItem('synthetic-cards');location.href='/US/ag/dashboard/summary';},[rows&&JSON.stringify(rows)]);
    await at('https://online.citi.com/US/ag/dashboard/summary');
-   const found=await exec(discoverVisibleCards,['Citi US',['en-US']]);assert.equal(found.cards.length,2,name);
+   const found=await exec(discoverVisibleCards,['Citi US',['en-US'],PROVIDERS['Citi US'].page]);assert.equal(found.cards.length,2,name);
    const cards=found.cards.map(c=>({id:'c'+c.tail,bank:'Citi US',tail:c.tail,currency:'USD'}));
    // As background.js does before the bank's reading: the first page's structure, through the same injected file.
    const [{result:first}]=await chrome.scripting.executeScript({target:{tabId:tab.id},files:['problem-structure.js']});
@@ -404,5 +406,108 @@ test('reports a refused bank response as blocked',async()=>{
   await run.adapter.chrome.tabs.create({url:BANK,active:false});
   await until(()=>blocked.length);
   assert.equal(blocked[0].host,'secure.chase.com');assert.equal(blocked[0].reason,'http_403');
+ }finally{await run.stop();}
+});
+
+// Amex US offers (#1122): read-only, rule-based, synthetic pages only. The two recorded QA fixtures and a holdout are replayed
+// inside real Chrome, then mutated. Evidence level: fixture replay.
+const offerBody=name=>readFile(new URL('./fixtures/'+name,import.meta.url),'utf8').then(h=>h.replace(/<script[\s\S]*?<\/script>/g,'').replace(/<h1>[\s\S]*?<\/h1>|<button id="run">[\s\S]*?<\/button>|<pre id="result">[\s\S]*?<\/pre>|<p id="qa-status"[\s\S]*?<\/p>|<title>[\s\S]*?<\/title>|<!doctype html>|<meta[^>]*>/gi,''));
+const OFFER_CARD={id:'c12345',bank:'Amex US',tail:'12345',currency:'USD'};
+const row=(merchant,value,end,status='Registered to Card')=>`<div role="region" aria-label="offer info"><button><img alt="${merchant}"><p>${value}</p><p>${merchant}</p><p>Expires</p><span>${end}</span></button><span>${status} ••••12345</span></div>`;
+async function offersRun(body,{expectedAdded=null,otherView='available',setup=()=>{}}={}){
+ const run=await start();
+ try{
+  const {chrome}=run.adapter,events=[];chrome.tabs.onUpdated.addListener((id,c)=>events.push(c));
+  const tab=await chrome.tabs.create({url:'https://global.americanexpress.com/login',active:false});await until(()=>events.some(e=>e.status==='complete'));
+  const exec=(func,args=[])=>chrome.scripting.executeScript({target:{tabId:tab.id},func,args}).then(r=>r[0].result);
+  await exec(()=>{document.getElementById('sign-in').click();});
+  await chrome.scripting.executeScript({target:{tabId:tab.id},files:['reader.js']});
+  await exec(html=>{history.replaceState(null,'','/offers');document.body.innerHTML=html;window.__clicks=[];document.addEventListener('click',e=>window.__clicks.push(e.target.outerHTML.slice(0,80)),true);},[body]);
+  await exec(setup,[]);
+  const raw=await exec(capturePage,['Amex US',[OFFER_CARD],[],PROVIDERS['Amex US'].page]);
+  const checked=raw.error?null:validateModel({items:raw.observations,nextLinkId:null},{scope:'mvp',bank:'Amex US',region:'US',page:'https://global.americanexpress.com/offers',aliases:raw.aliases,blocks:raw.blocks,links:[],capturedAt:raw.capturedAt});
+  const items=checked?.items||[];
+  // The other view is stated by the bank's own counter; the registered-only fixtures state it as empty so a complete read is possible.
+  const coverage=collectCoverage(expectedAdded===null?[]:[{kind:'offer',cardId:OFFER_CARD.id,view:otherView,expected:0,confirmedEmpty:true}],raw.coverage||[],[OFFER_CARD]);
+  return {raw,checked,items,readings:items.length||raw.coverage?.length?offerReadings(items,coverage,[OFFER_CARD])[0]:null,clicks:await exec(()=>window.__clicks)};
+ }finally{await run.stop();}
+}
+const pick=r=>r.readings.offers.map(o=>[o.merchant,o.valueText,o.endDate,o.status]);
+
+test('Amex US offers: registered fixture reads merchant, value text, end date and status, nothing invented, no click',async()=>{
+ const r=await offersRun(await offerBody('amex-registered-offers.html'),{expectedAdded:0});
+ assert.equal(r.raw.error,undefined);assert.deepEqual(r.checked.rejected,[]);
+ assert.deepEqual(pick(r),[['Test Merchant One','Spend at least $25 and earn a $25 credit.','2030-01-31','added'],['Test Merchant Two','Get $25 back annually when you dine at select restaurants.','2030-01-31','added']]);
+ assert.equal(r.readings.complete,true);assert.equal(r.readings.outcome,'complete');
+ assert.deepEqual(r.clicks,[],'the reader issues no click inside an offer row, or anywhere');
+});
+
+test('Amex US offers: lazy fixture reads all 20 rows including the one that appears on scroll, without clicking add',async()=>{
+ const body=await offerBody('amex-lazy-offers.html');
+ const r=await offersRun(body,{expectedAdded:0,otherView:'added',setup:()=>{
+  const list=document.querySelector('#offers');
+  const add=n=>{const e=document.createElement('section');e.setAttribute('aria-label','offer info');e.id='fixture-'+n;const title='Fixture shop '+n;e.innerHTML=`<p>${title}</p><p>Spend USD100 and receive USD10. Expires 2026-12-31</p><button aria-label="Add to card offer: ${title}">Register your Card</button>`;list.append(e);};
+  for(let n=1;n<=19;n++)add(n);let added=false;/* polled, not a scroll event: a background tab does not paint frames, so scroll events are late */const timer=setInterval(()=>{if(window.scrollY>100&&!added){added=true;add(20);clearInterval(timer);}},30);
+ }});
+ assert.equal(r.raw.error,undefined);assert.deepEqual(r.checked.rejected,[]);
+ assert.equal(r.readings.offers.length,20);assert.equal(r.readings.complete,true);
+ assert.deepEqual(new Set(r.readings.offers.map(o=>o.merchant)).size,20);
+ assert.deepEqual(r.readings.offers[0],{merchant:'Fixture shop 1',valueText:'Spend USD100 and receive USD10.',endDate:'2026-12-31',status:'available'});
+ assert.deepEqual(r.clicks,[],'no click on any add-to-card control');
+});
+
+test('Amex US offers: holdout page with other wording and date formats reads exactly its visible rows',async()=>{
+ const body=`<main><button aria-label="open_title">-12345</button><button role="radio" aria-checked="true">Added to Card (3)</button>`
+  +row('Holdout Cafe &amp; Bar','Earn 5% back on up to $50 total.','03/15/2031','Added to Card')+row('Holdout Fuel','Spend $100, get $15 back.','2031-04-01','Added to Card')+row('Holdout Air','Get 2,000 bonus points on $400 spend.','2031-05-31','Added to Card')
+  +`<div role="region" aria-label="offer info" aria-hidden="true"><button><img alt="Hidden Ghost"><p>Earn $99 back.</p><p>Hidden Ghost</p></button><span>Added to Card ••••12345</span></div></main>`;
+ const r=await offersRun(body,{expectedAdded:0});
+ assert.equal(r.raw.error,undefined);assert.deepEqual(r.checked.rejected,[]);
+ assert.deepEqual(pick(r),[['Holdout Cafe & Bar','Earn 5% back on up to $50 total.','2031-03-15','added'],['Holdout Fuel','Spend $100, get $15 back.','2031-04-01','added'],['Holdout Air','Get 2,000 bonus points on $400 spend.','2031-05-31','added']]);
+ assert.equal(r.readings.complete,true);assert.ok(!JSON.stringify(r.readings).includes('Ghost'),'a hidden row is not read');
+});
+
+test('Amex US offers: received count different from the stated count is partial, and the list of the last complete read is kept',async()=>{
+ const body=`<main><button aria-label="open_title">-12345</button><button role="radio" aria-checked="true">Registered to Card (3)</button>`+row('Shop A','Earn 5% back.','2031-01-31')+row('Shop B','Earn 6% back.','2031-01-31')+`</main>`;
+ const r=await offersRun(body,{expectedAdded:0});
+ assert.equal(r.readings.complete,false);assert.equal(r.readings.outcome,'partial');assert.equal(r.readings.offers.length,2);
+ const store=new Map(),storage={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
+ const full=[['Shop A','Earn 5% back.'],['Shop B','Earn 6% back.'],['Shop C','Earn 7% back.']].map(([m,v])=>({merchant:m,valueText:v,endDate:'2031-01-31',status:'added'}));
+ storeCollectorOffers(storage,{bank:'Amex US',card:'amex-1',readAt:'2030-12-01T10:00:00Z',complete:true,offers:full});
+ storeCollectorOffers(storage,{bank:'Amex US',card:'amex-1',readAt:'2030-12-02T10:00:00Z',complete:r.readings.complete,offers:r.readings.offers});
+ assert.deepEqual(readOfferReadings(storage).cards[0].offers.map(o=>o.merchant).sort(),['Shop A','Shop B','Shop C'],'the partial read deletes nothing');
+});
+
+test('Amex US offers mutations: renamed class is structure_changed, reordered nodes and shuffled names never give wrong data',async()=>{
+ const rows=[['Shop A','Earn 5% back.'],['Shop B','Earn 6% back.']],head=`<main><button aria-label="open_title">-12345</button><button role="radio" aria-checked="true">Registered to Card (2)</button>`;
+ const good=rows.map(([m,v])=>row(m,v,'2031-01-31')).join('');
+ // The bank renames the row marker: the counter still says 2, nothing can be read.
+ const renamed=await offersRun(head+good.replaceAll('aria-label="offer info"','aria-label="deal info"')+'</main>',{expectedAdded:0});
+ assert.equal(renamed.readings.outcome,'structure_changed');assert.deepEqual(renamed.readings.offers,[]);assert.equal(renamed.readings.complete,false);
+ // Paragraph order reversed in every row: still the right merchant with its own value, or no row.
+ const swapped=await offersRun(head+rows.map(([m,v])=>`<div role="region" aria-label="offer info"><button><span>2031-01-31</span><p>Expires</p><p>${m}</p><p>${v}</p><img alt="${m}"></button><span>Registered to Card ••••12345</span></div>`).join('')+'</main>',{expectedAdded:0});
+ assert.deepEqual(pick(swapped),[['Shop A','Earn 5% back.','2031-01-31','added'],['Shop B','Earn 6% back.','2031-01-31','added']]);
+ // Images carry each other's names: the two anchors disagree, so those rows are not read as the wrong merchant.
+ const shuffled=await offersRun(head+rows.map(([m,v],i)=>`<div role="region" aria-label="offer info"><button><img alt="Other ${i}"><p>${v}</p><p>${m}</p><p>Expires</p><span>2031-01-31</span></button><span>Registered to Card ••••12345</span></div>`).join('')+'</main>',{expectedAdded:0});
+ assert.deepEqual(shuffled.readings.offers,[]);assert.notEqual(shuffled.readings.outcome,'complete');
+ // A value line that cannot be told apart from another (two numbered lines) is left out, never guessed.
+ const ambiguous=await offersRun(head+row('Shop A','Earn 5% back.','2031-01-31').replace('<p>Expires</p>','<p>Up to 3 uses.</p><p>Expires</p>')+row('Shop B','Earn 6% back.','2031-01-31')+'</main>',{expectedAdded:0});
+ assert.deepEqual(pick(ambiguous),[['Shop B','Earn 6% back.','2031-01-31','added']]);assert.equal(ambiguous.readings.complete,false);
+});
+
+test('Amex US offers: switching the view clicks only the view control, never anything in an offer row',async()=>{
+ const run=await start();
+ try{
+  const {chrome}=run.adapter,events=[];chrome.tabs.onUpdated.addListener((id,c)=>events.push(c));
+  const tab=await chrome.tabs.create({url:'https://global.americanexpress.com/login',active:false});await until(()=>events.some(e=>e.status==='complete'));
+  const exec=(func,args=[])=>chrome.scripting.executeScript({target:{tabId:tab.id},func,args}).then(r=>r[0].result);
+  await exec(()=>{document.getElementById('sign-in').click();});
+  const page=PROVIDERS['Amex US'].page;
+  // The only radio that carries a view name sits inside an offer row: it is not the view control and is not clicked.
+  await exec(()=>{history.replaceState(null,'','/offers');document.body.innerHTML='<main><button role="radio" aria-checked="true">Available (1)</button><div role="region" aria-label="offer info"><p>Shop A</p><div role="radio" aria-checked="false">Registered to Card (1)</div><button aria-label="Add to card offer: Shop A">Register your Card</button></div></main>';window.__clicks=[];document.addEventListener('click',e=>window.__clicks.push(e.target.outerHTML.slice(0,60)),true);});
+  assert.equal(await exec(amexSavedOffers,[page]),false);assert.deepEqual(await exec(()=>window.__clicks),[]);
+  // With the real view control present, that control is clicked and nothing else.
+  await exec(()=>{document.querySelector('main').insertAdjacentHTML('afterbegin','<button role="radio" aria-checked="false">Registered to Card (1)</button>');});
+  assert.equal(await exec(amexSavedOffers,[page]),true);
+  const clicks=await exec(()=>window.__clicks);assert.equal(clicks.length,1);assert.match(clicks[0],/^<button role="radio"/);
  }finally{await run.stop();}
 });

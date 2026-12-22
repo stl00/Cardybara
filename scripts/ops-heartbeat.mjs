@@ -25,7 +25,7 @@
 // It also raises `CI alert: nightly` (#1092) when the newest two completed scheduled `ci.yml` runs on `main` both failed,
 // or none completed for more than NIGHTLY_STALE_HOURS: see decideNightly below and docs/GATEWAY.md ("Heartbeat").
 //
-// And `Live eval alert: not running` (#1102) when the daily live eval cannot run or stops running: see decideLiveEval.
+// And `Live eval alert: not running` (#1102) when the daily live eval cannot run or stops running: see decideLiveEval. The weekly multi-turn eval gets the same signal, `Live multi-turn eval alert: not running` (#1144).
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
@@ -167,7 +167,7 @@ export const GATEWAY_FILES=[
  'src/data/knowledge/sources.json','src/data/knowledge/taxonomy.json','src/data/point-valuations.json',
  'src/decisionAnswer.js','src/feeDate.js','src/fixedRedemptions.js','src/heldCards.js','src/i18n/about.json',
  'src/i18n/account.json','src/i18n/app.json','src/i18n/assistant.json','src/i18n/banks.json','src/i18n/benefits.json',
- 'src/i18n/cards.json','src/i18n/common.json','src/i18n/extension.json','src/i18n/handover.json','src/i18n/index.js',
+ 'src/i18n/cards.json','src/i18n/closed-cards.json','src/i18n/common.json','src/i18n/extension.json','src/i18n/handover.json','src/i18n/index.js',
  'src/i18n/knowledge-rules.json','src/i18n/knowledge.json','src/i18n/onboarding.json','src/i18n/payments.json',
  'src/i18n/plaid.json','src/i18n/purchase.json','src/i18n/rewards.json','src/i18n/web.json','src/knowledge.js',
  'src/manualBanks.js','src/namedProduct.js','src/personalBenefits.js','src/planBounds.js','src/pointValues.js','src/pointsPooling.js',
@@ -442,6 +442,13 @@ export const LIVE_REPORT_STEP='Open or update the regression issue';
 export const LIVE_STALE_HOURS=72;
 export const LIVE_DOCS_URL='https://github.com/stl00/Cardybara/blob/main/docs/GATEWAY.md#heartbeat';
 
+// The weekly multi-turn eval (#1144) is watched the same way: live-multiturn.yml, job `Live multi-turn eval`, whose
+// last report step opens, comments on or closes `Live multi-turn eval below target` (exit 0 or 1); exit 2 skips it.
+// Stale after 8 days, the same limit as scripts/check-live-multiturn-fresh.mjs.
+export const LIVE_DAILY={workflow:LIVE_WORKFLOW,job:LIVE_JOB,reportStep:LIVE_REPORT_STEP,title:LIVE_TITLE,staleHours:LIVE_STALE_HOURS};
+export const LIVE_WEEKLY_TITLE='Live multi-turn eval alert: not running';
+export const LIVE_WEEKLY={workflow:'live-multiturn.yml',job:'Live multi-turn eval',reportStep:'Open or update the regression issue',title:LIVE_WEEKLY_TITLE,staleHours:8*24};
+
 const liveLine=r=>`- ${day(r.at)}, ${short(r.sha)}, ${r.url}: failed ${r.failed||'(no failed step name available)'}`;
 
 /**
@@ -449,22 +456,22 @@ const liveLine=r=>`- ${day(r.at)}, ${short(r.sha)}, ${r.url}: failed ${r.failed|
  * was neither skipped nor cancelled, [{sha, at, made, url, failed}]. since: the oldest listed run's time, used only when
  * no run counts. Returns {action: 'none'|'open'|'comment'|'close', reason, body?}.
  */
-export function decideLiveEval({enabled,runs=[],since,open=null,now=Date.now()}){
+export function decideLiveEval({enabled,runs=[],since,open=null,now=Date.now(),spec=LIVE_DAILY}){
  if(!enabled)return {action:'none',reason:'disabled'};
  const counted=runs.filter(r=>r&&Number.isFinite(r.at)).sort((a,b)=>b.at-a.at);
  const [newest,previous]=counted;
  const last=newest?newest.at:since;
  if(!Number.isFinite(last))return {action:'none',reason:'no_runs'};
  let reason,lines;
- if(now-last>LIVE_STALE_HOURS*HOUR){
+ if(now-last>spec.staleHours*HOUR){
   reason='stopped';
-  lines=[`No scheduled \`${LIVE_WORKFLOW}\` run on ${BRANCH} has run the live eval for more than ${LIVE_STALE_HOURS} hours (${newest?`newest: ${day(newest.at)}, ${short(newest.sha)}, ${newest.url}`:`none since ${day(since)}`}); checked on ${day(now)}.`];
+  lines=[`No scheduled \`${spec.workflow}\` run on ${BRANCH} has run the live eval for more than ${spec.staleHours===LIVE_STALE_HOURS?LIVE_STALE_HOURS+' hours':spec.staleHours/24+' days'} (${newest?`newest: ${day(newest.at)}, ${short(newest.sha)}, ${newest.url}`:`none since ${day(since)}`}); checked on ${day(now)}.`];
  }else if(!newest)return {action:'none',reason:'no_runs'};
  else if(newest.made){
-  return open?{action:'close',reason:'healthy',body:`Healthy again: the newest scheduled \`${LIVE_WORKFLOW}\` run on ${BRANCH} made its report (${day(newest.at)}, ${short(newest.sha)}, ${newest.url}); checked on ${day(now)}. ${LIVE_DOCS_URL}`}:{action:'none',reason:'healthy'};
+  return open?{action:'close',reason:'healthy',body:`Healthy again: the newest scheduled \`${spec.workflow}\` run on ${BRANCH} made its report (${day(newest.at)}, ${short(newest.sha)}, ${newest.url}); checked on ${day(now)}. ${LIVE_DOCS_URL}`}:{action:'none',reason:'healthy'};
  }else if(previous&&!previous.made){
   reason='could_not_run';
-  lines=[`The newest two scheduled \`${LIVE_WORKFLOW}\` runs on ${BRANCH} could not be made (checked on ${day(now)}):`,'',liveLine(newest),liveLine(previous)];
+  lines=[`The newest two scheduled \`${spec.workflow}\` runs on ${BRANCH} could not be made (checked on ${day(now)}):`,'',liveLine(newest),liveLine(previous)];
  }else return {action:'none',reason:open?'one_miss_incident_open':'one_miss'};
  lines.push('',`What to do: docs/GATEWAY.md, "Heartbeat": ${LIVE_DOCS_URL}`);
  const body=lines.join('\n');
@@ -475,15 +482,15 @@ export function decideLiveEval({enabled,runs=[],since,open=null,now=Date.now()})
 }
 
 /** The two newest counted runs (newest first) and the oldest listed run's time. Reads jobs only until two count. */
-export function readLiveEvalRuns({repo,run=gh}){
+export function readLiveEvalRuns({repo,run=gh,spec=LIVE_DAILY}){
  const api=path=>JSON.parse(run(['api','repos/'+repo+'/'+path]));
- const listed=api('actions/workflows/'+LIVE_WORKFLOW+'/runs?branch='+BRANCH+'&event=schedule&status=completed&per_page=20').workflow_runs||[];
+ const listed=api('actions/workflows/'+spec.workflow+'/runs?branch='+BRANCH+'&event=schedule&status=completed&per_page=20').workflow_runs||[];
  const runs=[];
  for(const r of listed){
   if(runs.length>=2)break;
-  const job=(api('actions/runs/'+r.id+'/jobs?filter=latest&per_page=100').jobs||[]).find(j=>j.name===LIVE_JOB);
+  const job=(api('actions/runs/'+r.id+'/jobs?filter=latest&per_page=100').jobs||[]).find(j=>j.name===spec.job);
   if(!job||job.conclusion==='skipped'||job.conclusion==='cancelled')continue;
-  const steps=job.steps||[],report=steps.find(x=>x.name===LIVE_REPORT_STEP);
+  const steps=job.steps||[],report=steps.find(x=>x.name===spec.reportStep);
   const made=job.conclusion==='success'||!!report&&report.conclusion!=='skipped';
   runs.push({sha:r.head_sha,at:Date.parse(r.created_at||''),made,url:r.html_url,failed:steps.find(x=>x.conclusion==='failure')?.name});
  }
@@ -491,13 +498,13 @@ export function readLiveEvalRuns({repo,run=gh}){
  return {runs,since};
 }
 
-export function checkLiveEval({repo,enabled,dryRun=false,now=Date.now(),run=gh,log=console.log}){
- const read=enabled?readLiveEvalRuns({repo,run}):{runs:[]};
- const open=enabled?openIncident({repo,run,title:LIVE_TITLE}):null;
- const d=decideLiveEval({enabled,...read,open,now});
- log('live-eval: '+d.action+' ('+d.reason+')'+(dryRun?' [dry run]':''));
+export function checkLiveEval({repo,enabled,spec=LIVE_DAILY,dryRun=false,now=Date.now(),run=gh,log=console.log}){
+ const read=enabled?readLiveEvalRuns({repo,run,spec}):{runs:[]};
+ const open=enabled?openIncident({repo,run,title:spec.title}):null;
+ const d=decideLiveEval({enabled,...read,open,now,spec});
+ log((spec===LIVE_WEEKLY?'live-multiturn: ':'live-eval: ')+d.action+' ('+d.reason+')'+(dryRun?' [dry run]':''));
  if(dryRun)return d;
- if(d.action==='open')run(['issue','create','--repo',repo,'--title',LIVE_TITLE,'--label',LABELS[0],'--label',LABELS[1],'--body',d.body]);
+ if(d.action==='open')run(['issue','create','--repo',repo,'--title',spec.title,'--label',LABELS[0],'--label',LABELS[1],'--body',d.body]);
  else if(d.action==='comment')run(['issue','comment',String(open.number),'--repo',repo,'--body',d.body]);
  else if(d.action==='close')run(['issue','close',String(open.number),'--repo',repo,'--reason','completed','--comment',d.body]);
  return d;
@@ -517,6 +524,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
  isolated('web',()=>checkWebDeploy({repo,dryRun}));
  isolated('nightly',()=>checkNightly({repo,dryRun}));
  isolated('live-eval',()=>checkLiveEval({repo,dryRun,enabled:process.env.LIVE_EVALS_ENABLED==='true'}));
+ isolated('live-multiturn',()=>checkLiveEval({repo,dryRun,enabled:process.env.LIVE_EVALS_ENABLED==='true',spec:LIVE_WEEKLY}));
  const comments=readComments({repo});
  const version=needsVersion(comments)?await readVersion({origin:process.env.GATEWAY_ORIGIN||GATEWAY_ORIGIN}):undefined;
  check({repo,dryRun,comments,version});

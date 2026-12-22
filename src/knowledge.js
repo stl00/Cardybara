@@ -8,6 +8,7 @@ import storedRules from './data/knowledge/rules.json' with {type:'json'};
 import {cardProducts} from './productCatalog.js';
 import {validateCoupon} from './couponKnowledge.js';
 import {validSwitch} from './feeDate.js';
+import earningCategories from './data/earning-categories.json' with {type:'json'};
 const copy=value=>structuredClone(value);
 // A programme's transfer rule reaches every card the catalogue links to that programme.
 const rules=storedRules.map(r=>r.terms?.appliesTo==='linked-products'?{...r,productIds:[...new Set([...r.productIds,...cardProducts.filter(p=>p.transferProgrammeId===r.terms.fromProgrammeId).map(p=>p.id)])]}:r);
@@ -90,7 +91,7 @@ export function benefitProfileView({asOf=manifest.asOf}={}){
   const rows=queryKnowledge({productId,includeInactive:true,asOf}).rules,meta=manifest.profileMetadata[productId],fee=role=>rows.find(r=>r.kind==='fee'&&r.terms.cardholderRole===role);
   return {productId,...copy(meta),fees:{currency:fee('primary')?.terms.currency||null,primaryAnnual:fee('primary')?.terms.amount??null,additionalAnnual:fee('additional')?.terms.amount??null,scope:'published-standard-fees-not-actual-account-charge',sourceIds:fee('primary')?.evidence.sourceIds||[]},
    earningRates:rows.filter(r=>r.kind==='earning-rate').map(r=>({label:r.terms.spendCategory,multiplier:r.terms.multiplier,...(r.terms.unit!=='points-per-USD'?{unit:r.terms.unit}:{}),...(productId!=='chase-us-sapphire-reserve'?{condition:r.content.summary}:{}),sourceIds:r.evidence.sourceIds})),
-   benefits:rows.filter(r=>r.kind==='benefit').sort((a,b)=>rules.findIndex(r=>r.revisionId===a.revisionId)-rules.findIndex(r=>r.revisionId===b.revisionId)).map(r=>({id:r.id.split('.').at(-1),...copy(r.terms),title:r.content.title,condition:r.content.summary,sourceIds:r.evidence.sourceIds,checkedAt:r.evidence.checkedAt,accountState:'unverified',...(r.validity.effectiveFrom?{validFrom:r.validity.effectiveFrom}:{}),...(r.validity.effectiveThrough?{validThrough:r.validity.effectiveThrough}:{}),...(r.validity.enrollBy?{enrollBy:r.validity.enrollBy}:{}),...(r.validity.anniversarySwitch?{anniversarySwitch:{...r.validity.anniversarySwitch}}:{}),...(r.evidence.verification==='summary-only'?{verification:'summary-only'}:{}),knowledgeRuleId:r.id,revisionId:r.revisionId,howToUse:copy(r.content.howToUse),...(r.original?{original:{lang:r.original.lang,title:r.original.title,summary:r.original.summary,howToUse:copy(r.original.howToUse)}}:{}),...(r.translations?{translations:copy(r.translations)}:{})})),
+   benefits:rows.filter(r=>r.kind==='benefit').sort((a,b)=>rules.findIndex(r=>r.revisionId===a.revisionId)-rules.findIndex(r=>r.revisionId===b.revisionId)).map(r=>({id:r.id.split('.').at(-1),...copy(r.terms),title:r.content.title,condition:r.content.summary,sourceIds:r.evidence.sourceIds,checkedAt:r.evidence.checkedAt,accountState:'unverified',...(r.facets?{facets:copy(r.facets)}:{}),scenarioIds:[...r.scenarioIds],...(r.validity.effectiveFrom?{validFrom:r.validity.effectiveFrom}:{}),...(r.validity.effectiveThrough?{validThrough:r.validity.effectiveThrough}:{}),...(r.validity.enrollBy?{enrollBy:r.validity.enrollBy}:{}),...(r.validity.anniversarySwitch?{anniversarySwitch:{...r.validity.anniversarySwitch}}:{}),...(r.evidence.verification==='summary-only'?{verification:'summary-only'}:{}),knowledgeRuleId:r.id,revisionId:r.revisionId,howToUse:copy(r.content.howToUse),...(r.original?{original:{lang:r.original.lang,title:r.original.title,summary:r.original.summary,howToUse:copy(r.original.howToUse)}}:{}),...(r.translations?{translations:copy(r.translations)}:{})})),
    transferPartners:rows.filter(r=>r.kind==='transfer-relationship').map(r=>{const p=entities.programmes.find(p=>p.id===r.terms.toProgrammeId);return {category:p.kind,programme:p.name,relationship:r.terms.relationship,ratio:r.transferRate?.rate??null,ratioCondition:r.transferRate?.condition??null,ratesReviewed:!!r.transferRate,accountLinked:'unverified',sourceIds:r.evidence.sourceIds};})};
  });
 }
@@ -121,6 +122,56 @@ export function validateForeignTransactionFee(r){
  if(amount!==null)errors.push('amount must be null');
  if(!(typeof rate==='number'&&Number.isFinite(rate)&&rate>=0&&rate<10))errors.push('rate must be a percent');
  else if(!quotes.some(q=>rate===0?/\bnone\b|\bno foreign transaction fee|foreign currency\b.*:\s*waived\b|\bforeign transaction fee:\s*0%/i.test(q):new RegExp('(?<![\\d.])'+String(rate).replace('.','\\.')+'%').test(q)))errors.push('rate not stated in a quote');
+ return errors;
+}
+// Benefit facets (#1244): optional, closed enums from taxonomy.facets. category must equal the derived value of form.
+export function validateFacets(r){
+ const f=r.facets;if(f===undefined)return [];
+ const errors=[],T=taxonomy.facets,isObj=v=>v&&typeof v==='object'&&!Array.isArray(v),inList=(v,list)=>list.includes(v);
+ if(!isObj(f))return ['facets must be an object'];
+ for(const k of Object.keys(f))if(!['form','unlock','scope','quota','stacking','requiresChoice'].includes(k))errors.push('unknown facet: '+k);
+ if(f.form!==undefined){
+  if(!inList(f.form,T.form))errors.push('unknown form: '+f.form);
+  else if(f.form!=='unknown'&&r.category!==taxonomy.formToCategory[f.form])errors.push(`category ${r.category} does not match form ${f.form}`);
+ }
+ if(f.unlock!==undefined){
+  const u=f.unlock;
+  if(!isObj(u)||!inList(u.type,T.unlock))errors.push('unknown unlock type');
+  else{
+   if(u.amount!=null&&!(typeof u.amount==='number'&&u.amount>0))errors.push('unlock amount must be positive');
+   if(u.type!=='spend-threshold'&&(u.amount!=null||u.currency!=null||u.window!=null))errors.push('unlock amount, currency and window belong to spend-threshold');
+   if(u.currency!=null&&!/^[A-Z]{3}$/.test(u.currency))errors.push('unlock currency must be ISO 4217');
+  }
+ }
+ if(f.scope!==undefined){
+  const s=f.scope;
+  if(!isObj(s))errors.push('scope must be an object');
+  else{
+   for(const k of Object.keys(s))if(!['channels','merchants','basis','geography','cardholders'].includes(k))errors.push('unknown scope key: '+k);
+   if(s.channels!==undefined&&(!Array.isArray(s.channels)||s.channels.some(c=>!inList(c,T.scopeChannels))||new Set(s.channels).size!==s.channels.length))errors.push('unknown scope channel');
+   if(s.merchants!==undefined&&(!Array.isArray(s.merchants)||s.merchants.some(m=>!Object.hasOwn(earningCategories.merchantGroups,m))))errors.push('unknown scope merchant');
+   if(s.basis!==undefined&&!inList(s.basis,T.scopeBasis))errors.push('unknown scope basis');
+   if(s.cardholders!==undefined&&!inList(s.cardholders,T.scopeCardholders))errors.push('unknown scope cardholders');
+   if(s.geography!==undefined){
+    const g=s.geography;
+    if(!isObj(g)||!inList(g.kind,T.scopeGeography))errors.push('unknown scope geography');
+    else if(g.kind==='countries'){if(!Array.isArray(g.countries)||!g.countries.length||g.countries.some(c=>!/^[A-Z]{2}$/.test(c)))errors.push('geography countries must be ISO 3166 codes');}
+    else if(g.countries!==undefined)errors.push('countries only with geography kind countries');
+   }
+  }
+ }
+ if(f.quota!==undefined){
+  const q=f.quota;
+  if(!isObj(q)||!Number.isInteger(q.uses)||q.uses<1||!inList(q.period,T.quotaPeriods))errors.push('quota needs positive integer uses and a known period');
+ }
+ if(f.stacking!==undefined){
+  const s=f.stacking;
+  if(!isObj(s)||Object.entries(s).some(([k,v])=>!['creditedSpendEarns','stacksWithMerchantOffers'].includes(k)||![true,false,null].includes(v)))errors.push('stacking values must be true, false or null');
+ }
+ if(f.requiresChoice!==undefined){
+  const c=f.requiresChoice;
+  if(!isObj(c)||!inList(c.what,T.choiceWhat)||!inList(c.frequency,T.choiceFrequency))errors.push('unknown requiresChoice');
+ }
  return errors;
 }
 const SWITCH_PERIODS=new Set(['account-anniversary','calendar-year','calendar-half-year','calendar-quarter','calendar-month']);
@@ -161,6 +212,7 @@ export function validateKnowledge(records=rules){
   }else if(r.content.translatedFrom)fail('translated content without an original');
   for(const [lang,t] of Object.entries(r.translations||{}))if(!ORIGINAL_LANGUAGES.includes(lang)||sameLanguage(lang,r.original?.lang)||sameLanguage(lang,'zh-CN')||!t.title||!t.summary||!t.howToUse?.length)fail('invalid display translation');
   for(const error of validateDecisionFields(r))fail(error);
+  for(const error of validateFacets(r))fail('facets: '+error);
   if(r.conditions.coverage!=='partial'||!r.conditions.unparsedText)fail('conditions must preserve unresolved text');
   for(const c of r.conditions.all)if(!taxonomy.conditionOps.includes(c.op)||!taxonomy.conditionFields.includes(c.field))fail('unsupported condition');
   if(r.personalState!=='not-in-public-knowledge')fail('personal state in public knowledge');
@@ -176,11 +228,44 @@ export function validateKnowledge(records=rules){
   if(r.kind==='benefit'&&r.category==='protection')for(const error of validateCoverage(r))fail('coverage: '+error);
  if(r.terms.coupon){
    for(const error of validateCoupon(r.terms.coupon,r.terms,[...sourceIds]))fail('coupon: '+error);
-   if(r.kind!=='benefit'||!['credit','promo'].includes(r.category))fail('coupon outside benefit credit/promo');
+   if(r.kind!=='benefit'||!isListedBenefit(r))fail('coupon outside benefit credit/promo');
    if(r.terms.coupon.review?.checkedAt!==r.evidence.checkedAt||(!Array.isArray(r.terms.coupon.review?.sourceIds)||r.terms.coupon.review.sourceIds.some(id=>!r.evidence.sourceIds.includes(id))))fail('coupon evidence mismatch');
   }
  }
  for(const p of cardProducts)if(p.transferProgrammeId){const market=records.find(r=>r.kind==='transfer-relationship'&&r.status==='published'&&r.terms.fromProgrammeId===p.transferProgrammeId)?.market;if(!programmeIds.has(p.transferProgrammeId))errors.push(`${p.id}: unknown transfer programme`);else if(market&&(market.issuer!==p.bank||market.country!==p.region))errors.push(`${p.id}: transfer programme from another issuer or market`);}
  for(const [id,rows] of ids){rows.sort((a,b)=>a.revision-b.revision);for(let i=0;i<rows.length;i++){if(i===0&&rows[i].supersedes!==null)errors.push(`${id}: missing root revision`);if(i>0&&(rows[i].revision<=rows[i-1].revision||rows[i].supersedes!==rows[i-1].revisionId||rows[i].evidence.checkedAt<rows[i-1].evidence.checkedAt))errors.push(`${id}: broken revision chain`);}}
  return {valid:errors.length===0,errors,rules:records.length,uniqueRules:ids.size,programmes:entities.programmes.length,sources:sources.length};
+}
+// Which benefit rules are money or counted uses the wallet tracks, decided by value form, not by category (#1246).
+// Accepts a raw rule (amount under terms) or a profile benefit (terms spread onto it).
+const MONEY_FORMS=new Set(['statement-credit','wallet-credit','checkout-discount']);
+// A discount or voucher with a published dollar figure was already tracked with that figure, and stays tracked.
+const PRICED_FORMS=new Set(['percent-discount','certificate']);
+const PERK_CATEGORIES=['credit','promo'];
+const termsOf=rule=>rule.terms||rule;
+const hasAmount=rule=>{const t=termsOf(rule);return t.amount>0||!!t.monthlyAmounts?.some(n=>n>0);};
+const isPerkCategory=rule=>PERK_CATEGORIES.includes(rule.category);
+export function isTrackableCredit(rule){
+ const facets=rule?.facets,form=facets?.form;
+ if(facets?.quota)return true;
+ if(!form||form==='unknown')return !!rule&&isPerkCategory(rule); // not classified: as before facets
+ return MONEY_FORMS.has(form)||PRICED_FORMS.has(form)&&isPerkCategory(rule)&&hasAmount(rule);
+}
+/** Trackable, or a perk the credit list has always shown to read (discounts, vouchers without a figure). */
+export const isListedBenefit=rule=>isTrackableCredit(rule)||isPerkCategory(rule);
+/** Number of uses for a benefit counted in uses with no dollar figure, else null. */
+export const countQuota=rule=>rule.facets?.quota&&!hasAmount(rule)?rule.facets.quota.uses:null;
+export const isSpendUnlock=rule=>rule.facets?.unlock?.type==='spend-threshold'&&isTrackableCredit(rule);
+/** What a credit row says about the rule besides its amount. Only what the data states; unknown is left out. */
+export function facetFields(rule){
+ const t=termsOf(rule),facets=rule.facets||{},unlock=facets.unlock,uses=countQuota(rule);
+ return {
+  ...(facets.form&&facets.form!=='unknown'?{form:facets.form}:{}),
+  ...(unlock?.type&&unlock.type!=='unknown'?{unlock:unlock.type}:{}),
+  ...(isSpendUnlock(rule)?{spendUnlock:{amount:unlock.amount??t.spendThreshold??null,currency:unlock.currency||t.currency||null,window:unlock.window||null}}:{}),
+  ...(facets.scope?.channels?.length?{channels:[...facets.scope.channels]}:{}),
+  ...(t.coupon?.minimumNights?{minimumNights:t.coupon.minimumNights}:{}),
+  ...(uses?{uses}:{}),
+  scenario:rule.scenarioIds?.[0]||null
+ };
 }

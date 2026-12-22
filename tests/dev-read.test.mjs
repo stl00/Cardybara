@@ -119,6 +119,12 @@ test('the parity check fails when the dev build runs different code from the rel
   const other=check('other.zip');assert.notEqual(other.status,0);assert.match(other.stdout+other.stderr,/differs from the release package: reader\.js/);
   writeFileSync(join(dir,'ext/icons/extra-reader.js'),'x');const extra=check('same.zip');assert.notEqual(extra.status,0);assert.match(extra.stdout+extra.stderr,/unexpected dev file: icons\/extra-reader\.js/,'nested files count too');rmSync(join(dir,'ext/icons/extra-reader.js'));
   writeFileSync(join(dir,'ext/manifest.json'),JSON.stringify({...manifest,content_security_policy:{extension_pages:"script-src 'self' 'unsafe-eval'"}}));const policy=check('same.zip');assert.notEqual(policy.status,0);assert.match(policy.stdout+policy.stderr,/manifest differs: content_security_policy/);
+  // The dev build carries the dev key (#1165): no key, the release key or any other key fails.
+  const release_=JSON.parse(readFileSync(join(root,'release.json'),'utf8'));
+  for(const key of [undefined,release_.connectorKey,'other']){
+   writeFileSync(join(dir,'ext/manifest.json'),JSON.stringify({...manifest,key}));const bad=check('same.zip');
+   assert.notEqual(bad.status,0);assert.match(bad.stdout+bad.stderr,/does not carry the dev connector key/);
+  }
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 test('the local server stores a redacted report from the dev extension and refuses anything else',async()=>{

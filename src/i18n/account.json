@@ -97,7 +97,12 @@
     "手机上打开钱包的二维码": "QR code to open the wallet on your phone",
     "用 iPhone 相机扫码，在 Safari 打开，点“分享”选“添加到主屏幕”，再用同一个账号登录。": "Scan with the iPhone camera, open it in Safari, tap Share, choose Add to Home Screen, then sign in with the same account.",
     "先在这里登录，卡片和读数才会同步到手机。": "Sign in here first, so your cards and readings sync to the phone.",
-    "同步已关闭，手机上的钱包一开始是空的。在上面打开同步后再来。": "Sync is off, so the wallet on your phone will start empty. Turn sync on above first."
+    "同步已关闭，手机上的钱包一开始是空的。在上面打开同步后再来。": "Sync is off, so the wallet on your phone will start empty. Turn sync on above first.",
+    "这台设备上有另一个账号的钱包": "This device holds another account's wallet",
+    "这台设备上次同步的是另一个账号。把这里的钱包合并进当前账号，对方会看到这些卡和记录。你选之前，不会上传任何东西。": "This device last synced a different account. Merging this wallet into the current account adds these cards and records to it. Nothing is uploaded until you choose.",
+    "把这台设备的钱包合并进这个账号": "Merge this device's wallet into this account",
+    "保持分开": "Keep them separate",
+    "保持分开：这个账号在这台设备上不同步，本机钱包不变。想从空白开始：先导出一份备份，再换一个浏览器配置文件登录。": "Keep them separate: this account does not sync on this device and the wallet here stays as it is. To start clean, export a backup, then sign in from another browser profile."
   },
   "zh-TW": {
     "你的钱包会在你登录的设备间同步。银行密码永远不会上传。": "你的錢包會在你登入的裝置間同步。銀行密碼永遠不會上傳。",
@@ -197,6 +202,11 @@
     "手机上打开钱包的二维码": "在手機上開啟錢包的二維碼",
     "用 iPhone 相机扫码，在 Safari 打开，点“分享”选“添加到主屏幕”，再用同一个账号登录。": "用 iPhone 相機掃碼，在 Safari 開啟，點「分享」選「加入主畫面」，再用同一個帳號登入。",
     "先在这里登录，卡片和读数才会同步到手机。": "先在這裡登入，卡片和讀數才會同步到手機。",
-    "同步已关闭，手机上的钱包一开始是空的。在上面打开同步后再来。": "同步已關閉，手機上的錢包一開始是空的。先在上面開啟同步。"
+    "同步已关闭，手机上的钱包一开始是空的。在上面打开同步后再来。": "同步已關閉，手機上的錢包一開始是空的。先在上面開啟同步。",
+    "这台设备上有另一个账号的钱包": "這台裝置上有另一個帳號的錢包",
+    "这台设备上次同步的是另一个账号。把这里的钱包合并进当前账号，对方会看到这些卡和记录。你选之前，不会上传任何东西。": "這台裝置上次同步的是另一個帳號。把這裡的錢包合併進目前帳號，對方會看到這些卡和記錄。你選擇之前，不會上傳任何東西。",
+    "把这台设备的钱包合并进这个账号": "把這台裝置的錢包合併進這個帳號",
+    "保持分开": "保持分開",
+    "保持分开：这个账号在这台设备上不同步，本机钱包不变。想从空白开始：先导出一份备份，再换一个浏览器配置文件登录。": "保持分開：這個帳號在這台裝置上不同步，本機錢包不變。想從空白開始：先匯出一份備份，再換一個瀏覽器設定檔登入。"
   }
 }

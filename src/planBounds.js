@@ -85,3 +85,54 @@ export function fitFlightPlan(plan){
  if(JSON.stringify(plan).length<=FLIGHT_PLAN_CHARS)return plan;
  return {...plan,protections:boundProtectionCards(plan.protections,FLIGHT_BOUNDS),...(plan.payCash?{payCash:boundPayCash(plan.payCash,FLIGHT_BOUNDS.payCashRows)}:{})};
 }
+
+// #1186: convert_points and points_accounts with no narrowing list every held card (matchedCards and the cards without a
+// transfer record or outside any pooling rule) and, per programme, every member card. On a wallet holding the whole
+// catalogue that is the whole message limit. Only a result over POINTS_RESULT_CHARS is cut, so a smaller wallet's result is
+// unchanged; the partner rows, rates and every count stay, and what a cut list left out is counted, never called absent.
+export const POINTS_RESULT_CHARS=40000;
+export const POINTS_BOUNDS={cards:24,partnerCards:5};
+const POINTS_NARROW='narrow by cardName, partner, programme or region to list them';
+const cutList=(out,omitted,key,list,max)=>{const c=cut(list,max);if(!c)return;out[key]=c.shown;omitted[key]=c.omitted;};
+function boundPointsLists(result,keys,max,note,partnerCards=0){
+ if(JSON.stringify(result).length<=POINTS_RESULT_CHARS)return result;
+ const out={...result},omitted={};
+ for(const key of keys)cutList(out,omitted,key,result[key],max);
+ if(Array.isArray(result.programmes)&&result.programmes.some(g=>g.cards?.length>max||(partnerCards&&g.partners?.some(p=>p.cards?.length>partnerCards)))){
+  let partnerOmitted=0;
+  out.programmes=result.programmes.map(g=>{
+   const c=cut(g.cards,max),next={...g,...(c?{cards:c.shown,omittedCards:c.omitted}:{})};
+   // The cards reaching one partner: the rate, ratio and limits are the partner row's own, so they stay; only the names are cut, the card that transfers itself first.
+   if(partnerCards&&g.partners)next.partners=g.partners.map(p=>{
+    if(!(p.cards?.length>partnerCards))return p;
+    const ordered=[...p.cards.filter(x=>!x.through),...p.cards.filter(x=>x.through)],q=cut(ordered,partnerCards);
+    partnerOmitted+=q.omitted;return {...p,cards:q.shown,omittedCards:q.omitted};
+   });
+   return next;
+  });
+  const own=out.programmes.reduce((n,g)=>n+(g.omittedCards||0),0);
+  if(own)omitted.programmeCards=own;
+  if(partnerOmitted)omitted.partnerCards=partnerOmitted;
+ }
+ if(!Object.keys(omitted).length)return result;
+ return {...out,truncated:true,omittedCards:omitted,
+  omittedCardsNote:`These card lists are cut: omittedCards gives how many names each one leaves out. ${note} A card left out is not shown, which says nothing about its transfer rules or points; do not call it a card with no transfer relationship or no points. Say the lists were cut; to see them, ${POINTS_NARROW}.`};
+}
+/** convert_points: the held-card lists cut; the programmes' partner rows and rates stay whole. */
+export const fitConvertPoints=result=>boundPointsLists(result,['matchedCards','cardsWithoutTransferRecord','cardsWithoutTransferCard'],POINTS_BOUNDS.cards,'Every partner row and rate above covers all held cards; a partner row\'s cards list names only some of the cards that reach it (its omittedCards says how many more).',POINTS_BOUNDS.partnerCards);
+/** points_accounts: the held-card lists cut; each programme's rule, closure terms and redemptions stay whole. */
+export const fitPointsAccounts=result=>boundPointsLists(result,['matchedCards','cardsOutside'],POINTS_BOUNDS.cards,'Every programme rule above covers all held cards.');
+
+// #1176: find_protections with no narrowing lists every held card (matchedCards and one cards row each) and up to 24 full
+// protection rules; on a wallet holding the whole catalogue that is more than one chat message. Only a result over
+// PROTECTIONS_RESULT_CHARS is cut, so a narrowed call or a smaller wallet's result is unchanged. totalMatches and the
+// scope stay; what a cut list left out is counted, and a card or rule left out is never described as uncovered.
+export const PROTECTIONS_RESULT_CHARS=45000;
+export const PROTECTIONS_BOUNDS={found:12,notFound:12,matchedCards:24,rules:12};
+export function fitProtections(result){
+ if(JSON.stringify(result).length<=PROTECTIONS_RESULT_CHARS)return result;
+ const b=PROTECTIONS_BOUNDS,cards=boundProtectionCards({cards:result.cards},b),matched=cut(result.matchedCards,b.matchedCards),rules=cut(result.rules,b.rules);
+ const omitted={cards:cards.omittedCards||{found:0,notFound:0},matchedCards:matched?.omitted||0,rules:rules?.omitted||0};
+ return {...result,cards:cards.cards,...(matched?{matchedCards:matched.shown}:{}),...(rules?{rules:rules.shown,truncated:true}:{}),omitted,
+  omittedNote:`This result is cut: omitted gives how many cards with a protection record (cards.found) and without (cards.notFound), how many held card names (matchedCards) and how many rules were left out; totalMatches counts every rule. Something left out is not shown, which says nothing about its coverage: never call it uncovered or a card with no record. Say the lists were cut; to see the rest, call find_protections narrowed by type, cardName or region.`};
+}

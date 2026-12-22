@@ -17,7 +17,7 @@
 import {readConfig,withSettings,callLedger,SETTINGS_KEY} from './gateway.js';
 import {readThresholds,itemsByStatus,cloudflareApi,githubApi,bankReadCounts} from './alerts.js';
 import {HEALTH_OUTCOMES} from '../../extension-next/health-core.js';
-import {countItems,itemsCountable} from './plaid.js';
+import {countItems,itemsCountable,slotSettings} from './plaid.js';
 import {walletMaxBytes} from './accounts.js';
 import {ROUTE_NAMES,CLIENT_CHANNELS,CLIENT_BUILD,ACCOUNT_ERRORS} from './metrics.js';
 import {PURGED_TABLES} from './purge.js';
@@ -354,7 +354,7 @@ export function reportBody(week,f,spend,running,mailIncluded=3000,plaidItemLimit
  const ml=f.mails||{week:0,month:0};
  lines.push('',`Sign-in code mails: ${n(ml.week)} last week, ${n(ml.month)} month to date ${spend.month} of ${n(mailIncluded)} included (${n(100*ml.month/mailIncluded)}%)`);
  const pi=f.plaidItems,refusals=`${n(f.plaidLimit||0)} plaid_limit refusals last week`;
- lines.push('',pi?`Plaid Items: ${n(pi.held)} held of ${n(plaidItemLimit)} limit (${n(100*pi.held/plaidItemLimit)}%), by status ${itemsByStatus(pi)}; ${refusals}`:`Plaid Items: n/a (no DB or Plaid keys, or the count failed); ${refusals}`);
+ lines.push('',pi?`Plaid Items: ${n(pi.used??pi.held)} used of ${n(plaidItemLimit)} limit (${n(100*(pi.used??pi.held)/plaidItemLimit)}%), ${n(pi.held)} held, by status ${itemsByStatus(pi)}; ${refusals}`:`Plaid Items: n/a (no DB or Plaid keys, or the count failed); ${refusals}`);
  lines.push('','Account, Plaid and web push routes (requests / 5xx):');
  if(f.routes.length)for(const r of f.routes)lines.push(`- ${r.route}: ${n(r.requests)} / ${n(r.serverErrors)}`);else lines.push('- no requests');
  lines.push('',clientsLine(f.clients));
@@ -420,11 +420,11 @@ export async function runWeeklyReport(env,{fetch=(...a)=>globalThis.fetch(...a),
   }catch{say('ledger_unreadable');return {skipped:'ledger_unreadable'};}
   // Plaid Items held now (#861): one aggregate count from D1, never a Plaid API call; a failure only blanks that line.
   figures.plaidItems=null;
-  if(itemsCountable(env)){try{figures.plaidItems=await countItems(env);}catch{say('plaid_items_unreadable');}}
   // KV settings now: the alert thresholds and the switches (#882), parsed as a request would (parseSwitches against
   // ALLOWED_MODELS). A KV failure only blanks the switches line.
   let settings=null,kvFailed=false;try{settings=await env.INVITES.get(SETTINGS_KEY,{type:'json'});}catch{kvFailed=true;say('switches_unreadable');}
   figures.switches=kvFailed?null:parseSwitches(settings,readConfig(env).models);
+  if(itemsCountable(env)){try{figures.plaidItems=await countItems(env,{before:slotSettings(settings).before});}catch{say('plaid_items_unreadable');}}
   if(figures.switches?.switches.disabledTools.length)figures.tools=await currentTools();
   // Tool use (#902): the tool_counts query is read apart, so a failure (or an unreadable tool list) only blanks its line.
   const toolRows=await readToolRows(env,fetch,week,t);

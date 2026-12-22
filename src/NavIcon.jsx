@@ -6,6 +6,7 @@ import WalletOutlined from '@ant-design/icons/es/icons/WalletOutlined';
 import LinkOutlined from '@ant-design/icons/es/icons/LinkOutlined';
 import BookOutlined from '@ant-design/icons/es/icons/BookOutlined';
 import ReadOutlined from '@ant-design/icons/es/icons/ReadOutlined';
+import TagOutlined from '@ant-design/icons/es/icons/TagOutlined';
 import SettingOutlined from '@ant-design/icons/es/icons/SettingOutlined';
 
 // The assistant is the capybara, drawn with the brand mark rather than an antd glyph.
@@ -21,6 +22,7 @@ const ICONS = {
   link: LinkOutlined,
   book: BookOutlined,
   read: ReadOutlined,
+  tag: TagOutlined,
   setting: SettingOutlined,
 };
 

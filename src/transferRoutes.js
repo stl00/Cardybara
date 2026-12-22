@@ -17,6 +17,8 @@ export const transferProgrammes=[
  // Capital One publishes partners and rates (#182), but the wallet reads no Capital One balance, so this
  // programme answers the assistant only and gets no tab on the rewards page.
  {id:'programme.capital-one-miles',bank:'Capital One',region:'US',reading:'capital one miles',label:'Capital One Miles',tab:false},
+ // HSBC US names partners but no rate (#1188), and the wallet reads no HSBC US balance: assistant only, no tab.
+ {id:'programme.hsbc-rewards-us',bank:'HSBC US',region:'US',reading:'hsbc rewards',label:'HSBC Rewards',tab:false},
 ];
 const programme=id=>knowledgeEntities.programmes.find(p=>p.id===id);
 // Partners of one programme. The same partner has several rows only when its rate differs by card.

@@ -23,13 +23,15 @@ jobs:
     name: Source checks and unit tests
     runs-on: ubuntu-24.04
     # test:refresh grew to 10 minutes in one job, and slower runners hit this limit (stl00/Cardybara#707).
-    # It is split in two shards so a typical shard takes about 5 minutes, a third of the limit. When a shard
-    # passes 7 minutes on a typical runner, add a shard rather than raising the limit.
+    # It was split in two shards for about 5 minutes each, but the suite grew: by 2026-12 each of the two shards took
+    # about 10 minutes and one timed out (stl00/Cardybara#1269). Three shards bring a typical shard back to about 7 minutes,
+    # which leaves the 15-minute limit its margin. When a shard passes 7 minutes on a typical runner, add a shard rather
+    # than raising the limit.
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,7 +46,7 @@ jobs:
       - run: npm run check:release-source
       - run: npm run check:fixtures
       - run: npm run check:coupons
-      - run: npm run test:refresh -- --test-shard=${{ matrix.shard }}/2
+      - run: npm run test:refresh -- --test-shard=${{ matrix.shard }}/3
   agent:
     name: Agent checks
     runs-on: ubuntu-24.04
@@ -290,7 +292,7 @@ jobs:
       - name: Build the previous package
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
         run: scripts/build-previous-package.sh previous-package
-      - name: An upgrade from the previous package keeps the records
+      - name: An upgrade from the previous package keeps the records (same extension id)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
         run: node scripts/e2e-extension.mjs package-under-test --upgrade-from previous-package --out e2e-output/upgrade
       - name: Lost records or a package never replaced must fail the upgrade check
@@ -304,9 +306,56 @@ jobs:
           path: e2e-output/
           if-no-files-found: ignore
           retention-days: 7
+  # The first keyed connector package replaces a keyless one with a different extension id (stl00/Cardybara#1152). The
+  # same-id upgrade check above covers the code and storage format; this job covers the id change and the wallet
+  # hand-over to the PWA, starting from the last tag. It is red while that tag has no hand-over (#1118), on purpose. On a
+  # tag it blocks the draft release; on a nightly or manual run its failure is reported but does not fail the workflow.
+  upgrade-key-transition:
+    name: Upgrade key transition
+    needs: package
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    continue-on-error: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cardybara-extension
+          path: package-under-test
+      # The wallet hand-over to the PWA before the package is replaced (stl00/Cardybara#1319). The package it starts from
+      # is pinned: the last one with a wallet page and the hand-over, to be installed in place of an older one.
+      - name: Build the package with the wallet hand-over
+        run: scripts/build-previous-package.sh handover-package 0d62626ea67356a069291e341417448d0ce15f54
+      - name: The wallet is handed to the PWA before the package is replaced
+        run: node scripts/e2e-extension.mjs package-under-test --upgrade-from handover-package --hand-over --out e2e-output/hand-over
+      - name: A package replaced or removed without the hand-over must fail that check
+        run: node scripts/e2e-extension.mjs package-under-test --upgrade-from handover-package --hand-over --negative-controls --out e2e-output/hand-over-negative
+      - name: Build the previous package
+        run: scripts/build-previous-package.sh previous-package
+      - name: The new connector id comes from the key, and the wallet follows it to the PWA
+        run: node scripts/e2e-extension.mjs package-under-test --upgrade-from previous-package --key-transition --out e2e-output/upgrade-key-transition
+      - name: A tested key that is not the connector key must fail the transition check
+        run: node scripts/e2e-extension.mjs package-under-test --upgrade-from previous-package --key-transition --negative-controls --out e2e-output/upgrade-key-transition-negative
+      - name: Upload logs and synthetic-page screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-output-key-transition
+          path: e2e-output/
+          if-no-files-found: ignore
+          retention-days: 7
   draft-release:
     name: Prepare draft release
-    needs: [verify, e2e]
+    needs: [verify, e2e, upgrade-key-transition]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-24.04
     timeout-minutes: 5

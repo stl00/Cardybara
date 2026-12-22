@@ -11,7 +11,7 @@ import {createAccountClient,RENEW_WINDOW_SECONDS} from '../src/accountClient.js'
 import {ACCOUNT_SESSION_KEY,startWalletSync,setSyncOn} from '../src/walletSync.js';
 
 const ORIGIN='https://app.cardybara.test',GATEWAY='https://gateway.test';
-const MIGRATION=['0001_accounts','0002_passkeys','0003_plaid'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
+const MIGRATION=['0001_accounts','0002_passkeys','0003_plaid','0004_plaid_created'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
 const PASSWORD='synthetic-pass-0001';
 const T0=Date.parse('2026-11-16T12:00:00Z'),DAY=86400;
 
@@ -98,14 +98,14 @@ const memory=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,se
 const NOW=Date.parse('2026-12-20T00:00:00Z'),NOW_S=NOW/1000;
 const TOKEN='cbs_'+'b'.repeat(43);
 function clientWith(expiresAt,answer={status:200,body:{expiresAt:NOW_S+30*DAY}}){
- const storage=memory(),calls=[],mirrored=[];
+ const storage=memory(),calls=[];
  if(expiresAt!==undefined)storage.setItem(ACCOUNT_SESSION_KEY,JSON.stringify({token:TOKEN,expiresAt,email:'renew.client@example.test'}));
  const fetchFn=async(url,init)=>{calls.push({url,init});return {ok:answer.status<300,status:answer.status,json:async()=>answer.body};};
- const client=createAccountClient({gateway:GATEWAY,storage,fetchFn,now:()=>NOW,win:null,mirror:s=>mirrored.push(s)});
- return {storage,calls,mirrored,client};
+ const client=createAccountClient({gateway:GATEWAY,storage,fetchFn,now:()=>NOW,win:null});
+ return {storage,calls,client};
 }
 
-test('client: inside the renewal window, exactly one renew request and the new expiry is stored and mirrored',async()=>{
+test('client: inside the renewal window, exactly one renew request and the new expiry is stored',async()=>{
  const c=clientWith(NOW_S+5*DAY);
  const r=await c.client.renewIfDue();
  assert.equal(r.ok,true);assert.equal(r.renewed,true);
@@ -115,13 +115,12 @@ test('client: inside the renewal window, exactly one renew request and the new e
  assert.equal(c.calls[0].init.body,undefined);
  const stored=JSON.parse(c.storage.getItem(ACCOUNT_SESSION_KEY));
  assert.deepEqual(stored,{token:TOKEN,expiresAt:NOW_S+30*DAY,email:'renew.client@example.test'});
- assert.deepEqual(c.mirrored,[stored],'the extension mirror gets the same session');
 });
 
 test('client: outside the window, signed out or expired: no request',async()=>{
  for(const exp of [NOW_S+20*DAY,NOW_S+RENEW_WINDOW_SECONDS,NOW_S-1,undefined]){
   const c=clientWith(exp);await c.client.renewIfDue();
-  assert.equal(c.calls.length,0,String(exp));assert.equal(c.mirrored.length,0);
+  assert.equal(c.calls.length,0,String(exp))
  }
 });
 
@@ -130,7 +129,7 @@ test('client: a 401 on renew leaves the session as it is (today\'s signed-out pa
  const before=c.storage.getItem(ACCOUNT_SESSION_KEY);
  const r=await c.client.renewIfDue();
  assert.deepEqual(r,{ok:false,code:'unauthorized'});
- assert.equal(c.calls.length,1);assert.equal(c.storage.getItem(ACCOUNT_SESSION_KEY),before);assert.equal(c.mirrored.length,0);
+ assert.equal(c.calls.length,1);assert.equal(c.storage.getItem(ACCOUNT_SESSION_KEY),before)
 });
 
 test('sync start: renew runs once before the first pull; sync off or signed out sends 0 requests',async()=>{

@@ -26,10 +26,10 @@ test('no route: a programme no held card reaches is said so, with no rows',()=>{
  const r=runWalletTool(call({programme:'Nowhere Stays',nights:2}),ctx);
  assert.equal(r.transfers.partnerFound,false);assert.match(r.transfers.partnerNote,/No transfer rule/);assert.equal(rows(r).length,0);
 });
-test('rate unpublished: a stated nightly price gives no points needed',()=>{
+test('rate unpublished: a stated nightly price gives a hotel-point total and no points to transfer',()=>{
  const r=runWalletTool(call({programme:'Hyatt',nights:3,pointsPerNight:20000,points:10000}),ctx);
  assert.ok(rows(r).length>0);
- for(const x of rows(r)){assert.equal(x.rate,'not-published');assert.equal(x.stay.status,'rate-not-published');assert.equal(x.stay.spend,undefined);}
+ for(const x of rows(r)){assert.equal(x.rate,'not-published');assert.equal(x.stay.status,'rate-not-published');assert.equal(x.stay.totalHotelPoints,60000);assert.equal(x.stay.spend,undefined);assert.equal(x.stay.shortfall,undefined);}
 });
 test('points short and enough, from a published rate, rounded to whole transfer steps',()=>{
  const short=stayRows(group(published),{nights:3,pointsPerNight:20500,points:50000})[0].partners[0].stay;

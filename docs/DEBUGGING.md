@@ -28,41 +28,49 @@
 
 ## 插件现在读取（本地开发版）
 
-`npm run build:dev-extension` 把发布版代码加上 `extension-dev/` 构建到 `~/.cardybara/dev-extension`。这个路径不随 worktree 变化，owner 只需加载一次已解压的扩展。它只用于本地，不是发布候选。没有定时刷新：只有 owner 点击才会读取。
+`npm run build:dev-extension` 把发布版代码加上 `extension-dev/` 构建到 `~/.cardybara/dev-connector`。这个路径不随 worktree 变化，owner 只需加载一次已解压的扩展。它只用于本地，不是发布候选。开发版没有钱包页面（#1112）：弹窗里的“打开钱包”和银行页引导条的“回到钱包”都打开 `https://cardybara.dev`。没有定时刷新：只有 owner 点击才会读取。
 
-- **谁读页面：** 只有插件自己的代码。没有 Claude 工具，也没有调试端口。localhost 只能接收报告：开发版没有 content script，也没有 `externally_connectable`，worker 不接受任何网络指令，所以本地页面和工具都无法触发读取。
-- **现在读取：** 弹窗里的“现在读取”按钮由 owner 点击，一次读取所有已连接的银行。worker 只接受本扩展 `dev-popup.html` 发来的消息，其他页面、localhost 和网络都无法触发；打开弹窗或重载只更新每家银行的状态，不会开始读取。Amex 一次读一个地区；`login_expired` 的银行仍要 owner 自己已登录的标签页；不登录、不读取代码。因为 owner 在场，读取照常在银行页面显示读取引导，插件自己打开的银行标签页读完也不关闭、不切走。读取中按钮不可用，弹窗显示每家银行的结果。发布包没有这个按钮。
+**owner 读取走 PWA（#1165）：** 开发版的 id 由 `release.json` 的 `devConnectorKey` 固定（只是公钥，不是发布用的 key），`https://cardybara.dev` 认得它。打开“银行连接”页，点“连接银行”或“刷新所属银行”即可，范围限于 `release.json` 的 `banks`。弹窗的“现在读取”暂时保留，不再是给 owner 的入口；`banks` 以外的银行（例如 Citi US）也走 PWA，做法见下面的 Citi US 一节：本机 PWA 用 `CARDYBARA_ALL_BANKS=1` 构建，在 loopback 上打开。以前从 `~/.cardybara/dev-extension` 加载、没有固定 id 的开发版不会被改写：构建脚本不再写那个文件夹，也拒绝改写 id 不同的构建，否则旧扩展会自己重载成新 id，把扩展存储（钱包、读数、设置）留在旧 id 下。切换由 owner 手动做一次：先把只存在于旧扩展里的钱包迁到 PWA（#1118）或导出；再“加载已解压的扩展程序”选 `~/.cardybara/dev-connector`（会多出一个 Cardybara Dev，存储是空的）；确认 cardybara.dev 能找到它后，才移除旧扩展（移除会删掉它的存储）并删掉旧文件夹。
+
+- **谁读页面：** 只有插件自己的代码。没有 Claude 工具，也没有调试端口。开发版没有 content script，worker 不接受任何网络指令。能发起读取的页面只有 `externally_connectable` 列出的 `https://cardybara.dev` 和本机 loopback 页面（`dist/web` 预览，#1114），请求按发布包同一套规则校验。
+- **现在读取：** 弹窗里的“现在读取”按钮由 owner 点击，一次读取所有已连接的银行；owner 的读取入口已经是 PWA，这个按钮随 #1119 去掉。worker 只接受本扩展 `dev-popup.html` 发来的消息，弹窗这条路上其他页面和网络都无法触发（PWA 走上面的 bridge）；打开弹窗或重载只更新每家银行的状态，不会开始读取。Amex 一次读一个地区；`login_expired` 的银行仍要 owner 自己已登录的标签页；不登录、不读取代码。因为 owner 在场，读取照常在银行页面显示读取引导，插件自己打开的银行标签页读完也不关闭、不切走。读取中按钮不可用，弹窗显示每家银行的结果。发布包没有这个按钮。
 - **用哪个标签页：** 读取前先确认已登录的标签页，判断规则和卡片发现相同，所以卡片列在磁贴、链接或行里的页面也算。上次读取成功的银行，确认不了时会打开银行的普通入口，Amex US 的入口是登录页。
 - **弹窗说明原因：** 弹窗列出每家银行这次会不会读以及原因，用三种语言显示：`disconnected`、`no_tab`、`signed_out`、`other_region`、`no_cards_found`、`check_failed`、`amex_turn`、`ready`、`reading`。
 - **失败时：** 登录过期显示 `login_expired`，不提问，也不再打开登录页，owner 下次自己登录后再点“现在读取”。其他失败（验证、拒绝、加载错误、没有数据等）显示为失败，不会锁住这家银行，再点一次就重试。插件从不提交凭据。如果银行也拒绝插件，就标记为不支持，不再找别的办法。
 - **诊断：** 每次读取结束自动发到 `POST /api/dev/diagnostics`，存为 `.debug/plugin-diagnostics/latest.json` 和 `latest-run.json`，owner 不用导出。内容只有标签、取值形状和失败的步骤，以及各部分缺了哪些字段、为什么缺的计数，例如 `reward_not_seen`、`programme_unconfirmed` 或页面写了无需付款。这些计数不带卡号、名称或金额，每张卡只算一次。所有数字串都换成 `#`，服务器也拒收字符串里带数字的报告。本地服务没开时，报告留到下一次尝试再发（启动、打开弹窗、读取或每分钟的重载检查）。
 - **更新：** 重新运行构建命令即可。插件每分钟比对 `build-stamp.json`，发现新版本就在没有读取任务时自动重载，owner 不用打开扩展页。重载不会触发读取。升级后的第一次启动会清掉旧版定时刷新留下的设置。
 - **发布边界：** 这些功能都在 `extension-dev/`，发布包不打包这个目录。`audit-release.py` 发现相关文件名、标记或 manifest 项就会失败。
-- **和发布包的一致性：** `npm run check:dev-parity` 逐字节比对发布包里的每个文件和开发版，只允许短名单内的差异，已包含在 `check:release` 和 CI 里。开发版读银行的代码因此和发布包完全相同，差别只有：读取、诊断和重载这几个文件，其中 `dev-structure-report.js` 只在读取不完整或失败时注入银行页，用来生成脱敏报告；manifest 多了本机报告地址，没有 localhost content script，也不带 `dashboard.js`；弹窗换成“现在读取”；模型辅助解析改为由扩展直接调用服务商，不再经过本机服务，所以开发版和发布包一样可用，仍需在设置里添加密钥并勾选同意；localhost 依然只能接收报告，无法触发或影响读取；空钱包 `data.json` 按内容比对，因为两边的序列化工具不同。开发版读取不调用模型，这个分支在共享代码里，发布包里不会触发。
+- **和发布包的一致性：** `npm run check:dev-parity` 逐字节比对发布包里的每个文件和开发版，只允许短名单内的差异，已包含在 `check:release` 和 CI 里。开发版读银行的代码因此和发布包完全相同，差别只有：读取、诊断和重载这几个文件，其中 `dev-structure-report.js` 只在读取不完整或失败时注入银行页，用来生成脱敏报告；manifest 多了本机报告地址和开发版自己的 `key`（`devConnectorKey`，#1165），没有 localhost content script，也不带 `dashboard.js`；弹窗换成“现在读取”；模型辅助解析改为由扩展直接调用服务商，不再经过本机服务，所以开发版和发布包一样可用，仍需在设置里添加密钥并勾选同意；localhost 依然只能接收报告，无法触发或影响读取；空钱包 `data.json` 按内容比对，因为两边的序列化工具不同。开发版读取不调用模型，这个分支在共享代码里，发布包里不会触发。
 
 已知限制：读取时会切到银行标签页，结束后再切回；第一次读取一家还没有卡片记录的银行时，可能重新加载它的标签页。
 
 ## Citi US：本人真实读取和结构报告
 
-这一节写给 owner 本人。#23 里剩下两步 Citi US 只能由 owner 来做：用插件把每张 Citi 卡真实读一遍；在 Citi 页面上导出一份脱敏结构报告，把真实的无需付款或 AutoPay 写法带回来（#789）。两步都在 owner 自己的日常 Chrome 里做，页面只由插件自己的代码读取，Claude 不打开 Citi 页面。
+这一节写给 owner 本人。#23 里剩下两步 Citi US 只能由 owner 来做：把每张 Citi 卡真实读一遍；在 Citi 页面上导出一份脱敏结构报告，把真实的无需付款或 AutoPay 写法带回来（#789）。两步都在 owner 自己的日常 Chrome 里做，页面只由插件自己的代码读取，Claude 不打开 Citi 页面。
 
-**1. 构建一个提供 Citi US 的开发版**
+路线（#1202）：本机 PWA（`CARDYBARA_ALL_BANKS=1` 构建，跑在 loopback）加开发版 connector。不再用弹窗的“现在读取”，也不用插件自己的钱包页（#1119 会把这两个入口去掉）。下面的 PWA 命令在本 worktree 里跑过（`build:dev-extension` 会写到 owner 的 `~/.cardybara`，由 owner 自己跑）：构建成功，预览在 `http://127.0.0.1:8776` 返回 200，构建产物含 Citi US。
+
+**1. 构建并启动**
 
 ```sh
-CARDYBARA_ALL_BANKS=1 npm run build:dev-extension
+CARDYBARA_ALL_BANKS=1 npm run build:dev-extension   # connector，输出到 ~/.cardybara/dev-connector
+CARDYBARA_ALL_BANKS=1 npm run build:web             # PWA，输出到 dist/web
+npm run preview -- --mode web                       # 在 http://127.0.0.1:8776 提供 dist/web
 ```
 
-按上一节加载 `~/.cardybara/dev-extension`。已经加载过的不用重新加载，插件一分钟内会自己重载。同时开着 `npm run dev`，读取结束后的诊断才能收到（`.debug/plugin-diagnostics/latest.json`）。
-
-- **beta 包为什么不行：** `release.json` 的 `banks` 只有 `["Chase","Amex US"]`，发布包和不带变量构建的开发版都只提供这两家：钱包和弹窗里没有 Citi US，worker 也会以 `bank_not_offered` 拒绝连接。PR #799 原来写的“开发版或 beta 版”不对，已在 #799 正文里改正，以这里为准。
-- **`npm run dev` 本身**不按 `release.json` 限定，本地钱包里也有 Citi US。但它用的是专用 Chrome（见“本地真实采集”），不是插件自己的路线，所以这一节的真实读取不用它，只靠它接收诊断。
-- 之后如果不带 `CARDYBARA_ALL_BANKS=1` 重新构建，插件重载后 Citi US 又会消失。做完 Citi 前，每次构建都带上这个变量。
+- connector 按上一节加载 `~/.cardybara/dev-connector`；已经加载过的不用重新加载，插件一分钟内会自己重载。
+- 预览命令要带 `--mode web`：`npm run preview` 默认看 `dist`，而 `build:web` 写的是 `dist/web`，不带的话打不开页面。端口 8776 被占用时不会换端口。
+- 两个构建都要带 `CARDYBARA_ALL_BANKS=1`。PWA 不带时，“银行连接”里没有 Citi US；connector 不带时，worker 以 `bank_not_offered` 拒绝。之后如果不带这个变量重新构建，Citi US 又会消失，做完 Citi 前每次构建都带上。
+- **为什么不用 `https://cardybara.dev`：** 它是发布范围的构建，`release.json` 的 `banks` 只有 `["Chase","Amex US"]`，没有 Citi US 的连接入口，connector 的发布范围也不提供。PR #799 原来写的“开发版或 beta 版”不对，以这里为准。
+- **`npm run dev` 不是这条路：** 它不按 `release.json` 限定，本地钱包里也有 Citi US，但它走的是专用 Chrome 的采集（见“本地真实采集”），不经过插件，所以这一节的真实读取不用它。它和预览共用 8776 端口，不能同时开；因此这条路上 `.debug/plugin-diagnostics/latest.json` 收不到自动诊断（读取报告靠下面第 3 步在 PWA 里保存）。
+- **回环页面怎么找到 connector：** 开发版的 id 固定（#1165），PWA 构建里已带上它；开发版 connector 的 bridge 只回答 `externally_connectable` 列出的页面，其中有 `http://127.0.0.1/*` 和 `http://localhost/*`。要用 `http://127.0.0.1:8776` 或 `http://localhost:8776` 打开。
+- 这条路在合成页面上的回归是 `tests/connector-bridge-citi-chrome.test.mjs`（真实 Chrome，只用合成 Citi 页面，不碰真实银行）。它是 Chrome 套件，按 `tests/check-citi-subset.test.mjs` 的规定不进 `check:citi`，只在 `npm run test:web` 里跑；改了 Citi 读取或 bridge 后另外单独跑 `node scripts/run-test-files.mjs tests/connector-bridge-citi-chrome.test.mjs`。`check:citi` 含 `tests/connector-recipes.test.mjs`。真实 Citi 页面仍要 owner 来读。
 
 **2. 读取，然后逐卡核对**
 
-自己登录 Citi，打开卡片总览，点插件弹窗里的“现在读取”。第一次也可以在钱包“银行连接”页点 Citi 卡片上的“连接银行”，钱包里这家银行显示为 Citi。读完后，在钱包里逐张打开 Citi 卡，跟 Citi 页面上同一张卡对比下面这些字段：
+在日常 Chrome 里自己登录 Citi，停在账户总览页。同一个 Chrome 打开 `http://127.0.0.1:8776`，进入“银行连接”：第一次点 Citi US 的“连接银行”，之后点该卡的“刷新所属银行”（弹窗的“现在读取”只作为过渡保留，#1119 会去掉，不要用）。读完后，在 PWA 里逐张打开 Citi 卡，跟 Citi 页面上同一张卡对比下面这些字段：
 
-| Citi 页面 | 钱包里看哪里 |
+| Citi 页面 | PWA 里看哪里 |
 | --- | --- |
 | Current Balance | 卡片详情“余额” |
 | Available Credit | 卡片详情“可用额度” |
@@ -74,14 +82,14 @@ CARDYBARA_ALL_BANKS=1 npm run build:dev-extension
 
 - 页面写了无需付款时，最低还款和还款日没有值是对的，卡片上应显示还款状态；余额和账单金额仍要读到。
 - 积分（ThankYou、AAdvantage 等）不在 MVP 范围，应显示为“此版本不采集”。如果显示了数值，按不一致记录。
-- **记录不一致时不写金额：** 只写第几张卡（按钱包顺序，例如“第 2 张”）、哪个字段、哪种不一致（缺失、值不同、日期不同、把可用额度当成了余额等），以及 Citi 页面上这个字段的标签原文（数字换成 `#`）。不写金额、尾号、卡名，不截图。
+- **记录不一致时不写金额：** 只写第几张卡（按 PWA 里的顺序，例如“第 2 张”）、哪个字段、哪种不一致（缺失、值不同、日期不同、把可用额度当成了余额等），以及 Citi 页面上这个字段的标签原文（数字换成 `#`）。不写金额、尾号、卡名，不截图。
 
 **3. 导出脱敏结构报告**
 
 最好在至少一张 Citi 卡的页面上写着无需付款或 AutoPay 时读取。从卡片总览开始读就行，插件会逐张打开卡片详情页：
 
-- **读取不完整时**（部分失败、失败，或某张卡缺账单字段）：钱包“银行连接”页的 Citi 卡片上会出现“生成问题报告”。看完整份 JSON 后自己点“保存报告”。同一次读取的页面结构也会自动写进 `.debug/plugin-diagnostics/latest.json`。
-- **读取完整时**不会出现这个按钮，说明钱包已经认出了那句无需付款的写法，这本身就是确认。如果仍然想要页面结构：在“本地真实采集”的专用 Chrome 里打开同一页，运行 `npm run diagnose:bank`，报告写到 `.debug/structure/`。如果 Citi 拒绝了专用 Chrome，就不要用这条路，只用文字描述那句写法（不带金额）。
+- **读取不完整时**（部分失败、失败，或某张卡缺账单字段）：PWA “银行连接”页的 Citi 卡片上会出现“生成问题报告”。看完整份 JSON 后自己点“保存报告”，保存下来的文件就是下面 `npm run debug:bank -- --report <文件>` 要的那份。
+- **读取完整时**也会出现这个按钮：Citi US 还没在真实账户上验证，所以读完整后“生成问题报告”旁边仍会有一行提示（“这家银行还没在真实账户上验证，可以保存页面结构帮助核对”）。照常看完整份 JSON、点“保存报告”；无需付款或 AutoPay 的写法在对应 `card-N` 的页面行里，这样在平时用的 Chrome 里也能带回结构，不必走 `npm run diagnose:bank`。报告内容和脱敏方式与读取不完整时相同，不会自动发送。如果报告里还是找不到那句写法，就只用文字描述那句写法（不带金额）。
 - **报告记录哪些页：** 插件内的“生成问题报告”记录读取开始时的那一页（通常是卡片总览，在 `structure.rows`），以及这次读取打开的每张卡的详情页（Citi US 的卡片 dashboard，BOA 同理，在 `structure.cards`，#890）。详情页按这次读取打开的顺序记为 `card-1`、`card-2`……，不带尾号和卡名；最多保留 6 页、每页 300 行，超出时先丢最早的，整份报告有大小上限。所以只出现在详情页的无需付款或 AutoPay 写法，应该能在对应 `card-N` 下面找到。`npm run debug:bank -- --report <文件>` 会为每个 `card-N` 各写一个失败 fixture，文件名以 `-card-N` 结尾（`report-citi-us-<时间>-card-1.json`，来自 `card-1` 页的内容，`expected` 是该卡 `cards` 里 missing 的字段，对不上时是 `balance: __fill__`）；不带 `-card-N` 的那个仍是卡片总览页的 fixture。Citi US、BOA、SC HK 的 fixture 带 `billingRules: true`（和手写样本一致，经 `issuerBilling` 读取，#1091）：`expected` 用 `due`、`statementDate`（Citi US 页面有 `Statement closing` 时）、`paymentStatus`（页面有无需付款写法时）这些键，也要把该页读到的 `balance`、`minimum` 等字段一并填上，否则回放会报多出的字段；日期写 ISO，`paymentStatus` 写页面上那句原文。Chase 和 Amex 仍用原来的 `parseAccount` 格式。每张卡的 fixture 按该卡详情页填预期值。`diagnose:bank` 那条路仍只记录专用 Chrome 当前停在的一页。如果报告里还是找不到那句写法，就用文字描述（不带金额），并说明是第几张卡。
 - **报告应该是什么样：** 标签、通用词和月份名原样保留，例如 `No payment is required`、`AutoPay is on`、`Statement closing Dec ##, ####`；数字一律是 `#`，卡名、人名等词表外的词是 `[word]`。和通用词同名的卡名可能留下，发出前自己再看一遍。
 - 这份报告（或文字描述）就足够在后续 PR 里写一个合成 fixture，不需要真实金额。报告只在本机 `.debug/` 里，不进 Git，也不贴进 issue。

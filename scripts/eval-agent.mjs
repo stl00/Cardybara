@@ -2,7 +2,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {performance} from 'node:perf_hooks';
-import {withSyntheticTripCancellation,payCashProtectionCases,flightProtectionCases,stayCases,context,referenceContext,retrievalCases,liveCases,publicRuleCases,planCases,cycleCases,ledgerCases,biltSwitchCases,planGroundingCases,decisionCases,actionClaimCases,actionClaimControls,tripCases,tripPointsCases,flightCompareCases,stayCompareCases,tripCashCases} from '../evals/fixtures.mjs';
+import {withSyntheticTripCancellation,payCashProtectionCases,flightProtectionCases,stayCases,context,referenceContext,retrievalCases,liveCases,publicRuleCases,planCases,cycleCases,ledgerCases,biltSwitchCases,planGroundingCases,decisionCases,actionClaimCases,actionClaimControls,tripCases,tripPointsCases,flightCompareCases,currencyCompareCases,stayCompareCases,tripCashCases} from '../evals/fixtures.mjs';
 import {searchBenefitKnowledge} from '../src/benefitSearch.js';
 import {queryKnowledge} from '../src/knowledge.js';
 import {matchCardProduct} from '../src/productCatalog.js';
@@ -41,8 +41,8 @@ if(!live){
   check(c.id,{expected:c.check(r)},{choice:r.choice?.kind,certainty:r.choice?.certainty||null});
  }
  for(const c of publicRuleCases){
-  const result=runWalletTool({id:c.id,function:{name:'get_card_rules',arguments:JSON.stringify(c.args)}},context);
-  const rule=result.rules.find(r=>!c.role||r.terms.cardholderRole===c.role);
+  const result=runWalletTool({id:c.id,function:{name:'get_card_rules',arguments:JSON.stringify(c.args)}},{...context,...(c.day?{day:c.day}:{})});
+  const rule=result.rules.find(r=>(!c.role||r.terms.cardholderRole===c.role)&&(!c.terms.spendCategory||r.terms.spendCategory===c.terms.spendCategory));
   check(c.id,{found:!!rule,terms:!!rule&&Object.entries(c.terms).every(([key,value])=>rule.terms[key]===value),sourced:!!rule?.sources.some(s=>s.url),regional:result.rules.every(r=>r.cards.every(card=>card.region===c.args.region))});
  }
  for(const c of planCases){
@@ -129,6 +129,15 @@ if(!live){
   check(c.id,{verdictFromCode:(row?.cheaper||row?.status)===c.verdict,goodAnswerGrounded:issues(c.good)===0,inventedFareCaught:issues(c.bad)>0,
    // #812: with a stated count, the totals come from code and the answer quotes them; per-person figures read as the trip are caught.
    ...(c.args.travellers?{travellersFromCode:r.travellers?.count===c.args.travellers&&row?.pointsSpent===r.travellers.total.milesNeeded,nonEnglishQuestion:!/^[\x00-\x7f]*$/.test(c.question)}:{}),...(c.payCard?{payCardFromCode:r.payCash?.choice?.card===c.payCard,goodNamesPayCard:c.good.includes(r.payCash?.choice?.card||'\0')}:{})});
+ }
+ // #1287: cross-currency comparison. The tool result says no rate is available; the good answer says so in the user's language and
+ // converts nothing, and the answer that converts with its own rate is caught.
+ for(const c of currencyCompareCases){
+  const r=runWalletTool({id:c.id,function:{name:'plan_flight',arguments:JSON.stringify(c.args)}},{...context,day:'2026-11-16'}),row=r.cashComparison?.rows.find(x=>x.partner==='Delta SkyMiles'),evidence=[r,r.credits,r.transfers,r.cashComparison,r.payCash];
+  const issues=text=>answerGrounding(text,evidence).issues.filter(i=>i.code==='unsupported_number').length;
+  const saysNoRate=t=>/no exchange rate|没有可用的汇率|沒有可用的匯率/.test(t);
+  check(c.id,{verdictFromCode:row?.status==='currency-mismatch',noteSaysNoRate:/no exchange rate is available/.test(row?.note||''),goodSaysNoRate:saysNoRate(c.good),goodAnswerGrounded:issues(c.good)===0,
+   ownRateCaught:issues(c.bad)>0,badNeverSaysNoRate:!saysNoRate(c.bad)});
  }
  const certain=t=>/\b(definitely|guaranteed|certainly|for sure|will cover)\b|一定|肯定|保证|保證/i.test(t);
  for(const c of stayCompareCases){

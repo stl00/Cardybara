@@ -70,6 +70,17 @@ export const PROVENANCE = new RegExp([
 const noProvenance = rows => [{name: 'no provenance on a row or the heading', in: `${rows},.page-heading`, rows, phrase: PROVENANCE.source}];
 const DATA_SOURCE_CLOSED = [{name: 'data source collapsed', collapsed: '.card-data-source'}];
 const LEDGER_AMOUNTS = '.wallet-ledger-figures,.wallet-ledger-offcycle';
+// Credits since the ledger moved behind its Ledger button: the work list starts on the first screen. Its rows' facts line
+// (cap · period end · next cycle) is data, like the ledger amounts, and the buttons in a row count against buttonsPerRow,
+// not against the screen's `buttons`, which keeps for the page's own controls (Ledger, ⋯, Filter).
+const CREDIT_DATA = LEDGER_AMOUNTS + ',.credit-row-facts';
+const CREDIT_ROWS = '.credit-row';
+// #1288: the Ledger panel behind the Credits page's Ledger button (bottom sheet on a phone, side panel at desktop width),
+// header included. Its figures, the per-currency totals too, are data. Every count was 0 when first measured (2026-12-20,
+// before any change); paragraphs is 0, so one always-on caveat line fails.
+const LEDGER = {mode: 'enforce', within: '.wallet-ledger-drawer.ant-drawer-open .ant-drawer-section', paragraphExclude: LEDGER_AMOUNTS + ',.wallet-ledger-totals',
+  budget: {buttons: 4, tags: 2, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
+  baseline: {buttons: 0, tags: 0, alerts: 0, paragraphs: 0, primaries: 0, unnamed: 0}};
 
 export const SCREENS = [
   {
@@ -88,10 +99,11 @@ export const SCREENS = [
     baseline: {buttons: 7, tags: 6, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
   },
   {
-    id: 'credits', label: 'Credits', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', filters: '.credit-filters [role="group"]', paragraphExclude: LEDGER_AMOUNTS,
+    id: 'credits', label: 'Credits', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', buttonExclude: CREDIT_ROWS, filters: '.credit-filters [role="group"]', paragraphExclude: CREDIT_DATA,
     budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, paragraphs: 1, buttons: 4, primaries: 1, unnamed: 0},
     baseline: {tagsPerRow: 4, buttonsPerRow: 2, filterRows: 2, alerts: 0, paragraphs: 5, buttons: 1, primaries: 0, unnamed: 0},
   },
+  {id: 'ledger', label: 'Credit ledger', ...LEDGER},
   {
     id: 'rewards', label: 'Rewards', mode: 'enforce', within: '.app-content',
     budget: {paragraphs: 0, alerts: 1, buttons: 4, primaries: 1, unnamed: 0},
@@ -166,11 +178,13 @@ export const SCREENS = [
     mustNotShow: DATA_SOURCE_CLOSED,
   },
   {
-    id: 'credits-busy', label: 'Credits, busy', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', filters: '.credit-filters [role="group"]', paragraphExclude: LEDGER_AMOUNTS,
+    id: 'credits-busy', label: 'Credits, busy', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', buttonExclude: CREDIT_ROWS, filters: '.credit-filters [role="group"]', paragraphExclude: CREDIT_DATA,
     budget: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, paragraphs: 1, buttons: 4, primaries: 1, unnamed: 0},
     baseline: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 8, buttons: 1, primaries: 0, unnamed: 0},
     mustNotShow: noProvenance('.credit-row'),
   },
+  // #1288: the busy wallet has cards with no fee date, so the panel shows their ⓘ.
+  {id: 'ledger-busy', label: 'Credit ledger, busy', ...LEDGER},
 ];
 
 const extension = (route, mode, baseline) => {
@@ -207,6 +221,7 @@ const ZH_BASELINE = {
   wallet: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 4, primaries: 1, unnamed: 0},
   drawer: {buttons: 2, tags: 0, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
   credits: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 0, buttons: 1, primaries: 0, unnamed: 0},
+  ledger: {buttons: 0, tags: 0, alerts: 0, paragraphs: 0, primaries: 0, unnamed: 0},
   rewards: {paragraphs: 0, alerts: 0, buttons: 1, primaries: 0, unnamed: 0},
   guide: {alerts: 0, paragraphs: 0, buttons: 0, primaries: 0, unnamed: 0},
   catalog: {alerts: 0, paragraphs: 0, buttons: 0, primaries: 0, unnamed: 0},
@@ -219,6 +234,7 @@ const ZH_BASELINE = {
   'wallet-busy': {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 4, primaries: 1, unnamed: 0},
   'drawer-busy': {buttons: 2, tags: 1, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
   'credits-busy': {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 0, buttons: 1, primaries: 0, unnamed: 0},
+  'ledger-busy': {buttons: 0, tags: 0, alerts: 0, paragraphs: 0, primaries: 0, unnamed: 0},
 };
 const chinese = phone => ({...phone, id: phone.id + '-zh', label: phone.label + ', zh-CN', route: phone.id, language: 'zh-CN', baseline: ZH_BASELINE[phone.id],
   ...(phone.mustShow && {mustShow: phone.mustShow.map(m => ({...m, tag: m.tag === OVERDUE_TAG ? OVERDUE_TAG_ZH : m.tag}))})});
@@ -230,18 +246,21 @@ const desktop = (route, baseline, mode = 'enforce') => {
   return {...phone, id: 'desktop-' + route, label: phone.label + ', web 1280x800', route, runtime: 'desktop', mode, baseline,
     ...(mirror?.mustNotShow && {mustNotShow: mirror.mustNotShow})};
 };
-// The four left in report were over budget when first measured; #1170 brings them within it.
+// Four of these were over budget when first measured (2026-12-14, recorded below); #1170 brought them within it and they enforce.
 SCREENS.push(
   desktop('overview', {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0}),
-  desktop('wallet', {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 5, primaries: 1, unnamed: 0}, 'report'),
+  desktop('wallet', {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 5, primaries: 1, unnamed: 0}),
   desktop('drawer', {buttons: 3, tags: 0, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0}),
   desktop('credits', {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 1, buttons: 4, primaries: 1, unnamed: 0}),
+  desktop('ledger', {buttons: 0, tags: 0, alerts: 0, paragraphs: 0, primaries: 0, unnamed: 0}),
   desktop('rewards', {paragraphs: 0, alerts: 0, buttons: 2, primaries: 0, unnamed: 0}),
   desktop('advisor', {alerts: 0, paragraphs: 1, buttons: 4, primaries: 1, filterRows: 1, unnamed: 0}),
-  desktop('settings', {buttons: 8, tags: 3, alerts: 1, paragraphs: 0, tagsPerRow: 1, buttonsPerRow: 0, primaries: 1, unnamed: 0}, 'report'),
-  desktop('overview-busy', {buttons: 6, tags: 3, alerts: 2, paragraphs: 1, primaries: 1, unnamed: 0}, 'report'),
+  desktop('settings', {buttons: 8, tags: 3, alerts: 1, paragraphs: 0, tagsPerRow: 1, buttonsPerRow: 0, primaries: 1, unnamed: 0}),
+  // #1182: the account panel at desktop width carries the use-on-phone entry (steps behind an ⓘ); baseline recorded 2026-12-19 with the steps in the open (2 paragraphs).
+  desktop('account', {alerts: 0, paragraphs: 2, buttons: 5, primaries: 0, unnamed: 0}),
+  desktop('overview-busy', {buttons: 6, tags: 3, alerts: 2, paragraphs: 1, primaries: 1, unnamed: 0}),
   desktop('credits-busy', {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 1, paragraphs: 1, buttons: 2, primaries: 0, unnamed: 0}),
-  {id: 'desktop-connections', label: 'Bank connections, no connector, web 1280x800', route: 'connector-install', runtime: 'desktop', mode: 'report', within: '.app-content',
+  {id: 'desktop-connections', label: 'Bank connections, no connector, web 1280x800', route: 'connector-install', runtime: 'desktop', mode: 'enforce', within: '.app-content',
     budget: {alerts: 1, paragraphs: 1, buttons: 6, primaries: 1, unnamed: 0},
     baseline: {alerts: 0, paragraphs: 3, buttons: 5, primaries: 2, unnamed: 0}},
 );

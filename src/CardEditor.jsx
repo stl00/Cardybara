@@ -1,16 +1,18 @@
 import React,{useEffect,useState} from 'react';
 import {useBackLayer} from './backLayer.js';
-import {Alert,App,Button,Descriptions,Flex,Form,Input,Modal,Select,Space,Tag,Typography} from 'antd';
+import {Alert,App,Button,Checkbox,Descriptions,Flex,Form,Input,Modal,Select,Space,Tag,Typography} from 'antd';
 import NumberInput from './NumberInput.jsx';
 import {t,useI18n} from './i18n';
 import {BankIdentity,RegionLabel} from './Identity';
 import {CARD_EDITS_KEY,readCardEdits,withCardEdit,regionBanks,validCardName,cleanBill} from './cardEdits.js';
 import {anniversaryPeriod,cleanFeeDate,feeDateText} from './feeDate.js';
 import {profileForCard} from './benefitRules.js';
+import {isTrackableCredit} from './knowledge.js';
 import {matchCardProduct} from './productCatalog.js';
 import {withCardProductChoice} from './cardProductChoice.js';
 import {loadCardProductChoices,saveCardProductChoices} from './CardProductPicker.jsx';
 import {walletDay} from './personalBenefits.js';
+import {datesPatch,localToday} from './closedCardForm.js';
 import {writeStored} from './walletStorage.js';
 const {Text,Paragraph}=Typography;
 export const CARD_EDITS_CHANGE='cardybara-card-edits-change';
@@ -40,7 +42,7 @@ export function renameCard(card,name,{onManualEdit}){
 }
 /** Credits on this card that reset on the account anniversary and are in force today. */
 export function anniversaryCredits(card,asOf=walletDay()){
- return (profileForCard(card)?.benefits||[]).filter(b=>['credit','promo'].includes(b.category)&&['account-anniversary','fee-month-year'].includes(b.period)&&!b.applicability&&!(b.validFrom&&b.validFrom>asOf)&&!(b.validThrough&&b.validThrough<asOf));
+ return (profileForCard(card)?.benefits||[]).filter(b=>isTrackableCredit(b)&&['account-anniversary','fee-month-year'].includes(b.period)&&!b.applicability&&!(b.validFrom&&b.validFrom>asOf)&&!(b.validThrough&&b.validThrough<asOf));
 }
 /**
  * Month and day, and the year only if the user knows it. Empty means not set: nothing is filled in for the
@@ -64,7 +66,7 @@ export function CardEditSection({card,cards,onSave,onManualEdit,openFeeDate=fals
  const period=anniversaryPeriod(card.feeDate,day),banks=manual?regionBanks(card.detected?.bank??card.bank):[];
  const save=patch=>{try{if(!saveCardEdits(withCardEdit(loadCardEdits(),card,patch)))return false;onSave?.();return true;}catch{message.error(t('保存失败，刚才的设置没有生效。'));return false;}};
  const reset=field=>{if(save({[field]:null}))message.success(t('已恢复为银行读取的值。'));};
- const edit=()=>{form.setFieldsValue({name:card.name,tail:card.tail||'',bank:card.bank,feeDate:card.feeDate||null});setOpen(true);};
+ const edit=()=>{form.setFieldsValue({name:card.name,tail:card.tail||'',bank:card.bank,feeDate:card.feeDate||null,openedOn:card.openedOn||'',bonusOn:card.bonusOn||'',closedOn:card.closed?.on||'',closedUnknown:!!card.closed&&!card.closed.on});setOpen(true);};
  // Arriving from a credit row that asks for the fee date opens the editor straight away, once per card.
  useEffect(()=>{if(openFeeDate&&!card.feeDate)edit();},[openFeeDate,card.id]);
  const submit=async()=>{
@@ -79,12 +81,14 @@ export function CardEditSection({card,cards,onSave,onManualEdit,openFeeDate=fals
   for(const f of ['name','tail','bank'])if(f in patch&&card.detected?.[f]===patch[f])patch[f]=null;
   // A manual card's own facts are edited where the wallet keeps the card; only its fee date is an overlay.
   const own=manual?Object.fromEntries(['name','tail','bank'].filter(f=>f in patch).map(f=>[f,patch[f]??card.detected?.[f]??card[f]])):{};
-  const overlay=manual?('feeDate' in patch?{feeDate:patch.feeDate}:{}):patch;
+  // The dates are always overlays, whoever reads the card.
+  const dates=datesPatch(card,{closedOn:v.closedOn,unknown:v.closedUnknown,openedOn:v.openedOn,bonusOn:v.bonusOn});
+  const overlay={...(manual?('feeDate' in patch?{feeDate:patch.feeDate}:{}):patch),...dates};
   setBusy(true);
   try{
    if(Object.keys(own).length&&onManualEdit(card,own)===false)return;
-   if(!Object.keys(overlay).length||save(overlay)){setOpen(false);if(Object.keys(patch).length)message.success(t(card.bank!==(own.bank??card.bank)?'卡片信息已保存；换了地区，请重新选择卡种。':'卡片信息已保存。'));}
-  }catch(e){message.error(t(e.message==='duplicate_card'?'这家银行的同一尾号卡片已经在钱包里。':'保存失败，刚才的设置没有生效。'));}finally{setBusy(false)}
+   if(!Object.keys(overlay).length||save(overlay)){setOpen(false);if(Object.keys(patch).length||Object.keys(dates).length)message.success(t(card.bank!==(own.bank??card.bank)?'卡片信息已保存；换了地区，请重新选择卡种。':'卡片信息已保存。'));}
+  }catch(e){message.error(t(e.message==='duplicate_card'?'这家银行的同一尾号卡片已经在钱包里。':/^invalid_card_(closed|opened|bonus)$/.test(e.message)?'日期不对：不能晚于今天，销卡日期也不能早于开卡日期。':'保存失败，刚才的设置没有生效。'));}finally{setBusy(false)}
  };
  const [billOpen,setBillOpen]=useState(false),[billForm]=Form.useForm(),mb=card.manualBill||{};
  useBackLayer(open,()=>setOpen(false));useBackLayer(billOpen,()=>setBillOpen(false));
@@ -104,6 +108,9 @@ export function CardEditSection({card,cards,onSave,onManualEdit,openFeeDate=fals
   <Descriptions size="small" column={1} title={t('卡片信息')} extra={<Button size="small" onClick={edit}>{t('编辑卡片信息')}</Button>} items={[
    {key:'name',label:t('显示名称'),children:<Flex align="center" wrap gap={4}><Text>{card.name}</Text>{!manual&&set('name')&&<UserTag/>}{resetLink('name')}</Flex>},
    {key:'tail',label:t('尾号'),children:<Flex align="center" wrap gap={4}><Text>{card.tail?`•••• ${card.tail}`:t('待识别')}</Text>{!manual&&set('tail')&&<><UserTag/><Text type="secondary">{t('银行显示：{0}',[card.detected.tail?`•••• ${card.detected.tail}`:t('待识别')])}</Text></>}{resetLink('tail')}</Flex>},
+   {key:'opened',label:t('开卡日期'),children:card.openedOn?<Text>{card.openedOn}</Text>:<Text type="secondary">{t('未设置')}</Text>},
+   {key:'bonus',label:t('开卡奖励入账日'),children:card.bonusOn?<Text>{card.bonusOn}</Text>:<Text type="secondary">{t('未设置')}</Text>},
+   ...(card.closed?[{key:'closed',label:t('销卡日期'),children:card.closed.on?<Text>{card.closed.on}</Text>:<Text type="secondary">{t('日期不记得')}</Text>}]:[]),
    {key:'region',label:t('地区'),children:<RegionLabel region={card.region}/>},
    {key:'fee',label:t('年费日'),children:<Flex align="center" wrap gap={4}>{card.feeDate?<><Text>{feeDateText(card.feeDate)}</Text><UserTag/></>:<><Text type="secondary">{t('未设置')}</Text><Button className="fee-date-set" size="small" type="link" onClick={edit}>{t('去设置')}</Button></>}</Flex>},
   ]}/>
@@ -130,6 +137,9 @@ export function CardEditSection({card,cards,onSave,onManualEdit,openFeeDate=fals
     <Form.Item name="tail" label={t('卡片尾号（4 或 5 位）')} dependencies={['bank']} rules={[{required:!!(card.detected?.tail??card.tail),pattern:/^\d{4,5}$/,message:t('请填写 4 或 5 位数字，不要填写完整卡号。')},({getFieldValue})=>({validator:(_,v)=>v&&tailTaken(getFieldValue('bank')||card.bank,v)?Promise.reject(Error(t('这家银行的同一尾号卡片已经在钱包里。'))):Promise.resolve()})]}><Input inputMode="numeric" maxLength={5} autoComplete="off"/></Form.Item>
     {manual&&banks.length>1&&<Form.Item name="bank" label={t('地区')}><Select options={banks.map(b=>({value:b,label:<BankIdentity bank={b}/>}))}/></Form.Item>}
     <Form.Item name="feeDate" label={t('年费日（持卡周年日）')} rules={[feeDateRule]} extra={t('每张卡只填这一个日期：周年福利、年费提醒和持卡成本都按它计算。银行页面不显示年费日，按你的账单或年费扣款记录填写；不知道可以留空。')}><FeeDateInput/></Form.Item>
+    <Form.Item name="openedOn" label={t('开卡日期')} extra={t('不知道可以留空。')}><Input type="date" max={localToday()}/></Form.Item>
+    <Form.Item name="bonusOn" label={t('开卡奖励入账日')}><Input type="date" max={localToday()}/></Form.Item>
+    {card.closed&&<><Form.Item noStyle shouldUpdate={(a,b)=>a.closedUnknown!==b.closedUnknown}>{({getFieldValue})=><Form.Item name="closedOn" label={t('销卡日期')}><Input type="date" max={localToday()} disabled={!!getFieldValue('closedUnknown')}/></Form.Item>}</Form.Item><Form.Item name="closedUnknown" valuePropName="checked"><Checkbox>{t('不记得')}</Checkbox></Form.Item></>}
    </Form>
   </Modal>
  </div>;

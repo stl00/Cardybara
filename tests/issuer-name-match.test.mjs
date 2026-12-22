@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {matchCardProduct,cardProducts,productCore} from '../src/productCatalog.js';
 
 // #800: a card's product is recognised whether or not its name carries the issuer (all names here are public catalogue names).
-const PREFIX={'Capital One':'Capital One','Discover':'Discover','U.S. Bank':'U.S. Bank','Wells Fargo':'Wells Fargo','Bilt':'Bilt','Chase':'Chase','Citi US':'Citi','BOA':'Bank of America','Amex US':'American Express','Barclays':'Barclays'};
-const LEAD={'Capital One':/^capital one\s+/i,'Discover':/^discover\s+/i,'U.S. Bank':/^u\.s\. bank\s+/i,'Wells Fargo':/^wells fargo\s+/i,'Bilt':/^bilt\s+/i,'Chase':/^chase\s+/i,'Citi US':/^citi\s*\/?\s*/i,'BOA':/^bank of america\s+/i,'Amex US':/^american express\s+/i,'Barclays':/^barclays\s+/i};
+const PREFIX={'Capital One':'Capital One','Discover':'Discover','U.S. Bank':'U.S. Bank','Wells Fargo':'Wells Fargo','Bilt':'Bilt','Chase':'Chase','Citi US':'Citi','BOA':'Bank of America','Amex US':'American Express','Barclays':'Barclays','HSBC US':'HSBC'};
+const LEAD={'Capital One':/^capital one\s+/i,'Discover':/^discover\s+/i,'U.S. Bank':/^u\.s\. bank\s+/i,'Wells Fargo':/^wells fargo\s+/i,'Bilt':/^bilt\s+/i,'Chase':/^chase\s+/i,'Citi US':/^citi\s*\/?\s*/i,'BOA':/^bank of america\s+/i,'Amex US':/^american express\s+/i,'Barclays':/^barclays\s+/i,'HSBC US':/^hsbc\s+/i};
 const match=(bank,name,extra={})=>matchCardProduct({bank,region:'US',name,...extra});
 
 test('every US product of the known issuers matches with its issuer present, prefixed or removed',()=>{

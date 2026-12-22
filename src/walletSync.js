@@ -18,6 +18,7 @@
 //  - benefit and cost events: a union by id; a folded card's records move to the card that stayed (#1100);
 //  - reminder settings: field by field, the newer side on a tie;
 //  - bank readings (#416): per card and field, the later reading wins (src/bankReadings.js);
+//  - card offers (#1121): per card the later complete read replaces the list, a partial read never deletes (src/offerReadings.js);
 //  - point readings (#1001): per card and programme, the later reading wins (src/rewardReadings.js);
 //  - typed point balances (#775): per card and programme, the later entry wins, a cleared one included;
 //  - manual Plaid links (#803): by Plaid card key, the newer side on a tie, so an unlink on one device is honoured on
@@ -31,6 +32,7 @@ import {WALLET_FORMAT_VERSION,migrateWalletDocument} from './walletDocument.js';
 import {compactWalletWire,sortedLedgers} from './walletWire.js';
 import {mergeBankReadings} from './bankReadings.js';
 import {mergeRewardReadings} from './rewardReadings.js';
+import {mergeOfferReadings} from './offerReadings.js';
 import {mergeManualBalances} from './manualBalances.js';
 // plaidCards.js reaches this module back through plaidClient.js, so only its hoisted functions are used here.
 import {normalizePlaidLinks} from './plaidCards.js';
@@ -65,6 +67,33 @@ export function readSyncState(storage){
 const writeSyncState=(storage,s)=>storage.setItem(SYNC_STATE_KEY,JSON.stringify(s));
 /** Turns sync on or off for this device. Turning it off forgets the revision and the last synced copy. */
 export function setSyncOn(storage,on){writeSyncState(storage,on?{...readSyncState(storage),on:true}:{on:false,revision:0,base:null,changedAt:null});}
+
+// ---- which account this device last synced with (stl00/Cardybara#1179) -----------------------------------------------
+// A device-local marker, never part of the wallet document: a hash of the account (never the email) that this device last
+// synced with, kept through sign-out. It tells "a wallet that was never synced" (no marker) from "another account's
+// wallet" (a marker that names someone else), so the first round of a different account is not a silent union.
+export const SYNC_ACCOUNT_KEY='cardybara-sync-account-v1';
+/** SHA-256 of the lower-cased email with a fixed prefix, 32 hex characters; null when there is no email or no SubtleCrypto. */
+export async function hashAccount(email){
+ const e=String(email||'').trim().toLowerCase();
+ const subtle=globalThis.crypto?.subtle;
+ if(!e||!subtle)return null;
+ try{const d=await subtle.digest('SHA-256',new TextEncoder().encode('sync-account/'+e));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,32);}catch{return null}
+}
+/** `{last, separate}`: the account this device last synced with, and the account the user chose to keep apart from this wallet. */
+export function readSyncAccount(storage){
+ try{const v=JSON.parse(storage.getItem(SYNC_ACCOUNT_KEY));if(plain(v))return {last:typeof v.last==='string'?v.last:null,separate:typeof v.separate==='string'?v.separate:null};}catch{}
+ return {last:null,separate:null};
+}
+export const writeSyncAccount=(storage,patch)=>storage.setItem(SYNC_ACCOUNT_KEY,JSON.stringify({...readSyncAccount(storage),...patch}));
+export function sessionEmail(storage){try{const v=JSON.parse(storage.getItem(ACCOUNT_SESSION_KEY));return typeof v?.email==='string'?v.email:''}catch{return ''}}
+/** Records the signed-in account as the one this device syncs with. */
+export async function markSyncedAccount(storage){const h=await hashAccount(sessionEmail(storage));if(h)writeSyncAccount(storage,{last:h,separate:null});}
+/** True when this device last synced with a different account than `email`. No marker, or the same account: false. */
+export async function otherAccountSynced(storage,email){
+ const {last}=readSyncAccount(storage);if(!last)return false;
+ const h=await hashAccount(email);return !!h&&h!==last;
+}
 export function readSessionToken(storage){try{const v=JSON.parse(storage.getItem(ACCOUNT_SESSION_KEY));return typeof v?.token==='string'&&v.token?v.token:null;}catch{return null}}
 
 // ---- merge -------------------------------------------------------------------------------------------------------
@@ -124,7 +153,7 @@ function moveRecords(costEvents,benefitEvents,ids,moveId){
  }
  return {cost,benefit};
 }
-const SECTIONS=new Set(['formatVersion','walletCards','cardEdits','cardProducts','paymentMarks','pointValues','reminderSettings','favorites','personalBenefits','costLedger','bankReadings','cardMerges','plaidLinks','rewardReadings','manualBalances']);
+const SECTIONS=new Set(['formatVersion','walletCards','cardEdits','cardProducts','paymentMarks','pointValues','reminderSettings','favorites','personalBenefits','costLedger','bankReadings','cardMerges','plaidLinks','rewardReadings','manualBalances','offerReadings']);
 const snapshotOf=doc=>Object.fromEntries(Object.entries(doc).filter(([k])=>!SECTIONS.has(k)));
 
 /**
@@ -203,6 +232,7 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
   // Point balances follow the same rule per card and programme.
   rewardReadings:mergeRewardReadings(local.rewardReadings,remote.rewardReadings,id=>gone.has(id)?null:moveId(id)),
   manualBalances:mergeManualBalances(local.manualBalances,remote.manualBalances,id=>gone.has(id)?null:moveId(id)),
+  offerReadings:mergeOfferReadings(local.offerReadings,remote.offerReadings,id=>gone.has(id)?null:moveId(id)),
  });
 }
 
@@ -265,7 +295,7 @@ export function createWalletSync({transport,readLocal,applyLocal,storage,isOn,no
   if(refused)return refused;
   onStatus('syncing');
   try{
-   for(let i=0;i<MAX_ROUNDS;i++)if(await round(pushFirst&&i===0)){onStatus('synced');return 'synced';}
+   for(let i=0;i<MAX_ROUNDS;i++)if(await round(pushFirst&&i===0)){try{await markSyncedAccount(storage);}catch{/* the marker is a safeguard, never a reason to fail a sync */}onStatus('synced');return 'synced';}
    onStatus('error');return 'error';
   }catch(e){
    const code=e?.message==='signed_out'||e?.message==='wallet_format_newer'?e.message:e instanceof TypeError?'offline':'error';

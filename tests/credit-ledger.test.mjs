@@ -26,22 +26,22 @@ const by=(rows,id)=>rows.find(r=>r.cardId===id);
 const pick=l=>({available:l.available,used:l.used,unused:l.unused,skipped:l.skipped,notCaptured:l.notCaptured,open:l.open});
 
 test('card year: Platinum 2026-03-15..2027-03-14 matches the hand-computed totals',()=>{
- // Credits: Uber Cash 12x15=180, Uber One 120, airline 200 (the 2027 cycle), CLEAR 219 (2027), Resy 4x100, digital 12x25=300,
- // lululemon 4x75=300, Walmart+ 12x12.95=155.40, hotel 2x300 (calendar halves, #340) -> 2474.40. Used: 45+10+100. Unused: 5 (rest of July) + 15 (Sep). Skipped 15.
+ // Credits: Uber Cash 11x15+35 (December bonus, #1245)=200, Uber One 120, airline 200 (the 2027 cycle), CLEAR 219 (2027), Resy 4x100, digital 12x25=300,
+ // lululemon 4x75=300, Walmart+ 12x12.95=155.40, hotel 2x300 (calendar halves, #340) -> 2494.40. Used: 45+10+100. Unused: 5 (rest of July) + 15 (Sep). Skipped 15.
  // Not captured (ended, no mark): Uber Oct 15, Resy Q3 100, digital Apr-Oct 175, lululemon 2 quarters 150, Walmart 7x12.95=90.65 -> 530.65.
  const l=by(creditLedger([plat,csr],events,asOf,{basis:'card-year'}),'plat');
  assert.deepEqual(l.period,{start:'2026-03-15',end:'2027-03-14'});
- assert.deepEqual(pick(l),{available:2474.4,used:155,unused:20,skipped:15,notCaptured:530.65,open:1753.75});
+ assert.deepEqual(pick(l),{available:2494.4,used:155,unused:20,skipped:15,notCaptured:530.65,open:1773.75});
  assert.equal(l.credits.find(c=>c.ruleId.endsWith('.uber-cash')).cycles,12,'a monthly credit counts all 12 cycles');
  assert.equal(l.credits.find(c=>c.ruleId.endsWith('.resy')).cycles,4);
- assert.equal(l.annualFee,895);assert.deepEqual(l.netOfFee,{used:-740,available:1579.4});
+ assert.equal(l.annualFee,895);assert.deepEqual(l.netOfFee,{used:-740,available:1599.4});
 });
 test('calendar year: the same Platinum over 2026 matches the hand-computed totals',()=>{
  // Same marks over Jan-Dec 2026. Uber Cash adds Jan-Mar 45 not captured; airline 2026 cycle is the used 200.
  // Used 45+10+100+200=355. Not captured: Uber 15+45, Resy Q1+Q3 200, digital Jan-Oct 250, lululemon Q1-Q3 225, Walmart 10x12.95=129.50, hotel H1 300 (ended, no mark) -> 1164.50; hotel H2 300 stays open.
  const l=by(creditLedger([plat,csr],events,asOf,{basis:'calendar-year'}),'plat');
  assert.deepEqual(l.period,{start:'2026-01-01',end:'2026-12-31'});
- assert.deepEqual(pick(l),{available:2474.4,used:355,unused:20,skipped:15,notCaptured:1164.5,open:919.9});
+ assert.deepEqual(pick(l),{available:2494.4,used:355,unused:20,skipped:15,notCaptured:1164.5,open:939.9});
 });
 test('Sapphire Reserve totals for both bases, including a credit that starts mid-year',()=>{
  // Card year 2026-08-01..2027-07-31: travel 300 used; Lyft 12x10 (Sep, Oct used); DoorDash 10 monthly 15 (from Oct 2026), retail 12x20;
@@ -135,10 +135,10 @@ test('previous calendar year: window, nothing open, marks inside it count',()=>{
  const none=prev(plat,[],asOf,'calendar-year');
  assert.deepEqual(none.period,{start:'2025-01-01',end:'2025-12-31'});
  assert.equal(none.open,0);assert.equal(none.used,0);assert.equal(none.notCaptured,none.available,'no marks: all not captured, never used or missed');
- // Uber Cash Nov and Dec 2025, 15 each, marked used; a 2026 mark must not leak in.
+ // Uber Cash Nov 2025 (15) and Dec 2025 (35 with the December bonus), marked used; a 2026 mark must not leak in.
  const marks=[mark(plat,'uber-cash','2025-11-01','2025-11-30','used'),mark(plat,'uber-cash','2025-12-01','2025-12-31','used'),mark(plat,'uber-cash',...month('04',30),'used')];
  const l=prev(plat,marks,asOf,'calendar-year');
- assert.equal(l.used,30);assert.equal(l.notCaptured,cents(none.available-30));assert.equal(l.open,0);
+ assert.equal(l.used,50);assert.equal(l.notCaptured,cents(none.available-50));assert.equal(l.open,0);
  assert.equal(l.available,none.available);
 });
 const cents=x=>Math.round(x*100)/100;

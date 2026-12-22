@@ -2,6 +2,7 @@ import {benefitProfileView,benefitSourceView,hsbcRewardCashView,knowledgeManifes
 const data={profiles:benefitProfileView(),sources:benefitSourceView,hsbcRewardCash:hsbcRewardCashView};
 import {matchCardProduct} from './productCatalog.js';
 import {anniversaryPeriod,feeMonthPeriod} from './feeDate.js';
+export {isTrackableCredit} from './knowledge.js';
 export const benefitProfiles=data.profiles;
 export const benefitSources=data.sources;
 export const hsbcRewardCash=data.hsbcRewardCash;

@@ -62,6 +62,28 @@ function checkManualBalances(section, add) {
     for (const key of MANUAL_KEYS) if (!MANUAL_VALUES[key](row?.[key])) add(`account body carries a typed balance ${key} that is not an allowed value`);
   }
 }
+// Card offers (#1121): per bank and card, the list of the last complete read; merchant and value are short lines.
+const OFFER_CARD_KEYS = ['bank', 'card', 'readAt', 'offers'];
+const OFFER_KEYS = ['merchant', 'valueText', 'endDate', 'status', 'readAt', 'source'];
+const OFFER_VALUES = {
+  merchant: text(/^[^<>\u0000-\u001f]{1,80}$/),
+  valueText: text(/^[^<>\u0000-\u001f]{1,60}$/),
+  endDate: v => v === null || text(/^\d{4}-\d{2}-\d{2}$/)(v),
+  status: text(/^(?:added|available)$/),
+  readAt: text(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})$/),
+  source: text(/^[A-Za-z0-9_.:-]{1,60}$/),
+};
+function checkOffers(section, add) {
+  if (section === undefined) return;
+  if (section?.schema !== 1 || !Array.isArray(section.cards) || Object.keys(section).some(k => k !== 'schema' && k !== 'cards')) return add('account body carries an offer section that is not schema 1 cards');
+  for (const entry of section.cards) {
+    for (const key of Object.keys(entry ?? {})) if (!OFFER_CARD_KEYS.includes(key)) add(`account body carries an offer card key ${key}`);
+    for (const row of Array.isArray(entry?.offers) ? entry.offers : []) {
+      for (const key of Object.keys(row ?? {})) if (!OFFER_KEYS.includes(key)) add(`account body carries an offer key ${key}`);
+      for (const key of OFFER_KEYS) if (!OFFER_VALUES[key](row?.[key])) add(`account body carries an offer ${key} that is not an allowed value`);
+    }
+  }
+}
 export function checkAccountBody(body, {allowed = null} = {}) {
   const problems = [];
   let doc = body;
@@ -81,6 +103,7 @@ export function checkAccountBody(body, {allowed = null} = {}) {
   checkReadings(full?.bankReadings, message => problems.push(message));
   checkRewards(full?.rewardReadings, message => problems.push(message));
   checkManualBalances(full?.manualBalances, message => problems.push(message));
+  checkOffers(full?.offerReadings, message => problems.push(message));
   if (allowed && doc && typeof doc === 'object') {
     const wallet = doc.document ?? doc;
     for (const key of Object.keys(wallet)) if (!allowed.includes(key)) problems.push(`account body carries ${key}, which is outside the wallet document`);

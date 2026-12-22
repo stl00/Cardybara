@@ -4,7 +4,7 @@
 import {PROVIDERS} from '../extension-next/providers.js';
 
 const us=(issuer,url)=>({issuer,region:'US',currency:'USD',url});
-// US issuers the catalogue knows that have no bank adapter. The url is the bank's public sign-in page (checked 2026-12-03, #758).
+// US issuers the catalogue knows that have no bank adapter. The url is the bank's public sign-in page, or one that leads to it (checked 2026-12-03, #758; HSBC US 2026-12-17).
 export const MANUAL_BANKS={
  'Capital One':us('Capital One','https://verified.capitalone.com/auth/signin'),
  Discover:us('Discover','https://www.discover.com/login/'),
@@ -12,20 +12,29 @@ export const MANUAL_BANKS={
  'Wells Fargo':us('Wells Fargo','https://connect.secure.wellsfargo.com/auth/login/present'),
  Bilt:us('Bilt','https://www.bilt.com/login'),
  Barclays:us('Barclays','https://cards.barclaycardus.com/'),
+ 'HSBC US':us('HSBC','https://www.us.hsbc.com/online/dashboard/'),
 };
 export const MANUAL_BANK_NAMES=Object.keys(MANUAL_BANKS);
 // Plaid's institution names for Barclays US ("Barclays - Cards", "Barclaycard US"). Link offers US institutions only.
 export const BARCLAYS_US=/^\s*barclay(?:s|card)\b(?!.*\buk\b)/i;
+// And for HSBC US: "HSBC", "HSBC Bank", "HSBC - Cards", or a name that goes on with US or USA ("HSBC Bank USA, N.A."). Any other
+// HSBC name, such as "HSBC HK" or "HSBC UK", is another bank and stays as it is.
+export const HSBC_US=/^\s*hsbc(?:\s+bank)?(?:\W+(?:usa?\b|u\.s\.|united states\b).*|\W+(?:credit )?cards?)?\s*$/i;
+const NOW_KNOWN=[[BARCLAYS_US,'Barclays'],[HSBC_US,'HSBC US']];
+const knownNow=name=>NOW_KNOWN.find(([re])=>re.test(name))?.[1]||null;
 /**
- * A card stored as a generic issuer before Barclays was mapped (#694), moved to the Barclays bank so it matches the
- * catalogue. Any other card is returned as it is.
+ * A card stored as a generic issuer before its bank was mapped (Barclays #694, HSBC US #1188), moved to that bank so it
+ * matches the catalogue. Any other card is returned as it is.
  */
 export function rematchCard(card){
- if(card?.genericBank!==true||!BARCLAYS_US.test(card.bank))return card;
- const {genericBank,...rest}=card;return {...rest,bank:'Barclays'};
+ const bank=card?.genericBank===true?knownNow(card.bank):null;if(!bank)return card;
+ const {genericBank,...rest}=card;return {...rest,bank};
 }
 // A removal row has no genericBank mark; it follows its card so the removed card is still recognised.
-const rematchRemoved=row=>typeof row?.bank==='string'&&row.bank!=='Barclays'&&BARCLAYS_US.test(row.bank)?{...row,bank:'Barclays'}:row;
+const rematchRemoved=row=>{
+ const bank=typeof row?.bank==='string'&&!Object.hasOwn(PROVIDERS,row.bank)&&!Object.hasOwn(MANUAL_BANKS,row.bank)?knownNow(row.bank):null;
+ return bank?{...row,bank}:row;
+};
 export const rematchCards=rows=>Array.isArray(rows)?rows.map(rematchCard):rows;
 export const rematchRemovals=rows=>Array.isArray(rows)?rows.map(rematchRemoved):rows;
 export const manualOnly=bank=>typeof bank==='string'&&!Object.hasOwn(PROVIDERS,bank);

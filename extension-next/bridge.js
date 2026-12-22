@@ -8,11 +8,13 @@ import {FIELDS,PROVIDERS} from './providers.js';
 import {billingObservation,billingTitle} from './agent-core.js';
 import {redactStructureText} from './structure-report.js';
 import {BILLING,PRIVACY_NOTE} from './problem-report.js';
+import {ADD_OFFER_RESULTS,ADD_OFFER_VERB,validateAddOffer} from './offer-add.js';
+import {ADD_REFUSALS} from './offer-add-service.js';
 // The PWA's origin (src/extensionSignIn.js APP_ORIGIN; a test keeps the two equal). No wildcard, no other host.
 export const APP_ORIGIN='https://cardybara.dev';
 export const PORT_NAME='cardybara-connector';
 const LOOPBACK=['127.0.0.1','localhost'];
-const TYPES=['hello','refresh','cancel','export','connect','disconnect','clear','focus-bank','remove-card','problem-report','wallet-handover','wallet-handover-done','health-reports'];
+const TYPES=['hello','refresh','cancel','export','connect','disconnect','clear','focus-bank','remove-card','problem-report','wallet-handover','wallet-handover-done','health-reports','add_offer','action-log'];
 export const MAX_REQUEST=16000;
 // The origins this build answers. Chrome exposes the bridge only to pages the manifest's externally_connectable lists;
 // of those, the code accepts only the PWA's origin and, when the manifest lists it (the local dev build), loopback.
@@ -52,7 +54,19 @@ export function bridgeRequest(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||!TYPES.includes(raw.type))throw Error('invalid_request');
  let size;try{size=JSON.stringify(raw).length;}catch{throw Error('invalid_request');}
  if(size>MAX_REQUEST)throw Error('invalid_request');
+ if(raw.type===ADD_OFFER_VERB||raw.type==='action-log')return addRequest(raw);
  return request(raw);
+}
+// The two requests only the bridge has (#1237). `add_offer` carries the chosen offers (offer-add.js validateAddOffer, one
+// card, as the connector read them) and `resume: true` only when the user confirmed in the PWA that a paused bank may be
+// tried again; the answer to a request without it is `paused` while the bank is. `action-log` reads the local action log.
+const REQUEST_ID=/^[a-zA-Z0-9-]{1,64}$/;
+function addRequest(raw){
+ const {requestId,channel,resume,...rest}=raw;
+ if(typeof requestId!=='string'||!REQUEST_ID.test(requestId)||(channel!==undefined&&typeof channel!=='string'))throw Error('invalid_request');
+ if(raw.type==='action-log'){if(Object.keys(rest).length!==1||resume!==undefined)throw Error('invalid_request');return {type:'action-log',requestId,...(channel!==undefined?{channel}:{})};}
+ if(resume!==undefined&&typeof resume!=='boolean')throw Error('invalid_request');
+ return {type:ADD_OFFER_VERB,requestId,...(channel!==undefined?{channel}:{}),resume:resume===true,add:validateAddOffer(rest)};
 }
 // What a job may carry over the bridge: the fields publicState() (background.js) exposes for a run's jobs, minus tabId.
 // In its place `hasTab` says only whether the job still has a bank tab, so the PWA can offer "back to the bank page"
@@ -188,10 +202,36 @@ export function reportProblems(r){
 // Keys no bridge message may hold anywhere: page text and evidence, credentials and cookies, tab and document ids.
 export const FORBIDDEN_KEY=/^(?:tabId|documentId|frameId|evidence|cookies?|html|url|href)$|pass(?:word|code)|^pwd$|one[-_]?time|^otp$|session[-_]?token|auth(?:orization|[-_]?code)|^secret$|api[-_]?key|raw[-_]?(?:text|html|page)|page[-_]?text/i;
 export const MAX_MESSAGE=4000000;
+// The add_offer answer and the action log (#1237) in a fixed shape: only the fields offer-add.js records.
+const addProblems=m=>{
+ const problems=[],bad=w=>problems.push('add '+w);
+ const only=(o,keys,w)=>{if(!o||typeof o!=='object'||Array.isArray(o))return bad(w);for(const k of Object.keys(o))if(!keys.includes(k))bad(w+'.'+k);};
+ if(m.add!==undefined){
+  const a=m.add;only(a,['bank','cardId','stopped','paused','results'],'result');
+  if(a&&typeof a==='object'){
+   if(a.stopped!==null&&!ADD_OFFER_RESULTS.includes(a.stopped))bad('stopped');
+   if(typeof a.paused!=='boolean')bad('paused');
+   if(!Array.isArray(a.results))bad('results');
+   else for(const r of a.results){only(r,['merchant','valueText','result'],'row');if(!ADD_OFFER_RESULTS.includes(r?.result))bad('row result');}
+  }
+ }
+ if(m.actionLog!==undefined){
+  const l=m.actionLog;only(l,['log','paused','enabled'],'log');
+  if(l&&typeof l==='object'){
+   if(!Array.isArray(l.log))bad('log entries');
+   else for(const e of l.log){only(e,['bank','cardId','merchant','at','result','clicked'],'entry');if(!ADD_OFFER_RESULTS.includes(e?.result)||typeof e?.clicked!=='boolean')bad('entry value');}
+   only(l.paused,Object.keys(l.paused||{}),'paused');for(const v of Object.values(l.paused||{}))only(v,['reason','at'],'pause');
+   only(l.enabled,Object.keys(l.enabled||{}),'enabled');for(const v of Object.values(l.enabled||{}))if(typeof v!=='boolean')bad('enabled value');
+  }
+ }
+ if(m.reason!==undefined&&!ADD_REFUSALS.includes(m.reason))bad('reason');
+ return problems;
+};
 // Problems with a message the worker is about to send over the bridge; the worker sends only a message with none.
 // Readings (state.records) may hold only the protocol's numeric fields, each a finite number.
 export function bridgeProblems(message){
  const problems=[];
+ if(message&&typeof message==='object')problems.push(...addProblems(message));
  let size=0;try{size=JSON.stringify(message).length;}catch{return ['not serializable'];}
  if(size>MAX_MESSAGE)problems.push('too large');
  const visit=(v,path)=>{

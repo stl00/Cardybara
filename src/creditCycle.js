@@ -35,5 +35,5 @@ const addDay=day=>new Date(Date.parse(day+'T00:00:00Z')+86400000).toISOString().
 export const nextResetDay=task=>task?.period?.end?addDay(task.period.end):null;
 /** Cycles that repeat on a boundary of their own, so the day after period.end really is when the next one starts. */
 export const RECURRING=['calendar-month','calendar-quarter','calendar-half-year','calendar-year','account-anniversary','fee-month-year'];
-/** What a credit row says about its cycle: the tag label and the next start day. A one-off, promotion or any period that is not a natural boundary gets no next day. */
-export const cycleFacts=task=>({label:cycleLabel(task?.cycle),next:RECURRING.includes(task?.cycle)?nextResetDay(task):null});
+/** What a credit row says about its cycle: the tag label and the next start day. A one-off, promotion or any period that is not a natural boundary gets no next day, nor does the last cycle of a rule that ends at a card anniversary (#1183). */
+export const cycleFacts=task=>({label:cycleLabel(task?.cycle),next:RECURRING.includes(task?.cycle)&&!task.lastCycle?nextResetDay(task):null});

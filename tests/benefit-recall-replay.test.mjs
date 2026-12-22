@@ -43,9 +43,14 @@ test('the judge gate reads only filtered rules, so a widened rule cannot make a 
  assert.equal(isWeakMatch([rule(9),rule(40,{worded:true,widened:true})]),true);
  assert.equal(isWeakMatch([rule(40,{worded:true,widened:true})]),false,'only widened rules: nothing filtered to judge on');
  // Chosen on the dev set's live calls (#719): no worded rule and top score below 21.
- assert.deepEqual(JUDGE_GATE,{topScoreBelow:21,requireNoWorded:true});
+ assert.deepEqual(JUDGE_GATE,{topScoreBelow:25,requireNoWorded:true,wordedTopScoreBelow:14});
  assert.equal(isWeakMatch([rule(19.4)]),true,'a 19-point match with no worded rule is now judged');
  assert.equal(isWeakMatch([rule(19.4,{worded:true})]),false);
+ // Second pass (#719): 21–24 points with no worded rule is judged; a worded match below 14 is judged; 14+ worded stays strong.
+ assert.equal(isWeakMatch([rule(24.2)]),true,'a 24-point match with no worded rule is now judged');
+ assert.equal(isWeakMatch([rule(25)]),false);
+ assert.equal(isWeakMatch([rule(13.4,{worded:true})]),true,'a low worded match is now judged');
+ assert.equal(isWeakMatch([rule(15.4,{worded:true})]),false,'a worded match from 14 up stays strong');
 });
 
 test('the prompt and tool descriptions send "does my card have / cover X" to find_benefits alongside other tools',()=>{

@@ -226,7 +226,7 @@ test('the mail line follows the included quota of KV settings.alerts',async()=>{
 });
 
 // --- Plaid slots (#861): Items held against the plan's Item limit, by status, and plaid_limit refusals.
-const PLAID_MIGRATION=['0001_accounts','0002_passkeys','0003_plaid'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
+const PLAID_MIGRATION=['0001_accounts','0002_passkeys','0003_plaid','0004_plaid_created'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
 const PLAID_KEYS={PLAID_CLIENT_ID:'synthetic-plaid-client',PLAID_SECRET:'synthetic-plaid-secret'};
 async function plaidDb(statuses){
  const db=memoryD1();await db.exec(PLAID_MIGRATION);
@@ -245,14 +245,14 @@ test('the Plaid line: Items held against the limit, by status, and plaid_limit r
  const w=world({...normal,plaidLimit:[{refusals:1}]});
  await run(e,w);
  const body=w.issues[0].comments[0],line=body.split('\n').find(l=>l.startsWith('Plaid Items:'));
- assert.equal(line,'Plaid Items: 12 held of 20 limit (60%), by status ok 9, login_required 2, pending_disconnect 0, error 1, revoked 0; 1 plaid_limit refusals last week');
- assert.match(line.replace(/Plaid Items|held of|limit|by status|ok|login_required|pending_disconnect|error|revoked|plaid_limit refusals last week/g,''),/^[\d.:,;%() ]*$/);
+ assert.equal(line,'Plaid Items: 12 used of 20 limit (60%), 12 held, by status ok 9, login_required 2, pending_disconnect 0, error 1, revoked 0; 1 plaid_limit refusals last week');
+ assert.match(line.replace(/Plaid Items|used of|held|limit|by status|ok|login_required|pending_disconnect|error|revoked|plaid_limit refusals last week/g,''),/^[\d.:,;%() ]*$/);
  assert.ok(!/item_synthetic|u_synthetic|Synthetic Bank|ins_synthetic|synthetic-plaid|v1\.synthetic/.test(body),'no id, institution, user or key');
  // The limit follows KV settings.alerts.
  const e2=await env();Object.assign(e2,{DB:await plaidDb(['ok','revoked']),...PLAID_KEYS});
  await e2.INVITES.put(SETTINGS_KEY,JSON.stringify({alerts:{plaidItemLimit:100}}));
  const w2=world();await run(e2,w2);
- assert.match(w2.issues[0].comments[0],/Plaid Items: 2 held of 100 limit \(2%\), by status ok 1, login_required 0, pending_disconnect 0, error 0, revoked 1; 0 plaid_limit refusals last week/);
+ assert.match(w2.issues[0].comments[0],/Plaid Items: 2 used of 100 limit \(2%\), 2 held, by status ok 1, login_required 0, pending_disconnect 0, error 0, revoked 1; 0 plaid_limit refusals last week/);
  // Without a DB or the Plaid keys the line says n/a and the report is still posted.
  const w3=world();await run(await env(),w3);
  assert.match(w3.issues[0].comments[0],/Plaid Items: n\/a \(no DB or Plaid keys, or the count failed\); 0 plaid_limit refusals last week/);

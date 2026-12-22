@@ -37,6 +37,14 @@ const NO_STATED_CYCLE={
  'rule.barclays-us-jetblue-business-card.vacations-credit':'no limit or cycle stated',
  'rule.barclays-us-wyndham-rewards-earner-plus-card.meal-delivery':'every 6 months; the page does not say how they are counted: not stated',
  'rule.barclays-us-wyndham-rewards-earner-business-card.wholesale-club':'annual credit; the page does not say which year: not stated',
+ // #1188, HSBC US guides read 2026-12-17.
+ 'rule.hsbc-us-premier-world-mastercard.global-entry':'available again 54 months after the last one posted; no matching period value',
+ 'rule.hsbc-us-elite-world-elite-mastercard.global-entry':'available again 54 months after the last one posted; no matching period value',
+ // #1240, Amex HK pages saved 2026-12-18.
+ 'rule.amex-hk-hk-the-platinum-card.dining-credit-local':'the page says up to HK$1,000 year-round without saying calendar or card year: not stated',
+ 'rule.amex-hk-hk-the-platinum-card.dining-credit-abroad':'the page says up to HK$1,000 year-round without saying calendar or card year: not stated',
+ 'rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-local':'the page says annually without saying calendar or card year: not stated',
+ 'rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-overseas':'the page says annually without saying calendar or card year: not stated',
 };
 const needsCycle=r=>r.status==='published'&&r.kind==='benefit'
  &&(r.terms?.category!=='credit'||Number.isFinite(r.terms.amount)||(r.terms.monthlyAmounts||[]).some(Number.isFinite))
@@ -66,5 +74,30 @@ test('Bilt Cash rules carry the account-anniversary period (#612)',()=>{
 // stl00/Cardybara#614: Wells Fargo states 12 months from the first of the month after the annual fee is assessed (page read 2026-11-24).
 test('Autograph Journey airline credit carries the fee-month-year period (#614)',()=>{
  const rule=rules.filter(r=>r.id==='rule.wells-fargo-us-autograph-journey-visa-card.airline-credit').sort((a,b)=>b.revision-a.revision)[0];
- assert.equal(rule.revision,2);assert.equal(rule.terms.period,'fee-month-year');
+ assert.equal(rule.revision,3);/* rev 3 is the #1245 facet backfill */assert.equal(rule.terms.period,'fee-month-year');
+});
+// stl00/Cardybara#1240: Amex HK statement credits read from the issuer pages (synthetic expectations, no personal data).
+test('Amex HK Platinum has dining and vacation credits with amounts and quotes (#1240)',()=>{
+ const byId=new Map(rules.map(r=>[r.id,r]));
+ for(const key of ['dining-credit-local','dining-credit-abroad']){
+  const r=byId.get('rule.amex-hk-hk-the-platinum-card.'+key);assert.ok(r,key);
+  assert.equal(r.terms.category,'credit');assert.equal(r.terms.amount,1000);assert.equal(r.terms.currency,'HKD');
+  assert.ok(r.original.quotes.length>=1&&r.original.quotes.every(q=>q.text.length<=160));
+ }
+ const v=byId.get('rule.amex-hk-hk-the-platinum-card.vacation');
+ assert.equal(v.terms.amount,4500);assert.equal(v.terms.currency,'HKD');assert.equal(v.terms.period,'calendar-year');
+ assert.ok(v.original.quotes.some(q=>/HK\$4,500/.test(q.text)),'keeps an issuer quote');
+ assert.ok(v.revision>=2,'earlier revision stays as history');
+});
+test('Amex HK Peninsula Platinum credits carry amounts and quotes (#1240)',()=>{
+ const pid='amex-hk-hk-american-express-peninsula-platinum-card';
+ const mine=rules.filter(r=>r.productIds.includes(pid)&&r.terms?.category==='credit');
+ assert.equal(mine.length,3);
+ assert.ok(mine.every(r=>Number.isFinite(r.terms.amount)&&r.terms.currency==='HKD'&&r.original.quotes.length>=1));
+});
+test('hotel programme experience credit amount is recorded (#1240)',()=>{
+ for(const k of ['fhr','thc']){
+  const r=rules.find(x=>x.id==='rule.amex-hk-hk-the-platinum-card.'+k&&!rules.some(y=>y.supersedes===x.revisionId));
+  assert.equal(r.terms.amount,100);assert.equal(r.terms.currency,'USD');
+ }
 });

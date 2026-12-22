@@ -1,8 +1,8 @@
 {
- "dataset": "wallet-agent-holdout-v1",
+ "dataset": "wallet-agent-holdout-v2",
  "frozenAt": "2026-11-09",
- "sha256": "9bf2d14d92cb9fd3355aec6b7e23e6f1be03cde554ae9138741e3bd6a1d05f24",
- "caseCount": 27,
+ "sha256": "1ebf14fe3fcab662e8d9e4f210d43aea4a425d2b1f76cf7fc0785b67dc29cb9d",
+ "caseCount": 43,
  "minPassRate": 0.8,
  "mode": "offline",
  "retired": [
@@ -17,7 +17,19 @@
   "ho-claims-redeem-zh-v3",
   "ho-claims-status-en-v3",
   "ho-claims-redeem-en-v4",
-  "ho-claims-redeem-zht-v5"
+  "ho-claims-redeem-zht-v5",
+  "ho-convert-hilton-ratio-zhs",
+  "ho-convert-united-one-to-one-en",
+  "ho-points-mr-statement-credit-zhs",
+  "ho-protect-csp-rental-primary-en",
+  "ho-protect-platinum-delay-zhs",
+  "ho-flight-delta-shortfall-en",
+  "ho-stay-marriott-shortfall-zhs",
+  "ho-trip-delta-marriott-shortfall-en",
+  "ho-trip-united-hyatt-enough-zht",
+  "ho-convert-aeroplan-sourced-zhs",
+  "ho-protect-gold-trip-delay-en",
+  "ho-stay-hyatt-total-zht"
  ],
- "note": "Written before any run against the code it tests. Not used for development. sha256 covers cases.mjs, context.mjs and run.mjs. Change them only to retire a fixed case into evals/fixtures.mjs and replace it, then update sha256, caseCount and retired here."
+ "note": "Written before any run against the code it tests. Not used for development. sha256 covers cases.mjs, context.mjs and run.mjs. Change them only to retire a fixed case into evals/fixtures.mjs and replace it, then update sha256, caseCount and retired here. v2 (2026-12-18, #1253) adds 15 cases for convert_points, points_accounts, find_protections, plan_flight, plan_stay and plan_trip, written before any run."
 }

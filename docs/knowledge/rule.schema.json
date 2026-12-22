@@ -125,6 +125,70 @@
       },
       "uniqueItems": true
     },
+    "facets": {
+      "type": "object",
+      "description": "Orthogonal benefit facets (#1244). Optional: a missing facet means not yet classified. Index only; amounts and conditions stay in terms.coupon. category is derived from form via taxonomy.formToCategory.",
+      "additionalProperties": false,
+      "properties": {
+        "form": {"enum": ["statement-credit", "wallet-credit", "checkout-discount", "percent-discount", "bogo", "certificate", "elite-status", "subscription", "access", "fee-waiver", "fee-refund", "earning-boost", "redemption-discount", "cash-bonus", "protection", "service", "account-feature", "unknown"]},
+        "unlock": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {"enum": ["automatic", "enrollment", "link-card", "activation-each-period", "spend-threshold", "renewal", "booking-channel", "relationship", "unknown"]},
+            "amount": {"type": ["number", "null"], "exclusiveMinimum": 0},
+            "currency": {"type": ["string", "null"], "pattern": "^[A-Z]{3}$"},
+            "window": {"type": ["string", "null"], "minLength": 1}
+          }
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "channels": {"type": "array", "uniqueItems": true, "items": {"enum": ["amex-fhr", "amex-thc", "amex-travel", "chase-the-edit", "chase-travel", "front-desk", "issuer-app-booking", "direct", "unknown"]}},
+            "merchants": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}, "description": "Merchant group ids from earning-categories.json merchantGroups."},
+            "basis": {"enum": ["mcc", "merchant-name", "channel", "currency", "unknown"]},
+            "geography": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind"],
+              "properties": {
+                "kind": {"enum": ["local", "overseas", "countries", "unknown"]},
+                "countries": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Z]{2}$"}}
+              }
+            },
+            "cardholders": {"enum": ["basic-only", "all-cards-share-cap", "each-card-own-cap", "unknown"]}
+          }
+        },
+        "quota": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["uses", "period"],
+          "properties": {
+            "uses": {"type": "integer", "minimum": 1},
+            "period": {"type": "string", "enum": ["calendar-year", "calendar-half-year", "calendar-quarter", "calendar-month", "account-anniversary", "fee-month-year", "rolling-four-years", "activation-based", "fixed-date", "ongoing", "per-stay", "earned-year-plus-next", "event-based", "annual-fee", "promotion-period", "per-trip"]}
+          }
+        },
+        "stacking": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "creditedSpendEarns": {"enum": [true, false, null]},
+            "stacksWithMerchantOffers": {"enum": [true, false, null]}
+          }
+        },
+        "requiresChoice": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["what", "frequency"],
+          "properties": {
+            "what": {"enum": ["airline", "category", "merchant", "unknown"]},
+            "frequency": {"enum": ["once", "each-period", "each-use", "unknown"]}
+          }
+        }
+      }
+    },
     "content": {
       "type": "object",
       "additionalProperties": false,
@@ -220,7 +284,7 @@
           ]
         },
         "anniversarySwitch": {
-          "description": "Optional (#1183). The rule changes per account at its first card anniversary on or after date: side 'before' is the earlier terms, 'after' the new ones.",
+          "description": "Optional (#1183). The rule changes per account at its first card anniversary on or after date: side 'before' is the earlier terms, which end the day before that anniversary even in the middle of a calendar cycle; 'after' is the new ones, for card years that start on or after date.",
           "type": "object",
           "additionalProperties": false,
           "required": ["date", "side"],
