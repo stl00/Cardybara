@@ -65,7 +65,7 @@ const cardFor=(cards,name,region)=>cards.find(c=>c.name===name&&(!region||c.regi
 /** A card's own product art at a fixed height, or a neutral tile with the bank's mark; never another card's art. */
 function ChoiceArt({card,height,size}){
  const [broken,setBroken]=useState(false),art=card?cardPresentation(card).art:null;
- return <span className={`pc-art pc-art-${size}`} aria-hidden="true">{art?.file&&!broken?<ArtImage art={art} alt="" height={height} onError={()=>setBroken(true)}/>:<span className="pc-art-none">{card?<BankMark bank={card.bank} size={Math.round(height*0.42)}/>:null}</span>}</span>;
+ return <span className={`pc-art pc-art-${size}`} aria-hidden="true">{art?.file&&!broken?<ArtImage art={art} alt="" onError={()=>setBroken(true)}/>:<span className="pc-art-none">{card?<BankMark bank={card.bank} size={Math.round(height*0.42)}/>:null}</span>}</span>;
 }
 /** What a runner-up gives up against the choice: money when both came to money, else percentage points. */
 function gapText(lead,o,currency,hidden){
