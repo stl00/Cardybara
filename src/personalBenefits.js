@@ -1,6 +1,6 @@
 import {profileForCard,benefitPeriod} from './benefitRules.js';
 import {creditCategoriesForRuleId} from './creditCategories.js';
-import {cleanFeeDate,switchPeriod,neverApplies,switchInfo,isLastCycle} from './feeDate.js';
+import {cleanFeeDate,switchPeriod,neverApplies,switchInfo,cycleAfterSwitch} from './feeDate.js';
 import {ruleRevisions,isTrackableCredit,isListedBenefit,countQuota,facetFields} from './knowledge.js';
 export const PERSONAL_SCHEMA=1;
 const statuses=new Set(['unknown','unused','partial','used','skipped','dismissed','restored']);
@@ -37,7 +37,8 @@ export function creditTasks(cards,asOf=walletDay()){
   // The key names the published cycle, so a mark survives when a fee date set later cuts the cycle short (#1183).
   const rule=uses?{...b,period:cycle}:b,span=benefitPeriod(rule,asOf,{feeDate:card.feeDate}),period=switchPeriod(rule,span,card.feeDate),limit=uses??(b.monthlyAmounts?.[Number(asOf.slice(5,7))-1]??b.amount);
   if(!period||period.end<asOf||!Number.isFinite(limit)||limit<=0)continue;
-  rows.push({key:JSON.stringify([card.id,b.knowledgeRuleId,span.start,span.end]),cardId:card.id,ruleId:b.knowledgeRuleId,revisionId:b.revisionId,title:b.title,condition:b.condition,sourceIds:b.sourceIds,limit:!uses&&b.quantity?limit*b.quantity:limit,currency:b.currency||card.currency,period,cycle:cycle||null,...facetFields(b),requiresEnrollment:b.requiresEnrollment??null,...(b.anniversarySwitch?{switch:switchInfo(b,card.feeDate)}:{}),...(isLastCycle(rule,period,card.feeDate)?{lastCycle:true}:{}),categories:creditCategoriesForRuleId(b.knowledgeRuleId),...(b.original?{original:structuredClone(b.original)}:{}),...(b.translations?{translations:structuredClone(b.translations)}:{}),...(b.coupon?{coupon:structuredClone(b.coupon)}:{})});
+  const after=cycleAfterSwitch(rule,period,card.feeDate);
+  rows.push({key:JSON.stringify([card.id,b.knowledgeRuleId,span.start,span.end]),cardId:card.id,ruleId:b.knowledgeRuleId,revisionId:b.revisionId,title:b.title,condition:b.condition,sourceIds:b.sourceIds,limit:!uses&&b.quantity?limit*b.quantity:limit,currency:b.currency||card.currency,period,cycle:cycle||null,...facetFields(b),requiresEnrollment:b.requiresEnrollment??null,...(b.anniversarySwitch?{switch:switchInfo(b,card.feeDate)}:{}),...(after?{nextCycle:after}:{}),categories:creditCategoriesForRuleId(b.knowledgeRuleId),...(b.original?{original:structuredClone(b.original)}:{}),...(b.translations?{translations:structuredClone(b.translations)}:{}),...(b.coupon?{coupon:structuredClone(b.coupon)}:{})});
  }
  return rows.sort((a,b)=>a.period.end.localeCompare(b.period.end)||a.cardId.localeCompare(b.cardId));
 }

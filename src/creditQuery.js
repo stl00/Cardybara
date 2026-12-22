@@ -7,7 +7,7 @@ import {resolveTripDates,addDays,isRealDate} from './tripDates.js';
 import {CREDIT_CATEGORIES,creditCategoriesForRule} from './creditCategories.js';
 import {creditApplicability} from './creditApplicability.js';
 import {creditLedger,hasCalendarFigures,LEDGER_BASES} from './creditLedger.js';
-import {cleanFeeDate,switchPeriod,neverApplies,isLastCycle} from './feeDate.js';
+import {cleanFeeDate,switchPeriod,neverApplies,cycleAfterSwitch} from './feeDate.js';
 import {translations} from './i18n/index.js';
 const MAX_ITEMS=30;
 const NO_FIXED_CYCLE=new Set(['ongoing','per-stay','per-trip','event-based']);
@@ -140,9 +140,9 @@ export function queryCredits({use,when,destination,reuseRememberedDates},{cards,
      continue;
     }
     const {status,marked}=statusOf(row.period,row.span),endsWithinDates=row.period.end<=window.end;
-    const last=isLastCycle(switchRule(row.rule),row.period,card.feeDate); // nothing starts after it, so no reset day
+    const after=cycleAfterSwitch(switchRule(row.rule),row.period,card.feeDate); // no certain next cycle, no reset day (#1183)
     if(endsWithinDates)boundaries.add(addDays(row.period.end,1));
-    const entry={...item,...(isSpendUnlock(row.rule)&&!isUnlockedMark(marked.mark)?{lockedUntilSpend:true}:{}),cycle:{start:row.period.start,end:row.period.end},...(last?{endsForGood:true}:{resetsOn:addDays(row.period.end,1)}),datesInCycle:row.overlap,status,...(endsWithinDates?{cycleEndsWithinDates:true,...(last?{}:{nextCycleStarts:addDays(row.period.end,1)})}:{})};
+    const entry={...item,...(isSpendUnlock(row.rule)&&!isUnlockedMark(marked.mark)?{lockedUntilSpend:true}:{}),cycle:{start:row.period.start,end:row.period.end},...(after==='none'?{endsForGood:true}:after==='unknown'?{needsFeeDate:true,endsAtFirstAnniversaryFrom:row.rule.validity.anniversarySwitch.date,nextStep:'This credit ends at the first card anniversary on or after endsAtFirstAnniversaryFrom, which may be before cycle.end, and the unused part then expires. The card has no annual fee date, so the day is unknown. Say so and ask the user to set it; do not guess it.'}:{resetsOn:addDays(row.period.end,1)}),datesInCycle:row.overlap,status,...(endsWithinDates?{cycleEndsWithinDates:true,...(after?{}:{nextCycleStarts:addDays(row.period.end,1)})}:{})};
     if(['used','skipped'].includes(status))groups.markedUsed.push(entry);
     else if(status==='unknown')groups.unknownStatus.push(marked.changed?{...entry,reason:'marked-before-terms-changed',markedBeforeTermsChanged:earlierMark(marked.mark)}:entry);
     else{
@@ -165,7 +165,7 @@ export function queryCredits({use,when,destination,reuseRememberedDates},{cards,
   tool:'query_credits',today:day,...(use?{use}:{}),...(destination?{destination}:{}),...(brief?{brief:true}:{}),
   window:{start:window.start,end:window.end,precision:window.precision,assumptions:window.assumptions,phrase:window.phrase},
   ...(Object.values(groups).some(g=>g.some(x=>x.lockedUntilSpend))?{lockedMeaning:'lockedUntilSpend: the credit unlocks only after a spend threshold and the user has not marked it unlocked. Do not present it as available money.'}:{}),
-  ...(Object.values(groups).some(g=>g.some(x=>x.endsForGood))?{endsForGoodMeaning:'endsForGood: the card stops having this credit after cycle.end, its first card anniversary on or after the change date, and the unused part expires. There is no next cycle. The day is worked out from the fee date, so it is an estimate, and it assumes the user made no Legacy Election.'}:{}),
+  ...(Object.values(groups).some(g=>g.some(x=>x.endsForGood))?{endsForGoodMeaning:'endsForGood: the card stops having this credit after cycle.end, its first card anniversary on or after the change date, and the unused part expires. There is no next cycle of it; another credit in the results may take its place. The day is worked out from the fee date, so it is an estimate, and it assumes the user made no Legacy Election.'}:{}),
   statusMeaning:{unknown:'No manual mark exists. Not confirmed used or unused.',unused:'The user marked it unused.',partial:'The user marked part of it used.',used:'The user marked it used up.',skipped:'The user chose not to use it this cycle.','dismissed-by-user':'The user chose to stop reminders for this credit. It is neither used nor unused; its value is not counted.'},
   ...([...groups.unknownStatus,...groups.cycleUnknown].some(x=>x.reason==='marked-before-terms-changed')?{reasonMeaning:{'marked-before-terms-changed':'The user marked this cycle before the credit\'s amount, currency, quantity or period changed (markedBeforeTermsChanged shows that mark). It needs confirming and is not used.'}}:{}),
   coverage:'Status comes only from manual marks; banks are not read for benefit use. Public limits are not remaining balances. Enrollment and account eligibility are not known. Cycles are assigned from the dates asked about; where posting.timingBasis is merchant-reported-date, the date the merchant reports decides the cycle. Not an exhaustive benefit inventory.',

@@ -5,7 +5,7 @@ const DAY_MS=86400000;
 const pad=n=>String(n).padStart(2,'0');
 const leap=y=>y%4===0&&(y%100!==0||y%400===0);
 const daysIn=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
-const isDay=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
+const isDay=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
 const shift=(day,n)=>new Date(Date.parse(day+'T00:00:00Z')+n*DAY_MS).toISOString().slice(0,10);
 /** A valid fee date, cleaned, or null. Feb 29 is allowed without a year; with a year it must be a leap year. */
 export function cleanFeeDate(value){
@@ -106,10 +106,18 @@ export function switchPeriod(rule,span,feeDate){
  if(!anniversary||span.end<anniversary)return span;
  return span.start<anniversary?{start:span.start,end:shift(anniversary,-1)}:null;
 }
-/** Whether no later cycle of the rule follows this one, so its end is not a reset. Only known with a fee date. */
-export function isLastCycle(rule,period,feeDate){
- const sw=rule?.anniversarySwitch,anniversary=sw?.side==='before'&&period?switchAnniversary(feeDate,sw.date):null;
- return !!anniversary&&shift(period.end,1)>=anniversary;
+/**
+ * What follows this cycle of a rule on the 'before' side: 'none' when it is the last one, 'unknown' when only a fee date
+ * could tell, null when the next cycle starts as usual. Only null may be shown as a next start day.
+ */
+export function cycleAfterSwitch(rule,period,feeDate){
+ const sw=rule?.anniversarySwitch;if(sw?.side!=='before'||!period)return null;
+ const next=shift(period.end,1),anniversary=switchAnniversary(feeDate,sw.date);
+ return anniversary?(next>=anniversary?'none':null):next>=sw.date?'unknown':null;
 }
-/** What a credit row shows about the switch: which side, the date, and the anniversary when the fee date gives it. */
-export const switchInfo=(rule,feeDate)=>rule?.anniversarySwitch?{side:rule.anniversarySwitch.side,date:rule.anniversarySwitch.date,anniversary:rule.anniversarySwitch.side==='before'?switchAnniversary(feeDate,rule.anniversarySwitch.date):null}:null;
+/** What a credit row shows about the switch: which side, the date, and the anniversary when the fee date gives it; `never` for an account that never had the earlier terms. */
+export function switchInfo(rule,feeDate){
+ const sw=rule?.anniversarySwitch;if(!sw)return null;
+ const never=neverApplies(rule,feeDate);
+ return {side:sw.side,date:sw.date,anniversary:sw.side==='before'&&!never?switchAnniversary(feeDate,sw.date):null,...(never?{never:true}:{})};
+}

@@ -12,7 +12,7 @@ import {currentCreditCalendar} from '../src/creditCalendar.js';
 import {creditReminders,DEFAULT_SETTINGS} from '../src/reminders.js';
 import {validateKnowledge,getKnowledgeRule} from '../src/knowledge.js';
 import knowledgeRules from '../src/data/knowledge/rules.json' with {type:'json'};
-import {switchPeriod,switchAnniversary,validSwitch,isLastCycle} from '../src/feeDate.js';
+import {switchPeriod,switchAnniversary,validSwitch,cycleAfterSwitch,switchInfo} from '../src/feeDate.js';
 import {cycleFacts} from '../src/creditCycle.js';
 import {profileForCard} from '../src/benefitRules.js';
 import {renderCreditAnswer} from '../src/creditAnswer.js';
@@ -132,7 +132,7 @@ test('query_credits for a trip window reads the same cycles as the tasks',()=>{
  const [row]=across.groups.unknownStatus.filter(i=>/Bilt Travel/.test(i.title));
  assert.deepEqual([row.cycle,row.datesInCycle,row.endsForGood,row.resetsOn,row.nextCycleStarts],[{start:'2027-01-01',end:'2027-06-14'},{start:'2027-06-12',end:'2027-06-14'},true,undefined,undefined]);
  assert.ok(across.endsForGoodMeaning);
- assert.match(renderCreditAnswer(across,'Which hotel credits can I use?'),/2027-06-14; ends for good/);
+ assert.match(renderCreditAnswer(across,'Which hotel credits can I use?'),/2027-06-14; not offered under these terms after that; day estimated/);
  assert.deepEqual(ids(pal,'2027-06-15 to 2027-06-18','2027-06-01'),[]);
  assert.deepEqual(ids(pal,'2027-06-20 to 2027-06-22','2027-06-16'),[]);
  assert.deepEqual(ids(pal27,'2027-06-20 to 2027-06-22','2027-06-16'),[]);
@@ -155,6 +155,20 @@ test('without a fee date nothing is guessed: card-year Bilt Cash asks for it, th
  const [dated]=creditTasks([pal],'2027-01-02').filter(t=>short(t)==='hotel-credit');
  assert.equal(dated.switch.anniversary,'2027-06-15');
  assert.match(switchText(dated.switch,(k,p=[])=>k.replace(/\{(\d)\}/g,(_,i)=>p[i])),/2027-06-15/);
+});
+
+test('no fee date: neither the row nor the answer promises a next cycle, and the answer asks for the date',()=>{
+ const bare=card(P,'bare');
+ for(const day of ['2027-01-02','2027-07-01'])assert.equal(cycleFacts(creditTasks([bare],day).find(t=>short(t)==='hotel-credit')).next,null,day);
+ const r=queryCredits({when:'2027-08-10 to 2027-08-12',use:'hotel'},{cards:[bare],events:[],day:'2027-08-01'}),row=r.groups.unknownStatus.find(i=>/Bilt Travel/.test(i.title));
+ assert.deepEqual([row.resetsOn,row.endsForGood,row.needsFeeDate,row.endsAtFirstAnniversaryFrom],[undefined,undefined,true,'2027-01-01']);
+ assert.match(renderCreditAnswer(r,'Which hotel credits can I use?'),/ends at the first card anniversary on or after 2027-01-01; set the fee date/);
+});
+
+test('the guide says the earlier terms do not apply to a card opened in 2027',()=>{
+ const rule=profileForCard(pal27).benefits.find(b=>/hotel-credit$/.test(b.knowledgeRuleId)),info=switchInfo(rule,pal27.feeDate);
+ assert.deepEqual(info,{side:'before',date:'2027-01-01',anniversary:null,never:true});
+ assert.match(switchText(info,(k,p=[])=>k.replace(/\{(\d)\}/g,(_,i)=>p[i])),/不适用于这张卡/);
 });
 
 test('reminders and the calendar export use the earlier end date',()=>{
@@ -181,7 +195,7 @@ test('knowledge: the field is set on the five rules and the validator rejects a 
  for(const p of [P,O])for(const b of profileForCard(card(p,'x')).benefits)if(set[b.knowledgeRuleId])assert.equal(b.anniversarySwitch?.side,set[b.knowledgeRuleId],b.revisionId);
  const base=knowledgeRules.findLast(r=>r.id===R+'palladium-card.hotel-credit');
  const withSwitch=value=>knowledgeRules.map(r=>r===base?{...r,validity:{...r.validity,anniversarySwitch:value}}:r);
- for(const bad of [{date:'2027-02-30',side:'before'},{date:'2027-01-01',side:'during'},{date:'2027-01-01'},{side:'after'},'2027-01-01',null,[],{date:'2027-01-01',side:'before',extra:1}])
+ for(const bad of [{date:'2027-02-30',side:'before'},{date:'2027-13-01',side:'before'},{date:'2027-01-32',side:'after'},{date:'2027-01-01',side:'during'},{date:'2027-01-01'},{side:'after'},'2027-01-01',null,[],{date:'2027-01-01',side:'before',extra:1}])
   assert.ok(validateKnowledge(withSwitch(bad)).errors.some(e=>/anniversarySwitch/.test(e)),JSON.stringify(bad));
  assert.ok(validateKnowledge(withSwitch({date:'2027-01-01',side:'after'})).errors.some(e=>/card-year/.test(e)),'side after needs a card-year cycle');
  assert.deepEqual(validateKnowledge(withSwitch({date:'2027-01-01',side:'before'})).errors,[]);
@@ -203,13 +217,15 @@ test('switch rules in isolation',()=>{
  assert.deepEqual(switchPeriod(half,h2,null),h2,'no fee date: nothing is guessed');
  assert.deepEqual(switchPeriod({period:'calendar-half-year'},{start:'2030-01-01',end:'2030-06-30'},fd),{start:'2030-01-01',end:'2030-06-30'},'a rule without the field is untouched');
  assert.equal(switchPeriod(half,null,fd),null);
- assert.equal(isLastCycle(half,h1,{month:7,day:1}),true,'an uncut cycle that ends the day before the anniversary is the last one too');
- assert.equal(isLastCycle(half,h1,{month:7,day:2}),false);
- assert.equal(isLastCycle(half,h2,null),false);
+ assert.equal(cycleAfterSwitch(half,h1,{month:7,day:1}),'none','an uncut cycle that ends the day before the anniversary is the last one too');
+ assert.equal(cycleAfterSwitch(half,h1,{month:7,day:2}),null);
+ for(const h of [h1,h2])assert.equal(cycleAfterSwitch(half,h,null),'unknown','no fee date: a next cycle is not promised');
+ assert.equal(cycleAfterSwitch(half,{start:'2026-01-01',end:'2026-06-30'},null),null);
+ assert.equal(cycleAfterSwitch({period:'calendar-half-year'},h1,fd),null);
 });
 
 test('every new sentence exists in the other two languages',()=>{
  const t=(lang,s)=>translations[lang][s];
- const sentences=['本项从 {0} 或之后的第一个开卡周年日起适用；{0} 或之后开户的账户从开户起适用。周年日按年费日期估算，发卡行从首个账期的第一天算起。按未作 Legacy Election 计算。','本项在 {0} 或之后的第一个开卡周年日（{1}）结束，未用部分当天失效，之后改用新规则。周年日按年费日期估算，发卡行从首个账期的第一天算起。按未作 Legacy Election 计算。','本项在 {0} 或之后的第一个开卡周年日结束，未用部分当天失效。请设置年费日期，才能知道是哪一天。按未作 Legacy Election 计算。'];
+ const sentences=['本项只适用于 {0} 之前开户的账户，不适用于这张卡。','本项从 {0} 或之后的第一个开卡周年日起适用；{0} 或之后开户的账户从开户起适用。周年日按年费日期估算，发卡行从首个账期的第一天算起。按未作 Legacy Election 计算。','本项在 {0} 或之后的第一个开卡周年日（{1}）结束，未用部分当天失效，之后改用新规则。周年日按年费日期估算，发卡行从首个账期的第一天算起。按未作 Legacy Election 计算。','本项在 {0} 或之后的第一个开卡周年日结束，未用部分当天失效。请设置年费日期，才能知道是哪一天。按未作 Legacy Election 计算。'];
  for(const s of sentences)for(const lang of ['en-US','zh-TW']){assert.ok(t(lang,s),lang+' '+s);assert.equal((t(lang,s).match(/\{\d\}/g)||[]).length,(s.match(/\{\d\}/g)||[]).length,'same placeholders');}
 });
