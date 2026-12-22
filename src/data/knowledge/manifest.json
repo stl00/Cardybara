@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.2.0",
-  "snapshotId": "cardybara-public-knowledge-2026-12-17.hsbc-us",
-  "asOf": "2026-12-17",
+  "snapshotId": "cardybara-public-knowledge-2026-12-22.hk-dining-credit",
+  "asOf": "2026-12-22",
   "locale": "zh-CN",
   "files": [
     "taxonomy.json",
@@ -2754,6 +2754,66 @@
         "个人登记、使用进度及完整保障细则尚未核实。"
       ],
       "feeNotes": null
+    },
+    "boa-us-bank-of-america-premium-rewards-credit-card": {
+      "checkedAt": "2026-12-22",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "BOA"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "只收录了部分福利；未列出的福利不代表没有。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "wells-fargo-us-one-key-card": {
+      "checkedAt": "2026-12-22",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Wells Fargo"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "只收录了部分福利；未列出的福利不代表没有。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "capital-one-us-savor-rewards-for-students": {
+      "checkedAt": "2026-12-22",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "Capital One"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "只收录了部分福利；未列出的福利不代表没有。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "amex-hk-hk-american-express-peninsula-platinum-card": {
+      "checkedAt": "2026-12-22",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "issuer": "Amex HK",
+        "country": "HK"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "只收录了部分福利；未列出的福利不代表没有。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
     }
   },
   "hsbcRewardCash": {
@@ -2943,7 +3003,11 @@
     "barclays-us-princess-cruises-rewards-visa-card",
     "barclays-us-priceline-vip-rewards-visa-card",
     "hsbc-us-premier-world-mastercard",
-    "hsbc-us-elite-world-elite-mastercard"
+    "hsbc-us-elite-world-elite-mastercard",
+    "boa-us-bank-of-america-premium-rewards-credit-card",
+    "wells-fargo-us-one-key-card",
+    "capital-one-us-savor-rewards-for-students",
+    "amex-hk-hk-american-express-peninsula-platinum-card"
   ],
   "protectionChecks": {
     "amex-us-us-corporate-card": {

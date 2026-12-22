@@ -38,7 +38,7 @@
   else{if(!/^(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}$/.test(s))return null;s=s.replaceAll(',','');}
   const n=Number(s);return Number.isFinite(n)&&n<=1e9?(negative?-n:n):null;
  }
- function parseAccount(text,bank,card,locale,capturedAt,maxLength=16000){
+ function parseAccount(text,bank,card,locale,capturedAt,maxLength=16000,labelOverride=null){
   if(text.length>maxLength)return null;
   const lines=text.replace(/[\u00a0\u202f]/g,' ').split('\n').map(x=>x.trim()).filter(Boolean),fields={};
   if(!new RegExp(`(?:^|[^0-9])${card.tail}(?:[^0-9]|$)`).test(text))return null;
@@ -47,7 +47,9 @@
   for(const [key,baseLabel]of Object.entries(labels)){
    if(key==='statementClosing'&&bank!=='Amex HK')continue;
    const hsbcLabels={balance:/^(?:balance|account balance|current balance|outstanding balance|total balance|目前結欠|現時結欠|目前結餘|現時結餘|結欠|結餘|当前余额|目前结欠|现时结欠|目前结余|结欠|结余|戶口結餘|户口结余)$/i,statement:/^(?:current amount due|最新應繳結欠|最新应缴结欠)$/i,minimum:/^(?:total minimum payment amount|最低付款總額|最低付款总额|minimum payment due|minimum payment|minimum amount due|minimum due|最低還款|最低还款|最低還款額|最低還款金額|最低付款額|最低付款金額|最低还款额|最低还款金额)$/i};
-   const label=bank==='HSBC HK'?(hsbcLabels[key]||baseLabel):bank==='Amex HK'&&key==='statement'?/^(?:未繳付月結單結欠|未缴付月结单结欠|remaining statement balance)$/i:baseLabel;
+   // Citi US amount labels are recipe data (#1331): a key the page data does not name reads nothing.
+   if(labelOverride&&!labelOverride[key])continue;
+   const label=labelOverride?labelOverride[key]:bank==='HSBC HK'?(hsbcLabels[key]||baseLabel):bank==='Amex HK'&&key==='statement'?/^(?:未繳付月結單結欠|未缴付月结单结欠|remaining statement balance)$/i:baseLabel;
    const values=[];
    for(let i=0;i<lines.length;i++){
     // CA distinguishes the unpaid statement from the current total using this
@@ -398,6 +400,20 @@
   else if(!dates.length&&new Set(partial.map(d=>d.value.replace(/\s/g,''))).size===1)add('duePartial',partial[0].value,'',partial[0].evidence);
   return items;
  }
+ // Citi US label sets from the recipe's page data (#1331): the amount labels and the no-payment wording, matched whole
+ // and case-insensitively after the usual label clean-up. Null unless both sets are present.
+ function citiLabels(page){
+  const a=page?.labels?.amounts,n=page?.labels?.noPayment;
+  if(!a||!n||typeof a!=='object'||typeof n!=='object')return null;
+  const amounts={};
+  // statementShort is a second wording for the statement amount (the bare "Statement Balance"); it is not a field of its own.
+  for(const [key,names] of Object.entries({balance:['balance'],available:['available'],creditLimit:['creditLimit'],statement:['statement','statementShort'],minimum:['minimum']})){
+   const texts=names.map(k=>a[k]).filter(v=>typeof v==='string'&&v.trim()).map(v=>esc(labelText(v)));
+   if(texts.length)amounts[key]=new RegExp('^(?:'+texts.join('|')+')$','i');
+  }
+  const words=Object.values(n).filter(v=>typeof v==='string'&&v.trim()).map(v=>esc(v.trim()));
+  return {amounts,noPayment:words.length?new RegExp('^(?:'+words.join('|')+')(?:[。.!！])?$','i'):/(?!)/};
+ }
  function issuerBilling(text,bank,card,otherTails=[],alias='C1',page=null){
   if(text.length>100000||!issuerTails(text).includes(card.tail)||holdsOther(withoutOwnName(text,card.tail,card.name),card.tail,otherTails))return [];
   const raw=text.replace(/[\u00a0\u202f]/g,' ').split('\n').map(x=>x.trim()).filter(Boolean);
@@ -406,11 +422,13 @@
   const lines=raw.filter((l,i)=>!(/^(?:layer|info|help)$/i.test(l)&&/:$/.test(raw[i-1]||'')&&isValue(raw[i+1])));
   // Money parsing sees the amount alone; a due date on that line is read separately.
   const moneyText=lines.map(l=>isValue(l)?l.replace(/\s+due\s+.*$/i,''):l).join('\n'),items=[];
-  const parsed=parseAccount(moneyText,bank,card,'en-US',new Date().toISOString(),100000);
+  // Citi US reads its amount labels and no-payment wording from the recipe's page data (#1331); without it, nothing.
+  const citiWords=bank==='Citi US'?citiLabels(page):null,lab=citiWords?citiWords.amounts:labels;
+  const parsed=bank==='Citi US'&&!citiWords?null:parseAccount(moneyText,bank,card,'en-US',new Date().toISOString(),100000,citiWords?citiWords.amounts:null);
   for(const [key,value]of Object.entries(parsed?.fields||{})){
    // Evidence is the labelled line that actually carries this value, not the first label of that name.
    const digits=new RegExp('(?<![\\d.])'+Math.abs(value).toFixed(2).replace('.','\\.')+'(?!\\d)'),carries=at=>digits.test(lines.slice(at,at+4).join(' ').replaceAll(',',''));
-   const at=lines.findIndex((l,i)=>(labels[key]?.test(labelText(l))||labels[key]?.test(labelText(l.split(/\s*[:：]\s*/)[0]))||labels[key]?.test(labelText(l.replace(/\s+(?:[-−(]|HK\$|US\$|\$|HKD|USD|\d).*$/,''))))&&carries(i));
+   const at=lines.findIndex((l,i)=>(lab[key]?.test(labelText(l))||lab[key]?.test(labelText(l.split(/\s*[:：]\s*/)[0]))||lab[key]?.test(labelText(l.replace(/\s+(?:[-−(]|HK\$|US\$|\$|HKD|USD|\d).*$/,''))))&&carries(i));
    if(at>=0)items.push({kind:'card',cardId:alias,key,title:labelText(lines[at]).slice(0,80),value,currency:card.currency,date:'',status:'unknown',evidence:lines.slice(at,at+4).join('\n')});
   }
   // A Citi US "Last Statement Balance" printed as a credit is the statement closing balance (#982), as Chase keeps it.
@@ -421,7 +439,7 @@
   // statementClosing amount; a second, different date gives nothing.
   const citiClosing=bank==='Citi US'?page?.labels?.billing?.closing:null;
   if(typeof citiClosing==='string'){const closing=lines.map(l=>({l,m:l.match(new RegExp('^'+esc(citiClosing)+' (.+)$','i'))})).filter(x=>x.m).map(x=>({iso:issuerDate(x.m[1],bank),evidence:x.l})).filter(x=>x.iso);if(new Set(closing.map(x=>x.iso)).size===1)items.push({kind:'billing',cardId:alias,key:'statementDate',title:'Statement closing date',value:null,currency:card.currency,date:closing[0].iso,status:'unknown',evidence:closing[0].evidence});}
-  const notices=lines.filter(l=>/^(?:暫時毋須付款|暂时毋须付款|No payment (?:is )?(?:required|due)|Payment not required at this time|You (?:don['’]t|do not) have a payment due right now)(?:[。.!！])?$/i.test(l));
+  const notices=lines.filter(l=>bank==='Citi US'?!!citiWords&&citiWords.noPayment.test(l):/^(?:暫時毋須付款|暂时毋须付款|No payment (?:is )?(?:required|due)|Payment not required at this time|You (?:don['’]t|do not) have a payment due right now)(?:[。.!！])?$/i.test(l));
   if(new Set(notices).size===1&&!items.some(i=>(i.key==='minimum'&&i.value>0)||['due','duePartial'].includes(i.key)))items.push({kind:'billing',cardId:alias,key:'paymentStatus',title:notices[0],value:null,currency:card.currency,date:'',status:'unknown',evidence:notices[0]});
   return items;
  }

@@ -57,15 +57,15 @@ test('a malformed short form is refused, not read as empty',()=>{
 });
 
 test('older documents and backups still read, and a build older than this one does not write over a newer copy',()=>{
- assert.equal(WALLET_FORMAT_VERSION,12);
+ assert.equal(WALLET_FORMAT_VERSION,13);
  const v7={formatVersion:7,personalBenefits:{schema:1,events:[ev(2),ev(1)]},paymentMarks:{schema:1,marks:MARKS.slice(0,2)}};
  const d=migrateWalletDocument(v7);
- assert.equal(d.formatVersion,12);
+ assert.equal(d.formatVersion,13);
  assert.deepEqual(d.personalBenefits.events.map(e=>e.id),[ev(1).id,ev(2).id]);
  assert.equal(d.paymentMarks.marks.length,2);
  // A version 7 build compares against its own version, which is how it refuses this one.
  assert.equal(isNewerWalletDocument({formatVersion:WALLET_FORMAT_VERSION+1}),true);
- assert.equal(isNewerWalletDocument({formatVersion:12}),false);
+ assert.equal(isNewerWalletDocument({formatVersion:13}),false);
 });
 
 test('sync sends the short form, and a copy read back does not count as a local change',async()=>{
@@ -83,7 +83,7 @@ test('sync sends the short form, and a copy read back does not count as a local 
  const engine=createWalletSync({transport,readLocal:async()=>local,applyLocal:async()=>{applied++;},storage,isOn:()=>true,timers:{set:()=>0,clear:()=>{}}});
  assert.equal(await engine.sync(true),'synced');
  assert.equal(server.puts.length,1);
- assert.equal(server.formatVersion,12);
+ assert.equal(server.formatVersion,13);
  assert.ok(Array.isArray(server.document.personalBenefits.cycles));
  assert.equal(await engine.check(),false,'the copy just sent is the copy this device has');
  assert.equal(await engine.sync(true),'synced');
@@ -162,18 +162,32 @@ test('a malformed short form of the new sections is refused, not read as empty',
 test('a version 8 copy with the amount used as an object still reads',()=>{
  const wire=wire9();
  wire.personalBenefits.cycles[0].marks=wire.personalBenefits.cycles[0].marks.map(([row,{title}])=>{
-  // Both synthetic marks are `used`, which format 9 leaves out: id, days, time, then amount, value, limit, ...
-  const [id,start,end,at,,value]=row.split(' ');
-  return [`${id} ${start} ${end} used ${at}`,{...usage,value:value==='null'?null:usage.value,title}];
+  // Both synthetic marks are `used`, which format 9 leaves out, on a whole month, one word since format 12: id, month,
+  // time, then amount, value, limit, ... Version 8 wrote the first and last day.
+  const [id,month,at,,value]=row.split(' ');assert.equal(month,'2026-01');
+  return [`${id} 2026-01-01 2026-01-31 used ${at}`,{...usage,value:value==='null'?null:usage.value,title}];
  });
  assert.deepEqual(migrateWalletDocument({...wire,formatVersion:8}).personalBenefits,migrateWalletDocument({formatVersion:8,...nine()}).personalBenefits);
 });
 
 test('the used status and the date kind are left out, and a version 8 row that spells them still reads',()=>{
  const wire=compactWalletWire(doc([ev(1)],MARKS));
- assert.equal(wire.personalBenefits.cycles[0].marks[0].split(' ').length,4);
+ assert.equal(wire.personalBenefits.cycles[0].marks[0].split(' ').length,3);
  assert.equal(wire.paymentMarks.cards[0].marks[0],'2026-01-20T12:00:00.000Z 2026-01-25');
  wire.personalBenefits.cycles[0].marks=[`${ev(1).id} 2026-01-01 2026-01-31 used ${ev(1).at}`];
  wire.paymentMarks.cards[0].marks[0]='date 2026-01-20T12:00:00.000Z 2026-01-25';
  assert.deepEqual(migrateWalletDocument({...wire,formatVersion:8}),migrateWalletDocument(doc([ev(1)],MARKS)));
+});
+
+test('format 12: a whole calendar month is one word in a row; other cycles and format 8 to 11 rows read as before',()=>{
+ const key=(a,b)=>JSON.stringify([CARD,RULE,a,b]);
+ const events=[ev(1,{key:key('2028-02-01','2028-02-29')}),ev(2,{key:key('2027-02-01','2027-02-28'),status:'partial'}),ev(3,{key:key('2026-12-01','2026-12-31'),usage}),
+  ev(4,{key:key('2026-01-01','2026-03-31')}),ev(5,{key:key('2026-02-01','2026-02-27')}),ev(6,{key:key('2026-03-15','2027-03-14')}),ev(7,{key:key('2026-04-02','2026-04-30')})];
+ const full=doc(events,[]),wire=compactWalletWire(full),rows=wire.personalBenefits.cycles.flatMap(c=>c.marks).map(m=>Array.isArray(m)?m[0]:m);
+ assert.deepEqual(rows.map(r=>r.split(' ')[1]),['2028-02','2027-02','2026-12','2026-01-01','2026-02-01','2026-03-15','2026-04-02']);
+ assert.deepEqual(expandWalletWire(JSON.parse(JSON.stringify(wire))),full);
+ const id=n=>ev(n).id,at='2026-01-15T12:00:00.000Z',rowOf=marks=>({...wire,formatVersion:11,personalBenefits:{schema:1,events:[],cycles:[{card:CARD,rule:RULE,revisionId:null,marks}]}});
+ const back=migrateWalletDocument(rowOf([`${id(1)} 2026-01-01 2026-01-31 ${at}`,`${id(2)} 2026-01-01 2026-01-31 unused ${at}`])).personalBenefits.events;
+ assert.deepEqual(back.map(e=>[e.key,e.status]),[[key('2026-01-01','2026-01-31'),'used'],[key('2026-01-01','2026-01-31'),'unused']]);
+ for(const bad of [`${id(1)} 2026-13 ${at}`,`${id(1)} 2026-1 ${at}`,`${id(1)} ${at}`])assert.throws(()=>migrateWalletDocument(rowOf([bad])),/invalid_wallet_document/);
 });

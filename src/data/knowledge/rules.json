@@ -187793,6 +187793,104 @@
     }
   },
   {
+    "id": "rule.boa-us-atmos-rewards-summit-visa-infinite.lounge",
+    "revision": 3,
+    "revisionId": "rule.boa-us-atmos-rewards-summit-visa-infinite.lounge@2026-12-22.3",
+    "supersedes": "rule.boa-us-atmos-rewards-summit-visa-infinite.lounge@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "boa-us-atmos-rewards-summit-visa-infinite"
+    ],
+    "market": {
+      "issuer": "BOA",
+      "country": "US"
+    },
+    "category": "lounge",
+    "scenarioIds": [
+      "airport"
+    ],
+    "programmeIds": [
+      "programme.alaska-lounge"
+    ],
+    "content": {
+      "title": "Alaska Lounge 通行券",
+      "summary": "每季度2张，全年共8张；有效期、航班和携客要求以计划细则为准。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "每季度2张，全年共8张；有效期、航班和携客要求以计划细则为准。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Alaska Lounge passes",
+      "summary": "Two passes each calendar quarter, eight a year, to any Alaska Lounge; validity, flight and guest rules follow the program terms.",
+      "howToUse": [
+        "Two passes are issued per quarter; check the program terms for when they expire."
+      ],
+      "quotes": [
+        {
+          "sourceId": "atmos-us",
+          "text": "Enjoy a relaxing start to your trip with eight passes each year to any of the Alaska Lounges"
+        },
+        {
+          "sourceId": "boa-atmos-summit-product",
+          "text": "Receive 8 Alaska Lounge passes every calendar year (2 per quarter)."
+        }
+      ]
+    },
+    "terms": {
+      "category": "lounge",
+      "period": "calendar-quarter",
+      "amount": null,
+      "currency": null,
+      "quantity": 2,
+      "partner": "Alaska Lounge"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每季度2张，全年共8张；有效期、航班和携客要求以计划细则为准。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "atmos-us",
+        "boa-atmos-summit-product"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "access",
+      "unlock": {
+        "type": "unknown"
+      },
+      "quota": {
+        "uses": 2,
+        "period": "calendar-quarter"
+      }
+    }
+  },
+  {
     "id": "rule.boa-us-atmos-rewards-summit-visa-infinite.status-points",
     "revision": 2,
     "revisionId": "rule.boa-us-atmos-rewards-summit-visa-infinite.status-points@2026-12-20.2",
@@ -270544,6 +270642,1746 @@
     "facets": {
       "unlock": {
         "type": "activation-each-period"
+      }
+    }
+  },
+  {
+    "id": "rule.hsbc-hk.rewardcash.channel-1",
+    "revision": 2,
+    "revisionId": "rule.hsbc-hk.rewardcash.channel-1@2026-12-20.2",
+    "supersedes": "rule.hsbc-hk.rewardcash.channel-1@2026-10-27.1",
+    "status": "published",
+    "kind": "channel-capability",
+    "productIds": [],
+    "market": {
+      "country": "HK",
+      "issuer": "HSBC"
+    },
+    "category": "channel",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.hsbc-rewardcash"
+    ],
+    "content": {
+      "title": "里数兑换入口（Reward+ 与表格）",
+      "summary": "官网说明可在 Reward+ 把奖赏钱兑换为里数或积分；部分卡种和计划另有登记及邮寄表格。可兑换计划和比率按卡种区分。",
+      "howToUse": [
+        "核对适用卡种及官方条款。",
+        "官网说明可在 Reward+ 把奖赏钱兑换为里数或积分；部分卡种和计划另有登记及邮寄表格。可兑换计划和比率按卡种区分。",
+        "执行前核对个人账户状态；知识库不自动执行登记、付款或转点。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "terms": {
+      "channel": "app",
+      "liveAccountVerified": false
+    },
+    "validity": {
+      "effectiveFrom": "2026-10-12",
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "官网说明可在 Reward+ 把奖赏钱兑换为里数或积分；部分卡种和计划另有登记及邮寄表格。可兑换计划和比率按卡种区分。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-mileage-programme"
+      ],
+      "checkedAt": "2026-12-20",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-20",
+      "reviewAfter": "2027-03-20",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-HK",
+      "title": "Converting RewardCash to miles",
+      "summary": "Convert RewardCash to miles or points in the HSBC Reward+ app; some programmes also have mail-in forms.",
+      "howToUse": [
+        "Check the programmes and rate for your card before converting."
+      ],
+      "quotes": [
+        {
+          "sourceId": "hsbc-mileage-programme",
+          "text": "Turn your RewardCash into miles or points instantly for most programmes"
+        },
+        {
+          "sourceId": "hsbc-mileage-programme",
+          "text": "Complete a conversion form and submit it to us via mail."
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.hsbc-hk.rewardcash.channel-4",
+    "revision": 2,
+    "revisionId": "rule.hsbc-hk.rewardcash.channel-4@2026-12-20.2",
+    "supersedes": "rule.hsbc-hk.rewardcash.channel-4@2026-10-27.1",
+    "status": "published",
+    "kind": "channel-capability",
+    "productIds": [],
+    "market": {
+      "country": "HK",
+      "issuer": "HSBC"
+    },
+    "category": "channel",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.hsbc-rewardcash"
+    ],
+    "content": {
+      "title": "Pay with RC／活动登记记录",
+      "summary": "Reward+ 的账户页面显示 Pay with RC 扣款记录和最近12个月的奖赏钱赚取、兑换记录，已登记优惠在“Registered offers”查看；扣款也会反映在网上理财。",
+      "howToUse": [
+        "核对适用卡种及官方条款。",
+        "Reward+ 的账户页面显示 Pay with RC 扣款记录和最近12个月的奖赏钱赚取、兑换记录，已登记优惠在“Registered offers”查看；扣款也会反映在网上理财。",
+        "执行前核对个人账户状态；知识库不自动执行登记、付款或转点。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "terms": {
+      "channel": "app",
+      "liveAccountVerified": false
+    },
+    "validity": {
+      "effectiveFrom": "2026-10-12",
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Reward+ 的账户页面显示 Pay with RC 扣款记录和最近12个月的奖赏钱赚取、兑换记录，已登记优惠在“Registered offers”查看；扣款也会反映在网上理财。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-reward-plus-tncs"
+      ],
+      "checkedAt": "2026-12-20",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-20",
+      "reviewAfter": "2027-03-20",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-HK",
+      "title": "Pay with RC and offer registration records",
+      "summary": "Reward+ shows Pay with RC records, 12 months of RewardCash records and registered offers; offsets also appear in internet banking.",
+      "howToUse": [
+        "Check the record after paying with RewardCash; a confirmed instruction cannot be cancelled."
+      ],
+      "quotes": [
+        {
+          "sourceId": "hsbc-reward-plus-tncs",
+          "text": "the record will be displayed instantly in transaction history on the “Account” page of Reward+."
+        },
+        {
+          "sourceId": "hsbc-reward-plus-tncs",
+          "text": "You can view your RewardCash earning and redemption records by using the \"Account\" function of Reward+. Records of the most recent 12 months will be shown."
+        },
+        {
+          "sourceId": "hsbc-reward-plus-tncs",
+          "text": "Your data will be saved in the \"Registered offers\" section and you can view your registration records there."
+        },
+        {
+          "sourceId": "hsbc-reward-plus-tncs",
+          "text": "it will also be quickly reflected in Mobile Banking App and PIB, as part of your credit card account information."
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.boa-us-atmos-rewards-summit-visa-infinite.partner-fees",
+    "revision": 3,
+    "revisionId": "rule.boa-us-atmos-rewards-summit-visa-infinite.partner-fees@2026-12-20.3",
+    "supersedes": "rule.boa-us-atmos-rewards-summit-visa-infinite.partner-fees@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "boa-us-atmos-rewards-summit-visa-infinite"
+    ],
+    "market": {
+      "issuer": "BOA",
+      "country": "US"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "travel",
+      "airport"
+    ],
+    "programmeIds": [
+      "programme.atmos-rewards"
+    ],
+    "content": {
+      "title": "伙伴奖励预订费豁免",
+      "summary": "合资格伙伴奖励机票的预订费豁免；航司附加费和政府税费仍适用。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "合资格伙伴奖励机票的预订费豁免；航司附加费和政府税费仍适用。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Waived partner award booking fees",
+      "summary": "Partner award booking fees are waived when booking partner flights with points; partner surcharges and government taxes and fees still apply.",
+      "howToUse": [
+        "Expect partner surcharges and taxes on partner awards."
+      ],
+      "quotes": [
+        {
+          "sourceId": "atmos-us",
+          "text": "Waived partner award booking fees: When using points to book with our partners, save up to"
+        },
+        {
+          "sourceId": "atmos-us",
+          "text": "Partner-imposed surcharges and government taxes and fees apply."
+        },
+        {
+          "sourceId": "boa-atmos-summit-product",
+          "text": "redemption fees are waived when booking travel on Alaska Airlines' network of airline partners."
+        },
+        {
+          "sourceId": "alaska-atmos-summit-announcement",
+          "text": "When using points to book with our partners, save up to $25 per person on every roundtrip flight."
+        },
+        {
+          "sourceId": "alaska-atmos-summit-announcement",
+          "text": "Partner-imposed surcharges and government taxes and fees apply."
+        }
+      ]
+    },
+    "terms": {
+      "category": "fee",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null,
+      "partner": "Atmos Rewards"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "合资格伙伴奖励机票的预订费豁免；航司附加费和政府税费仍适用。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "boa-atmos-summit-product",
+        "alaska-atmos-summit-announcement",
+        "atmos-us"
+      ],
+      "checkedAt": "2026-12-20",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-20",
+      "reviewAfter": "2027-03-20",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "fee-waiver",
+      "unlock": {
+        "type": "unknown"
+      }
+    }
+  },
+  {
+    "id": "rule.hsbc-hk-hk-pulse-dual-currency-diamond.mobile",
+    "revision": 3,
+    "revisionId": "rule.hsbc-hk-hk-pulse-dual-currency-diamond.mobile@2026-12-20.3",
+    "supersedes": "rule.hsbc-hk-hk-pulse-dual-currency-diamond.mobile@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "hsbc-hk-hk-pulse-dual-currency-diamond"
+    ],
+    "market": {
+      "issuer": "HSBC HK",
+      "country": "HK"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "内地澳门流动支付奖赏",
+      "summary": "2026年7月1日至12月31日：内地澳门二维码或流动支付签账获额外5倍奖赏钱（约2%），限首 HK$80,000 合资格签账，无需登记。页面所称最高4.4%另含须登记的自主奖赏。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "2026年7月1日至12月31日：内地澳门二维码或流动支付签账获额外5倍奖赏钱（约2%），限首 HK$80,000 合资格签账，无需登记。页面所称最高4.4%另含须登记的自主奖赏。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Mainland China and Macau mobile payment rewards (2026)",
+      "summary": "Extra 5 times RewardCash on QR code or mobile payments in mainland China and Macau until 31 December 2026, on the first HK$80,000 of eligible transactions.",
+      "howToUse": [
+        "Pay by QR code or mobile payment in Renminbi or Macau Pataca; some transaction types are excluded."
+      ],
+      "quotes": [
+        {
+          "sourceId": "hsbc-pulse",
+          "text": "Earn up to extra 2% RC using QR code payment or mobile payment in mainland China and Macau"
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2026",
+          "text": "The promotional period is from 1 July 2026 until 31 December 2026, both days inclusive."
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2026",
+          "text": "you will be entitled to extra 5 times RewardCash for the Eligible Transactions (which are made through QR Code Payment and/or Mobile Payment in mainland China and Macau)"
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2026",
+          "text": "Your first HKD80,000 Eligible Transactions are entitled to receive the offer."
+        }
+      ]
+    },
+    "terms": {
+      "category": "earning",
+      "period": "promotion-period",
+      "amount": null,
+      "currency": null,
+      "requiresEnrollment": false
+    },
+    "validity": {
+      "effectiveFrom": "2026-07-01",
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "2026年7月1日至12月31日：内地澳门二维码或流动支付签账获额外5倍奖赏钱（约2%），限首 HK$80,000 合资格签账，无需登记。页面所称最高4.4%另含须登记的自主奖赏。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-pulse-srp-2026",
+        "hsbc-pulse"
+      ],
+      "checkedAt": "2026-12-20",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-20",
+      "reviewAfter": "2027-03-20",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "earning-boost",
+      "unlock": {
+        "type": "automatic"
+      }
+    }
+  },
+  {
+    "id": "rule.hsbc-hk-hk-pulse-dual-currency-diamond.mobile",
+    "revision": 4,
+    "revisionId": "rule.hsbc-hk-hk-pulse-dual-currency-diamond.mobile@2026-12-20.4",
+    "supersedes": "rule.hsbc-hk-hk-pulse-dual-currency-diamond.mobile@2026-12-20.3",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "hsbc-hk-hk-pulse-dual-currency-diamond"
+    ],
+    "market": {
+      "issuer": "HSBC HK",
+      "country": "HK"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "内地澳门流动支付奖赏",
+      "summary": "2027年：先在 Reward+ 登记，当月合资格签账累积满 RMB3,000 后，内地澳门二维码或流动支付签账获额外2.6%奖赏钱，每月上限 $100 奖赏钱。页面所称最高5%另含须登记的自主奖赏。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "2027年：先在 Reward+ 登记，当月合资格签账累积满 RMB3,000 后，内地澳门二维码或流动支付签账获额外2.6%奖赏钱，每月上限 $100 奖赏钱。页面所称最高5%另含须登记的自主奖赏。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Mainland China and Macau mobile payment rewards (2027)",
+      "summary": "In 2027, an extra 2.6% RewardCash after RMB3,000 of eligible spending in a calendar month, capped at $100 RewardCash a month; register in Reward+ first.",
+      "howToUse": [
+        "Register in the Reward+ app before spending; earlier transactions do not count."
+      ],
+      "quotes": [
+        {
+          "sourceId": "hsbc-pulse",
+          "text": "Earn up to extra 2% RC using QR code payment or mobile payment in mainland China and Macau"
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2026",
+          "text": "The promotional period is from 1 July 2026 until 31 December 2026, both days inclusive."
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2026",
+          "text": "you will be entitled to extra 5 times RewardCash for the Eligible Transactions (which are made through QR Code Payment and/or Mobile Payment in mainland China and Macau)"
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2026",
+          "text": "Your first HKD80,000 Eligible Transactions are entitled to receive the offer."
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2027",
+          "text": "The promotional period is from 1 January 2027 until 31 December 2027, both days inclusive."
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2027",
+          "text": "you can earn extra RewardCash at 2.6% on Eligible Transactions made through QR Code Payment and/or Mobile Payment in mainland China and Macau after you have accumulated RMB3,000 in Eligible Transactions in a calendar month"
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2027",
+          "text": "The extra RewardCash earned is capped at $100 RewardCash per calendar month"
+        },
+        {
+          "sourceId": "hsbc-pulse-srp-2027",
+          "text": "successfully register via HSBC Reward+ App before making any Eligible Transactions"
+        }
+      ]
+    },
+    "terms": {
+      "category": "earning",
+      "period": "promotion-period",
+      "amount": null,
+      "currency": null,
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": "2027-01-01",
+      "effectiveThrough": "2027-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [
+        {
+          "field": "account.enrolled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "unparsedText": "2027年：先在 Reward+ 登记，当月合资格签账累积满 RMB3,000 后，内地澳门二维码或流动支付签账获额外2.6%奖赏钱，每月上限 $100 奖赏钱。页面所称最高5%另含须登记的自主奖赏。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-pulse-srp-2027",
+        "hsbc-pulse-srp-2026",
+        "hsbc-pulse"
+      ],
+      "checkedAt": "2026-12-20",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-20",
+      "reviewAfter": "2027-03-20",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "earning-boost",
+      "unlock": {
+        "type": "enrollment"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-the-platinum-card.dining-credit-local",
+    "revision": 3,
+    "revisionId": "rule.amex-hk-hk-the-platinum-card.dining-credit-local@2026-12-22.3",
+    "supersedes": "rule.amex-hk-hk-the-platinum-card.dining-credit-local@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-the-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "环球餐饮抵扣：本地",
+      "summary": "每半年（1–6 月、7–12 月）本地餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。2026 年下半年一期到 12-31 为止。须先在 Amex HK App 登记，再用主卡在香港的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "先登记，再用主卡在香港的参与餐厅堂食付款；用餐前核对参与餐厅名单。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Global Dining Credit: local",
+      "summary": "Up to HK$500 statement credit for local dining in each half-year (January-June, July-December), HK$1,000 a year in total; unused credit is forfeited each period. The current period ends 31 December 2026. Register in the Amex HK App first, then pay in person with the Basic Card at a participating restaurant; supplementary cards, takeaway, online payment, vouchers and deposits do not count.",
+      "howToUse": [
+        "Register first, then pay in person with the Basic Card at a participating local restaurant; check the list before dining."
+      ],
+      "quotes": [
+        {
+          "sourceId": "platinum-hk",
+          "text": "Up to HK$1,000 year-round statement credit for local dining"
+        },
+        {
+          "sourceId": "platinum-hk-campaign",
+          "text": "One-time enrollment is required for both Local and Abroad Dining Credit."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2026",
+          "text": "The fourth redemption period runs from July 1 to December 31, 2026."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2026",
+          "text": "Unused credit will be forfeited after each redemption period."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 500,
+      "currency": "HKD",
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每半年（1–6 月、7–12 月）本地餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。2026 年下半年一期到 12-31 为止。须先在 Amex HK App 登记，再用主卡在香港的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "platinum-hk",
+        "platinum-hk-campaign",
+        "amex-hk-global-dining-credit-terms-2026",
+        "amex-hk-global-dining-credit"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "enrollment"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-the-platinum-card.dining-credit-local-2027",
+    "revision": 1,
+    "revisionId": "rule.amex-hk-hk-the-platinum-card.dining-credit-local-2027@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-the-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "环球餐饮抵扣：本地（2027）",
+      "summary": "每半年（1–6 月、7–12 月）本地餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。礼遇期为 2027-01-04 至 2027-12-31，须在此期间重新登记。须先在 Amex HK App 或网页登记，再用主卡在香港的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。须以港币付款；支付宝、微信支付等第三方钱包不算，Apple Pay、Google Pay、Samsung Pay 可以。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "先登记，再用主卡在香港的参与餐厅堂食付款；用餐前核对参与餐厅名单。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Global Dining Credit: local (2027)",
+      "summary": "Up to HK$500 statement credit for local dining in each half-year (January-June, July-December), HK$1,000 a year in total; unused credit is forfeited each period. Valid 4 January to 31 December 2027, with a new registration in that window. Register in the Amex HK App or website first, then pay in person with the Basic Card at a participating restaurant; supplementary cards, takeaway, online payment, vouchers and deposits do not count. Pay in Hong Kong dollars. Third-party wallets such as Alipay and WeChat Pay do not count; Apple Pay, Google Pay and Samsung Pay do.",
+      "howToUse": [
+        "Register first, then pay in person with the Basic Card at a participating local restaurant; check the list before dining."
+      ],
+      "quotes": [
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2027",
+          "text": "The second redemption period runs from July 1 to December 31, 2027."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2027",
+          "text": "Unused credit will be forfeited after each redemption period."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 500,
+      "currency": "HKD",
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": "2027-01-04",
+      "effectiveThrough": "2027-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每半年（1–6 月、7–12 月）本地餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。礼遇期为 2027-01-04 至 2027-12-31，须在此期间重新登记。须先在 Amex HK App 或网页登记，再用主卡在香港的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。须以港币付款；支付宝、微信支付等第三方钱包不算，Apple Pay、Google Pay、Samsung Pay 可以。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "amex-hk-global-dining-credit-terms-2027"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "enrollment"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-the-platinum-card.dining-credit-abroad",
+    "revision": 3,
+    "revisionId": "rule.amex-hk-hk-the-platinum-card.dining-credit-abroad@2026-12-22.3",
+    "supersedes": "rule.amex-hk-hk-the-platinum-card.dining-credit-abroad@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-the-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "环球餐饮抵扣：海外",
+      "summary": "每半年（1–6 月、7–12 月）海外餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。2026 年下半年一期到 12-31 为止。须先在 Amex HK App 登记，再用主卡在香港以外的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "先登记，再用主卡在香港以外的参与餐厅堂食付款；用餐前核对参与餐厅名单。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Global Dining Credit: abroad",
+      "summary": "Up to HK$500 statement credit for abroad dining in each half-year (January-June, July-December), HK$1,000 a year in total; unused credit is forfeited each period. The current period ends 31 December 2026. Register in the Amex HK App first, then pay in person with the Basic Card at a participating restaurant; supplementary cards, takeaway, online payment, vouchers and deposits do not count. Restaurants in Japan are different: prepay the booking through Pocket Concierge with the registered card; paying at the restaurant does not count.",
+      "howToUse": [
+        "Register first, then pay in person with the Basic Card at a participating abroad restaurant; check the list before dining. Restaurants in Japan are different: prepay the booking through Pocket Concierge with the registered card; paying at the restaurant does not count."
+      ],
+      "quotes": [
+        {
+          "sourceId": "platinum-hk",
+          "text": "Up to HK$1,000 year-round statement credit for abroad dining"
+        },
+        {
+          "sourceId": "platinum-hk-campaign",
+          "text": "One-time enrollment is required for both Local and Abroad Dining Credit."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2026",
+          "text": "The fourth redemption period runs from July 1 to December 31, 2026."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2026",
+          "text": "Unused credit will be forfeited after each redemption period."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 500,
+      "currency": "HKD",
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每半年（1–6 月、7–12 月）海外餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。2026 年下半年一期到 12-31 为止。须先在 Amex HK App 登记，再用主卡在香港以外的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "platinum-hk",
+        "platinum-hk-campaign",
+        "amex-hk-global-dining-credit-terms-2026",
+        "amex-hk-global-dining-credit"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "enrollment"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-the-platinum-card.dining-credit-abroad-2027",
+    "revision": 1,
+    "revisionId": "rule.amex-hk-hk-the-platinum-card.dining-credit-abroad-2027@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-the-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "环球餐饮抵扣：海外（2027）",
+      "summary": "每半年（1–6 月、7–12 月）海外餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。礼遇期为 2027-01-04 至 2027-12-31，须在此期间重新登记。须先在 Amex HK App 或网页登记，再用主卡在香港以外的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算，并以扣款日期决定属于哪一期。支付宝、微信支付等第三方钱包不算，Apple Pay、Google Pay、Samsung Pay 可以。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "先登记，再用主卡在香港以外的参与餐厅堂食付款；用餐前核对参与餐厅名单。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算，并以扣款日期决定属于哪一期。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Global Dining Credit: abroad (2027)",
+      "summary": "Up to HK$500 statement credit for abroad dining in each half-year (January-June, July-December), HK$1,000 a year in total; unused credit is forfeited each period. Valid 4 January to 31 December 2027, with a new registration in that window. Register in the Amex HK App or website first, then pay in person with the Basic Card at a participating restaurant; supplementary cards, takeaway, online payment, vouchers and deposits do not count. Restaurants in Japan are different: prepay the booking through Pocket Concierge with the registered card; paying at the restaurant does not count, and the charge date decides the period. Third-party wallets such as Alipay and WeChat Pay do not count; Apple Pay, Google Pay and Samsung Pay do.",
+      "howToUse": [
+        "Register first, then pay in person with the Basic Card at a participating abroad restaurant; check the list before dining. Restaurants in Japan are different: prepay the booking through Pocket Concierge with the registered card; paying at the restaurant does not count, and the charge date decides the period."
+      ],
+      "quotes": [
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2027",
+          "text": "The second redemption period runs from July 1 to December 31, 2027."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2027",
+          "text": "Unused credit will be forfeited after each redemption period."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 500,
+      "currency": "HKD",
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": "2027-01-04",
+      "effectiveThrough": "2027-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每半年（1–6 月、7–12 月）海外餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。礼遇期为 2027-01-04 至 2027-12-31，须在此期间重新登记。须先在 Amex HK App 或网页登记，再用主卡在香港以外的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算，并以扣款日期决定属于哪一期。支付宝、微信支付等第三方钱包不算，Apple Pay、Google Pay、Samsung Pay 可以。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "amex-hk-global-dining-credit-terms-2027"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "enrollment"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-local",
+    "revision": 3,
+    "revisionId": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-local@2026-12-22.3",
+    "supersedes": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-local@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-american-express-peninsula-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "环球餐饮抵扣：本地",
+      "summary": "每半年（1–6 月、7–12 月）本地餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。2026 年下半年一期到 12-31 为止。须先在 Amex HK App 登记，再用主卡在香港的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "先登记，再用主卡在香港的参与餐厅堂食付款；用餐前核对参与餐厅名单。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Global Dining Credit: local",
+      "summary": "Up to HK$500 statement credit for local dining in each half-year (January-June, July-December), HK$1,000 a year in total; unused credit is forfeited each period. The current period ends 31 December 2026. Register in the Amex HK App first, then pay in person with the Basic Card at a participating restaurant; supplementary cards, takeaway, online payment, vouchers and deposits do not count.",
+      "howToUse": [
+        "Register first, then pay in person with the Basic Card at a participating local restaurant; check the list before dining."
+      ],
+      "quotes": [
+        {
+          "sourceId": "peninsula-platinum-hk",
+          "text": "Up to HK$1,000 statement credit for local dining annually"
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2026",
+          "text": "The fourth redemption period runs from July 1 to December 31, 2026."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2026",
+          "text": "Unused credit will be forfeited after each redemption period."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 500,
+      "currency": "HKD",
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每半年（1–6 月、7–12 月）本地餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。2026 年下半年一期到 12-31 为止。须先在 Amex HK App 登记，再用主卡在香港的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "peninsula-platinum-hk",
+        "amex-hk-global-dining-credit-terms-2026",
+        "amex-hk-global-dining-credit"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "enrollment"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-local-2027",
+    "revision": 1,
+    "revisionId": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-local-2027@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-american-express-peninsula-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "环球餐饮抵扣：本地（2027）",
+      "summary": "每半年（1–6 月、7–12 月）本地餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。礼遇期为 2027-01-04 至 2027-12-31，须在此期间重新登记。须先在 Amex HK App 或网页登记，再用主卡在香港的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。须以港币付款；支付宝、微信支付等第三方钱包不算，Apple Pay、Google Pay、Samsung Pay 可以。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "先登记，再用主卡在香港的参与餐厅堂食付款；用餐前核对参与餐厅名单。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Global Dining Credit: local (2027)",
+      "summary": "Up to HK$500 statement credit for local dining in each half-year (January-June, July-December), HK$1,000 a year in total; unused credit is forfeited each period. Valid 4 January to 31 December 2027, with a new registration in that window. Register in the Amex HK App or website first, then pay in person with the Basic Card at a participating restaurant; supplementary cards, takeaway, online payment, vouchers and deposits do not count. Pay in Hong Kong dollars. Third-party wallets such as Alipay and WeChat Pay do not count; Apple Pay, Google Pay and Samsung Pay do.",
+      "howToUse": [
+        "Register first, then pay in person with the Basic Card at a participating local restaurant; check the list before dining."
+      ],
+      "quotes": [
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2027",
+          "text": "The second redemption period runs from July 1 to December 31, 2027."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2027",
+          "text": "Unused credit will be forfeited after each redemption period."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 500,
+      "currency": "HKD",
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": "2027-01-04",
+      "effectiveThrough": "2027-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每半年（1–6 月、7–12 月）本地餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。礼遇期为 2027-01-04 至 2027-12-31，须在此期间重新登记。须先在 Amex HK App 或网页登记，再用主卡在香港的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。须以港币付款；支付宝、微信支付等第三方钱包不算，Apple Pay、Google Pay、Samsung Pay 可以。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "amex-hk-global-dining-credit-terms-2027"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "enrollment"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-overseas",
+    "revision": 3,
+    "revisionId": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-overseas@2026-12-22.3",
+    "supersedes": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-overseas@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-american-express-peninsula-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "环球餐饮抵扣：海外",
+      "summary": "每半年（1–6 月、7–12 月）海外餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。2026 年下半年一期到 12-31 为止。须先在 Amex HK App 登记，再用主卡在香港以外的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "先登记，再用主卡在香港以外的参与餐厅堂食付款；用餐前核对参与餐厅名单。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Global Dining Credit: abroad",
+      "summary": "Up to HK$500 statement credit for abroad dining in each half-year (January-June, July-December), HK$1,000 a year in total; unused credit is forfeited each period. The current period ends 31 December 2026. Register in the Amex HK App first, then pay in person with the Basic Card at a participating restaurant; supplementary cards, takeaway, online payment, vouchers and deposits do not count. Restaurants in Japan are different: prepay the booking through Pocket Concierge with the registered card; paying at the restaurant does not count.",
+      "howToUse": [
+        "Register first, then pay in person with the Basic Card at a participating abroad restaurant; check the list before dining. Restaurants in Japan are different: prepay the booking through Pocket Concierge with the registered card; paying at the restaurant does not count."
+      ],
+      "quotes": [
+        {
+          "sourceId": "peninsula-platinum-hk",
+          "text": "Up to HK$1,000 statement credit for overseas dining annually"
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2026",
+          "text": "The fourth redemption period runs from July 1 to December 31, 2026."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2026",
+          "text": "Unused credit will be forfeited after each redemption period."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 500,
+      "currency": "HKD",
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每半年（1–6 月、7–12 月）海外餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。2026 年下半年一期到 12-31 为止。须先在 Amex HK App 登记，再用主卡在香港以外的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "peninsula-platinum-hk",
+        "amex-hk-global-dining-credit-terms-2026",
+        "amex-hk-global-dining-credit"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "enrollment"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-overseas-2027",
+    "revision": 1,
+    "revisionId": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-overseas-2027@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-american-express-peninsula-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "环球餐饮抵扣：海外（2027）",
+      "summary": "每半年（1–6 月、7–12 月）海外餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。礼遇期为 2027-01-04 至 2027-12-31，须在此期间重新登记。须先在 Amex HK App 或网页登记，再用主卡在香港以外的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算，并以扣款日期决定属于哪一期。支付宝、微信支付等第三方钱包不算，Apple Pay、Google Pay、Samsung Pay 可以。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "先登记，再用主卡在香港以外的参与餐厅堂食付款；用餐前核对参与餐厅名单。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算，并以扣款日期决定属于哪一期。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Global Dining Credit: abroad (2027)",
+      "summary": "Up to HK$500 statement credit for abroad dining in each half-year (January-June, July-December), HK$1,000 a year in total; unused credit is forfeited each period. Valid 4 January to 31 December 2027, with a new registration in that window. Register in the Amex HK App or website first, then pay in person with the Basic Card at a participating restaurant; supplementary cards, takeaway, online payment, vouchers and deposits do not count. Restaurants in Japan are different: prepay the booking through Pocket Concierge with the registered card; paying at the restaurant does not count, and the charge date decides the period. Third-party wallets such as Alipay and WeChat Pay do not count; Apple Pay, Google Pay and Samsung Pay do.",
+      "howToUse": [
+        "Register first, then pay in person with the Basic Card at a participating abroad restaurant; check the list before dining. Restaurants in Japan are different: prepay the booking through Pocket Concierge with the registered card; paying at the restaurant does not count, and the charge date decides the period."
+      ],
+      "quotes": [
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2027",
+          "text": "The second redemption period runs from July 1 to December 31, 2027."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2027",
+          "text": "Unused credit will be forfeited after each redemption period."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 500,
+      "currency": "HKD",
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": "2027-01-04",
+      "effectiveThrough": "2027-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每半年（1–6 月、7–12 月）海外餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。礼遇期为 2027-01-04 至 2027-12-31，须在此期间重新登记。须先在 Amex HK App 或网页登记，再用主卡在香港以外的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算，并以扣款日期决定属于哪一期。支付宝、微信支付等第三方钱包不算，Apple Pay、Google Pay、Samsung Pay 可以。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "amex-hk-global-dining-credit-terms-2027"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "enrollment"
+      }
+    }
+  },
+  {
+    "id": "rule.bilt-us-bilt-palladium-card.bilt-cash",
+    "revision": 4,
+    "revisionId": "rule.bilt-us-bilt-palladium-card.bilt-cash@2026-12-22.4",
+    "supersedes": "rule.bilt-us-bilt-palladium-card.bilt-cash@2026-12-20.3",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "bilt-us-bilt-palladium-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Bilt"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "card-ownership",
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.bilt-rewards"
+    ],
+    "content": {
+      "title": "每年200美元 Bilt Cash",
+      "summary": "2027年1月1日前开户的账户，开户时和每个开卡周年日向主卡持卡人发放200美元 Bilt Cash；在2027年1月1日或之后的第一个开卡周年日改为新的每年 Bilt Cash，除非作了 Legacy Election。Bilt Cash 不是账单抵扣，发放后12个月到期。",
+      "sourceText": "You, as the Primary Cardholder, will receive $200 in Bilt Cash.",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "2027年1月1日前开户的账户，开户时和每个开卡周年日向主卡持卡人发放200美元 Bilt Cash；在2027年1月1日或之后的第一个开卡周年日改为新的每年 Bilt Cash，除非作了 Legacy Election。Bilt Cash 不是账单抵扣，发放后12个月到期。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "category": "credit",
+      "period": "account-anniversary",
+      "amount": 200,
+      "currency": "USD"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null,
+      "anniversarySwitch": {
+        "date": "2027-01-01",
+        "side": "before"
+      }
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "2027年1月1日前开户的账户，开户时和每个开卡周年日向主卡持卡人发放200美元 Bilt Cash；在2027年1月1日或之后的第一个开卡周年日改为新的每年 Bilt Cash，除非作了 Legacy Election。Bilt Cash 不是账单抵扣，发放后12个月到期。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-bilt-us-bilt-palladium-card-terms"
+      ],
+      "checkedAt": "2026-11-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-11-24",
+      "reviewAfter": "2027-02-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "$200 Bilt Cash Benefit",
+      "summary": "$200 in Bilt Cash is credited to the primary cardholder's Bilt Rewards Account at account opening and on each card anniversary while the account stays open and in good standing.",
+      "howToUse": [
+        "Bilt Cash is credited automatically; use it in the Bilt app or website before it expires."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "You, as the Primary Cardholder, will receive $200 in Bilt Cash."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "This $200 annual Bilt Cash benefit is separate from and in addition to"
+        }
+      ]
+    },
+    "facets": {
+      "form": "wallet-credit",
+      "unlock": {
+        "type": "unknown"
+      }
+    }
+  },
+  {
+    "id": "rule.bilt-us-bilt-palladium-card.hotel-credit",
+    "revision": 3,
+    "revisionId": "rule.bilt-us-bilt-palladium-card.hotel-credit@2026-12-22.3",
+    "supersedes": "rule.bilt-us-bilt-palladium-card.hotel-credit@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "bilt-us-bilt-palladium-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Bilt"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "hotel-stay",
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Bilt Travel 酒店额度（每半年200美元）",
+      "summary": "1–6月、7–12月各最多200美元，用于本卡经 Bilt Travel 预订的2晚及以上酒店，结账时须选择使用额度。适用于2027年1月1日前开户的账户；这些账户在2027年1月1日或之后的第一个开卡周年日改为每年发放 Bilt Cash，除非持卡人作了 Legacy Election。",
+      "sourceText": "Credits of up to $200 may be applied to qualifying hotel bookings made through the Bilt Travel Portal from January",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "1–6月、7–12月各最多200美元，用于本卡经 Bilt Travel 预订的2晚及以上酒店，结账时须选择使用额度。适用于2027年1月1日前开户的账户；这些账户在2027年1月1日或之后的第一个开卡周年日改为每年发放 Bilt Cash，除非持卡人作了 Legacy Election。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 200,
+      "currency": "USD"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null,
+      "anniversarySwitch": {
+        "date": "2027-01-01",
+        "side": "before"
+      }
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "1–6月、7–12月各最多200美元，用于本卡经 Bilt Travel 预订的2晚及以上酒店，结账时须选择使用额度。适用于2027年1月1日前开户的账户；这些账户在2027年1月1日或之后的第一个开卡周年日改为每年发放 Bilt Cash，除非持卡人作了 Legacy Election。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-bilt-us-bilt-palladium-card-terms"
+      ],
+      "checkedAt": "2026-11-11",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-11-11",
+      "reviewAfter": "2027-02-09",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "$400 Bilt Travel Hotel Credit",
+      "summary": "Up to $200 from January 1 through June 30 and up to $200 from July 1 through December 31 on qualifying hotel bookings of 2 nights or more through the Bilt Travel Portal, for a total of $400 each calendar year.",
+      "howToUse": [
+        "Book a stay of 2 nights or more through the Bilt Travel Portal or the Bilt app with the card.",
+        "Turn on the credit at checkout."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "Credits of up to $200 may be applied to qualifying hotel bookings made through the Bilt Travel Portal from January"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "for a total maximum of $400 each calendar year."
+        }
+      ]
+    },
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "unknown"
+      }
+    }
+  },
+  {
+    "id": "rule.bilt-us-bilt-obsidian-card.hotel-credit",
+    "revision": 3,
+    "revisionId": "rule.bilt-us-bilt-obsidian-card.hotel-credit@2026-12-22.3",
+    "supersedes": "rule.bilt-us-bilt-obsidian-card.hotel-credit@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "bilt-us-bilt-obsidian-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Bilt"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "hotel-stay",
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Bilt Travel 酒店额度（每半年50美元）",
+      "summary": "1–6月、7–12月各最多50美元，用于本卡经 Bilt Travel 预订的2晚及以上酒店，结账时须选择使用额度。适用于2027年1月1日前开户的账户；这些账户在2027年1月1日或之后的第一个开卡周年日改为每年发放 Bilt Cash，除非持卡人作了 Legacy Election。",
+      "sourceText": "Credits of up to $50 may be applied to qualifying hotel bookings made through the Bilt Travel Portal from January",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "1–6月、7–12月各最多50美元，用于本卡经 Bilt Travel 预订的2晚及以上酒店，结账时须选择使用额度。适用于2027年1月1日前开户的账户；这些账户在2027年1月1日或之后的第一个开卡周年日改为每年发放 Bilt Cash，除非持卡人作了 Legacy Election。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 50,
+      "currency": "USD"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null,
+      "anniversarySwitch": {
+        "date": "2027-01-01",
+        "side": "before"
+      }
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "1–6月、7–12月各最多50美元，用于本卡经 Bilt Travel 预订的2晚及以上酒店，结账时须选择使用额度。适用于2027年1月1日前开户的账户；这些账户在2027年1月1日或之后的第一个开卡周年日改为每年发放 Bilt Cash，除非持卡人作了 Legacy Election。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-bilt-us-bilt-obsidian-card-terms"
+      ],
+      "checkedAt": "2026-11-11",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-11-11",
+      "reviewAfter": "2027-02-09",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "$100 Bilt Travel Hotel Credit",
+      "summary": "Up to $50 from January 1 through June 30 and up to $50 from July 1 through December 31 on qualifying hotel bookings of 2 nights or more through the Bilt Travel Portal, for a total of $100 each calendar year.",
+      "howToUse": [
+        "Book a stay of 2 nights or more through the Bilt Travel Portal or the Bilt app with the card.",
+        "Turn on the credit at checkout."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "Credits of up to $50 may be applied to qualifying hotel bookings made through the Bilt Travel Portal from January"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "for a total maximum of $100 each calendar year."
+        }
+      ]
+    },
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "unknown"
+      }
+    }
+  },
+  {
+    "id": "rule.bilt-us-bilt-palladium-card.bilt-cash-2027",
+    "revision": 4,
+    "revisionId": "rule.bilt-us-bilt-palladium-card.bilt-cash-2027@2026-12-22.4",
+    "supersedes": "rule.bilt-us-bilt-palladium-card.bilt-cash-2027@2026-12-20.3",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "bilt-us-bilt-palladium-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Bilt"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "card-ownership",
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.bilt-rewards"
+    ],
+    "content": {
+      "title": "每年600美元 Bilt Cash（2027年起）",
+      "summary": "2027年1月1日或之后开户的账户，开户时和每个开卡周年日向主卡持卡人发放600美元 Bilt Cash；更早开户的账户从2027年1月1日或之后的第一个开卡周年日起适用，除非作了 Legacy Election。Bilt Cash 不是账单抵扣，发放后12个月到期。",
+      "sourceText": "You, as the Primary Cardholder, will receive $600 in Bilt Cash.",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "2027年1月1日或之后开户的账户，开户时和每个开卡周年日向主卡持卡人发放600美元 Bilt Cash；更早开户的账户从2027年1月1日或之后的第一个开卡周年日起适用，除非作了 Legacy Election。Bilt Cash 不是账单抵扣，发放后12个月到期。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "category": "credit",
+      "period": "account-anniversary",
+      "amount": 600,
+      "currency": "USD"
+    },
+    "validity": {
+      "effectiveFrom": "2027-01-01",
+      "effectiveThrough": null,
+      "enrollBy": null,
+      "anniversarySwitch": {
+        "date": "2027-01-01",
+        "side": "after"
+      }
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "2027年1月1日或之后开户的账户，开户时和每个开卡周年日向主卡持卡人发放600美元 Bilt Cash；更早开户的账户从2027年1月1日或之后的第一个开卡周年日起适用，除非作了 Legacy Election。Bilt Cash 不是账单抵扣，发放后12个月到期。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-bilt-us-bilt-palladium-card-terms"
+      ],
+      "checkedAt": "2026-11-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-11-24",
+      "reviewAfter": "2027-02-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "$600 Bilt Cash Benefit",
+      "summary": "$600 in Bilt Cash is credited to the primary cardholder's Bilt Rewards Account at account opening and on each card anniversary while the account stays open and in good standing.",
+      "howToUse": [
+        "Bilt Cash is credited automatically; use it in the Bilt app or website before it expires."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "You, as the Primary Cardholder, will receive $600 in Bilt Cash."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "This $600 annual Bilt Cash benefit is separate from and in addition to"
+        }
+      ]
+    },
+    "facets": {
+      "form": "wallet-credit",
+      "unlock": {
+        "type": "unknown"
+      }
+    }
+  },
+  {
+    "id": "rule.bilt-us-bilt-obsidian-card.bilt-cash-2027",
+    "revision": 4,
+    "revisionId": "rule.bilt-us-bilt-obsidian-card.bilt-cash-2027@2026-12-22.4",
+    "supersedes": "rule.bilt-us-bilt-obsidian-card.bilt-cash-2027@2026-12-20.3",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "bilt-us-bilt-obsidian-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Bilt"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "card-ownership",
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.bilt-rewards"
+    ],
+    "content": {
+      "title": "每年100美元 Bilt Cash（2027年起）",
+      "summary": "2027年1月1日或之后开户的账户，开户时和每个开卡周年日向主卡持卡人发放100美元 Bilt Cash；更早开户的账户从2027年1月1日或之后的第一个开卡周年日起适用，除非作了 Legacy Election。Bilt Cash 不是账单抵扣，发放后12个月到期。",
+      "sourceText": "You, as the Primary Cardholder, will receive $100 in Bilt Cash.",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "2027年1月1日或之后开户的账户，开户时和每个开卡周年日向主卡持卡人发放100美元 Bilt Cash；更早开户的账户从2027年1月1日或之后的第一个开卡周年日起适用，除非作了 Legacy Election。Bilt Cash 不是账单抵扣，发放后12个月到期。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "category": "credit",
+      "period": "account-anniversary",
+      "amount": 100,
+      "currency": "USD"
+    },
+    "validity": {
+      "effectiveFrom": "2027-01-01",
+      "effectiveThrough": null,
+      "enrollBy": null,
+      "anniversarySwitch": {
+        "date": "2027-01-01",
+        "side": "after"
+      }
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "2027年1月1日或之后开户的账户，开户时和每个开卡周年日向主卡持卡人发放100美元 Bilt Cash；更早开户的账户从2027年1月1日或之后的第一个开卡周年日起适用，除非作了 Legacy Election。Bilt Cash 不是账单抵扣，发放后12个月到期。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-bilt-us-bilt-obsidian-card-terms"
+      ],
+      "checkedAt": "2026-11-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-11-24",
+      "reviewAfter": "2027-02-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "$100 Bilt Cash Benefit",
+      "summary": "$100 in Bilt Cash is credited to the primary cardholder's Bilt Rewards Account at account opening and on each card anniversary while the account stays open and in good standing.",
+      "howToUse": [
+        "Bilt Cash is credited automatically; use it in the Bilt app or website before it expires."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "You, as the Primary Cardholder, will receive $100 in Bilt Cash."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "This $100 annual Bilt Cash benefit is separate from and in addition to"
+        }
+      ]
+    },
+    "facets": {
+      "form": "wallet-credit",
+      "unlock": {
+        "type": "unknown"
       }
     }
   }

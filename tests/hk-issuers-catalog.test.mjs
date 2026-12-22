@@ -65,7 +65,7 @@ test('a card added by hand is HKD in Hong Kong with no bank connection or refres
 });
 
 test('an older build does not write over a wallet holding these banks',()=>{
- assert.ok(WALLET_FORMAT_VERSION>=12);
+ assert.ok(WALLET_FORMAT_VERSION>=13);
  const card=newWalletCard({bank:'Mox',name:'Mox Credit',tail:'1234'},'m1');
  const doc=migrateWalletDocument({formatVersion:11,walletCards:{cards:[card],removed:[]}});
  assert.equal(doc.formatVersion,WALLET_FORMAT_VERSION);assert.deepEqual(doc.walletCards.cards,[card]);
