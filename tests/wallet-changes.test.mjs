@@ -4,13 +4,15 @@ import 'fake-indexeddb/auto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readChangeSet,previewChangeSet,applyChangeSet,undoChanges} from '../src/walletChanges.js';
-import {CHANGE_LOG_KEY,MAX_LOGGED,readChangeLog,cleanChangeLog,mergeChangeLogs,emptyChangeLog} from '../src/changeLog.js';
+import {CHANGE_LOG_EVENT,CHANGE_LOG_KEY,MAX_LOGGED,readChangeLog,cleanChangeLog,mergeChangeLogs,emptyChangeLog} from '../src/changeLog.js';
 import {CARD_EDITS_KEY,applyCardEdits,readCardEdits} from '../src/cardEdits.js';
 import {CARD_PRODUCT_KEY,applyCardProductChoices,readCardProductChoices} from '../src/cardProductChoice.js';
 import {WALLET_CARDS_KEY,newWalletCard} from '../src/walletRegistry.js';
 import {creditTasks,offCycleRows,offCycleStatus,taskStatus,validatePersonalEvent} from '../src/personalBenefits.js';
 import {readWalletDocument,writeWalletDocument,replaceWalletDocument,migrateWalletDocument,WALLET_FORMAT_VERSION} from '../src/walletDocument.js';
-import {mergeWalletDocuments,createWalletSync,setSyncOn,readSyncState} from '../src/walletSync.js';
+import {CHANGE_EVENTS,mergeWalletDocuments,createWalletSync,setSyncOn,readSyncState} from '../src/walletSync.js';
+import {FAVORITES_KEY} from '../src/walletDocument.js';
+import {WALLET_REMOVED_KEY} from '../src/walletRegistry.js';
 import {runCardMerges,undoMerge} from '../src/cardMergeFlow.js';
 import {validWalletDocument} from '../gateway/src/walletSchema.js';
 import {checkAccountBody} from '../scripts/check-web.mjs';
@@ -210,12 +212,21 @@ test('the log keeps the newest sets within its budget, drops what does not fit i
  assert.deepEqual(checkAccountBody({document:{changeLog:a}}),[]);assert.ok(checkAccountBody({document:{changeLog:dirty}}).some(p=>p.includes('change log')));
 });
 
-test('sync: a saved set and its log reach a second device, merge with an edit made there, and can be undone there',async()=>{
- const server={revision:0,document:null,formatVersion:null,clock:1};
+function devices(){
+ const server={puts:0,revision:0,document:null,formatVersion:null,clock:1};
  const transport={get:async()=>({revision:server.revision,formatVersion:server.formatVersion,document:clone(server.document),updatedAt:server.clock}),
-  put:async b=>{if(b.baseRevision!==server.revision)return {ok:false,status:409};assert.equal(validWalletDocument(b.document),true);assert.deepEqual(checkAccountBody(b),[]);Object.assign(server,{revision:server.revision+1,document:clone(b.document),formatVersion:b.formatVersion,clock:server.clock+1});return {ok:true,revision:server.revision};}};
+  put:async b=>{if(b.baseRevision!==server.revision)return {ok:false,status:409};assert.equal(validWalletDocument(b.document),true);assert.deepEqual(checkAccountBody(b),[]);Object.assign(server,{revision:server.revision+1,document:clone(b.document),formatVersion:b.formatVersion,clock:server.clock+1,puts:server.puts+1});return {ok:true,revision:server.revision};}};
  const device=cards=>{const w=wallet(cards);setSyncOn(w.storage,true);
   w.engine=createWalletSync({transport,storage:w.storage,isOn:()=>readSyncState(w.storage).on,readLocal:()=>readWalletDocument({storage:w.storage,...w.io}),applyLocal:d=>replaceWalletDocument(d,{storage:w.storage,...w.io}),timers:{set:()=>0,clear:()=>{}}});return w;};
+ return {server,device};
+}
+// Rounds of both devices until neither sends anything; fails when they never settle.
+async function settled(server,...all){
+ for(let i=0;i<4;i++){const before=server.puts;for(const w of all)assert.equal(await w.engine.sync(true),'synced');if(server.puts===before)return;}
+ assert.fail('the devices keep sending their own copy');
+}
+test('sync: a saved set and its log reach a second device, merge with an edit made there, and can be undone there',async()=>{
+ const {server,device}=devices();
  const A=device(three()),B=device([]);
  assert.equal(await A.engine.sync(true),'synced');assert.equal(await B.engine.sync(true),'synced');
  const r=await A.apply(setOf([opened({productId:CSR},'2024-02-02'),{kind:'credit_used',card:{productId:CSR},credit:{ruleId:RULES.lyft}}],{type:'agent',name:'Synthetic Agent'}));
@@ -259,4 +270,104 @@ test('the browser store appends the marks of a set in one transaction, or none o
  await assert.rejects(appendBenefitEvents([mark('m-5'),mark('m-1')]),undefined,'an id that is taken');
  const one=await appendBenefitEvent(task.key,'used',task.revisionId);assert.ok(one.id&&one.at>saved[1].at);
  assert.deepEqual((await readBenefitEvents()).map(e=>e.id),['m-1','m-2',one.id]);
+});
+
+// The bank's id sorts after the manual one, so only knowing which card is held gives the right answer.
+const bankRead=w=>w.storage.setItem(WALLET_CARDS_KEY,JSON.stringify([...JSON.parse(w.storage.getItem(WALLET_CARDS_KEY)),{...manual('Chase','Sapphire Reserve','1111','z-bank'),identitySource:'bank-page'}]));
+const used=(id,on)=>({kind:'credit_used',card:{productId:CSR},credit:{ruleId:id},...(on?{on}:{})});
+
+test('sync: after one device folds a card, both logs name the card the wallet holds, nothing more is sent, and either can undo',async()=>{
+ const {server,device}=devices(),A=device(three()),B=device([]);
+ const r=await A.apply(setOf([opened({productId:CSR},'2024-02-02')]));await settled(server,A,B);
+ bankRead(A);assert.equal((await runCardMerges({storage:A.storage,io:A.io})).applied.length,1);
+ await settled(server,A,B);
+ for(const w of [A,B])assert.equal(readChangeLog(w.storage).sets[0].changes[0].card,'z-bank');
+ assert.deepEqual((await B.undo(r.setId)).undone,[0]);await settled(server,A,B);
+ // The fold happens in the sync merge itself, which keeps the manual card: a change logged on the bank's card follows it.
+ const C=wallet(three()),D=wallet([]);bankRead(D);await D.apply(setOf([opened({productId:CSR},'2024-02-02')]));
+ const read=async w=>migrateWalletDocument(clone(await readWalletDocument({storage:w.storage,...w.io})));
+ const both=mergeWalletDocuments({base:null,local:await read(C),remote:await read(D),localNewer:true});
+ assert.deepEqual(both.walletCards.cards.filter(c=>c.tail==='1111').map(c=>c.id),['csr']);assert.equal(both.changeLog.sets[0].changes[0].card,'csr');
+ const log=card=>({schema:1,sets:[{id:'s',source:'user',at:'2026-12-01T12:00:00.000Z',changes:[{n:0,card,kind:'opened_on',from:null,to:'2024-01-01'}]}]}),cardIn=l=>l.sets[0].changes[0].card;
+ assert.equal(cardIn(mergeChangeLogs(log('old'),log('old'),{mapId:()=>'new'})),'new');
+ for(const [x,y] of [['a','b'],['b','a']]){assert.equal(cardIn(mergeChangeLogs(log(x),log(y),{held:new Set(['b'])})),'b');assert.equal(cardIn(mergeChangeLogs(log(x),log(y))),'a');}
+});
+
+test('a saved set tells sync there is something to send',()=>assert.ok(CHANGE_EVENTS.includes(CHANGE_LOG_EVENT)));
+
+test('sync: the same credit undone on two devices before they meet settles, and stays undone',async()=>{
+ const {server,device}=devices(),A=device(three()),B=device([]),r=await A.apply(setOf([used(RULES.lyft)]));await settled(server,A,B);
+ let n=0;const own=x=>()=>`undo-${x}-${++n}`;
+ assert.equal((await A.undo(r.setId,{newId:own('a')})).ok,true);assert.equal((await B.undo(r.setId,{newId:own('b')})).ok,true);
+ await settled(server,A,B);
+ const task=creditTasks(three(),DAY).find(t=>t.ruleId===RULES.lyft);
+ for(const w of [A,B]){assert.equal(w.events.length,3);assert.equal(taskStatus(task,w.events,DAY),'unknown');}
+});
+
+test('sync: an added card undone while sync was off does not come back from the server',async()=>{
+ const {server,device}=devices(),A=device(three()),B=device([]),r=await A.apply(setOf([{kind:'add_card',productId:CFU,tail:'4444'}]));await settled(server,A,B);
+ assert.equal(B.shown().length,4);
+ setSyncOn(A.storage,false);assert.equal((await A.undo(r.setId)).ok,true);
+ assert.equal(JSON.parse(A.storage.getItem(WALLET_REMOVED_KEY)).length,1);
+ setSyncOn(A.storage,true);await settled(server,A,B);
+ for(const w of [A,B])assert.equal(w.shown().length,3);
+});
+
+test('a full product name is that product only, and part of a name asks even when one card fits',async()=>{
+ const only=(...cards)=>wallet(cards),row=async(w,target)=>{const [r]=await w.preview(setOf([opened(target,'2023-08-23')]));return [r.status,r.cardId??r.candidates?.map(c=>c.cardId)];};
+ const cfu=manual('Chase','Freedom Unlimited','2222','cfu'),delta=manual('Amex US','Delta SkyMiles Gold American Express Card','3334','delta'),gold=manual('Amex US','American Express Gold Card','3333','gold');
+ assert.deepEqual(await row(only(delta),{name:'American Express Gold Card'}),['not_found',undefined]);
+ assert.deepEqual(await row(wallet([gold,delta],{edits:[{cardId:'gold',hidden:true}]}),{name:'American Express Gold Card'}),['not_found',undefined]);
+ assert.notEqual((await row(only(cfu),{name:'Chase Freedom'}))[0],'new');
+ assert.deepEqual(await row(only(delta),{name:'Gold'}),['ambiguous',['delta']]);
+ assert.deepEqual(await row(only(delta),{name:'Gold',tail:'3334'}),['new','delta']);
+ assert.deepEqual(await row(only(gold),{name:'Amex Gold'}),['new','gold']);
+ assert.equal((await only(delta).preview(setOf([opened({name:'Gold'},'2023-08-23')]),{picks:{0:{cardId:'delta'}}}))[0].status,'new');
+});
+
+test('a card-year credit waits only for a fee date still to be saved',async()=>{
+ const w=wallet(three()),set=setOf([{kind:'fee_date',card:{productId:CSR},feeDate:{month:3,day:1}},used(RULES.travel)]);
+ assert.equal((await w.apply(set,{selected:[0]})).ok,true);
+ assert.deepEqual(statuses(await w.preview(set)),['same','new']);
+ assert.equal((await w.apply(set)).ok,true);
+});
+
+test('a credit shows and logs everything the mark before it said; undo is refused after a later mark, and works newest first',async()=>{
+ const w=wallet(three()),task=creditTasks(w.shown(),DAY).find(t=>t.ruleId===RULES.lyft);
+ await w.io.appendBenefitEvents([{id:'mark-1',key:task.key,status:'partial',revisionId:task.revisionId,details:{usage:{amount:1.5,value:null,limit:task.limit,currency:'USD',title:'Synthetic',date:'2026-12-02'}}}]);
+ const set=setOf([used(RULES.lyft)]),[row]=await w.preview(set);
+ assert.deepEqual([row.now.status,row.now.amount,row.now.currency],['partial',1.5,'USD']);
+ const r=await w.apply(set),logged=id=>readChangeLog(w.storage).sets.find(s=>s.id===id).changes[0];
+ assert.deepEqual([logged(r.setId).from,logged(r.setId).was],['partial',{amount:1.5,currency:'USD'}]);
+ await w.io.appendBenefitEvents([{id:'mark-2',key:task.key,status:'unused',revisionId:task.revisionId}]);
+ assert.deepEqual((await w.undo(r.setId)).refused,[{n:0,code:'changed_since'}]);assert.equal(w.events.at(-1).id,'mark-2');
+ const one=await w.apply(setOf([used(RULES.entry,'2026-02-03')])),two=await w.apply(setOf([used(RULES.entry,'2026-03-04')]));
+ assert.deepEqual([logged(two.setId).was,logged(two.setId).usedOn],[{usedOn:'2026-02-03'},'2026-03-04']);
+ assert.deepEqual((await w.undo(one.setId)).code,'nothing_undone');
+ assert.equal((await w.undo(two.setId)).ok,true);assert.equal(w.events.at(-1).usedOn,'2026-02-03');
+ assert.equal((await w.undo(one.setId)).ok,true);assert.equal(w.events.at(-1).status,'unknown');
+});
+
+test('a double tap saves once; one refused day does not keep the other values; a log dated ahead does not block',async()=>{
+ const w=wallet(three()),set=setOf([used(RULES.lyft)]),seen=await w.preview(set);
+ const both=await Promise.all([w.apply(set,{seen}),w.apply(set,{seen,selected:[0]})]);
+ assert.deepEqual(both.map(r=>r.code??r.ok),[true,'wallet_changed']);assert.equal(w.events.length,1);
+ w.storage.setItem(CARD_EDITS_KEY,JSON.stringify([{cardId:'gold',openedOn:'2024-05-05'}]));
+ const r=await w.apply(setOf([opened({productId:GOLD},'2023-01-01'),{kind:'fee_date',card:{productId:GOLD},feeDate:{month:3,day:1}}]));
+ w.storage.setItem(CARD_EDITS_KEY,JSON.stringify(readCardEdits(w.storage).map(e=>({...e,closed:{on:'2023-06-01'}}))));
+ const u=await w.undo(r.setId);assert.deepEqual([u.undone,u.refused],[[1],[{n:0,code:'closed_before_opened'}]]);
+ const ahead=[0,1].map(i=>({id:`ahead-${i}`,source:'user',at:`2027-06-0${i+1}T00:00:00.000Z`,changes:Array.from({length:50},(_,n)=>({n,card:'x',kind:'opened_on',from:null,to:'2024-01-01'}))}));
+ w.storage.setItem(CHANGE_LOG_KEY,JSON.stringify({schema:1,sets:ahead}));
+ const late=await w.apply(setOf([opened({productId:CFU},'2023-08-23')]));assert.equal(late.ok,true);assert.equal(readChangeLog(w.storage).sets[0].id,late.setId);
+});
+
+test('an added card in use is not undone; the card limit, 4 and 5 digit twins and a closed card are refused in the preview',async()=>{
+ const add=tail=>({kind:'add_card',productId:CFU,tail}),w=wallet(three()),r=await w.apply(setOf([add('4444')])),id=r.addedCards[0].id;
+ w.storage.setItem(FAVORITES_KEY,JSON.stringify([id]));assert.deepEqual((await w.undo(r.setId)).refused,[{n:0,code:'changed_since'}]);
+ w.storage.setItem(FAVORITES_KEY,'[]');w.events.push({id:'e',key:JSON.stringify([id,RULES.lyft,'2026-12-01','2026-12-31'])});assert.deepEqual((await w.undo(r.setId)).refused,[{n:0,code:'changed_since'}]);
+ w.events.length=0;assert.equal((await w.undo(r.setId)).ok,true);
+ const many=wallet(Array.from({length:39},(_,i)=>manual('Chase','Freedom Unlimited',String(1000+i),`c${i}`)));
+ assert.deepEqual(statuses(await many.preview(setOf([add('7001'),add('7002')]))),['new','invalid:card_limit']);
+ assert.deepEqual(statuses(await w.preview(setOf([add('7001'),add('17001')]))),['invalid:contradictory','invalid:contradictory']);
+ const closed=wallet(three(),{edits:[{cardId:'csr',closed:{on:null}}]});assert.deepEqual(statuses(await closed.preview(setOf([used(RULES.lyft)]))),['invalid:card_closed']);
 });

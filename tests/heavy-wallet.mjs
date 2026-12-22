@@ -101,7 +101,7 @@ export const heavyOffers=wallet=>({schema:1,cards:wallet.slice(0,Math.ceil(MAX_O
 const changeLog=wallet=>({schema:1,sets:Array.from({length:MAX_LOGGED/10},(_,s)=>({id:uuid(7,s+1),source:'agent',agent:'Synthetic Agent',at:`2026-11-${pad(s+1)}T12:00:00.000Z`,
  changes:Array.from({length:10},(_,n)=>{
   const card=wallet[(s*10+n)%wallet.length],base={n,card:card.id};
-  if(n===8)return {...base,kind:'credit_used',rule:ruleId(n+1),cycle:'2026-11-01 2026-11-30',from:'unknown',to:'used'};
+  if(n===8)return {...base,kind:'credit_used',rule:ruleId(n+1),cycle:'2026-11-01 2026-11-30',from:'partial',to:'used',was:{amount:12.34,currency:'USD'}};
   if(n===9)return {...base,kind:'add_card',from:null,to:{bank:card.bank,name:card.name,tail:card.tail,productId:'synthetic-card-product-10',openedOn:'2026-01-15'}};
   return n%2?{...base,kind:'fee_date',from:null,to:{month:3,day:1}}:{...base,kind:'opened_on',from:null,to:'2024-01-15'};
  })}))});

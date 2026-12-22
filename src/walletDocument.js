@@ -252,7 +252,7 @@ export async function writeWalletDocument(raw,{storage,importBenefitEvents,impor
  storeRewardReadings(storage,doc.rewardReadings);
  storeManualBalances(storage,doc.manualBalances);
  storeOfferReadings(storage,doc.offerReadings);
- storeChangeLog(storage,doc.changeLog);
+ storeChangeLog(storage,doc.changeLog,{held:new Set(registry.map(c=>c.id))});
  return {doc,snapshot:snap};
 }
 

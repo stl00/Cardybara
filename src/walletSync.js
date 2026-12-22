@@ -236,7 +236,7 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
   manualBalances:mergeManualBalances(local.manualBalances,remote.manualBalances,id=>gone.has(id)?null:moveId(id)),
   offerReadings:mergeOfferReadings(local.offerReadings,remote.offerReadings,id=>gone.has(id)?null:moveId(id)),
   // What was changed stays in the log after a card is removed; a folded card's changes follow it.
-  changeLog:mergeChangeLogs(local.changeLog,remote.changeLog,moveId),
+  changeLog:mergeChangeLogs(local.changeLog,remote.changeLog,{mapId:moveId,held}),
  });
 }
 

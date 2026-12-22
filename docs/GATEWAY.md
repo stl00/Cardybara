@@ -582,7 +582,7 @@ Email and password accounts and one server copy of the wallet document per user 
 
 - **How big a wallet gets (`WALLET_MAX_BYTES`, #1063, #1145, #1163):** sync sends the wallet in a shorter form (`src/walletWire.js`, wallet formats 8, 9 and 12). Benefit marks are grouped by card, rule and rule revision, and handled-bill marks by card, each mark one row of fixed-shape parts (`"<id> <first day> <last day> [<status>] <marked at>"`, `"[yearless] <marked at> <bill date or label>"`; the status `used` and the kind `date` are left out), with an amount used in the same row and its title as a named JSON value. Format 9 also groups the cost ledger by card (`key`, `schema` and the card id follow from the record), writes a bank reading's read time and source once per card (naming only the fields that differ), and writes point readings and typed balances as fixed-shape rows grouped by card or programme. Format 12 writes a benefit cycle that is one whole calendar month as that month (`2026-01`) in place of its first and last day. Nothing is dropped and no history is compacted away; there is no compression or base64. A mark, or for the format 9 lists a whole section, that would not expand back to exactly what went in is sent as it was. Every reader expands the form first (`migrateWalletDocument`, and the upload check in `scripts/check-web.mjs`), so backups and older documents still import; a build from before format 9 meets a version 9 server copy as "newer", reads without writing and asks for a reload. The gateway is unchanged: it stores any version and the short form passes `validWalletDocument` as it is.
 
-  Measured with the synthetic heavy-use wallet (`tests/wallet-size.test.mjs` prints these): **260,389 bytes as the `PUT` body, 50% of the 524,288 byte cap, and 7,693 of the 20,000 schema values** (`MAX_NODES`; with the offers section at its row cap, 4,228 bytes, and the change log at its cap, 14,049 bytes; 261,447 bytes and 6,880 values in format 11, which had no change log), down from 667,949 bytes (127%) and 19,181 values in format 7, and 357,502 bytes (68%) and 11,053 values in format 8. The test fails above 50% of the cap or 60% of the values.
+  Measured with the synthetic heavy-use wallet (`tests/wallet-size.test.mjs` prints these): **260,789 bytes as the `PUT` body, 50% of the 524,288 byte cap, and 7,723 of the 20,000 schema values** (`MAX_NODES`; with the offers section at its row cap, 4,228 bytes, and the change log at its cap, 14,449 bytes; 261,447 bytes and 6,880 values in format 11, which had no change log), down from 667,949 bytes (127%) and 19,181 values in format 7, and 357,502 bytes (68%) and 11,053 values in format 8. The test fails above 50% of the cap or 60% of the values.
 
   | Section (as sent) | Bytes | Of the cap |
   | --- | --- | --- |
@@ -591,7 +591,7 @@ Email and password accounts and one server copy of the wallet document per user 
   | `costLedger` (90 fee and 30 account records) | 32,092 | 6% |
   | `rewardReadings` (200 rows, the cap) | 17,608 | 3% |
   | `manualBalances` (200 rows, the cap) | 14,351 | 3% |
-  | `changeLog` (100 changes, the cap) | 14,049 | 3% |
+  | `changeLog` (100 changes, the cap) | 14,449 | 3% |
   | `bankReadings` (30 cards) | 11,508 | 2% |
   | `walletCards`, `cardEdits`, `cardProducts`, `plaidLinks`, `pointValues`, `favorites`, `cardMerges`, `reminderSettings` | 19,524 together | 4% |
 
