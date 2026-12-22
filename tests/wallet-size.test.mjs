@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {heavyWalletDocument,HEAVY} from './heavy-wallet.mjs';
 import {MAX_OFFER_ROWS,cleanOfferReadings} from '../src/offerReadings.js';
+import {MAX_LOGGED,emptyChangeLog} from '../src/changeLog.js';
 import {WALLET_FORMAT_VERSION,migrateWalletDocument} from '../src/walletDocument.js';
 import {compactWalletWire} from '../src/walletWire.js';
 import {validWalletDocument,MAX_NODES} from '../gateway/src/walletSchema.js';
@@ -36,7 +37,10 @@ test('the heavy wallet keeps every row and fits the server schema',async()=>{
  assert.equal(d.plaidLinks.links.length,18);
  assert.equal(d.favorites.length,HEAVY.cards);
  assert.equal(d.offerReadings.cards.reduce((n,c)=>n+c.offers.length,0),MAX_OFFER_ROWS);
- assert.equal(validWalletDocument(d),true);
+ assert.equal(d.changeLog.sets.reduce((n,s)=>n+s.changes.length,0),MAX_LOGGED);
+ // Sync sends the short form, checked next; in full, the marks alone are near the value limit, so the log is checked apart.
+ assert.equal(validWalletDocument({...d,changeLog:emptyChangeLog()}),true);
+ assert.equal(validWalletDocument({changeLog:d.changeLog}),true);
  assert.equal(validWalletDocument(compactWalletWire(migrateWalletDocument(d))),true);
 });
 

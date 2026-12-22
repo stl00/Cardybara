@@ -4,8 +4,10 @@
 import {existsSync, readdirSync, readFileSync} from 'node:fs';
 import {extname, join} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {isDeepStrictEqual} from 'node:util';
 import {webGatewayOrigin} from './web-build.mjs';
 import {expandWalletWire} from '../src/walletWire.js';
+import {cleanChangeLog} from '../src/changeLog.js';
 
 const SHIPPED = new Set(['.html', '.js', '.css', '.svg', '.png', '.jpg', '.jpeg', '.webp', '.ico', '.webmanifest']);
 const NAMESPACES = /^https?:\/\/www\.w3\.org\//;
@@ -104,6 +106,8 @@ export function checkAccountBody(body, {allowed = null} = {}) {
   checkRewards(full?.rewardReadings, message => problems.push(message));
   checkManualBalances(full?.manualBalances, message => problems.push(message));
   checkOffers(full?.offerReadings, message => problems.push(message));
+  // The change log (#1393) is exactly what src/changeLog.js would keep: any other key or value is outside it.
+  if (full?.changeLog !== undefined && !isDeepStrictEqual(full.changeLog, cleanChangeLog(full.changeLog))) problems.push('account body carries a change log with a key or value that is not allowed');
   if (allowed && doc && typeof doc === 'object') {
     const wallet = doc.document ?? doc;
     for (const key of Object.keys(wallet)) if (!allowed.includes(key)) problems.push(`account body carries ${key}, which is outside the wallet document`);

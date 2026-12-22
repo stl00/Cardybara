@@ -11,6 +11,7 @@
 //   personalBenefits: {schema:1, events:[...marks that do not fit], cycles:[{card, rule, revisionId, marks:[row]}]}
 //   row: "<id> <first day> <last day> <status> <marked at>"; format 9 leaves out the status `used`. A mark with an amount used is
 //     ["<row> <amount> <value|null> <limit> <currency> <used on>", {title}]; format 8 wrote [row, usage], still read.
+//     Format 12 writes a cycle that is one whole calendar month as "<year-month>" in place of its first and last day.
 //   paymentMarks: {schema:1, marks:[...marks that do not fit], cards:[{card, marks:["<date|yearless> <marked at> <bill date or label>"]}]}
 //   (format 9 leaves out the kind `date`)
 //   (the bill's yearless label is the bank's own text and comes last, so it may hold spaces).
@@ -61,11 +62,15 @@ function compactBenefits(section){
   if(!m){events.push(e);continue;}
   const group=JSON.stringify([m.card,m.rule,e.revisionId]);
   if(!cycles.has(group))cycles.set(group,{card:m.card,rule:m.rule,revisionId:e.revisionId,marks:[]});
-  const row=`${e.id} ${m.start} ${m.end}${e.status==='used'?'':' '+e.status} ${e.at}`;
+  const row=`${e.id} ${cycleText(m.start,m.end)}${e.status==='used'?'':' '+e.status} ${e.at}`;
   cycles.get(group).marks.push(e.usage===undefined?row:usageMark(row,e.usage));
  }
  return {...section,events,cycles:[...cycles.values()]};
 }
+
+const MONTH=/^\d{4}-(?:0[1-9]|1[0-2])$/;
+const monthEnd=month=>new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5)),0)).toISOString().slice(0,10);
+const cycleText=(start,end)=>{const month=start.slice(0,7);return MONTH.test(month)&&start===month+'-01'&&end===monthEnd(month)?month:`${start} ${end}`;};
 
 /** The amount used written into the row, its title kept as a JSON value; `usage` as it is when the row cannot hold it. */
 function usageMark(row,u){
@@ -85,6 +90,7 @@ function expandBenefits(section){
   for(const mark of c.marks){
    const [row,extra]=typeof mark==='string'?[mark]:Array.isArray(mark)&&mark.length===2&&plain(mark[1])?mark:[];
    const parts=typeof row==='string'?row.split(' '):[];
+   if(MONTH.test(parts[1]))parts.splice(1,1,parts[1]+'-01',monthEnd(parts[1]));
    if(parts.length===4||parts.length===9)parts.splice(3,0,'used');
    const long=parts.length===10;
    if(!long&&parts.length!==5)throw bad();
