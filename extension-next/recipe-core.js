@@ -76,7 +76,8 @@ export function recipeProblems(bank,recipe,allow){
    }
    else{
     const values=step[DATA_TYPES[step.type]];
-    const valid=NAME.test(step.name||'')&&(step.type==='labelSet'?keyed(values,v=>LABEL.test(v)):step.type==='selectorList'?keyed(values,v=>SELECTOR.test(v)):strings(values,v=>PAGE_PATH.test(v)));
+    // One label can only name one field: two keys with the same text (ignoring case) would read one line twice.
+    const valid=NAME.test(step.name||'')&&(step.type==='labelSet'?keyed(values,v=>LABEL.test(v))&&new Set(Object.values(values).map(v=>v.toLowerCase())).size===Object.keys(values).length:step.type==='selectorList'?keyed(values,v=>SELECTOR.test(v)):strings(values,v=>PAGE_PATH.test(v)));
     if(!valid){problems.push('schema');continue;}
     if(recipe.steps.findIndex(s=>plain(s)&&s.name===step.name&&own(DATA_TYPES,s.type))!==index)problems.push('schema');
     const set=limit.sets&&own(limit.sets,step.name)?limit.sets[step.name]:null;

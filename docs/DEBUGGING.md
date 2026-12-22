@@ -80,6 +80,8 @@ npm run preview -- --mode web                       # 在 http://127.0.0.1:8776 
 | Payment due on … | 卡片详情“还款日” |
 | Statement closing … | 卡片详情“账单日”（#792） |
 
+金额标签（Current Balance 等五个）和无需付款的写法是 recipe 数据（`recipes/recipes.json` 里 Citi US 的 `amounts`、`noPayment`，#1331）：真实写法和合成样本不同时，改 recipe 加 fixture，不改 reader 代码。
+
 - 页面写了无需付款时，最低还款和还款日没有值是对的，卡片上应显示还款状态；余额和账单金额仍要读到。
 - 积分（ThankYou、AAdvantage 等）不在 MVP 范围，应显示为“此版本不采集”。如果显示了数值，按不一致记录。
 - **记录不一致时不写金额：** 只写第几张卡（按 PWA 里的顺序，例如“第 2 张”）、哪个字段、哪种不一致（缺失、值不同、日期不同、把可用额度当成了余额等），以及 Citi 页面上这个字段的标签原文（数字换成 `#`）。不写金额、尾号、卡名，不截图。

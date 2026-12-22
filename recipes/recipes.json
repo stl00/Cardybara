@@ -349,7 +349,9 @@
         {"type": "selectorList", "name": "accounts", "selectors": {"detailsLink": "a[href*=\"accountdetails\"]"}},
         {"type": "labelSet", "name": "dashboardHost", "labels": {"host": "online.citi.com"}},
         {"type": "labelSet", "name": "cardLine", "labels": {"tailSeparator": "-"}},
-        {"type": "labelSet", "name": "billing", "labels": {"dueOn": "Payment due on", "closing": "Statement closing"}}
+        {"type": "labelSet", "name": "billing", "labels": {"dueOn": "Payment due on", "closing": "Statement closing"}},
+        {"type": "labelSet", "name": "amounts", "labels": {"balance": "Current Balance", "available": "Available Credit", "creditLimit": "Credit Limit:", "statement": "Last Statement Balance", "statementShort": "Statement Balance", "minimum": "Minimum Payment Due"}},
+        {"type": "labelSet", "name": "noPayment", "labels": {"isRequired": "No payment is required", "isDue": "No payment is due", "required": "No payment required", "due": "No payment due", "atThisTime": "Payment not required at this time", "dontHave": "You don't have a payment due right now", "dontHaveCurly": "You don’t have a payment due right now", "doNotHave": "You do not have a payment due right now"}}
       ]
     },
     "SC HK": {
