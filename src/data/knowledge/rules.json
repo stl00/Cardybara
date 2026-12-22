@@ -187828,7 +187828,7 @@
       "title": "Alaska Lounge passes",
       "summary": "Two passes each calendar quarter, eight a year, to any Alaska Lounge; validity, flight and guest rules follow the program terms.",
       "howToUse": [
-        "Use each quarter's two passes in that quarter; check the program terms for expiry."
+        "Two passes are issued per quarter; check the program terms for when they expire."
       ],
       "quotes": [
         {
@@ -187836,7 +187836,7 @@
           "text": "Enjoy a relaxing start to your trip with eight passes each year to any of the Alaska Lounges"
         },
         {
-          "sourceId": "ftf-boa-us-atmos-rewards-summit-visa-infinite",
+          "sourceId": "boa-atmos-summit-product",
           "text": "Receive 8 Alaska Lounge passes every calendar year (2 per quarter)."
         }
       ]
@@ -187862,7 +187862,7 @@
     "evidence": {
       "sourceIds": [
         "atmos-us",
-        "ftf-boa-us-atmos-rewards-summit-visa-infinite"
+        "boa-atmos-summit-product"
       ],
       "checkedAt": "2026-12-22",
       "verification": "official-summary",

@@ -12,7 +12,7 @@ from pathlib import Path
 
 CHECKED = '2026-12-22'
 RULE = 'rule.boa-us-atmos-rewards-summit-visa-infinite.lounge'
-SOURCE = 'ftf-boa-us-atmos-rewards-summit-visa-infinite'
+SOURCE = 'boa-atmos-summit-product'
 ZH = '每季度2张，全年共8张；有效期、航班和携客要求以计划细则为准。'
 path = Path(__file__).resolve().parents[1] / 'src/data/knowledge/rules.json'
 rules = json.loads(path.read_text())
@@ -30,7 +30,7 @@ r['content']['howToUse'][1] = ZH
 r['conditions']['unparsedText'] = ZH
 r['original']['summary'] = ('Two passes each calendar quarter, eight a year, to any Alaska Lounge; '
                             'validity, flight and guest rules follow the program terms.')
-r['original']['howToUse'] = ['Use each quarter\'s two passes in that quarter; check the program terms for expiry.']
+r['original']['howToUse'] = ['Two passes are issued per quarter; check the program terms for when they expire.']
 r['original']['quotes'].append({'sourceId': SOURCE, 'text': 'Receive 8 Alaska Lounge passes every calendar year (2 per quarter).'})
 r['terms'].update(period='calendar-quarter', quantity=2)
 r['facets']['quota'] = {'uses': 2, 'period': 'calendar-quarter'}

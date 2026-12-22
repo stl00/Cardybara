@@ -91,7 +91,6 @@ test('backfill revisions only add facets and the derived category',()=>{
   if(prev.facets)continue; // a content revision of a rule that already had facets may change validity and terms
   checked++;
   assert.equal(r.revision,prev.revision+1);
-  if(prev.facets)continue; // a later revision may correct the terms
   assert.deepEqual(r.terms.amount,prev.terms.amount);assert.equal(r.terms.period,prev.terms.period);
   assert.deepEqual(r.validity,prev.validity);assert.deepEqual(r.conditions,prev.conditions);
  }
