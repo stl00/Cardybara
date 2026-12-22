@@ -271144,6 +271144,760 @@
     }
   },
   {
+    "id": "rule.amex-hk-hk-the-platinum-card.dining-credit-local",
+    "revision": 3,
+    "revisionId": "rule.amex-hk-hk-the-platinum-card.dining-credit-local@2026-12-22.3",
+    "supersedes": "rule.amex-hk-hk-the-platinum-card.dining-credit-local@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-the-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "环球餐饮抵扣：本地",
+      "summary": "每半年（1–6 月、7–12 月）本地餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。2026 年下半年一期到 12-31 为止。须先在 Amex HK App 登记，再用主卡在香港的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "先登记，再用主卡在香港的参与餐厅堂食付款；用餐前核对参与餐厅名单。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Global Dining Credit: local",
+      "summary": "Up to HK$500 statement credit for local dining in each half-year (January-June, July-December), HK$1,000 a year in total; unused credit is forfeited each period. The current period ends 31 December 2026. Register in the Amex HK App first, then pay in person with the Basic Card at a participating restaurant; supplementary cards, takeaway, online payment, vouchers and deposits do not count.",
+      "howToUse": [
+        "Register first, then pay in person with the Basic Card at a participating local restaurant; check the list before dining."
+      ],
+      "quotes": [
+        {
+          "sourceId": "platinum-hk",
+          "text": "Up to HK$1,000 year-round statement credit for local dining"
+        },
+        {
+          "sourceId": "platinum-hk-campaign",
+          "text": "One-time enrollment is required for both Local and Abroad Dining Credit."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2026",
+          "text": "The fourth redemption period runs from July 1 to December 31, 2026."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2026",
+          "text": "Unused credit will be forfeited after each redemption period."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 500,
+      "currency": "HKD",
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每半年（1–6 月、7–12 月）本地餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。2026 年下半年一期到 12-31 为止。须先在 Amex HK App 登记，再用主卡在香港的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "platinum-hk",
+        "platinum-hk-campaign",
+        "amex-hk-global-dining-credit-terms-2026",
+        "amex-hk-global-dining-credit"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "enrollment"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-the-platinum-card.dining-credit-local-2027",
+    "revision": 1,
+    "revisionId": "rule.amex-hk-hk-the-platinum-card.dining-credit-local-2027@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-the-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "环球餐饮抵扣：本地（2027）",
+      "summary": "每半年（1–6 月、7–12 月）本地餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。礼遇期为 2027-01-04 至 2027-12-31，须在此期间重新登记。须先在 Amex HK App 或网页登记，再用主卡在香港的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。须以港币付款；支付宝、微信支付等第三方钱包不算，Apple Pay、Google Pay、Samsung Pay 可以。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "先登记，再用主卡在香港的参与餐厅堂食付款；用餐前核对参与餐厅名单。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Global Dining Credit: local (2027)",
+      "summary": "Up to HK$500 statement credit for local dining in each half-year (January-June, July-December), HK$1,000 a year in total; unused credit is forfeited each period. Valid 4 January to 31 December 2027, with a new registration in that window. Register in the Amex HK App or website first, then pay in person with the Basic Card at a participating restaurant; supplementary cards, takeaway, online payment, vouchers and deposits do not count. Pay in Hong Kong dollars. Third-party wallets such as Alipay and WeChat Pay do not count; Apple Pay, Google Pay and Samsung Pay do.",
+      "howToUse": [
+        "Register first, then pay in person with the Basic Card at a participating local restaurant; check the list before dining."
+      ],
+      "quotes": [
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2027",
+          "text": "The second redemption period runs from July 1 to December 31, 2027."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2027",
+          "text": "Unused credit will be forfeited after each redemption period."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 500,
+      "currency": "HKD",
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": "2027-01-04",
+      "effectiveThrough": "2027-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每半年（1–6 月、7–12 月）本地餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。礼遇期为 2027-01-04 至 2027-12-31，须在此期间重新登记。须先在 Amex HK App 或网页登记，再用主卡在香港的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。须以港币付款；支付宝、微信支付等第三方钱包不算，Apple Pay、Google Pay、Samsung Pay 可以。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "amex-hk-global-dining-credit-terms-2027"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "enrollment"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-the-platinum-card.dining-credit-abroad",
+    "revision": 3,
+    "revisionId": "rule.amex-hk-hk-the-platinum-card.dining-credit-abroad@2026-12-22.3",
+    "supersedes": "rule.amex-hk-hk-the-platinum-card.dining-credit-abroad@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-the-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "环球餐饮抵扣：海外",
+      "summary": "每半年（1–6 月、7–12 月）海外餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。2026 年下半年一期到 12-31 为止。须先在 Amex HK App 登记，再用主卡在香港以外的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "先登记，再用主卡在香港以外的参与餐厅堂食付款；用餐前核对参与餐厅名单。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Global Dining Credit: abroad",
+      "summary": "Up to HK$500 statement credit for abroad dining in each half-year (January-June, July-December), HK$1,000 a year in total; unused credit is forfeited each period. The current period ends 31 December 2026. Register in the Amex HK App first, then pay in person with the Basic Card at a participating restaurant; supplementary cards, takeaway, online payment, vouchers and deposits do not count. Restaurants in Japan are different: prepay the booking through Pocket Concierge with the registered card; paying at the restaurant does not count.",
+      "howToUse": [
+        "Register first, then pay in person with the Basic Card at a participating abroad restaurant; check the list before dining. Restaurants in Japan are different: prepay the booking through Pocket Concierge with the registered card; paying at the restaurant does not count."
+      ],
+      "quotes": [
+        {
+          "sourceId": "platinum-hk",
+          "text": "Up to HK$1,000 year-round statement credit for abroad dining"
+        },
+        {
+          "sourceId": "platinum-hk-campaign",
+          "text": "One-time enrollment is required for both Local and Abroad Dining Credit."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2026",
+          "text": "The fourth redemption period runs from July 1 to December 31, 2026."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2026",
+          "text": "Unused credit will be forfeited after each redemption period."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 500,
+      "currency": "HKD",
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每半年（1–6 月、7–12 月）海外餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。2026 年下半年一期到 12-31 为止。须先在 Amex HK App 登记，再用主卡在香港以外的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "platinum-hk",
+        "platinum-hk-campaign",
+        "amex-hk-global-dining-credit-terms-2026",
+        "amex-hk-global-dining-credit"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "enrollment"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-the-platinum-card.dining-credit-abroad-2027",
+    "revision": 1,
+    "revisionId": "rule.amex-hk-hk-the-platinum-card.dining-credit-abroad-2027@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-the-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "环球餐饮抵扣：海外（2027）",
+      "summary": "每半年（1–6 月、7–12 月）海外餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。礼遇期为 2027-01-04 至 2027-12-31，须在此期间重新登记。须先在 Amex HK App 或网页登记，再用主卡在香港以外的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算，并以扣款日期决定属于哪一期。支付宝、微信支付等第三方钱包不算，Apple Pay、Google Pay、Samsung Pay 可以。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "先登记，再用主卡在香港以外的参与餐厅堂食付款；用餐前核对参与餐厅名单。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算，并以扣款日期决定属于哪一期。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Global Dining Credit: abroad (2027)",
+      "summary": "Up to HK$500 statement credit for abroad dining in each half-year (January-June, July-December), HK$1,000 a year in total; unused credit is forfeited each period. Valid 4 January to 31 December 2027, with a new registration in that window. Register in the Amex HK App or website first, then pay in person with the Basic Card at a participating restaurant; supplementary cards, takeaway, online payment, vouchers and deposits do not count. Restaurants in Japan are different: prepay the booking through Pocket Concierge with the registered card; paying at the restaurant does not count, and the charge date decides the period. Third-party wallets such as Alipay and WeChat Pay do not count; Apple Pay, Google Pay and Samsung Pay do.",
+      "howToUse": [
+        "Register first, then pay in person with the Basic Card at a participating abroad restaurant; check the list before dining. Restaurants in Japan are different: prepay the booking through Pocket Concierge with the registered card; paying at the restaurant does not count, and the charge date decides the period."
+      ],
+      "quotes": [
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2027",
+          "text": "The second redemption period runs from July 1 to December 31, 2027."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2027",
+          "text": "Unused credit will be forfeited after each redemption period."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 500,
+      "currency": "HKD",
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": "2027-01-04",
+      "effectiveThrough": "2027-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每半年（1–6 月、7–12 月）海外餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。礼遇期为 2027-01-04 至 2027-12-31，须在此期间重新登记。须先在 Amex HK App 或网页登记，再用主卡在香港以外的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算，并以扣款日期决定属于哪一期。支付宝、微信支付等第三方钱包不算，Apple Pay、Google Pay、Samsung Pay 可以。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "amex-hk-global-dining-credit-terms-2027"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "enrollment"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-local",
+    "revision": 3,
+    "revisionId": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-local@2026-12-22.3",
+    "supersedes": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-local@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-american-express-peninsula-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "环球餐饮抵扣：本地",
+      "summary": "每半年（1–6 月、7–12 月）本地餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。2026 年下半年一期到 12-31 为止。须先在 Amex HK App 登记，再用主卡在香港的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "先登记，再用主卡在香港的参与餐厅堂食付款；用餐前核对参与餐厅名单。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Global Dining Credit: local",
+      "summary": "Up to HK$500 statement credit for local dining in each half-year (January-June, July-December), HK$1,000 a year in total; unused credit is forfeited each period. The current period ends 31 December 2026. Register in the Amex HK App first, then pay in person with the Basic Card at a participating restaurant; supplementary cards, takeaway, online payment, vouchers and deposits do not count.",
+      "howToUse": [
+        "Register first, then pay in person with the Basic Card at a participating local restaurant; check the list before dining."
+      ],
+      "quotes": [
+        {
+          "sourceId": "peninsula-platinum-hk",
+          "text": "Up to HK$1,000 statement credit for local dining annually"
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2026",
+          "text": "The fourth redemption period runs from July 1 to December 31, 2026."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2026",
+          "text": "Unused credit will be forfeited after each redemption period."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 500,
+      "currency": "HKD",
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每半年（1–6 月、7–12 月）本地餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。2026 年下半年一期到 12-31 为止。须先在 Amex HK App 登记，再用主卡在香港的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "peninsula-platinum-hk",
+        "amex-hk-global-dining-credit-terms-2026",
+        "amex-hk-global-dining-credit"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "enrollment"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-local-2027",
+    "revision": 1,
+    "revisionId": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-local-2027@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-american-express-peninsula-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "环球餐饮抵扣：本地（2027）",
+      "summary": "每半年（1–6 月、7–12 月）本地餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。礼遇期为 2027-01-04 至 2027-12-31，须在此期间重新登记。须先在 Amex HK App 或网页登记，再用主卡在香港的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。须以港币付款；支付宝、微信支付等第三方钱包不算，Apple Pay、Google Pay、Samsung Pay 可以。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "先登记，再用主卡在香港的参与餐厅堂食付款；用餐前核对参与餐厅名单。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Global Dining Credit: local (2027)",
+      "summary": "Up to HK$500 statement credit for local dining in each half-year (January-June, July-December), HK$1,000 a year in total; unused credit is forfeited each period. Valid 4 January to 31 December 2027, with a new registration in that window. Register in the Amex HK App or website first, then pay in person with the Basic Card at a participating restaurant; supplementary cards, takeaway, online payment, vouchers and deposits do not count. Pay in Hong Kong dollars. Third-party wallets such as Alipay and WeChat Pay do not count; Apple Pay, Google Pay and Samsung Pay do.",
+      "howToUse": [
+        "Register first, then pay in person with the Basic Card at a participating local restaurant; check the list before dining."
+      ],
+      "quotes": [
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2027",
+          "text": "The second redemption period runs from July 1 to December 31, 2027."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2027",
+          "text": "Unused credit will be forfeited after each redemption period."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 500,
+      "currency": "HKD",
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": "2027-01-04",
+      "effectiveThrough": "2027-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每半年（1–6 月、7–12 月）本地餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。礼遇期为 2027-01-04 至 2027-12-31，须在此期间重新登记。须先在 Amex HK App 或网页登记，再用主卡在香港的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。须以港币付款；支付宝、微信支付等第三方钱包不算，Apple Pay、Google Pay、Samsung Pay 可以。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "amex-hk-global-dining-credit-terms-2027"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "enrollment"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-overseas",
+    "revision": 3,
+    "revisionId": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-overseas@2026-12-22.3",
+    "supersedes": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-overseas@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-american-express-peninsula-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "环球餐饮抵扣：海外",
+      "summary": "每半年（1–6 月、7–12 月）海外餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。2026 年下半年一期到 12-31 为止。须先在 Amex HK App 登记，再用主卡在香港以外的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "先登记，再用主卡在香港以外的参与餐厅堂食付款；用餐前核对参与餐厅名单。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Global Dining Credit: abroad",
+      "summary": "Up to HK$500 statement credit for abroad dining in each half-year (January-June, July-December), HK$1,000 a year in total; unused credit is forfeited each period. The current period ends 31 December 2026. Register in the Amex HK App first, then pay in person with the Basic Card at a participating restaurant; supplementary cards, takeaway, online payment, vouchers and deposits do not count. Restaurants in Japan are different: prepay the booking through Pocket Concierge with the registered card; paying at the restaurant does not count.",
+      "howToUse": [
+        "Register first, then pay in person with the Basic Card at a participating abroad restaurant; check the list before dining. Restaurants in Japan are different: prepay the booking through Pocket Concierge with the registered card; paying at the restaurant does not count."
+      ],
+      "quotes": [
+        {
+          "sourceId": "peninsula-platinum-hk",
+          "text": "Up to HK$1,000 statement credit for overseas dining annually"
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2026",
+          "text": "The fourth redemption period runs from July 1 to December 31, 2026."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2026",
+          "text": "Unused credit will be forfeited after each redemption period."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 500,
+      "currency": "HKD",
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每半年（1–6 月、7–12 月）海外餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。2026 年下半年一期到 12-31 为止。须先在 Amex HK App 登记，再用主卡在香港以外的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "peninsula-platinum-hk",
+        "amex-hk-global-dining-credit-terms-2026",
+        "amex-hk-global-dining-credit"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "enrollment"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-overseas-2027",
+    "revision": 1,
+    "revisionId": "rule.amex-hk-hk-american-express-peninsula-platinum-card.dining-credit-overseas-2027@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-american-express-peninsula-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "环球餐饮抵扣：海外（2027）",
+      "summary": "每半年（1–6 月、7–12 月）海外餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。礼遇期为 2027-01-04 至 2027-12-31，须在此期间重新登记。须先在 Amex HK App 或网页登记，再用主卡在香港以外的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算，并以扣款日期决定属于哪一期。支付宝、微信支付等第三方钱包不算，Apple Pay、Google Pay、Samsung Pay 可以。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "先登记，再用主卡在香港以外的参与餐厅堂食付款；用餐前核对参与餐厅名单。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算，并以扣款日期决定属于哪一期。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Global Dining Credit: abroad (2027)",
+      "summary": "Up to HK$500 statement credit for abroad dining in each half-year (January-June, July-December), HK$1,000 a year in total; unused credit is forfeited each period. Valid 4 January to 31 December 2027, with a new registration in that window. Register in the Amex HK App or website first, then pay in person with the Basic Card at a participating restaurant; supplementary cards, takeaway, online payment, vouchers and deposits do not count. Restaurants in Japan are different: prepay the booking through Pocket Concierge with the registered card; paying at the restaurant does not count, and the charge date decides the period. Third-party wallets such as Alipay and WeChat Pay do not count; Apple Pay, Google Pay and Samsung Pay do.",
+      "howToUse": [
+        "Register first, then pay in person with the Basic Card at a participating abroad restaurant; check the list before dining. Restaurants in Japan are different: prepay the booking through Pocket Concierge with the registered card; paying at the restaurant does not count, and the charge date decides the period."
+      ],
+      "quotes": [
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2027",
+          "text": "The second redemption period runs from July 1 to December 31, 2027."
+        },
+        {
+          "sourceId": "amex-hk-global-dining-credit-terms-2027",
+          "text": "Unused credit will be forfeited after each redemption period."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-half-year",
+      "amount": 500,
+      "currency": "HKD",
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": "2027-01-04",
+      "effectiveThrough": "2027-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每半年（1–6 月、7–12 月）海外餐饮最高 500 港币账单抵扣，全年合计 1000 港币；没用完的额度每期结束作废。礼遇期为 2027-01-04 至 2027-12-31，须在此期间重新登记。须先在 Amex HK App 或网页登记，再用主卡在香港以外的参与餐厅亲身堂食付款；附属卡、外卖、网上付款、礼券和订金不算。日本餐厅例外：须用已登记的卡经 Pocket Concierge 预付订位，到店付款不算，并以扣款日期决定属于哪一期。支付宝、微信支付等第三方钱包不算，Apple Pay、Google Pay、Samsung Pay 可以。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "amex-hk-global-dining-credit-terms-2027"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "enrollment"
+      }
+    }
+  },
+  {
     "id": "rule.bilt-us-bilt-palladium-card.bilt-cash",
     "revision": 4,
     "revisionId": "rule.bilt-us-bilt-palladium-card.bilt-cash@2026-12-22.4",
