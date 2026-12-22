@@ -42,7 +42,7 @@ test('four-year: unmarked is available; marking the date shows +4 years; marking
 });
 
 test('one-off rows take used / not relevant; ongoing rows take no mark but can be dismissed',()=>{
- const c=card(cardProducts.find(p=>p.id==='chase-us-united-quest'),2),hk=card(cardProducts.find(p=>p.id==='amex-hk-hk-the-platinum-card'),3),rows=offCycleRows([c,hk],DAY);
+ const c=card(cardProducts.find(p=>p.id==='chase-us-ihg-premier'),2),hk=card(cardProducts.find(p=>p.id==='amex-hk-hk-the-platinum-card'),3),rows=offCycleRows([c,hk],DAY);
  const oneOff=rows.find(r=>r.state==='one-off');assert.ok(oneOff);
  const mk=status=>validatePersonalEvent({schema:1,id:status,key:oneOff.key,status,at:'2026-11-01T00:00:00.000Z',revisionId:oneOff.revisionId});
  assert.equal(offCycleStatus(oneOff,[mk('skipped')]).status,'skipped');
