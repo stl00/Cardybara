@@ -3498,5 +3498,26 @@
     "title": "Amex HK · American Express Peninsula Platinum Card",
     "checkedAt": "2026-12-18",
     "authority": "official"
+  },
+  {
+    "id": "amex-hk-global-dining-credit",
+    "url": "https://www.americanexpress.com/en-hk/benefits/offers/dining/global-dining-credit/index.html",
+    "title": "Amex HK · Global Dining Credit",
+    "checkedAt": "2026-12-22",
+    "authority": "official"
+  },
+  {
+    "id": "amex-hk-global-dining-credit-terms-2026",
+    "url": "https://www.americanexpress.com/content/dam/amex/hk/benefits/pdf/GDC_TnC.pdf",
+    "title": "Amex HK · Global Dining Credit 条款（至 2026-12-31）",
+    "checkedAt": "2026-12-22",
+    "authority": "official"
+  },
+  {
+    "id": "amex-hk-global-dining-credit-terms-2027",
+    "url": "https://www.americanexpress.com/content/dam/amex/hk/benefits/pdf/GDC_TnC_2027.pdf",
+    "title": "Amex HK · Global Dining Credit 条款（2027）",
+    "checkedAt": "2026-12-22",
+    "authority": "official"
   }
 ]
