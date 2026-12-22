@@ -23,6 +23,7 @@
 //  - typed point balances (#775): per card and programme, the later entry wins, a cleared one included;
 //  - manual Plaid links (#803): by Plaid card key, the newer side on a tie, so an unlink on one device is honoured on
 //    all; a link to a removed card goes with it and one to a folded card follows it;
+//  - change log (#1393): a union by set and change, undone on either side is undone (src/changeLog.js);
 //  - favourites: a set; bank snapshot rows: as one unit, the newer side on a tie.
 // "Newer side" is this device's last local change time against the server copy's `updatedAt`.
 //
@@ -34,6 +35,7 @@ import {mergeBankReadings} from './bankReadings.js';
 import {mergeRewardReadings} from './rewardReadings.js';
 import {mergeOfferReadings} from './offerReadings.js';
 import {mergeManualBalances} from './manualBalances.js';
+import {mergeChangeLogs} from './changeLog.js';
 // plaidCards.js reaches this module back through plaidClient.js, so only its hoisted functions are used here.
 import {normalizePlaidLinks} from './plaidCards.js';
 import {remapLedgers} from './cardMerge.js';
@@ -51,7 +53,7 @@ export const RETRY_DELAYS_MS=[30000,2*60000,10*60000];
 // PUT refusals that sending again cannot fix: the engine status for each HTTP status (#1062).
 const REFUSALS={413:'too_large',422:'invalid_document'};
 // Events the wallet's modules dispatch after writing their store.
-export const CHANGE_EVENTS=['cardybara-card-edits-change','cardybara-card-products-change','cardybara-payment-marks-change','cardybara-point-values-change','cardybara-reminder-settings-change','cardybara-personal-change','cardybara-cost-change','cardybara-bank-live-change','cardybara-plaid-links-change','cardybara-manual-balances-change'];
+export const CHANGE_EVENTS=['cardybara-card-edits-change','cardybara-change-log-change','cardybara-card-products-change','cardybara-payment-marks-change','cardybara-point-values-change','cardybara-reminder-settings-change','cardybara-personal-change','cardybara-cost-change','cardybara-bank-live-change','cardybara-plaid-links-change','cardybara-manual-balances-change'];
 
 const plain=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 /** JSON with object keys sorted, so two equal documents compare equal whatever order their keys were written in. */
@@ -153,7 +155,7 @@ function moveRecords(costEvents,benefitEvents,ids,moveId){
  }
  return {cost,benefit};
 }
-const SECTIONS=new Set(['formatVersion','walletCards','cardEdits','cardProducts','paymentMarks','pointValues','reminderSettings','favorites','personalBenefits','costLedger','bankReadings','cardMerges','plaidLinks','rewardReadings','manualBalances','offerReadings']);
+const SECTIONS=new Set(['formatVersion','walletCards','cardEdits','cardProducts','paymentMarks','pointValues','reminderSettings','favorites','personalBenefits','costLedger','bankReadings','cardMerges','plaidLinks','rewardReadings','manualBalances','offerReadings','changeLog']);
 const snapshotOf=doc=>Object.fromEntries(Object.entries(doc).filter(([k])=>!SECTIONS.has(k)));
 
 /**
@@ -233,6 +235,8 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
   rewardReadings:mergeRewardReadings(local.rewardReadings,remote.rewardReadings,id=>gone.has(id)?null:moveId(id)),
   manualBalances:mergeManualBalances(local.manualBalances,remote.manualBalances,id=>gone.has(id)?null:moveId(id)),
   offerReadings:mergeOfferReadings(local.offerReadings,remote.offerReadings,id=>gone.has(id)?null:moveId(id)),
+  // What was changed stays in the log after a card is removed; a folded card's changes follow it.
+  changeLog:mergeChangeLogs(local.changeLog,remote.changeLog,{mapId:moveId,held}),
  });
 }
 
