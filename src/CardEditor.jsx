@@ -6,12 +6,10 @@ import {t,useI18n} from './i18n';
 import {BankIdentity,RegionLabel} from './Identity';
 import {CARD_EDITS_KEY,readCardEdits,withCardEdit,regionBanks,validCardName,cleanBill} from './cardEdits.js';
 import {anniversaryPeriod,cleanFeeDate,feeDateText} from './feeDate.js';
-import {profileForCard} from './benefitRules.js';
-import {isTrackableCredit} from './knowledge.js';
 import {matchCardProduct} from './productCatalog.js';
 import {withCardProductChoice} from './cardProductChoice.js';
 import {loadCardProductChoices,saveCardProductChoices} from './CardProductPicker.jsx';
-import {walletDay} from './personalBenefits.js';
+import {anniversaryCredits,walletDay} from './personalBenefits.js';
 import {datesPatch,localToday} from './closedCardForm.js';
 import {writeStored} from './walletStorage.js';
 const {Text,Paragraph}=Typography;
@@ -39,10 +37,6 @@ export function renameCard(card,name,{onManualEdit}){
   if(lost)saveCardProductChoices(withCardProductChoice(loadCardProductChoices(),card,before.product.id));
  }else return saveCardEdits(withCardEdit(loadCardEdits(),card,{name:card.detected?.name===next?null:next}));
  return true;
-}
-/** Credits on this card that reset on the account anniversary and are in force today. */
-export function anniversaryCredits(card,asOf=walletDay()){
- return (profileForCard(card)?.benefits||[]).filter(b=>isTrackableCredit(b)&&['account-anniversary','fee-month-year'].includes(b.period)&&!b.applicability&&!(b.validFrom&&b.validFrom>asOf)&&!(b.validThrough&&b.validThrough<asOf));
 }
 /**
  * Month and day, and the year only if the user knows it. Empty means not set: nothing is filled in for the

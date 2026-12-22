@@ -5,13 +5,15 @@ import {BankIdentity,RegionLabel} from './Identity';
 import CardArt from './CardArt';
 import {CardDataSource} from './WalletTile.jsx';
 import CardProductPicker,{cardTypeState} from './CardProductPicker.jsx';
-import {CardEditSection,anniversaryCredits} from './CardEditor.jsx';
+import {CardEditSection} from './CardEditor.jsx';
+import CardFacts from './CardFacts.jsx';
+import {cardFacts} from './cardFacts.js';
 import {PlaidAddedBanner} from './PlaidLanding.jsx';
 import {CardBenefitList,CardFeeSection,CardLedgerSection,CreditManager,useCardBenefitSummary} from './PersonalWallet.jsx';
 import {usePaymentMarks} from './PaymentAssistant.jsx';
 import {paymentItem} from './paymentStates.js';
 import {cardDue,latestDueField,latestNoPayment,supersededByNoPayment} from './agentData.js';
-import {walletDay} from './personalBenefits.js';
+import {anniversaryCredits,walletDay} from './personalBenefits.js';
 import {feeDateText} from './feeDate.js';
 import {isHiddenCard,isClosedCard} from './heldCards.js';
 import {ClosedNotice} from './ClosedCard.jsx';
@@ -34,7 +36,7 @@ function dueValue(card){
  if(due)return due.date;
  return latestDueField(card)==='duePartial'&&card.duePartial?t('{0}（银行未提供年份）',[card.duePartial]):card.due||t('未采集');
 }
-/** Due date, statement and minimum. Unknown stays unknown, and what qualifies a number stays next to it. */
+/** Due date, statement, minimum and balance. Unknown stays unknown, and what qualifies a number stays next to it. */
 function KeyNumbers({card,amount}){
  const superseded=(...keys)=>keys.some(k=>supersededByNoPayment(card,k))&&t('早于银行的无需付款状态');
  const typed=key=>card.manualBill&&key in card.manualBill&&t('你填写的');
@@ -42,6 +44,7 @@ function KeyNumbers({card,amount}){
   {key:'due',label:t('还款日'),value:dueValue(card),notes:[cardDue(card)?.inferred&&t('（年份按读取日期推断）'),superseded('due','duePartial'),typed('due')]},
   {key:'statement',label:t('账单金额'),value:amount(card.statement,card.currency),notes:[superseded('statement'),typed('statement')]},
   {key:'minimum',label:t('最低还款'),value:amount(card.minimum,card.currency),notes:[superseded('minimum'),typed('minimum')]},
+  {key:'balance',label:t('当前余额'),value:amount(card.balance,card.currency),notes:[]},
  ];
  return <div className="card-key-numbers">
   <div className="card-key-grid">{numbers.map(n=><div key={n.key} data-number={n.key}><Text type="secondary">{n.label}</Text><Text strong className="card-key-value">{n.value}</Text>{n.notes.filter(Boolean).map(note=><Text key={note} type="secondary" className="card-key-note">{note}</Text>)}</div>)}</div>
@@ -74,7 +77,7 @@ export function CardReadings({card,amount,fieldDate}){
 const section=(key,title,summary,children,extra='')=>({key,className:`card-section-${key} ${extra}`.trim(),label:<div className="card-section-label"><Text strong>{title}</Text><Text type="secondary" className="card-section-summary">{summary}</Text></div>,children});
 
 /**
- * The card drawer (#687): art, the bill's key numbers and the way to the bank on top; everything else in collapsed
+ * The card drawer (#687): art, the bill's key numbers, the way to the bank and the card's basic facts (#1373) on top; everything else in collapsed
  * sections with a one-line summary. The card type opens by itself only while it is unconfirmed, and arriving to set the
  * fee date opens the editor's section.
  */
@@ -86,7 +89,7 @@ export default function CardDetail({onReopen,card,cards,urls,hidden=false,amount
  useEffect(()=>{if(askType)reveal('type');},[askType]);
  useEffect(()=>{if(openFeeDate)reveal('edit');},[openFeeDate]);
  const typeSummary=product?productDisplayName(product.id,language)||product.name:auto.candidates.length>1?t('有 {0} 个可能的卡种，无法确定',[auto.candidates.length]):t('未能识别卡种');
- const feeSummary=card.feeDate?t('年费日 {0}',[feeDateText(card.feeDate)]):anniversaryCredits(card).length?t('填年费日，周年福利才能算周期'):t('年费日未设置');
+ const feeSummary=card.feeDate?t('年费日 {0}',[feeDateText(card.feeDate)]):anniversaryCredits(card).length?t('填年费日，周年福利才能算周期'):cardFacts(card).fee?.amount===0?t('无年费'):t('年费日未设置');
  const items=[
   section('type',t('卡种'),typeSummary,<CardProductPicker card={card} ask={askType} onAnswered={onAnswered}/>),
   ...(summary?[section('credits',t('本期 Credit'),summary.credits,<CreditManager cards={[card]} compact hidden={hidden}/>)]:[]),
@@ -109,6 +112,7 @@ export default function CardDetail({onReopen,card,cards,urls,hidden=false,amount
   </Flex>
   <KeyNumbers card={card} amount={amount}/>
   {link&&<Button className="card-bank-link" type="primary" size="large" block href={link} target="_blank" rel="noopener noreferrer">{t(opensBankApp(card.bank)?'打开银行 App 或官网':'前往银行官网')}</Button>}
+  <CardFacts card={card} amount={amount} onSetFeeDate={onSetFeeDate}/>
   <Collapse ghost className="card-sections" activeKey={open} onChange={keys=>setOpen([].concat(keys))} items={items}/>
  </>;
 }
