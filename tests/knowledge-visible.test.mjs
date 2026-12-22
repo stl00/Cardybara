@@ -19,7 +19,9 @@ for(const [productId,name] of [['amex-hk-hk-the-platinum-card','The Platinum Car
   const card={id:'synthetic',productId,bank:'Amex HK',region:'HK',name,currency:'HKD'};
   const dining=day=>creditTasks([card],day).filter(t=>t.ruleId.includes('.dining-credit-'));
   const now=dining('2026-12-22');assert.equal(now.length,2);
-  for(const t of now){assert.equal(t.limit,500);assert.equal(t.currency,'HKD');assert.equal(t.period.end,'2026-12-31');assert.equal(t.unlock,'enrollment');}
+  for(const t of now){assert.equal(t.limit,500);assert.equal(t.currency,'HKD');assert.equal(t.period.end,'2026-12-31');assert.equal(t.unlock,'enrollment');assert.equal(t.requiresEnrollment,true);}
+  // Japan is prepaid only: paying at the restaurant there earns nothing, so the abroad rules must say so.
+  for(const t of [...now,...dining('2027-01-04')])assert.equal(/Pocket Concierge/.test(t.condition)&&/Pocket Concierge/.test(t.original.howToUse.join(' ')),!t.ruleId.includes('-local'),t.ruleId);
   assert.equal(dining('2027-01-03').length,0,'the 2027 benefit has not started');
   const next=dining('2027-01-04');assert.equal(next.length,2);
   for(const t of next){assert.ok(t.ruleId.endsWith('-2027'));assert.equal(t.limit,500);assert.equal(t.period.end,'2027-06-30');}
