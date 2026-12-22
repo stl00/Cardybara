@@ -4,6 +4,7 @@
 // gives two distinguishable events. UIDs, alarm time and folding are unchanged, so a re-import updates in place.
 import {activeTasks,isLocked,taskStatus,walletDayOf,fourYearReuse,creditTasks,offCycleRows} from './personalBenefits.js';
 import {translate,ruleField,currentLanguage} from './i18n-core.js';
+import {switchText} from './anniversarySwitchText.js';
 import {cycleLabel} from './creditCycle.js';
 import {cleanPageName} from './cardName.js';
 import {EARLY_CREDIT_CYCLES,EARLY_CREDIT_DAYS} from './reminders.js';
@@ -41,7 +42,7 @@ export function creditCalendar(tasks,events,days=3,{now=new Date(),offCycle=[],c
   const earlyDay=new Date(Date.parse(task.period.end+'T00:00:00Z')-EARLY_CREDIT_DAYS*86400000).toISOString().slice(0,10).replaceAll('-','');
   const early=EARLY_CREDIT_CYCLES.has(task.cycle)&&days<EARLY_CREDIT_DAYS&&earlyDay+'T090000'>localNow;
   const title=ruleField(task.title,task,'title',language),card=cardOf(task.cardId),cycle=cycleLabel(task.cycle);
-  const description=[card&&t('卡片：{0}',[card]),cycle&&t('周期：{0}',[t(cycle)]),t('请在 {0} 前核对这笔 Credit。',[longDate(task.period.end,language)]),t('公开上限不是剩余额度。'),ruleField(task.condition,task,'summary',language)].filter(Boolean).join('\n');
+  const description=[card&&t('卡片：{0}',[card]),cycle&&t('周期：{0}',[t(cycle)]),t('请在 {0} 前核对这笔 Credit。',[longDate(task.period.end,language)]),t('公开上限不是剩余额度。'),ruleField(task.condition,task,'summary',language),switchText(task.switch,t)].filter(Boolean).join('\n');
   rows.push('BEGIN:VEVENT','UID:'+encodeURIComponent(task.key)+'@cardybara','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),'DTSTART:'+starts,'SUMMARY:'+esc(summary(title,card)),'DESCRIPTION:'+esc(description),'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:'+esc(card?`${title} · ${card}`:title),'END:VALARM',...(early?['BEGIN:VALARM','TRIGGER:-P'+(EARLY_CREDIT_DAYS-days)+'D','ACTION:DISPLAY','DESCRIPTION:'+esc(card?`${title} · ${card}`:title),'END:VALARM']:[]),'END:VEVENT');
  }
  const today=walletDayOf(now),stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');

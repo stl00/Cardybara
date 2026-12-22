@@ -65,25 +65,9 @@
   },
   {
     "id": "amex-ca-ca-american-express-gold-rewards-card",
-    "aliases": [
-      "American Express Gold Rewards Card"
-    ],
-    "rewardPrograms": [
-      "Membership Rewards"
-    ],
-    "rewardSource": {
-      "url": "https://www.americanexpress.com/en-ca/credit-cards/compare-credit-cards/?cardList=cobalt-card",
-      "checkedAt": "2026-10-27"
-    },
-    "art": {
-      "file": "catalog-d37b82a264d5a56c.jpg",
-      "verification": "issuer-asset",
-      "sourceUrl": "https://icm.aexp-static.com/Internet/internationalcardshop/en_ca/images/cards/Gold_Rewards_Card.png",
-      "pageUrl": "https://www.americanexpress.com/en-ca/credit-cards/gold-rewards-card/",
-      "foundIn": "img alt='American Express Gold Rewards Card' (served as JPEG; hero gold-card-art-ca.webp is the same art; og:image is a two-card gold/rose-gold composite)",
-      "checkedAt": "2026-11-11",
-      "terms": "requires-permission"
-    }
+    "sourceUrl": "https://www.americanexpress.com/en-ca/credit-cards/gold-rewards-card/",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed"
   },
   {
     "id": "amex-us-us-american-express-gold-card",
@@ -1832,15 +1816,9 @@
   },
   {
     "id": "sc-hk-hk-simply-cash-visa-card",
-    "art": {
-      "file": "catalog-8c6ab7fb20a6ad88.png",
-      "verification": "issuer-asset",
-      "sourceUrl": "https://www.sc.com/content/dam/sc/hk/shared/hk-sccc-180x110-1.png",
-      "pageUrl": "https://www.sc.com/hk/credit-cards/",
-      "foundIn": "top navigation img alt='Simple Cash Visa Card' linking to /hk/credit-cards/simplycash/",
-      "checkedAt": "2026-11-11",
-      "terms": "requires-permission"
-    }
+    "sourceUrl": "https://www.sc.com/hk/credit-cards/simplycash/",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed"
   },
   {
     "id": "sc-hk-hk-standard-chartered-smart-credit-card",
@@ -1901,15 +1879,9 @@
   },
   {
     "id": "boa-us-allways-rewards-visa",
-    "art": {
-      "file": "catalog-0fb1e79e89c661cb.png",
-      "verification": "issuer-asset",
-      "sourceUrl": "https://www.bankofamerica.com/content/images/ContextualSiteGraphics/CreditCardArt/en_US/Approved_PCM/ragp_sigcm_v_250.png",
-      "pageUrl": "https://www.bankofamerica.com/credit-cards/products/allegiant-credit-card/",
-      "foundIn": "og:image (alt='Benefits and Rewards of an Allways Rewards Visa Credit Card') + schema.org CreditCard image",
-      "checkedAt": "2026-11-11",
-      "terms": "unverified"
-    }
+    "sourceUrl": "https://www.bankofamerica.com/content/documents/creditcard/allways_rewards_visa_english.pdf",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed"
   },
   {
     "id": "amex-ca-ca-simplycash-card-from-american-express",
@@ -3542,10 +3514,161 @@
     }
   },
   {
-    "id": "amex-ca-ca-american-express-gold-rewards-card",
-    "sourceUrl": "https://www.americanexpress.com/en-ca/credit-cards/gold-rewards-card/",
+    "id": "boc-hk-hk-boc-cheers-visa-infinite-card",
+    "bank": "BOC HK",
+    "region": "HK",
+    "name": "BOC Cheers Visa Infinite Card",
+    "aliases": [
+      "BOC Cheers Visa Infinite Card",
+      "BOC Cheers Visa Infinite",
+      "Cheers Visa Infinite",
+      "中銀 Cheers Visa Infinite Card",
+      "中银 Cheers Visa Infinite Card",
+      "中銀Cheers Visa Infinite卡",
+      "中银Cheers Visa Infinite卡",
+      "中銀Cheers Visa Infinite信用卡",
+      "中银Cheers Visa Infinite信用卡"
+    ],
+    "currencies": [],
+    "rewardPrograms": [],
+    "sourceUrl": "https://www.bochk.com/dam/boccreditcard/cheers_TnC_TC.pdf",
     "checkedAt": "2026-12-22",
-    "verification": "issuer-listed"
+    "verification": "issuer-listed",
+    "collection": "not-supported"
+  },
+  {
+    "id": "boc-hk-hk-boc-cheers-visa-signature-card",
+    "bank": "BOC HK",
+    "region": "HK",
+    "name": "BOC Cheers Visa Signature Card",
+    "aliases": [
+      "BOC Cheers Visa Signature Card",
+      "BOC Cheers Visa Signature",
+      "Cheers Visa Signature",
+      "中銀 Cheers Visa Signature Card",
+      "中银 Cheers Visa Signature Card",
+      "中銀Cheers Visa Signature卡",
+      "中银Cheers Visa Signature卡",
+      "中銀Cheers Visa Signature信用卡",
+      "中银Cheers Visa Signature信用卡"
+    ],
+    "currencies": [],
+    "rewardPrograms": [],
+    "sourceUrl": "https://www.bochk.com/dam/boccreditcard/cheers_TnC_TC.pdf",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed",
+    "collection": "not-supported"
+  },
+  {
+    "id": "cncbi-hk-cncbi-motion-credit-card",
+    "bank": "CNCBI",
+    "region": "HK",
+    "name": "CNCBI Motion Credit Card",
+    "aliases": [
+      "CNCBI Motion Credit Card",
+      "Motion Credit Card",
+      "inMotion",
+      "CNCBI inMotion",
+      "信銀國際Motion信用卡",
+      "信银国际Motion信用卡",
+      "信銀inMotion",
+      "信银inMotion"
+    ],
+    "currencies": [],
+    "rewardPrograms": [],
+    "sourceUrl": "https://www.cncbinternational.com/personal/credit-cards/en/index.jsp",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed",
+    "collection": "not-supported"
+  },
+  {
+    "id": "cncbi-hk-cncbi-motion-credit-card-virtual",
+    "bank": "CNCBI",
+    "region": "HK",
+    "name": "CNCBI Motion Credit Card (virtual)",
+    "aliases": [
+      "CNCBI Motion Credit Card (virtual)",
+      "Motion Credit Card (virtual)",
+      "CNCBI Motion Virtual Card",
+      "inMotion Virtual Card",
+      "信銀國際Motion虛擬信用卡",
+      "信银国际Motion虚拟信用卡",
+      "信銀inMotion虛擬卡",
+      "信银inMotion虚拟卡"
+    ],
+    "currencies": [],
+    "rewardPrograms": [],
+    "sourceUrl": "https://www.cncbinternational.com/personal/credit-cards/en/index.jsp",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed",
+    "collection": "not-supported"
+  },
+  {
+    "id": "mox-hk-mox-credit",
+    "bank": "Mox",
+    "region": "HK",
+    "name": "Mox Credit",
+    "aliases": [
+      "Mox Credit",
+      "Mox Credit Card",
+      "Mox Credit 信用卡",
+      "Mox信用卡"
+    ],
+    "currencies": [],
+    "rewardPrograms": [],
+    "sourceUrl": "https://mox.com/features/mox-credit/",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed",
+    "collection": "not-supported"
+  },
+  {
+    "id": "hang-seng-hk-enjoy-card",
+    "bank": "Hang Seng",
+    "region": "HK",
+    "name": "Hang Seng enJoy Card",
+    "aliases": [
+      "Hang Seng enJoy Card",
+      "enJoy Card",
+      "Hang Seng enJoy Visa Platinum Card",
+      "enJoy卡",
+      "恒生enJoy卡",
+      "恆生enJoy卡",
+      "恒生enJoy信用卡",
+      "恆生enJoy信用卡",
+      "恒生enJoy Visa白金卡",
+      "yuu",
+      "yuu信用卡",
+      "Hang Seng yuu",
+      "恒生yuu",
+      "恆生yuu"
+    ],
+    "currencies": [],
+    "rewardPrograms": [],
+    "sourceUrl": "https://www.hangseng.com/en-hk/personal/cards/products/co-branded/enjoy-card/",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed",
+    "collection": "not-supported"
+  },
+  {
+    "id": "citi-hk-hk-citi-premiermiles-card",
+    "bank": "Citi HK",
+    "region": "HK",
+    "name": "Citi PremierMiles Card",
+    "aliases": [
+      "Citi PremierMiles Card",
+      "Citi PremierMiles",
+      "PremierMiles",
+      "Citibank PremierMiles Card",
+      "Citi PremierMiles Travel Credit Card",
+      "花旗PremierMiles卡",
+      "花旗PremierMiles信用卡"
+    ],
+    "currencies": [],
+    "rewardPrograms": [],
+    "sourceUrl": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed",
+    "collection": "not-supported"
   },
   {
     "id": "amex-hk-hk-american-express-business-card",
@@ -3568,18 +3691,6 @@
   {
     "id": "amex-hk-hk-american-express-gold-corporate-card",
     "sourceUrl": "https://www.americanexpress.com/hk/en/credit-cards/all-cards/",
-    "checkedAt": "2026-12-22",
-    "verification": "issuer-listed"
-  },
-  {
-    "id": "boa-us-allways-rewards-visa",
-    "sourceUrl": "https://www.bankofamerica.com/content/documents/creditcard/allways_rewards_visa_english.pdf",
-    "checkedAt": "2026-12-22",
-    "verification": "issuer-listed"
-  },
-  {
-    "id": "sc-hk-hk-simply-cash-visa-card",
-    "sourceUrl": "https://www.sc.com/hk/credit-cards/simplycash/",
     "checkedAt": "2026-12-22",
     "verification": "issuer-listed"
   }

@@ -7,6 +7,7 @@ import sources from './data/knowledge/sources.json' with {type:'json'};
 import storedRules from './data/knowledge/rules.json' with {type:'json'};
 import {cardProducts} from './productCatalog.js';
 import {validateCoupon} from './couponKnowledge.js';
+import {validSwitch} from './feeDate.js';
 import earningCategories from './data/earning-categories.json' with {type:'json'};
 const copy=value=>structuredClone(value);
 // A programme's transfer rule reaches every card the catalogue links to that programme.
@@ -90,7 +91,7 @@ export function benefitProfileView({asOf=manifest.asOf}={}){
   const rows=queryKnowledge({productId,includeInactive:true,asOf}).rules,meta=manifest.profileMetadata[productId],fee=role=>rows.find(r=>r.kind==='fee'&&r.terms.cardholderRole===role);
   return {productId,...copy(meta),fees:{currency:fee('primary')?.terms.currency||null,primaryAnnual:fee('primary')?.terms.amount??null,additionalAnnual:fee('additional')?.terms.amount??null,scope:'published-standard-fees-not-actual-account-charge',sourceIds:fee('primary')?.evidence.sourceIds||[]},
    earningRates:rows.filter(r=>r.kind==='earning-rate').map(r=>({label:r.terms.spendCategory,multiplier:r.terms.multiplier,...(r.terms.unit!=='points-per-USD'?{unit:r.terms.unit}:{}),...(productId!=='chase-us-sapphire-reserve'?{condition:r.content.summary}:{}),sourceIds:r.evidence.sourceIds})),
-   benefits:rows.filter(r=>r.kind==='benefit').sort((a,b)=>rules.findIndex(r=>r.revisionId===a.revisionId)-rules.findIndex(r=>r.revisionId===b.revisionId)).map(r=>({id:r.id.split('.').at(-1),...copy(r.terms),title:r.content.title,condition:r.content.summary,sourceIds:r.evidence.sourceIds,checkedAt:r.evidence.checkedAt,accountState:'unverified',...(r.facets?{facets:copy(r.facets)}:{}),scenarioIds:[...r.scenarioIds],...(r.validity.effectiveFrom?{validFrom:r.validity.effectiveFrom}:{}),...(r.validity.effectiveThrough?{validThrough:r.validity.effectiveThrough}:{}),...(r.validity.enrollBy?{enrollBy:r.validity.enrollBy}:{}),...(r.evidence.verification==='summary-only'?{verification:'summary-only'}:{}),knowledgeRuleId:r.id,revisionId:r.revisionId,howToUse:copy(r.content.howToUse),...(r.original?{original:{lang:r.original.lang,title:r.original.title,summary:r.original.summary,howToUse:copy(r.original.howToUse)}}:{}),...(r.translations?{translations:copy(r.translations)}:{})})),
+   benefits:rows.filter(r=>r.kind==='benefit').sort((a,b)=>rules.findIndex(r=>r.revisionId===a.revisionId)-rules.findIndex(r=>r.revisionId===b.revisionId)).map(r=>({id:r.id.split('.').at(-1),...copy(r.terms),title:r.content.title,condition:r.content.summary,sourceIds:r.evidence.sourceIds,checkedAt:r.evidence.checkedAt,accountState:'unverified',...(r.facets?{facets:copy(r.facets)}:{}),scenarioIds:[...r.scenarioIds],...(r.validity.effectiveFrom?{validFrom:r.validity.effectiveFrom}:{}),...(r.validity.effectiveThrough?{validThrough:r.validity.effectiveThrough}:{}),...(r.validity.enrollBy?{enrollBy:r.validity.enrollBy}:{}),...(r.validity.anniversarySwitch?{anniversarySwitch:{...r.validity.anniversarySwitch}}:{}),...(r.evidence.verification==='summary-only'?{verification:'summary-only'}:{}),knowledgeRuleId:r.id,revisionId:r.revisionId,howToUse:copy(r.content.howToUse),...(r.original?{original:{lang:r.original.lang,title:r.original.title,summary:r.original.summary,howToUse:copy(r.original.howToUse)}}:{}),...(r.translations?{translations:copy(r.translations)}:{})})),
    transferPartners:rows.filter(r=>r.kind==='transfer-relationship').map(r=>{const p=entities.programmes.find(p=>p.id===r.terms.toProgrammeId);return {category:p.kind,programme:p.name,relationship:r.terms.relationship,ratio:r.transferRate?.rate??null,ratioCondition:r.transferRate?.condition??null,ratesReviewed:!!r.transferRate,accountLinked:'unverified',sourceIds:r.evidence.sourceIds};})};
  });
 }
@@ -173,6 +174,7 @@ export function validateFacets(r){
  }
  return errors;
 }
+const SWITCH_PERIODS=new Set(['account-anniversary','calendar-year','calendar-half-year','calendar-quarter','calendar-month']);
 export function validateKnowledge(records=rules){
  const errors=[],ids=new Map(),revIds=new Set(),sourceIds=new Set(sources.map(s=>s.id)),productIds=new Set(cardProducts.map(p=>p.id)),programmeIds=new Set(entities.programmes.map(p=>p.id));
  for(const r of records){
@@ -189,6 +191,12 @@ export function validateKnowledge(records=rules){
   if(!isDate(r.evidence.checkedAt)||!isDate(r.review.reviewAfter)||r.review.reviewAfter<r.evidence.checkedAt)fail('invalid review dates');
   for(const key of ['effectiveFrom','effectiveThrough','enrollBy'])if(r.validity[key]!==null&&!isDate(r.validity[key]))fail('invalid validity date');
   if(r.validity.effectiveFrom&&r.validity.effectiveThrough&&r.validity.effectiveFrom>r.validity.effectiveThrough)fail('reversed validity');
+  // #1183: per-account change at the first card anniversary on or after a date. Only a credit cycle can carry it.
+  if(r.validity.anniversarySwitch!==undefined){
+   if(!validSwitch(r.validity.anniversarySwitch))fail('invalid anniversarySwitch');
+   else if(r.kind!=='benefit'||!SWITCH_PERIODS.has(r.terms.period))fail('anniversarySwitch needs a benefit with a calendar or card-year cycle');
+   else if(r.validity.anniversarySwitch.side==='after'&&r.terms.period!=='account-anniversary')fail('anniversarySwitch side after needs a card-year cycle');
+  }
   // Fee periods are not credit cycles, so only a fee rule may use one.
   if(r.terms.period&&!taxonomy.periods.includes(r.terms.period)&&!(r.kind==='fee'&&taxonomy.feePeriods.includes(r.terms.period)))fail('unknown period');
   if(r.terms.period==='foreign-transaction')for(const error of validateForeignTransactionFee(r))fail('foreign transaction fee: '+error);
