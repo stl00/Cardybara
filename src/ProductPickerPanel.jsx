@@ -8,7 +8,6 @@ import {useBackLayer} from './backLayer.js';
 import {productDisplayName} from './cardName';
 import {PICKER_BANKS,groupEntries,highlightRanges,matchedVia,pickerEntries} from './productPicker';
 const {Text}=Typography;
-const ART_HEIGHT=84;
 
 function Highlight({text,query}){
  const ranges=highlightRanges(text,query);if(!ranges.length)return text;
@@ -19,7 +18,7 @@ function Highlight({text,query}){
 /** Only the product's own art; without it a neutral placeholder with the bank's mark, never another card's art. */
 export function ProductArt({product,label}){
  const [broken,setBroken]=useState(false);
- return <div className="product-tile-art">{product.art?.file&&!broken?<ArtImage art={product.art} alt={t('{0} 产品卡面',[label])} height={ART_HEIGHT} onError={()=>setBroken(true)}/>:<div className="product-tile-noart"><BankMark bank={product.bank} size={26}/><span>{t('暂无卡面')}</span></div>}</div>;
+ return <div className="product-tile-art">{product.art?.file&&!broken?<ArtImage art={product.art} alt={t('{0} 产品卡面',[label])} onError={()=>setBroken(true)}/>:<div className="product-tile-noart"><BankMark bank={product.bank} size={26}/><span>{t('暂无卡面')}</span></div>}</div>;
 }
 /** The chosen product as a small card: art, name, bank and region. */
 export function ChosenProduct({product,extra}){
