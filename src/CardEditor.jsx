@@ -61,7 +61,7 @@ export function CardEditSection({card,cards,onSave,onManualEdit,openFeeDate=fals
  const save=patch=>{try{if(!saveCardEdits(withCardEdit(loadCardEdits(),card,patch)))return false;onSave?.();return true;}catch{message.error(t('保存失败，刚才的设置没有生效。'));return false;}};
  const reset=field=>{if(save({[field]:null}))message.success(t('已恢复为银行读取的值。'));};
  const edit=()=>{form.setFieldsValue({name:card.name,tail:card.tail||'',bank:card.bank,feeDate:card.feeDate||null,openedOn:card.openedOn||'',bonusOn:card.bonusOn||'',closedOn:card.closed?.on||'',closedUnknown:!!card.closed&&!card.closed.on});setOpen(true);};
- // Arriving from a credit row that asks for the fee date opens the editor straight away, once per card.
+ // Asking for the fee date opens the editor straight away. `openFeeDate` is the number of the request, so asking again after a cancel opens it again.
  useEffect(()=>{if(openFeeDate&&!card.feeDate)edit();},[openFeeDate,card.id]);
  const submit=async()=>{
   let v;try{v=await form.validateFields()}catch{return;}

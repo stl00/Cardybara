@@ -7,11 +7,12 @@ import {CardDataSource} from './WalletTile.jsx';
 import CardProductPicker,{cardTypeState} from './CardProductPicker.jsx';
 import {CardEditSection} from './CardEditor.jsx';
 import CardFacts from './CardFacts.jsx';
+import {useCostLedger} from './CostTrackingUI.jsx';
 import {cardFacts} from './cardFacts.js';
 import {PlaidAddedBanner} from './PlaidLanding.jsx';
 import {CardBenefitList,CardFeeSection,CardLedgerSection,CreditManager,useCardBenefitSummary} from './PersonalWallet.jsx';
 import {usePaymentMarks} from './PaymentAssistant.jsx';
-import {paymentItem} from './paymentStates.js';
+import {balanceStale,paymentItem} from './paymentStates.js';
 import {cardDue,latestDueField,latestNoPayment,supersededByNoPayment} from './agentData.js';
 import {anniversaryCredits,walletDay} from './personalBenefits.js';
 import {feeDateText} from './feeDate.js';
@@ -44,7 +45,7 @@ function KeyNumbers({card,amount}){
   {key:'due',label:t('还款日'),value:dueValue(card),notes:[cardDue(card)?.inferred&&t('（年份按读取日期推断）'),superseded('due','duePartial'),typed('due')]},
   {key:'statement',label:t('账单金额'),value:amount(card.statement,card.currency),notes:[superseded('statement'),typed('statement')]},
   {key:'minimum',label:t('最低还款'),value:amount(card.minimum,card.currency),notes:[superseded('minimum'),typed('minimum')]},
-  {key:'balance',label:t('当前余额'),value:amount(card.balance,card.currency),notes:[]},
+  {key:'balance',label:t('当前余额'),value:amount(card.balance,card.currency),notes:[balanceStale(card)&&t('读数已过期'),card.otherBalance?.CNY!=null&&`${t('同卡人民币余额')} ${amount(card.otherBalance.CNY,'CNY')}`]},
  ];
  return <div className="card-key-numbers">
   <div className="card-key-grid">{numbers.map(n=><div key={n.key} data-number={n.key}><Text type="secondary">{n.label}</Text><Text strong className="card-key-value">{n.value}</Text>{n.notes.filter(Boolean).map(note=><Text key={note} type="secondary" className="card-key-note">{note}</Text>)}</div>)}</div>
@@ -112,7 +113,7 @@ export default function CardDetail({onReopen,card,cards,urls,hidden=false,amount
   </Flex>
   <KeyNumbers card={card} amount={amount}/>
   {link&&<Button className="card-bank-link" type="primary" size="large" block href={link} target="_blank" rel="noopener noreferrer">{t(opensBankApp(card.bank)?'打开银行 App 或官网':'前往银行官网')}</Button>}
-  <CardFacts card={card} amount={amount} onSetFeeDate={onSetFeeDate}/>
+  <CardFacts card={card} costEvents={useCostLedger()?.events} amount={amount} onSetFeeDate={onSetFeeDate}/>
   <Collapse ghost className="card-sections" activeKey={open} onChange={keys=>setOpen([].concat(keys))} items={items}/>
  </>;
 }

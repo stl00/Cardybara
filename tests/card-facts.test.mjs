@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {build} from 'esbuild';
 import {cardFacts, orderRates, rateConditions} from '../src/cardFacts.js';
+import {balanceStale} from '../src/paymentStates.js';
 import {rateText} from '../src/rateText.js';
 import {cardProducts} from '../src/productCatalog.js';
 import {catalogFiles, mergeCatalog} from '../src/i18n/index.js';
@@ -22,7 +23,7 @@ test('a card with no annual fee and no card-year credit has no date row', () => 
   assert.equal(f.feeDate, null);
   assert.equal(facts('chase-us-freedom-unlimited', {feeDate: {month: 3, day: 1}}).feeDate, null);
   assert.deepEqual(f.rates.all.map(r => r.multiplier), [5, 3, 3, 1.5]);
-  assert.equal(f.foreignFee, 3);
+  assert.equal(f.foreignFee.rate, 3);
 });
 
 test('a card with a fee asks for the date, then shows the next one', () => {
@@ -55,7 +56,7 @@ test('an unverified fee stays unknown and asks for nothing', () => {
 });
 
 test('no facts for a card whose type or version is not known', () => {
-  assert.deepEqual(facts('amex-us-us-corporate-card'), {state: 'unconfirmed'});
+  assert.deepEqual(facts('amex-us-us-corporate-card'), {state: 'variant'});
   assert.deepEqual(cardFacts({id: 'x', bank: 'Chase', region: 'US', name: 'Synthetic Nothing', currency: 'USD'}, {asOf}), {state: 'unconfirmed'});
 });
 
@@ -83,32 +84,65 @@ test('a condition shared by every rate is said once; one that is not names its c
 // ---- the drawer itself, every section closed ----
 const root = new URL('..', import.meta.url).pathname;
 let rendered;
-async function drawer(lang, card, hidden = false, props = {}) {
+async function render(lang, run) {
   rendered ??= (async () => {
     const {outputFiles: [out]} = await build({stdin: {contents: `import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';import {App} from 'antd';import {I18nProvider} from './src/i18n.jsx';import {activateLanguage} from './src/i18n-core.js';
-      import {CostProvider} from './src/CostTrackingUI.jsx';import {PersonalProvider} from './src/PersonalWallet.jsx';import CardDetail from './src/CardDetail.jsx';
+      import {CostProvider} from './src/CostTrackingUI.jsx';import {PersonalProvider} from './src/PersonalWallet.jsx';import CardDetail from './src/CardDetail.jsx';import CardFacts from './src/CardFacts.jsx';
+      export const factsHtml=(lang,card,costEvents,hidden)=>{activateLanguage(lang);const h=React.createElement;return renderToStaticMarkup(h(I18nProvider,null,h(CardFacts,{card,costEvents,amount:n=>hidden?'••••':'$'+n})));};
       export const html=(lang,card,hidden,props)=>{activateLanguage(lang);const h=React.createElement;return renderToStaticMarkup(h(I18nProvider,null,h(App,null,h(CostProvider,null,h(PersonalProvider,null,h(CardDetail,{card,cards:[card],urls:{},hidden,amount:n=>hidden?'••••':n==null?'?':'$'+n,fieldDate:()=>'2026-12-22',...props}))))));};`, resolveDir: root, loader: 'jsx'},
       bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'silent', define: {'import.meta.env': '{}'}, loader: {'.css': 'empty', '.svg': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl', '.webp': 'dataurl'}});
     const module = {exports: {}}; new Function('module', 'exports', 'require', out.text)(module, module.exports, createRequire(new URL('../package.json', import.meta.url)));
-    return module.exports.html;
+    return module.exports;
   })();
   const html = await rendered, m = new Map([['cardybara-language', lang]]);
   const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   Object.defineProperty(globalThis, 'localStorage', {value: {getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k)}, configurable: true, writable: true});
-  try { return html(lang, card, hidden, props).replace(/<style[\s\S]*?<\/style>/g, ''); } finally { before ? Object.defineProperty(globalThis, 'localStorage', before) : delete globalThis.localStorage; }
+  try { return run(html).replace(/<style[\s\S]*?<\/style>/g, ''); } finally { before ? Object.defineProperty(globalThis, 'localStorage', before) : delete globalThis.localStorage; }
 }
+const drawer = (lang, card, hidden = false, props = {}) => render(lang, m => m.html(lang, card, hidden, props));
+const facts1 = (lang, card, events, hidden) => render(lang, m => m.factsHtml(lang, card, events, hidden));
 const words = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
+// The text of one key number or fact, so a figure elsewhere in the drawer cannot stand in for it.
+const cell = (html, attr) => { const m = html.match(new RegExp(`<div[^>]*${attr}[^>]*>([\\s\\S]*?)</div>`)); assert.ok(m, attr); return words(m[1]).trim(); };
+
 test('a Freedom Unlimited shows its balance, fee, rates and foreign fee with every section closed', async () => {
-  const card = product('chase-us-freedom-unlimited', {balance: 12.34});
-  const html = await drawer('zh-CN', card), text = words(html);
+  const card = product('chase-us-freedom-unlimited', {balance: 12.34, updated: new Date().toISOString()});
+  const html = await drawer('zh-CN', card);
   assert.doesNotMatch(html, /ant-collapse-item-active/);
-  assert.match(html, /data-number="balance".*?\$12\.34/);
-  for (const s of ['无年费', '5% Chase Travel', '3% 餐饮', '3% 药店', '1.5% 其他消费', '外币手续费']) assert.ok(text.includes(s), s);
-  assert.ok(!text.includes('年费日未设置'));
+  assert.equal(cell(html, 'data-number="balance"'), '当前余额 $12.34');
+  assert.equal(cell(html, 'data-fact="fee"'), '公布年费 无年费');
+  for (const s of ['5% Chase Travel', '3% 餐饮', '3% 药店', '1.5% 其他消费']) assert.ok(cell(html, 'data-fact="rates"').includes(s), s);
+  assert.match(cell(html, 'data-fact="foreignFee"'), /^外币手续费 3%$/);
+  assert.ok(!words(html).includes('年费日未设置'));
   const masked = await drawer('zh-CN', card, true);
-  assert.match(masked, /data-number="balance".*?••••/);
-  assert.ok(words(masked).includes('5% Chase Travel'), 'published facts are not amounts of the user');
+  assert.equal(cell(masked, 'data-number="balance"'), '当前余额 ••••');
+  assert.ok(cell(masked, 'data-fact="rates"').includes('5% Chase Travel'), 'published facts are not amounts of the user');
+});
+
+test('an old balance says so next to the number, and a yuan balance is shown with it', async () => {
+  const old = new Date(Date.now() - 90 * 86400000).toISOString();
+  assert.match(cell(await drawer('zh-CN', product('chase-us-freedom-unlimited', {balance: 12.34, updated: old})), 'data-number="balance"'), /读数已过期/);
+  const day = n => `2026-12-${n}`, read = d => ({balance: 1, fieldDates: {balance: d}});
+  assert.equal(balanceStale(read(day('08')), asOf), false);
+  assert.equal(balanceStale(read(day('07')), asOf), true);
+  assert.equal(balanceStale({balance: null}, asOf), false, 'nothing read is not an old reading');
+  const dual = await drawer('zh-CN', product('hsbc-hk-hk-pulse-dual-currency-diamond', {balance: 0, updated: new Date().toISOString(), otherBalance: {CNY: 7}}));
+  assert.match(cell(dual, 'data-number="balance"'), /同卡人民币余额 \$7/);
+});
+
+test('the recorded net fee is shown beside the published fee and is masked', async () => {
+  const card = product('chase-us-chase-sapphire-preferred-credit-card');
+  const events = [feeEvent({start: '2000-01-01', end: '2099-12-31', charged: 95, refund: 20})];
+  assert.match(cell(await facts1('zh-CN', card, events, false), 'data-fact="fee"'), /^公布年费 US\$95 · 本持卡年度实付 \$75$/);
+  assert.match(cell(await facts1('zh-CN', card, events, true), 'data-fact="fee"'), /^公布年费 US\$95 · 本持卡年度实付 ••••$/);
+});
+
+test('rates without a base rate say it is not verified, and a foreign fee keeps its condition', () => {
+  assert.equal(facts('amex-us-us-american-express-gold-card').rates.noBase, true);
+  assert.equal(facts('chase-us-freedom-unlimited').rates.noBase, false);
+  assert.equal(facts('hsbc-hk-hk-pulse-dual-currency-diamond').foreignFee.rate, 1);
+  assert.match(facts('hsbc-hk-hk-pulse-dual-currency-diamond').foreignFee.condition, /人民币/);
 });
 
 test('the facts read in English and Traditional Chinese', async () => {
@@ -117,13 +151,14 @@ test('the facts read in English and Traditional Chinese', async () => {
   assert.ok(en.includes('No annual fee') && en.includes('3% Dining'));
   assert.ok(tw.includes('無年費') && tw.includes('海外手續費'));
   const catalog = mergeCatalog(catalogFiles);
-  for (const key of ['确认卡种后显示年费和消费倍率', '公布年费', '无年费', '本年度实付 {0}', '下次年费日', '持卡年度重置日', '设置日期', '消费倍率', '全部 {0} 项', '外币手续费', '无'])
+  for (const key of ['确认卡种后显示年费和消费倍率', '公布年费', '无年费', '本持卡年度实付 {0}', '这张卡有多个版本，年费和消费倍率未核实', '其他消费的倍率未核实', '下次年费日', '持卡年度重置日', '设置日期', '消费倍率', '全部 {0} 项', '外币手续费', '无'])
     for (const lang of ['en-US', 'zh-TW']) assert.match(catalog[lang][key] || '', /\S/, `${lang}: ${key}`);
 });
 
-test('a card with an unconfirmed version asks for the type and states no fee', async () => {
+test('a card with several versions states no fee and does not ask for a type already chosen', async () => {
   const html = await drawer('zh-CN', product('amex-us-us-corporate-card'));
-  assert.match(html, /class="card-facts" data-state="unconfirmed"/);
+  assert.match(html, /class="card-facts" data-state="variant"/);
+  assert.ok(!words(html).includes('确认卡种后'));
   assert.doesNotMatch(html, /data-fact=/);
 });
 
