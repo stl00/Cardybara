@@ -93,6 +93,19 @@ test('the tile: one tag, two lines, no visible button, no data-status line; the 
   });
 });
 
+test('two cards of the same name from different regions are told apart by the flag on the tile', {timeout: 90000, skip}, async () => {
+  const same = [card('synthetic-us', 'Amex US', 'The Platinum Card', '1111'), {...card('synthetic-hk', 'Amex HK', 'The Platinum Card', '2222'), currency: 'HKD'}];
+  await withPhone(async c => {
+    await c.goto('/#wallet');
+    await c.until(`document.querySelectorAll('.wallet-card').length===2`, 'two tiles');
+    const flag = tail => c.evaluate(`(()=>{const f=(${TILE(tail)}).querySelector('.ant-card-body .region-flag');return f&&{text:f.textContent,label:f.getAttribute('aria-label'),seen:f.getBoundingClientRect().width>0}})()`);
+    assert.deepEqual(await flag('1111'), {text: '🇺🇸', label: 'United States', seen: true});
+    assert.deepEqual(await flag('2222'), {text: '🇭🇰', label: 'Hong Kong', seen: true});
+    assert.ok((await c.audit()).scrollWidth <= PHONE.width, 'no horizontal scroll');
+    assert.deepEqual(c.errors, []);
+  }, {dir: buildDir, init: INIT.replace(JSON.stringify(JSON.stringify(CARDS)), () => JSON.stringify(JSON.stringify(same)))});
+});
+
 test('long press and the keyboard reach favorite and hide without opening the card', {timeout: 90000, skip}, async () => {
   await run(async c => {
     await longPress(c, '1111');

@@ -244,7 +244,7 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .mobile-tabbar.is-over{z
 @media(max-width:767px){.plaid-cards .ant-btn{min-height:44px;min-width:44px}.settings-advanced .ant-collapse-header{min-height:44px;align-items:center!important}}
 /* Quiet wallet tiles (issue 684): the name button stretches over the tile; the ⋯ shows on hover, focus or while open. */
 .wallet-card{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.card-title{flex:1;min-width:0;min-height:44px;padding:0;border:0;background:none;font:inherit;font-weight:600;text-align:left;line-height:1.6;color:var(--ant-color-text);cursor:pointer;overflow-wrap:anywhere}
+.card-title{flex:0 1 auto;min-width:0;min-height:44px;padding:0;border:0;background:none;font:inherit;font-weight:600;text-align:left;line-height:1.6;color:var(--ant-color-text);cursor:pointer;overflow-wrap:anywhere}
 .card-title::after{content:'';position:absolute;inset:0;z-index:1}
 .card-title:focus-visible{outline:0}.card-title:focus-visible::after{outline:2px solid var(--ant-color-primary);outline-offset:-2px;border-radius:inherit}
 .card-bottom{margin-top:0}.card-bottom .ant-tag{margin:0}.card-tail{font-size:12px}.card-balance{margin-inline-start:auto}.card-balance>.ant-typography-secondary{font-size:12px}

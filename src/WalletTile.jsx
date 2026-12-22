@@ -9,7 +9,7 @@ import StopOutlined from '@ant-design/icons/es/icons/StopOutlined';
 import {isClosedCard} from './heldCards.js';
 import {closedText} from './ClosedCard.jsx';
 import {t,useI18n,formatReadDate} from './i18n';
-import {BankMark,bankName} from './Identity';
+import {BankMark,RegionFlag,bankName} from './Identity';
 import CardArt from './CardArt';
 import MoreMenu from './MoreMenu';
 import {usePaymentMarks} from './PaymentAssistant.jsx';
@@ -48,7 +48,8 @@ function useLongPress(onLongPress){
 }
 
 /**
- * One card in the wallet list (#684): art, name, last digits, balance and at most one tag. The whole tile opens the card;
+ * One card in the wallet list (#684): art, name, region flag, last digits, balance and at most one tag. The flag tells apart
+ * two cards of the same name from different regions. The whole tile opens the card;
  * the name is the keyboard and screen reader target, stretched over the tile. Favorite and hide sit in a ⋯ menu that
  * shows on hover or keyboard focus and opens on a long press; the detail drawer has the same menu.
  */
@@ -61,7 +62,7 @@ export default function WalletTile({card,amount,favorite,hidden,isNew,onOpen,onT
  return <Col xs={24} sm={12} xl={8} xxl={6}><Card hoverable className={'wallet-card'+(isNew?' is-new':'')} cover={<div className="card-cover"><CardArt card={card}/></div>} onClick={onOpen} {...longPress}>
   <div className={'card-more'+(menu?' is-open':'')} onClick={stop} onPointerDown={stop}><MoreMenu size="middle" label={t('{0} 的更多操作',[card.name])} items={cardActions(favorite,hidden,closed)} open={menu} onOpenChange={setMenu}
    onClick={key=>{setMenu(false);key==='favorite'?onToggleFavorite():key==='hide'?onToggleHidden():key==='close'?onClose():onReopen();}}/></div>
-  <Flex align="center" gap={8}><BankMark bank={card.bank} size={20}/><button type="button" className="card-title" aria-haspopup="dialog" aria-label={`${bankName(card.bank)} · ${card.name}`}>{card.name}</button></Flex>
+  <Flex align="center" gap={8}><BankMark bank={card.bank} size={20}/><button type="button" className="card-title" aria-haspopup="dialog" aria-label={`${bankName(card.bank)} · ${card.name}`}>{card.name}</button><RegionFlag region={card.region}/></Flex>
   <Flex className="card-bottom" justify="space-between" align="center" wrap gap={6}>
    <Text type="secondary" className="card-tail">{card.tail?`•••• ${card.tail}`:t('尾号待识别')}</Text>
    {closed&&<Tag className="closed-tag">{closedText(card)}</Tag>}
