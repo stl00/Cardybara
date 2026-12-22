@@ -18,6 +18,11 @@ const banks={
  Bilt:[null,'Bilt','US'],
  Barclays:[null,'Barclays','US'],
  'HSBC US':['hsbc.png','美国汇丰','US'],
+ 'BOC HK':[null,'香港中银','HK'],
+ CNCBI:[null,'信银国际','HK'],
+ 'Hang Seng':[null,'香港恒生','HK'],
+ Mox:[null,'Mox','HK'],
+ 'Citi HK':['citi.png','香港花旗','HK'],
  Hilton:['hilton.png','Hilton Honors','US'],
  IHG:['ihg.ico','IHG One Rewards','US']
 };

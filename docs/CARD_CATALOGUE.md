@@ -43,3 +43,7 @@ CSR 原 reserve.jpg 含底部蓝黑背景边；替换为 Chase 官网 card_sapph
 ## 2026-12-17 更新
 
 新增 HSBC US（#1188）：Premier World Mastercard 和 Elite World Elite Mastercard，即 us.hsbc.com 当前列出的全部信用卡。只能手动添加或由 Plaid 带入，不读取账户；与 HSBC HK 是两家独立的银行。卡面图：HSBC US 网站条款禁止未经书面同意复制，owner 于 2026-12-18 决定照常显示（与 HSBC HK 相同），来源见 `public/ASSET-SOURCES.md`。
+
+## 2026-12-22 更新
+
+新增香港五家仅手动添加的发卡行（#1357，epic #1356）：BOC HK（Cheers Visa Infinite、Cheers Visa Signature）、CNCBI（Motion 信用卡及其虚拟卡）、Mox（Mox Credit）、Hang Seng（enJoy 卡，即 yuu 联名卡）、Citi HK（PremierMiles）。均为 HKD，不读取账户；Citi HK 与 Citi US 是两家独立的银行。本批只录入产品身份，不含费用和回赠规则。CNCBI 网站拒绝自动访问，两个产品名沿用 2026-12-22 更早一次对其公开卡片页的读取，实现时未能复读。除已有的 Citi 标志外不新增标志和卡面图。
