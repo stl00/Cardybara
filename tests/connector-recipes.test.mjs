@@ -445,3 +445,64 @@ test('GET /v1/connector/recipes passes on the published document, or 204',async(
  const post=await handle(new Request('https://gateway.test'+ROUTES.connectorRecipes,{method:'POST'}),{},{log:()=>{}});
  assert.equal(post.status,405);
 });
+
+// Citi US amount labels and no-payment wording as recipe data (#1331). Synthetic pages only.
+const citiRead=(text,data)=>{
+ const sandbox={self:{}};vm.createContext(sandbox);vm.runInContext(readFileSync(new URL('../extension-next/reader.js',import.meta.url),'utf8'),sandbox);
+ return JSON.parse(JSON.stringify(sandbox.self.CardyReader.issuerBilling(text,'Citi US',{id:'x',tail:'2345',currency:'USD'},[],'C1',data)));
+};
+const citiAmounts=items=>Object.fromEntries(items.filter(i=>i.kind==='card').map(i=>[i.key,i.value]));
+const citiPage='Wallaby Traveler Card - 2345\nCurrent Balance\n$1,234.56\nAvailable Credit\n$8,765.44\nCredit Limit:\n$10,000.00\nLast Statement Balance\n$321.00\nMinimum Payment Due\n$35.00';
+
+test('Citi US amount labels and no-payment wording are packaged recipe data and give today\'s results (#1331)',()=>{
+ const page=PROVIDERS['Citi US'].page;
+ assert.deepEqual(Object.keys(page.labels.amounts).sort(),['available','balance','creditLimit','minimum','statement','statementShort']);
+ assert.deepEqual(allowList(PACKAGED_RECIPES)['Citi US'].sets.amounts,{type:'labelSet',keys:['available','balance','creditLimit','minimum','statement','statementShort']});
+ assert.deepEqual(citiAmounts(citiRead(citiPage,page)),{balance:1234.56,available:8765.44,creditLimit:10000,statement:321,minimum:35});
+ const none=citiRead('Wallaby Traveler Card - 2345\nCurrent Balance\n$12.34\nYou don\u2019t have a payment due right now',page);
+ assert.equal(none.find(i=>i.key==='paymentStatus')?.title,'You don\u2019t have a payment due right now');
+});
+
+test('a signed newer recipe that renames Citi amount labels and the no-payment line is applied (#1331)',async()=>{
+ const {pub,priv}=await keyPair();
+ const payload=newer(p=>{const steps=citiPageOf(p);
+  steps.find(s=>s.name==='amounts').labels={balance:'Current Balance',available:'Available Credit',creditLimit:'Credit Limit:',statement:'Previous Statement Balance',statementShort:'Statement Balance',minimum:'Minimum Payment Due'};
+  Object.assign(steps.find(s=>s.name==='noPayment').labels,{isRequired:'Nothing to pay this cycle'});});
+ const {r,providers}=connector({publicKey:pub,fetch:serve(await signRecipes(JSON.stringify(payload),priv))});
+ assert.deepEqual(await r.refresh(),{ok:true,version:payload.version});
+ const page=providers['Citi US'].page;
+ const text=citiPage.replace('Last Statement Balance','Previous Statement Balance').replace(/\nMinimum Payment Due\n\$35.00/,'')+'\nNothing to pay this cycle';
+ const next=citiRead(text,page);
+ assert.equal(citiAmounts(next).statement,321);
+ assert.equal(next.find(i=>i.key==='paymentStatus')?.title,'Nothing to pay this cycle');
+ const packaged=citiRead(text,PROVIDERS['Citi US'].page);
+ assert.equal(citiAmounts(packaged).statement,undefined,'the packaged recipe does not read the new wording');
+ assert.equal(packaged.find(i=>i.key==='paymentStatus'),undefined);
+});
+
+test('Citi amount label sets outside the packaged keys, non-string labels or a label used twice are rejected (#1331)',async()=>{
+ const {pub,priv}=await keyPair();
+ const citi=edit=>newer(p=>{edit(citiPageOf(p));});
+ const set=(steps,name)=>steps.find(s=>s.name===name);
+ const cases={
+  'new key in amounts':[citi(steps=>{set(steps,'amounts').labels.pay='Pay now';}),'step_not_allowed'],
+  'missing key in amounts':[citi(steps=>{delete set(steps,'amounts').labels.minimum;}),'step_not_allowed'],
+  'new label set':[citi(steps=>{steps.push({type:'labelSet',name:'extraAmounts',labels:{balance:'Balance'}});}),'step_not_allowed'],
+  'non-string label':[citi(steps=>{set(steps,'amounts').labels.balance=['Current Balance'];}),'schema'],
+  'label used for two fields':[citi(steps=>{set(steps,'amounts').labels.available='current balance';}),'schema'],
+  'no-payment label with a quote':[citi(steps=>{set(steps,'noPayment').labels.isDue='No "payment"';}),'schema'],
+ };
+ for(const [name,[payload,problem]] of Object.entries(cases)){
+  const storage=memory();const {r,providers}=connector({publicKey:pub,fetch:serve(await rawSign(payload,priv)),storage});
+  assert.ok(payloadProblems(payload,allowList(PACKAGED_RECIPES)).includes(problem),name);
+  assert.deepEqual(await r.refresh(),{ok:false,reason:'schema'},name);
+  assert.deepEqual(providers['Citi US'].page,PROVIDERS['Citi US'].page,name);
+ }
+});
+
+test('Citi code gives no amount or no-payment status from a page without page data (#1331)',()=>{
+ const text=citiPage+'\nNo payment is required';
+ assert.deepEqual(citiRead(text,null),[]);
+ const page=PROVIDERS['Citi US'].page,partial={...page,labels:{...page.labels,amounts:undefined}};
+ assert.deepEqual(citiRead(text,partial),[]);
+});
