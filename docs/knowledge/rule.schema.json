@@ -383,6 +383,18 @@
         },
         "fullTermsReviewed": {
           "const": false
+        },
+        "rawRef": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url", "fetchedAt", "sha256", "file"],
+          "description": "Where the short quote came from in the local reservoir snapshot (#1241). The repo keeps only the quote.",
+          "properties": {
+            "url": {"type": "string", "minLength": 1},
+            "fetchedAt": {"type": "string", "minLength": 1},
+            "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "file": {"type": "string", "minLength": 1}
+          }
         }
       }
     },

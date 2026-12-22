@@ -271896,5 +271896,691 @@
         "type": "enrollment"
       }
     }
+  },
+  {
+    "id": "rule.amex-ca-ca-american-express-gold-rewards-card.fee-primary",
+    "revision": 1,
+    "revisionId": "rule.amex-ca-ca-american-express-gold-rewards-card.fee-primary@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "amex-ca-ca-american-express-gold-rewards-card"
+    ],
+    "market": {
+      "country": "CA",
+      "issuer": "Amex CA"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "主卡年费",
+      "summary": "公布标准年费，不代表个人已收取或已获豁免。",
+      "sourceText": "Annual Fee: $250",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布标准年费，不代表个人已收取或已获豁免。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 250,
+      "currency": "CAD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "primary",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布标准年费，不代表个人已收取或已获豁免。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-amex-ca-ca-american-express-gold-rewards-card"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.americanexpress.com/en-ca/credit-cards/gold-rewards-card/",
+        "fetchedAt": "2026-12-19T11:53:04-06:00",
+        "sha256": "a349fd46964788f05041fe479a846e73a02d3136037b45f98c2994333eeb64e3",
+        "file": "raw/amex-ca-ca-american-express-gold-rewards-card/2026-12-19/www-americanexpress-com-en-ca-credit-cards-gold-rewards-card-904547f6.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.amex-ca-ca-american-express-gold-rewards-card.100-annual-travel-credit",
+    "revision": 1,
+    "revisionId": "rule.amex-ca-ca-american-express-gold-rewards-card.100-annual-travel-credit@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-ca-ca-american-express-gold-rewards-card"
+    ],
+    "market": {
+      "country": "CA",
+      "issuer": "Amex CA"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "$100 Annual Travel Credit",
+      "summary": "公布抵扣额 CAD 100，周期：每个持卡年度；资格和登记以条款为准。",
+      "sourceText": "$100 CAD Annual Travel Credit - The $100 CAD Annual Travel Credit can only be redeemed at time of booking through American",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布抵扣额 CAD 100，周期：每个持卡年度；资格和登记以条款为准。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-CA"
+    },
+    "terms": {
+      "category": "credit",
+      "period": "account-anniversary",
+      "amount": 100,
+      "currency": "CAD",
+      "requiresEnrollment": false
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布抵扣额 CAD 100，周期：每个持卡年度；资格和登记以条款为准。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-amex-ca-ca-american-express-gold-rewards-card-s1"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.americanexpress.com/ca/en/benefits/gold-rewards-card/",
+        "fetchedAt": "2026-12-19T11:53:02-06:00",
+        "sha256": "3a3637f7a4da52c5e0c479aa4636c9927c2df6ccf533dbab32f0d4a7ab42daca",
+        "file": "raw/amex-ca-ca-american-express-gold-rewards-card/2026-12-19/www-americanexpress-com-ca-en-benefits-gold-rewards-card-8b23a325.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "unknown"
+      }
+    },
+    "original": {
+      "lang": "en-CA",
+      "title": "$100 Annual Travel Credit",
+      "summary": "Published credit of CAD 100; the issuer states the period as card-year.",
+      "howToUse": [
+        "Pay with the card, then check the issuer terms."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-amex-ca-ca-american-express-gold-rewards-card-s1",
+          "text": "$100 CAD Annual Travel Credit - The $100 CAD Annual Travel Credit can only be redeemed at time of booking through American"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-american-express-business-card.fee-primary",
+    "revision": 1,
+    "revisionId": "rule.amex-hk-hk-american-express-business-card.fee-primary@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "amex-hk-hk-american-express-business-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Amex HK"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "主卡年费",
+      "summary": "公布标准年费，不代表个人已收取或已获豁免。",
+      "sourceText": "Annual Fee: HK$400 (Basic Card) HK$275 (per Supplementary Card)",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布标准年费，不代表个人已收取或已获豁免。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 400,
+      "currency": "HKD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "primary",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布标准年费，不代表个人已收取或已获豁免。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-amex-hk-hk-american-express-business-card-s2"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.americanexpress.com/hk/en/charge-cards/business-card/",
+        "fetchedAt": "2026-12-18T13:01:15-06:00",
+        "sha256": "9623759b43765ffc85de6d16000b72fe0fd0734ea6487cb0cc186b3693421e10",
+        "file": "raw/amex-hk-hk-american-express-business-card/2026-12-18/www-americanexpress-com-hk-en-charge-cards-business-card-64b8c58d.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.amex-hk-hk-american-express-business-card.fee-additional",
+    "revision": 1,
+    "revisionId": "rule.amex-hk-hk-american-express-business-card.fee-additional@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "amex-hk-hk-american-express-business-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Amex HK"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "附属卡年费",
+      "summary": "公布标准年费，不代表个人已收取或已获豁免。",
+      "sourceText": "Annual Fee: HK$400 (Basic Card) HK$275 (per Supplementary Card)",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布标准年费，不代表个人已收取或已获豁免。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 275,
+      "currency": "HKD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "additional",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布标准年费，不代表个人已收取或已获豁免。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-amex-hk-hk-american-express-business-card-s2"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.americanexpress.com/hk/en/charge-cards/business-card/",
+        "fetchedAt": "2026-12-18T13:01:15-06:00",
+        "sha256": "9623759b43765ffc85de6d16000b72fe0fd0734ea6487cb0cc186b3693421e10",
+        "file": "raw/amex-hk-hk-american-express-business-card/2026-12-18/www-americanexpress-com-hk-en-charge-cards-business-card-64b8c58d.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.amex-hk-hk-american-express-classic-corporate-card.fee-primary",
+    "revision": 1,
+    "revisionId": "rule.amex-hk-hk-american-express-classic-corporate-card.fee-primary@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "amex-hk-hk-american-express-classic-corporate-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Amex HK"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "主卡年费",
+      "summary": "公布标准年费，不代表个人已收取或已获豁免。",
+      "sourceText": "for each American Express Classic Corporate Card is HK$440 and the annual card fee for each American Express Elite Corporate Card is",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布标准年费，不代表个人已收取或已获豁免。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 440,
+      "currency": "HKD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "primary",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布标准年费，不代表个人已收取或已获豁免。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-amex-hk-hk-american-express-classic-corporate-card-s4"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.americanexpress.com/content/dam/amex/hk/shared/Terms-and-Conditions/2023-Classic-Elite-Corp-Card-Welcome-Offer-TNC.pdf",
+        "fetchedAt": "2026-12-18T13:01:21-06:00",
+        "sha256": "388369a63a323eafa2ff72bba394c555736d0df5aca4ac7bbf771c86635d82a2",
+        "file": "raw/amex-hk-hk-american-express-classic-corporate-card/2026-12-18/dam-amex-hk-shared-Terms-and-Conditions-2023-Classic-Elite-Corp-Card-Welcome-Offer-TNC-pdf-66bd517a.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.amex-hk-hk-american-express-elite-corporate-card.fee-primary",
+    "revision": 1,
+    "revisionId": "rule.amex-hk-hk-american-express-elite-corporate-card.fee-primary@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "amex-hk-hk-american-express-elite-corporate-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Amex HK"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "主卡年费",
+      "summary": "公布标准年费，不代表个人已收取或已获豁免。",
+      "sourceText": "The American Express Elite Corporate Card annual fee is currently HK$590 per annum.",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布标准年费，不代表个人已收取或已获豁免。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 590,
+      "currency": "HKD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "primary",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布标准年费，不代表个人已收取或已获豁免。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-amex-hk-hk-american-express-elite-corporate-card-s2"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.americanexpress.com/content/dam/amex/hk/shared/Forms/Corp_EC_Factsheet_EN.pdf",
+        "fetchedAt": "2026-12-18T13:02:02-06:00",
+        "sha256": "4c1cd1ced7e30b09ae476092cd8ba0f0f2582bb7d8201108ac502292262ad2a7",
+        "file": "raw/amex-hk-hk-american-express-elite-corporate-card/2026-12-18/www-americanexpress-com-content-dam-amex-hk-shared-Forms-Corp-EC-Factsheet-EN-pdf-5d0e1999.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.amex-hk-hk-american-express-gold-corporate-card.fee-primary",
+    "revision": 1,
+    "revisionId": "rule.amex-hk-hk-american-express-gold-corporate-card.fee-primary@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "amex-hk-hk-american-express-gold-corporate-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Amex HK"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "主卡年费",
+      "summary": "公布标准年费，不代表个人已收取或已获豁免。",
+      "sourceText": "Annual Fee HK$550",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布标准年费，不代表个人已收取或已获豁免。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 550,
+      "currency": "HKD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "primary",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布标准年费，不代表个人已收取或已获豁免。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-amex-hk-hk-american-express-gold-corporate-card-s1"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.americanexpress.com/hk/en/charge-cards/corporate-gold-card/",
+        "fetchedAt": "2026-12-18T13:02:53-06:00",
+        "sha256": "238dbe715cd07d386ce3338350e3c69bcd3322f508879cabf9edf52537b9aea9",
+        "file": "raw/amex-hk-hk-american-express-gold-corporate-card/2026-12-18/www-americanexpress-com-hk-en-charge-cards-corporate-gold-card-ab4be483.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.boa-us-allways-rewards-visa.fee-primary",
+    "revision": 1,
+    "revisionId": "rule.boa-us-allways-rewards-visa.fee-primary@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "boa-us-allways-rewards-visa"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "BOA"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "主卡年费",
+      "summary": "公布标准年费，不代表个人已收取或已获豁免。",
+      "sourceText": "Annual $59",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布标准年费，不代表个人已收取或已获豁免。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 59,
+      "currency": "USD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "primary",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布标准年费，不代表个人已收取或已获豁免。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-boa-us-allways-rewards-visa"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.bankofamerica.com/content/documents/creditcard/allways_rewards_visa_english.pdf",
+        "fetchedAt": "2026-12-22T12:53:22-06:00",
+        "sha256": "61d631f409c2f9d013ec2ae09ab35405aa9e507e916e0cfb983e734e519991d6",
+        "file": "raw/boa-us-allways-rewards-visa/2026-12-22/www-bankofamerica-com-content-documents-creditcard-allways-rewards-visa-english-pdf-2949cf40.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.sc-hk-hk-simply-cash-visa-card.fee-primary",
+    "revision": 1,
+    "revisionId": "rule.sc-hk-hk-simply-cash-visa-card.fee-primary@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "sc-hk-hk-simply-cash-visa-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "SC HK"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "主卡年费",
+      "summary": "公布标准年费，不代表个人已收取或已获豁免。",
+      "sourceText": "Annual Membership Fee/Annual Fee/Annual Fee Anniversary (charge per card on annual basis) Principal Card: HK$2,000 Supplementary Card 3 : Waived",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布标准年费，不代表个人已收取或已获豁免。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 2000,
+      "currency": "HKD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "primary",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布标准年费，不代表个人已收取或已获豁免。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-sc-hk-hk-simply-cash-visa-card-s1"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://av.sc.com/hk/content/docs/hk-cc-simplycashcard-kfs.pdf",
+        "fetchedAt": "2026-12-19T11:51:01-06:00",
+        "sha256": "0e79a701bc772cadc484eea934cd905721b5a8ee13b9f7fa457e69716348018d",
+        "file": "raw/sc-hk-hk-simply-cash-visa-card/2026-12-19/av-sc-com-hk-content-docs-hk-cc-simplycashcard-kfs-pdf-bd2ea5b5.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
   }
 ]

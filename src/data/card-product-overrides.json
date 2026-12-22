@@ -3540,5 +3540,47 @@
         "height": 453
       }
     }
+  },
+  {
+    "id": "amex-ca-ca-american-express-gold-rewards-card",
+    "sourceUrl": "https://www.americanexpress.com/en-ca/credit-cards/gold-rewards-card/",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed"
+  },
+  {
+    "id": "amex-hk-hk-american-express-business-card",
+    "sourceUrl": "https://www.americanexpress.com/hk/en/credit-cards/all-cards/",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed"
+  },
+  {
+    "id": "amex-hk-hk-american-express-classic-corporate-card",
+    "sourceUrl": "https://www.americanexpress.com/hk/en/credit-cards/all-cards/",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed"
+  },
+  {
+    "id": "amex-hk-hk-american-express-elite-corporate-card",
+    "sourceUrl": "https://www.americanexpress.com/hk/en/credit-cards/all-cards/",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed"
+  },
+  {
+    "id": "amex-hk-hk-american-express-gold-corporate-card",
+    "sourceUrl": "https://www.americanexpress.com/hk/en/credit-cards/all-cards/",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed"
+  },
+  {
+    "id": "boa-us-allways-rewards-visa",
+    "sourceUrl": "https://www.bankofamerica.com/content/documents/creditcard/allways_rewards_visa_english.pdf",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed"
+  },
+  {
+    "id": "sc-hk-hk-simply-cash-visa-card",
+    "sourceUrl": "https://www.sc.com/hk/credit-cards/simplycash/",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed"
   }
 ]
