@@ -52,6 +52,11 @@ export function isHandled(key,marks,asOf=walletDay()){
  const day=readDay(mark.at,asOf);return !!day&&daysBetween(day,asOf)<=YEARLESS_MARK_DAYS;
 }
 
+/** The balance is not part of a bill's state, so its age is judged on its own (#1373). */
+export function balanceStale(card,asOf=walletDay()){
+ if(card.balance==null)return false;
+ const day=oldestReading(card,['balance'],asOf);return !day||daysBetween(day,asOf)>STALE_DAYS;
+}
 /** One card's payment state. `stale` is separate because an old reading can be in any state. */
 export function paymentItem(card,marks=[],asOf=walletDay()){
  const cycle=paymentCycle(card),noPayment=latestNoPayment(card),key=paymentKey(card,cycle);

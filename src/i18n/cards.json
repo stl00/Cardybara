@@ -204,7 +204,19 @@
     "可用": "Available",
     "已用": "Used",
     "未记录": "Not captured",
-    "账本": "Ledger"
+    "账本": "Ledger",
+    "确认卡种后显示年费和消费倍率": "Confirm the card type to see its fee and earning rates",
+    "无年费": "No annual fee",
+    "下次年费日": "Next fee date",
+    "持卡年度重置日": "Card year resets",
+    "设置日期": "Set the date",
+    "消费倍率": "Earning",
+    "全部 {0} 项": "All {0}",
+    "外币手续费": "Foreign transaction fee",
+    "无": "None",
+    "本持卡年度实付 {0}": "Paid this card year: {0}",
+    "这张卡有多个版本，年费和消费倍率未核实": "This card has several versions; its fee and rates are not verified",
+    "其他消费的倍率未核实": "Rate on other purchases not verified"
   },
   "zh-TW": {
     "筛选": "篩選",
@@ -411,6 +423,18 @@
     "可用": "可用",
     "已用": "已用",
     "未记录": "未記錄",
-    "账本": "帳本"
+    "账本": "帳本",
+    "确认卡种后显示年费和消费倍率": "確認卡種後顯示年費和消費倍率",
+    "无年费": "無年費",
+    "下次年费日": "下次年費日",
+    "持卡年度重置日": "持卡年度重置日",
+    "设置日期": "設定日期",
+    "消费倍率": "消費倍率",
+    "全部 {0} 项": "全部 {0} 項",
+    "外币手续费": "海外手續費",
+    "无": "無",
+    "本持卡年度实付 {0}": "本持卡年度實付 {0}",
+    "这张卡有多个版本，年费和消费倍率未核实": "這張卡有多個版本，年費和消費倍率未核實",
+    "其他消费的倍率未核实": "其他消費的倍率未核實"
   }
 }

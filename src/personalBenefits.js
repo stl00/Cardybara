@@ -42,6 +42,10 @@ export function creditTasks(cards,asOf=walletDay()){
 }
 /** Periods that only a fee date the user set can place on the calendar. */
 const FEE_DATE_PERIODS=new Set(['account-anniversary','fee-month-year']);
+/** Credits on this card that reset on the account anniversary and are in force today. */
+export function anniversaryCredits(card,asOf=walletDay()){
+ return (profileForCard(card)?.benefits||[]).filter(b=>isTrackableCredit(b)&&['account-anniversary','fee-month-year'].includes(b.period)&&!b.applicability&&!(b.validFrom&&b.validFrom>asOf)&&!(b.validThrough&&b.validThrough<asOf));
+}
 /**
  * Card-year credits of cards with no usable fee date. Without the date there is no cycle, and none is guessed
  * (no calendar-year fallback), so they are not tasks; they stay in the list as a row that asks for the date.
