@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {hkDay, campaignState, isLive, campaignsByState, eligibility, campaignsForWallet, validateCampaigns} from '../src/campaigns.js';
 import {checkCampaigns} from '../scripts/check-knowledge.mjs';
+import {validateKnowledge} from '../src/knowledge.js';
 
 const t3 = s => ({'zh-Hans': s, 'zh-Hant': s, en: s});
 const ids = new Set(['p1', 'p2', 'p3']);
@@ -82,3 +83,5 @@ test('shipped data: BOC records with no stated window are never live', () => {
   // a record with a stated window is live only inside it
   for (const c of boc.filter(c => c.validFrom && c.validThrough)) assert.equal(isLive(c, '2026-12-23T00:00:00Z'), c.validFrom <= '2026-12-23' && '2026-12-23' <= c.validThrough, c.id);
 });
+
+test('the benefit knowledge validates (check:knowledge runs the same check)', () => assert.deepEqual(validateKnowledge().errors ?? [], []));

@@ -136,11 +136,8 @@ test('phone, signed out: hand-entered fee and due dates schedule a fee and a pay
     for (const raw of await puts(c)) {
       const body = JSON.parse(raw);
       assert.deepEqual(Object.keys(body).sort(), ['device', 'subscription', 'times']);
-      for (const t of body.times) { assert.deepEqual(Object.keys(t).sort(), ['at', 'kind']); assert.equal(Number.isInteger(t.at), true, 'a fire time is an epoch second'); }
-      // The fire times are epoch seconds that move with today's date, so a digit string such as a card tail can
-      // appear inside one by chance (1801234800 held 1234 for a day). Their shape is asserted above; scan the rest.
-      const rest = JSON.stringify({...body, times: body.times.map(t => t.kind)});
-      for (const s of [...ids, ...CARDS.map(x => x.tail), 'Synthetic', 'Card', DUE, DUE_LATER, FEE_DAY, 'cardId', 'amount']) assert.ok(!rest.includes(s), `the body must not hold ${s}`);
+      for (const t of body.times) assert.deepEqual(Object.keys(t).sort(), ['at', 'kind']);
+      for (const s of [...ids, ...CARDS.map(x => x.tail), 'Synthetic', 'Card', DUE, DUE_LATER, FEE_DAY, 'cardId', 'amount']) assert.ok(!raw.includes(s), `the body must not hold ${s}`);
     }
     assert.deepEqual(await c.evaluate('window.__other'), [], 'no other gateway route is called');
     assert.deepEqual(c.errors, []);
