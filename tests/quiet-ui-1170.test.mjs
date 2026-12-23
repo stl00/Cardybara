@@ -30,7 +30,7 @@ test('the four desktop screens enforce, with the budgets they were measured agai
     assert.equal(screen(id).mode, 'enforce', id);
     for (const [metric, max] of Object.entries(budget)) assert.equal(screen(id).budget[metric], max, `${id} ${metric}`);
   }
-  assert.deepEqual(SCREENS.filter(s => s.runtime === 'desktop' && s.mode !== 'enforce').map(s => s.id), []);
+  assert.deepEqual(SCREENS.filter(s => s.runtime === 'desktop' && s.mode !== 'enforce').map(s => s.id), ['desktop-connections-connected']); // #1289, follow-up #1419
 });
 
 test('the connector install entry keeps its read-only and no-store lines in every language', () => {

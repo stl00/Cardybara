@@ -22,6 +22,44 @@ export function statedPointValues(values,question,remembered={}){
  const kept=Object.fromEntries(Object.entries(values).filter(([k,v])=>stated(k,v)||remembered?.[k]===v));
  return Object.keys(kept).length?kept:null;
 }
+// A count of people or rooms that arrives after the prices ("75000 miles", then "it's for two") leaves open whether
+// those prices are each or the total. The prompt tells the model to ask, but it takes the per-person default instead
+// (#1334), so code checks the user's own words before the plan runs, as it does for point values (statedPointValues).
+// It only looks for a missing word: whenever the user's words may settle the basis, the call runs as before.
+const COUNTS=[
+ {count:'travellers',prices:['milesNeeded','cashFare'],unit:'person'},
+ {count:'rooms',prices:['pointsPerNight','cashRatePerNight'],unit:'room'},
+];
+// "per night" and "each way" say nothing about people or rooms, so they are not a basis.
+const BASIS=/\beach\b(?!\s+(?:night|way|leg))|\bper[\s-]+(?:person|people|travell?er|passenger|adult|guest|head|pax|seat|ticket|room)\b|\bapiece\b|\ba (?:head|person|room)\b|\btotal\b|\baltogether\b|\bcombined\b|\bin all\b|\b(?:just|only) me\b|\bsolo\b|\bby myself\b|\bfor (?:one|me)\b|\b(?:one|1|single) (?:person|adult|travell?er|passenger|ticket|seat|room)\b|每(?:个|個)?(?:人|位|间|間|房|张|張)|人均|(?:单|單)人|[一1]\s*(?:个|個)?(?:人|位)|[一1]\s*(?:间|間)|各|[总總]|共|全部|加起[来來]|加埋|(?:就|只有|得|只係)我/i;
+const PARTY=/(?:\b(?:two|three|four|five|six|seven|eight|nine|[2-9])\s+(?:of us|people|persons|adults|travell?ers|passengers|guests|rooms|tickets|seats)\b)|\b(?:my (?:wife|husband|partner|family)|couple)\b|[两兩二三四五六七八九2-9]\s*(?:个|個)?(?:人|位|间|間)/i;
+const numbersIn=text=>new Set([...text.normalize('NFKC').matchAll(/(\d[\d,]*(?:\.\d+)?)\s*([k千万萬])?/gi)].map(m=>+(Number(m[1].replace(/,/g,''))*({k:1e3,千:1e3,万:1e4,萬:1e4}[m[2]?.toLowerCase()]||1)).toFixed(2)));
+/**
+ * What to ask before a plan call may run, or null when it may.
+ * @param {{name:string,args:object}} call  a validated plan_flight, plan_stay or plan_trip call
+ * @param {string} question  this turn's words
+ * @param {{role:string,content:string}[]} earlier  the chat shown before this question
+ * @returns {null|{units:string[],stated:object}}
+ */
+export function unclearPriceBasis({name,args},question,earlier){
+ if(!['plan_flight','plan_stay','plan_trip'].includes(name))return null;
+ const said=earlier.filter(m=>m.role==='user').map(m=>m.content||'').join('\n');
+ if(BASIS.test(question)||BASIS.test(said)||PARTY.test(said))return null;
+ // Asked once already: the reply is the model's to read, never a second round of the same question.
+ const last=earlier.findLast(m=>m.role==='assistant')?.content||'';
+ if(/[?？]/.test(last)&&BASIS.test(last))return null;
+ const now=numbersIn(question),before=numbersIn(said),units=[],stated={};
+ for(const {count,prices,unit} of COUNTS){
+  if(!(args[count]>1))continue;
+  const given=prices.filter(k=>args[k]!==undefined);
+  // Prices said in this message came with the count; a number the user never typed is not this check's business.
+  if(!given.some(k=>before.has(args[k]))||given.some(k=>now.has(args[k])))continue;
+  units.push(unit);for(const k of given)stated[k]=args[k];stated[count]=args[count];
+ }
+ return units.length?{units,stated}:null;
+}
+/** The one instruction that replaces the call. It is not kept in the chat. */
+export const basisRequest=({units})=>`The user gave the prices in an earlier message and only now said how many ${units.map(u=>u==='room'?'rooms':'people').join(' and ')}. They have not said whether those prices are per ${units.join(' and per ')} or the total. Do not calculate or plan anything and do not assume either. In the user's language, reply with only one short question asking whether those prices are per ${units.join(' (and per ')}${units.length>1?')':''} or the total for everyone.`;
 // The topic index lets a follow-up say "the second one" or "that card" without replaying old tool results. It holds
 // only public catalogue ids, written by code from tool results; names are rendered from the shipped catalogue when
 // the prompt is built, so no text from a chat, a model or a bank page can reach the system message through it.
