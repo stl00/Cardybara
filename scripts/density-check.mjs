@@ -90,6 +90,29 @@ export const BUSY_PLAID = {items: [{itemId: 'item_1', institution: 'Chase', stat
 export const BUSY_SETUP = set('cardybara-wallet-cards-v1', JSON.stringify(BUSY_CARDS)) + set('cardybara-card-edits-v1', JSON.stringify(BUSY_EDITS))
   + set('cardybara-bank-live-v1', JSON.stringify(BUSY_LIVE)) + set('cardybara-plaid-cards-v1', JSON.stringify(BUSY_PLAID));
 
+// #1289: the desktop PWA with a connector connected. A test-only stand-in for the bridge port, in the page: a loopback page may
+// name the connector id in localStorage (src/platform/connector.js), and `chrome.runtime.connect` answers hello with a
+// synthetic `ready` and its schema-2 state. Nothing in src/ knows about it. The state: one bank read in full (Amex US), one
+// partly read (Chase: a card with a missing field, points for some cards only), the others never read (Bilt, Amex HK).
+export const CONNECTOR_STATE = {
+  schema: 2, revision: 1, runtimeBuild: 'synthetic-1', run: {status: 'complete', jobs: [
+    {bank: 'Amex US', status: 'updated', received: 2, finishedAt: Date.parse(NOW) - 3600000, phase: 'complete', pages: 3, rejected: 0, rejectReasons: {}, hasTab: false, sections: {
+      card: {status: 'updated', count: 2, expected: 2, coverage: [{cardId: 'synthetic-a', complete: true, missing: []}, {cardId: 'synthetic-c', complete: true, missing: []}]},
+      reward: {status: 'updated', count: 2, expected: 2, readCards: 2, coverage: [{cardId: 'synthetic-a', complete: true}, {cardId: 'synthetic-c', complete: true}]}}},
+    {bank: 'Chase', status: 'partial', received: 1, finishedAt: Date.parse(NOW) - 3600000, phase: 'complete', pages: 2, rejected: 1, rejectReasons: {unconfirmed: 1}, hasTab: false, sections: {
+      card: {status: 'partial', count: 1, expected: 1, coverage: [{cardId: 'synthetic-b', complete: false, missing: ['due']}]},
+      reward: {status: 'partial', count: 0, expected: 1, readCards: 0, coverage: [{cardId: 'synthetic-b', complete: false, reason: 'reward_not_seen'}]}}},
+  ]}, lastBankJobs: {}, records: {}, agentRecords: [],
+};
+const CONNECTOR_ID = 'a'.repeat(32);
+export const CONNECTOR_STAND_IN = `(()=>{const state=${JSON.stringify(CONNECTOR_STATE)};
+  const hub=()=>{const h=[];return {add:f=>h.push(f),all:()=>h};};
+  const connect=(id,{name}={})=>{const onMessage=hub(),onDisconnect=hub();
+    return {name,onMessage:{addListener:f=>onMessage.add(f)},onDisconnect:{addListener:f=>onDisconnect.add(f)},disconnect(){},
+      postMessage(m){setTimeout(()=>{if(m.type==='hello')onMessage.all().forEach(f=>f({type:'ready',ok:true,requestId:m.requestId,version:'1.1.0',state}));},0);}};};
+  window.chrome=Object.assign(window.chrome||{},{runtime:Object.assign(window.chrome?.runtime||{},{connect})});})();`
+  + set('cardybara-dev-connector-id', CONNECTOR_ID);
+
 // ---- how each screen is reached ------------------------------------------------------------------------------------
 export const ROUTES = {
   overview: async c => { await c.goto('/#overview'); await c.until(`document.querySelector('.credit-manager')`, 'Overview'); },
@@ -112,6 +135,10 @@ export const ROUTES = {
   account: async c => { await c.goto('/#account'); await c.until(`document.querySelector('.account-settings .account-sync-switch')`, 'the signed-in Account page'); },
   // #1169: the PWA's Connections page when no connector answered (#1117): the install entry.
   'connector-install': async c => { await c.goto('/#connections'); await c.until(`document.querySelector('.page-connections .connector-install')`, 'the install-the-connector entry'); },
+  // #1289: the same page and the Overview with a connector connected (the stand-in above). Each waits for the connected state, so
+  // a silent fall-back to the install entry or the none mark fails the check instead of being measured.
+  'connections-connected': async c => { await c.goto('/#connections'); await c.until(`document.querySelector('.page-connections .connection-indicator.ready')&&document.querySelectorAll('.page-connections .connection-card').length>=2`, 'the connected Bank connections page (a connected indicator and at least two bank cards)'); },
+  'overview-connected': async c => { await c.goto('/#overview'); await c.until(`document.querySelector('.credit-manager')&&document.querySelector('.app-header .connector-mark.connected')`, 'the Overview with the connected mark'); },
   'ext-connections': async c => { await c.goto('/#connections'); await c.until(`document.querySelector('.connection-card')`, 'the bank connection cards'); },
   settings: async c => { await c.goto('/#settings'); await c.until(`document.querySelector('.plaid-cards')?.innerText.includes('Synthetic Card 8')`, 'the connected cards'); },
 };
@@ -119,7 +146,7 @@ export const ROUTES = {
 const EMPTY_SETUP = `localStorage.removeItem('cardybara-wallet-cards-v1');localStorage.removeItem('cardybara-card-edits-v1');localStorage.removeItem('cardybara-backup-nudge-v1');`;
 const SETUP = {settings: SETTINGS_SETUP, account: ACCOUNT_SETUP, 'overview-empty': EMPTY_SETUP, 'wallet-empty': EMPTY_SETUP,
   'overview-busy': BUSY_SETUP, 'wallet-busy': BUSY_SETUP, 'drawer-busy': BUSY_SETUP, 'credits-busy': BUSY_SETUP,
-  'ledger-busy': BUSY_SETUP};
+  'ledger-busy': BUSY_SETUP, 'connections-connected': CONNECTOR_STAND_IN, 'overview-connected': CONNECTOR_STAND_IN};
 
 // Runs in the page.
 const measureExpression = screen => `(()=>{
