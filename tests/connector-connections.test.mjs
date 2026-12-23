@@ -287,5 +287,5 @@ test('Connections renders from platform capabilities, with no platform sniffing 
  const main=read('main.jsx');
  assert.match(main,/const connectionsPage=collects\|\|!!platform\.connectorInstallable;/);
  assert.match(main,/\{!collects&&<ConnectorEntry installable\/>\}\{collects&&<BankConnections /);
- assert.match(main,/\{!connectionsPage&&<ConnectorEntry installable=\{false\}\/>\}/,'the hint beside Plaid in Settings where the connector cannot be installed');
+ assert.match(main,/\{!connectionsPage&&<ConnectorEntry installable=\{false\} reads=\{readStatusLines\(liveRef\.current\)\}\/>\}/,'the hint beside Plaid in Settings where the connector cannot be installed');
 });

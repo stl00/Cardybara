@@ -12,7 +12,12 @@ export const READINGS_SCHEMA=1;
 // The card fields a read can fill (the same list live.js applies to a card, which also holds their formats), less any
 // that stays on this device (LOCAL_ONLY_READINGS), which storeBankReadings keeps as it keeps any other.
 export const READING_FIELDS=['balance','available','statement','statementClosing','minimum','creditLimit','bankRawBalance','offers',...TEXT_READING_FIELDS.filter(k=>!LOCAL_ONLY_READINGS.includes(k))];
-const STATUSES=['updated','partial'];
+// The status of a bank's last read (#1291): a small enum, not the collector's job status, so nothing but the kind of
+// outcome travels. Every job status that is not one of these ends is `failed`; a read still under way is `partial`
+// (some readings exist, the attempt has not ended).
+export const READ_STATUSES=['updated','partial','needs_login','needs_confirmation','failed'];
+const IN_PROGRESS=['queued','opening','navigating','capturing'];
+export const readStatus=s=>READ_STATUSES.includes(s)?s:IN_PROGRESS.includes(s)?'partial':s===undefined||s===null?'updated':'failed';
 const BANK=/^[A-Za-z][A-Za-z0-9 ]{0,29}$/,CARD_ID=/^[a-zA-Z0-9-]{1,64}$/,SOURCE=/^[A-Za-z0-9_.:-]{1,60}$/;
 const plain=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const iso=v=>typeof v==='string'&&v.length<=40&&Number.isFinite(Date.parse(v))?v:null;
@@ -46,7 +51,7 @@ export function readingsFromLive(live){
   const byId=new Map();
   for(const p of Array.isArray(e.patches)?e.patches:[]){const c=cleanPatch(p);if(c)byId.set(c.id,c);}
   if(!byId.size)continue;
-  banks[bank]={attemptedAt:iso(e.attemptedAt)||[...byId.values()].map(p=>p.capturedAt).sort().at(-1),status:STATUSES.includes(e.status)?e.status:'updated',patches:[...byId.values()].sort((a,b)=>a.id<b.id?-1:1)};
+  banks[bank]={attemptedAt:iso(e.attemptedAt)||[...byId.values()].map(p=>p.capturedAt).sort().at(-1),status:readStatus(e.status),patches:[...byId.values()].sort((a,b)=>a.id<b.id?-1:1)};
  }
  return {schema:READINGS_SCHEMA,banks};
 }
@@ -100,7 +105,9 @@ export function storeBankReadings(storage,readings,{replace=false}={}){
   const old=plain(live[bank])?live[bank]:{},oldById=new Map((old.patches||[]).map(p=>[p.id,p]));
   const patches=e.patches.map(p=>{const o=oldById.get(p.id);return o?{...o,...p,fields:{...o.fields,...p.fields},fieldCapturedAt:{...o.fieldCapturedAt,...p.fieldCapturedAt},fieldSources:{...o.fieldSources,...p.fieldSources}}:p;});
   const kept=replace?[]:(old.patches||[]).filter(p=>!e.patches.some(x=>x.id===p.id));
-  live[bank]={...old,status:e.status,attemptedAt:e.attemptedAt,receivedCount:patches.length,patches:[...kept,...patches]};
+  // A device keeps its own detailed job status when the synced copy is the same read, flattened.
+  const own=readStatus(old.status)===e.status&&iso(old.attemptedAt)===e.attemptedAt;
+  live[bank]={...old,status:own?old.status:e.status,attemptedAt:e.attemptedAt,receivedCount:patches.length,patches:[...kept,...patches]};
  }
  if(replace)for(const bank of Object.keys(live))if(!R.banks[bank])delete live[bank];
  storage.setItem(LIVE_KEY,JSON.stringify(live));
@@ -110,4 +117,13 @@ export function storeBankReadings(storage,readings,{replace=false}={}){
 export function lastBankRead(card){
  const times=Object.values(card?.fieldDates||{}).filter(v=>typeof v==='string'&&Number.isFinite(Date.parse(v)));
  return times.length?times.sort().at(-1):null;
+}
+
+/**
+ * What a device without the connector can say about each bank (#1291): the day of the last reading that holds amounts, the
+ * status of the last attempt and when it was. `live` is the live store (or readings' `banks`); a bank with no readings is left out.
+ */
+export function readStatusLines(live){
+ const banks=readingsFromLive(live).banks;
+ return Object.entries(banks).map(([bank,e])=>({bank,readAt:e.patches.flatMap(p=>Object.values(p.fieldCapturedAt)).filter(Boolean).sort().at(-1)||e.patches.map(p=>p.capturedAt).sort().at(-1),status:e.status,attemptedAt:e.attemptedAt}));
 }
