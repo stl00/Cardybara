@@ -2,7 +2,7 @@
 // one history entry with the same URL and a depth marker, so no new hash route is involved. History is brought in line
 // with the open layers one tick later: a dialog that swaps for another in one render then moves nothing.
 import {useEffect,useRef} from 'react';
-import {usePhone} from './usePhone.js';
+import {usePhone,phoneNow} from './usePhone.js';
 
 const KEY='cardybaraLayer';
 
@@ -48,3 +48,17 @@ export function useBackLayer(open,close){
 }
 /** The hook for a layer whose state is only known inside a render. */
 export function BackLayer({open,onClose}){useBackLayer(open,onClose);return null;}
+
+/** Opens `modal.confirm(options)` on `layers`: Back destroys it and counts as Cancel (onCancel runs, so a Promise waiting on it settles). */
+export function confirmOnLayers(layers,modal,options){
+ let release=()=>{},open=true,instance=null;
+ release=layers.add(()=>{if(!open)return;open=false;instance?.destroy();options.onCancel?.();});
+ instance=modal.confirm({...options,afterClose(){open=false;release();options.afterClose?.();}});
+ return instance;
+}
+/** The imperative `modal.confirm` with a back layer on a phone (#1290); unchanged on a desktop-width window. */
+export function confirmWithBack(modal,options){
+ if(!phoneNow())return modal.confirm(options);
+ layers??=createBackLayers(window);
+ return confirmOnLayers(layers,modal,options);
+}

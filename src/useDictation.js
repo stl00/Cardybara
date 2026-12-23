@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {App} from 'antd';
 import {t} from './i18n';
+import {confirmWithBack} from './backLayer.js';
 import platform from './platform';
 import {appendTranscript,createDictation,readCloudConsent,setCloudConsent,speechLang} from './dictation.js';
 
@@ -15,7 +16,7 @@ export function useDictation({language,value,setValue,focus}){
  latest.current={value,setValue,focus,message,modal};
  const [dictation]=useState(()=>{
   if(!speech)return null;
-  const confirm=options=>new Promise(resolve=>{dialog.current=latest.current.modal.confirm({...options,cancelText:t('取消'),onOk:()=>resolve(true),onCancel:()=>resolve(false)});});
+  const confirm=options=>new Promise(resolve=>{dialog.current=confirmWithBack(latest.current.modal,{...options,cancelText:t('取消'),onOk:()=>resolve(true),onCancel:()=>resolve(false)});});
   return createDictation({speech,consent:{get:()=>readCloudConsent(),set:on=>setCloudConsent(on)},
    confirmCloud:()=>confirm({title:t('使用浏览器的语音服务？'),content:t('语音将由浏览器的语音服务识别（例如 Google / Apple）。卡疲扒拉不录音、不保存音频。'),okText:t('同意并开始')}),
    confirmDownload:()=>confirm({title:t('下载本机语音模型（约 60 MB）？'),content:t('模型由浏览器下载。下载后，语音在本机识别。'),okText:t('下载')}),

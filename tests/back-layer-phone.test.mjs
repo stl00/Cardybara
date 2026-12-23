@@ -126,6 +126,44 @@ phone('Back closes a dialog over the card first, then the card', async c => {
   assert.equal(await hash(c), '#wallet');
 });
 
+const CONFIRM = '.ant-modal-confirm .ant-modal-container';
+const cardCount = c => c.evaluate(`JSON.parse(localStorage.getItem('cardybara-wallet-cards-v1')||'[]').length`);
+const openRemoveConfirm = async c => {
+  await start(c);
+  await openCard(c);
+  await c.tap(`${CARD} .ant-dropdown-trigger`);
+  await c.tap('.ant-dropdown-menu-item-danger');
+  await appears(c, '.remove-card-modal .ant-modal-container');
+  await c.tap('.remove-card-modal .ant-btn-dangerous');
+  await appears(c, CONFIRM);
+};
+
+phone('Back closes the remove-card confirm, keeps the card and the open detail (#1290)', async c => {
+  await openRemoveConfirm(c);
+  await back(c);
+  await gone(c, CONFIRM);
+  assert.equal(await cardCount(c), 1, 'the card is still in the wallet');
+  assert.ok(await c.evaluate(open(CARD)), 'the card detail stays open');
+  assert.equal(await hash(c), '#wallet');
+  await back(c);
+  await gone(c, CARD);
+  assert.equal(await hash(c), '#wallet');
+  await back(c);
+  assert.equal(await hash(c), '#overview');
+});
+
+phone('Cancel on the remove-card confirm leaves no extra history entry (#1290)', async c => {
+  await openRemoveConfirm(c);
+  await c.tap(`${CONFIRM} .ant-btn-default`);
+  await gone(c, CONFIRM);
+  assert.equal(await cardCount(c), 1);
+  await back(c);
+  await gone(c, CARD);
+  assert.equal(await hash(c), '#wallet');
+  await back(c);
+  assert.equal(await hash(c), '#overview');
+});
+
 phone('the push deep link opens the card; Back closes it and shows the overview', async c => {
   await c.goto('/#card/synthetic-known');
   await appears(c, CARD);
