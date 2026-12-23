@@ -20,9 +20,11 @@ const walk = dir => readdirSync(dir).flatMap(name => {
 const strip = src => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 export const count = source => {
   const code = strip(source);
-  // Imperative modal.confirm(...) calls are not counted: they have no open state to register a layer for (follow-up).
-  const surfaces = (code.match(/<(Drawer|Modal)[\s>/]/g) || []).length;
-  const layers = (code.match(/\buseBackLayer\(/g) || []).length + (code.match(/<BackLayer[\s/>]/g) || []).length;
+  // Imperative confirms (#1290) count as surfaces and must go through confirmWithBack(modal, options).
+  const surfaces = (code.match(/<(Drawer|Modal)[\s>/]/g) || []).length
+    + (code.match(/\b[mM]odal\.(confirm|info|warning|error|success)\(/g) || []).length;
+  const layers = (code.match(/\buseBackLayer\(/g) || []).length + (code.match(/<BackLayer[\s/>]/g) || []).length
+    + (code.match(/\bconfirmWithBack\(/g) || []).length;
   return {surfaces, layers};
 };
 
@@ -41,6 +43,14 @@ test('the guard fails on a Modal added without a back layer', () => {
   const bad = `useBackLayer(open,close);return <><Modal open={open}/><Modal open={other}/></>;`;
   assert.ok(count(bad).surfaces > count(bad).layers);
   assert.deepEqual(count(`// <Modal open/>\n/* <Drawer/> */ const a=1;`), {surfaces: 0, layers: 0});
+});
+
+test('the guard fails on a raw modal.confirm without the helper', () => {
+  const raw = `const go=()=>modal.confirm({title:'x'});`;
+  assert.ok(count(raw).surfaces > count(raw).layers);
+  const ok = `const go=()=>confirmWithBack(modal,{title:'x'});`;
+  assert.ok(count(ok).surfaces <= count(ok).layers);
+  assert.ok(count(`Modal.warning({});`).surfaces > 0);
 });
 
 test('exceptions name files that still exist and still need them', () => {
