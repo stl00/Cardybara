@@ -21,12 +21,24 @@ an amount and a stated period. Everything else stays in the reservoir. Wording t
 translation yet is copied into the zh field as English; the coverage test and the app show it as is until a
 translation pass replaces it. Facets (#1242) are left out, so they stay unknown.
 
+A card that is not in card-products.json (`origin: discovered`) is added to the catalogue (card-products.json and
+card-product-overrides.json, `verification: issuer-listed`) only when the record shows the issuer's own page lists it and
+carries issuer card art (owner rule 2026-12-22, #1355):
+
+  "listing": {"source": <index into sources>, "quote": "<short text copied from that saved page that names the card>"}
+  "art": {"file": "catalog-<16 hex of sha256(sourceUrl)>.png|jpg", "sourceUrl": "...", "pageUrl": "...", "foundIn": "...", "terms": "unverified|requires-permission", "checkedAt": "YYYY-MM-DD"}
+
+`listing.quote` must be found on the saved page text of that source, which must be `ok`. The art file must already be in
+public/assets (downloading art is a separate, reviewed step; ASSET-SOURCES.md and card-art-sources.json rows come with it).
+A discovered card missing either is skipped and reported; nothing is guessed.
+
 A card is skipped when: it already has rules (a changed page needs a new revision, not a new batch card);
-it is not in card-products.json (`origin: discovered`) or has no issuer card art (owner rule 2026-12-22, #1355);
+it is not in card-products.json and fails the check above, or has no issuer card art;
 it has no readable source page; or it has no fee, earning rate or credit that quotes cleanly.
 """
 import argparse
 import datetime
+import hashlib
 import json
 import re
 import sys
@@ -76,6 +88,26 @@ def slug(text):
     return re.sub(r'[^a-z0-9]+', '-', text.lower()).strip('-')[:40] or 'item'
 
 
+def new_product(rec, res, root):
+    """(product, None) when the record shows the issuer lists the card and has issuer art, else (None, reason)."""
+    listing, art = rec.get('listing') or {}, rec.get('art') or {}
+    sources = rec.get('sources', [])
+    i = listing.get('source')
+    if not isinstance(i, int) or not 0 <= i < len(sources) or sources[i].get('status') != 'ok' or not sources[i].get('textFile') or not listing.get('quote'):
+        return None, 'not in the catalogue; the record does not show an issuer page that lists it (listing.source and listing.quote)'
+    file = res / sources[i]['rawDir'] / sources[i]['textFile']
+    if not file.exists() or clean(listing['quote']) not in clean(file.read_text(errors='replace')):
+        return None, 'not in the catalogue; the listing quote is not on the saved issuer page'
+    if not all(art.get(k) for k in ('file', 'sourceUrl', 'pageUrl', 'foundIn', 'terms', 'checkedAt')) or not (root / 'public/assets' / art['file']).exists():
+        return None, 'not in the catalogue; listed by the issuer but no issuer card art in public/assets (owner rule 2026-12-22, #1355)'
+    if art['terms'] not in ('unverified', 'requires-permission') or art['file'].split('.')[0] != 'catalog-' + hashlib.sha256(art['sourceUrl'].encode()).hexdigest()[:16]:
+        return None, 'not in the catalogue; the art record does not follow the catalogue art rules'
+    name = rec['name']
+    return {'id': rec['id'], 'bank': rec['bank'], 'region': rec['region'], 'name': name, 'aliases': [name], 'currencies': [], 'rewardPrograms': [],
+            'art': {'file': art['file'], 'verification': 'issuer-asset', 'sourceUrl': art['sourceUrl'], 'pageUrl': art['pageUrl'], 'checkedAt': art['checkedAt'], 'terms': art['terms'], 'foundIn': art['foundIn']},
+            'sourceUrl': sources[i]['url'], 'checkedAt': rec['extractedAt'], 'verification': 'issuer-listed', 'collection': 'not-supported'}, None
+
+
 def first(seq, test):
     return next((x for x in seq if test(x)), None)
 
@@ -102,7 +134,7 @@ def main():
     checked = args.date
     review_after = (datetime.date.fromisoformat(checked) + datetime.timedelta(days=90)).isoformat()
     stage = Path(args.stage_pages) if args.stage_pages else None
-    cards, skipped, imported = [], [], {}
+    cards, skipped, imported, added = [], [], {}, {}
 
     for path in sorted((res / 'cards').glob('*.json')):
         rec = json.loads(path.read_text())
@@ -112,9 +144,12 @@ def main():
         if not args.since and state['imported'].get(pid) == rec['extractedAt']:
             continue
         product = products.get(pid)
-        if rec.get('origin') == 'discovered' or not product:
-            skipped.append((pid, 'not in the catalogue; a discovered card needs the issuer page that lists it and issuer card art (#1355)'))
-            continue
+        if not product:
+            product, why = new_product(rec, res, root)
+            if not product:
+                skipped.append((pid, why))
+                continue
+            added[pid] = product
         if not product.get('art'):
             skipped.append((pid, 'no issuer card art (owner rule 2026-12-22, #1355)'))
             continue
@@ -230,10 +265,19 @@ def main():
         return
     batch = {'batch': number, 'source': 'reservoir', 'checkedAt': checked, 'reviewAfter': review_after, 'programmes': [], 'cards': []}
     selection = json.loads((batch_dir / 'selection.json').read_text())
+    new = [added[c['id']] for c in cards if c['id'] in added]
+    if new:
+        # Same two files the catalogue rebuild reads: the product list and the overrides it re-applies.
+        for name in ('card-products.json', 'card-product-overrides.json'):
+            f = root / 'src/data' / name
+            data = json.loads(f.read_text())
+            (data['products'] if isinstance(data, dict) else data).extend(json.loads(json.dumps(new)))
+            f.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
+        print('added to the catalogue (issuer-listed):', ', '.join(p['id'] for p in new))
     for card in cards:
         batch['cards'].append(card)
         if not any(c['id'] == card['id'] for c in selection['cards']):
-            selection['cards'].append({'id': card['id'], 'name': products[card['id']]['name']})
+            selection['cards'].append({'id': card['id'], 'name': (products.get(card['id']) or added[card['id']])['name']})
     selection['method'] += f" {checked} 第{number}批由 scripts/import-reservoir.py 从本机资料库（reservoir）导入已有规则以外的目录卡（未使用 US Credit Card Guide；事实只来自发卡行页面，每条带短引文和 rawRef）。"
     out.write_text(json.dumps(batch, ensure_ascii=False, indent=2) + '\n')
     (batch_dir / 'selection.json').write_text(json.dumps(selection, ensure_ascii=False, indent=2) + '\n')

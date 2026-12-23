@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,readdirSync,writeFileSync,mkdirSync,mkdtempSync,cpSync} from 'node:fs';
+import {readFileSync,readdirSync,writeFileSync,mkdirSync,mkdtempSync,cpSync,rmSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -63,4 +63,30 @@ test('the importer keeps short quotes with rawRef, skips what it cannot quote, a
  for(const i of [card.fee,...card.earning,...card.credits]){assert.ok(i.quote.length<=300&&i.quote.split(/\s+/).length<=22);assert.ok(i.rawRef.sha256);}
  assert.equal(JSON.parse(readFileSync(join(res,'import-state.json'),'utf8')).imported[id],'2026-12-01');
  assert.match(importer('--dry-run'),/0 cards to import/,'a record already imported is not picked again');
+});
+// #1241: a discovered card joins the catalogue only when the issuer's own page lists it and issuer art is on file.
+test('a discovered card is added as issuer-listed only with a listing quote on the saved page and issuer art',()=>{
+ const {res,id:other}=reservoir(),copy=mkdtempSync(join(tmpdir(),'repo-'));rmSync(join(res,`cards/${other}.json`));
+ for(const d of ['docs','scripts'])cpSync(join(root,d),join(copy,d),{recursive:true});
+ cpSync(join(root,'src/data'),join(copy,'src/data'),{recursive:true});mkdirSync(join(copy,'public/assets'),{recursive:true});
+ const id='synthetic-new-card',page='Our cards: Synthetic New Card. Annual fee: $120.\n',dir2=`raw/${id}/2026-12-01`,sourceUrl='https://issuer.example/img/new.png';
+ mkdirSync(join(res,dir2),{recursive:true});writeFileSync(join(res,dir2,'p.txt'),page);
+ const file=`catalog-${createHash('sha256').update(sourceUrl).digest('hex').slice(0,16)}.png`;writeFileSync(join(copy,'public/assets',file),'png');
+ const art={file,sourceUrl,pageUrl:'https://issuer.example/cards',foundIn:'card list',terms:'unverified',checkedAt:'2026-12-01'};
+ const rec={id,bank:'X',region:'US',name:'Synthetic New Card',origin:'discovered',extractedAt:'2026-12-01',
+  sources:[{url:'https://issuer.example/cards',fetchedAt:'2026-12-01T10:00:00Z',rawDir:dir2,textFile:'p.txt',sha256:sha(page),status:'ok'}],
+  fees:[{label:'Annual fee',amount:120,currency:'USD',verbatim:'Annual fee: $120.',source:0}],earning:[],benefits:[],gaps:[],
+  listing:{source:0,quote:'Our cards: Synthetic New Card.'},art};
+ const write=r=>writeFileSync(join(res,`cards/${id}.json`),JSON.stringify(r));
+ const run=(...a)=>execFileSync('python3',[join(copy,'scripts/import-reservoir.py'),'--reservoir',res,'--out',join(res,'new.json'),'--dry-run',...a],{encoding:'utf8'});
+ const bad=[['no listing',{...rec,listing:undefined}],['quote not on the page',{...rec,listing:{source:0,quote:'Some other card.'}}],['no art',{...rec,art:undefined}],['art file missing',{...rec,art:{...art,file:'catalog-0000000000000000.png'}}],['art name not from its url',{...rec,art:{...art,sourceUrl:'https://issuer.example/other.png'}}]];
+ for(const [why,r] of bad){write(r);assert.match(run(),new RegExp(`0 cards to import, 1 skipped[\\s\\S]*skipped ${id}: not in the catalogue`),why);}
+ write(rec);assert.match(run(),/1 cards to import, 0 skipped/);
+ // Real run: the catalogue and its overrides both gain the product, issuer-listed, with the art record.
+ execFileSync('python3',[join(copy,'scripts/import-reservoir.py'),'--reservoir',res,'--out',join(res,'new.json'),'--date','2026-12-22'],{encoding:'utf8'});
+ for(const f of ['card-products.json','card-product-overrides.json']){
+  const data=JSON.parse(readFileSync(join(copy,'src/data',f),'utf8')),p=(data.products||data).find(x=>x.id===id);
+  assert.equal(p.verification,'issuer-listed',f);assert.equal(p.art.file,file,f);assert.equal(p.art.verification,'issuer-asset',f);assert.equal(p.sourceUrl,'https://issuer.example/cards',f);
+ }
+ assert.equal(JSON.parse(readFileSync(join(res,'new.json'),'utf8')).cards[0].fee.amount,120);
 });
