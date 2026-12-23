@@ -1,0 +1,180 @@
+{
+  "schema": 1,
+  "sources": [
+    {
+      "issuer": "BOC HK",
+      "indexUrls": [
+        "https://www.bochk.com/en/creditcard/promotions/offers.html"
+      ],
+      "linkPattern": "/en/creditcard/promotions/offers/<slug>.html",
+      "include": [
+        "card spending rebates",
+        "merchant discounts",
+        "points multiples",
+        "fee waivers"
+      ],
+      "exclude": [
+        "priority ticket booking",
+        "prize draws",
+        "selected-customer targeting",
+        "new-application bonuses",
+        "instalment products",
+        "service notices"
+      ],
+      "lastRead": {
+        "at": "2026-12-23",
+        "indexCount": 39,
+        "recordedCount": 12,
+        "leftOut": [
+          {
+            "path": "samhui2027",
+            "reason": "concert priority booking, not a spending reward"
+          },
+          {
+            "path": "lamandsally2026",
+            "reason": "concert priority booking, not a spending reward"
+          },
+          {
+            "path": "joey2027",
+            "reason": "concert priority booking, not a spending reward"
+          },
+          {
+            "path": "twins2026",
+            "reason": "concert priority booking, not a spending reward"
+          },
+          {
+            "path": "diamante2026",
+            "reason": "prize draw or giveaway only"
+          },
+          {
+            "path": "cheerspet2026",
+            "reason": "prize draw or giveaway only"
+          },
+          {
+            "path": "cheersptf2026",
+            "reason": "prize draw or giveaway only"
+          },
+          {
+            "path": "cheersppl2026",
+            "reason": "prize draw or giveaway only"
+          },
+          {
+            "path": "cardact2612promo",
+            "reason": "targeted at selected customers"
+          },
+          {
+            "path": "cardact2611promo",
+            "reason": "targeted at selected customers"
+          },
+          {
+            "path": "ts2022/pt2612",
+            "reason": "targeted at selected customers"
+          },
+          {
+            "path": "chillpower",
+            "reason": "new-application or new-service sign-up bonus"
+          },
+          {
+            "path": "aavs202609",
+            "reason": "new-application or new-service sign-up bonus"
+          },
+          {
+            "path": "gocardsupp",
+            "reason": "new-application or new-service sign-up bonus"
+          },
+          {
+            "path": "statement_installment",
+            "reason": "instalment product, not a card spending campaign"
+          },
+          {
+            "path": "interestfreeinstalment",
+            "reason": "instalment product, not a card spending campaign"
+          },
+          {
+            "path": "samsung2602",
+            "reason": "service or acceptance notice, no reward amount"
+          },
+          {
+            "path": "upitravel",
+            "reason": "service or acceptance notice, no reward amount"
+          },
+          {
+            "path": "mastertrip2026",
+            "reason": "detail page not read in this pass; split to a follow-up issue"
+          },
+          {
+            "path": "upitram",
+            "reason": "detail page not read in this pass; split to a follow-up issue"
+          },
+          {
+            "path": "wingwah2612",
+            "reason": "detail page not read in this pass; split to a follow-up issue"
+          },
+          {
+            "path": "tbklook2026",
+            "reason": "detail page not read in this pass; split to a follow-up issue"
+          },
+          {
+            "path": "amazing-travel-rewards",
+            "reason": "detail page not read in this pass; split to a follow-up issue"
+          },
+          {
+            "path": "chilldate",
+            "reason": "detail page not read in this pass; split to a follow-up issue"
+          },
+          {
+            "path": "mitsui",
+            "reason": "detail page not read in this pass; split to a follow-up issue"
+          },
+          {
+            "path": "mccashback",
+            "reason": "detail page not read in this pass; split to a follow-up issue"
+          },
+          {
+            "path": "offer_bocpay",
+            "reason": "detail page not read in this pass; split to a follow-up issue"
+          }
+        ],
+        "state": "index read; 12 detail pages read, window and conditions mostly in images or PDFs so they stay unknown"
+      }
+    },
+    {
+      "issuer": "HSBC HK",
+      "indexUrls": [
+        "https://www.redhotoffers.hsbc.com.hk/en/home/"
+      ],
+      "linkPattern": "/en/offer/<slug>/",
+      "include": [
+        "card spending rewards",
+        "merchant discounts",
+        "RewardCash campaigns"
+      ],
+      "exclude": [
+        "deposit and banking offers",
+        "welcome offers for new cards",
+        "membership programmes without an open window"
+      ],
+      "lastRead": {
+        "at": "2026-12-23",
+        "indexCount": 10,
+        "recordedCount": 7,
+        "recordCount": 8,
+        "leftOut": [
+          {
+            "path": "rctmd",
+            "reason": "deposit product, not a card campaign"
+          },
+          {
+            "path": "everydaybankingrewardsyou",
+            "reason": "banking RewardCash (deposits, FX, payroll), not a card spending campaign"
+          },
+          {
+            "path": "travel-guru",
+            "reason": "membership programme with no open enrolment window on the page"
+          }
+        ],
+        "state": "index and detail pages read; one page (Winter Delight) yields two records"
+      }
+    }
+  ]
+}
