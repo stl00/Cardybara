@@ -8,7 +8,7 @@ const section=doc.split('## iPhone Home Screen device check')[1]?.split(/\n## /)
 
 test('device check section names each step issue',()=>{
  assert.ok(section,'section exists');
- for(const n of ['#878','#816','#791','#582','#758','#862','#1111'])assert.ok(section.includes(n),n);
+ for(const n of ['#878','#816','#791','#582','#758','#862','#1111','#977'])assert.ok(section.includes(n),n);
  for(const w of ['pass','fail','not_run','iOS version','screenshots'])assert.ok(section.includes(w),w);
 });
 
@@ -22,4 +22,25 @@ test('step 4 bank list matches src/bankAppLinks.js',()=>{
 test('DEBUGGING.md links to the section',()=>{
  const dbg=fs.readFileSync(new URL('../docs/DEBUGGING.md',import.meta.url),'utf8');
  assert.ok(dbg.includes('iPhone Home Screen device check'));
+});
+
+test('every step has a record-template line',()=>{
+ const steps=[...section.matchAll(/^(\d+)\. \*\*/gm)].map(m=>m[1]);
+ assert.ok(steps.length>=8,'at least 8 steps');
+ const tpl=section.split('```')[1]||'';
+ const lines=tpl.split('\n').map(l=>l.match(/^(\d+) /)?.[1]).filter(Boolean);
+ assert.deepEqual(lines,steps,'record template has one line per step');
+});
+
+test('new steps are present: points page, phone to desktop, Sync now',()=>{
+ assert.ok(/points page/.test(section),'points page');
+ assert.ok(/Phone to desktop/.test(section),'phone to desktop step');
+ assert.ok(/Sync now/.test(section),'Sync now step');
+ assert.ok(/Refresh issuer/.test(section),'Refresh issuer');
+});
+
+test('checklist needs no extension page or extension button',()=>{
+ assert.ok(!/signed-in extension/i.test(section),'signed-in extension');
+ const steps=section.split('### Record template')[0].replace(/No step uses the extension's own page[^.]*\./,'');
+ assert.ok(!/extension popup|extension page|read button|button inside the extension/i.test(steps),'extension UI mentioned');
 });
