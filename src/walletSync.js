@@ -68,7 +68,15 @@ export function readSyncState(storage){
 }
 const writeSyncState=(storage,s)=>storage.setItem(SYNC_STATE_KEY,JSON.stringify(s));
 /** Turns sync on or off for this device. Turning it off forgets the revision and the last synced copy. */
-export function setSyncOn(storage,on){writeSyncState(storage,on?{...readSyncState(storage),on:true}:{on:false,revision:0,base:null,changedAt:null});}
+export function setSyncOn(storage,on){writeSyncState(storage,on?{...readSyncState(storage),on:true}:{on:false,revision:0,base:null,changedAt:null});if(!on)forgetEmptyAccount(storage);}
+
+// ---- an account with no wallet from another device (stl00/Cardybara#1292) ------------------------------------------------
+// Device-only (walletDocument.js DEVICE_ONLY), never uploaded: whether this device's last pull found no cards in the
+// account (no stored wallet, or a stored one without cards). The empty-wallet welcome reads it to say so.
+export const EMPTY_ACCOUNT_KEY='cardybara-sync-empty-v1';
+export const readEmptyAccount=storage=>{try{return storage.getItem(EMPTY_ACCOUNT_KEY)==='1';}catch{return false}};
+export function forgetEmptyAccount(storage){try{storage.removeItem(EMPTY_ACCOUNT_KEY);}catch{/* a marker only */}}
+const noteEmptyAccount=(storage,empty)=>{try{if(empty)storage.setItem(EMPTY_ACCOUNT_KEY,'1');else storage.removeItem(EMPTY_ACCOUNT_KEY);}catch{/* a marker only */}};
 
 // ---- which account this device last synced with (stl00/Cardybara#1179) -----------------------------------------------
 // A device-local marker, never part of the wallet document: a hash of the account (never the email) that this device last
@@ -284,6 +292,7 @@ export function createWalletSync({transport,readLocal,applyLocal,storage,isOn,no
   const remote=await transport.get();
   if(Number.isInteger(remote.formatVersion)&&remote.formatVersion>WALLET_FORMAT_VERSION){const e=Error('wallet_format_newer');throw e;}
   const remoteDoc=remote.document?migrateWalletDocument(remote.document):null;
+  noteEmptyAccount(storage,!remoteDoc?.walletCards?.cards?.length);
   const localNewer=st.changedAt!=null&&(remote.updatedAt==null||st.changedAt>=remote.updatedAt*1000);
   const merged=remoteDoc?mergeWalletDocuments({base:st.base,local,remote:remoteDoc,localNewer}):local;
   if(!same(merged,local))await applyLocal(merged);

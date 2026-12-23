@@ -25,6 +25,7 @@ for(const [productId,name] of [['amex-hk-hk-the-platinum-card','The Platinum Car
   assert.equal(dining('2027-01-03').length,0,'the 2027 benefit has not started');
   const next=dining('2027-01-04');assert.equal(next.length,2);
   for(const t of next){assert.ok(t.ruleId.endsWith('-2027'));assert.equal(t.limit,500);assert.equal(t.period.end,'2027-06-30');}
-  assert.ok(creditTasks([card],'2026-12-22').some(t=>t.ruleId.includes('vacation')&&t.limit===4500),'the vacation credit is a task too');
+  if(productId==='amex-hk-hk-the-platinum-card')assert.equal(creditTasks([card],'2026-12-22').filter(t=>t.ruleId.includes('.vacation-')).reduce((n,t)=>n+t.limit,0),4500,'the three vacation credits are tasks too (#1247)');
+  else assert.ok(creditTasks([card],'2026-12-22').some(t=>t.ruleId.includes('vacation')&&t.limit===4500),'the vacation credit is a task too');
  });
 }

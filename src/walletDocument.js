@@ -69,6 +69,7 @@ export const DEVICE_ONLY={
  'cardybara-web-push-v1':'push subscription state of this browser',
  'cardybara-sync-v1':'sync switch, server revision and last synced copy of this device (walletSync.js)',
  'cardybara-card-merge-state-v1':'undo records and sync-cycle counter of card merges (cardMergeFlow.js); an undo lasts one sync cycle on this device',
+ 'cardybara-sync-empty-v1':'whether this device\'s last pull found no cards in the account; the empty-wallet welcome says so (#1292)',
  'cardybara-sync-account-v1':'hash of the account this device last synced with, and the account the user kept apart from this wallet; never exported, so a backup cannot carry it to another device (#1179)',
  'cardybara-account-session-v1':'account session token of this device, never exported',
 };

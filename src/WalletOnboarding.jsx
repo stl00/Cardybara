@@ -15,7 +15,8 @@ import InfoTip from './InfoTip.jsx';
 import {useBackLayer} from './backLayer.js';
 import {runtimeKind} from './runtime.js';
 import {gatewayConfigured} from '../extension-next/model-client.js';
-import {ACCOUNT_CHANGE_EVENT,OPEN_ACCOUNT_EVENT,readAccount} from './accountClient.js';
+import {ACCOUNT_CHANGE_EVENT,OPEN_ACCOUNT_EVENT,SYNC_CHANGE_EVENT,SYNC_STATUS_EVENT,readAccount,syncIsOn} from './accountClient.js';
+import {readEmptyAccount} from './walletSync.js';
 const {Text}=Typography;
 // "Not in the list": the user names the card themself and it stays unrecognised.
 export const OTHER_PRODUCT='other';
@@ -89,9 +90,20 @@ export function SignInElsewhere({cards=0,kind=runtimeKind(),gateway=gatewayConfi
  return <div className={('sign-in-elsewhere '+className).trim()}><button type="button" className="sign-in-elsewhere-action" onClick={open}>
   <span className="sign-in-elsewhere-question">{t('已经在别的设备用 Cardybara？')}</span> <span className="sign-in-elsewhere-verb">{t('登录')}</span></button></div>;
 }
+/** #1292: signed in on the web build, sync on, nothing in the wallet and the last pull found no cards in the account. */
+export const showEmptyAccountNote=({kind,gateway,account,syncOn,emptyAccount,cards})=>kind==='web'&&!!gateway&&!!account&&!!syncOn&&!!emptyAccount&&!cards;
+/** One quiet line and an ⓘ (#682): this account holds no wallet from another device yet, and what to do on the computer. */
+export function EmptyAccountNote({cards=0,kind=runtimeKind(),gateway=gatewayConfigured}){
+ useI18n();
+ const read=()=>{const s=accountStore();return {account:!!(s&&readAccount(s)),syncOn:!!s&&syncIsOn(s),emptyAccount:!!s&&readEmptyAccount(s)};};
+ const [st,setSt]=useState(read);
+ useEffect(()=>{const f=()=>setSt(read());const ev=[ACCOUNT_CHANGE_EVENT,SYNC_CHANGE_EVENT,SYNC_STATUS_EVENT];for(const e of ev)window.addEventListener(e,f);return()=>{for(const e of ev)window.removeEventListener(e,f);};},[]);
+ if(!showEmptyAccountNote({kind,gateway,cards,...st}))return null;
+ return <div className="empty-account-note"><span className="empty-account-line">{t('这个账号还没有来自其他设备的钱包')}<InfoTip title={t('在电脑上打开钱包，用同一个账号登录（账号面板里能看到当前是哪一个），并保持同步开启，钱包就会自动出现在这里。也可以直接在这里添加卡片。')}/></span></div>;
+}
 export function EmptyWalletWelcome({onConnect,onAdd,onImport,plaidGateway=null,cards=0}){
  useI18n();
  const line=(about)=><span className="empty-wallet-line">{t('欢迎，这是你的新钱包')}<InfoTip title={about}/></span>;
- if(!onConnect)return <Alert className="empty-wallet-manual" style={{marginBottom:20}} type="info" showIcon title={line(t('从卡种目录里选一张卡，再填写尾号，就能把它记进钱包。数据默认只保存在这个浏览器里，只有登录账号并开启同步时才会存一份到服务器。'))} description={onAdd&&<><AddWalletCard onAdd={onAdd} onImport={onImport} plaidGateway={plaidGateway}/><SignInElsewhere cards={cards}/></>}/>;
+ if(!onConnect)return <Alert className="empty-wallet-manual" style={{marginBottom:20}} type="info" showIcon title={line(t('从卡种目录里选一张卡，再填写尾号，就能把它记进钱包。数据默认只保存在这个浏览器里，只有登录账号并开启同步时才会存一份到服务器。'))} description={onAdd&&<><AddWalletCard onAdd={onAdd} onImport={onImport} plaidGateway={plaidGateway}/><SignInElsewhere cards={cards}/><EmptyAccountNote cards={cards}/></>}/>;
  return <Alert className="empty-wallet-connect" style={{marginBottom:20}} type="info" showIcon title={line(<>{t('选择一家银行并登录，读取页面上可确认的卡片；没有识别到时，可以手动添加卡种与尾号。不需要旧备份。')}{SCOPED&&<div className="beta-scope-note">{t('这个测试版可以连接 {0}。',[liveBanks()])}</div>}</>)} description={<Button type="primary" onClick={onConnect}>{t('连接第一家银行')}</Button>}/>;
 }
