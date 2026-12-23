@@ -25,3 +25,14 @@ test('no per-card error block without cardErrors, and an unknown card id is not 
  assert.ok(!module.exports.render(props([{bank:'Chase',status:'partial',cardErrors:[]}])).includes('以下卡片本轮没有读取成功'));
  assert.ok(module.exports.render(props([{bank:'Chase',status:'partial',cardErrors:[{cardIds:['gone'],error:'card_not_identified'}]}])).includes('卡片待确认'));
 });
+
+test('a paused bank shows "reading paused" in three languages; other load_error codes are unchanged (#1310)',()=>{
+ const paused={bank:'Chase',status:'load_error',diagnostic:{stage:'recipe',code:'reading_paused'}};
+ assert.ok(module.exports.render(props([paused])).includes('已暂停读取这家银行'));
+ assert.ok(module.exports.render(props([paused]),'zh-TW').includes('已暫停讀取這家銀行'));
+ assert.ok(module.exports.render(props([paused]),'en-US').includes('Reading is paused for this bank'));
+ const other={bank:'Chase',status:'load_error',diagnostic:{stage:'read_page',code:'reader_exception'}};
+ assert.ok(module.exports.render(props([other])).includes('银行页面没有正常加载'));
+ assert.ok(!module.exports.render(props([other])).includes('已暂停读取这家银行'));
+ assert.ok(module.exports.render(props([{bank:'Chase',status:'load_error'}])).includes('银行页面没有正常加载'));
+});
