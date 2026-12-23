@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.2.0",
-  "snapshotId": "cardybara-public-knowledge-2026-12-22.hk-dining-credit",
+  "snapshotId": "cardybara-public-knowledge-2026-12-22.cards-25",
   "asOf": "2026-12-22",
   "locale": "zh-CN",
   "files": [
@@ -2814,6 +2814,115 @@
         "个人登记、使用进度及完整保障细则尚未核实。"
       ],
       "feeNotes": null
+    },
+    "amex-ca-ca-american-express-gold-rewards-card": {
+      "checkedAt": "2026-12-22",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "CA",
+        "issuer": "Amex CA"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "这些赚取类别尚未在 earning-categories.json 分类，所以未录入：Everything else；Gas, grocery, drugstore in Canada；Travel",
+        "NEXUS statement credit：公布了金额，但已读的发卡行页面（https://www.americanexpress.com/en-ca/credit-cards/gold-rewards-card/）没有写明周期，所以未录入。",
+        "其余福利、保险和条款留在本机原始资料中，未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "amex-hk-hk-american-express-business-card": {
+      "checkedAt": "2026-12-22",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "HK",
+        "issuer": "Amex HK"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "这些赚取类别尚未在 earning-categories.json 分类，所以未录入：Membership Rewards Basic Program；Membership Rewards Turbo Program",
+        "其余福利、保险和条款留在本机原始资料中，未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "amex-hk-hk-american-express-classic-corporate-card": {
+      "checkedAt": "2026-12-22",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "HK",
+        "issuer": "Amex HK"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "其余福利、保险和条款留在本机原始资料中，未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "amex-hk-hk-american-express-elite-corporate-card": {
+      "checkedAt": "2026-12-22",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "HK",
+        "issuer": "Amex HK"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "其余福利、保险和条款留在本机原始资料中，未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "amex-hk-hk-american-express-gold-corporate-card": {
+      "checkedAt": "2026-12-22",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "HK",
+        "issuer": "Amex HK"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "这些赚取类别尚未在 earning-categories.json 分类，所以未录入：Other eligible spending；Selected airlines, everyday merchants, foreign currencies",
+        "其余福利、保险和条款留在本机原始资料中，未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "boa-us-allways-rewards-visa": {
+      "checkedAt": "2026-12-22",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "US",
+        "issuer": "BOA"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "其余福利、保险和条款留在本机原始资料中，未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "sc-hk-hk-simply-cash-visa-card": {
+      "checkedAt": "2026-12-22",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "country": "HK",
+        "issuer": "SC HK"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "其余福利、保险和条款留在本机原始资料中，未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
     }
   },
   "hsbcRewardCash": {
@@ -3007,7 +3116,14 @@
     "boa-us-bank-of-america-premium-rewards-credit-card",
     "wells-fargo-us-one-key-card",
     "capital-one-us-savor-rewards-for-students",
-    "amex-hk-hk-american-express-peninsula-platinum-card"
+    "amex-hk-hk-american-express-peninsula-platinum-card",
+    "amex-ca-ca-american-express-gold-rewards-card",
+    "amex-hk-hk-american-express-business-card",
+    "amex-hk-hk-american-express-classic-corporate-card",
+    "amex-hk-hk-american-express-elite-corporate-card",
+    "amex-hk-hk-american-express-gold-corporate-card",
+    "boa-us-allways-rewards-visa",
+    "sc-hk-hk-simply-cash-visa-card"
   ],
   "protectionChecks": {
     "amex-us-us-corporate-card": {
@@ -3468,6 +3584,11 @@
       "outcome": "names-none",
       "checked": "2026-12-02",
       "ref": "#732"
+    },
+    "boa-us-allways-rewards-visa": {
+      "outcome": "never-read",
+      "checked": null,
+      "ref": null
     }
   }
 }
