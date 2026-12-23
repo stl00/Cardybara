@@ -3697,5 +3697,29 @@
     "checkedAt": "2026-12-22",
     "verification": "issuer-listed",
     "collection": "not-supported"
+  },
+  {
+    "id": "amex-hk-hk-american-express-business-card",
+    "sourceUrl": "https://www.americanexpress.com/hk/en/credit-cards/all-cards/",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed"
+  },
+  {
+    "id": "amex-hk-hk-american-express-classic-corporate-card",
+    "sourceUrl": "https://www.americanexpress.com/hk/en/credit-cards/all-cards/",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed"
+  },
+  {
+    "id": "amex-hk-hk-american-express-elite-corporate-card",
+    "sourceUrl": "https://www.americanexpress.com/hk/en/credit-cards/all-cards/",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed"
+  },
+  {
+    "id": "amex-hk-hk-american-express-gold-corporate-card",
+    "sourceUrl": "https://www.americanexpress.com/hk/en/credit-cards/all-cards/",
+    "checkedAt": "2026-12-22",
+    "verification": "issuer-listed"
   }
 ]
