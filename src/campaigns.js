@@ -23,7 +23,7 @@ export function hkDay(instant = new Date()) {
 const dayNumber = day => Math.round(Date.parse(day + 'T00:00:00Z') / 86400000);
 
 // 'live' | 'ending-soon' | 'upcoming' | 'ended' | 'unknown-window' | 'inactive'
-// validThrough is inclusive: a campaign ending 2026-12-31 is still live all of that Hong Kong day.
+// validThrough is inclusive: a campaign whose last day is 2026-12-31 is still live all of that Hong Kong day.
 export function campaignState(campaign, now = new Date()) {
   if (!campaign || campaign.status !== 'published') return 'inactive';
   const today = isDay(now) ? now : hkDay(now);
