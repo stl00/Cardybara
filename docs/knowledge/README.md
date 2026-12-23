@@ -89,14 +89,16 @@ CLI输出JSON，适合后续Agent调用，不要求读取网页或启动模型�
 | Facet | Values | Maps to |
 | --- | --- | --- |
 | `form` | `statement-credit`, `wallet-credit`, `checkout-discount`, `percent-discount`, `bogo`, `certificate`, `elite-status`, `subscription`, `access`, `fee-waiver`, `fee-refund`, `earning-boost`, `redemption-discount`, `cash-bonus`, `protection`, `service`, `account-feature` | `terms.coupon.delivery` for the first three; `category` through the derivation table below |
-| `unlock` | `type`: `automatic`, `enrollment`, `link-card`, `activation-each-period`, `spend-threshold`, `renewal`, `booking-channel`, `relationship`; `amount`, `currency`, `window` only with `spend-threshold` | `terms.coupon.enrollment`, `terms.requiresEnrollment`, `conditions.all` |
+| `unlock` | `type`: `automatic`, `enrollment`, `link-card`, `activation-each-period`, `spend-threshold`, `renewal`, `booking-channel`, `relationship`; `amount`, `currency` only with `spend-threshold`; `window` with `spend-threshold` (spend span) or `enrollment` (span in which a registration is valid) | `terms.coupon.enrollment`, `terms.requiresEnrollment`, `conditions.all` |
 | `scope.channels` | canonical ids: `amex-fhr`, `amex-thc`, `amex-travel`, `chase-the-edit`, `chase-travel`, `front-desk`, `issuer-app-booking`, `direct` | `terms.coupon.eligibleChannels` (free text stays the detail) |
 | `scope.merchants` | keys of `merchantGroups` in `src/data/earning-categories.json` | `terms.coupon.eligibleMerchants` |
 | `scope.basis` | `mcc`, `merchant-name`, `channel`, `currency` | how eligibility is decided |
 | `scope.geography` | `kind`: `local`, `overseas`, `countries` (with ISO `countries`) | `terms.coupon.eligibleCountries` |
+| `scope.currencies`, `scope.minSingleTransaction` | ISO 4217 codes the benefit covers; `{amount, currency}` for one net transaction of at least that size (Hong Kong hotel credits need HK$5,000 in a single transaction) | `terms.coupon.eligibleCountries` is unrelated; the issuer wording stays in `original.quotes` |
 | `scope.cardholders` | `basic-only`, `all-cards-share-cap`, `each-card-own-cap` | `terms.coupon.capScope`, `terms.coupon.additionalCards` |
 | `quota` | `uses` (integer >= 1) per `period` (a `taxonomy.periods` value), for benefits with no dollar amount such as BOGO, lounge passes, upgrades | `terms.period` |
 | `stacking` | `creditedSpendEarns`, `stacksWithMerchantOffers`, each `true` / `false` / `null` | replaces `terms.creditedSpendMayNotEarn` (old field stays until backfill; old builds keep reading it) |
+| `groupId` | text id shared by rules that are sub-limits of one issuer benefit | see "Sub-limits" below |
 | `requiresChoice` | `what`: `airline`, `category`, `merchant`; `frequency`: `once`, `each-period`, `each-use` | the user's pick, for example the Platinum airline fee credit |
 
 ### form to category
@@ -112,6 +114,10 @@ CLI输出JSON，适合后续Agent调用，不要求读取网页或启动模型�
 | `account-feature` | `channel` | | |
 
 `cash-bonus` is cash paid outside the card, for example into a linked cash account; it is not money to spend on the card, so it derives `promo` and `credit` holds only `statement-credit` and `wallet-credit` (#1245). A bonus whose quotes say it is paid as a card statement credit is `statement-credit`.
+
+### Sub-limits (one rule per sub-limit)
+
+When an issuer benefit has a separate limit per merchant group, geography or similar (Amex HK Platinum Vacation Credits: HK$1,500 at each of three hotel groups; Global Dining Credit: local and abroad), write **one rule per sub-limit** and give them the same `facets.groupId`. Each rule is its own coupon: its own amount, cycle, registration (`terms.requiresEnrollment`, `unlock.type: enrollment`), `scope.channels` and quotes, so the wallet shows one row per sub-limit and a mark on one never uses up another. The issuer total ("up to HK$4,500") is not a field; it is the sum of the group's rules, and a rule that restated it would be counted twice. A benefit counted in uses (Two-For-One dining, 2 reservations a month) is one rule with `quota`. The earlier single combined rule is withdrawn with `replacedByRuleId` pointing at one of the new rules.
 
 ### Example
 
