@@ -109,7 +109,7 @@ const detailRows = c => c.evaluate(`Object.fromEntries([...document.querySelecto
   return [label.split(' · ')[0],{label,value:e.querySelector('.ant-descriptions-item-content')?.innerText.trim()||''}];}))`);
 
 // Desktop first (uploads its readings), then the phone: one sync, the card detail, then the overview's payment row.
-async function scenario({live = READINGS, twin = false} = {}) {
+async function scenario({live = READINGS, twin = false, settings = false} = {}) {
   const srv = await startServer();
   try {
     if (twin) srv.server.plaid = PLAID;
@@ -122,6 +122,9 @@ async function scenario({live = READINGS, twin = false} = {}) {
       errors.push(...c.errors);
     }, {origin: srv.origin, init: init([BANK_CARD], live)});
     const seen = await withPhone(async c => {
+      // A phone's Chrome: client hints say mobile, so this browser cannot have the connector and Settings carries the hint (#1117).
+      if (settings) await c.page('Emulation.setUserAgentOverride', {userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+        userAgentMetadata: {brands: [{brand: 'Google Chrome', version: '131'}, {brand: 'Chromium', version: '131'}], platform: 'Android', platformVersion: '14', architecture: '', model: 'Pixel 8', mobile: true}});
       await signIn(c);
       await c.evaluate(`location.hash='wallet'`);
       await c.until(`document.querySelector('.wallet-card .card-title')`, 'the card on the phone', 15000);
@@ -144,8 +147,15 @@ async function scenario({live = READINGS, twin = false} = {}) {
       await c.tap('.payment-row .info-tip');
       await c.until(`document.querySelector('.info-tip-content')?.innerText.includes('读取')`, 'the row facts');
       const facts = await c.evaluate(`document.querySelector('.info-tip-content').innerText`);
+      // #1291: Settings on a device that cannot read banks lists each bank the computer read, and what its last attempt needs.
+      let reads = null;
+      if (settings) {
+        await c.evaluate(`location.hash='settings'`);
+        await c.until(`document.querySelector('.connector-synced-read')`, 'the read status line', 15000);
+        reads = await c.evaluate(`({text:document.querySelector('.connector-synced-read').innerText,status:document.querySelector('.connector-synced-read').dataset.status,lines:document.querySelectorAll('.connector-synced-read').length,buttons:document.querySelectorAll('.connector-desktop-hint button').length,overflow:document.documentElement.scrollWidth>window.innerWidth})`);
+      }
       errors.push(...c.errors);
-      return {cards, detail, row, facts, state};
+      return {cards, detail, row, facts, state, reads};
     }, {origin: srv.origin, init: init(twin ? [TWIN] : null, null)});
     return {...seen, errors};
   } finally { srv.server.closeAllConnections?.(); srv.server.close(); }
@@ -182,6 +192,22 @@ test('phone with a Plaid-added twin: one card, the newer desktop amounts and the
   for (const s of ['200.00', PLAID_DUE, '读数已过期']) assert.ok(r.row.includes(s), `the overview row is missing ${s}: ${r.row}`);
   for (const s of ['35.00', `读取于 ${PLAID_DAY}`]) assert.ok(r.facts.includes(s), `the row facts are missing ${s}: ${r.facts}`);
   assert.equal(r.state, 'stale');
+  assert.deepEqual(r.errors, []);
+});
+
+// #1291: the computer's last read of Chase stopped at the sign-in page, after an earlier successful read. After one sync the
+// phone still shows the earlier amounts with their day, and its Settings says the computer needs a sign-in. No button on the phone.
+const FAILED_AT = NOW - 2 * DAY;
+const FAILED = {Chase: {...READINGS.Chase, status: 'needs_login', attemptedAt: new Date(FAILED_AT).toISOString()}};
+test('phone: the desktop\'s failed last read shows as "sign in on your computer" beside the earlier readings and their day', {timeout: 150000, skip}, async () => {
+  const r = await scenario({live: FAILED, settings: true});
+  assertReadings(r);
+  assert.equal(r.reads.lines, 1);
+  assert.equal(r.reads.status, 'needs_login');
+  assert.ok(r.reads.text.includes(`在电脑上读取于 ${BANK_DAY}`), r.reads.text);
+  assert.ok(r.reads.text.includes(`最近一次尝试 ${walletDayOf(FAILED_AT)}：请在电脑上登录`), r.reads.text);
+  assert.equal(r.reads.buttons, 0, 'nothing to press on the phone');
+  assert.equal(r.reads.overflow, false);
   assert.deepEqual(r.errors, []);
 });
 

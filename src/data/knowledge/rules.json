@@ -273070,5 +273070,924 @@
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.amex-hk-hk-the-platinum-card.vacation-peninsula",
+    "revision": 1,
+    "revisionId": "rule.amex-hk-hk-the-platinum-card.vacation-peninsula@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-the-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "hotel-stay"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "白金度假抵扣：半岛酒店",
+      "summary": "半岛酒店：每个日历年抵 1500 港币账单抵扣，每个集团各一份。须先在 Amex HK App 为该项优惠单独登记，再用已登记的主卡在该集团单笔净消费满 5000 港币；须在半岛酒店前台亲自支付住宿费，网上预付和酒店餐厅消费不算；附属卡不适用；优惠期 2026-07-30 至 2027-12-31。适用门店、除外项仍需逐项核对。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "半岛酒店：每个日历年抵 1500 港币账单抵扣，每个集团各一份。须先在 Amex HK App 为该项优惠单独登记，再用已登记的主卡在该集团单笔净消费满 5000 港币；须在半岛酒店前台亲自支付住宿费，网上预付和酒店餐厅消费不算；附属卡不适用；优惠期 2026-07-30 至 2027-12-31。适用门店、除外项仍需逐项核对。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "quotes": [
+        {
+          "sourceId": "platinum-hk-campaign",
+          "text": "Eligible Basic Platinum Cardmembers must register separately for each offer via the Amex HK App, then use the registered Card for a single eligible net transaction of at least HK$5,000 with each hotel group to receive HK$1,500 per group, up to HK$4,500 per calendar year."
+        },
+        {
+          "sourceId": "platinum-hk-campaign",
+          "text": "For Mandarin Oriental and The Peninsula Hotels, pay for the room stay in person at the front desk of a participating hotel; online prepayments and hotel restaurant spending do not qualify."
+        },
+        {
+          "sourceId": "platinum-hk-campaign",
+          "text": "Supplementary Cardmembers are not eligible."
+        },
+        {
+          "sourceId": "platinum-hk-campaign",
+          "text": "The offer runs from 30 July 2026 to 31 December 2027; the 2026 redemption period starts on 30 July."
+        }
+      ],
+      "howToUse": [
+        "Register in the Amex HK App for this group first, then make one net transaction of HK$5,000 or more."
+      ],
+      "title": "Platinum Vacation Credit: The Peninsula Hotels",
+      "summary": "HK$1,500 statement credit per calendar year at The Peninsula Hotels, one credit per hotel group. Register for this offer separately in the Amex HK App, then use the registered Basic Card for a single net transaction of at least HK$5,000 with the group; pay for the room stay in person at the front desk; online prepayments and hotel restaurant spending do not count. Supplementary cards are not eligible; offer period 30 July 2026 to 31 December 2027."
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-year",
+      "amount": 1500,
+      "currency": "HKD",
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": "2026-07-30",
+      "effectiveThrough": "2027-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "半岛酒店：每个日历年抵 1500 港币账单抵扣，每个集团各一份。须先在 Amex HK App 为该项优惠单独登记，再用已登记的主卡在该集团单笔净消费满 5000 港币；须在半岛酒店前台亲自支付住宿费，网上预付和酒店餐厅消费不算；附属卡不适用；优惠期 2026-07-30 至 2027-12-31。适用门店、除外项仍需逐项核对。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "platinum-hk-campaign"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "enrollment",
+        "window": "2026-07-30/2027-12-31"
+      },
+      "scope": {
+        "channels": [
+          "front-desk"
+        ],
+        "cardholders": "basic-only",
+        "minSingleTransaction": {
+          "amount": 5000,
+          "currency": "HKD"
+        }
+      },
+      "groupId": "amex-hk-platinum-vacation-credit"
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-the-platinum-card.vacation-mandarin-oriental",
+    "revision": 1,
+    "revisionId": "rule.amex-hk-hk-the-platinum-card.vacation-mandarin-oriental@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-the-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "hotel-stay"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "白金度假抵扣：文华东方酒店",
+      "summary": "文华东方酒店：每个日历年抵 1500 港币账单抵扣，每个集团各一份。须先在 Amex HK App 为该项优惠单独登记，再用已登记的主卡在该集团单笔净消费满 5000 港币；须在文华东方酒店前台亲自支付住宿费，网上预付和酒店餐厅消费不算；附属卡不适用；优惠期 2026-07-30 至 2027-12-31。适用门店、除外项仍需逐项核对。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "文华东方酒店：每个日历年抵 1500 港币账单抵扣，每个集团各一份。须先在 Amex HK App 为该项优惠单独登记，再用已登记的主卡在该集团单笔净消费满 5000 港币；须在文华东方酒店前台亲自支付住宿费，网上预付和酒店餐厅消费不算；附属卡不适用；优惠期 2026-07-30 至 2027-12-31。适用门店、除外项仍需逐项核对。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "quotes": [
+        {
+          "sourceId": "platinum-hk-campaign",
+          "text": "Eligible Basic Platinum Cardmembers must register separately for each offer via the Amex HK App, then use the registered Card for a single eligible net transaction of at least HK$5,000 with each hotel group to receive HK$1,500 per group, up to HK$4,500 per calendar year."
+        },
+        {
+          "sourceId": "platinum-hk-campaign",
+          "text": "For Mandarin Oriental and The Peninsula Hotels, pay for the room stay in person at the front desk of a participating hotel; online prepayments and hotel restaurant spending do not qualify."
+        },
+        {
+          "sourceId": "platinum-hk-campaign",
+          "text": "Supplementary Cardmembers are not eligible."
+        },
+        {
+          "sourceId": "platinum-hk-campaign",
+          "text": "The offer runs from 30 July 2026 to 31 December 2027; the 2026 redemption period starts on 30 July."
+        }
+      ],
+      "howToUse": [
+        "Register in the Amex HK App for this group first, then make one net transaction of HK$5,000 or more."
+      ],
+      "title": "Platinum Vacation Credit: Mandarin Oriental Hotels",
+      "summary": "HK$1,500 statement credit per calendar year at Mandarin Oriental Hotels, one credit per hotel group. Register for this offer separately in the Amex HK App, then use the registered Basic Card for a single net transaction of at least HK$5,000 with the group; pay for the room stay in person at the front desk; online prepayments and hotel restaurant spending do not count. Supplementary cards are not eligible; offer period 30 July 2026 to 31 December 2027."
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-year",
+      "amount": 1500,
+      "currency": "HKD",
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": "2026-07-30",
+      "effectiveThrough": "2027-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "文华东方酒店：每个日历年抵 1500 港币账单抵扣，每个集团各一份。须先在 Amex HK App 为该项优惠单独登记，再用已登记的主卡在该集团单笔净消费满 5000 港币；须在文华东方酒店前台亲自支付住宿费，网上预付和酒店餐厅消费不算；附属卡不适用；优惠期 2026-07-30 至 2027-12-31。适用门店、除外项仍需逐项核对。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "platinum-hk-campaign"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "enrollment",
+        "window": "2026-07-30/2027-12-31"
+      },
+      "scope": {
+        "channels": [
+          "front-desk"
+        ],
+        "cardholders": "basic-only",
+        "minSingleTransaction": {
+          "amount": 5000,
+          "currency": "HKD"
+        }
+      },
+      "groupId": "amex-hk-platinum-vacation-credit"
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-the-platinum-card.vacation-club-med",
+    "revision": 1,
+    "revisionId": "rule.amex-hk-hk-the-platinum-card.vacation-club-med@2026-12-22.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-the-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "hotel-stay"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "白金度假抵扣：Club Med",
+      "summary": "Club Med：每个日历年抵 1500 港币账单抵扣，每个集团各一份。须先在 Amex HK App 为该项优惠单独登记，再用已登记的主卡在该集团单笔净消费满 5000 港币；须在 Club Med 香港网站预订并付款；附属卡不适用；优惠期 2026-07-30 至 2027-12-31。适用门店、除外项仍需逐项核对。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "Club Med：每个日历年抵 1500 港币账单抵扣，每个集团各一份。须先在 Amex HK App 为该项优惠单独登记，再用已登记的主卡在该集团单笔净消费满 5000 港币；须在 Club Med 香港网站预订并付款；附属卡不适用；优惠期 2026-07-30 至 2027-12-31。适用门店、除外项仍需逐项核对。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "quotes": [
+        {
+          "sourceId": "platinum-hk-campaign",
+          "text": "Eligible Basic Platinum Cardmembers must register separately for each offer via the Amex HK App, then use the registered Card for a single eligible net transaction of at least HK$5,000 with each hotel group to receive HK$1,500 per group, up to HK$4,500 per calendar year."
+        },
+        {
+          "sourceId": "platinum-hk-campaign",
+          "text": "For Club Med, book and pay through its Hong Kong website."
+        },
+        {
+          "sourceId": "platinum-hk-campaign",
+          "text": "Supplementary Cardmembers are not eligible."
+        },
+        {
+          "sourceId": "platinum-hk-campaign",
+          "text": "The offer runs from 30 July 2026 to 31 December 2027; the 2026 redemption period starts on 30 July."
+        }
+      ],
+      "howToUse": [
+        "Register in the Amex HK App for this group first, then make one net transaction of HK$5,000 or more."
+      ],
+      "title": "Platinum Vacation Credit: Club Med",
+      "summary": "HK$1,500 statement credit per calendar year at Club Med, one credit per hotel group. Register for this offer separately in the Amex HK App, then use the registered Basic Card for a single net transaction of at least HK$5,000 with the group; book and pay through its Hong Kong website. Supplementary cards are not eligible; offer period 30 July 2026 to 31 December 2027."
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-year",
+      "amount": 1500,
+      "currency": "HKD",
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": "2026-07-30",
+      "effectiveThrough": "2027-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Club Med：每个日历年抵 1500 港币账单抵扣，每个集团各一份。须先在 Amex HK App 为该项优惠单独登记，再用已登记的主卡在该集团单笔净消费满 5000 港币；须在 Club Med 香港网站预订并付款；附属卡不适用；优惠期 2026-07-30 至 2027-12-31。适用门店、除外项仍需逐项核对。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "platinum-hk-campaign"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "enrollment",
+        "window": "2026-07-30/2027-12-31"
+      },
+      "scope": {
+        "channels": [
+          "direct"
+        ],
+        "cardholders": "basic-only",
+        "minSingleTransaction": {
+          "amount": 5000,
+          "currency": "HKD"
+        }
+      },
+      "groupId": "amex-hk-platinum-vacation-credit"
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-the-platinum-card.vacation",
+    "revision": 4,
+    "revisionId": "rule.amex-hk-hk-the-platinum-card.vacation@2026-12-22.4",
+    "supersedes": "rule.amex-hk-hk-the-platinum-card.vacation@2026-12-20.3",
+    "status": "withdrawn",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-the-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "hotel-stay"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Platinum Vacation Credits",
+      "summary": "官网公布最高 4500 港币账单抵扣，按日历年计：需先在 Amex HK App 分别登记，在半岛、文华东方、Club Med 三个酒店集团各单笔净消费满 5000 港币，每个集团抵 1500 港币；附属卡不适用；优惠至 2027-12-31。适用门店、除外项仍需逐项核对。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "官网公布最高 4500 港币账单抵扣，按日历年计：需先在 Amex HK App 分别登记，在半岛、文华东方、Club Med 三个酒店集团各单笔净消费满 5000 港币，每个集团抵 1500 港币；附属卡不适用；优惠至 2027-12-31。适用门店、除外项仍需逐项核对。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Platinum Vacation Credits",
+      "summary": "Up to HK$4,500 a calendar year in statement credits: HK$1,500 from each of The Peninsula Hotels, Mandarin Oriental Hotels and Club Med, for a single eligible net transaction of HK$5,000 or more, after registering in the Amex HK App. Supplementary cards are not eligible; valid to 31 December 2027.",
+      "howToUse": [
+        "Check the designated hotel partners and booking conditions; this is a statement credit, not cash to spend freely."
+      ],
+      "quotes": [
+        {
+          "sourceId": "platinum-hk",
+          "text": "Enjoy a total up to HK$4,500 year-round statement credit at designated hotel partners, including The Peninsula Hotels, Mandarin Oriental Hotels and Club Med."
+        },
+        {
+          "sourceId": "platinum-hk-campaign",
+          "text": "Enjoy a HK$1,500 statement credit with each Participating Merchant, with a total of up to HK$4,500 statement credit year-round."
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-year",
+      "amount": 4500,
+      "currency": "HKD",
+      "replacedByRuleId": "rule.amex-hk-hk-the-platinum-card.vacation-peninsula"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": "2027-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "官网公布最高 4500 港币账单抵扣，按日历年计：需先在 Amex HK App 分别登记，在半岛、文华东方、Club Med 三个酒店集团各单笔净消费满 5000 港币，每个集团抵 1500 港币；附属卡不适用；优惠至 2027-12-31。适用门店、除外项仍需逐项核对。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "platinum-hk",
+        "platinum-hk-campaign"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "unknown"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-the-platinum-card.dining",
+    "revision": 4,
+    "revisionId": "rule.amex-hk-hk-the-platinum-card.dining@2026-12-22.4",
+    "supersedes": "rule.amex-hk-hk-the-platinum-card.dining@2026-12-20.3",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-the-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "promo",
+    "scenarioIds": [
+      "dining"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "白金「买一送一」餐饮",
+      "summary": "指定餐厅的买一送一晚市套餐：每个卡账户（主卡和附属卡合计）每月最多预订 2 次，每次免费一份指定晚市套餐，须通过 Amex Experiences App 订位；有不适用日期，具体名单见 App 内的 DiningCity 网站；优惠期至 2027-12-31。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "指定餐厅的买一送一晚市套餐：每个卡账户（主卡和附属卡合计）每月最多预订 2 次，每次免费一份指定晚市套餐，须通过 Amex Experiences App 订位；有不适用日期，具体名单见 App 内的 DiningCity 网站；优惠期至 2027-12-31。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "\"Two-For-One\" Dining Experience",
+      "summary": "Buy-one-get-one special set dinner menus at designated local fine dining restaurants. Each card account (Basic and Supplementary together) can make up to 2 reservations a month, booked through the Amex Experiences App; blackout dates apply. Offer period to 31 December 2027.",
+      "howToUse": [
+        "Book through the Amex Experiences App; check the blackout dates and the restaurant list there before you book."
+      ],
+      "quotes": [
+        {
+          "sourceId": "platinum-hk",
+          "text": "Enjoy buy-one-get-one special set dinner menus at designated local fine dining restaurants"
+        },
+        {
+          "sourceId": "amex-hk-two-for-one",
+          "text": "Each Eligible Card account (Basic and Supplementary Cards collectively considered as one account) can only enjoy a maximum of one (1) complimentary designated dinner menu per reservation, and can make up to two (2) reservations per month."
+        },
+        {
+          "sourceId": "amex-hk-two-for-one",
+          "text": "Blackout dates apply, please refer to DiningCity website via the Amex Experiences App for more details on the blackout dates and for the full list of the Participating Merchants, which may change from time to time without prior notice."
+        }
+      ]
+    },
+    "terms": {
+      "category": "promo",
+      "period": "calendar-month",
+      "amount": null,
+      "currency": null
+    },
+    "validity": {
+      "effectiveFrom": "2026-03-01",
+      "effectiveThrough": "2027-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "指定餐厅的买一送一晚市套餐：每个卡账户（主卡和附属卡合计）每月最多预订 2 次，每次免费一份指定晚市套餐，须通过 Amex Experiences App 订位；有不适用日期，具体名单见 App 内的 DiningCity 网站；优惠期至 2027-12-31。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "platinum-hk",
+        "amex-hk-two-for-one"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "bogo",
+      "unlock": {
+        "type": "booking-channel"
+      },
+      "scope": {
+        "channels": [
+          "issuer-app-booking"
+        ],
+        "cardholders": "all-cards-share-cap"
+      },
+      "quota": {
+        "uses": 2,
+        "period": "calendar-month"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-the-platinum-card.accelerator",
+    "revision": 4,
+    "revisionId": "rule.amex-hk-hk-the-platinum-card.accelerator@2026-12-22.4",
+    "supersedes": "rule.amex-hk-hk-the-platinum-card.accelerator@2026-12-20.3",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-the-platinum-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "最高9倍积分加速",
+      "summary": "需登记；外币、指定旅游和指定日常商户各有每季首15000港币范围，活动期以条款为准。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "需登记；外币、指定旅游和指定日常商户各有每季首15000港币范围，活动期以条款为准。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "\"Up to 9X\" Membership Rewards points Accelerator Program",
+      "summary": "After enrolment, extra points on foreign currency spending and at designated travel and everyday merchants, each on the first HK$15,000 per calendar quarter, from July 1, 2026 to December 31, 2027.",
+      "howToUse": [
+        "Enrol the card; if you enrolled on or before June 30, 2026, register again from July 1, 2026.",
+        "Each offer counts the first HK$15,000 billed per calendar quarter."
+      ],
+      "quotes": [
+        {
+          "sourceId": "platinum-hk-accelerator",
+          "text": "Eligible Card Members who enrolled in the program on or before June 30, 2026, are required to register again from July 1, 2026 to continue enjoying the offer."
+        },
+        {
+          "sourceId": "platinum-hk-accelerator",
+          "text": "can earn additional five (5) Membership Rewards points for every HK$1 equivalent spent in foreign currencies, up to the first HK$15,000 billed to enrolled Eligible Card Account per calendar quarter."
+        },
+        {
+          "sourceId": "platinum-hk-accelerator",
+          "text": "Eligible Cardmembers who registered on or before June 30, 2026 must register again from July 1, 2026."
+        }
+      ]
+    },
+    "terms": {
+      "category": "earning",
+      "period": "calendar-quarter",
+      "amount": null,
+      "currency": null,
+      "requiresEnrollment": true,
+      "spendCap": {
+        "amount": 15000,
+        "currency": "HKD",
+        "period": "calendar-quarter"
+      }
+    },
+    "validity": {
+      "effectiveFrom": "2026-07-01",
+      "effectiveThrough": "2027-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [
+        {
+          "field": "account.enrolled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "unparsedText": "需登记；外币、指定旅游和指定日常商户各有每季首15000港币范围，活动期以条款为准。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "platinum-hk-accelerator"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "earning-boost",
+      "unlock": {
+        "type": "enrollment",
+        "window": "2026-07-01/2027-12-31"
+      },
+      "scope": {
+        "cardholders": "basic-only"
+      }
+    }
+  },
+  {
+    "id": "rule.amex-hk-hk-american-express-explorer-credit-card.local-bonus",
+    "revision": 4,
+    "revisionId": "rule.amex-hk-hk-american-express-explorer-credit-card.local-bonus@2026-12-22.4",
+    "supersedes": "rule.amex-hk-hk-american-express-explorer-credit-card.local-bonus@2026-12-20.3",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "amex-hk-hk-american-express-explorer-credit-card"
+    ],
+    "market": {
+      "issuer": "Amex HK",
+      "country": "HK"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "本地消费6倍积分",
+      "summary": "2026年7月2日至12月31日需登记；本地合资格交易最高每港币1元6积分，其他排除项适用。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "2026年7月2日至12月31日需登记；本地合资格交易最高每港币1元6积分，其他排除项适用。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "6X points on local spending",
+      "summary": "From July 2 to December 31, 2026, enrol in the Local Spend Bonus Program to earn up to 6 Membership Rewards points per HK$1 on eligible Hong Kong dollar transactions; other exclusions apply.",
+      "howToUse": [
+        "Enrol in the Local Spend Bonus Program before you rely on the rate."
+      ],
+      "quotes": [
+        {
+          "sourceId": "explorer-bonus",
+          "text": "From July 2 to December 31, 2026, enroll in the Local Spend Bonus Program to earn up to 6 Membership Rewards points for every HK$1 spent on eligible Hong Kong dollar transactions."
+        }
+      ]
+    },
+    "terms": {
+      "category": "earning",
+      "period": "fixed-date",
+      "amount": null,
+      "currency": null,
+      "requiresEnrollment": true
+    },
+    "validity": {
+      "effectiveFrom": "2026-07-02",
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [
+        {
+          "field": "account.enrolled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "unparsedText": "2026年7月2日至12月31日需登记；本地合资格交易最高每港币1元6积分，其他排除项适用。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "explorer-bonus"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "earning-boost",
+      "unlock": {
+        "type": "enrollment",
+        "window": "2026-07-02/2026-12-31"
+      }
+    }
+  },
+  {
+    "id": "rule.hsbc-hk-hk-hsbc-visa-signature-card.extra-rc",
+    "revision": 4,
+    "revisionId": "rule.hsbc-hk-hk-hsbc-visa-signature-card.extra-rc@2026-12-22.4",
+    "supersedes": "rule.hsbc-hk-hk-hsbc-visa-signature-card.extra-rc@2026-12-20.3",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "hsbc-hk-hk-hsbc-visa-signature-card"
+    ],
+    "market": {
+      "issuer": "HSBC HK",
+      "country": "HK"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.hsbc-rewardcash"
+    ],
+    "content": {
+      "title": "额外1.2%奖赏钱",
+      "summary": "最红自主奖赏计划内各类别额外3倍，即1.2%；与类别分配及上限一并核对。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "最红自主奖赏计划内各类别额外3倍，即1.2%；与类别分配及上限一并核对。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Extra 1.2% RewardCash",
+      "summary": "An extra 1.2% RewardCash (3X) on all categories of Red Hot Rewards of Your Choice; check it together with your category choice and caps.",
+      "howToUse": [
+        "Check your Red Hot Rewards of Your Choice category and its caps."
+      ],
+      "quotes": [
+        {
+          "sourceId": "hsbc-signature",
+          "text": "Enjoy an exclusive extra 1.2% RewardCash (3X)"
+        },
+        {
+          "sourceId": "hsbc-signature",
+          "text": "automatically on all categories of the Red Hot Rewards of Your Choice programme."
+        }
+      ]
+    },
+    "terms": {
+      "category": "earning",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "最红自主奖赏计划内各类别额外3倍，即1.2%；与类别分配及上限一并核对。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-signature"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "earning-boost",
+      "unlock": {
+        "type": "automatic"
+      },
+      "requiresChoice": {
+        "what": "category",
+        "frequency": "unknown"
+      }
+    }
+  },
+  {
+    "id": "rule.hsbc-hk-hk-pulse-dual-currency-diamond.fx",
+    "revision": 4,
+    "revisionId": "rule.hsbc-hk-hk-pulse-dual-currency-diamond.fx@2026-12-22.4",
+    "supersedes": "rule.hsbc-hk-hk-pulse-dual-currency-diamond.fx@2026-12-20.3",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "hsbc-hk-hk-pulse-dual-currency-diamond"
+    ],
+    "market": {
+      "issuer": "HSBC HK",
+      "country": "HK"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "travel"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "指定币种交易费豁免",
+      "summary": "人民币及澳门币交易有指定外币手续费豁免；不等于所有外币免费。",
+      "howToUse": [
+        "先核对卡种、地区及当前官方条款。",
+        "人民币及澳门币交易有指定外币手续费豁免；不等于所有外币免费。",
+        "再核对个人资格、登记和剩余额度；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "original": {
+      "lang": "en-HK",
+      "title": "Foreign currency transaction fee waiver",
+      "summary": "The 1.95% transaction fee is waived for transactions in renminbi and Macau patacas; other foreign currencies are not covered by this waiver.",
+      "howToUse": [
+        "Only renminbi and Macau pataca transactions are waived; check other currencies separately."
+      ],
+      "quotes": [
+        {
+          "sourceId": "hsbc-pulse",
+          "text": "Save the 1.95% transaction fee for transactions in Renminbi"
+        },
+        {
+          "sourceId": "hsbc-pulse",
+          "text": "Save the 1.95% transaction fee for transactions in Renminbi and Macau Pacata."
+        }
+      ]
+    },
+    "terms": {
+      "category": "fee",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "人民币及澳门币交易有指定外币手续费豁免；不等于所有外币免费。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hsbc-pulse"
+      ],
+      "checkedAt": "2026-12-22",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-22",
+      "reviewAfter": "2027-03-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "fee-waiver",
+      "unlock": {
+        "type": "unknown"
+      },
+      "scope": {
+        "basis": "currency",
+        "currencies": [
+          "CNY",
+          "MOP"
+        ]
+      }
+    }
   }
 ]
