@@ -171,7 +171,7 @@
     "id": "platinum-hk-accelerator",
     "url": "https://www.americanexpress.com/en-hk/benefits/offers/shopping/platinum-membership-rewards-accelerator/index.html",
     "title": "Amex HK · 白金积分加速条款",
-    "checkedAt": "2026-10-27",
+    "checkedAt": "2026-12-22",
     "authority": "official"
   },
   {
@@ -283,7 +283,7 @@
     "id": "hsbc-pulse",
     "url": "https://www.hsbc.com.hk/credit-cards/products/unionpay-dual-currency-diamond/",
     "title": "HSBC HK · pulse",
-    "checkedAt": "2026-10-27",
+    "checkedAt": "2026-12-22",
     "authority": "official"
   },
   {
@@ -311,7 +311,7 @@
     "id": "hsbc-signature",
     "url": "https://www.hsbc.com.hk/credit-cards/products/visa-signature/",
     "title": "HSBC HK · signature",
-    "checkedAt": "2026-10-27",
+    "checkedAt": "2026-12-22",
     "authority": "official"
   },
   {
@@ -3489,7 +3489,7 @@
     "id": "platinum-hk-campaign",
     "url": "https://www.americanexpress.com/en-hk/campaigns/platinum-card/",
     "title": "Amex HK · The Platinum Card 活动页（餐饮与度假抵扣）",
-    "checkedAt": "2026-12-18",
+    "checkedAt": "2026-12-22",
     "authority": "official"
   },
   {
@@ -3650,6 +3650,13 @@
     "id": "card-sc-hk-hk-simply-cash-visa-card-s1",
     "url": "https://av.sc.com/hk/content/docs/hk-cc-simplycashcard-kfs.pdf",
     "title": "SC HK · 官方页面 av.sc.com/hk/content/docs/hk-cc-simplycashcard-kfs.pdf",
+    "checkedAt": "2026-12-22",
+    "authority": "official"
+  },
+  {
+    "id": "amex-hk-two-for-one",
+    "url": "https://www.americanexpress.com/en-hk/benefits/the-platinum-card/dining/two-for-one/index.html",
+    "title": "Amex HK · Two-For-One Dining Experience",
     "checkedAt": "2026-12-22",
     "authority": "official"
   }

@@ -129,7 +129,7 @@ export function validateFacets(r){
  const f=r.facets;if(f===undefined)return [];
  const errors=[],T=taxonomy.facets,isObj=v=>v&&typeof v==='object'&&!Array.isArray(v),inList=(v,list)=>list.includes(v);
  if(!isObj(f))return ['facets must be an object'];
- for(const k of Object.keys(f))if(!['form','unlock','scope','quota','stacking','requiresChoice'].includes(k))errors.push('unknown facet: '+k);
+ for(const k of Object.keys(f))if(!['form','unlock','scope','quota','stacking','requiresChoice','groupId'].includes(k))errors.push('unknown facet: '+k);
  if(f.form!==undefined){
   if(!inList(f.form,T.form))errors.push('unknown form: '+f.form);
   else if(f.form!=='unknown'&&r.category!==taxonomy.formToCategory[f.form])errors.push(`category ${r.category} does not match form ${f.form}`);
@@ -139,7 +139,8 @@ export function validateFacets(r){
   if(!isObj(u)||!inList(u.type,T.unlock))errors.push('unknown unlock type');
   else{
    if(u.amount!=null&&!(typeof u.amount==='number'&&u.amount>0))errors.push('unlock amount must be positive');
-   if(u.type!=='spend-threshold'&&(u.amount!=null||u.currency!=null||u.window!=null))errors.push('unlock amount, currency and window belong to spend-threshold');
+   if(u.type!=='spend-threshold'&&(u.amount!=null||u.currency!=null||u.window!=null&&u.type!=='enrollment'))errors.push('unlock amount, currency and window belong to spend-threshold (window also to enrollment)');
+   if(u.window!=null&&(typeof u.window!=='string'||!u.window))errors.push('unlock window must be text');
    if(u.currency!=null&&!/^[A-Z]{3}$/.test(u.currency))errors.push('unlock currency must be ISO 4217');
   }
  }
@@ -147,11 +148,13 @@ export function validateFacets(r){
   const s=f.scope;
   if(!isObj(s))errors.push('scope must be an object');
   else{
-   for(const k of Object.keys(s))if(!['channels','merchants','basis','geography','cardholders'].includes(k))errors.push('unknown scope key: '+k);
+   for(const k of Object.keys(s))if(!['channels','merchants','basis','geography','cardholders','currencies','minSingleTransaction'].includes(k))errors.push('unknown scope key: '+k);
    if(s.channels!==undefined&&(!Array.isArray(s.channels)||s.channels.some(c=>!inList(c,T.scopeChannels))||new Set(s.channels).size!==s.channels.length))errors.push('unknown scope channel');
    if(s.merchants!==undefined&&(!Array.isArray(s.merchants)||s.merchants.some(m=>!Object.hasOwn(earningCategories.merchantGroups,m))))errors.push('unknown scope merchant');
    if(s.basis!==undefined&&!inList(s.basis,T.scopeBasis))errors.push('unknown scope basis');
    if(s.cardholders!==undefined&&!inList(s.cardholders,T.scopeCardholders))errors.push('unknown scope cardholders');
+   if(s.currencies!==undefined&&(!Array.isArray(s.currencies)||!s.currencies.length||new Set(s.currencies).size!==s.currencies.length||s.currencies.some(c=>!/^[A-Z]{3}$/.test(c))))errors.push('scope currencies must be unique ISO 4217 codes');
+   if(s.minSingleTransaction!==undefined){const m=s.minSingleTransaction;if(!isObj(m)||Object.keys(m).some(k=>!['amount','currency'].includes(k))||!(typeof m.amount==='number'&&m.amount>0)||!/^[A-Z]{3}$/.test(m.currency||''))errors.push('minSingleTransaction needs a positive amount and an ISO 4217 currency');}
    if(s.geography!==undefined){
     const g=s.geography;
     if(!isObj(g)||!inList(g.kind,T.scopeGeography))errors.push('unknown scope geography');
@@ -168,6 +171,7 @@ export function validateFacets(r){
   const s=f.stacking;
   if(!isObj(s)||Object.entries(s).some(([k,v])=>!['creditedSpendEarns','stacksWithMerchantOffers'].includes(k)||![true,false,null].includes(v)))errors.push('stacking values must be true, false or null');
  }
+ if(f.groupId!==undefined&&(typeof f.groupId!=='string'||!f.groupId))errors.push('groupId must be a non-empty string');
  if(f.requiresChoice!==undefined){
   const c=f.requiresChoice;
   if(!isObj(c)||!inList(c.what,T.choiceWhat)||!inList(c.frequency,T.choiceFrequency))errors.push('unknown requiresChoice');

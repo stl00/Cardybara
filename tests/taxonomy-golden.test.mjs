@@ -95,3 +95,26 @@ test('golden #23 chase freedom flex rotating 5% requires activation each quarter
  assert.equal(r.terms.spendCap.period,'calendar-quarter');
  assert.ok(r.content.sourceText.startsWith('Activate each quarter to earn 5%'));
 });
+// Rows 1-5 and 8: Hong Kong structures (#1247). The details are asserted in tests/hk-benefit-structures.test.mjs.
+test('golden #1 amex hk platinum vacation credits are three registered coupons; the combined rule is withdrawn',()=>{
+ const base='amex-hk-hk-the-platinum-card';
+ assert.equal(ruleRevisions(`rule.${base}.vacation`).at(-1).status,'withdrawn');
+ for(const slug of ['vacation-peninsula','vacation-mandarin-oriental','vacation-club-med']){
+  const r=current(`${base}.${slug}`);
+  assert.equal(r.category,'credit');assert.equal(r.facets.form,'statement-credit');assert.equal(r.terms.period,'calendar-year');
+  assert.equal(r.terms.amount,1500);assert.equal(r.facets.unlock.type,'enrollment');
+  assert.deepEqual(r.facets.scope.minSingleTransaction,{amount:5000,currency:'HKD'});assert.equal(r.facets.scope.cardholders,'basic-only');
+ }
+});
+test('golden #2 two-for-one dining is a bogo with a quota of 2 a month booked in the app',()=>{
+ const r=current('amex-hk-hk-the-platinum-card.dining');
+ assert.equal(r.facets.form,'bogo');assert.deepEqual(r.facets.quota,{uses:2,period:'calendar-month'});assert.deepEqual(r.facets.scope.channels,['issuer-app-booking']);
+});
+for(const [n,id] of [[3,'amex-hk-hk-the-platinum-card.accelerator'],[4,'amex-hk-hk-american-express-explorer-credit-card.local-bonus'],[5,'hsbc-hk-hk-hsbc-visa-signature-card.extra-rc']])
+ test(`golden #${n} ${id} is an earning boost`,()=>{const r=current(id);assert.equal(r.category,'earning');assert.equal(r.facets.form,'earning-boost');});
+test('golden #3 and #4 need enrollment; #5 depends on the chosen category; #8 is scoped to CNY and MOP',()=>{
+ assert.equal(facetsOf('amex-hk-hk-the-platinum-card.accelerator').unlock.type,'enrollment');
+ assert.equal(facetsOf('amex-hk-hk-american-express-explorer-credit-card.local-bonus').unlock.type,'enrollment');
+ assert.equal(facetsOf('hsbc-hk-hk-hsbc-visa-signature-card.extra-rc').requiresChoice.what,'category');
+ assert.deepEqual(facetsOf('hsbc-hk-hk-pulse-dual-currency-diamond.fx').scope.currencies,['CNY','MOP']);
+});
