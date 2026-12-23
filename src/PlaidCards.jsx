@@ -1,6 +1,7 @@
 import React,{useCallback,useEffect,useMemo,useState} from 'react';
 import {Alert,App,Button,Card,Descriptions,Empty,Flex,Select,Tag,Typography} from 'antd';
 import {t,useI18n,formatNumber,formatDateTime} from './i18n';
+import {confirmWithBack} from './backLayer.js';
 import InfoTip from './InfoTip.jsx';
 import MoreMenu from './MoreMenu.jsx';
 import NudgeSlot from './NudgeSlot.jsx';
@@ -78,7 +79,7 @@ export default function PlaidCards({gateway,walletCards=[],pairs=[],onAddCard}){
     {spec&&<Button size="small" onClick={()=>addToWallet(c)}>{t('添加到钱包')}</Button>}</Flex></Flex>;
  };
  const unavailable=err==='plaid_unavailable',full=err==='plaid_limit';
- const confirmRemove=itemId=>modal.confirm({title:t('断开这个连接？'),content:t('这家银行的所有卡都会停止同步，已同步的数据从服务器删除。'),okText:t('断开'),okButtonProps:{danger:true},cancelText:t('取消'),onOk:()=>remove(itemId)});
+ const confirmRemove=itemId=>confirmWithBack(modal,{title:t('断开这个连接？'),content:t('这家银行的所有卡都会停止同步，已同步的数据从服务器删除。'),okText:t('断开'),okButtonProps:{danger:true},cancelText:t('取消'),onOk:()=>remove(itemId)});
  // One group per connection: the ones needing a login first, then the ones with an overdue card. A card whose connection is
  // not in the list still shows, under its own institution name.
  const groups=[...view.items,...[...new Set(view.cards.map(c=>c.itemId))].filter(id=>!view.items.some(i=>i.itemId===id)).map(id=>({itemId:id,institution:view.cards.find(c=>c.itemId===id).institution,status:null}))]
