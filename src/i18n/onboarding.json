@@ -55,7 +55,9 @@
     "记下你的信用卡，就能看到福利、额度和年费日。数据默认只保存在这个浏览器里。": "Add your credit cards to see their benefits, credits and annual fee dates. By default the data stays in this browser.",
     "查看": "View",
     "开启": "Turn on",
-    "已经在别的设备用 Cardybara？": "Already use Cardybara on another device?"
+    "已经在别的设备用 Cardybara？": "Already use Cardybara on another device?",
+    "这个账号还没有来自其他设备的钱包": "This account has no wallet from another device yet",
+    "在电脑上打开钱包，用同一个账号登录（账号面板里能看到当前是哪一个），并保持同步开启，钱包就会自动出现在这里。也可以直接在这里添加卡片。": "On the computer, open the wallet, sign in with this same account (the account panel shows which one) and keep sync on; the wallet then arrives here on its own. You can also add a card here."
   },
   "zh-TW": {
     "添加卡片": "新增卡片",
@@ -113,6 +115,8 @@
     "记下你的信用卡，就能看到福利、额度和年费日。数据默认只保存在这个浏览器里。": "記下你的信用卡，就能看到福利、額度和年費日。資料預設只保存在這個瀏覽器裡。",
     "查看": "查看",
     "开启": "開啟",
-    "已经在别的设备用 Cardybara？": "已經在其他裝置使用 Cardybara？"
+    "已经在别的设备用 Cardybara？": "已經在其他裝置使用 Cardybara？",
+    "这个账号还没有来自其他设备的钱包": "這個帳號還沒有來自其他裝置的錢包",
+    "在电脑上打开钱包，用同一个账号登录（账号面板里能看到当前是哪一个），并保持同步开启，钱包就会自动出现在这里。也可以直接在这里添加卡片。": "在電腦上開啟錢包，用同一個帳號登入（帳號面板裡可以看到目前是哪一個），並保持同步開啟，錢包就會自動出現在這裡。也可以直接在這裡新增卡片。"
   }
 }
