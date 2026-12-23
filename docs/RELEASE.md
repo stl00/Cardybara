@@ -15,14 +15,16 @@ The PWA is the product and the only interface; the Chrome extension is a headles
 
 ## iPhone Home Screen device check
 
-Owner-run checklist for the phone steps of the #577 epic. Agents cannot do these (they need the real iPhone and a signed-in extension); an agent only writes and maintains the steps. Nothing here is marked passed until the owner records it. Keep every value out of GitHub (see the record template below).
+Owner-run checklist for the phone steps of the #577 epic. Agents cannot do these (they need the real iPhone, the desktop PWA with the connector, and the bank sign-ins). No step uses the extension's own page or a button inside the extension; an agent only writes and maintains the steps. Nothing here is marked passed until the owner records it. Keep every value out of GitHub (see the record template below).
 
 1. **Install and sign in** (#878, #816). "Desktop" means the PWA in desktop Chrome with the connector installed (the dev build counts, "Connector id and the PWA bridge" below), signed in with sync on. Open `https://cardybara.dev` there, and if the readings are old refresh them ("Refresh issuer"). Take the web address from the PWA's "Use on your phone" entry in the account panel (it shows the address and a QR code). Open that address on the iPhone, add it to the Home Screen, open it from the icon, and sign in from the first-launch screen. Pass: the Home Screen app opens full screen and reaches the wallet after sign-in, with no visit to the browser.
-2. **Same wallet as desktop** (#577). After one sync, the phone shows the same cards and the same readings with their read dates as the desktop PWA, with no Settings visit. Pass: card list, readings and read dates match.
+2. **Same wallet as desktop** (#577). After one sync, the phone shows the same cards and the same readings with their read dates as the desktop PWA, with no Settings visit. Also open the points page on both: the point balances the desktop read (#1001) match. Pass: card list, readings, read dates and point balances match.
 3. **Reminders and icon badge** (#791). Turn reminders on in the Home Screen app, allow notifications, and send "test notification". Pass: the test notification arrives, and the icon badge count equals the number of bills still to pay.
 4. **Bank app link per bank** (#582, #758). For each bank below, open a card detail: with the bank app installed the button opens the app; with the app not installed it opens the bank website (sign-in page). Pass: both cases behave as stated for every bank listed.
 5. **Plaid Link with an OAuth bank** (#862). Run one Plaid Link flow with an OAuth bank from the Home Screen app. Record whether the return comes back into the Home Screen app or opens Safari, and whether the message shown matches the one #862 added.
 6. **Save the credit calendar from the Home Screen app** (#1111). In the Home Screen app, export the credit calendar. Pass: the share sheet or a calendar import opens and the events appear in the iPhone calendar.
+7. **Phone to desktop** (#577). On the phone, add one synthetic manual card (any catalogue card, made-up last digits) and mark one bill paid. After one sync, both show on the desktop PWA. Then remove the test card on the phone and confirm it is gone on the desktop after a sync. Pass: the card and the paid bill appear on the desktop, and the card is gone after removal.
+8. **Sync now picks up a fresh desktop read** (#977). With the Home Screen app open, refresh one bank on the desktop PWA ("Refresh issuer"), then press "Sync now" on the phone. Pass: the new read date appears on the phone without closing the app.
 
 Banks for step 4, kept in step with `src/bankAppLinks.js` (`tests/iphone-device-check-doc.test.mjs` fails when a bank with an app link is missing here or one listed here has none):
 
@@ -47,6 +49,8 @@ iOS version: <version>
 4 bank app link (#582, #758): pass | fail | not_run - <note; per bank only the bank name and installed / not installed>
 5 Plaid OAuth return (#862): pass | fail | not_run - <returned to Home Screen app | opened Safari>
 6 save the credit calendar (#1111): pass | fail | not_run - <note>
+7 phone to desktop (#577): pass | fail | not_run - <note; only whether the test card and the paid bill showed on the desktop, and the test card was removed>
+8 Sync now with an open app (#977): pass | fail | not_run - <note>
 ```
 
 Never put in GitHub: amounts, card tails, card names or which cards are held, screenshots of the wallet or a bank, emails, or account identifiers.
