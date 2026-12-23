@@ -3561,5 +3561,96 @@
     "title": "Amex HK · Global Dining Credit 条款（2027）",
     "checkedAt": "2026-12-22",
     "authority": "official"
+  },
+  {
+    "id": "card-amex-ca-ca-american-express-gold-rewards-card",
+    "url": "https://www.americanexpress.com/en-ca/credit-cards/gold-rewards-card/",
+    "title": "Amex CA · American Express Gold Rewards Card 官方产品页",
+    "checkedAt": "2026-12-22",
+    "authority": "official"
+  },
+  {
+    "id": "card-amex-ca-ca-american-express-gold-rewards-card-s1",
+    "url": "https://www.americanexpress.com/ca/en/benefits/gold-rewards-card/",
+    "title": "Amex CA · 官方页面 americanexpress.com/ca/en/benefits/gold-rewards-card/",
+    "checkedAt": "2026-12-22",
+    "authority": "official"
+  },
+  {
+    "id": "card-amex-hk-hk-american-express-business-card",
+    "url": "https://www.americanexpress.com/hk/en/credit-cards/all-cards/",
+    "title": "Amex HK · American Express Business Card 官方产品页",
+    "checkedAt": "2026-12-22",
+    "authority": "official"
+  },
+  {
+    "id": "card-amex-hk-hk-american-express-business-card-s2",
+    "url": "https://www.americanexpress.com/hk/en/charge-cards/business-card/",
+    "title": "Amex HK · 官方页面 americanexpress.com/hk/en/charge-cards/business-card/",
+    "checkedAt": "2026-12-22",
+    "authority": "official"
+  },
+  {
+    "id": "card-amex-hk-hk-american-express-classic-corporate-card",
+    "url": "https://www.americanexpress.com/hk/en/credit-cards/all-cards/",
+    "title": "Amex HK · American Express Classic Corporate Card 官方产品页",
+    "checkedAt": "2026-12-22",
+    "authority": "official"
+  },
+  {
+    "id": "card-amex-hk-hk-american-express-classic-corporate-card-s4",
+    "url": "https://www.americanexpress.com/content/dam/amex/hk/shared/Terms-and-Conditions/2023-Classic-Elite-Corp-Card-Welcome-Offer-TNC.pdf",
+    "title": "Amex HK · 官方页面 americanexpress.com/content/dam/amex/hk/shared/Terms-and-Conditions/20",
+    "checkedAt": "2026-12-22",
+    "authority": "official"
+  },
+  {
+    "id": "card-amex-hk-hk-american-express-elite-corporate-card",
+    "url": "https://www.americanexpress.com/hk/en/credit-cards/all-cards/",
+    "title": "Amex HK · American Express Elite Corporate Card 官方产品页",
+    "checkedAt": "2026-12-22",
+    "authority": "official"
+  },
+  {
+    "id": "card-amex-hk-hk-american-express-elite-corporate-card-s2",
+    "url": "https://www.americanexpress.com/content/dam/amex/hk/shared/Forms/Corp_EC_Factsheet_EN.pdf",
+    "title": "Amex HK · 官方页面 americanexpress.com/content/dam/amex/hk/shared/Forms/Corp_EC_Factsheet",
+    "checkedAt": "2026-12-22",
+    "authority": "official"
+  },
+  {
+    "id": "card-amex-hk-hk-american-express-gold-corporate-card",
+    "url": "https://www.americanexpress.com/hk/en/credit-cards/all-cards/",
+    "title": "Amex HK · American Express Gold Corporate Card 官方产品页",
+    "checkedAt": "2026-12-22",
+    "authority": "official"
+  },
+  {
+    "id": "card-amex-hk-hk-american-express-gold-corporate-card-s1",
+    "url": "https://www.americanexpress.com/hk/en/charge-cards/corporate-gold-card/",
+    "title": "Amex HK · 官方页面 americanexpress.com/hk/en/charge-cards/corporate-gold-card/",
+    "checkedAt": "2026-12-22",
+    "authority": "official"
+  },
+  {
+    "id": "card-boa-us-allways-rewards-visa",
+    "url": "https://www.bankofamerica.com/content/documents/creditcard/allways_rewards_visa_english.pdf",
+    "title": "BOA · Allways Rewards Visa 官方产品页",
+    "checkedAt": "2026-12-22",
+    "authority": "official"
+  },
+  {
+    "id": "card-sc-hk-hk-simply-cash-visa-card",
+    "url": "https://www.sc.com/hk/credit-cards/simplycash/",
+    "title": "SC HK · Simply Cash Visa Card 官方产品页",
+    "checkedAt": "2026-12-22",
+    "authority": "official"
+  },
+  {
+    "id": "card-sc-hk-hk-simply-cash-visa-card-s1",
+    "url": "https://av.sc.com/hk/content/docs/hk-cc-simplycashcard-kfs.pdf",
+    "title": "SC HK · 官方页面 av.sc.com/hk/content/docs/hk-cc-simplycashcard-kfs.pdf",
+    "checkedAt": "2026-12-22",
+    "authority": "official"
   }
 ]

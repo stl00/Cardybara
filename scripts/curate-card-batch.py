@@ -140,7 +140,7 @@ def main():
         manifest['profileProductIds'].append(pid)
         manifest['profileMetadata'][pid] = {'checkedAt': checked, 'coverage': 'issuer-page-summary', 'market': market, 'communitySourceIds': [], 'changeNotes': [], 'knowledgeGaps': gaps, 'feeNotes': None}
 
-        def rule(key, kind, category, scenes, programme_ids, title, summary, quote, terms, validity=None, embedded=False, original=None, source=None, conditions=None):
+        def rule(key, kind, category, scenes, programme_ids, title, summary, quote, terms, validity=None, embedded=False, original=None, source=None, conditions=None, raw_ref=None, facets=None):
             check(card, quote, embedded, source)
             cited = f'{source_id}-{source}' if source else source_id
             id = f'rule.{pid}.{key}'
@@ -155,13 +155,20 @@ def main():
                 'review': {'checkedAt': checked, 'reviewAfter': review_after, 'state': 'reviewed-summary'},
                 'personalState': 'not-in-public-knowledge',
             })
+            if facets:
+                rules[-1]['facets'] = facets
+            if raw_ref:
+                # Where the quote came from in the local reservoir snapshot (#1241); the repo holds only the short quote.
+                rules[-1]['evidence']['rawRef'] = raw_ref
+            elif batch.get('source') == 'reservoir':
+                missing.append(f'{id}: a reservoir import needs a rawRef')
             if original:
                 # The issuer's own wording (#148): the zh-CN text above is its translation.
                 quotes = [quote] + original.get('quotes', [])
                 for extra in original.get('quotes', []):
                     check(card, extra, embedded, source)
-                rules[-1]['content']['translatedFrom'] = 'en-US'
-                rules[-1]['original'] = {'lang': 'en-US', 'title': original['title'], 'summary': original['summary'], 'howToUse': original['howToUse'], 'quotes': [{'sourceId': cited, 'text': q} for q in quotes]}
+                rules[-1]['content']['translatedFrom'] = original.get('lang', 'en-US')
+                rules[-1]['original'] = {'lang': original.get('lang', 'en-US'), 'title': original['title'], 'summary': original['summary'], 'howToUse': original['howToUse'], 'quotes': [{'sourceId': cited, 'text': q} for q in quotes]}
             elif kind == 'benefit' and batch['batch'] >= 6:
                 missing.append(f'{id}: a benefit needs its original wording')
 
@@ -169,7 +176,7 @@ def main():
         fee_summary = txt('公布标准年费，不代表个人已收取或已获豁免。', 'Published standard fee; it does not show a personal charge or waiver.')
         for role, fee in [('primary', card.get('fee')), ('additional', card.get('additionalFee'))]:
             if fee:
-                rule(f'fee-{role}', 'fee', 'fee', ['card-ownership'], [], fee_title[role], fee_summary, fee['quote'], {'amount': fee['amount'], 'currency': fee['currency'], 'period': 'annual-fee', 'billingCycle': 'issuer-account-terms', 'cardholderRole': role, 'actualCharge': None}, embedded=fee.get('embedded', False), source=fee.get('source'))
+                rule(f'fee-{role}', 'fee', 'fee', ['card-ownership'], [], fee_title[role], fee_summary, fee['quote'], {'amount': fee['amount'], 'currency': fee['currency'], 'period': 'annual-fee', 'billingCycle': 'issuer-account-terms', 'cardholderRole': role, 'actualCharge': None}, embedded=fee.get('embedded', False), source=fee.get('source'), raw_ref=fee.get('rawRef'))
         programme_ids = [link['programmeId']] if link else []
         for index, row in enumerate(card.get('earning', [])):
             label = txt(row['zh'], row['en'])
@@ -185,7 +192,7 @@ def main():
             if row.get('afterCap') is not None:
                 # The rate past the cap, when the page states it; otherwise the card's base rate applies.
                 terms['afterCapPercent'] = row['afterCap']
-            rule(f'earning-{index}', 'earning-rate', 'earning', ['reward-redemption'], programme_ids, label, summary, row['quote'], terms, row.get('validity'), row.get('embedded', False), source=row.get('source'))
+            rule(f'earning-{index}', 'earning-rate', 'earning', ['reward-redemption'], programme_ids, label, summary, row['quote'], terms, row.get('validity'), row.get('embedded', False), source=row.get('source'), raw_ref=row.get('rawRef'))
         for row in card.get('credits', []):
             title, summary = txt(row['zh'], row['en']), txt(row['noteZh'], row['noteEn'])
             terms = {'category': row.get('category', 'credit'), 'period': row.get('period'), 'amount': row.get('amount'), 'currency': row.get('currency', 'USD' if row.get('amount') is not None else None)}
@@ -196,8 +203,13 @@ def main():
             spend_terms, conditions, problems = spend_threshold.read(row, spend_threshold.CURRENCY.get(product['region']))
             missing.extend(f"{pid}.{row['key']}: {problem}" for problem in problems)
             terms.update(spend_terms)
-            rule(row['key'], 'benefit', row.get('category', 'credit'), row.get('scenarios') or [row['scenario']], row.get('programmeIds', []), title, summary, row['quote'], terms, row.get('validity'), row.get('embedded', False), row.get('original'), row.get('source'), conditions)
+            rule(row['key'], 'benefit', row.get('category', 'credit'), row.get('scenarios') or [row['scenario']], row.get('programmeIds', []), title, summary, row['quote'], terms, row.get('validity'), row.get('embedded', False), row.get('original'), row.get('source'), conditions, row.get('rawRef'), row.get('facets'))
 
+    if batch.get('source') == 'reservoir':
+        # A reservoir import reads no insurance terms; say so in the form the protection test accepts.
+        for card in batch['cards']:
+            if card['id'].split('-')[1] == 'us' and not any(r['id'].startswith(f"rule.{card['id']}.") and r['category'] == 'protection' for r in rules):
+                manifest['protectionChecks'].setdefault(card['id'], {'outcome': 'never-read', 'checked': None, 'ref': None})
     for key, value in tr['zh-TW'].items():
         tr['zh-TW'][key] = value.replace('托執行李', '托運行李').replace('髮卡', '發卡').replace('美元后', '美元後').replace('8周', '8週')
     if missing:
