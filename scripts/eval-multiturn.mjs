@@ -80,6 +80,8 @@ for(const d of rescore?[]:selected){
  const start=Date.now();
  try{
   const {finalResult}=await replay(d,{finalRequest:async(p,s)=>{const r=await finalRequest(p,s);calls.push(...toolCallsOf(r.message));return r;}});
+  // The loop replaced this call with a question instead of running it (#1334); a saved report keeps the mark for --rescore.
+  for(const t of finalResult?.trace||[])if(t.type==='price-basis')for(const c of calls)if(c.name===t.tool)c.held=true;
   const checks=scoreLive(d,calls,!!finalResult?.answer?.trim(),finalResult?.answer);
   report.cases.push({id:d.id,lang:d.lang,kind:d.kind,passed:passedLive(checks),checks,asked:!calls.length,ms:Date.now()-start,calls});
  }catch(error){

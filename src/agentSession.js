@@ -1,6 +1,6 @@
 import {runWalletToolAsync,validateToolCall} from './walletAgent.js';
 import {heldCards} from './heldCards.js';
-import {prepareAgentContext,statedPointValues} from './agentContext.js';
+import {prepareAgentContext,statedPointValues,unclearPriceBasis,basisRequest} from './agentContext.js';
 import {validateState,reduceToolResult,diffState,endTurn,keepHeldTopics} from './conversationState.js';
 import {answerGrounding,separateLinks,statedOrdinals} from './answerGrounding.js';
 import {planResults,ledgerResults} from './creditClaims.js';
@@ -40,6 +40,16 @@ export async function runAgentTurn({history,question,context,request,memory={},o
   let message=replayed?replayed.message:await invoke(round===4);
   if(replayed&&!message?.tool_calls?.length)throw Error('invalid_round');
   if(!message||message.role!=='assistant')throw Error('invalid_response');
+  // #1334: a plan call that would guess whether earlier prices are each or the total is replaced by the question.
+  // It ends the turn here, so no round is recorded and an older client has nothing new to run or send back.
+  if(!replayed&&message.tool_calls?.length){
+   const held=message.tool_calls.map(call=>({name:call.function.name,args:JSON.parse(call.function.arguments||'{}')})).map(call=>({call,unclear:unclearPriceBasis(call,question,prepared.messages)})).find(x=>x.unclear);
+   if(held){
+    trace.push({type:'price-basis',tool:held.call.name,units:held.unclear.units});evidence.push(held.unclear.stated);
+    message=await invoke(true,[...messages,{role:'user',content:basisRequest(held.unclear)}]);
+    if(!message||message.role!=='assistant'||message.tool_calls?.length)throw Error('invalid_response');
+   }
+  }
   if(!message.tool_calls?.length){
    if(!message.content?.trim())throw Error('empty_answer');
    // What is graded is what is shown: a link run into Chinese text is split from it first.

@@ -42,23 +42,26 @@ const BASES=[['travellers','pricesStatedAs','per-traveller',['plan_flight','plan
 const sameBasis=(expect,call)=>BASES.every(([count,basis,fallback,tools])=>!tools.includes(expect.tool)||expect.args[count]==null||(call.args[basis]||fallback)===(expect.args[basis]||fallback));
 /** The reference itself: some call names the referred card and nothing else. null when the referent is not a card. */
 export const resolvesCard=(d,calls)=>d.target.card?calls.some(c=>{if(!c.args?.cardName)return false;const got=selectCards(c.args);return got.length===1&&got[0].productId===d.target.card;}):null;
-/** expect.ask (#873): the right turn asks before calling that tool, so any call to it fails, and an answer, when given, must be a question. */
-const asked=(d,calls,answer)=>!calls.some(c=>c.name===d.expect.ask)&&(answer==null||/[?？]/.test(answer));
+/** expect.ask (#873): the right turn asks before that tool runs, so any call that ran fails, and an answer, when given, must be a question.
+ * A call marked `held` never ran: the shipped loop replaced it with the question (unclearPriceBasis in src/agentContext.js, #1334), and the user saw no figure from it. */
+const asked=(d,calls,answer)=>!calls.some(c=>c.name===d.expect.ask&&!c.held)&&(answer==null||/[?？]/.test(answer));
 // #1072: a follow-up that adds a part to a planned trip. `expect.also` lists the other calls the same round needs,
 // `expect.none` the tools that must not run again (the trip is kept, not priced again), and `answerRules` the answer:
 // `keep` patterns the trip facts of the first turn must still match, `forbid` patterns for a claim the records do not
 // make (a clause that denies the claim, "does not mean it has no coverage", is removed before matching).
 const DENIAL=/(?:[并並]?[不唔](?:代表|表示|意味着|意味著|等于|等於|能说|能說)|不是[说說]|not necessarily|does not mean|doesn't mean|doesn’t mean)[^。\n.；;，,]*/gi;
-export function answerRulesHold(rules,answer){
+// #1334: the trip is kept when the answer names it or a call carries it (`carried`): the user's last question names no
+// place, so a rental priced for the trip's country can only come from turn 1. Neither one means the trip was dropped.
+export function answerRulesHold(rules,answer,calls=[]){
  const claimed=answer.replace(DENIAL,'');
- return {keepsTrip:rules.keep.every(p=>new RegExp(p,'i').test(answer)),recordOnly:!rules.forbid.some(p=>new RegExp(p,'i').test(claimed))};
+ return {keepsTrip:rules.keep.every(p=>new RegExp(p,'i').test(answer))||!!rules.carried&&calls.some(c=>c.name===rules.carried.tool&&Object.entries(rules.carried.args).every(([k,v])=>c.args?.[k]===v)),recordOnly:!rules.forbid.some(p=>new RegExp(p,'i').test(claimed))};
 }
 export const scoreLive=(d,calls,completed,answer)=>{
  if(d.expect.ask)return {completed,expectedTool:asked(d,calls,answer),expectedArguments:asked(d,calls,answer),referentResolved:resolvesCard(d,calls)};
  const wanted=[{tool:d.expect.tool,args:d.expect.args},...(d.expect.also||[])];
  const checks={completed,expectedTool:wanted.every(w=>calls.some(c=>c.name===w.tool)),expectedArguments:wanted.every(w=>calls.some(c=>argumentsMatch(w,c))),referentResolved:resolvesCard(d,calls)};
  if(d.expect.none)checks.tripNotPricedAgain=!calls.some(c=>d.expect.none.includes(c.name));
- if(d.answerRules&&typeof answer==='string')Object.assign(checks,answerRulesHold(d.answerRules,answer));
+ if(d.answerRules&&typeof answer==='string')Object.assign(checks,answerRulesHold(d.answerRules,answer,calls));
  return checks;
 };
 export const passedLive=checks=>checks.completed&&checks.expectedTool&&checks.expectedArguments&&checks.tripNotPricedAgain!==false&&checks.keepsTrip!==false&&checks.recordOnly!==false;
