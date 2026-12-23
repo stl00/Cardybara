@@ -8,7 +8,7 @@ import {cardProducts} from '../src/productCatalog.js';
 import {startWalletSync,setSyncOn,readSyncState,ACCOUNT_SESSION_KEY,SYNC_NOW_EVENT} from '../src/walletSync.js';
 import {syncLine,canSyncNow,syncWarns} from '../src/syncStatus.js';
 
-const memory=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),dump:()=>JSON.stringify([...m].filter(([k])=>k!=='cardybara-sync-v1').sort())};};
+const memory=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),dump:()=>JSON.stringify([...m].filter(([k])=>!['cardybara-sync-v1','cardybara-sync-empty-v1'].includes(k)).sort())};};
 const quiet=()=>new Promise(r=>setTimeout(r,50));
 const until=async(ok)=>{const end=Date.now()+10000;while(!ok()&&Date.now()<end)await new Promise(r=>setTimeout(r,5));assert.ok(ok(),'timed out');await quiet();};
 

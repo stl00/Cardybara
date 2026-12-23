@@ -36,12 +36,12 @@ window.fetch=async(url,init={})=>{url=String(url);if(url.startsWith(location.ori
  const at=url.indexOf('/v2/');const path=at<0?url:url.slice(at).split('?')[0],method=init.method||'GET',body=init.body?JSON.parse(init.body):null;window.__calls.push(method+' '+path);
  if(path==='/v2/account/passkey/status')return J(200,{enabled:false});
  if(path==='/v2/account/session')return method==='DELETE'?J(200,{status:'signed_out'}):body?.password===${JSON.stringify(PASSWORD)}?J(200,token()):J(401,{error:{code:'invalid_credentials'}});
- if(path==='/v2/account/wallet'){if(method==='GET')return J(200,{revision:rev,formatVersion:${remote ? DOC.formatVersion : 'null'},document:${remote ? JSON.stringify(DOC) : 'null'},updatedAt:Math.floor(Date.now()/1000)-60});rev++;return J(200,{revision:rev,size:10});}
+ if(path==='/v2/account/wallet'){if(method==='GET'){const has=window.__serve!==undefined?window.__serve:${remote ? 'true' : 'false'};return J(200,{revision:rev,formatVersion:has?${DOC.formatVersion}:null,document:has?${JSON.stringify(DOC)}:null,updatedAt:Math.floor(Date.now()/1000)-60});}rev++;return J(200,{revision:rev,size:10});}
  if(path==='/v2/plaid/cards')return J(200,{items:[],cards:[]});
  return J(400,{error:{code:'bad_request'}});};
 Object.defineProperty(navigator.credentials,'get',{configurable:true,value:async o=>new Promise((_,no)=>o?.signal?.addEventListener('abort',()=>no(new DOMException('aborted','AbortError'))))});})();`;
 const SESSION = `localStorage.setItem('cardybara-account-session-v1',JSON.stringify({token:'cbs_'+'A'.repeat(43),expiresAt:Math.floor(Date.now()/1000)+86400,email:${JSON.stringify(EMAIL)}}));`;
-const init = (lang, {guideSeen = true, signedIn = false, cards = null, remote = true} = {}) => `${STUB(remote)}localStorage.setItem('cardybara-language',${JSON.stringify(lang)});${guideSeen ? `localStorage.setItem(${JSON.stringify(GUIDE_KEY)},'1');` : ''}${signedIn ? SESSION : ''}${cards ? `if(!localStorage.getItem(${JSON.stringify(WALLET_CARDS_KEY)}))localStorage.setItem(${JSON.stringify(WALLET_CARDS_KEY)},${JSON.stringify(JSON.stringify(cards))});` : ''}`;
+const init = (lang, {guideSeen = true, signedIn = false, cards = null, remote = true, syncOn = false} = {}) => `${STUB(remote)}localStorage.setItem('cardybara-language',${JSON.stringify(lang)});${guideSeen ? `localStorage.setItem(${JSON.stringify(GUIDE_KEY)},'1');` : ''}${signedIn ? SESSION : ''}${syncOn ? `localStorage.setItem('cardybara-sync-v1',JSON.stringify({on:true}));` : ''}${cards ? `if(!localStorage.getItem(${JSON.stringify(WALLET_CARDS_KEY)}))localStorage.setItem(${JSON.stringify(WALLET_CARDS_KEY)},${JSON.stringify(JSON.stringify(cards))});` : ''}`;
 const TEXT = {'zh-CN': '已经在别的设备用 Cardybara？', 'zh-TW': '已經在其他裝置使用 Cardybara？', 'en-US': 'Already use Cardybara on another device?'};
 const inWelcome = c => c.evaluate(`!!document.querySelector('.empty-wallet-manual .sign-in-elsewhere')`);
 const inGuide = c => c.evaluate(`!!document.querySelector('.web-guide .guide-sign-in')`);
@@ -112,3 +112,24 @@ test('phone, signed out with a card in the wallet: no sign-in action in the welc
     assert.ok(await c.evaluate(`!!document.querySelector('.app-header .account-entry')`), 'the header Sign in stays');
   }, {dir: buildDir, init: init('en-US', {guideSeen: false, cards: [CARDS[0]]})});
 });
+
+const EMPTY_TEXT = {'zh-CN': '这个账号还没有来自其他设备的钱包', 'zh-TW': '這個帳號還沒有來自其他裝置的錢包', 'en-US': 'This account has no wallet from another device yet'};
+for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
+  test(`${lang} phone, signed in to an account with no wallet: says so, then Sync now brings the cards and the line goes (#1292)`, {timeout: 90000, skip}, async () => {
+    await withPhone(async c => {
+      await c.goto('/#overview');
+      await c.until(`document.querySelector('.empty-wallet-manual .empty-account-note')`, 'the empty-account line');
+      assert.ok((await c.evaluate(`document.querySelector('.empty-wallet-manual .empty-account-note').innerText`)).includes(EMPTY_TEXT[lang]), `${lang}: copy`);
+      assert.equal(await c.evaluate(`document.querySelectorAll('.empty-wallet-manual [disabled]').length`), 0, `${lang}: no disabled control`);
+      assert.ok(await c.evaluate(`!!document.querySelector('.empty-wallet-manual .empty-account-note .anticon')`), `${lang}: an info icon`);
+      await fits(c, `${lang} empty account`);
+      await c.evaluate(`window.__serve=true`);
+      await c.tap('.app-header .account-avatar');
+      await c.until(`document.querySelector('.account-drawer.ant-drawer-open .account-sync-now')`, 'Sync now in the account sheet');
+      await c.tap('.account-drawer .account-sync-now');
+      await c.until(`JSON.parse(localStorage.getItem(${JSON.stringify(WALLET_CARDS_KEY)})||'[]').length===2&&!document.querySelector('.empty-wallet-manual')`, 'both synced cards and no empty welcome after Sync now', 15000);
+      assert.equal(await c.evaluate(`!!document.querySelector('.empty-account-note')`), false, `${lang}: the line is gone once cards arrive`);
+      noErrors(c, lang);
+    }, {dir: buildDir, init: init(lang, {guideSeen: true, signedIn: true, remote: false, syncOn: true})});
+  });
+}
