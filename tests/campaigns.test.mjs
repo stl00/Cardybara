@@ -76,5 +76,9 @@ test('shipped data: BOC records with no stated window are never live', () => {
   const data = JSON.parse(readFileSync(new URL('../src/data/campaigns/hk.json', import.meta.url)));
   const boc = data.campaigns.filter(c => c.issuer === 'BOC HK');
   assert.ok(boc.length > 0);
-  for (const c of boc) assert.equal(isLive(c, '2026-12-23T00:00:00Z'), false);
+  const noWindow = boc.filter(c => c.validFrom == null || c.validThrough == null);
+  assert.ok(noWindow.length > 0);
+  for (const c of noWindow) assert.equal(isLive(c, '2026-12-23T00:00:00Z'), false);
+  // a record with a stated window is live only inside it
+  for (const c of boc.filter(c => c.validFrom && c.validThrough)) assert.equal(isLive(c, '2026-12-23T00:00:00Z'), c.validFrom <= '2026-12-23' && '2026-12-23' <= c.validThrough, c.id);
 });

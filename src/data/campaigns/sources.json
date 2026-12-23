@@ -24,7 +24,7 @@
       "lastRead": {
         "at": "2026-12-23",
         "indexCount": 39,
-        "recordedCount": 12,
+        "recordedCount": 18,
         "leftOut": [
           {
             "path": "samhui2027",
@@ -99,43 +99,19 @@
             "reason": "service or acceptance notice, no reward amount"
           },
           {
-            "path": "mastertrip2026",
-            "reason": "detail page not read in this pass; split to a follow-up issue"
-          },
-          {
-            "path": "upitram",
-            "reason": "detail page not read in this pass; split to a follow-up issue"
-          },
-          {
-            "path": "wingwah2612",
-            "reason": "detail page not read in this pass; split to a follow-up issue"
-          },
-          {
-            "path": "tbklook2026",
-            "reason": "detail page not read in this pass; split to a follow-up issue"
-          },
-          {
             "path": "amazing-travel-rewards",
-            "reason": "detail page not read in this pass; split to a follow-up issue"
-          },
-          {
-            "path": "chilldate",
-            "reason": "detail page not read in this pass; split to a follow-up issue"
+            "reason": "hub page that repeats card offers already recorded on their own pages (Go Card mobile payment, Amazing Global Rewards) plus UnionPay mainland merchant discounts and hotel perks run by third parties; no single BOC reward to record"
           },
           {
             "path": "mitsui",
-            "reason": "detail page not read in this pass; split to a follow-up issue"
-          },
-          {
-            "path": "mccashback",
-            "reason": "detail page not read in this pass; split to a follow-up issue"
+            "reason": "page is only a third-party link notice to a Mitsui coupon site; it states no BOC card reward"
           },
           {
             "path": "offer_bocpay",
-            "reason": "detail page not read in this pass; split to a follow-up issue"
+            "reason": "BoC Pay+ app merchant offers, not a credit card spending campaign; the listed slug returns 404, real page is /creditcard/promo/offer_bocpay/eng/offer/"
           }
         ],
-        "state": "index read; 12 detail pages read, window and conditions mostly in images or PDFs so they stay unknown"
+        "state": "index read; 18 recorded: detail pages and their public terms PDFs read on 2026-12-23; fields the page or PDF does not state, or only shows in images, stay unknown"
       }
     },
     {

@@ -1037,6 +1037,300 @@
         }
       ],
       "merchant": "AlipayHK"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-trip-com-flights",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/mastertrip2026.html",
+      "title": {
+        "zh-Hans": "Trip.com 机票 3,888 Trip Coins",
+        "zh-Hant": "Trip.com 機票 3,888 Trip Coins",
+        "en": "Trip.com flights: 3,888 Trip Coins"
+      },
+      "summary": {
+        "zh-Hans": "以 BOC Mastercard 经 Apple Pay 订购机票，单笔满 HK$2,000，每阶段可得 3,888 Trip Coins，名额有限。",
+        "zh-Hant": "以 BOC Mastercard 經 Apple Pay 訂購機票，單筆滿 HK$2,000，每階段可得 3,888 Trip Coins，名額有限。",
+        "en": "Book a flight of at least HK$2,000 with a BOC Mastercard via Apple Pay; 3,888 Trip Coins per phase, limited quota."
+      },
+      "reward": {
+        "form": "other",
+        "cap": null,
+        "currency": null,
+        "capNote": "3,888 Trip Coins (about HK$305) once per phase, three phases; quota 7,650 in total"
+      },
+      "minSpend": {
+        "kind": "single",
+        "amount": 2000,
+        "currency": "HKD",
+        "note": "net amount of one flight order"
+      },
+      "registration": {
+        "status": "required",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null,
+        "note": "tap Participate Now in the Trip.com app before booking"
+      },
+      "validFrom": "2026-12-01",
+      "validThrough": "2027-02-28",
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/mastertrip2026/EN.pdf",
+      "quotes": [
+        {
+          "text": "receive 3,888 Trip Coins",
+          "sourceUrl": "https://www.bochk.com/dam/boccreditcard/mastertrip2026/EN.pdf"
+        }
+      ],
+      "category": "travel",
+      "merchant": "Trip.com"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-wing-wah-cny-pudding",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/wingwah2612.html",
+      "title": {
+        "zh-Hans": "荣华饼家新年糕点券 7 折",
+        "zh-Hant": "榮華餅家新年糕點券 7 折",
+        "en": "Wing Wah Cake Shop CNY pudding vouchers 30% off"
+      },
+      "summary": {
+        "zh-Hans": "在指定荣华分店以指定信用卡付款，指定新年糕点券享 7 折，数量有限。",
+        "zh-Hant": "在指定榮華分店以指定信用卡付款，指定新年糕點券享 7 折，數量有限。",
+        "en": "30% off designated CNY pudding vouchers at Wing Wah shops when paying with an eligible BOC card; limited supply."
+      },
+      "reward": {
+        "form": "discount-percent",
+        "rate": 0.3,
+        "cap": null,
+        "currency": null
+      },
+      "minSpend": {
+        "kind": "none"
+      },
+      "registration": {
+        "status": "not-required",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": "2026-12-09",
+      "validThrough": "2027-01-07",
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/wingwah2612/WingWah_CNY_2026_TnC_phase1_eng.pdf",
+      "quotes": [
+        {
+          "text": "30% off designated CNY Pudding vouchers",
+          "sourceUrl": "https://www.bochk.com/dam/boccreditcard/wingwah2612/WingWah_CNY_2026_TnC_phase1_eng.pdf"
+        }
+      ],
+      "merchant": "Hong Kong Wing Wah Cake Shop"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-klook-taobao-world",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/tbklook2026.html",
+      "title": {
+        "zh-Hans": "Klook 优惠码最高减 HK$200",
+        "zh-Hant": "Klook 優惠碼最高減 HK$200",
+        "en": "Klook promo codes: HK$100 or HK$200 off"
+      },
+      "summary": {
+        "zh-Hans": "BOC 淘宝世界 Mastercard 在 Klook 用优惠码：景点满 HK$800 减 HK$100，酒店满 HK$1,000 减 HK$200，名额有限。",
+        "zh-Hant": "BOC 淘寶世界 Mastercard 在 Klook 用優惠碼：景點滿 HK$800 減 HK$100，酒店滿 HK$1,000 減 HK$200，名額有限。",
+        "en": "BOC Taobao World Mastercard on Klook: HK$100 off over HK$800 on attractions, HK$200 off over HK$1,000 on hotels; limited quota."
+      },
+      "reward": {
+        "form": "discount-amount",
+        "cap": 200,
+        "currency": "HKD",
+        "capNote": "HK$100 off attractions and HK$200 off hotels, each once a month"
+      },
+      "minSpend": {
+        "kind": "single",
+        "amount": 800,
+        "currency": "HKD",
+        "note": "HK$800 for the attractions code, HK$1,000 for the hotel code"
+      },
+      "registration": {
+        "status": "required",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null,
+        "note": "Klook member account and the promo code at checkout"
+      },
+      "validFrom": "2026-07-01",
+      "validThrough": "2026-12-31",
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/tbklook2026/Klook_TnC_EN.pdf",
+      "quotes": [
+        {
+          "text": "Enjoy HK$100 off",
+          "sourceUrl": "https://www.bochk.com/dam/boccreditcard/tbklook2026/Klook_TnC_EN.pdf"
+        },
+        {
+          "text": "Enjoy HK$200 off",
+          "sourceUrl": "https://www.bochk.com/dam/boccreditcard/tbklook2026/Klook_TnC_EN.pdf"
+        }
+      ],
+      "merchant": "Klook"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-chill-date",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/chilldate.html",
+      "title": {
+        "zh-Hans": "Chill Date 活动门票换领",
+        "zh-Hant": "Chill Date 活動門票換領",
+        "en": "Chill Date event tickets with the BOC Chill Card"
+      },
+      "summary": {
+        "zh-Hans": "先抢活动票，再以 BOC Chill Card 签账满 HK$1,000 或以上，可免费享用该活动；仅限 Chill Card。",
+        "zh-Hant": "先搶活動票，再以 BOC Chill Card 簽賬滿 HK$1,000 或以上，可免費享用該活動；僅限 Chill Card。",
+        "en": "Grab an event ticket, then spend HK$1,000 or more on the BOC Chill Card within 2 months of the event to enjoy it free; Chill Card only."
+      },
+      "reward": {
+        "form": "voucher",
+        "cap": null,
+        "currency": null,
+        "capNote": "free event place; some events need HK$1,500"
+      },
+      "minSpend": {
+        "kind": "single",
+        "amount": 1000,
+        "currency": "HKD",
+        "note": "per event ticket, within 2 months after the event date; some events HK$1,500"
+      },
+      "registration": {
+        "status": "required",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null,
+        "note": "tickets are sold through HK Ticketing; a new account is needed"
+      },
+      "validFrom": null,
+      "validThrough": null,
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/chillcard/chilldate/ChillDateDec_tnc_en.pdf",
+      "quotes": [
+        {
+          "text": "Enjoy《 Avengers: Doomsday 》 Movie for free!",
+          "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/chilldate.html"
+        }
+      ],
+      "category": "entertainment"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-unionpay-tram",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/upitram.html",
+      "title": {
+        "zh-Hans": "BOC 银联信用卡乘电车优惠",
+        "zh-Hant": "BOC 銀聯信用卡乘電車優惠",
+        "en": "Tram rides on the BOC UnionPay Credit Card"
+      },
+      "summary": {
+        "zh-Hans": "页面只有标题和图片，回赠、期限和条款未能读取，记为未知。",
+        "zh-Hant": "頁面只有標題和圖片，回贈、期限和條款未能讀取，記為未知。",
+        "en": "The page shows only a title and a banner image; reward, period and terms could not be read and are recorded as unknown."
+      },
+      "reward": {
+        "form": "unknown",
+        "cap": null,
+        "currency": null
+      },
+      "minSpend": {
+        "kind": "unknown"
+      },
+      "registration": {
+        "status": "unknown",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": null,
+      "validThrough": null,
+      "termsUrl": null,
+      "quotes": [],
+      "category": "transport"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-mastercard-travel-rewards",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/mccashback.html",
+      "title": {
+        "zh-Hans": "Mastercard Travel Rewards（World Mastercard）",
+        "zh-Hant": "Mastercard Travel Rewards（World Mastercard）",
+        "en": "Mastercard Travel Rewards for BOC World Mastercard"
+      },
+      "summary": {
+        "zh-Hans": "仅限 BOC World Mastercard，回赠细节在 Mastercard 的网站，本页未列明，记为未知。",
+        "zh-Hant": "僅限 BOC World Mastercard，回贈細節在 Mastercard 的網站，本頁未列明，記為未知。",
+        "en": "BOC World Mastercard only; rebate details sit on Mastercard's own site and are not stated on the BOC page, so they are recorded as unknown."
+      },
+      "reward": {
+        "form": "unknown",
+        "cap": null,
+        "currency": null
+      },
+      "minSpend": {
+        "kind": "unknown"
+      },
+      "registration": {
+        "status": "unknown",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null,
+        "note": "enrolment in the Mastercard programme is mentioned in the terms"
+      },
+      "validFrom": null,
+      "validThrough": null,
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/cbc_pdf/mc_cashback_tnc_e.pdf",
+      "quotes": [],
+      "category": "travel"
     }
   ]
 }
