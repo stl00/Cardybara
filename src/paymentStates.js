@@ -1,5 +1,6 @@
 import {cardDue,latestDueField,latestNoPayment} from './agentData.js';
 import {walletDay} from './personalBenefits.js';
+import {fieldReason} from './fieldReason.js';
 
 // Everything the payment assistant says about a bill is decided here, so the honesty rules
 // (unknown is not zero, a missing year comes only from the read day, old readings are labelled) can be tested without a browser.
@@ -80,7 +81,7 @@ export function paymentItem(card,marks=[],asOf=walletDay()){
  else if(cycle)state='due';
  else state='unknown'; // Amounts without a due date still cannot say when to pay.
  const soon=state==='due'&&days<=SOON_DAYS;
- return {card,key,cycle,state,soon,days,stale,readAt,autopay:autopayOn?'on':card.autopay==='off'?'off':'unknown',autopayOld:autopayOn&&isOld(oldestReading(card,['autopay'],asOf)),handled:state!=='nothing_billed'&&(isHandled(key,marks,asOf)||!!legacyKey&&isHandled(legacyKey,marks,asOf)),legacyKey,canMark:!!key&&state!=='nothing_billed'};
+ return {card,key,cycle,state,soon,days,stale,readAt,autopay:autopayOn?'on':card.autopay==='off'?'off':'unknown',autopayOld:autopayOn&&isOld(oldestReading(card,['autopay'],asOf)),handled:state!=='nothing_billed'&&(isHandled(key,marks,asOf)||!!legacyKey&&isHandled(legacyKey,marks,asOf)),legacyKey,dueReason:state==='unknown'?fieldReason(card,'due').reason:null,canMark:!!key&&state!=='nothing_billed'};
 }
 
 /** The one tag a wallet tile may show: an overdue bill, else its due date, else nothing. A handled bill shows nothing. */
