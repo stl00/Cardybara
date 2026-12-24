@@ -61,7 +61,7 @@ export async function runCloudTurn({history=[],memory={},question,context,signal
    signal?.throwIfAborted();
    onProgress({phase:'tool',name:call.function.name});
    const isPoints=!!points&&POINTS_TOOLS.includes(call.function.name);
-   try{results[call.id]=await runWalletToolAsync(call,isPoints?points:{...local,trip,signal});}catch{throw Error('model_failed');}
+   try{results[call.id]=await runWalletToolAsync(call,isPoints?points:{...local,question,trip,signal});}catch{throw Error('model_failed');}
    // A points lookup over many cards can outgrow one result. The gateway answers that with "narrow it" (#709) when it
    // runs these tools; sent from here as it is, it would be refused and fail the turn.
    if(isPoints&&!validToolResult(results[call.id]))results[call.id]={tool:call.function.name,error:'result_too_large',note:RESULT_TOO_LARGE};
