@@ -29,7 +29,11 @@ function sandbox(t,values=[LONG,TAIL,TEXT],prefix=''){
  commit('README.md','clean\n');
  return {dir,repo,needles,git,commit,push};
 }
-const refused=(r,file)=>{assert.notEqual(r.status,0,r.stderr);assert.match(r.stderr,new RegExp(file));for(const value of [LONG,TAIL,TEXT])assert.equal(r.stderr.includes(value),false,'message must not repeat a value');};
+const refused=(r,file)=>{assert.notEqual(r.status,0,r.stderr);assert.match(r.stderr,new RegExp(file));
+ // The hook prints a 12-character commit id. It is random hex and now and then contains a short value by chance.
+ // A commit id is not a value, so drop those before checking what the message repeats.
+ const message=r.stderr.replace(/\b[0-9a-f]{12}\b/g,'<sha>');
+ for(const value of [LONG,TAIL,TEXT])assert.equal(message.includes(value),false,'message must not repeat a value');};
 test('the hook ships executable and clean pushes pass',t=>{
  assert.ok(statSync(path.join(hook,'pre-push')).mode&0o100);
  const s=sandbox(t),r=s.push();assert.equal(r.status,0,r.stderr);assert.match(r.stdout+r.stderr,/PASS: owner private value scan/);
