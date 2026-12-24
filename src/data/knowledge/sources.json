@@ -3659,5 +3659,68 @@
     "title": "Amex HK · Two-For-One Dining Experience",
     "checkedAt": "2026-12-22",
     "authority": "official"
+  },
+  {
+    "id": "boc-cheers-tnc",
+    "url": "https://www.bochk.com/dam/boccreditcard/cheers_TnC_TC.pdf",
+    "title": "中银香港 · Cheers Card 推广条款（中文）",
+    "checkedAt": "2026-12-24",
+    "authority": "official"
+  },
+  {
+    "id": "boc-cheers-page",
+    "url": "https://www.bochk.com/dam/boccreditcard/cheerscard/eng/index.html",
+    "title": "中银香港 · Cheers Card 产品页",
+    "checkedAt": "2026-12-24",
+    "authority": "official"
+  },
+  {
+    "id": "boc-kfs",
+    "url": "https://www.bochk.com/creditcard/bocci/agt/key_facts_statement_eng.pdf",
+    "title": "中银香港 · 信用卡 Key Facts Statement",
+    "checkedAt": "2026-12-24",
+    "authority": "official"
+  },
+  {
+    "id": "mox-credit-page",
+    "url": "https://mox.com/features/mox-credit/",
+    "title": "Mox · Mox Credit 产品页",
+    "checkedAt": "2026-12-24",
+    "authority": "official"
+  },
+  {
+    "id": "mox-credit-kfs",
+    "url": "https://mox.com/static/251106_Mox_Credit_Key_Facts_Statement.pdf",
+    "title": "Mox · Mox Credit Key Facts Statement",
+    "checkedAt": "2026-12-24",
+    "authority": "official"
+  },
+  {
+    "id": "hase-enjoy-page",
+    "url": "https://www.hangseng.com/en-hk/personal/cards/products/co-branded/enjoy-card/",
+    "title": "恒生 · enJoy 卡产品页",
+    "checkedAt": "2026-12-24",
+    "authority": "official"
+  },
+  {
+    "id": "hase-kfs",
+    "url": "https://www.hangseng.com/content/dam/hase/config/personal/cards/pdfs/en_HK/terms_enjoy_eng.pdf",
+    "title": "恒生 · 信用卡 Key Facts Statement",
+    "checkedAt": "2026-12-24",
+    "authority": "official"
+  },
+  {
+    "id": "citi-pm-page",
+    "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+    "title": "花旗香港 · PremierMiles 产品页",
+    "checkedAt": "2026-12-24",
+    "authority": "official"
+  },
+  {
+    "id": "citi-kfs",
+    "url": "https://www.citibank.com.hk/english/credit-cards/pdf/fee-schedule.pdf",
+    "title": "花旗香港 · 信用卡 Key Facts Statement 与收费表",
+    "checkedAt": "2026-12-24",
+    "authority": "official"
   }
 ]
