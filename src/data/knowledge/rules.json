@@ -277563,6 +277563,18 @@
         {
           "sourceId": "card-bilt-us-bilt-blue-card-terms",
           "text": "excluding any Bilt Housing Payments made with your Bilt Card"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card",
+          "text": "If you do not meet the minimum 25% of your housing payment, you’ll earn 250 points."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card",
+          "text": "The 5-transaction monthly minimum was a requirement of the original Bilt Card and does not apply to any Bilt Card 2.0"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card",
+          "text": "All three cards have no transaction fee on rent, mortgage and HOA"
         }
       ]
     },
@@ -277796,6 +277808,18 @@
         {
           "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
           "text": "excluding any Bilt Housing Payments made with your Bilt Card"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card",
+          "text": "If you do not meet the minimum 25% of your housing payment, you’ll earn 250 points."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card",
+          "text": "The 5-transaction monthly minimum was a requirement of the original Bilt Card and does not apply to any Bilt Card 2.0"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card",
+          "text": "All three cards have no transaction fee on rent, mortgage and HOA"
         }
       ]
     },
@@ -278029,6 +278053,18 @@
         {
           "sourceId": "card-bilt-us-bilt-palladium-card-terms",
           "text": "excluding any Bilt Housing Payments made with your Bilt Card"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card",
+          "text": "If you do not meet the minimum 25% of your housing payment, you’ll earn 250 points."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card",
+          "text": "The 5-transaction monthly minimum was a requirement of the original Bilt Card and does not apply to any Bilt Card 2.0"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card",
+          "text": "All three cards have no transaction fee on rent, mortgage and HOA"
         }
       ]
     },
