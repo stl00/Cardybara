@@ -8,7 +8,13 @@ import {matchCardProduct} from './productCatalog.js';
 import {queryCredits} from './creditQuery.js';
 import {resolveTripDates,isRealDate} from './tripDates.js';
 import {valuationFor,resolvePointValue} from './pointValues.js';
-export const PURCHASE_CATEGORIES=['dining','supermarket','wholesale','gas','ev-charging','online-retail','drugstore','flight','hotel','vacation-rental','car-rental','transit','streaming','entertainment','travel','utilities','telecom','office','advertising','shipping','fitness','other'];
+export const PURCHASE_CATEGORIES=['dining','supermarket','wholesale','gas','ev-charging','online-retail','drugstore','flight','hotel','vacation-rental','car-rental','transit','streaming','entertainment','travel','utilities','telecom','office','advertising','shipping','fitness','housing','other'];
+// Rent, a mortgage or HOA dues billed with them. Never priced at a card's everyday rate (#1384): the payment goes through a
+// landlord or servicer whose card acceptance and fee are unknown, and Bilt's housing earning has its own rule.
+const HOUSING_WORDS=/房租|租金|交租|付租|租房|房贷|房貸|按揭|月供|供楼|供樓|物业费|物業費|管理费|管理費|\b(?:rent|rents|mortgages?|hoa|landlord|housing payments?)\b/i;
+// A rented car, tool or dress is a rental, not a housing payment.
+const NOT_HOUSING=/租车|租車|租设备|租設備|租衣|租赁车|租賃車|rent(?:ing|s)?\s+(?:a|an|the|my)?\s*(?:car|cars|truck|van|bike|scooter|equipment|tools?|dress|gown|suit|tux|movie|jet|boat|rv|camper)\b|rent the runway|rent-a-|car rentals?|equipment rentals?|rental cars?|\bhertz\b|\bavis\b|\benterprise rent/i;
+export function looksLikeHousing(...texts){const t=norm(texts.filter(Boolean).join(' \n '));return !!t&&HOUSING_WORDS.test(t)&&!NOT_HOUSING.test(t);}
 export const PURCHASE_CHANNELS=['direct','portal','wallet'];
 const MAX_ROWS=8;
 const CREDIT_USE={dining:'dining',supermarket:'shopping',wholesale:'shopping','online-retail':'shopping',drugstore:'shopping',flight:'airline',hotel:'hotel','vacation-rental':'hotel','car-rental':'travel',transit:'ride-share',travel:'travel',streaming:'entertainment',entertainment:'entertainment',fitness:'fitness'};
@@ -223,12 +229,13 @@ function decide(purchase,context,values){
  }
  return {rows,excluded,unclassified:[...new Set(unclassified)],...compare(rows,values,purchase.currency)};
 }
-function resolvePurchase(raw,day){
+function resolvePurchase(raw,day,question){
  const assumptions=[],groups=merchantGroupsFor(raw.merchant);
  let date=day;
  if(raw.when){const when=resolveTripDates(raw.when,day);if(!when.ok)return {needsDates:true,reason:when.reason};date=when.start;}
  let category=raw.category||null;
  if(!category&&groups.length){category=data.merchantGroups[groups[0]].category;assumptions.push('category-from-merchant');}
+ if((!category||category==='other')&&looksLikeHousing(raw.merchant,question)){category='housing';assumptions.push('category-housing-from-words');}
  if(!category){category='other';assumptions.push('category-unknown-base-rates-used');}
  if(!raw.channel)assumptions.push('channel-assumed-direct');
  if(!raw.country)assumptions.push('country-assumed-domestic-for-each-card');
@@ -250,16 +257,27 @@ function netAfterFee(row,percent){
  return fee==null||gross==null?null:round2(gross-fee);
 }
 const whoLeads=d=>d.lead?.row||null;
+const HOUSING_NOTE='A housing payment (rent, a mortgage, HOA dues billed with them) is not priced at any card\'s everyday rate. No multiplier, points total or cash-back amount is given for it and none may be stated or calculated. For a card with housingRule, the points depend on the card\'s rewards option and the everyday spend in the billing cycle: say so and point to that housing-points rule (get_card_rules or find_benefits shows it); do not give a rate or a total. For every other card, whether the landlord or servicer accepts cards, and any fee, are unknown: say there is no confirmed reward, not zero.';
+/** Rent and mortgage payments: no everyday rate, no confirmed reward, for any card (#1384). */
+function housingResult(purchase,assumptions,cards,day){
+ const perCard=cards.map(card=>{
+  const id=matchCardProduct(card).product?.id,rule=id?queryKnowledge({productId:id,asOf:day}).rules.find(r=>r.id===`rule.${id}.housing-points`):null;
+  return rule?{card:card.name,cardRegion:card.region,status:'points-depend-on-rewards-option-and-cycle-spend',housingRule:rule.id}:{card:card.name,cardRegion:card.region,status:'acceptance-and-fee-unknown'};
+ }).sort((a,b)=>Number(!!b.housingRule)-Number(!!a.housingRule)).slice(0,MAX_ROWS);
+ return {tool:'choose_card',today:day,purchase,assumptions,choice:{kind:'none',reason:'housing-not-priced'},housing:{cards:perCard,note:HOUSING_NOTE},rows:[],totalRows:0,otherCurrencyCards:[],pointsAlternatives:[],couldChange:[],excluded:[],unclassifiedRules:[],limits:HOUSING_NOTE};
+}
 /**
  * pointValues are the user's own values from settings. marketDefaults false leaves programmes the user has not valued
  * unvalued, as before #193; tests of the comparison mechanics use it so they don't depend on the valuation table.
  */
-export function chooseCard(raw,{cards,events=[],day,pointValues=[],marketDefaults=true}){
+export function chooseCard(raw,{cards,events=[],day,pointValues=[],marketDefaults=true,question=''}){
  cards=heldCards(cards);
  if(!isRealDate(day))throw TypeError('chooseCard needs the wallet day');
- const resolved=resolvePurchase(raw,day);
+ const resolved=resolvePurchase(raw,day,question);
  if(resolved.needsDates)return {tool:'choose_card',today:day,needsDates:true,reason:resolved.reason,instruction:'The date phrase could not be resolved. Answer for today or ask for the date; do not guess it.'};
- const {purchase,assumptions}=resolved,values={stated:raw.pointValues||null,overrides:Array.isArray(pointValues)?pointValues:[],marketDefaults},context={cards,events,day};
+ const {purchase,assumptions}=resolved;
+ if(purchase.category==='housing')return housingResult(purchase,assumptions,cards,day);
+ const values={stated:raw.pointValues||null,overrides:Array.isArray(pointValues)?pointValues:[],marketDefaults},context={cards,events,day};
  // With cards billed in several currencies and no place or currency given, each currency is its own answer.
  const currencies=[...new Set(cards.filter(c=>matchCardProduct(c).status==='matched').map(c=>c.currency))];
  if(!purchase.country&&!purchase.currency&&currencies.length>1){

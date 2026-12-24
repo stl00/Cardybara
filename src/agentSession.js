@@ -94,7 +94,7 @@ export async function runAgentTurn({history,question,context,request,memory={},o
    signal?.throwIfAborted();
    const isRemote=!!remoteTools?.has(call.function.name);
    if(isRemote)validateToolCall(call);
-   const start=Date.now(),full=isRemote?replayed.results[call.id]:await runWalletToolAsync(call,{...context,trip:state.trip,signal}),args=JSON.parse(call.function.arguments||'{}');tools.push(call.function.name);
+   const start=Date.now(),full=isRemote?replayed.results[call.id]:await runWalletToolAsync(call,{...context,question,trip:state.trip,signal}),args=JSON.parse(call.function.arguments||'{}');tools.push(call.function.name);
    // #709: a result longer than one chat message fails the next model request and with it the whole turn. The model is
    // told to narrow the lookup instead; the oversized result is neither sent nor used as evidence.
    const fullChars=JSON.stringify(full).length,tooLarge=fullChars>MAX_MESSAGE_CHARS;
