@@ -5,6 +5,7 @@ import {runAlerts} from './alerts.js';
 import {runWeeklyReport} from './weekly.js';
 import {sendDuePushes,CRON as PUSH_CRON} from './push.js';
 import {purgeExpired} from './purge.js';
+import {purgeOAuth} from './oauth.js';
 const ALERT_CRON='7 * * * *';
 export {UsageLedger} from './gateway.js';
 // `scheduled` runs the hourly alert check (alerts.js), the weekly report that posts once per ISO week (weekly.js) and the purge of expired account rows (purge.js), and sends due Web
@@ -13,6 +14,6 @@ export default {fetch:(request,env,ctx)=>handle(request,env,{waitUntil:p=>ctx.wa
  // Two Cron Triggers (wrangler.jsonc): the hourly alert check and purge, and the push sender every 15 minutes. Without a
  // cron string (tests), all of them.
  const cron=event?.cron;
- if(!cron||cron===ALERT_CRON){ctx.waitUntil(runAlerts(env));ctx.waitUntil(runWeeklyReport(env));ctx.waitUntil(purgeExpired(env));}
+ if(!cron||cron===ALERT_CRON){ctx.waitUntil(runAlerts(env));ctx.waitUntil(runWeeklyReport(env));ctx.waitUntil(purgeExpired(env));ctx.waitUntil(purgeOAuth(env));}
  if(!cron||cron===PUSH_CRON)ctx.waitUntil(sendDuePushes(env));
 }};
