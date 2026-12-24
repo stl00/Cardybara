@@ -20,9 +20,8 @@ function valueSource(card,field){
  const readAt=card.fieldDates?.[key]||null;
  return {source:card.fieldSources?.[key]?.method==='plaid'?'plaid':'bank',readAt};
 }
-// A read reached this card when some field carries a bank or Plaid reading date. A hand entry is not a read.
+// A read reached this card when some field carries a bank or Plaid reading date. A hand entry is not a read, and a Plaid link alone only makes the card automatic.
 function readReached(card){
- if(card.plaid)return true;
  return Object.entries(card.fieldDates||{}).some(([k,date])=>date&&!card.manualBill?.[k]);
 }
 

@@ -54,6 +54,11 @@ test('a Plaid link makes a card automatic; a null Plaid field is not_found',()=>
  assert.equal(reason(card,'due'),'not_found');
  assert.equal(reason(card,'balance'),'value');
 });
+test('a freshly linked Plaid card with no data is not_read_yet for every field',()=>{
+ const card={...base,bank:'Wells Fargo',plaid:{itemId:'i',accountId:'a'}};
+ assert.deepEqual(all(card),{balance:'not_read_yet',statement:'not_read_yet',minimum:'not_read_yet',due:'not_read_yet',autopay:'not_read_yet'});
+});
+
 test('paymentItem exposes why the due date is unknown and changes no state',()=>{
  const item=paymentItem({...base,bank:'Chase',statement:50,fieldDates:{statement:'2026-11-09T10:00:00Z'}},[],asOf);
  assert.equal(item.state,'unknown');assert.equal(item.dueReason,'not_found');
