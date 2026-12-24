@@ -205,6 +205,19 @@ test('a server copy from a newer build writes nothing here and stops sync until 
  assert.equal(server.requests.length,n);
 });
 
+test('an older build meets a server copy with a closed card: reads nothing, writes nothing, 0 PUT (#1322)',async()=>{
+ // The server copy is one format ahead of this build, as a build from before the closed-card fields sees a copy from the new one.
+ const server=fakeServer(),A=device(server);
+ const stamp={value:true,at:'2026-11-04T00:00:00.000Z'};
+ server.revision=3;server.formatVersion=WALLET_FORMAT_VERSION+1;server.updatedAt=1;
+ server.document={formatVersion:WALLET_FORMAT_VERSION+1,cardEdits:{schema:1,edits:{'card-1':{closed:stamp,openedOn:{value:'2024-01-15',at:stamp.at},bonusOn:{value:'2024-04-15',at:stamp.at}}}}};
+ A.set('cardybara-favorites',['keep']);
+ const before=stableJson(await A.read());
+ assert.equal(await A.engine.sync(),'newer');
+ assert.equal(stableJson(await A.read()),before);
+ assert.equal(server.requests.filter(r=>r.method==='PUT').length,0);
+});
+
 test('a signed-out session (401) stops quietly and writes nothing',async()=>{
  const A=device({fetch:async()=>({ok:false,status:401,json:async()=>({})})});
  A.set('cardybara-favorites',['keep']);
