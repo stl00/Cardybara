@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Fingerprint file: URL -> {hash, date} (page text hash and when it was last confirmed) plus lastCheck (last rotation visit).
 // Weekly re-check of knowledge rule sources on an 8-week rotation (#1205, part of #1203).
-//   plan   [--limit 50] [--date YYYY-MM-DD]                     list this week's source URLs
-//   check  --out report.json [--limit 50] [--date D] [--delay-ms 1500]   fetch the planned URLs (signed-out GET) and compare
+//   plan   [--limit 60] [--date YYYY-MM-DD]                     list this week's source URLs
+//   check  --out report.json [--limit 60] [--date D] [--delay-ms 1500]   fetch the planned URLs (signed-out GET) and compare
 //   renew  <report.json>                                        move dates of rules whose sources are all unchanged
 // Outcomes per rule: unchanged | changed | unreadable. Unreadable is never counted as unchanged.
 // A rule without quotes is compared by page fingerprint; with no stored fingerprint yet it is `changed` (reason
@@ -18,7 +18,7 @@ export const PATHS = {
   sources: fileURLToPath(new URL('sources.json', dataDir)),
   fingerprints: fileURLToPath(new URL('source-fingerprints.json', dataDir))
 };
-export const DEFAULTS = {limit: 50, skipDays: 28, renewDays: 90, minChars: 500, timeoutMs: 20000};
+export const DEFAULTS = {limit: 60, skipDays: 28, renewDays: 90, minChars: 500, timeoutMs: 20000};
 const USER_AGENT = 'Mozilla/5.0 (compatible; CardybaraRuleCheck/1.0; +public-pages-only)';
 const LOGIN_PATH = /(^|[/._-])(log-?in|sign-?in|sign-?on|logon|sso|authenticate|auth)([/._?-]|$)/i;
 

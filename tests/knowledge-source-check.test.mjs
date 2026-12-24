@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {addDays, check, fingerprint, groupByUrl, htmlToText, loadData, normalise, plan, readPage, renew} from '../scripts/knowledge-source-check.mjs';
+import {DEFAULTS, addDays, check, fingerprint, groupByUrl, htmlToText, loadData, normalise, plan, readPage, renew} from '../scripts/knowledge-source-check.mjs';
 
 const body = text => `<html><body><main>${text} ${'Filler sentence about the card. '.repeat(30)}</main></body></html>`;
 const rule = (id, sourceIds, reviewAfter, quotes = [], extra = {}) => ({
@@ -39,7 +39,7 @@ test('the 8-week rotation reaches every source URL even when nothing is ever ren
   let date = '2026-12-18';
   for (let week = 0; week < 8; week++) {
     const rows = plan(data, {date});
-    assert.ok(rows.length <= 50);
+    assert.ok(rows.length <= DEFAULTS.limit);
     for (const r of rows) { seen.add(r.url); data.fingerprints[r.url] = {lastCheck: date}; }
     date = addDays(date, 7);
   }
