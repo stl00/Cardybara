@@ -46,7 +46,9 @@
     // above work and the secrets PLAID_CLIENT_ID, PLAID_SECRET and PLAID_TOKEN_KEY are set. PLAID_ENV (not a secret) picks
     // the API host. PLAID_REDIRECT_URI is the OAuth redirect, registered in the Plaid Dashboard.
     "PLAID_ENV": "production",
-    "PLAID_REDIRECT_URI": "https://cardybara-gateway.cardybara.workers.dev/v2/plaid/link"
+    "PLAID_REDIRECT_URI": "https://cardybara-gateway.cardybara.workers.dev/v2/plaid/link",
+    // OAuth for an outside agent (oauth.js, #1397): off. Only "1" turns it on; the owner decides when (epic #1392, #1401).
+    "AGENT_OAUTH": "0"
   },
   // Accounts and Plaid tables (migrations 0001-0003, applied remotely 2026-11-17). The id is not a secret.
   "d1_databases": [{"binding": "DB", "database_name": "cardybara-accounts", "database_id": "ab23fecf-a63c-4e0b-8425-ff7588115eb8", "migrations_dir": "migrations"}],
@@ -90,7 +92,8 @@
         "MAX_BODY_BYTES": "262144",
         "WALLET_MAX_BYTES": "524288",
         // Local only: no ACCOUNT_SECRET needed (LOCAL_DEV=1 falls back to a fixed key).
-        "ACCOUNT_EMAIL_FROM": "Cardybara <no-reply@cardybara.localhost>"
+        "ACCOUNT_EMAIL_FROM": "Cardybara <no-reply@cardybara.localhost>",
+        "AGENT_OAUTH": "1"
         // Plaid Sandbox: PLAID_CLIENT_ID, PLAID_SECRET and PLAID_ENV come only from gateway/.env, which
         // `plaid keys write --env sandbox --gitignore` builds from gateway/.env.example (never typed, never committed).
         // PLAID_TOKEN_KEY falls back to a fixed local key. No webhooks locally (no public https URL): the Sync button pulls.
