@@ -24,6 +24,7 @@ import * as accounts from './accounts.js';
 import * as passkeys from './passkeys.js';
 import * as plaid from './plaid.js';
 import {linkPage} from './plaidPage.js';
+import * as oauth from './oauth.js';
 import {versionInfo} from './release.js';
 import {readRecipes} from './recipes.js';
 import {HEALTH_PATH,MAX_HEALTH_BYTES,healthProblems} from '../../extension-next/health-core.js';
@@ -46,6 +47,11 @@ export const ROUTES={chat:'/v1/chat/completions',agent:'/v1/chat',invite:'/v1/in
  // Plaid-linked credit cards (plaid.js, PLAID_PLAN.md). The link page, its token/complete/exit calls and the webhook are
  // public routes (no extension Origin): the page is the Worker's own origin, the webhook is Plaid's servers.
  plaidLink:'/v2/plaid/link',plaidLinkToken:'/v2/plaid/link/token',plaidLinkComplete:'/v2/plaid/link/complete',plaidLinkExit:'/v2/plaid/link/exit',
+ // OAuth for an outside agent (oauth.js, #1397): metadata, registration, the consent page and its answer, tokens; the user's
+ // list of connected agents. All answer 404 unless AGENT_OAUTH=1; the user's list and revoke work either way.
+ oauthServer:'/.well-known/oauth-authorization-server',oauthResource:'/.well-known/oauth-protected-resource',oauthResourceMcp:'/.well-known/oauth-protected-resource'+oauth.MCP_PATH,
+ oauthRegister:'/v2/oauth/register',oauthAuthorize:'/v2/oauth/authorize',oauthToken:'/v2/oauth/token',oauthRevoke:'/v2/oauth/revoke',agentGrant:'/v2/agent/grant',
+ agents:'/v2/account/agents',agentRevoke:'/v2/account/agents/revoke',
  plaidCards:'/v2/plaid/cards',plaidTransactions:'/v2/plaid/transactions',plaidRefresh:'/v2/plaid/refresh',plaidItem:'/v2/plaid/item',plaidWebhook:'/v2/plaid/webhook'};
 const FIELDS=['model','messages','tools','tool_choice','max_tokens','temperature','response_format'];
 const ROLES=new Set(['system','user','assistant','tool']);
@@ -60,7 +66,7 @@ export const ERRORS={
  turn_invalid:400,turn_expired:409,agent_unavailable:503,push_unavailable:503,
  // Accounts (#412). Unknown email and wrong password are both invalid_credentials.
  weak_password:400,code_invalid:400,code_expired:400,invalid_credentials:401,unauthorized:401,email_unverified:403,
- stale_revision:409,invalid_document:422,passkey_invalid:401,challenge_expired:400,passkey_unavailable:503,account_locked:429,too_many_codes:429,mail_failed:502,account_unavailable:503,
+ insufficient_scope:403,stale_revision:409,invalid_document:422,passkey_invalid:401,challenge_expired:400,passkey_unavailable:503,account_locked:429,too_many_codes:429,mail_failed:502,account_unavailable:503,
  // Plaid (plaid.js).
  plaid_unavailable:503,plaid_error:502,plaid_limit:429,link_expired:410,item_not_found:404,webhook_invalid:401,
 };
@@ -447,7 +453,69 @@ const plaidOp=op=>args=>op({...args,now:args.clock,deferLog:args.ctx.deferLog});
 const deleteAccountWithPlaid=args=>accounts.deleteAccount({...args,beforeDelete:async userId=>{
  const r=await plaid.removeAllItems({env:args.env,fetch:args.fetch,audit:args.audit,now:args.clock},userId);
  if(r.failed)args.audit.plaidRemoveFailed=r.failed;
+ await oauth.deleteUserAgents(args.env,userId);
 }});
+const revokeAgents=args=>userId=>oauth.deleteUserAgents(args.env,userId);
+/** GET /v2/account/export also lists the agents the user connected (names, scopes, times; never a token or hash). */
+const exportWithAgents=async args=>{
+ const r=await accounts.exportAccount(args);
+ r.body.agents=await oauth.listGrantsSafe(args.env,args.audit.userId);
+ return r;
+};
+/** GET /v2/account/agents and POST /v2/account/agents/revoke: the signed-in user's own connected agents. Work with the switch off too. */
+const listAgents=async({env,token,now,audit})=>{
+ const {userId}=await accounts.session(env,token,accounts.sec(now),audit);
+ return {status:200,body:{agents:await oauth.listGrantsSafe(env,userId)}};
+};
+const revokeAgent=async({env,body:b,token,now,audit})=>{
+ const {userId}=await accounts.session(env,token,accounts.sec(now),audit);
+ if(!b||typeof b!=='object'||Array.isArray(b)||Object.keys(b).length!==1||!('id' in b))throw new accounts.AccountError('bad_request');
+ return oauth.revokeOwnGrant({env,userId,id:b.id});
+};
+// OAuth routes (oauth.js). Public (the agent has no extension Origin), rate limited per client, 404 while AGENT_OAUTH is off.
+// Token answers follow RFC 6749: {error, error_description}; account refusals keep the gateway's {error:{code}}.
+const OAUTH_HEADERS={'Cache-Control':'no-store',Pragma:'no-cache','X-Content-Type-Options':'nosniff'};
+function oauthRoute(op,{body=null,sameOrigin=false,agent=false}={}){
+ return async ctx=>{
+  if(!oauth.oauthEnabled(ctx.env))throw new Refusal('not_found');
+  if(!accounts.accountsConfigured(ctx.env))throw new Refusal('account_unavailable');
+  if(sameOrigin&&ctx.request.headers.get('Origin')!==ctx.url.origin)throw new Refusal('origin_forbidden');
+  let input=null;
+  if(body==='json')input=await readJson(ctx,8192);
+  else if(body==='form'){
+   if(!/^application\/x-www-form-urlencoded(\s*;|$)/i.test(ctx.request.headers.get('Content-Type')||''))throw new Refusal('unsupported_media_type');
+   try{input=new URLSearchParams(await readLimited(ctx.request,8192));}catch(e){throw new Refusal(e.message==='too_large'?'too_large':'bad_request');}
+  }
+  const audit={};
+  try{
+   const r=await op({env:ctx.env,body:input,now:ctx.now(),origin:ctx.url.origin,audit,agentToken:oauth.agentBearer(ctx.request)});
+   return respond(r.status,r.body,{...OAUTH_HEADERS});
+  }catch(e){
+   if(e instanceof oauth.OAuthError){ctx.record.error=e.message;return respond(e.status,{error:e.message,...(e.description?{error_description:e.description}:{})},{...OAUTH_HEADERS});}
+   if(e instanceof accounts.AccountError){
+    ctx.record.error=e.message;
+    const retry=Number.isInteger(e.extra?.retryAfter)?{retryAfter:e.extra.retryAfter}:{};
+    const challenge=agent&&(e.message==='unauthorized'||e.message==='insufficient_scope')?{'WWW-Authenticate':`Bearer resource_metadata="${ctx.url.origin}${ROUTES.oauthResourceMcp}"`}:{};
+    return respond(ERRORS[e.message]||400,{error:{code:e.message,...retry}},{...OAUTH_HEADERS,...challenge,...(retry.retryAfter?{'Retry-After':String(retry.retryAfter)}:{})});
+   }
+   throw e;
+  }finally{
+   if(audit.userId)ctx.record.user=await accounts.logUserHash(ctx.env,audit.userId);
+  }
+ };
+}
+/** The two metadata documents (RFC 8414, RFC 9728): public, no storage. */
+const oauthDoc=make=>async ctx=>{
+ if(!oauth.oauthEnabled(ctx.env))throw new Refusal('not_found');
+ return respond(200,make(ctx.url.origin),{'Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff'});
+};
+/** GET /v2/oauth/authorize: the consent screen (HTML, its own CSP). A request with a fault in it goes back to the agent's registered redirect. */
+async function oauthPageRoute(ctx){
+ const lang=oauth.pageLanguage(ctx.request.headers.get('Accept-Language'));
+ const page=!oauth.oauthEnabled(ctx.env)?oauth.disabledPage(lang):!accounts.accountsConfigured(ctx.env)?oauth.disabledPage(lang):
+  await oauth.authorizePage({env:ctx.env,params:ctx.url.searchParams,origin:ctx.url.origin,acceptLanguage:ctx.request.headers.get('Accept-Language')});
+ return new Response(page.html,{status:page.status,headers:page.headers});
+}
 /** GET /v2/plaid/link: the Link page (plaidPage.js). 503 until Plaid is set up. */
 async function plaidPageRoute(ctx){
  if(!plaid.plaidConfigured(ctx.env))throw new Refusal('plaid_unavailable');
@@ -502,11 +570,13 @@ export const ROUTE_TABLE=[
  {path:ROUTES.session,name:'account_session',method:'DELETE',handler:accountRoute(accounts.signOut,{body:false})},
  {path:ROUTES.sessionRenew,name:'account_session_renew',method:'POST',handler:accountRoute(accounts.renewSession,{body:false})},
  {path:ROUTES.forgot,name:'account_forgot',method:'POST',handler:accountRoute(accounts.forgotPassword)},
- {path:ROUTES.reset,name:'account_reset',method:'POST',handler:accountRoute(accounts.resetPassword)},
- {path:ROUTES.password,name:'account_password',method:'POST',handler:accountRoute(accounts.changePassword)},
+ {path:ROUTES.reset,name:'account_reset',method:'POST',handler:accountRoute(args=>accounts.resetPassword({...args,revokeAgents:revokeAgents(args)}))},
+ {path:ROUTES.password,name:'account_password',method:'POST',handler:accountRoute(args=>accounts.changePassword({...args,revokeAgents:revokeAgents(args)}))},
  {path:ROUTES.wallet,name:'account_wallet',method:'GET',handler:accountRoute(accounts.getWallet,{body:false})},
  {path:ROUTES.wallet,name:'account_wallet',method:'PUT',handler:accountRoute(accounts.putWallet)},
- {path:ROUTES.export,name:'account_export',method:'GET',handler:accountRoute(accounts.exportAccount,{body:false})},
+ {path:ROUTES.export,name:'account_export',method:'GET',handler:accountRoute(exportWithAgents,{body:false})},
+ {path:ROUTES.agents,name:'account_agents',method:'GET',handler:accountRoute(listAgents,{body:false})},
+ {path:ROUTES.agentRevoke,name:'account_agent_revoke',method:'POST',handler:accountRoute(revokeAgent)},
  {path:ROUTES.account,name:'account',method:'DELETE',handler:accountRoute(deleteAccountWithPlaid)},
  {path:ROUTES.passkeyStatus,name:'passkey_status',method:'GET',handler:accountRoute(passkeys.status,{body:false})},
  {path:ROUTES.passkeyRegisterOptions,name:'passkey_register_options',method:'POST',handler:accountRoute(passkeys.registerOptions)},
@@ -515,6 +585,16 @@ export const ROUTE_TABLE=[
  {path:ROUTES.passkeyLoginVerify,name:'passkey_login_verify',method:'POST',handler:accountRoute(passkeys.loginVerify)},
  {path:ROUTES.passkeys,name:'passkey_list',method:'GET',handler:accountRoute(passkeys.list,{body:false})},
  {path:ROUTES.passkeys,name:'passkey_remove',method:'DELETE',param:true,handler:accountRoute(passkeys.remove,{body:false})},
+ // OAuth for an outside agent (oauth.js, #1397). Public routes; each answers 404 unless AGENT_OAUTH=1.
+ {path:ROUTES.oauthServer,name:'oauth_server',method:'GET',public:true,limited:true,handler:oauthDoc(oauth.serverMetadata)},
+ {path:ROUTES.oauthResource,name:'oauth_resource',method:'GET',public:true,limited:true,handler:oauthDoc(oauth.resourceMetadata)},
+ {path:ROUTES.oauthResourceMcp,name:'oauth_resource',method:'GET',public:true,limited:true,handler:oauthDoc(oauth.resourceMetadata)},
+ {path:ROUTES.oauthRegister,name:'oauth_register',method:'POST',public:true,limited:true,handler:oauthRoute(oauth.register,{body:'json'})},
+ {path:ROUTES.oauthAuthorize,name:'oauth_authorize_page',method:'GET',public:true,limited:true,handler:oauthPageRoute},
+ {path:ROUTES.oauthAuthorize,name:'oauth_authorize',method:'POST',public:true,limited:true,handler:oauthRoute(oauth.authorize,{body:'json',sameOrigin:true})},
+ {path:ROUTES.oauthToken,name:'oauth_token',method:'POST',public:true,limited:true,handler:oauthRoute(oauth.token,{body:'form'})},
+ {path:ROUTES.oauthRevoke,name:'oauth_revoke',method:'POST',public:true,limited:true,handler:oauthRoute(oauth.revoke,{body:'form'})},
+ {path:ROUTES.agentGrant,name:'agent_grant',method:'GET',public:true,limited:true,handler:oauthRoute(oauth.grantInfo,{agent:true})},
  // Plaid (plaid.js). Signed in, from the extension:
  {path:ROUTES.plaidLink,name:'plaid_link_start',method:'POST',handler:accountRoute(plaidOp(plaid.startLink),{plaid:true})},
  {path:ROUTES.plaidCards,name:'plaid_cards',method:'GET',handler:accountRoute(plaidOp(plaid.listCards),{body:false,plaid:true})},
