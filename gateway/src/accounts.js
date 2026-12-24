@@ -60,7 +60,7 @@ async function hmac(env,text){
  const key=await crypto.subtle.importKey('raw',encoder.encode('cardybara-account-v1:'+secretOf(env)),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  return hex(new Uint8Array(await crypto.subtle.sign('HMAC',key,encoder.encode(text))));
 }
-const sha256=async text=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(text))));
+export const sha256=async text=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(text))));
 export const randomBytes=n=>crypto.getRandomValues(new Uint8Array(n));
 
 export async function hashPassword(password,salt,iterations=PBKDF2_ITERATIONS){
@@ -228,14 +228,23 @@ export async function verify({env,body:b,now:ms}){
 /** POST /v2/account/session {email,password}: sign in. Unknown email and wrong password give the same answer. */
 export async function signIn({env,body:b,now:ms}){
  body(b,['email','password']);
- const email=normalEmail(b.email),now=sec(ms);
- if(typeof b.password!=='string'||b.password.length>PASSWORD_MAX)fail('bad_request');
+ const user=await verifyCredentials({env,email:b.email,password:b.password,now:sec(ms)});
+ return {status:200,body:await newSession(env,user.id,sec(ms))};
+}
+/**
+ * The email-and-password check of sign-in, without issuing a session: the same lockout, the same answers (unknown email
+ * and wrong password are both invalid_credentials), the same unverified refusal. The agent consent screen (oauth.js)
+ * uses it, so a consent attempt counts against the same per-email lockout as a sign-in. now is in seconds.
+ */
+export async function verifyCredentials({env,email:rawEmail,password:pw,now}){
+ const email=normalEmail(rawEmail);
+ if(typeof pw!=='string'||pw.length>PASSWORD_MAX)fail('bad_request');
  await checkLocked(env,email,now);
  const user=await userByEmail(env,email);
- if(!(await passwordMatches(user,b.password))){await recordFailure(env,email,now);fail('invalid_credentials');}
+ if(!(await passwordMatches(user,pw))){await recordFailure(env,email,now);fail('invalid_credentials');}
  if(!user.verified)fail('email_unverified');
  await clearFailures(env,email);
- return {status:200,body:await newSession(env,user.id,now)};
+ return user;
 }
 
 /** DELETE /v2/account/session: signs this session out. */
@@ -278,7 +287,7 @@ export async function forgotPassword({env,body:b,now:ms,audit}){
 }
 
 /** POST /v2/account/password/reset {email,code,password}: new password, every session revoked, a new one issued. */
-export async function resetPassword({env,body:b,now:ms}){
+export async function resetPassword({env,body:b,now:ms,revokeAgents}){
  body(b,['email','code','password']);
  const email=normalEmail(b.email),value=code(b.code),pw=password(b.password),now=sec(ms);
  await useCode(env,email,'reset',value,now);
@@ -288,12 +297,14 @@ export async function resetPassword({env,body:b,now:ms}){
  // The code reached the mailbox, so the email is proven too.
  await run(env.DB,'UPDATE users SET verified = 1 WHERE id = ?',user.id);
  await run(env.DB,'DELETE FROM sessions WHERE user_id = ?',user.id);
+ // Agents the user connected lose their access too (oauth.js, #1397).
+ if(revokeAgents)await revokeAgents(user.id);
  await clearFailures(env,email);
  return {status:200,body:await newSession(env,user.id,now)};
 }
 
 /** POST /v2/account/password {currentPassword,newPassword}: every other session is revoked; this one stays. */
-export async function changePassword({env,body:b,token,now:ms,audit}){
+export async function changePassword({env,body:b,token,now:ms,audit,revokeAgents}){
  const now=sec(ms),{userId,hash}=await session(env,token,now,audit);
  body(b,['currentPassword','newPassword']);
  const pw=password(b.newPassword);
@@ -302,6 +313,7 @@ export async function changePassword({env,body:b,token,now:ms,audit}){
  if(!(await passwordMatches(user,b.currentPassword)))fail('invalid_credentials');
  await setPassword(env,userId,pw);
  await run(env.DB,'DELETE FROM sessions WHERE user_id = ? AND token_hash != ?',userId,hash);
+ if(revokeAgents)await revokeAgents(userId);
  return {status:200,body:{status:'changed'}};
 }
 
