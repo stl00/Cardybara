@@ -1,0 +1,1336 @@
+{
+  "schema": 1,
+  "region": "HK",
+  "asOf": "2026-12-23",
+  "campaigns": [
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": [
+        "hsbc-hk-hk-hsbc-visa-signature-card",
+        "hsbc-hk-hk-hsbc-everymile-card",
+        "hsbc-hk-hk-premier-credit-card",
+        "hsbc-hk-hk-red-credit-card",
+        "hsbc-hk-hk-easy-credit-card",
+        "hsbc-hk-hk-pulse-dual-currency-diamond",
+        "hsbc-hk-hk-visa-gold-card",
+        "hsbc-hk-hk-visa-gold-card-for-students"
+      ],
+      "issuerWide": null,
+      "issuer": "HSBC HK",
+      "sourceUrl": "https://www.redhotoffers.hsbc.com.hk/en/offer/mannings/",
+      "id": "hsbc-hk-2026-winter-mannings",
+      "merchant": "Mannings",
+      "title": {
+        "zh-Hans": "红热冬季奖赏：万宁",
+        "zh-Hant": "紅熱冬季獎賞：萬寧",
+        "en": "Red Hot Winter Rewards - Mannings"
+      },
+      "summary": {
+        "zh-Hans": "在万宁签账可获额外 RewardCash，需先在 Reward+ App 登记。",
+        "zh-Hant": "在萬寧簽賬可獲額外 RewardCash，須先於 Reward+ App 登記。",
+        "en": "Extra RewardCash on Mannings spending; register in the Reward+ app first."
+      },
+      "reward": {
+        "form": "rebate-percent",
+        "rate": 0.05,
+        "cap": 450,
+        "currency": "HKD",
+        "capNote": "up to an extra 450 RewardCash or 7,000 miles; 5% extra Mon-Sun, a further 5% Fri-Sun"
+      },
+      "minSpend": {
+        "kind": "cumulative",
+        "amount": 1000,
+        "currency": "HKD",
+        "note": "also HK$500 net per eligible transaction"
+      },
+      "registration": {
+        "status": "required",
+        "url": "https://www.hsbc.com.hk/credit-cards/rewards/app/",
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": "2026-12-01",
+      "validThrough": "2027-02-28",
+      "termsUrl": "https://www.hsbc.com.hk/media/wbdl4hir/2026-winter-mannings_tnc_en.pdf",
+      "quotes": [
+        {
+          "text": "earn up to an extra $450 RewardCash",
+          "sourceUrl": "https://www.redhotoffers.hsbc.com.hk/en/offer/mannings/"
+        }
+      ]
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": [
+        "hsbc-hk-hk-hsbc-visa-signature-card",
+        "hsbc-hk-hk-hsbc-everymile-card",
+        "hsbc-hk-hk-premier-credit-card",
+        "hsbc-hk-hk-red-credit-card",
+        "hsbc-hk-hk-easy-credit-card",
+        "hsbc-hk-hk-pulse-dual-currency-diamond",
+        "hsbc-hk-hk-visa-gold-card",
+        "hsbc-hk-hk-visa-gold-card-for-students"
+      ],
+      "issuerWide": null,
+      "issuer": "HSBC HK",
+      "sourceUrl": "https://www.redhotoffers.hsbc.com.hk/en/offer/broadway/",
+      "id": "hsbc-hk-2026-winter-broadway",
+      "merchant": "Broadway",
+      "title": {
+        "zh-Hans": "红热冬季奖赏：百老汇",
+        "zh-Hant": "紅熱冬季獎賞：百老匯",
+        "en": "Red Hot Winter Rewards - Broadway"
+      },
+      "summary": {
+        "zh-Hans": "按累计净签账分档获额外 RewardCash 回赠，需先登记。",
+        "zh-Hant": "按累計淨簽賬分檔獲額外 RewardCash 回贈，須先登記。",
+        "en": "Tiered extra RewardCash by accumulated net spending; register first."
+      },
+      "reward": {
+        "form": "rebate-percent",
+        "rate": 0.06,
+        "cap": 900,
+        "currency": "HKD",
+        "capNote": "tiers 3%/4%/6% at HK$3,500/6,000/10,000; page and terms disagree on the 3% tier cap for non-EveryMile cards"
+      },
+      "minSpend": {
+        "kind": "cumulative",
+        "amount": 3500,
+        "currency": "HKD",
+        "note": "lowest tier; HK$500 net per eligible transaction"
+      },
+      "registration": {
+        "status": "required",
+        "url": "https://www.hsbc.com.hk/credit-cards/rewards/app/",
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": "2026-12-01",
+      "validThrough": "2027-02-28",
+      "termsUrl": "https://www.hsbc.com.hk/media/gnklycjj/2025redhotwinterrewards_broadway_tnc_en.pdf",
+      "quotes": [
+        {
+          "text": "earn up to an extra $900 RewardCash",
+          "sourceUrl": "https://www.redhotoffers.hsbc.com.hk/en/offer/broadway/"
+        }
+      ]
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": [
+        "hsbc-hk-hk-hsbc-visa-signature-card",
+        "hsbc-hk-hk-premier-credit-card",
+        "hsbc-hk-hk-red-credit-card",
+        "hsbc-hk-hk-easy-credit-card",
+        "hsbc-hk-hk-pulse-dual-currency-diamond",
+        "hsbc-hk-hk-visa-gold-card",
+        "hsbc-hk-hk-visa-gold-card-for-students"
+      ],
+      "issuerWide": null,
+      "issuer": "HSBC HK",
+      "sourceUrl": "https://www.redhotoffers.hsbc.com.hk/en/offer/winter-delight/",
+      "id": "hsbc-hk-2026-winter-delight-spending",
+      "category": "dining-overseas",
+      "title": {
+        "zh-Hans": "冬日礼遇：本地及海外签账奖赏",
+        "zh-Hant": "冬日禮遇：本地及海外簽賬獎賞",
+        "en": "Winter Delight: local and overseas spending rewards"
+      },
+      "summary": {
+        "zh-Hans": "本地餐饮及海外实体店签账达标可获额外 RewardCash；EveryMile 不适用。",
+        "zh-Hant": "本地餐飲及海外實體店簽賬達標可獲額外 RewardCash；EveryMile 不適用。",
+        "en": "Extra RewardCash on local dining and overseas in-store spending; EveryMile not eligible."
+      },
+      "reward": {
+        "form": "rebate-percent",
+        "rate": 0.05,
+        "cap": 800,
+        "currency": "HKD",
+        "capNote": "basic up to 300 (3% capped 150 at 15,000; 5% capped 300 at 30,000) plus Visa top-up 500 at 58,000"
+      },
+      "minSpend": {
+        "kind": "cumulative",
+        "amount": 15000,
+        "currency": "HKD"
+      },
+      "registration": {
+        "status": "required",
+        "url": "https://www.hsbc.com.hk/credit-cards/rewards/app/",
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": "2026-11-20",
+      "validThrough": "2027-02-28",
+      "termsUrl": "https://www.hsbc.com.hk/media/ujghmp0q/en_tc_2026-hsbc-winter-delight_261119.pdf",
+      "quotes": [
+        {
+          "text": "to earn up to an extra $800 RewardCash",
+          "sourceUrl": "https://www.redhotoffers.hsbc.com.hk/en/offer/winter-delight/"
+        }
+      ]
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "issuer": "HSBC HK",
+      "sourceUrl": "https://www.redhotoffers.hsbc.com.hk/en/offer/winter-delight/",
+      "id": "hsbc-hk-2026-winter-delight-tax",
+      "category": "tax-payment",
+      "title": {
+        "zh-Hans": "冬日礼遇：网上缴税奖赏",
+        "zh-Hant": "冬日禮遇：網上繳稅獎賞",
+        "en": "Winter Delight: online tax payment rewards"
+      },
+      "summary": {
+        "zh-Hans": "网上缴税累计达标可获 RewardCash；适用卡种页面未列明。",
+        "zh-Hant": "網上繳稅累計達標可獲 RewardCash；適用卡種頁面未列明。",
+        "en": "RewardCash for online tax payment by tier; eligible cards not listed on the page."
+      },
+      "reward": {
+        "form": "cash-rebate",
+        "cap": 700,
+        "currency": "HKD",
+        "capNote": "offer 1 up to 400 plus Visa top-up up to 300"
+      },
+      "minSpend": {
+        "kind": "unknown",
+        "note": "summary says HK$15,000 but the tables start at HK$30,000"
+      },
+      "registration": {
+        "status": "required",
+        "url": "https://www.hsbc.com.hk/credit-cards/rewards/app/",
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": "2026-11-20",
+      "validThrough": "2027-02-28",
+      "termsUrl": "https://www.hsbc.com.hk/media/vnqjtyrh/en_tc_2026-hsbc-online-tax-payment_261118.pdf",
+      "quotes": [
+        {
+          "text": "earn up to $700 RewardCash!",
+          "sourceUrl": "https://www.redhotoffers.hsbc.com.hk/en/offer/winter-delight/"
+        }
+      ]
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": [
+        "hsbc-hk-hk-hsbc-visa-signature-card",
+        "hsbc-hk-hk-hsbc-everymile-card",
+        "hsbc-hk-hk-premier-credit-card",
+        "hsbc-hk-hk-red-credit-card",
+        "hsbc-hk-hk-easy-credit-card",
+        "hsbc-hk-hk-pulse-dual-currency-diamond",
+        "hsbc-hk-hk-visa-gold-card",
+        "hsbc-hk-hk-visa-gold-card-for-students"
+      ],
+      "issuerWide": null,
+      "issuer": "HSBC HK",
+      "sourceUrl": "https://www.redhotoffers.hsbc.com.hk/en/offer/red-hot-overseas-spending-rewards/",
+      "id": "hsbc-hk-2026-h2-mainland-china-spending",
+      "category": "mainland-china-spending",
+      "title": {
+        "zh-Hans": "红热消费奖赏：中国内地",
+        "zh-Hant": "紅熱消費獎賞：中國內地",
+        "en": "Red Hot Spending Rewards - Mainland China"
+      },
+      "summary": {
+        "zh-Hans": "内地签账每月达标可获额外 3% RewardCash，每月设上限；需先登记。",
+        "zh-Hant": "內地簽賬每月達標可獲額外 3% RewardCash，每月設上限；須先登記。",
+        "en": "Extra 3% RewardCash on eligible mainland China dining, monthly cap; register first."
+      },
+      "reward": {
+        "form": "rebate-percent",
+        "rate": 0.03,
+        "cap": 480,
+        "currency": "HKD",
+        "capNote": "80 per month, 480 for the period"
+      },
+      "minSpend": {
+        "kind": "cumulative",
+        "amount": 1200,
+        "currency": "HKD",
+        "note": "per month"
+      },
+      "registration": {
+        "status": "required",
+        "url": "https://www.hsbc.com.hk/credit-cards/rewards/app/",
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": "2026-07-01",
+      "validThrough": "2026-12-31",
+      "termsUrl": "https://www.hsbc.com.hk/media/a2xdl2q1/2026redhotspendingrewards_mainlandchina_tnc_en.pdf",
+      "quotes": [
+        {
+          "text": "You can earn a maximum of $80 RewardCash for each month",
+          "sourceUrl": "https://www.redhotoffers.hsbc.com.hk/en/offer/red-hot-overseas-spending-rewards/"
+        }
+      ]
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": [
+        "hsbc-hk-hk-hsbc-visa-signature-card",
+        "hsbc-hk-hk-hsbc-everymile-card",
+        "hsbc-hk-hk-premier-credit-card",
+        "hsbc-hk-hk-red-credit-card",
+        "hsbc-hk-hk-easy-credit-card",
+        "hsbc-hk-hk-pulse-dual-currency-diamond",
+        "hsbc-hk-hk-visa-gold-card",
+        "hsbc-hk-hk-visa-gold-card-for-students"
+      ],
+      "issuerWide": null,
+      "issuer": "HSBC HK",
+      "sourceUrl": "https://www.redhotoffers.hsbc.com.hk/en/offer/festive-dining/",
+      "id": "hsbc-hk-2026-festive-dining",
+      "category": "dining",
+      "title": {
+        "zh-Hans": "红热餐饮特选：节日美食",
+        "zh-Hant": "紅熱餐飲特選：節日美食",
+        "en": "Red Hot Dining Special - Festive Dining"
+      },
+      "summary": {
+        "zh-Hans": "指定餐厅享折扣，最高 52% off；以各商户为准。",
+        "zh-Hant": "指定餐廳享折扣，最高 52% off；以各商戶為準。",
+        "en": "Discounts at designated outlets, up to 52% off; outlet terms apply."
+      },
+      "reward": {
+        "form": "discount-percent",
+        "rate": 0.52,
+        "cap": null,
+        "currency": null,
+        "capNote": "up to; selected outlets only"
+      },
+      "minSpend": {
+        "kind": "unknown"
+      },
+      "registration": {
+        "status": "unknown",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": "2026-11-16",
+      "validThrough": "2027-02-28",
+      "termsUrl": "https://www.hsbc.com.hk/media/1kdclmef/2026festivedining_tnc_en.pdf",
+      "quotes": [
+        {
+          "text": "Up to 52% off",
+          "sourceUrl": "https://www.redhotoffers.hsbc.com.hk/en/offer/festive-dining/"
+        }
+      ]
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": [
+        "hsbc-hk-hk-hsbc-visa-signature-card",
+        "hsbc-hk-hk-premier-credit-card",
+        "hsbc-hk-hk-easy-credit-card",
+        "hsbc-hk-hk-pulse-dual-currency-diamond",
+        "hsbc-hk-hk-visa-gold-card",
+        "hsbc-hk-hk-visa-gold-card-for-students"
+      ],
+      "issuerWide": null,
+      "issuer": "HSBC HK",
+      "sourceUrl": "https://www.redhotoffers.hsbc.com.hk/en/offer/red-hot-rewards-of-your-choice/",
+      "id": "hsbc-hk-2026-rewards-of-your-choice",
+      "category": "multi-category",
+      "title": {
+        "zh-Hans": "红热奖赏自选",
+        "zh-Hant": "紅熱獎賞自選",
+        "en": "Red Hot Rewards of Your Choice"
+      },
+      "summary": {
+        "zh-Hans": "一次登记，自选五类签账额外 RewardCash，最高额外 $2,000；本期登记已截止或有冲突。",
+        "zh-Hant": "一次登記，自選五類簽賬額外 RewardCash，最高額外 $2,000；本期登記已截止或有衝突。",
+        "en": "Choose spending categories once for extra RewardCash, up to an extra $2,000; registration state conflicts on the page."
+      },
+      "reward": {
+        "form": "points-multiple",
+        "multiple": 5,
+        "cap": 2000,
+        "currency": "HKD",
+        "capNote": "extra 5X on top of 1X, on the first HK$100,000 eligible spending"
+      },
+      "minSpend": {
+        "kind": "none"
+      },
+      "registration": {
+        "status": "required",
+        "url": "https://www.hsbc.com.hk/rewards",
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null,
+        "note": "page says registration open until 31 Oct 2026 and also that it is closed; terms say 31 Dec 2025"
+      },
+      "validFrom": "2026-01-01",
+      "validThrough": "2026-12-31",
+      "termsUrl": "https://www.hsbc.com.hk/media/nt2lrdfl/tc_en_2025_2026_ryc.pdf",
+      "quotes": [
+        {
+          "text": "You can receive up to an extra $2,000 RewardCash",
+          "sourceUrl": "https://www.redhotoffers.hsbc.com.hk/en/offer/red-hot-rewards-of-your-choice/"
+        }
+      ]
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": [
+        "hsbc-hk-hk-hsbc-visa-signature-card",
+        "hsbc-hk-hk-hsbc-everymile-card",
+        "hsbc-hk-hk-premier-credit-card",
+        "hsbc-hk-hk-red-credit-card",
+        "hsbc-hk-hk-easy-credit-card",
+        "hsbc-hk-hk-pulse-dual-currency-diamond",
+        "hsbc-hk-hk-visa-gold-card",
+        "hsbc-hk-hk-visa-gold-card-for-students"
+      ],
+      "issuerWide": null,
+      "issuer": "HSBC HK",
+      "sourceUrl": "https://www.redhotoffers.hsbc.com.hk/en/offer/cny-pudding-promotion/",
+      "id": "hsbc-hk-2026-cny-delicacies",
+      "merchant": "MX, Maxim's Chinese Cuisine, Jade Garden, Arome",
+      "title": {
+        "zh-Hans": "红热节日奖赏：新年美点",
+        "zh-Hant": "紅熱節日獎賞：新年美點",
+        "en": "Red Hot Festive Rewards - Chinese New Year delicacies"
+      },
+      "summary": {
+        "zh-Hans": "指定商户新年美点最高 30% off；兑换券另有折扣。",
+        "zh-Hant": "指定商戶新年美點最高 30% off；兌換券另有折扣。",
+        "en": "Up to 30% off selected Chinese New Year items at four merchants; coupon redemption discounts differ."
+      },
+      "reward": {
+        "form": "discount-percent",
+        "rate": 0.3,
+        "cap": null,
+        "currency": null,
+        "capNote": "up to; redemption coupons up to 42%/34%/37%"
+      },
+      "minSpend": {
+        "kind": "unknown"
+      },
+      "registration": {
+        "status": "unknown",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": "2026-12-16",
+      "validThrough": "2027-01-31",
+      "termsUrl": "https://www.hsbc.com.hk/media/html3kgv/2026redhotfestiverewards_chinesenewyeardelicacies_tnc_en.pdf",
+      "quotes": [
+        {
+          "text": "up to 30% off",
+          "sourceUrl": "https://www.redhotoffers.hsbc.com.hk/en/offer/cny-pudding-promotion/"
+        }
+      ]
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-travel-master-overseas",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/mcxb.html",
+      "title": {
+        "zh-Hans": "海外签账现金回赠最高 $1,150",
+        "zh-Hant": "海外簽賬現金回贈最高 $1,150",
+        "en": "Up to $1,150 cash rebate on overseas spending"
+      },
+      "summary": {
+        "zh-Hans": "海外签账现金回赠最高 $1,150",
+        "zh-Hant": "海外簽賬現金回贈最高 $1,150",
+        "en": "Up to $1,150 cash rebate on overseas spending"
+      },
+      "reward": {
+        "form": "cash-rebate",
+        "cap": 1150,
+        "currency": "HKD"
+      },
+      "minSpend": {
+        "kind": "unknown"
+      },
+      "registration": {
+        "status": "unknown",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": null,
+      "validThrough": null,
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/mcxb/TravelMaster_TnC_EN.pdf",
+      "quotes": [
+        {
+          "text": "Earn up to $1,150 Cash Rebate",
+          "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/mcxb.html"
+        }
+      ],
+      "category": "overseas"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-taobao-1212",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/taobao2026.html",
+      "title": {
+        "zh-Hans": "淘宝 12.12 即时折扣最高 $128",
+        "zh-Hant": "淘寶 12.12 即時折扣最高 $128",
+        "en": "Taobao 12.12 instant discount up to $128"
+      },
+      "summary": {
+        "zh-Hans": "淘宝 12.12 即时折扣最高 $128",
+        "zh-Hant": "淘寶 12.12 即時折扣最高 $128",
+        "en": "Taobao 12.12 instant discount up to $128"
+      },
+      "reward": {
+        "form": "discount-amount",
+        "cap": 128,
+        "currency": "HKD"
+      },
+      "minSpend": {
+        "kind": "unknown"
+      },
+      "registration": {
+        "status": "unknown",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": null,
+      "validThrough": null,
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/taobao2026/tnc_en.pdf",
+      "quotes": [
+        {
+          "text": "Up to $128 Instant Discount",
+          "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/taobao2026.html"
+        }
+      ],
+      "merchant": "Taobao"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-shkp-point-dollar",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/shkpyro2026.html",
+      "title": {
+        "zh-Hans": "新地商场全年最高 $900 积分奖赏",
+        "zh-Hant": "新地商場全年最高 $900 積分獎賞",
+        "en": "Up to $900 Point Dollar a year at SHKP malls"
+      },
+      "summary": {
+        "zh-Hans": "新地商场全年最高 $900 积分奖赏",
+        "zh-Hant": "新地商場全年最高 $900 積分獎賞",
+        "en": "Up to $900 Point Dollar a year at SHKP malls"
+      },
+      "reward": {
+        "form": "points",
+        "cap": 900,
+        "currency": "HKD"
+      },
+      "minSpend": {
+        "kind": "unknown"
+      },
+      "registration": {
+        "status": "unknown",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": null,
+      "validThrough": null,
+      "termsUrl": "https://www.bochk.com/dam/creditcard/merchant/shkpyro2026/SHKP_YRO_2026_TnC_(EN)_ph6.pdf",
+      "quotes": [
+        {
+          "text": "Up to $900 Point Dollar in a year at SHKP malls",
+          "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/shkpyro2026.html"
+        }
+      ],
+      "merchant": "SHKP malls"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-wing-on-travel",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/wot2026.html",
+      "title": {
+        "zh-Hans": "永安旅游折扣最高 HK$690",
+        "zh-Hant": "永安旅遊折扣最高 HK$690",
+        "en": "Wing On Travel discount up to HK$690"
+      },
+      "summary": {
+        "zh-Hans": "永安旅游折扣最高 HK$690",
+        "zh-Hant": "永安旅遊折扣最高 HK$690",
+        "en": "Wing On Travel discount up to HK$690"
+      },
+      "reward": {
+        "form": "discount-amount",
+        "cap": 690,
+        "currency": "HKD"
+      },
+      "minSpend": {
+        "kind": "unknown"
+      },
+      "registration": {
+        "status": "unknown",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": null,
+      "validThrough": null,
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/merchant/wot2026/wot_2026_oct-dec_tnc_en.pdf",
+      "quotes": [
+        {
+          "text": "Up to HK$690 Discount",
+          "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/wot2026.html"
+        }
+      ],
+      "merchant": "Wing On Travel"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-go-mobile-payment",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/gompq126.html",
+      "title": {
+        "zh-Hans": "Go Card 指定手机支付最高 20X 积分",
+        "zh-Hant": "Go Card 指定手機支付最高 20X 積分",
+        "en": "Go Card up to 20X Gift Points via designated mobile payment"
+      },
+      "summary": {
+        "zh-Hans": "Go Card 指定手机支付最高 20X 积分",
+        "zh-Hant": "Go Card 指定手機支付最高 20X 積分",
+        "en": "Go Card up to 20X Gift Points via designated mobile payment"
+      },
+      "reward": {
+        "form": "points-multiple",
+        "multiple": 20,
+        "cap": null,
+        "currency": null
+      },
+      "minSpend": {
+        "kind": "unknown"
+      },
+      "registration": {
+        "status": "unknown",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null,
+        "note": "the page links a registration form; whether it is required is not stated"
+      },
+      "validFrom": null,
+      "validThrough": null,
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/gopmq126/tnc_en.pdf",
+      "quotes": [
+        {
+          "text": "Up to 20X Gift Points via Designated Mobile Payment",
+          "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/gompq126.html"
+        }
+      ],
+      "category": "mobile-payment"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-cineart-bogo",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/cineart2026.html",
+      "title": {
+        "zh-Hans": "CineArt 2D/IMAX 戏票买一送一",
+        "zh-Hant": "CineArt 2D/IMAX 戲票買一送一",
+        "en": "CineArt 2D/IMAX movie tickets buy 1 get 1 free"
+      },
+      "summary": {
+        "zh-Hans": "CineArt 2D/IMAX 戏票买一送一",
+        "zh-Hant": "CineArt 2D/IMAX 戲票買一送一",
+        "en": "CineArt 2D/IMAX movie tickets buy 1 get 1 free"
+      },
+      "reward": {
+        "form": "voucher",
+        "cap": null,
+        "currency": null
+      },
+      "minSpend": {
+        "kind": "unknown"
+      },
+      "registration": {
+        "status": "unknown",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": null,
+      "validThrough": null,
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/merchant/cineart2026/tnc_en.pdf",
+      "quotes": [
+        {
+          "text": "Buy 1 Get 1 FREE on 2D/IMAX Movie Ticket at CineArt",
+          "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/cineart2026.html"
+        }
+      ],
+      "merchant": "CineArt"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-go-tax-bill",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/gobill26.html",
+      "title": {
+        "zh-Hans": "Go Card 缴税及缴费现金回赠最高 HK$400",
+        "zh-Hant": "Go Card 繳稅及繳費現金回贈最高 HK$400",
+        "en": "Go Card up to HK$400 cash rebate on tax and bill payment"
+      },
+      "summary": {
+        "zh-Hans": "Go Card 缴税及缴费现金回赠最高 HK$400",
+        "zh-Hant": "Go Card 繳稅及繳費現金回贈最高 HK$400",
+        "en": "Go Card up to HK$400 cash rebate on tax and bill payment"
+      },
+      "reward": {
+        "form": "cash-rebate",
+        "cap": 400,
+        "currency": "HKD"
+      },
+      "minSpend": {
+        "kind": "unknown"
+      },
+      "registration": {
+        "status": "unknown",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null,
+        "note": "the page links a registration form; whether it is required is not stated"
+      },
+      "validFrom": null,
+      "validThrough": null,
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/latestpromotions/gobill26/tnc_en.pdf",
+      "quotes": [
+        {
+          "text": "Earn up to HK$400 Cash Rebate on Tax and Bill Payment!",
+          "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/gobill26.html"
+        }
+      ],
+      "category": "tax-payment"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-go-fx-fee",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/gofx.html",
+      "title": {
+        "zh-Hans": "Go Card 外币交易手续费豁免",
+        "zh-Hant": "Go Card 外幣交易手續費豁免",
+        "en": "Go Card foreign currency transaction fee waiver"
+      },
+      "summary": {
+        "zh-Hans": "Go Card 外币交易手续费豁免",
+        "zh-Hant": "Go Card 外幣交易手續費豁免",
+        "en": "Go Card foreign currency transaction fee waiver"
+      },
+      "reward": {
+        "form": "fee-waiver",
+        "cap": null,
+        "currency": null
+      },
+      "minSpend": {
+        "kind": "unknown"
+      },
+      "registration": {
+        "status": "unknown",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": null,
+      "validThrough": null,
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/gofx/tnc_en.pdf",
+      "quotes": [
+        {
+          "text": "Foreign Currency Transaction Fee Waiver",
+          "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/gofx.html"
+        }
+      ],
+      "category": "foreign-currency"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-amazing-local",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/ms_2h26v.html",
+      "title": {
+        "zh-Hans": "本地签账回赠最高 5%",
+        "zh-Hant": "本地簽賬回贈最高 5%",
+        "en": "Amazing Local Rewards extended: up to 5% rebate"
+      },
+      "summary": {
+        "zh-Hans": "本地签账回赠最高 5%",
+        "zh-Hant": "本地簽賬回贈最高 5%",
+        "en": "Amazing Local Rewards extended: up to 5% rebate"
+      },
+      "reward": {
+        "form": "rebate-percent",
+        "rate": 0.05,
+        "cap": null,
+        "currency": null
+      },
+      "minSpend": {
+        "kind": "unknown"
+      },
+      "registration": {
+        "status": "unknown",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": null,
+      "validThrough": null,
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/ms_2h26v/tnc_en.pdf",
+      "quotes": [
+        {
+          "text": "Earn up to 5% rebate!",
+          "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/ms_2h26v.html"
+        }
+      ],
+      "category": "local"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-amazing-global",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/mf_2h26.html",
+      "title": {
+        "zh-Hans": "海外签账回赠最高 8%",
+        "zh-Hant": "海外簽賬回贈最高 8%",
+        "en": "Amazing Global Rewards elevated: up to 8% rebate overseas"
+      },
+      "summary": {
+        "zh-Hans": "海外签账回赠最高 8%",
+        "zh-Hant": "海外簽賬回贈最高 8%",
+        "en": "Amazing Global Rewards elevated: up to 8% rebate overseas"
+      },
+      "reward": {
+        "form": "rebate-percent",
+        "rate": 0.08,
+        "cap": null,
+        "currency": null
+      },
+      "minSpend": {
+        "kind": "unknown"
+      },
+      "registration": {
+        "status": "unknown",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": null,
+      "validThrough": null,
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/mf_2h26/tnc_en.pdf",
+      "quotes": [
+        {
+          "text": "Earn up to 8% rebate for overseas spending!",
+          "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/mf_2h26.html"
+        }
+      ],
+      "category": "overseas"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-go-octopus",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/gooctopus.html",
+      "title": {
+        "zh-Hans": "Go Card 手机八达通增值现金回赠最高 10%",
+        "zh-Hant": "Go Card 手機八達通增值現金回贈最高 10%",
+        "en": "Go Card up to 10% cash rebate on mobile Octopus top-up"
+      },
+      "summary": {
+        "zh-Hans": "Go Card 手机八达通增值现金回赠最高 10%",
+        "zh-Hant": "Go Card 手機八達通增值現金回贈最高 10%",
+        "en": "Go Card up to 10% cash rebate on mobile Octopus top-up"
+      },
+      "reward": {
+        "form": "cash-rebate",
+        "rate": 0.1,
+        "cap": null,
+        "currency": null
+      },
+      "minSpend": {
+        "kind": "unknown"
+      },
+      "registration": {
+        "status": "unknown",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": null,
+      "validThrough": null,
+      "termsUrl": null,
+      "quotes": [
+        {
+          "text": "Up to 10% Cash Rebate on Mobile Octopus top-up",
+          "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/gooctopus.html"
+        }
+      ],
+      "category": "octopus-top-up"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-alipayhk-38x",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/alipayhk2026.html",
+      "title": {
+        "zh-Hans": "AlipayHK 指定信用卡最高 38X A. Point",
+        "zh-Hant": "AlipayHK 指定信用卡最高 38X A. Point",
+        "en": "AlipayHK up to 38X A. Point on designated BOC cards"
+      },
+      "summary": {
+        "zh-Hans": "AlipayHK 指定信用卡最高 38X A. Point",
+        "zh-Hant": "AlipayHK 指定信用卡最高 38X A. Point",
+        "en": "AlipayHK up to 38X A. Point on designated BOC cards"
+      },
+      "reward": {
+        "form": "points-multiple",
+        "multiple": 38,
+        "cap": null,
+        "currency": null
+      },
+      "minSpend": {
+        "kind": "unknown"
+      },
+      "registration": {
+        "status": "unknown",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": null,
+      "validThrough": null,
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/alipayhk2026/TnC_en.pdf",
+      "quotes": [
+        {
+          "text": "Earns up to 38X A. Point for Designated BOC Credit Cards",
+          "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/alipayhk2026.html"
+        }
+      ],
+      "merchant": "AlipayHK"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-trip-com-flights",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/mastertrip2026.html",
+      "title": {
+        "zh-Hans": "Trip.com 机票 3,888 Trip Coins",
+        "zh-Hant": "Trip.com 機票 3,888 Trip Coins",
+        "en": "Trip.com flights: 3,888 Trip Coins"
+      },
+      "summary": {
+        "zh-Hans": "以 BOC Mastercard 经 Apple Pay 订购机票，单笔满 HK$2,000，每阶段可得 3,888 Trip Coins，名额有限。",
+        "zh-Hant": "以 BOC Mastercard 經 Apple Pay 訂購機票，單筆滿 HK$2,000，每階段可得 3,888 Trip Coins，名額有限。",
+        "en": "Book a flight of at least HK$2,000 with a BOC Mastercard via Apple Pay; 3,888 Trip Coins per phase, limited quota."
+      },
+      "reward": {
+        "form": "other",
+        "cap": null,
+        "currency": null,
+        "capNote": "3,888 Trip Coins (about HK$305) once per phase, three phases; quota 7,650 in total"
+      },
+      "minSpend": {
+        "kind": "single",
+        "amount": 2000,
+        "currency": "HKD",
+        "note": "net amount of one flight order"
+      },
+      "registration": {
+        "status": "required",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null,
+        "note": "tap Participate Now in the Trip.com app before booking"
+      },
+      "validFrom": "2026-12-01",
+      "validThrough": "2027-02-28",
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/mastertrip2026/EN.pdf",
+      "quotes": [
+        {
+          "text": "receive 3,888 Trip Coins",
+          "sourceUrl": "https://www.bochk.com/dam/boccreditcard/mastertrip2026/EN.pdf"
+        }
+      ],
+      "category": "travel",
+      "merchant": "Trip.com"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-wing-wah-cny-pudding",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/wingwah2612.html",
+      "title": {
+        "zh-Hans": "荣华饼家新年糕点券 7 折",
+        "zh-Hant": "榮華餅家新年糕點券 7 折",
+        "en": "Wing Wah Cake Shop CNY pudding vouchers 30% off"
+      },
+      "summary": {
+        "zh-Hans": "在指定荣华分店以指定信用卡付款，指定新年糕点券享 7 折，数量有限。",
+        "zh-Hant": "在指定榮華分店以指定信用卡付款，指定新年糕點券享 7 折，數量有限。",
+        "en": "30% off designated CNY pudding vouchers at Wing Wah shops when paying with an eligible BOC card; limited supply."
+      },
+      "reward": {
+        "form": "discount-percent",
+        "rate": 0.3,
+        "cap": null,
+        "currency": null
+      },
+      "minSpend": {
+        "kind": "none"
+      },
+      "registration": {
+        "status": "not-required",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": "2026-12-09",
+      "validThrough": "2027-01-07",
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/wingwah2612/WingWah_CNY_2026_TnC_phase1_eng.pdf",
+      "quotes": [
+        {
+          "text": "30% off designated CNY Pudding vouchers",
+          "sourceUrl": "https://www.bochk.com/dam/boccreditcard/wingwah2612/WingWah_CNY_2026_TnC_phase1_eng.pdf"
+        }
+      ],
+      "merchant": "Hong Kong Wing Wah Cake Shop"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-klook-taobao-world",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/tbklook2026.html",
+      "title": {
+        "zh-Hans": "Klook 优惠码最高减 HK$200",
+        "zh-Hant": "Klook 優惠碼最高減 HK$200",
+        "en": "Klook promo codes: HK$100 or HK$200 off"
+      },
+      "summary": {
+        "zh-Hans": "BOC 淘宝世界 Mastercard 在 Klook 用优惠码：景点满 HK$800 减 HK$100，酒店满 HK$1,000 减 HK$200，名额有限。",
+        "zh-Hant": "BOC 淘寶世界 Mastercard 在 Klook 用優惠碼：景點滿 HK$800 減 HK$100，酒店滿 HK$1,000 減 HK$200，名額有限。",
+        "en": "BOC Taobao World Mastercard on Klook: HK$100 off over HK$800 on attractions, HK$200 off over HK$1,000 on hotels; limited quota."
+      },
+      "reward": {
+        "form": "discount-amount",
+        "cap": 200,
+        "currency": "HKD",
+        "capNote": "HK$100 off attractions and HK$200 off hotels, each once a month"
+      },
+      "minSpend": {
+        "kind": "single",
+        "amount": 800,
+        "currency": "HKD",
+        "note": "HK$800 for the attractions code, HK$1,000 for the hotel code"
+      },
+      "registration": {
+        "status": "required",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null,
+        "note": "Klook member account and the promo code at checkout"
+      },
+      "validFrom": "2026-07-01",
+      "validThrough": "2026-12-31",
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/tbklook2026/Klook_TnC_EN.pdf",
+      "quotes": [
+        {
+          "text": "Enjoy HK$100 off",
+          "sourceUrl": "https://www.bochk.com/dam/boccreditcard/tbklook2026/Klook_TnC_EN.pdf"
+        },
+        {
+          "text": "Enjoy HK$200 off",
+          "sourceUrl": "https://www.bochk.com/dam/boccreditcard/tbklook2026/Klook_TnC_EN.pdf"
+        }
+      ],
+      "merchant": "Klook"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-chill-date",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/chilldate.html",
+      "title": {
+        "zh-Hans": "Chill Date 活动门票换领",
+        "zh-Hant": "Chill Date 活動門票換領",
+        "en": "Chill Date event tickets with the BOC Chill Card"
+      },
+      "summary": {
+        "zh-Hans": "先抢活动票，再以 BOC Chill Card 签账满 HK$1,000 或以上，可免费享用该活动；仅限 Chill Card。",
+        "zh-Hant": "先搶活動票，再以 BOC Chill Card 簽賬滿 HK$1,000 或以上，可免費享用該活動；僅限 Chill Card。",
+        "en": "Grab an event ticket, then spend HK$1,000 or more on the BOC Chill Card within 2 months of the event to enjoy it free; Chill Card only."
+      },
+      "reward": {
+        "form": "voucher",
+        "cap": null,
+        "currency": null,
+        "capNote": "free event place; some events need HK$1,500"
+      },
+      "minSpend": {
+        "kind": "single",
+        "amount": 1000,
+        "currency": "HKD",
+        "note": "per event ticket, within 2 months after the event date; some events HK$1,500"
+      },
+      "registration": {
+        "status": "required",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null,
+        "note": "tickets are sold through HK Ticketing; a new account is needed"
+      },
+      "validFrom": null,
+      "validThrough": null,
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/chillcard/chilldate/ChillDateDec_tnc_en.pdf",
+      "quotes": [
+        {
+          "text": "Enjoy《 Avengers: Doomsday 》 Movie for free!",
+          "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/chilldate.html"
+        }
+      ],
+      "category": "entertainment"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-unionpay-tram",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/upitram.html",
+      "title": {
+        "zh-Hans": "BOC 银联信用卡乘电车优惠",
+        "zh-Hant": "BOC 銀聯信用卡乘電車優惠",
+        "en": "Tram rides on the BOC UnionPay Credit Card"
+      },
+      "summary": {
+        "zh-Hans": "页面只有标题和图片，回赠、期限和条款未能读取，记为未知。",
+        "zh-Hant": "頁面只有標題和圖片，回贈、期限和條款未能讀取，記為未知。",
+        "en": "The page shows only a title and a banner image; reward, period and terms could not be read and are recorded as unknown."
+      },
+      "reward": {
+        "form": "unknown",
+        "cap": null,
+        "currency": null
+      },
+      "minSpend": {
+        "kind": "unknown"
+      },
+      "registration": {
+        "status": "unknown",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null
+      },
+      "validFrom": null,
+      "validThrough": null,
+      "termsUrl": null,
+      "quotes": [],
+      "category": "transport"
+    },
+    {
+      "stackable": "unknown",
+      "cardholders": "unknown",
+      "firstSeenAt": "2026-12-23",
+      "checkedAt": "2026-12-23",
+      "status": "published",
+      "productIds": null,
+      "issuerWide": null,
+      "id": "boc-hk-mastercard-travel-rewards",
+      "issuer": "BOC HK",
+      "sourceUrl": "https://www.bochk.com/en/creditcard/promotions/offers/mccashback.html",
+      "title": {
+        "zh-Hans": "Mastercard Travel Rewards（World Mastercard）",
+        "zh-Hant": "Mastercard Travel Rewards（World Mastercard）",
+        "en": "Mastercard Travel Rewards for BOC World Mastercard"
+      },
+      "summary": {
+        "zh-Hans": "仅限 BOC World Mastercard，回赠细节在 Mastercard 的网站，本页未列明，记为未知。",
+        "zh-Hant": "僅限 BOC World Mastercard，回贈細節在 Mastercard 的網站，本頁未列明，記為未知。",
+        "en": "BOC World Mastercard only; rebate details sit on Mastercard's own site and are not stated on the BOC page, so they are recorded as unknown."
+      },
+      "reward": {
+        "form": "unknown",
+        "cap": null,
+        "currency": null
+      },
+      "minSpend": {
+        "kind": "unknown"
+      },
+      "registration": {
+        "status": "unknown",
+        "url": null,
+        "opensAt": null,
+        "closesAt": null,
+        "statedQuota": null,
+        "note": "enrolment in the Mastercard programme is mentioned in the terms"
+      },
+      "validFrom": null,
+      "validThrough": null,
+      "termsUrl": "https://www.bochk.com/dam/boccreditcard/cbc_pdf/mc_cashback_tnc_e.pdf",
+      "quotes": [],
+      "category": "travel"
+    }
+  ]
+}
