@@ -137,7 +137,12 @@ test('phone, signed out: hand-entered fee and due dates schedule a fee and a pay
       const body = JSON.parse(raw);
       assert.deepEqual(Object.keys(body).sort(), ['device', 'subscription', 'times']);
       for (const t of body.times) assert.deepEqual(Object.keys(t).sort(), ['at', 'kind']);
-      for (const s of [...ids, ...CARDS.map(x => x.tail), 'Synthetic', 'Card', DUE, DUE_LATER, FEE_DAY, 'cardId', 'amount']) assert.ok(!raw.includes(s), `the body must not hold ${s}`);
+      // A fire time is epoch seconds, so it moves with today's date and can hold a card tail by chance. Each one must be a
+      // bare integer `at`; those are taken out by shape, and everything else in the body is still scanned in full.
+      for (const t of body.times) assert.ok(Number.isSafeInteger(t.at), 'a fire time is an integer');
+      const rest = raw.replace(/"at":\d+/g, '"at":0');
+      assert.equal((raw.match(/"at":/g) || []).length, body.times.length, 'every "at" in the body is a fire time');
+      for (const s of [...ids, ...CARDS.map(x => x.tail), 'Synthetic', 'Card', DUE, DUE_LATER, FEE_DAY, 'cardId', 'amount']) assert.ok(!rest.includes(s), `the body must not hold ${s}`);
     }
     assert.deepEqual(await c.evaluate('window.__other'), [], 'no other gateway route is called');
     assert.deepEqual(c.errors, []);
