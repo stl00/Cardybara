@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.2.0",
-  "snapshotId": "cardybara-public-knowledge-2026-12-22.hk-benefit-structures",
-  "asOf": "2026-12-22",
+  "snapshotId": "cardybara-public-knowledge-2026-12-24.hk-first-cards",
+  "asOf": "2026-12-24",
   "locale": "zh-CN",
   "files": [
     "taxonomy.json",
@@ -2923,6 +2923,66 @@
         "个人登记、使用进度及完整保障细则尚未核实。"
       ],
       "feeNotes": null
+    },
+    "mox-hk-mox-credit": {
+      "checkedAt": "2026-12-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "issuer": "Mox",
+        "country": "HK"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "Mox+ 的开通条件页面未写；现金回赠与亚洲万里通模式二选一。",
+        "产品页写亚洲万里通模式 0% 外币手续费，与 KFS（2025-11）的 1.95% 不一致，按 KFS 记 1.95%，0% 未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "citi-hk-hk-citi-premiermiles-card": {
+      "checkedAt": "2026-12-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "issuer": "Citi HK",
+        "country": "HK"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "年费豁免条件、免费旅游保险金额明细（页面有，未录入）和欢迎礼遇（推广）未录入。",
+        "泰国皇家兰花 Royal Orchid Plus 已记录；转点伙伴名单随时可能变化。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "cncbi-hk-cncbi-motion-credit-card": {
+      "checkedAt": "2026-12-24",
+      "coverage": "not-read",
+      "market": {
+        "issuer": "CNCBI",
+        "country": "HK"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "信银国际的发卡行页面在 2026-12-24 拒绝请求（HTTP 567），费用、赚取和福利一项都未读到，不记录任何数字。"
+      ],
+      "feeNotes": null
+    },
+    "cncbi-hk-cncbi-motion-credit-card-virtual": {
+      "checkedAt": "2026-12-24",
+      "coverage": "not-read",
+      "market": {
+        "issuer": "CNCBI",
+        "country": "HK"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "信银国际的发卡行页面在 2026-12-24 拒绝请求（HTTP 567），费用、赚取和福利一项都未读到，不记录任何数字。"
+      ],
+      "feeNotes": null
     }
   },
   "hsbcRewardCash": {
@@ -3123,7 +3183,11 @@
     "amex-hk-hk-american-express-elite-corporate-card",
     "amex-hk-hk-american-express-gold-corporate-card",
     "boa-us-allways-rewards-visa",
-    "sc-hk-hk-simply-cash-visa-card"
+    "sc-hk-hk-simply-cash-visa-card",
+    "mox-hk-mox-credit",
+    "citi-hk-hk-citi-premiermiles-card",
+    "cncbi-hk-cncbi-motion-credit-card",
+    "cncbi-hk-cncbi-motion-credit-card-virtual"
   ],
   "protectionChecks": {
     "amex-us-us-corporate-card": {

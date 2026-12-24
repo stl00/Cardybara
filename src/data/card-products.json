@@ -6592,7 +6592,7 @@
       "currencies": [],
       "rewardPrograms": [],
       "sourceUrl": "https://mox.com/features/mox-credit/",
-      "checkedAt": "2026-12-22",
+      "checkedAt": "2026-12-24",
       "verification": "issuer-listed",
       "collection": "not-supported"
     },
@@ -6639,11 +6639,18 @@
         "花旗PremierMiles信用卡"
       ],
       "currencies": [],
-      "rewardPrograms": [],
+      "rewardPrograms": [
+        "Citi ThankYou Points (Hong Kong)"
+      ],
       "sourceUrl": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
-      "checkedAt": "2026-12-22",
+      "checkedAt": "2026-12-24",
       "verification": "issuer-listed",
-      "collection": "not-supported"
+      "collection": "not-supported",
+      "transferProgrammeId": "programme.citi-thankyou-hk",
+      "rewardSource": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "checkedAt": "2026-12-24"
+      }
     }
   ]
 }

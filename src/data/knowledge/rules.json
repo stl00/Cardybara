@@ -273989,5 +273989,2085 @@
         ]
       }
     }
+  },
+  {
+    "id": "rule.mox-hk-mox-credit.fee-primary",
+    "revision": 1,
+    "revisionId": "rule.mox-hk-mox-credit.fee-primary@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "mox-hk-mox-credit"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Mox"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "主卡年费",
+      "summary": "发卡行公布年费为零。",
+      "sourceText": "Annual membership fee HKD0.",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "发卡行公布年费为零。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 0,
+      "currency": "HKD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "primary",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "发卡行公布年费为零。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "mox-credit-kfs"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://mox.com/static/251106_Mox_Credit_Key_Facts_Statement.pdf",
+        "fetchedAt": "2026-12-24T07:48:04-06:00",
+        "sha256": "058154a768a389519a0a97f0c0d79240b399a987d33ab26d7711aef5884d8856",
+        "file": "raw/mox-hk-mox-credit/2026-12-24/mox-com-static-251106-Mox-Credit-Key-Facts-Statement-pdf-6b34231f.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.mox-hk-mox-credit.foreign-transaction-fee",
+    "revision": 1,
+    "revisionId": "rule.mox-hk-mox-credit.foreign-transaction-fee@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "mox-hk-mox-credit"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Mox"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "境外交易手续费",
+      "summary": "Key Facts Statement（2025-11-06 版）：非港元交易每笔 1.95%（万事达 1% 加 Mox 0.95%）。产品页另写选亚洲万里通模式时海外消费 0% 外币手续费（注脚要求选亚洲万里通）；两者不一致，此处按 KFS 记 1.95%，0% 只作未核实说明。",
+      "sourceText": "1.95% of every transaction (including refunds) effected in a currency other than Hong Kong dollars",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "Key Facts Statement（2025-11-06 版）：非港元交易每笔 1.95%（万事达 1% 加 Mox 0.95%）。产品页另写选亚洲万里通模式时海外消费 0% 外币手续费（注脚要求选亚洲万里通）；两者不一致，此处按 KFS 记 1.95%，0% 只作未核实说明。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "terms": {
+      "period": "foreign-transaction",
+      "rate": 1.95,
+      "amount": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Key Facts Statement（2025-11-06 版）：非港元交易每笔 1.95%（万事达 1% 加 Mox 0.95%）。产品页另写选亚洲万里通模式时海外消费 0% 外币手续费（注脚要求选亚洲万里通）；两者不一致，此处按 KFS 记 1.95%，0% 只作未核实说明。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "mox-credit-kfs"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://mox.com/static/251106_Mox_Credit_Key_Facts_Statement.pdf",
+        "fetchedAt": "2026-12-24T07:48:04-06:00",
+        "sha256": "058154a768a389519a0a97f0c0d79240b399a987d33ab26d7711aef5884d8856",
+        "file": "raw/mox-hk-mox-credit/2026-12-24/mox-com-static-251106-Mox-Credit-Key-Facts-Statement-pdf-6b34231f.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-HK",
+      "title": "Foreign transaction fee",
+      "summary": "Key Facts Statement (6 Nov 2025 edition): 1.95% of every non-Hong Kong dollar transaction (1% Mastercard plus 0.95% Mox). The product page separately says 0% FX fees in Asia Miles mode (its footnote requires Asia Miles). The two disagree, so 1.95% is recorded from the KFS and the 0% is an unverified note.",
+      "howToUse": [
+        "Key Facts Statement (6 Nov 2025 edition): 1.95% of every non-Hong Kong dollar transaction (1% Mastercard plus 0.95% Mox). The product page separately says 0% FX fees in Asia Miles mode (its footnote requires Asia Miles). The two disagree, so 1.95% is recorded from the KFS and the 0% is an unverified note."
+      ],
+      "quotes": [
+        {
+          "sourceId": "mox-credit-kfs",
+          "text": "1.95% of every transaction (including refunds) effected in a currency other than Hong Kong dollars"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.mox-hk-mox-credit.earning-cashback",
+    "revision": 1,
+    "revisionId": "rule.mox-hk-mox-credit.earning-cashback@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "mox-hk-mox-credit"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Mox"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "所有消费",
+      "summary": "现金回赠模式下基本 1%，无上限；自 2026-09-01 起。升级 Mox+ 为 2%（见另一条）。",
+      "sourceText": "If you do not have Mox+, you can receive 1% CashBack or HKD10 = 1 Asia Mile",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "现金回赠模式下基本 1%，无上限；自 2026-09-01 起。升级 Mox+ 为 2%（见另一条）。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 1,
+      "unit": "cashback-percent",
+      "spendCategory": "所有消费",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": "2026-09-01",
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "现金回赠模式下基本 1%，无上限；自 2026-09-01 起。升级 Mox+ 为 2%（见另一条）。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "mox-credit-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://mox.com/features/mox-credit/",
+        "fetchedAt": "2026-12-24T07:46:10-06:00",
+        "sha256": "da950831b3f49d61d6aea9fd78e83b651f211edb8c5198388d5eace26ac18026",
+        "file": "raw/mox-hk-mox-credit/2026-12-24/mox-com-features-mox-credit-72895dcc.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.mox-hk-mox-credit.earning-cashback-plus",
+    "revision": 1,
+    "revisionId": "rule.mox-hk-mox-credit.earning-cashback-plus@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "mox-hk-mox-credit"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Mox"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "所有消费（Mox+）",
+      "summary": "持有 Mox+ 的现金回赠模式为 2%；Mox+ 的条件页面未写清，未核实。",
+      "sourceText": "you can receive 2% CashBack or HKD5 = 1 Asia Mile",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "持有 Mox+ 的现金回赠模式为 2%；Mox+ 的条件页面未写清，未核实。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 2,
+      "unit": "cashback-percent",
+      "spendCategory": "所有消费（Mox+）",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": "2026-09-01",
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "持有 Mox+ 的现金回赠模式为 2%；Mox+ 的条件页面未写清，未核实。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "mox-credit-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://mox.com/features/mox-credit/",
+        "fetchedAt": "2026-12-24T07:46:10-06:00",
+        "sha256": "da950831b3f49d61d6aea9fd78e83b651f211edb8c5198388d5eace26ac18026",
+        "file": "raw/mox-hk-mox-credit/2026-12-24/mox-com-features-mox-credit-72895dcc.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.mox-hk-mox-credit.earning-supermarket",
+    "revision": 1,
+    "revisionId": "rule.mox-hk-mox-credit.earning-supermarket@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "mox-hk-mox-credit"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Mox"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "超市",
+      "summary": "现金回赠模式下，万事达分类为超市和杂货店的消费 3%，无上限。",
+      "sourceText": "Earn unlimited 3% CashBack on the amount of eligible Mox Credit Card transaction made at supermarkets and grocery stores",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "现金回赠模式下，万事达分类为超市和杂货店的消费 3%，无上限。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 3,
+      "unit": "cashback-percent",
+      "spendCategory": "超市",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "现金回赠模式下，万事达分类为超市和杂货店的消费 3%，无上限。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "mox-credit-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://mox.com/features/mox-credit/",
+        "fetchedAt": "2026-12-24T07:46:10-06:00",
+        "sha256": "da950831b3f49d61d6aea9fd78e83b651f211edb8c5198388d5eace26ac18026",
+        "file": "raw/mox-hk-mox-credit/2026-12-24/mox-com-features-mox-credit-72895dcc.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.mox-hk-mox-credit.earning-miles",
+    "revision": 1,
+    "revisionId": "rule.mox-hk-mox-credit.earning-miles@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "mox-hk-mox-credit"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Mox"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.cathay-asia-miles"
+    ],
+    "content": {
+      "title": "所有消费（亚洲万里通）",
+      "summary": "亚洲万里通模式下每 HK$10 得 1 里，无上限；切换奖赏模式收 HK$50（Mox+ 可豁免）。",
+      "sourceText": "HKD10 = 1 Asia Mile on the amount of the eligible Mox Credit Card transaction",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "亚洲万里通模式下每 HK$10 得 1 里，无上限；切换奖赏模式收 HK$50（Mox+ 可豁免）。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 10,
+      "unit": "HKD-per-mile",
+      "spendCategory": "所有消费（亚洲万里通）",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "亚洲万里通模式下每 HK$10 得 1 里，无上限；切换奖赏模式收 HK$50（Mox+ 可豁免）。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "mox-credit-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://mox.com/features/mox-credit/",
+        "fetchedAt": "2026-12-24T07:46:10-06:00",
+        "sha256": "da950831b3f49d61d6aea9fd78e83b651f211edb8c5198388d5eace26ac18026",
+        "file": "raw/mox-hk-mox-credit/2026-12-24/mox-com-features-mox-credit-72895dcc.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.mox-hk-mox-credit.earning-miles-plus",
+    "revision": 1,
+    "revisionId": "rule.mox-hk-mox-credit.earning-miles-plus@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "mox-hk-mox-credit"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Mox"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.cathay-asia-miles"
+    ],
+    "content": {
+      "title": "所有消费（亚洲万里通，Mox+）",
+      "summary": "持有 Mox+ 的亚洲万里通模式每 HK$5 得 1 里。",
+      "sourceText": "you can receive 2% CashBack or HKD5 = 1 Asia Mile",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "持有 Mox+ 的亚洲万里通模式每 HK$5 得 1 里。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 5,
+      "unit": "HKD-per-mile",
+      "spendCategory": "所有消费（亚洲万里通，Mox+）",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "持有 Mox+ 的亚洲万里通模式每 HK$5 得 1 里。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "mox-credit-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://mox.com/features/mox-credit/",
+        "fetchedAt": "2026-12-24T07:46:10-06:00",
+        "sha256": "da950831b3f49d61d6aea9fd78e83b651f211edb8c5198388d5eace26ac18026",
+        "file": "raw/mox-hk-mox-credit/2026-12-24/mox-com-features-mox-credit-72895dcc.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.citi-hk-hk-citi-premiermiles-card.fee-primary",
+    "revision": 1,
+    "revisionId": "rule.citi-hk-hk-citi-premiermiles-card.fee-primary@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "主卡年费",
+      "summary": "收费表把 PremierMiles 与 Cash Back、Rewards 等卡同列：主卡 HK$1,800，附属卡 HK$900；豁免条件未写。",
+      "sourceText": "HK$1,800 HK$900",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "收费表把 PremierMiles 与 Cash Back、Rewards 等卡同列：主卡 HK$1,800，附属卡 HK$900；豁免条件未写。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 1800,
+      "currency": "HKD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "primary",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "收费表把 PremierMiles 与 Cash Back、Rewards 等卡同列：主卡 HK$1,800，附属卡 HK$900；豁免条件未写。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-kfs"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/english/credit-cards/pdf/fee-schedule.pdf",
+        "fetchedAt": "2026-12-24T07:46:57-06:00",
+        "sha256": "566a9c41c060318be77af86788a0a67b4d8e544f44f6e6975b4699c11680926f",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-english-credit-cards-pdf-fee-schedule-pdf-599a5525.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.citi-hk-hk-citi-premiermiles-card.fee-additional",
+    "revision": 1,
+    "revisionId": "rule.citi-hk-hk-citi-premiermiles-card.fee-additional@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "附属卡年费",
+      "summary": "同一行：附属卡 HK$900。",
+      "sourceText": "HK$1,800 HK$900",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "同一行：附属卡 HK$900。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 900,
+      "currency": "HKD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "additional",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "同一行：附属卡 HK$900。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-kfs"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/english/credit-cards/pdf/fee-schedule.pdf",
+        "fetchedAt": "2026-12-24T07:46:57-06:00",
+        "sha256": "566a9c41c060318be77af86788a0a67b4d8e544f44f6e6975b4699c11680926f",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-english-credit-cards-pdf-fee-schedule-pdf-599a5525.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.citi-hk-hk-citi-premiermiles-card.foreign-transaction-fee",
+    "revision": 1,
+    "revisionId": "rule.citi-hk-hk-citi-premiermiles-card.foreign-transaction-fee@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "境外交易手续费",
+      "summary": "收费表：所有 Citi 信用卡非港元交易每笔 1.95%。",
+      "sourceText": "1.95% of every transaction effected in a currency other than Hong Kong dollars",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "收费表：所有 Citi 信用卡非港元交易每笔 1.95%。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "terms": {
+      "period": "foreign-transaction",
+      "rate": 1.95,
+      "amount": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "收费表：所有 Citi 信用卡非港元交易每笔 1.95%。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-kfs"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/english/credit-cards/pdf/fee-schedule.pdf",
+        "fetchedAt": "2026-12-24T07:46:57-06:00",
+        "sha256": "566a9c41c060318be77af86788a0a67b4d8e544f44f6e6975b4699c11680926f",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-english-credit-cards-pdf-fee-schedule-pdf-599a5525.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-HK",
+      "title": "Foreign transaction fee",
+      "summary": "Fee schedule: 1.95% of every transaction in a currency other than Hong Kong dollars on all Citi credit cards.",
+      "howToUse": [
+        "Fee schedule: 1.95% of every transaction in a currency other than Hong Kong dollars on all Citi credit cards."
+      ],
+      "quotes": [
+        {
+          "sourceId": "citi-kfs",
+          "text": "1.95% of every transaction effected in a currency other than Hong Kong dollars"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.citi-hk-hk-citi-premiermiles-card.earning-local",
+    "revision": 1,
+    "revisionId": "rule.citi-hk-hk-citi-premiermiles-card.earning-local@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk"
+    ],
+    "content": {
+      "title": "港币基本积分",
+      "summary": "本地消费每 HK$8 得 1 里（12 分）；不计入的交易类别见条款。",
+      "sourceText": "12 Points (1 mile) per HK$8 local transaction posted",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "本地消费每 HK$8 得 1 里（12 分）；不计入的交易类别见条款。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 8,
+      "unit": "HKD-per-mile",
+      "spendCategory": "港币基本积分",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "本地消费每 HK$8 得 1 里（12 分）；不计入的交易类别见条款。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.citi-hk-hk-citi-premiermiles-card.earning-overseas",
+    "revision": 1,
+    "revisionId": "rule.citi-hk-hk-citi-premiermiles-card.earning-overseas@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk"
+    ],
+    "content": {
+      "title": "外币基本积分",
+      "summary": "海外和外币网上消费每 HK$4 得 1 里；以港币、人民币或澳门元结算的不算外币。",
+      "sourceText": "12 Points (1mile) per HK$4 (or equivalent foreign currency) for all eligible overseas and online foreign currency transactions",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "海外和外币网上消费每 HK$4 得 1 里；以港币、人民币或澳门元结算的不算外币。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 4,
+      "unit": "HKD-per-mile",
+      "spendCategory": "外币基本积分",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "海外和外币网上消费每 HK$4 得 1 里；以港币、人民币或澳门元结算的不算外币。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.citi-hk-hk-citi-premiermiles-card.earning-overseas-20k",
+    "revision": 1,
+    "revisionId": "rule.citi-hk-hk-citi-premiermiles-card.earning-overseas-20k@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk"
+    ],
+    "content": {
+      "title": "外币消费（月签满 HK$20,000）",
+      "summary": "同一账单周期合资格消费（本地加海外）满 HK$20,000 时，海外和外币网上消费每 HK$3 得 1 里。",
+      "sourceText": "12 Points (1 mile) per HK$3 (or equivalent foreign currency) overseas and online foreign currency transactions posted",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "同一账单周期合资格消费（本地加海外）满 HK$20,000 时，海外和外币网上消费每 HK$3 得 1 里。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 3,
+      "unit": "HKD-per-mile",
+      "spendCategory": "外币消费（月签满 HK$20,000）",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "同一账单周期合资格消费（本地加海外）满 HK$20,000 时，海外和外币网上消费每 HK$3 得 1 里。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.citi-hk-hk-citi-premiermiles-card.lounge",
+    "revision": 1,
+    "revisionId": "rule.citi-hk-hk-citi-premiermiles-card.lounge@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "lounge",
+    "scenarioIds": [
+      "airport"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "机场贵宾室",
+      "summary": "主卡和附属卡每人每年最多 12 次免费使用指定 Plaza Premium Lounge，每次需在到访后 30 天内签账 HK$5,000。",
+      "sourceText": "each enjoy 12 complimentary visits to selected Plaza Premium Lounges in a calendar year",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "主卡和附属卡每人每年最多 12 次免费使用指定 Plaza Premium Lounge，每次需在到访后 30 天内签账 HK$5,000。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "terms": {
+      "category": "lounge",
+      "period": "calendar-year",
+      "amount": null,
+      "currency": null,
+      "requiresEnrollment": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "主卡和附属卡每人每年最多 12 次免费使用指定 Plaza Premium Lounge，每次需在到访后 30 天内签账 HK$5,000。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-HK",
+      "title": "Airport lounge access",
+      "summary": "Up to 12 visits a calendar year, each needing HK$5,000 of spending within 30 days after the visit.",
+      "howToUse": [
+        "Up to 12 visits a calendar year, each needing HK$5,000 of spending within 30 days after the visit."
+      ],
+      "quotes": [
+        {
+          "sourceId": "citi-pm-page",
+          "text": "each enjoy 12 complimentary visits to selected Plaza Premium Lounges in a calendar year"
+        },
+        {
+          "sourceId": "citi-pm-page",
+          "text": "HK$5,000 per lounge access within 30 days after the date of the lounge access"
+        }
+      ]
+    },
+    "facets": {
+      "form": "access",
+      "unlock": {
+        "type": "unknown"
+      },
+      "quota": {
+        "uses": 12,
+        "period": "calendar-year"
+      }
+    }
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-cathay-asia-miles",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-cathay-asia-miles@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.cathay-asia-miles"
+    ],
+    "content": {
+      "title": "Cathay Asia Miles",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.cathay-asia-miles",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-the-british-airways-club",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-the-british-airways-club@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.the-british-airways-club"
+    ],
+    "content": {
+      "title": "The British Airways Club",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.the-british-airways-club",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-eva-infinity-mileagelands",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-eva-infinity-mileagelands@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.eva-infinity-mileagelands"
+    ],
+    "content": {
+      "title": "EVA Infinity MileageLands",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.eva-infinity-mileagelands",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-etihad-guest",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-etihad-guest@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.etihad-guest"
+    ],
+    "content": {
+      "title": "Etihad Guest",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.etihad-guest",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-air-france-klm-flying-blue",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-air-france-klm-flying-blue@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.air-france-klm-flying-blue"
+    ],
+    "content": {
+      "title": "Air France KLM Flying Blue",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.air-france-klm-flying-blue",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-qantas-frequent-flyer",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-qantas-frequent-flyer@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.qantas-frequent-flyer"
+    ],
+    "content": {
+      "title": "Qantas Frequent Flyer",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.qantas-frequent-flyer",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-qatar-privilege-club",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-qatar-privilege-club@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.qatar-privilege-club"
+    ],
+    "content": {
+      "title": "Qatar Airways Privilege Club",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.qatar-privilege-club",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-singapore-krisflyer",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-singapore-krisflyer@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.singapore-krisflyer"
+    ],
+    "content": {
+      "title": "Singapore KrisFlyer",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.singapore-krisflyer",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-thai-royal-orchid-plus",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-thai-royal-orchid-plus@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.thai-royal-orchid-plus"
+    ],
+    "content": {
+      "title": "Thai Airways Royal Orchid Plus",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.thai-royal-orchid-plus",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-virgin-atlantic-flying-club",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-virgin-atlantic-flying-club@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.virgin-atlantic-flying-club"
+    ],
+    "content": {
+      "title": "Virgin Atlantic Flying Club",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.virgin-atlantic-flying-club",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-ihg-one-rewards",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-ihg-one-rewards@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.ihg-one-rewards"
+    ],
+    "content": {
+      "title": "IHG One Rewards",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.ihg-one-rewards",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
   }
 ]

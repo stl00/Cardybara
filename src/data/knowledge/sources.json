@@ -3659,5 +3659,33 @@
     "title": "Amex HK · Two-For-One Dining Experience",
     "checkedAt": "2026-12-22",
     "authority": "official"
+  },
+  {
+    "id": "mox-credit-page",
+    "url": "https://mox.com/features/mox-credit/",
+    "title": "Mox · Mox Credit 产品页",
+    "checkedAt": "2026-12-24",
+    "authority": "official"
+  },
+  {
+    "id": "mox-credit-kfs",
+    "url": "https://mox.com/static/251106_Mox_Credit_Key_Facts_Statement.pdf",
+    "title": "Mox · Mox Credit Key Facts Statement",
+    "checkedAt": "2026-12-24",
+    "authority": "official"
+  },
+  {
+    "id": "citi-pm-page",
+    "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+    "title": "花旗香港 · PremierMiles 产品页",
+    "checkedAt": "2026-12-24",
+    "authority": "official"
+  },
+  {
+    "id": "citi-kfs",
+    "url": "https://www.citibank.com.hk/english/credit-cards/pdf/fee-schedule.pdf",
+    "title": "花旗香港 · 信用卡 Key Facts Statement 与收费表",
+    "checkedAt": "2026-12-24",
+    "authority": "official"
   }
 ]

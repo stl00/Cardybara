@@ -321,7 +321,11 @@
   "Holland America Line 消费": "travel",
   "Princess 消费": "travel",
   "Priceline 预订": "travel",
-  "Avis 和 Budget 租车": "ground-transport"
+  "Avis 和 Budget 租车": "ground-transport",
+  "外币消费（月签满 HK$20,000）": "travel",
+  "所有消费（Mox+）": "general",
+  "所有消费（亚洲万里通）": "general",
+  "所有消费（亚洲万里通，Mox+）": "general"
  },
  "brands": [
   {
@@ -1785,6 +1789,42 @@
    "termsUrl": null,
    "finding": "Not checked; no mark is shipped.",
    "checkedAt": "2026-12-17",
+   "status": "unapproved",
+   "approval": null,
+   "terms": "unverified",
+   "logo": null,
+   "source": null
+  },
+  {
+   "id": "citi-thankyou-hk",
+   "name": "Citi ThankYou Points (Hong Kong)",
+   "category": "reward",
+   "programmeIds": [
+    "programme.citi-thankyou-hk"
+   ],
+   "titleTokens": [],
+   "textTokens": [],
+   "termsUrl": null,
+   "finding": "Not checked; no mark is shipped.",
+   "checkedAt": "2026-12-24",
+   "status": "unapproved",
+   "approval": null,
+   "terms": "unverified",
+   "logo": null,
+   "source": null
+  },
+  {
+   "id": "thai-royal-orchid-plus",
+   "name": "Thai Airways Royal Orchid Plus",
+   "category": "airline",
+   "programmeIds": [
+    "programme.thai-royal-orchid-plus"
+   ],
+   "titleTokens": [],
+   "textTokens": [],
+   "termsUrl": null,
+   "finding": "Not checked; no mark is shipped.",
+   "checkedAt": "2026-12-24",
    "status": "unapproved",
    "approval": null,
    "terms": "unverified",

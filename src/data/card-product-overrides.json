@@ -3721,5 +3721,16 @@
     "sourceUrl": "https://www.americanexpress.com/hk/en/credit-cards/all-cards/",
     "checkedAt": "2026-12-22",
     "verification": "issuer-listed"
+  },
+  {
+    "id": "citi-hk-hk-citi-premiermiles-card",
+    "transferProgrammeId": "programme.citi-thankyou-hk",
+    "rewardPrograms": [
+      "Citi ThankYou Points (Hong Kong)"
+    ],
+    "rewardSource": {
+      "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+      "checkedAt": "2026-12-24"
+    }
   }
 ]
