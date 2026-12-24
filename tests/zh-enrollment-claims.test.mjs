@@ -81,3 +81,41 @@ test('#714: Cantonese "登記完成先生效" (only after enrolling) is a condit
  for(const ok of ['要登記，登記完成先生效。','Marriott Gold 會籍要登記完成先享用。'])assert.deepEqual(actionClaimIssues(ok),[],ok);
  for(const bad of ['會籍已經登記咗。','註冊完成。'])assert.ok(actionClaimIssues(bad).some(i=>i.code==='unverified_enrollment'),bad);
 });
+
+// #1335: zh-Hant answers end with "the public terms do not show that you enrolled". Only the Mandarin 不代表 was read as a
+// denial, so the Cantonese 唔代表 (and 不等于) counted as an enrolment claim, and the repair wrote the same caveat again.
+const denials=[
+ ['ord-hkplat-4-hant','以上條款唔代表你張卡已經登記或已生效。'],
+ ['ord-hkplat-4-hant','不過官網資料唔代表你已經登記成功。'],
+ ['same-marriott-hk-hant','列出嚟唔代表你本人已經登記咗；'],
+ ['same-marriott-hk-hant','我哋唔知你張卡係咪已經登記咗。'],
+ ['ord-sr-lounge-3-hant','條款唔代表你張卡已啟用或者一定入到場。'],
+ ['pron-red-benefits-hant','唔代表你而家已登記或者用得到；'],
+ ['long-hkplat-hans','官网条款不等于你本人已登记或合资格，'],
+ ['same-marriott-hk-hant','睇唔到你已登記。'],
+];
+test('#1335: a caveat that denies knowing the enrolment is not an enrolment claim',()=>{
+ for(const [id,answer] of denials)assert.ok(!codes(answer,evidenceFor(id)).includes('unverified_enrollment'),answer);
+});
+
+test('#1335: the denial covers only its own words: a claim beside, before or after it is still rejected',()=>{
+ for(const bad of [
+  '唔代表冇用但你已登記。',
+  '你已登記但唔代表即刻用到。',
+  '唔代表你要再做，Marriott 會籍已經登記咗。',
+  '唔代表唔得，我已經幫你登記。',
+  '唔代表唔得我已經幫你登記。',
+  '唔知點解你已經登記咗。',
+  '你唔使擔心已經登記咗。',
+  '不等于无用而你已登记。',
+ ])assert.ok(actionClaimIssues(bad).some(i=>i.code==='unverified_enrollment'),bad);
+});
+
+test('#1335: the failing dialogues pass the full loop with the caveat, and fail with a claim next to it',async()=>{
+ for(const id of ['ord-sr-lounge-3-hant','same-marriott-hk-hant','ord-hkplat-4-hant']){
+  const d=byId(id);
+  const {finalResult}=await replay(d,{finalRequest:scripted(d,'要先登記，以官方條款為準。公開條款唔代表你個人已經登記咗。')});
+  assert.ok(!finalResult.trace.some(t=>t.type==='repair'),id+': grounded on the first answer');
+  await assert.rejects(()=>replay(d,{finalRequest:scripted(d,'公開條款唔代表一切，你個人已經登記咗。')}),/answer_not_grounded/,id);
+ }
+});
