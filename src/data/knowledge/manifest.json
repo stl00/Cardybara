@@ -2924,6 +2924,38 @@
       ],
       "feeNotes": null
     },
+    "boc-hk-hk-boc-cheers-visa-infinite-card": {
+      "checkedAt": "2026-12-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "issuer": "BOC HK",
+        "country": "HK"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "Cheers 10 倍积分是 2026-12-31 止的推广，不是长期规则，已带有效期；宠物消费没有对应的消费类别，未参与比较。",
+        "年费豁免条件、保险、酒店和餐饮优惠（推广）未核实。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "boc-hk-hk-boc-cheers-visa-signature-card": {
+      "checkedAt": "2026-12-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "issuer": "BOC HK",
+        "country": "HK"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "Cheers 8 倍积分是 2026-12-31 止的推广，已带有效期；没有贵宾室、保险优惠。",
+        "年费豁免条件未核实。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
     "mox-hk-mox-credit": {
       "checkedAt": "2026-12-24",
       "coverage": "issuer-page-summary",
@@ -2936,6 +2968,22 @@
       "knowledgeGaps": [
         "Mox+ 的开通条件页面未写；现金回赠与亚洲万里通模式二选一。",
         "产品页写亚洲万里通模式 0% 外币手续费，与 KFS（2025-11）的 1.95% 不一致，按 KFS 记 1.95%，0% 未录入。",
+        "个人登记、使用进度及完整保障细则尚未核实。"
+      ],
+      "feeNotes": null
+    },
+    "hang-seng-hk-enjoy-card": {
+      "checkedAt": "2026-12-24",
+      "coverage": "issuer-page-summary",
+      "market": {
+        "issuer": "Hang Seng",
+        "country": "HK"
+      },
+      "communitySourceIds": [],
+      "changeNotes": [],
+      "knowledgeGaps": [
+        "一般消费的基本 yuu 积分比例和指定商户上限未读到，该卡因此没有可比较的基本赚取规则。",
+        "豁免前的标准年费、保险和贵宾室未读到。",
         "个人登记、使用进度及完整保障细则尚未核实。"
       ],
       "feeNotes": null
@@ -3184,7 +3232,10 @@
     "amex-hk-hk-american-express-gold-corporate-card",
     "boa-us-allways-rewards-visa",
     "sc-hk-hk-simply-cash-visa-card",
+    "boc-hk-hk-boc-cheers-visa-infinite-card",
+    "boc-hk-hk-boc-cheers-visa-signature-card",
     "mox-hk-mox-credit",
+    "hang-seng-hk-enjoy-card",
     "citi-hk-hk-citi-premiermiles-card",
     "cncbi-hk-cncbi-motion-credit-card",
     "cncbi-hk-cncbi-motion-credit-card-virtual"

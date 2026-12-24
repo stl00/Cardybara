@@ -322,10 +322,13 @@
   "Princess 消费": "travel",
   "Priceline 预订": "travel",
   "Avis 和 Budget 租车": "ground-transport",
+  "餐饮和宠物（月签满 HK$5,000）": "dining",
+  "外币消费（月签满 HK$5,000）": "travel",
   "外币消费（月签满 HK$20,000）": "travel",
   "所有消费（Mox+）": "general",
   "所有消费（亚洲万里通）": "general",
-  "所有消费（亚洲万里通，Mox+）": "general"
+  "所有消费（亚洲万里通，Mox+）": "general",
+  "指定商户 yuu 积分（最高 4 倍）": "general"
  },
  "brands": [
   {

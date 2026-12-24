@@ -331,9 +331,19 @@ def main():
     manifest['asOf'] = CHECKED
     for key, data, path, indent in (('rules', rules, base / 'rules.json', 2), ('sources', sources, base / 'sources.json', 2), ('manifest', manifest, base / 'manifest.json', 2),
                                      ('entities', entities, base / 'entities.json', 2), ('products', products, root / 'src/data/card-products.json', 2),
-                                     ('overrides', overrides, root / 'src/data/card-product-overrides.json', 2), ('categories', categories, root / 'src/data/earning-categories.json', 2),
-                                     ('logos', logos, root / 'src/data/logos.json', 1)):
+                                     ('overrides', overrides, root / 'src/data/card-product-overrides.json', 2),                                      ('logos', logos, root / 'src/data/logos.json', 1)):
         write(path, data, indent)
+    # earning-categories.json keeps its compact one-line-per-label layout: add only the new labels as text.
+    cat_path = root / 'src/data/earning-categories.json'
+    cat_text = cat_path.read_text()
+    original = json.loads(cat_text)
+    new_lines = [f'  {json.dumps(k, ensure_ascii=False)}:{json.dumps(v, ensure_ascii=False, separators=(",", ":"))}'
+                 for k, v in categories['spendCategories'].items() if k not in original['spendCategories']]
+    if new_lines:
+        marker = '\n }\n}'
+        assert cat_text.rstrip().endswith(marker)
+        head = cat_text.rstrip()[:-len(marker)]
+        cat_path.write_text(head + ',\n' + ',\n'.join(new_lines) + marker + '\n')
     i18n_catalog.save(root, tr, 'knowledge')
     assets = root / 'public/ASSET-SOURCES.md'
     lines = assets.read_text().split('\n')
