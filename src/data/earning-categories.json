@@ -221,6 +221,13 @@
   "服装零售品牌":[{"condition":"selected-merchants"}],
   "Microsoft 数字商店":[{"merchants":["microsoft"]}],
   "外卖配送":[{"uses":["dining"],"condition":"selected-merchants"}],
-  "网络、流媒体、电话和电视":[{"uses":["streaming","telecom"]}]
+  "网络、流媒体、电话和电视":[{"uses":["streaming","telecom"]}],
+  "餐饮和宠物（月签满 HK$5,000）":[{"uses":["dining"],"condition":"monthly-spend-threshold"}],
+  "外币消费（月签满 HK$5,000）":[{"foreign":true,"condition":"monthly-spend-threshold"}],
+  "外币消费（月签满 HK$20,000）":[{"foreign":true,"condition":"monthly-spend-threshold"}],
+  "所有消费（Mox+）":[{"condition":"mox-plus-required"}],
+  "所有消费（亚洲万里通）":[{"condition":"rewards-mode-asia-miles"}],
+  "所有消费（亚洲万里通，Mox+）":[{"condition":"rewards-mode-asia-miles"}],
+  "指定商户 yuu 积分（最高 4 倍）":[{"condition":"selected-merchants"}]
  }
 }

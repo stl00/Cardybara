@@ -572,6 +572,21 @@
       "name": "HSBC Rewards US",
       "kind": "reward-currency",
       "aliases": []
+    },
+    {
+      "id": "programme.citi-thankyou-hk",
+      "name": "Citi ThankYou Points (Hong Kong)",
+      "kind": "reward-currency",
+      "aliases": [
+        "Citi ThankYou Rewards 香港",
+        "花旗 ThankYou 积分"
+      ]
+    },
+    {
+      "id": "programme.thai-royal-orchid-plus",
+      "name": "Thai Airways Royal Orchid Plus",
+      "kind": "airline",
+      "aliases": []
     }
   ]
 }
