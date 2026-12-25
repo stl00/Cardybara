@@ -83,7 +83,7 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
       assert.equal(await c.evaluate(`!!document.querySelector('.plaid-safari-here')`), false);
       if (process.env.CARDYBARA_SHOTS) await c.shot(join(process.env.CARDYBARA_SHOTS, `plaid-safari-${lang}.png`));
       await c.tap('.plaid-safari-go');
-      assert.match(await c.evaluate('window.__safari'), /^x-safari-https:\/\/.*#s=pls_A{43}&app=1$/);
+      assert.match(await c.evaluate('window.__safari'), /^x-safari-https:\/\/.*#s=pls_A{43}&l=(zh-CN|zh-TW|en-US)&app=1$/);
       await c.until(`document.querySelector('.plaid-safari-here')`, 'the way to continue here');
       await back(c); await c.pause(500);
       assert.equal(await c.evaluate(`!!document.querySelector('.plaid-safari-go')`), true, 'nothing linked yet: the sheet stays');

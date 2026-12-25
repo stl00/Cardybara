@@ -53,7 +53,8 @@ export function createPlaidClient({gateway,storage=globalThis.localStorage,fetch
  const keep=r=>{if(r.ok){const v=cleanCards(r);writeCache(storage,v,now(),win);return {ok:true,...v};}return r;};
  return {
   /** A Link session; `url` is the gateway's Link page to open in a tab. `itemId` repairs a broken login (update mode). */
-  async startLink(itemId){const r=await call('POST','/v2/plaid/link',itemId?{itemId}:{});return r.ok&&typeof r.url==='string'&&r.url.startsWith(gateway+'/v2/plaid/link#s=')?{ok:true,url:r.url,mode:r.mode}:r.ok?{ok:false,code:'error'}:r;},
+  // `language`: the wallet's own, for the Link page (#1466); the browser's may be another one.
+  async startLink(itemId,language){const r=await call('POST','/v2/plaid/link',itemId?{itemId}:{});return r.ok&&typeof r.url==='string'&&r.url.startsWith(gateway+'/v2/plaid/link#s=')?{ok:true,url:r.url+(language?'&l='+language:''),mode:r.mode}:r.ok?{ok:false,code:'error'}:r;},
   cards:async()=>keep(await call('GET','/v2/plaid/cards')),
   /** The user's explicit "sync now": the gateway pulls /transactions/sync and /liabilities/get, then answers the cards. */
   refresh:async itemId=>keep(await call('POST','/v2/plaid/refresh',itemId?{itemId}:{})),

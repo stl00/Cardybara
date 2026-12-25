@@ -1,6 +1,6 @@
 import React,{useCallback,useEffect,useMemo,useState} from 'react';
 import {Alert,App,Button,Card,Descriptions,Empty,Flex,Select,Tag,Typography} from 'antd';
-import {t,useI18n,formatNumber,formatDateTime} from './i18n';
+import {t,useI18n,formatNumber,formatDateTime,currentLanguage} from './i18n';
 import {confirmWithBack} from './backLayer.js';
 import InfoTip from './InfoTip.jsx';
 import MoreMenu from './MoreMenu.jsx';
@@ -56,7 +56,7 @@ export default function PlaidCards({gateway,walletCards=[],pairs=[],onAddCard}){
  if(!platform.plaid)return null;
  const run=async(key,fn)=>{setBusy(key);setErr(null);try{try{await platform.account?.allow(gateway);}catch{}await fn();}finally{setBusy(null);}};
  const open=itemId=>run(itemId?'repair:'+itemId:'link',async()=>{
-  const r=await client.startLink(itemId);
+  const r=await client.startLink(itemId,currentLanguage());
   if(!r.ok)return setErr(r.code);
   await platform.plaid.open(r.url,{itemId});
  });
