@@ -52,5 +52,9 @@ test('the iOS simulator check (#1472) is in the lifecycle, the PR template and R
  for(const w of ['not_run','synthetic data only','does not merge'])assert.ok(sim.includes(w),w);
  assert.match(read('CLAUDE.md'),/"iOS simulator check"/);
  assert.match(read('.github/pull_request_template.md'),/iOS simulator check/);
- for(const [,f] of sim.matchAll(/`(src\/[^`]+)`/g))assert.ok(fs.existsSync(new URL('../'+f,import.meta.url)),f);
+ assert.match(read('CLAUDE.md'),/iOS simulator check has passed[^.]*auto-merge/,'auto-merge waits for it');
+ const files=[...sim.matchAll(/`(src\/[^`]+)`/g)].map(m=>m[1]);assert.ok(files.length>=3);
+ for(const f of files)assert.ok(fs.existsSync(new URL('../'+f,import.meta.url)),f);
+ // The live gateway refuses the preview's origin; the local one admits exactly it.
+ assert.ok(sim.includes('http://127.0.0.1:8776')&&read('gateway/wrangler.jsonc').includes('http://127.0.0.1:8776'));
 });
