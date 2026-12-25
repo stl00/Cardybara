@@ -14,6 +14,9 @@ const LEVELS = ['offline', 'live', 'multiturn', 'holdout'];
 // Dated exemptions: {tool, level, reason, issue, since}. Today's gaps for the points and trip tools were closed by
 // #481 (live) and #482 (multi-turn), so what is left is the tool no user question chooses (#564 gave find_benefits and plan_stay their live slots; #813 covered plan_trip). Remove an entry when it is covered.
 const EXEMPTIONS = [
+  // #1386: the offline cases (evals/bilt-housing-case.mjs, in fixtures.mjs) are in; the other three levels are the follow-up #1482.
+  ...['live', 'multiturn', 'holdout'].map(level => ({tool: 'bilt_housing_points', level, issue: 1482, since: '2026-12-25',
+    reason: 'New in #1386; its live, multi-turn and held-out cases are the follow-up #1482. Unit tests and the offline cases cover it meanwhile.'})),
   ...LEVELS.map(level => ({tool: 'list_cards', level, issue: 'by design', since: '2026-11-17',
     reason: 'Reads the wallet for the model before other tools; no user question is answered by it alone, so no case can expect it.'})),
 ];
