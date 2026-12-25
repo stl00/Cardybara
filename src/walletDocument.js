@@ -50,6 +50,7 @@ export const DEVICE_ONLY={
  'cardybara-plaid-dismissed-v1':'Plaid cards whose auto-added wallet card was removed on this device; other devices learn of the removal from the synced removal list',
  'cardybara-pet-v1':'pet state',
  'cardybara-plaid-offer-dismissed-v1':'whether this browser closed the Overview card that offers Plaid; each browser decides for itself',
+ 'cardybara-plaid-safari-v1':'a Plaid connection this Home Screen app sent to Safari and still waits for (known Plaid account and connection ids, one hour at most, cleared at sign-out, plaidSafari.js)',
  'cardybara-home-screen-banner-v1':'whether this Home Screen app already showed its sign-in banner; each browser is its own app',
  'cardybara-last-export-v1':'when this device last exported a backup file; the backup reminder reads it',
  'cardybara-backup-nudge-v1':'when this browser first saw a card and last dismissed the backup reminder; each browser decides for itself',
