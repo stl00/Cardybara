@@ -1,4 +1,5 @@
-import {ADDABLE_BANKS,PROVIDERS} from '../extension-next/providers.js';
+import {ADDABLE_BANKS} from '../extension-next/providers.js';
+import {MANUAL_BANKS,MANUAL_BANK_NAMES,bankProfile} from './manualBanks.js';
 import {cleanFeeDate,feeDateFromCycles} from './feeDate.js';
 // What the user set on a card by hand: a display name, last digits, region (a manual card only), the
 // annual fee date, and whether the card is hidden (still read from the bank, but treated as not held; see heldCards.js). Kept apart from the bank's readings and applied on top of them, so a later bank refresh
@@ -29,9 +30,11 @@ const MAX=200;
 /** The same rules as a manually added card's name: no tags, no control characters, nothing like a card number. */
 export const validCardName=value=>typeof value==='string'&&!!value.trim()&&value.trim().length<=100&&!/[<>\u0000-\u001f]/.test(value)&&!/(?:\d[ -]?){9,}/.test(value);
 export const validTail=value=>typeof value==='string'&&/^\d{4,5}$/.test(value);
-const validBank=value=>typeof value==='string'&&ADDABLE_BANKS.includes(value);
+// A manual-only bank (Amex UK) is addable too, and movable to and from the connector banks of its issuer (#1378).
+const addableBanks=()=>[...ADDABLE_BANKS,...MANUAL_BANK_NAMES.filter(b=>MANUAL_BANKS[b].issuer==='Amex')];
+const validBank=value=>typeof value==='string'&&addableBanks().includes(value);
 // Another region of the same issuer is the only bank a manual card can move to.
-export const regionBanks=bank=>ADDABLE_BANKS.filter(b=>PROVIDERS[b].issuer===PROVIDERS[bank]?.issuer);
+export const regionBanks=bank=>{const issuer=bankProfile(bank)?.issuer;return addableBanks().filter(b=>bankProfile(b).issuer===issuer);};
 function cleanRow(row){
  if(!row||typeof row!=='object'||typeof row.cardId!=='string'||!row.cardId||row.cardId.length>100)return null;
  const out={cardId:row.cardId};
@@ -157,7 +160,7 @@ export function applyCardEdits(cards,edits){
   const row=byCard.get(card.id);if(!row)return card;
   const next={...card},userSet=[],detected={};
   if(row.bank&&card.identitySource!=='bank-page'&&regionBanks(card.bank).includes(row.bank)&&row.bank!==card.bank){
-   const p=PROVIDERS[row.bank];detected.bank=card.bank;Object.assign(next,{bank:row.bank,region:p.region,currency:p.cardCurrencies?.includes(card.currency)?card.currency:p.currency});userSet.push('bank');
+   const p=bankProfile(row.bank);detected.bank=card.bank;Object.assign(next,{bank:row.bank,region:p.region,currency:p.cardCurrencies?.includes(card.currency)?card.currency:p.currency});userSet.push('bank');
   }
   // On a bank-page card the shown name is the product's, so a name equal to the bank's words is still the user's choice.
   if(row.name&&(row.name!==card.name||card.identitySource==='bank-page')){detected.name=card.name;if(card.identitySource==='bank-page')next.pageName=card.pageName??card.name;next.name=row.name;userSet.push('name');}

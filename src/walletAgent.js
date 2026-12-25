@@ -103,7 +103,7 @@ export function withBookingProtections(result,{cards,day,language}){
   cards:found.byCard.map(c=>({name:c.name,region:c.region,status:c.status,...(c.checked?{checked:c.checked}:{}),coverage:c.own.map(r=>({type:r.coverageType,title:r.title,basis:r.basis,requiresCardPayment:r.requiresCardPayment,sources:r.sources}))}))}};
 }
 // #193: what a point of each programme on the path is worth, the user's own value first, else the default market valuation.
-const REGION_CURRENCY={US:'USD',HK:'HKD',CA:'CAD'};
+const REGION_CURRENCY={US:'USD',HK:'HKD',CA:'CAD',UK:'GBP'};
 function flightValuation(groups,{stated,pointValues,marketDefaults}){
  const programmes=groups.map(g=>{
   const tp=transferProgrammes.find(p=>p.label===g.programme&&p.region===g.region),name=tp&&knowledgeEntities.programmes.find(p=>p.id===tp.id)?.name||g.programme;

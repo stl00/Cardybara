@@ -11,6 +11,7 @@ const issuerHosts={
  'Amex US':{page:['www.americanexpress.com'],image:['icm.aexp-static.com']},
  'Amex HK':{page:['www.americanexpress.com'],image:['icm.aexp-static.com']},
  'Amex CA':{page:['www.americanexpress.com'],image:['icm.aexp-static.com']},
+ 'Amex UK':{page:['www.americanexpress.com'],image:['icm.aexp-static.com']},
  'Citi US':{page:['www.citi.com'],image:['aemapi.citi.com']},
  'Capital One':{page:['www.capitalone.com'],image:['ecm.capitalone.com']},
  // Discover is part of Capital One; its own page serves card art from Capital One's content host.

@@ -24,6 +24,7 @@ import MoreMenu from './MoreMenu';
 import InfoTip from './InfoTip';
 import NudgeSlot from './NudgeSlot';
 import {usePhone} from './usePhone.js';
+import {currencySymbol} from './currency.js';
 const {Text,Paragraph,}=Typography;
 const Personal=createContext(null);
 function broadcast(){if(typeof BroadcastChannel!=='undefined'){const c=new BroadcastChannel('cardybara-personal');c.postMessage('changed');c.close();}}
@@ -33,7 +34,7 @@ export function PersonalProvider({children}){
  const mark=async(key,status,revisionId,details={})=>{try{await appendBenefitEvent(key,status,revisionId,details);setEvents(await readBenefitEvents());broadcast()}catch{setError(t('保存失败，刚才的标记没有生效。'));throw Error('save_failed')}};
  return <Personal.Provider value={{events,ready,error,mark,day}}>{children}</Personal.Provider>;
 }
-const cash=(n,c)=>`${({USD:'US$',HKD:'HK$',CAD:'CA$'})[c]||c} ${n.toLocaleString()}`;
+const cash=(n,c)=>`${currencySymbol(c)} ${n.toLocaleString()}`;
 function Sources({ids=[]}){return <Space wrap>{ids.filter(id=>benefitSources[id]).map(id=><a key={id} href={benefitSources[id].url} target="_blank" rel="noopener noreferrer">{t('查看官方条款')}</a>)}</Space>;}
 /** One-line summaries for the card drawer's collapsed Credit and benefit sections. */
 export function useCardBenefitSummary(card){

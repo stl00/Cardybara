@@ -52,7 +52,7 @@ test('every manual bank has an app link or a reason, and only manual banks carry
  }
 });
 test('manual bank website links are https on the bank domain, not the bare home page (#758)',()=>{
- const domains={'Capital One':'capitalone.com',Discover:'discover.com','U.S. Bank':'usbank.com','Wells Fargo':'wellsfargo.com',Bilt:'bilt.com',Barclays:'barclaycardus.com','HSBC US':'us.hsbc.com','BOC HK':'bochk.com',CNCBI:'cncbinternational.com','Hang Seng':'hangseng.com',Mox:'mox.com','Citi HK':'citibank.com.hk'};
+ const domains={'Capital One':'capitalone.com',Discover:'discover.com','U.S. Bank':'usbank.com','Wells Fargo':'wellsfargo.com',Bilt:'bilt.com',Barclays:'barclaycardus.com','HSBC US':'us.hsbc.com','BOC HK':'bochk.com',CNCBI:'cncbinternational.com','Hang Seng':'hangseng.com',Mox:'mox.com','Citi HK':'citibank.com.hk','Amex UK':'americanexpress.com'};
  for(const [bank,{url}] of Object.entries(MANUAL_BANKS)){
   const u=new URL(url);
   assert.equal(u.protocol,'https:');

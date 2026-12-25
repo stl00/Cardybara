@@ -4,8 +4,9 @@ import {t,useI18n} from './i18n';
 import InfoTip from './InfoTip.jsx';
 import {cardFacts,rateConditions} from './cardFacts.js';
 import {rateText} from './rateText.js';
+import {currencySymbol} from './currency.js';
 const {Text}=Typography;
-const cash=(n,c)=>`${({USD:'US$',HKD:'HK$',CAD:'CA$'})[c]||(c?c+' ':'')}${n.toLocaleString('en-US')}`;
+const cash=(n,c)=>`${currencySymbol(c)}${n.toLocaleString('en-US')}`;
 
 /** What the card costs and earns, always visible under the bill's numbers (#1373). Published facts stay under "hide amounts". */
 export default function CardFacts({card,costEvents=[],amount,onSetFeeDate}){

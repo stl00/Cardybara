@@ -6,8 +6,9 @@ import {CardIdentity} from './Identity';
 import InfoTip from './InfoTip';
 import {usePhone} from './usePhone.js';
 import {useBackLayer} from './backLayer.js';
+import {currencySymbol} from './currency.js';
 const {Text}=Typography;
-const cash=(n,c)=>`${({USD:'US$',HKD:'HK$',CAD:'CA$'})[c]||c} ${n.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2})}`;
+const cash=(n,c)=>`${currencySymbol(c)} ${n.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2})}`;
 /** Wallet-wide credit summary: one row per card on its current card year (the calendar year for a card without a fee date, #833), and a total per currency (#568). Amounts hide in hidden mode. */
 function WalletLedgerBody({cards,events,day,hidden=false,onSetFeeDate}){
  useI18n();
