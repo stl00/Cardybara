@@ -157,7 +157,7 @@ export const GATEWAY_FILES=[
  'extension-next/bank-adapters.js','extension-next/build-scope.js','extension-next/health-core.js','extension-next/providers.js','extension-next/recipe-core.js',
  'extension-next/recipes-packaged.js',
  'src/actionClaims.js','src/agentContext.js','src/agentSession.js','src/answerGrounding.js',
- 'src/benefitAnswerJudge.js','src/benefitRules.js','src/benefitSearch.js','src/benefitVocabulary.js',
+ 'src/benefitAnswerJudge.js','src/benefitRules.js','src/benefitSearch.js','src/benefitVocabulary.js','src/biltHousing.js',
  'src/cardDecision.js','src/cardName.js','src/chatProtocol.js','src/cloudProtocol.js','src/conversationState.js',
  'src/couponKnowledge.js','src/creditAnswer.js','src/creditApplicability.js','src/creditCategories.js',
  'src/creditClaims.js','src/creditCycle.js','src/creditFacts.js','src/creditLedger.js','src/creditQuery.js','src/data/card-product-aliases.json',

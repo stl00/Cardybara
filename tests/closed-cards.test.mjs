@@ -138,6 +138,7 @@ test('every held-wallet consumer leaves out a closed card',()=>{
 const CALLS={
  choose_card:[{category:'dining',amount:100,currency:'USD'}],find_benefits:[{query:'lounge'},{query:'Platinum',cardName:CLOSED.name}],
  get_card_rules:[{kind:'fee'},{kind:'fee',cardName:CLOSED.name}],convert_points:[{},{cardName:CLOSED.name}],query_credits:[{},{cardName:CLOSED.name}],
+ bilt_housing_points:[{housingPayments:[3000],everydaySpend:700},{housingPayments:[1500],everydaySpend:0,cardName:CLOSED.name}],
  find_protections:[{}],plan_flight:[{airline:'Delta'}],plan_stay:[{programme:'Hyatt',nights:3}],plan_trip:[{airline:'Delta',programme:'Marriott',nights:2}],
  points_accounts:[{},{cardName:CLOSED.name}],list_cards:[{}],
 };

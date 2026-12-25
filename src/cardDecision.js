@@ -257,7 +257,7 @@ function netAfterFee(row,percent){
  return fee==null||gross==null?null:round2(gross-fee);
 }
 const whoLeads=d=>d.lead?.row||null;
-const HOUSING_NOTE='A housing payment (rent, a mortgage, HOA dues billed with them) is not priced at any card\'s everyday rate. No multiplier, points total or cash-back amount is given for it and none may be stated or calculated. For a card with housingRule, the points depend on the card\'s rewards option and the everyday spend in the billing cycle: say so and point to that housing-points rule (get_card_rules or find_benefits shows it); do not give a rate or a total. For every other card, whether the landlord or servicer accepts cards, and any fee, are unknown: say there is no confirmed reward, not zero.';
+const HOUSING_NOTE='A housing payment (rent, a mortgage, HOA dues billed with them) is not priced at any card\'s everyday rate. No multiplier, points total or cash-back amount is given for it and none may be stated or calculated. For a card with housingRule, the points depend on the card\'s rewards option and the everyday spend in the billing cycle: say so and point to that housing-points rule (get_card_rules or find_benefits shows it); do not give a rate or a total If the user gives the housing payment and the everyday spend in the cycle, bilt_housing_points calculates the points; only its numbers may be stated. For every other card, whether the landlord or servicer accepts cards, and any fee, are unknown: say there is no confirmed reward, not zero.';
 /** Rent and mortgage payments: no everyday rate, no confirmed reward, for any card (#1384). */
 function housingResult(purchase,assumptions,cards,day){
  const perCard=cards.map(card=>{
