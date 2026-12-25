@@ -6,7 +6,7 @@
 import {postAgent,hostedError} from '../extension-next/model-client.js';
 import {runWalletToolAsync} from './walletAgent.js';
 import {RESULT_TOO_LARGE} from './agentSession.js';
-import {heldCards} from './heldCards.js';
+import {heldCards,closedCards} from './heldCards.js';
 import {validateState} from './conversationState.js';
 import {buildWalletSummary,summaryHeld,summaryCards,toolCardName,WALLET_TOOLS,POINTS_TOOLS} from './walletSummary.js';
 import {trimHistory,sseEvents,validToolResult,MAX_ROUNDS,MAX_REQUEST_BYTES} from './cloudProtocol.js';
@@ -20,7 +20,7 @@ export async function runCloudTurn({history=[],memory={},question,context,signal
  const summary=buildWalletSummary({cards:context.cards,day:context.day,language:context.language,pointValues:context.pointValues});
  // Wallet tools here name cards as the gateway's tools do, so the agent sees one name per card. The only digits a name
  // can carry are those of a public catalogue product name; bank or user text with digits is never used.
- const local={...context,cards:heldCards(context.cards).map(c=>({...c,name:toolCardName(c)}))};
+ const local={...context,cards:heldCards(context.cards).map(c=>({...c,name:toolCardName(c)})),closed:closedCards(context.cards).map(c=>({...c,name:toolCardName(c)}))};
  const base={question,history:trimHistory(history),memory,summary};
  // Typed points balances (standingManualBalances), re-keyed to the summary's cards. With none, nothing changes.
  const ids=new Map(summaryHeld(context.cards).map((c,i)=>[c.id,'summary-card-'+(i+1)]));

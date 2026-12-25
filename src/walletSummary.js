@@ -14,7 +14,7 @@ import {valuationProgramme} from './pointValues.js';
 import {cardProgramme,poolingExplanation} from './pointsPooling.js';
 
 /** Tools that read the user's own wallet (credit marks, fee dates, point values): they run in the extension. */
-export const WALLET_TOOLS=Object.freeze(['choose_card','query_credits','plan_flight','plan_stay','plan_trip']);
+export const WALLET_TOOLS=Object.freeze(['choose_card','query_credits','plan_flight','plan_stay','plan_trip','closed_cards']);
 /**
  * The two points tools. They run on the gateway, except in a turn of a wallet holding a points balance the user typed
  * in (#1034): the request then says so (`?points=entered` on /v1/chat) and they run in the extension, so that balance
