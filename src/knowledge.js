@@ -24,10 +24,11 @@ export function assessKnowledgeRule(rule,{asOf=manifest.asOf}={}){
  const temporal=v.effectiveFrom&&asOf<v.effectiveFrom?'not-started':v.effectiveThrough&&asOf>v.effectiveThrough?'expired':v.effectiveFrom?'within-dated-validity':'start-unknown';
  return {asOf,temporal,enrollmentWindow:v.enrollBy?(asOf>v.enrollBy?'closed':'open'):'not-specified',reviewDue:asOf>rule.review.reviewAfter,checkedAt:rule.evidence.checkedAt,eligibility:'not-assessed',conditionsCoverage:rule.conditions.coverage};
 }
-// Bitemporal selection: what was known then, and what applied on the requested day. Returns the stored records
-// themselves, so callers in this file filter first and copy only what they hand out: copying all the rules for each
-// product is what kept the phone app blank at launch.
-function selectRevisions(records,{asOf,knownAt,includeInactive}){
+// Bitemporal selection: what was known then, and what applied on the requested day.
+export function resolveRuleRevisions(records,options={}){return selectRuleRevisions(records,options).map(copy);}
+// The same selection without copying: the caller filters first and copies only what it returns (a copy of the whole
+// corpus per query cost about a second each, and a full hosted dry run makes hundreds).
+function selectRuleRevisions(records,{asOf=manifest.asOf,knownAt=asOf,includeInactive=false}={}){
  assertDate(asOf);assertDate(knownAt);if(knownAt>asOf)throw new TypeError('knownAt cannot be later than asOf');
  const groups=new Map();
  for(const rule of records){if(!['published','withdrawn'].includes(rule.status)||rule.evidence.checkedAt>knownAt)continue;(groups.get(rule.id)||groups.set(rule.id,[]).get(rule.id)).push(rule);}
@@ -43,12 +44,11 @@ function selectRevisions(records,{asOf,knownAt,includeInactive}){
  }
  return selected;
 }
-export function resolveRuleRevisions(records,{asOf=manifest.asOf,knownAt=asOf,includeInactive=false}={}){return selectRevisions(records,{asOf,knownAt,includeInactive}).map(copy);}
 // The current selections of the built-in rules, which never change while the app runs. Only the last few are kept.
 const selections=new Map();
 function selectedRules(options){
  const key=[options.asOf,options.knownAt,options.includeInactive].join('|');
- if(!selections.has(key)){if(selections.size>=8)selections.delete(selections.keys().next().value);selections.set(key,selectRevisions(rules,options));}
+ if(!selections.has(key)){if(selections.size>=8)selections.delete(selections.keys().next().value);selections.set(key,selectRuleRevisions(rules,options));}
  return selections.get(key);
 }
 // Rule text has a language. `original` is written in the official source's language, with short verbatim quotes
