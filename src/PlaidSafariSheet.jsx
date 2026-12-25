@@ -5,6 +5,7 @@ import RightOutlined from '@ant-design/icons/es/icons/RightOutlined';
 import {t,useI18n} from './i18n';
 import {useBackLayer} from './backLayer.js';
 import {PLAID_CHANGE_EVENT,readPlaidCache} from './plaidClient.js';
+import {ACCOUNT_CHANGE_EVENT,readAccount} from './accountClient.js';
 import {PLAID_SAFARI_EVENT,clearPending,pendingResult,readPending,safariLink,savePending} from './plaidSafari.js';
 
 const POLL_MS=3000,POLLS=5;
@@ -13,15 +14,18 @@ const POLL_MS=3000,POLLS=5;
 // connection ends the wait.
 export default function PlaidSafariSheet({client,onLinked}){
  useI18n();
- const [url,setUrl]=useState(null),[left,setLeft]=useState(false),linked=useRef(onLinked);linked.current=onLinked;
- const close=()=>{clearPending(localStorage);setUrl(null);setLeft(false);};
+ const [link,setLink]=useState(null),url=link?.url,[left,setLeft]=useState(false),linked=useRef(onLinked);linked.current=onLinked;
+ const close=()=>{clearPending(localStorage);setLink(null);setLeft(false);};
  useBackLayer(!!url,close);
- useEffect(()=>{const open=e=>{setLeft(false);setUrl(e.detail.url);};window.addEventListener(PLAID_SAFARI_EVENT,open);return()=>window.removeEventListener(PLAID_SAFARI_EVENT,open);},[]);
+ useEffect(()=>{const open=e=>{setLeft(false);setLink(e.detail);if(readPlaidCache(localStorage).fetchedAt==null)client?.cards();};window.addEventListener(PLAID_SAFARI_EVENT,open);return()=>window.removeEventListener(PLAID_SAFARI_EVENT,open);},[client]);
+ // Signed out: the wait belonged to that account.
+ useEffect(()=>{const out=()=>{if(!readAccount(localStorage))close();};window.addEventListener(ACCOUNT_CHANGE_EVENT,out);return()=>window.removeEventListener(ACCOUNT_CHANGE_EVENT,out);},[]);
  useEffect(()=>{
   if(!client)return;
-  let timer=null,polls=0;
+  let timer=null,polls=0,stopped=false;
   // Any reader of the card list may be the first to see the new card, so the answer is taken from the cache they share.
   const seen=()=>{
+   if(stopped)return false;
    const pending=readPending(localStorage),result=pendingResult(pending,readPlaidCache(localStorage));
    if(!result)return false;
    clearTimeout(timer);close();if(result==='linked')linked.current(pending.known.map(accountId=>({accountId})));return true;
@@ -30,13 +34,13 @@ export default function PlaidSafariSheet({client,onLinked}){
    clearTimeout(timer);
    if(document.visibilityState!=='visible'||!readPending(localStorage))return;
    await client.cards();
-   if(!seen()&&readPending(localStorage)&&++polls<POLLS)timer=setTimeout(poll,POLL_MS);
+   if(!seen()&&!stopped&&readPending(localStorage)&&++polls<POLLS)timer=setTimeout(poll,POLL_MS);
   };
   const shown=()=>{if(document.visibilityState==='visible'){polls=0;poll();}};
   document.addEventListener('visibilitychange',shown);window.addEventListener(PLAID_CHANGE_EVENT,seen);shown();
-  return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',shown);window.removeEventListener(PLAID_CHANGE_EVENT,seen);};
+  return()=>{stopped=true;clearTimeout(timer);document.removeEventListener('visibilitychange',shown);window.removeEventListener(PLAID_CHANGE_EVENT,seen);};
  },[client]);
- const go=()=>{savePending(localStorage,readPlaidCache(localStorage));setLeft(true);};
+ const go=()=>{savePending(localStorage,readPlaidCache(localStorage),{itemId:link.itemId});setLeft(true);};
  return <Modal className="plaid-safari" open={!!url} onCancel={close} centered width={360} footer={null} destroyOnHidden title={t('去 Safari 连接银行')}>
   <Flex className="plaid-safari-steps" align="center" justify="center" gap={14} aria-hidden="true">
    <span className="plaid-safari-icon"><CompassOutlined/></span><RightOutlined/><img src="/cardybara.svg" alt="" width={56} height={56}/>

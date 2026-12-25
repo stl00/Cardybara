@@ -36,8 +36,8 @@ export const web={
  // to `#plaid-added` after a new link (src/plaidLanding.js), else to the settings page.
  // The iPhone Home Screen app is the exception (#1466): a sheet sends the user to Safari, where the bank's return can finish.
  plaid:{
-  open:url=>{
-   if(wantsSafari()&&safariLink(url)){window.dispatchEvent(new CustomEvent(PLAID_SAFARI_EVENT,{detail:{url}}));return;}
+  open:(url,{itemId=null}={})=>{
+   if(wantsSafari()&&safariLink(url)){window.dispatchEvent(new CustomEvent(PLAID_SAFARI_EVENT,{detail:{url,itemId}}));return;}
    location.assign(url);
   }
  },

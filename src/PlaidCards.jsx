@@ -58,7 +58,7 @@ export default function PlaidCards({gateway,walletCards=[],pairs=[],onAddCard}){
  const open=itemId=>run(itemId?'repair:'+itemId:'link',async()=>{
   const r=await client.startLink(itemId);
   if(!r.ok)return setErr(r.code);
-  await platform.plaid.open(r.url);
+  await platform.plaid.open(r.url,{itemId});
  });
  const refresh=()=>run('refresh',async()=>{const r=await client.refresh();if(!r.ok)return setErr(r.code);setView(readPlaidCache(store()));toast.success(t('已同步。'));});
  const remove=itemId=>run('remove:'+itemId,async()=>{const r=await client.remove(itemId);if(!r.ok)return setErr(r.code);setView(readPlaidCache(store()));toast.success(t('已断开这个连接。'));});

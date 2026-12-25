@@ -24,16 +24,25 @@ export function safariLink(url){
  return 'x-safari-'+url.replace(/&r=[^&]*/,'')+'&app=1';
 }
 
-const brokenItems=items=>(items||[]).filter(i=>i.status!=='ok').map(i=>i.itemId);
-/** What was known when Safari was opened (accounts, and connections that need repair), kept because iOS may drop the app meanwhile. */
-export function savePending(storage,{cards,items}={},now=Date.now()){try{storage.setItem(PLAID_SAFARI_KEY,JSON.stringify({at:now,known:(cards||[]).map(c=>c.accountId),broken:brokenItems(items)}));}catch{/* the new card still appears, only without the landing */}}
+/**
+ * What was known when Safari was opened, kept because iOS may drop the app meanwhile. `cache` is readPlaidCache's answer; one
+ * that was never filled (`fetchedAt` null) knows nothing, so no card can be called new. `itemId`: the connection being repaired.
+ */
+export function savePending(storage,cache,{itemId=null,now=Date.now()}={}){
+ const known=cache?.fetchedAt==null?null:cache.cards.map(c=>c.accountId),items=known&&cache.items.map(i=>i.itemId);
+ try{storage.setItem(PLAID_SAFARI_KEY,JSON.stringify({at:now,known,items,itemId}));}catch{/* the new card still appears, only without the landing */}
+}
 export function clearPending(storage){try{storage.removeItem(PLAID_SAFARI_KEY);}catch{/* it expires */}}
 export function readPending(storage,now=Date.now()){
- try{const v=JSON.parse(storage.getItem(PLAID_SAFARI_KEY));return v&&Array.isArray(v.known)&&now-v.at>=0&&now-v.at<PLAID_SAFARI_MS?v:null;}catch{return null}
+ try{const v=JSON.parse(storage.getItem(PLAID_SAFARI_KEY));return v&&now-v.at>=0&&now-v.at<PLAID_SAFARI_MS?v:null;}catch{return null}
 }
-/** 'linked' (a card not known before), 'repaired' (a broken connection works again) or null (nothing changed yet). */
-export function pendingResult(pending,{cards,items}={}){
+/**
+ * 'repaired' (the connection being repaired works again), 'linked' (a card or a connection not known before: the gateway can
+ * hold a new connection a while before its cards), or null (nothing changed yet, or nothing was known to compare with).
+ */
+export function pendingResult(pending,{cards=[],items=[]}={}){
  if(!pending)return null;
- if((cards||[]).some(c=>!pending.known.includes(c.accountId)))return 'linked';
- return (items||[]).some(i=>i.status==='ok'&&pending.broken?.includes(i.itemId))?'repaired':null;
+ if(pending.itemId)return items.some(i=>i.itemId===pending.itemId&&i.status==='ok')?'repaired':null;
+ if(!Array.isArray(pending.known)||!Array.isArray(pending.items))return null;
+ return cards.some(c=>!pending.known.includes(c.accountId))||items.some(i=>!pending.items.includes(i.itemId))?'linked':null;
 }
