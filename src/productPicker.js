@@ -1,13 +1,13 @@
 // Search and grouping for the card-product picker. Pure, so the order and matching are tested without a browser.
 import entities from './data/knowledge/entities.json' with {type:'json'};
-import {ACTIVE_BANKS} from '../extension-next/providers.js';
+import {ADDABLE_BANKS} from '../extension-next/providers.js';
 import {toSimplified} from './benefitVocabulary.js';
 import {MANUAL_BANK_NAMES,bankProfile} from './manualBanks.js';
 
 // The friends beta starts with Chase and Amex US; the other MVP banks follow, US before Hong Kong.
 const FIRST=['Chase','Amex US'];
 // Manual-only issuers (Bilt) sit with the US banks; they are added by hand and never read.
-export const PICKER_BANKS=[...FIRST,...[...ACTIVE_BANKS,...MANUAL_BANK_NAMES].filter(b=>!FIRST.includes(b)).sort((a,b)=>Number(bankProfile(a).region!=='US')-Number(bankProfile(b).region!=='US'))].filter(b=>ACTIVE_BANKS.includes(b)||MANUAL_BANK_NAMES.includes(b));
+export const PICKER_BANKS=[...FIRST,...[...ADDABLE_BANKS,...MANUAL_BANK_NAMES].filter(b=>!FIRST.includes(b)).sort((a,b)=>Number(bankProfile(a).region!=='US')-Number(bankProfile(b).region!=='US'))].filter(b=>ADDABLE_BANKS.includes(b)||MANUAL_BANK_NAMES.includes(b));
 const bankRank=bank=>{const i=PICKER_BANKS.indexOf(bank);return i<0?PICKER_BANKS.length:i;};
 
 // Names a user may type for an issuer or a region, in the three wallet languages.
