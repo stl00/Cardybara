@@ -10,7 +10,7 @@ import {openBrowser,parseActivePort} from '../scripts/dev-collector/chrome-launc
 import {createChromeAdapter,hostPermissions} from '../scripts/dev-collector/chrome-adapter.mjs';
 import {syntheticPrepareTab} from '../scripts/dev-collector/synthetic-bank.mjs';
 import {PROVIDERS} from '../extension-next/providers.js';
-import {chaseCards} from '../extension-next/chase-navigation.js';
+import {chaseCards,chaseOpenSection} from '../extension-next/chase-navigation.js';
 import {amexCards,amexSavedOffers,boaCards,citiCards} from '../extension-next/card-navigation.js';
 import {collectCoverage,offerReadings} from '../extension-next/coverage.js';
 import {readOfferReadings,storeCollectorOffers} from '../src/offerReadings.js';
@@ -509,5 +509,110 @@ test('Amex US offers: switching the view clicks only the view control, never any
   await exec(()=>{document.querySelector('main').insertAdjacentHTML('afterbegin','<button role="radio" aria-checked="false">Registered to Card (1)</button>');});
   assert.equal(await exec(amexSavedOffers,[page]),true);
   const clicks=await exec(()=>window.__clicks);assert.equal(clicks.length,1);assert.match(clicks[0],/^<button role="radio"/);
+ }finally{await run.stop();}
+});
+
+// Chase Offers (#1123): read-only, rule-based, synthetic pages only, same method as the Amex US offers above. The fixture and a
+// holdout are replayed inside real Chrome, then mutated. Evidence level: fixture replay. Real Chase read: not_run.
+const CHASE_CARD={id:'c5678',bank:'Chase',tail:'5678',currency:'USD'};
+const chaseRow=(n,total,name,value,note='',tail='Add Offer')=>`<button id="FIGG:${8000+n}" aria-label="${n} of ${total} ${name} ${value} ${note?note+' ':''}${tail}"><span>${name}</span> <span>${value}</span> <span>${note}</span></button>`;
+async function chaseOffersRun(body,{hash='#/dashboard/merchantOffers/200',setup=()=>{}}={}){
+ const run=await start();
+ try{
+  const {chrome}=run.adapter,events=[];chrome.tabs.onUpdated.addListener((id,c)=>events.push(c));
+  const tab=await chrome.tabs.create({url:BANK,active:false});await until(()=>events.some(e=>e.status==='complete'));
+  const exec=(func,args=[])=>chrome.scripting.executeScript({target:{tabId:tab.id},func,args}).then(r=>r[0].result);
+  await exec(()=>{document.getElementById('sign-in').click();});
+  await chrome.scripting.executeScript({target:{tabId:tab.id},files:['reader.js']});
+  // replaceState does not fire hashchange, so the synthetic bank page keeps the DOM injected here.
+  await exec((html,route)=>{history.replaceState(null,'','/web/auth/dashboard'+route);document.getElementById('root').innerHTML=html;window.__clicks=[];document.addEventListener('click',e=>window.__clicks.push(e.target.outerHTML.slice(0,80)),true);},[body,hash]);
+  await exec(setup,[]);
+  const raw=await exec(capturePage,['Chase',[CHASE_CARD],['c5678'],PROVIDERS.Chase.page]);
+  const checked=raw.error?null:validateModel({items:raw.observations,nextLinkId:null},{scope:'mvp',bank:'Chase',region:'US',page:'https://secure.chase.com/web/auth/dashboard',aliases:raw.aliases,blocks:raw.blocks,links:[],capturedAt:raw.capturedAt});
+  const items=checked?.items||[];
+  const coverage=collectCoverage([],raw.coverage||[],[CHASE_CARD]);
+  return {raw,checked,items,readings:items.length||raw.coverage?.length?offerReadings(items,coverage,[CHASE_CARD])[0]:null,clicks:await exec(()=>window.__clicks)};
+ }finally{await run.stop();}
+}
+const chaseHead='<h1>Synthetic Cash (...5678)</h1>';
+
+test('Chase offers: fixture reads all 20 rows including the ones that appear on scroll, merchant, value text and status, no click',async()=>{
+ const html=await readFile(new URL('./fixtures/chase-merchant-offers.html',import.meta.url),'utf8');
+ const body=html.replace(/<title>[\s\S]*?<\/title>|<!doctype html>|<meta[^>]*>/gi,'').replace(/(<button id="FIGG:90(?:1[6-9]|20)"[\s\S]*?<\/button>\n?)/g,'');
+ const r=await chaseOffersRun(body+'<div style="height:3000px"></div>');
+ // Without the five late rows the count says 20 but 15 are shown: partial, never complete.
+ assert.equal(r.readings.offers.length,15);assert.equal(r.readings.complete,false);assert.equal(r.readings.outcome,'partial');
+ const lazy=await chaseOffersRun(body+'<div style="height:3000px"></div>',{setup:()=>{
+  const main=document.querySelector('main');let added=false;
+  // Rows 16-20 are added when the page is scrolled, as a long list does.
+  const timer=setInterval(()=>{if(window.scrollY>100&&!added){added=true;for(let n=16;n<=20;n++){const b=document.createElement('button');const name='Fixture Shop '+n;b.id='FIGG:'+(9000+n);b.setAttribute('aria-label',`${n} of 20 ${name} 3% back Add Offer`);b.innerHTML=`<span>${name}</span><span>3% back</span>`;main.append(b);}clearInterval(timer);}},30);
+ }});
+ assert.equal(lazy.raw.error,undefined);assert.deepEqual(lazy.checked.rejected,[]);
+ assert.equal(lazy.readings.offers.length,20);assert.equal(lazy.readings.complete,true);assert.equal(lazy.readings.outcome,'complete');
+ assert.equal(new Set(lazy.readings.offers.map(o=>o.merchant)).size,20);
+ assert.deepEqual(lazy.readings.offers[0],{merchant:'Fixture Shop 01',valueText:'$11 cash back',endDate:null,status:'available'});
+ assert.deepEqual(lazy.readings.offers.slice(1,4).map(o=>[o.merchant,o.valueText]),[['Fixture Shop 02','10% cash back'],['Fixture Shop 03','Up to $20 cash back'],['Fixture Shop 04','3% back']]);
+ assert.deepEqual(lazy.clicks,[],'the reader issues no click anywhere, add controls included');
+});
+
+test('Chase offers: holdout page with other wording and a trailing New tag reads exactly its rows',async()=>{
+ const body=chaseHead+'<main>'+chaseRow(1,3,'Holdout Cafe & Bar'.replace('&','&amp;'),'Up to 8% back','12 days left')+chaseRow(2,3,'Holdout Fuel','$15 cash back','','Add Offer New')+chaseRow(3,3,'Holdout Air','2% back','Expiring soon')+'</main>';
+ const r=await chaseOffersRun(body);
+ assert.equal(r.raw.error,undefined);assert.deepEqual(r.checked.rejected,[]);
+ assert.deepEqual(r.readings.offers.map(o=>[o.merchant,o.valueText,o.endDate,o.status]),[['Holdout Cafe & Bar','Up to 8% back',null,'available'],['Holdout Fuel','$15 cash back',null,'available'],['Holdout Air','2% back',null,'available']]);
+ assert.equal(r.readings.complete,true);assert.deepEqual(r.clicks,[]);
+});
+
+test('Chase offers: the added view reads rows as added',async()=>{
+ const body=chaseHead+'<main><button aria-label="Added 2 of 2 selected">Added</button>'+chaseRow(1,2,'Holdout Video','$11 cash back','9 days left','Success Added')+chaseRow(2,2,'Holdout Books','5% back','','Success Added')+'</main>';
+ const r=await chaseOffersRun(body,{hash:'#/dashboard/merchantOffers/200/offer-wallet'});
+ assert.deepEqual(r.readings.offers.map(o=>[o.merchant,o.valueText,o.status]),[['Holdout Video','$11 cash back','added'],['Holdout Books','5% back','added']]);
+ assert.equal(r.readings.complete,true);
+});
+
+test('Chase offers: received count different from the stated count is partial, and the list of the last complete read is kept',async()=>{
+ const r=await chaseOffersRun(chaseHead+'<main>'+chaseRow(1,3,'Shop A','5% back')+chaseRow(2,3,'Shop B','6% back')+'</main>');
+ assert.equal(r.readings.complete,false);assert.equal(r.readings.outcome,'partial');assert.equal(r.readings.offers.length,2);
+ const store=new Map(),storage={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
+ const full=[['Shop A','5% back'],['Shop B','6% back'],['Shop C','7% back']].map(([m,v])=>({merchant:m,valueText:v,endDate:null,status:'available'}));
+ storeCollectorOffers(storage,{bank:'Chase',card:'chase-1',readAt:'2030-12-01T10:00:00Z',complete:true,offers:full});
+ storeCollectorOffers(storage,{bank:'Chase',card:'chase-1',readAt:'2030-12-02T10:00:00Z',complete:r.readings.complete,offers:r.readings.offers});
+ assert.deepEqual(readOfferReadings(storage).cards[0].offers.map(o=>o.merchant).sort(),['Shop A','Shop B','Shop C'],'the partial read deletes nothing');
+});
+
+test('Chase offers mutations: renamed marker is structure_changed, reordered or mismatched rows never give wrong data',async()=>{
+ const good=[['Shop A','5% back'],['Shop B','6% back']].map(([m,v],i)=>chaseRow(i+1,2,m,v)).join('');
+ // The bank drops the "N of M" counter wording: nothing can be read and no count is stated.
+ const renamed=await chaseOffersRun(chaseHead+'<main>'+good.replace(/aria-label="(\d) of 2 /g,'aria-label="Offer $1 ')+'</main>');
+ assert.deepEqual(renamed.readings?.offers||[],[]);assert.notEqual(renamed.readings?.outcome,'complete');
+ // The counter survives but the label changes shape (no add/added words): rows are skipped, the stated count makes it structure_changed.
+ const reworded=await chaseOffersRun(chaseHead+'<main>'+good.replaceAll('Add Offer','Save').replaceAll('FIGG:','X:')+'</main>');
+ assert.equal(reworded.readings.outcome,'structure_changed');assert.deepEqual(reworded.readings.offers,[]);assert.equal(reworded.readings.complete,false);
+ // Rate before the merchant name in the label: the merchant would come out as "Up to", so the row is skipped.
+ const reordered=await chaseOffersRun(chaseHead+'<main>'+`<button id="FIGG:1" aria-label="1 of 2 Up to 5% back Shop A Add Offer"><span>Shop A</span></button>`+chaseRow(2,2,'Shop B','6% back')+'</main>');
+ assert.deepEqual(reordered.readings.offers.map(o=>o.merchant),['Shop B']);assert.equal(reordered.readings.complete,false);
+ // The label names another merchant than the row shows: the two anchors disagree, so the row is not read as either.
+ const shuffled=await chaseOffersRun(chaseHead+'<main>'+good.replace('<span>Shop A</span>','<span>Other Shop</span>')+'</main>');
+ assert.deepEqual(shuffled.readings.offers.map(o=>o.merchant),['Shop B']);assert.equal(shuffled.readings.complete,false);
+ // Two rows with different rates but one more number in the value line: ambiguous, left out, never guessed.
+ const ambiguous=await chaseOffersRun(chaseHead+'<main>'+chaseRow(1,2,'Shop A','5% back','9 days left')+chaseRow(2,2,'Shop B','6% back')+'</main>');
+ assert.equal(ambiguous.readings.offers.length,2,'the expiry note is not part of the value line');
+ // Rows listed in another order still read the same.
+ const order=await chaseOffersRun(chaseHead+'<main>'+good.split('</button>').filter(Boolean).reverse().map(x=>x+'</button>').join('')+'</main>');
+ assert.deepEqual(order.readings.offers.map(o=>o.merchant).sort(),['Shop A','Shop B']);assert.equal(order.readings.complete,true);
+});
+
+test('Chase offers: opening the section clicks only the Chase Offers link, never anything inside an offer row',async()=>{
+ const run=await start();
+ try{
+  const {chrome}=run.adapter,events=[];chrome.tabs.onUpdated.addListener((id,c)=>events.push(c));
+  const tab=await chrome.tabs.create({url:BANK,active:false});await until(()=>events.some(e=>e.status==='complete'));
+  const exec=(func,args=[])=>chrome.scripting.executeScript({target:{tabId:tab.id},func,args}).then(r=>r[0].result);
+  await exec(()=>{document.getElementById('sign-in').click();});
+  await exec(()=>{history.replaceState(null,'','/web/auth/dashboard#/dashboard/summary/200/CARD/BAC');document.getElementById('root').innerHTML='<h1>Synthetic Cash (...5678)</h1><main><button aria-label="1 of 1 Shop A 5% back Add Offer"><a href="#x" role="link">Chase Offers inside a row</a></button></main>';window.__clicks=[];document.addEventListener('click',e=>{e.preventDefault();window.__clicks.push(e.target.outerHTML.slice(0,60));},true);});
+  assert.equal(await exec(chaseOpenSection,['offers','5678',PROVIDERS.Chase.page]),false);assert.deepEqual(await exec(()=>window.__clicks),[]);
+  await exec(()=>{document.querySelector('main').insertAdjacentHTML('afterbegin','<a href="#y" role="link">Chase Offers</a>');});
+  assert.equal(await exec(chaseOpenSection,['offers','5678',PROVIDERS.Chase.page]),true);
+  const clicks=await exec(()=>window.__clicks);assert.equal(clicks.length,1);assert.match(clicks[0],/^<a href="#y"/);
  }finally{await run.stop();}
 });
