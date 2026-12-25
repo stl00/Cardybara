@@ -3,6 +3,7 @@
 // and registers the service worker that caches the app shell. Nothing here talks to another origin.
 import seed from '../public/data.example.json' with {type: 'json'};
 import {translations} from '../src/i18n/index.js';
+import {initialLanguage, LANGUAGES} from '../src/i18n-core.js';
 
 export const PERSIST_KEY = 'cardybara-web-storage-persist';
 
@@ -53,10 +54,13 @@ export function registerServiceWorker(nav = globalThis.navigator) {
 export const UPDATE_READY = '新版本已就绪，重新加载即可使用。';
 export const UPDATE_RELOAD = '重新加载';
 export const UPDATE_NOTICE_ID = 'cardybara-update';
-const LANGUAGES = ['zh-CN', 'zh-TW', 'en-US'];
 
-export function noticeLanguage(store = globalThis.localStorage) {
-  try { const v = store?.getItem('cardybara-language'); return LANGUAGES.includes(v) ? v : 'zh-CN'; } catch { return 'zh-CN'; }
+// The wallet's own rule (src/i18n.jsx): a saved language wins, otherwise the browser's language list decides. A
+// detected language is never saved, so reading storage alone would show Chinese to someone who sees English.
+export function noticeLanguage(store = globalThis.localStorage, languages = globalThis.navigator?.languages) {
+  let saved = null;
+  try { saved = store?.getItem('cardybara-language'); } catch { /* No storage: the browser's language decides. */ }
+  return initialLanguage(saved, languages);
 }
 export const say = (key, language) => language === 'zh-CN' ? key : translations[language]?.[key] ?? key;
 
@@ -87,10 +91,13 @@ export function showUpdateNotice({doc = globalThis.document, language = noticeLa
   box.setAttribute('role', 'status');
   box.setAttribute('aria-live', 'polite');
   const text = doc.createElement('span');
-  text.textContent = say(UPDATE_READY, language);
   const button = doc.createElement('button');
   button.type = 'button';
-  button.textContent = say(UPDATE_RELOAD, language);
+  const write = to => { text.textContent = say(UPDATE_READY, to); button.textContent = say(UPDATE_RELOAD, to); };
+  write(language);
+  // The wallet puts its language on <html>; a notice already on screen follows a switch made in the header.
+  const Observer = doc.defaultView?.MutationObserver;
+  if (Observer) new Observer(() => { const to = doc.documentElement.lang; if (LANGUAGES.includes(to)) write(to); }).observe(doc.documentElement, {attributes: true, attributeFilter: ['lang']});
   button.addEventListener('click', () => reload());
   box.append(text, button);
   doc.body.appendChild(box);
@@ -109,7 +116,7 @@ export function watchForUpdates({nav = globalThis.navigator, doc = globalThis.do
     if (doc.visibilityState === 'hidden' && !isEditing(doc)) return reloadNow();
     if (noticed) return;
     noticed = true;
-    showUpdateNotice({doc, language: noticeLanguage(store), reload: reloadNow});
+    showUpdateNotice({doc, language: noticeLanguage(store, nav?.languages), reload: reloadNow});
     onUpdate('notice');
   };
   sw?.addEventListener?.('controllerchange', () => {
