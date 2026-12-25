@@ -160,7 +160,7 @@ export const GATEWAY_FILES=[
  'src/benefitAnswerJudge.js','src/benefitRules.js','src/benefitSearch.js','src/benefitVocabulary.js',
  'src/cardDecision.js','src/cardName.js','src/chatProtocol.js','src/cloudProtocol.js','src/conversationState.js',
  'src/couponKnowledge.js','src/creditAnswer.js','src/creditApplicability.js','src/creditCategories.js',
- 'src/creditClaims.js','src/creditLedger.js','src/creditQuery.js','src/data/card-product-aliases.json',
+ 'src/creditClaims.js','src/creditCycle.js','src/creditFacts.js','src/creditLedger.js','src/creditQuery.js','src/data/card-product-aliases.json',
  'src/data/card-product-names.json','src/data/card-products.json','src/data/credit-categories.json',
  'src/data/earning-categories.json','src/data/knowledge/entities.json','src/data/knowledge/fixed-redemptions.json',
  'src/data/knowledge/manifest.json','src/data/knowledge/points-pooling.json','src/data/knowledge/rules.json',
