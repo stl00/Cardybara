@@ -50,8 +50,8 @@ if(!live){
   check(c.id,{expected:c.check(result)});
  }
  for(const c of cycleCases){
-  const cards=referenceContext.cards.map(card=>c.feeDates?.[card.productId]?{...card,feeDate:c.feeDates[card.productId]}:card);
-  const result=runWalletTool({id:c.id,function:{name:'query_credits',arguments:JSON.stringify(c.args)}},{...referenceContext,cards,events:c.events||[]});
+  const cards=(c.cards?context.cards:referenceContext.cards).map(card=>c.feeDates?.[card.productId]?{...card,feeDate:c.feeDates[card.productId]}:card);
+  const result=runWalletTool({id:c.id,function:{name:'query_credits',arguments:JSON.stringify(c.args)}},{...referenceContext,cards,events:c.events||[],...(c.day?{day:c.day}:{})});
   check(c.id,{expected:c.check(result),answerInLanguage:c.answer.test(renderCreditAnswer(result,c.question))});
  }
  for(const c of ledgerCases){

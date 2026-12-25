@@ -7,6 +7,7 @@ import {BankIdentity,bankName} from './Identity';
 import {t,useI18n} from './i18n';
 import {cardProducts} from './productCatalog';
 import {MANUAL_BANK_NAMES,bankProfile} from './manualBanks.js';
+import {fieldReason} from './fieldReason.js';
 import {productDisplayName} from './cardName';
 import ProductPickerPanel,{ChosenProduct} from './ProductPickerPanel.jsx';
 import {FeeDateInput,feeDateRule} from './CardEditor.jsx';
@@ -62,6 +63,7 @@ export function AddWalletCard({onAdd,onImport,plaidGateway=null,headless=false,s
     <Form.Item name="bank" label={t('银行与地区')} initialValue={otherBank} rules={[{required:true}]}><Select className="add-card-bank" aria-label={t('银行与地区')} showSearch optionFilterProp="search" options={[...bankOrder(ADDABLE_BANKS),...MANUAL_BANK_NAMES].map(b=>({value:b,search:`${b} ${t(bankProfile(b).issuer)}`,label:<BankIdentity bank={b}/>}))}/></Form.Item>
    </>}
    {SCOPED&&chosenBank&&!connectable(chosenBank)&&<Alert className="add-card-not-read" type="warning" showIcon style={{marginBottom:16}} title={t('这个测试版只从 {0} 的官网读取余额和账单。',[liveBanks()])} description={t('这张卡可以记在钱包里，用来看福利和问用卡助手；它的余额、账单和还款日不会自动更新。')}/>}
+   {chosenBank&&!(SCOPED&&!connectable(chosenBank))&&fieldReason({bank:chosenBank,region:product?.region,name:product?.name||''},'due',{products}).reason==='not_automatic'&&<Alert className="add-card-manual" type="info" showIcon style={{marginBottom:16}} title={t('这张卡不支持自动读取：余额、账单和还款日要你自己填写。')} description={t('保存后，在卡片详情里点“手动填写账单”。')}/>}
    <Form.Item name="name" label={product?t('显示名称（可不填，默认用卡种名称）'):t('卡片名称（可不填，默认用银行名称）')} rules={[{max:100}]}><Input className="add-card-name" maxLength={100} placeholder={product?productDisplayName(product.id,language)||product.name:undefined}/></Form.Item>
    <Form.Item name="tail" label={t('卡片尾号（4 或 5 位）')} rules={[{required:true,pattern:/^\d{4,5}$/,message:t('请填写 4 或 5 位数字，不要填写完整卡号。')}]}><Input className="add-card-tail" inputMode="numeric" maxLength={5} autoComplete="off"/></Form.Item>
    <Form.Item name="feeDate" label={t('年费日（持卡周年日，可不填）')} rules={[feeDateRule]} extra={t('银行页面不显示年费日。按你的账单或年费扣款记录填写；不知道可以留空，之后在卡片详情里设置。')}><FeeDateInput/></Form.Item>

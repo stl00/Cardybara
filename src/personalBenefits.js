@@ -1,7 +1,7 @@
 import {profileForCard,benefitPeriod} from './benefitRules.js';
 import {creditCategoriesForRuleId} from './creditCategories.js';
 import {cleanFeeDate,switchPeriod,neverApplies,switchInfo,cycleAfterSwitch} from './feeDate.js';
-import {ruleRevisions,isTrackableCredit,isListedBenefit,countQuota,facetFields} from './knowledge.js';
+import {ruleRevisions,benefitView,isTrackableCredit,isListedBenefit,countQuota,facetFields} from './knowledge.js';
 export const PERSONAL_SCHEMA=1;
 const statuses=new Set(['unknown','unused','partial','used','skipped','dismissed','restored']);
 // "Stop reminding" lasts across cycles, so it is keyed by card and rule, not by one cycle. Restoring
@@ -69,7 +69,8 @@ export function feeDateNeededRows(cards,asOf=walletDay()){
 const isRealDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v;
 export const OFF_CYCLE_KEYS=['four-year','one-off'];
 const CYCLE_PERIODS=new Set(['calendar-year','calendar-quarter','calendar-half-year','calendar-month','account-anniversary','fee-month-year']);
-export const ONE_OFF_PERIODS=new Set(['per-trip','per-stay','activation-based','fixed-date','promotion-period']);
+// per-stay and per-trip are standing perks, not one-off rows (#1368): see benefitView.
+export const ONE_OFF_PERIODS=new Set(['activation-based','fixed-date','promotion-period']);
 /** Date four years after a day (same month and day; every date that can be used on Feb 29 has a Feb 29 four years on). */
 export const nextFourYears=day=>{const d=new Date(day+'T00:00:00Z');d.setUTCFullYear(d.getUTCFullYear()+4);return d.toISOString().slice(0,10);};
 /**
@@ -88,7 +89,7 @@ export function offCycleRows(cards,asOf=walletDay()){
    if(FEE_DATE_PERIODS.has(cycle)&&!cleanFeeDate(card.feeDate))continue; // needs-fee-date row
    if(isTrackableCredit(b)&&(hasLimit||uses)&&benefitPeriod(uses?{...b,period:cycle}:b,asOf,{feeDate:card.feeDate}))continue; // cycle task
   }
-  const kind=b.period==='rolling-four-years'?'four-year':ONE_OFF_PERIODS.has(b.period)?'one-off':!b.period&&hasLimit?'cycle-not-stated':'ongoing';
+  const kind=b.period==='rolling-four-years'?'four-year':benefitView(b)==='perk'?'ongoing':ONE_OFF_PERIODS.has(b.period)?'one-off':!b.period&&hasLimit?'cycle-not-stated':'ongoing';
   rows.push({state:kind,key:kind==='ongoing'||kind==='cycle-not-stated'?dismissKey(card.id,b.knowledgeRuleId):JSON.stringify([card.id,b.knowledgeRuleId,kind]),cardId:card.id,ruleId:b.knowledgeRuleId,revisionId:b.revisionId,title:b.title,condition:b.condition,sourceIds:b.sourceIds,limit:hasLimit?(b.quantity?limit*b.quantity:limit):null,currency:b.currency||card.currency,period:b.period||null,...facetFields(b),categories:creditCategoriesForRuleId(b.knowledgeRuleId),...(b.original?{original:structuredClone(b.original)}:{}),...(b.translations?{translations:structuredClone(b.translations)}:{})});
  }
  return rows.sort((a,b)=>a.cardId.localeCompare(b.cardId)||a.ruleId.localeCompare(b.ruleId));

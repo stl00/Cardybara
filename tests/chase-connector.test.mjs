@@ -33,7 +33,7 @@ test('one Chase MVP run checkpoints all four registered details and preserves mi
    if(o.args[0]==='select'){selected=f.cards.findIndex(c=>c.tail===o.args[1]);visits.push(f.cards[selected].id);url='https://secure.chase.com/web/auth/dashboard#/dashboard/summary/synthetic/CARD/BAC';return [{result:[o.args[1]]}];}
    return [{result:[]}];
   }
-  if(o.func.name==='chaseOpenSection')assert.fail('MVP must not visit offers or benefits');
+  if(o.func.name==='chaseOpenSection'){assert.equal(o.args[0],'offers','MVP never visits benefits (#1123: offers are read, see tests/chase-offers-scope.test.mjs)');return [{result:false}];}
   assert.equal(o.func.name,'capturePage');
   const overview=new URL(url).hash.endsWith('/overview'),observations=overview?f.cards.map((c,index)=>({kind:'card',cardId:'C'+(index+1),key:'balance',title:'Current balance',value:index+1,currency:'USD',date:'',status:'unknown',evidence:'[C'+(index+1)+'] Current balance $'+(index+1)+'.00'})):detail(selected);
   const aliases=overview?f.cards.map((c,index)=>({id:'C'+(index+1),cardId:c.id,currency:c.currency})):[{id:'C1',cardId:f.cards[selected].id,currency:'USD'}];
@@ -42,7 +42,7 @@ test('one Chase MVP run checkpoints all four registered details and preserves mi
  globalThis.fetch=async()=>assert.fail('Disabled cloud parsing cannot transmit Chase data');
  try{
   const r=await enrichBank({bank:'Chase',cards:f.cards,tabId:2},{current:async()=>true,progress:async()=>{},checkpoint:async records=>checkpoints.push(copy(records)),navigate:async href=>{url=href;}});
-  assert.equal(r.error,null);assert.equal(r.pages,5);assert.deepEqual(visits,f.cards.map(c=>c.id));assert.equal(r.sections.reward.status,'updated');assert.equal(r.sections.card.status,'partial');assert.deepEqual(r.sections.card.coverage.at(-1).missing,['due']);assert.equal(r.rejected,0);
+  assert.equal(r.error,null);assert.equal(r.pages,9,'one overview, each card once, then each card again to open its offers (#1123)');assert.deepEqual(visits,[...f.cards,...f.cards].map(c=>c.id));assert.equal(r.sections.reward.status,'updated');assert.equal(r.sections.card.status,'partial');assert.deepEqual(r.sections.card.coverage.at(-1).missing,['due']);assert.equal(r.rejected,0);
   // Ultimate Rewards cards read a reward; partner-programme cards report it as not collected.
   const rewardOf=c=>checkpoints.some(records=>records.some(i=>i.cardId===c.id&&i.kind==='reward'));
   assert.deepEqual(f.cards.map(rewardOf),[true,false,false,true]);

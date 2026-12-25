@@ -8,7 +8,9 @@ import MoreMenu from './MoreMenu.jsx';
 import {walletDay} from './personalBenefits';
 import {PAYMENT_MARKS_KEY,paymentGroup,paymentView,readPaymentMarks,withPaymentMark,withoutPaymentMark} from './paymentStates';
 import {writeStored} from './walletStorage.js';
-const {Text}=Typography;
+import {fieldReason} from './fieldReason.js';
+import {missingText,typedNote} from './missingField.js';
+const {Text,Link}=Typography;
 export const PAYMENT_MARKS_CHANGE='cardybara-payment-marks-change';
 const CHANGE=PAYMENT_MARKS_CHANGE;
 const SEARCH_FROM=6;
@@ -26,7 +28,7 @@ function dueText(item){
  if(state==='no_payment')return t('银行显示无需付款');
  if(state==='nothing_billed')return t('读到的账单没有应付金额');
  if(cycle?.kind==='yearless')return t('还款日 {0}（银行未提供年份）',[cycle.label]);
- if(!cycle)return t('还款日未读取');
+ if(!cycle)return missingText(fieldReason(item.card,'due').reason)||t('还款日未读取');
  // Quiet UI (#1080): the headline only marks an inferred year; the sentence that explains it is in the row's ⓘ.
  return dueDayText(cycle.inferred?`${cycle.date}${t('（推断）')}`:cycle.date,days);
 }
@@ -48,7 +50,11 @@ function StateTag({item}){
  if(state==='autopay')return <Tag color="processing">{t('自动还款已开启')}</Tag>;
  if(state==='no_payment')return <Tag>{t('无需付款')}</Tag>;
  if(state==='nothing_billed')return <Tag>{t('没有应付金额')}</Tag>;
- if(state==='unknown')return <Tag>{t('未读取')}</Tag>;
+ if(state==='unknown'){
+  // A card with no automatic source is managed by hand, not in error; a read that missed the date says so (#1340).
+  const reason=item.dueReason;
+  return <Tag>{reason==='not_automatic'?t('手动管理'):reason==='not_read_yet'?t('尚未读取'):reason==='not_found'?t('还款日未知'):t('未读取')}</Tag>;
+ }
  return null;
 }
 function note(item){
@@ -59,17 +65,23 @@ function note(item){
 }
 // Quiet UI (#759): only the first row shows Mark handled (or Undo) as a button; on every other row it is the first item of
 // the row's ⋯, so a row shows one button and two rows fit the Overview's budget. Nothing is removed.
-function PaymentRow({item,money,urls,onDetail,onMark,onUndo,lead=false}){
+export function PaymentRow({item,money,urls,onDetail,onEditBill,onMark,onUndo,lead=false}){
  const {card,state}=item,paid=state==='no_payment',bank=urls[card.bank],hint=!item.handled&&note(item);
  const autopay=item.autopay==='on'?t('已开启'):item.autopay==='off'?t('未开启'):t('未读取');
- const about=<>{hint&&<div>{hint}</div>}{!paid&&state!=='nothing_billed'&&item.cycle?.inferred&&<div>{t('年份按读取日期推断')}</div>}{!paid&&<div>{t('最低 {0}',[money(card.minimum,card.currency)])}</div>}<div>{t('自动还款 {0}',[autopay])}</div><div>{item.readAt?t('读取于 {0}',[item.readAt]):t('读取时间未知')}</div></>;
+ const about=<>{hint&&<div>{hint}</div>}{!paid&&state!=='nothing_billed'&&item.cycle?.inferred&&<div>{t('年份按读取日期推断')}</div>}{!paid&&<div>{t('最低 {0}',[money(card.minimum,card.currency)])}{typedNote(card,'minimum')&&` · ${typedNote(card,'minimum')}`}</div>}<div>{t('自动还款 {0}',[autopay])}</div><div>{item.readAt?t('读取于 {0}',[item.readAt]):t('读取时间未知')}</div></>;
+ // A missing amount or date is worded by why it is missing (#1340); the bank's own no-payment wording is the `paid` row.
+ const statement=card.statement==null?missingText(fieldReason(card,'statement').reason,{typeable:false})||money(card.statement,card.currency):money(card.statement,card.currency);
+ const fill=!item.cycle&&!paid&&state!=='nothing_billed'&&fieldReason(card,'due').reason==='not_automatic';
  const mark=item.handled?{key:'undo',label:t('撤销')}:item.canMark?{key:'mark',label:t('标记已处理')}:null;
  const button=mark&&lead&&<Button size="small" onClick={()=>mark.key==='undo'?onUndo(item):onMark(item)}>{mark.label}</Button>;
  return <div className="payment-row" data-state={state}>
   <div className="payment-row-main">
    <Flex wrap align="center" gap={6}><CardIdentity card={card}/>{card.tail&&<Text type="secondary">•••• {card.tail}</Text>}<StateTag item={item}/><InfoTip title={about}/></Flex>
    <Text strong className="payment-due">{dueText(item)}</Text>
-   {!paid&&<Text className="payment-amount">{t('账单 {0}',[money(card.statement,card.currency)])}</Text>}
+   {fill&&onEditBill&&<Link className="payment-fill" role="button" onClick={()=>onEditBill(card)}>{t('手动填写账单')}</Link>}
+   {typedNote(card,'due')&&<Text type="secondary" className="payment-typed">{typedNote(card,'due')}</Text>}
+   {!paid&&<Text className="payment-amount">{t('账单 {0}',[statement])}</Text>}
+   {!paid&&typedNote(card,'statement')&&<Text type="secondary" className="payment-typed">{typedNote(card,'statement')}</Text>}
   </div>
   <Space size={8} className="payment-actions">
    {button}
@@ -85,7 +97,7 @@ export function UnjudgedBills({cards,onRefresh}){
  if(!count)return null;
  return <Alert className="payment-refresh" type="info" showIcon style={{marginBottom:20}} title={t('{0} 张卡的账单未读取或读数已过期，暂时无法判断是否要还款',[count])} action={onRefresh&&<Button size="small" onClick={onRefresh}>{t('刷新银行')}</Button>}/>;
 }
-export default function PaymentAssistant({cards,hidden=false,urls,onDetail}){
+export default function PaymentAssistant({cards,hidden=false,urls,onDetail,onEditBill}){
  useI18n();
  const {message}=App.useApp(),marks=usePaymentMarks(),day=walletDay();
  const [filter,setFilter]=useState('all'),[search,setSearch]=useState('');
@@ -100,7 +112,7 @@ export default function PaymentAssistant({cards,hidden=false,urls,onDetail}){
   message.open({key:'payment-mark',type:'success',duration:6,content:<Space>{t('已标记本期已处理；钱包没有付款。')}<Button type="link" size="small" onClick={()=>{savePaymentMarks(withoutPaymentMark(loadPaymentMarks(),item.key,item.legacyKey));message.destroy('payment-mark')}}>{t('撤销')}</Button></Space>});
  };
  const onUndo=item=>savePaymentMarks(withoutPaymentMark(marks,item.key,item.legacyKey));
- const row=(item,index,lead=false)=><PaymentRow key={item.card.id} item={item} money={money} urls={urls} onDetail={onDetail} onMark={onMark} onUndo={onUndo} lead={lead}/>;
+ const row=(item,index,lead=false)=><PaymentRow key={item.card.id} item={item} money={money} urls={urls} onDetail={onDetail} onEditBill={onEditBill} onMark={onMark} onUndo={onUndo} lead={lead}/>;
  const counts={all:view.rest.length+view.handled.length,handled:view.handled.length};
  for(const item of view.rest){const group=paymentGroup(item);counts[group]=(counts[group]||0)+1;}
  const options=[['all','全部'],['due','待还款'],['autopay','自动还款'],['no_payment','无需付款'],['nothing_billed','没有应付金额'],['unknown','未读取或过期'],['handled','已处理']].filter(([value])=>value==='all'||counts[value]).map(([value,label])=>({value,label:`${t(label)} ${counts[value]}`}));
