@@ -47,3 +47,9 @@ CSR 原 reserve.jpg 含底部蓝黑背景边；替换为 Chase 官网 card_sapph
 ## 2026-12-22 更新
 
 新增香港五家仅手动添加的发卡行（#1357，epic #1356）：BOC HK（Cheers Visa Infinite、Cheers Visa Signature）、CNCBI（Motion 信用卡及其虚拟卡）、Mox（Mox Credit）、Hang Seng（enJoy 卡，即 yuu 联名卡）、Citi HK（PremierMiles）。均为 HKD，不读取账户；Citi HK 与 Citi US 是两家独立的银行。本批只录入产品身份，不含费用和回赠规则。CNCBI 网站拒绝自动访问，两个产品名沿用 2026-12-22 更早一次对其公开卡片页的读取，实现时未能复读。除已有的 Citi 标志外不新增标志和卡面图。
+
+## 2026-12-24 更新：每张卡必须有官方卡面（#1355）
+
+规则（2026-12-22 用户确认）：加入资料库的每张卡必须带发卡行自己公开的卡面图。来源规则不变：只用发卡行官网的图，不用第三方图、不借别的产品的图、不画替代图。发卡行公开页面没有可识别图片的新卡不加入；PR 要列出这张卡和原因，例外须用户决定。
+
+检查：tests/card-art-required.test.mjs。没有 art 的产品，除非 id 在 src/data/card-art-backlog.json，否则测试失败，信息点名产品和规则。backlog 是 2026-12-24 main 上没有 art 的 152 个 id（追踪在 #1345 到 #1354），只能缩不能加：已补上 art 或已不存在的条目必须删除，测试把清单固定为这批种子 id，新卡不能加进去。CLAUDE.md 中的一句规则另行提交（需用户批准）。
