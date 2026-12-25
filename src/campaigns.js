@@ -128,4 +128,5 @@ export function validateCampaigns(data, {productIds = new Set(), sourceIssuers =
 }
 
 // Lazy chunk: the campaign data is not part of the main bundle.
+export const loadCampaignSources = () => import("./data/campaigns/sources.json", {with: {type: "json"}}).then(m => m.default);
 export const loadCampaigns = region => region === 'hk' ? import('./data/campaigns/hk.json', {with: {type: 'json'}}).then(m => m.default) : Promise.resolve({campaigns: []});
