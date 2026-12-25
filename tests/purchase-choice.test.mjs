@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {referenceCards as cards,creditMark,decisionIds} from '../evals/fixtures.mjs';
 import {chooseCard,PURCHASE_CATEGORIES} from '../src/cardDecision.js';
-import {QUICK_CATEGORIES,walletCurrencies,purchaseArgs,quickChoice} from '../src/purchaseChoice.js';
+import {QUICK_CATEGORIES,walletCurrencies,purchaseArgs,quickChoice,choicesByCurrency} from '../src/purchaseChoice.js';
 import {translations as i18nCatalog} from '../src/i18n/index.js';
 const {GOLD,GOLD_DINING}=decisionIds,DAY='2026-11-05';
 // Mechanics apart from the valuation table (#193); default values have their own test below.
@@ -21,7 +21,7 @@ test('the wallet entry and the chat use the same engine and give the same choice
  // The overview mounts the entry, and the entry reaches the engine only through quickChoice.
  assert.match(source('../src/main.jsx'),/<PurchaseChooser cards=\{held\.cards\}/);
  const ui=source('../src/PurchaseChooser.jsx');
- assert.match(ui,/quickChoice\(/);assert.doesNotMatch(ui,/fetch\(|requestAdvisor|extensionChat|sendCollector/,'no model or network call');
+ assert.match(ui,/choicesByCurrency\(/);assert.doesNotMatch(ui,/fetch\(|requestAdvisor|extensionChat|sendCollector/,'no model or network call');
  assert.match(source('../src/purchaseChoice.js'),/from '\.\/cardDecision\.js'/);
 });
 
@@ -52,15 +52,18 @@ test('blank fields stay out, so the engine states its own defaults; nothing to c
  assert.equal(unknown.kind,'none');assert.equal(unknown.excluded,1);
 });
 
-test('cards in several currencies: the entry asks for the currency, then compares only that currency',()=>{
+test('cards in several currencies: the entry never asks for one, it answers for each',()=>{
  const hk=cards.find(c=>c.productId==='hsbc-hk-hk-red-credit-card');assert.ok(hk);
- const mixed={...wallet,cards:[...cards.filter(c=>c.currency==='USD'),hk]};
- assert.deepEqual(walletCurrencies(mixed.cards),['HKD','USD']);
- assert.equal(quickChoice({category:'dining'},mixed).kind,'depends-on-currency');
- const usd=quickChoice({category:'dining',currency:'USD'},mixed);
- assert.equal(usd.kind,'use-card');assert.notEqual(usd.card,hk.name);
- // The HKD card is left out of a USD comparison and counted as such, never silently dropped.
- assert.ok(usd.otherCurrency+usd.excluded>=1);
+ const mixed={...wallet,cards:[hk,...cards.filter(c=>c.currency==='USD')]};
+ assert.deepEqual(walletCurrencies(mixed.cards),['USD','HKD'],'the currency most cards bill in comes first');
+ const all=choicesByCurrency({category:'dining',amount:100},mixed);
+ assert.equal(all.currency,'USD');assert.equal(all.result.kind,'use-card');assert.deepEqual(all.result,quickChoice({category:'dining',amount:100,currency:'USD'},mixed));
+ assert.ok(all.elsewhere.some(e=>e.currency==='HKD'));
+ assert.ok(all.elsewhere.every(e=>e.choice.kind==='use-card'&&e.choice.value===null),'the amount is in the main currency only');
+ assert.deepEqual(choicesByCurrency({category:'dining'},{...wallet,cards:[]}).elsewhere,[]);
+ // On this day the HKD card's fee was not recorded yet: it is left out of USD and counted as such, never silently dropped.
+ assert.ok(all.result.otherCurrency+all.result.excluded>=1);
+ assert.doesNotMatch(source('../src/PurchaseChooser.jsx'),/<Select|setCurrency/,'no currency to choose');
 });
 
 test('every offered category is one the engine knows, and every string is in three languages',()=>{

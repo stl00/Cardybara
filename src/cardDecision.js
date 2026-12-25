@@ -41,7 +41,8 @@ function programmeOf(rule,product){
 /** A clause is live, needs something the purchase didn't state, or doesn't apply. */
 function matchClause(clause,purchase,card){
  const groups=merchantGroupsFor(purchase.merchant),foreign=isForeign(purchase,card),needs=[];
- if(clause.country&&(purchase.country||card.region)!==clause.country)return null;
+ // With no country, home is assumed only for the card's own currency: paying in another one is not a US supermarket.
+ if(clause.country&&(purchase.country||(purchase.currency&&purchase.currency!==card.currency?null:card.region))!==clause.country)return null;
  if(clause.country&&!purchase.country)needs.push('country-assumed-domestic');
  if(clause.foreign&&!foreign)return null;
  if(clause.minAmount&&!(Number.isFinite(purchase.amount)&&purchase.currency===unitOrCard(card)&&purchase.amount>=clause.minAmount))return null;
@@ -202,9 +203,21 @@ function valueOf(row,values){
 }
 /** The fee a row is sure to be charged, in percent; null when there is none to subtract or it is not known. */
 export const chargedFee=row=>row.foreignFee?.applies==='yes'?row.foreignFee.rate:null;
-function compare(rows,values,currency){
- const comparable=rows.filter(r=>!r.foreign),pool=comparable.length?comparable:rows;
- const scored=pool.map(row=>({row,currency,...valueOf(row,values)}));
+/**
+ * A card billed in another currency beside home cards: its reward is a share of spend, so what is left after its own
+ * foreign transaction fee is that share of the stated amount. No exchange rate is needed or assumed.
+ */
+function netOfFee(s,{amount,currency}){
+ const percent=s.row.earn.isCash?s.row.earn.rate:s.valuedRate;
+ if(percent==null||!currency||!Number.isFinite(amount))return s;
+ const value=round2((percent-chargedFee(s.row))*amount/100);
+ return {...s,value,foreignValue:value};
+}
+function compare(rows,values,purchase){
+ // A card billed in another currency joins the home cards once its fee is recorded and sure to be charged (or none).
+ // With the fee unknown it stays outside: beside cards with no fee, an unknown one is not taken as zero.
+ const currency=purchase.currency,home=rows.some(r=>!r.foreign),pool=home?rows.filter(r=>!r.foreign||chargedFee(r)!=null):rows;
+ const scored=pool.map(row=>({row,currency,...valueOf(row,values)})).map(s=>home&&s.row.foreign?netOfFee(s,purchase):s);
  const moneyBasis=scored.some(s=>s.value!=null)&&scored.filter(s=>s.row.earn.isCash).every(s=>s.value!=null);
  // Without an amount, or across currencies, only cash rates can be compared.
  const gross=s=>moneyBasis?(s.value??-1):s.row.earn.isCash?s.row.earn.rate:s.valuedRate??-1;
@@ -213,11 +226,12 @@ function compare(rows,values,currency){
  const rank=s=>!moneyBasis&&valuedRow(s)?round4(gross(s)-(chargedFee(s.row)||0)):gross(s);
  // In another currency an unrecorded fee is not zero: a card whose return is known to cover its fee comes first,
  // then cards whose fee is unknown, then cards known to cost more than they return. Home rows are all one tier.
- const tier=s=>!s.row.foreignFee||s.row.currency===s.currency?0:!valuedRow(s)?-2:s.row.foreignFee.status==='unknown'?0:rank(s)>=0?1:-1;
+ // Beside home cards, a foreign card that keeps nothing after its fee comes last.
+ const tier=s=>home?(s.row.foreign&&!(valuedRow(s)&&rank(s)>0)?-1:0):!s.row.foreignFee||s.row.currency===s.currency?0:!valuedRow(s)?-2:s.row.foreignFee.status==='unknown'?0:rank(s)>=0?1:-1;
  // On a tie, cash wins: a cash amount is certain, a value per point is an estimate. Then the smaller known fee.
  const feeOrder=s=>!s.row.foreignFee?0:s.row.foreignFee.rate??Infinity;
  const sorted=[...scored].sort((a,b)=>tier(b)-tier(a)||rank(b)-rank(a)||Number(!!b.row.earn.isCash)-Number(!!a.row.earn.isCash)||(feeOrder(a)===feeOrder(b)?0:feeOrder(a)<feeOrder(b)?-1:1));
- const lead=sorted.find(s=>moneyBasis?s.value>0:s.row.earn.isCash||s.valuedRate!=null)||null;
+ const lead=sorted.find(s=>home&&tier(s)<0?false:moneyBasis?s.value>0:s.row.earn.isCash||s.valuedRate!=null)||null;
  return {sorted,lead,moneyBasis,pool,gross,rank,outside:rows.filter(r=>!pool.includes(r))};
 }
 function decide(purchase,context,values){
@@ -227,7 +241,7 @@ function decide(purchase,context,values){
   if(result.excluded){excluded.push(result.excluded);unclassified.push(...(result.excluded.unclassified||[]));continue;}
   rows.push(result.row);unclassified.push(...result.row.unclassified);
  }
- return {rows,excluded,unclassified:[...new Set(unclassified)],...compare(rows,values,purchase.currency)};
+ return {rows,excluded,unclassified:[...new Set(unclassified)],...compare(rows,values,purchase)};
 }
 function resolvePurchase(raw,day,question){
  const assumptions=[],groups=merchantGroupsFor(raw.merchant);
@@ -281,7 +295,7 @@ export function chooseCard(raw,{cards,events=[],day,pointValues=[],marketDefault
  // With cards billed in several currencies and no place or currency given, each currency is its own answer.
  const currencies=[...new Set(cards.filter(c=>matchCardProduct(c).status==='matched').map(c=>c.currency))];
  if(!purchase.country&&!purchase.currency&&currencies.length>1){
-  const options=currencies.map(currency=>{const d=decide({...purchase,currency,amount:null},{...context,cards:cards.filter(c=>c.currency===currency)},values),lead=whoLeads(d);return {currency,card:lead?.card||null,rate:lead?.earn.rate??null,unit:lead?.earn.unit||null,...(d.lead?.valued?{pointValue:d.lead.pointValue}:{})};});
+  const options=currencies.map(currency=>{const d=decide({...purchase,currency,amount:null},context,values),lead=whoLeads(d);return {currency,card:lead?.card||null,rate:lead?.earn.rate??null,unit:lead?.earn.unit||null,...(d.lead?.valued?{pointValue:d.lead.pointValue}:{})};});
   return {tool:'choose_card',today:day,purchase,assumptions:[...assumptions,'purchase-currency-not-given'],choice:{kind:'depends-on-currency',options},...(options.some(o=>o.pointValue)?{pointValues:options.filter(o=>o.pointValue).map(o=>o.pointValue),pointValueNote:POINT_VALUE_NOTE}:{}),rows:[],totalRows:0,otherCurrencyCards:[],pointsAlternatives:[],couldChange:[],excluded:[],unclassifiedRules:[],limits:'Cards bill in different currencies and the purchase currency was not given. Give the card and earning rate for each currency with a result, then ask where or in which currency the user is paying. Do not apply the stated amount to any currency or calculate total rewards.'};
  }
  const main=decide(purchase,context,values);
@@ -335,7 +349,7 @@ export function chooseCard(raw,{cards,events=[],day,pointValues=[],marketDefault
  const used=new Map();for(const s of main.sorted)if(s.valued)used.set(s.pointValue.programme+'|'+s.pointValue.basis,s.pointValue);
  return {
   tool:'choose_card',today:day,purchase,assumptions,choice,
-  rows:main.sorted.slice(0,MAX_ROWS).map(s=>({...publicRow(s.row),...(netAfterFee(s.row,s.valuedRate)!=null?{netPercentAfterForeignFee:netAfterFee(s.row,s.valuedRate)}:{}),...(s.valued?{valueAtPointValue:s.value,centsPerPoint:s.centsPerPoint,pointValue:s.pointValue,...(s.valuedRate!=null?{percentAtPointValue:round2(s.valuedRate)}:{})}:{})})),totalRows:main.sorted.length,
+  rows:main.sorted.slice(0,MAX_ROWS).map(s=>({...publicRow(s.row),...(netAfterFee(s.row,s.valuedRate)!=null?{netPercentAfterForeignFee:netAfterFee(s.row,s.valuedRate)}:{}),...(s.foreignValue!=null?{valueAfterForeignFee:s.foreignValue}:{}),...(s.valued?{valueAtPointValue:s.value,centsPerPoint:s.centsPerPoint,pointValue:s.pointValue,...(s.valuedRate!=null?{percentAtPointValue:round2(s.valuedRate)}:{})}:{})})),totalRows:main.sorted.length,
   ...(used.size?{pointValues:[...used.values()],pointValueNote:POINT_VALUE_NOTE}:{}),
   ...(main.sorted.some(s=>s.row.earn.nonCash)?{nonCashNote:NON_CASH_NOTE}:{}),
   ...(main.sorted.some(s=>s.row.foreignFee)?{foreignFeeNote:FOREIGN_FEE_NOTE}:{}),
