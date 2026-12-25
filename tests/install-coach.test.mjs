@@ -12,6 +12,7 @@ import {COACH_KEY, installCoach} from '../src/installCoach.js';
 
 const ios = (os, rest) => `Mozilla/5.0 (iPhone; CPU iPhone OS ${os} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${rest}`;
 const UA = {
+  safari27: ios('18_7', 'Version/27.3 Mobile/15E148 Safari/604.1'),
   safari26: ios('18_6', 'Version/26.0 Mobile/15E148 Safari/604.1'),
   safari18: ios('18_5', 'Version/18.5 Mobile/15E148 Safari/604.1'),
   chromeIos: ios('18_5', 'CriOS/140.0.0.0 Mobile/15E148 Safari/604.1'),
@@ -22,6 +23,7 @@ const UA = {
 const coach = (userAgent, extra = {}) => installCoach({userAgent, platform: detectPlatform({userAgent}), standalone: false, small: true, ...extra});
 
 test('each phone browser gets its own steps and arrow; a desktop and the installed app get none', () => {
+  assert.deepEqual(coach(UA.safari27), {kind: 'safari-27', steps: ['lines', 'share', 'expand', 'add'], arrow: 'bottom-left'});
   assert.deepEqual(coach(UA.safari26), {kind: 'safari-26', steps: ['more', 'share', 'add'], arrow: 'bottom-right'});
   assert.deepEqual(coach(UA.safari18), {kind: 'safari', steps: ['share', 'add'], arrow: 'bottom'});
   assert.deepEqual(coach(UA.chromeIos), {kind: 'ios-top', steps: ['share', 'add'], arrow: 'top-right'});
@@ -51,7 +53,7 @@ const seen = (c, key = COACH_KEY) => c.evaluate(`localStorage.getItem(${JSON.str
 const box = (c, sel) => c.evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom}})()`);
 const apart = (a, b) => a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t;
 
-for (const [name, lang] of [['safari26', 'zh-CN'], ['safari18', 'zh-TW'], ['chromeIos', 'en-US'], ['wechatIos', 'zh-CN'], ['android', 'en-US']]) {
+for (const [name, lang] of [['safari27', 'en-US'], ['safari26', 'zh-CN'], ['safari18', 'zh-TW'], ['chromeIos', 'en-US'], ['wechatIos', 'zh-CN'], ['android', 'en-US']]) {
   test(`${name} ${lang}: first launch shows the coach, nothing overlaps or overflows, Skip leaves for good`, {timeout: 90000, skip}, async () => {
     await withPhone(async c => {
       // The page area of a small iPhone in Safari, not the whole 812 px screen.
@@ -74,7 +76,7 @@ for (const [name, lang] of [['safari26', 'zh-CN'], ['safari18', 'zh-TW'], ['chro
       // Landscape or a small page area: no arrow, and Skip can still be reached and tapped.
       await c.page('Emulation.setDeviceMetricsOverride', {width: PHONE.width, height: 400, deviceScaleFactor: 2, mobile: true});
       assert.equal(await c.evaluate(`getComputedStyle(document.querySelector('.install-coach-arrow')).display`), 'none');
-      assert.ok((await box(c, '.install-coach-logo')).t >= 0, 'the top is not cut off');
+      assert.ok((await box(c, '.install-coach h2')).t >= 0, 'the top is not cut off');
       await c.evaluate(`document.querySelector('.install-coach-skip').scrollIntoView()`);
       await c.tap('.install-coach-skip');
       await c.until(`!document.querySelector('.install-coach')`, 'the coach to close');

@@ -317,7 +317,9 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .mobile-tabbar.is-over{z
 .install-coach-icon{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:14px;color:var(--ant-color-primary);background:var(--ant-color-primary-bg)}.install-coach-icon svg{width:30px;height:30px}
 .install-coach-go.ant-btn{height:56px;min-width:220px;font-size:20px}.install-coach-skip.ant-btn{min-height:44px;color:var(--ant-color-text-secondary)}
 .install-coach-arrow{position:absolute;pointer-events:none;width:76px;height:114px;color:var(--ant-color-primary);animation:install-coach-nudge 1s ease-in-out infinite alternate}
-.install-coach.arrow-bottom,.install-coach.arrow-bottom-right{padding-bottom:150px}.install-coach.arrow-top-right{padding-top:150px}
-.arrow-bottom .install-coach-arrow{bottom:18px;left:calc(50% - 38px)}.arrow-bottom-right .install-coach-arrow{bottom:18px;right:14px}.arrow-top-right .install-coach-arrow{top:18px;right:14px;rotate:180deg}
+.install-coach.arrow-bottom,.install-coach.arrow-bottom-left,.install-coach.arrow-bottom-right{padding-bottom:150px}.install-coach.arrow-top-right{padding-top:150px}
+.arrow-bottom .install-coach-arrow{bottom:18px;left:calc(50% - 38px)}.arrow-bottom-left .install-coach-arrow{bottom:18px;left:calc(28.4% - 38px)}.arrow-bottom-right .install-coach-arrow{bottom:18px;right:14px}.arrow-top-right .install-coach-arrow{top:18px;right:14px;rotate:180deg}
 @keyframes install-coach-nudge{to{transform:translateY(12px)}}@media(prefers-reduced-motion:reduce){.install-coach-arrow{animation:none}}
+/* Four steps: smaller pictures, and no logo unless the page area is tall. */
+.install-coach.many .install-coach-icon{width:44px;height:44px}.install-coach.many .install-coach-steps{gap:10px}@media(max-height:690px){.install-coach.many .install-coach-logo{display:none}}
 @media(max-height:560px){.install-coach.install-coach{padding:64px 24px 24px}.install-coach-arrow{display:none}}

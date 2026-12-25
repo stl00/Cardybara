@@ -20,7 +20,7 @@ const smallScreen=(s=globalThis.screen)=>!!s&&Math.min(s.width,s.height)<600;
 
 /**
  * Null when there is nothing to coach (a desktop browser, or the installed app). `steps` are picture names in order,
- * `arrow` is where the first button is: 'bottom' (centre), 'bottom-right', 'top-right', or 'none' where that is not known.
+ * `arrow` is where the first button is: 'bottom' (centre), 'bottom-left', 'bottom-right', 'top-right', or 'none' where that is not known.
  */
 export function installCoach({platform=browserPlatform(),standalone=isStandalone(),userAgent=globalThis.navigator?.userAgent||'',small=smallScreen()}={}){
  if(standalone||(platform!=='ios'&&platform!=='android'))return null;
@@ -35,5 +35,9 @@ export function installCoach({platform=browserPlatform(),standalone=isStandalone
  // itself a Mac; its screen gives it away.
  if(/CriOS/.test(userAgent)||!(/iPhone|iPod/.test(userAgent)||(small&&!/iPad/.test(userAgent))))return {kind:'ios-top',steps:['share','add'],arrow:'top-right'};
  // Safari 26 moved Share into the ⋯ button at the bottom right. Its user agent keeps an old iOS number, so read Version/.
- return Number(/Version\/(\d+)/.exec(userAgent)?.[1]||0)>=26?{kind:'safari-26',steps:['more','share','add'],arrow:'bottom-right'}:{kind:'safari',steps:['share','add'],arrow:'bottom'};
+ // Safari 27 (seen in the 27.3 simulator) has Tabs there; its page menu is left of the address, and the share sheet shows Add
+ // to Home Screen only after its ⌄ button.
+ const version=Number(/Version\/(\d+)/.exec(userAgent)?.[1]||0);
+ if(version>=27)return {kind:'safari-27',steps:['lines','share','expand','add'],arrow:'bottom-left'};
+ return version===26?{kind:'safari-26',steps:['more','share','add'],arrow:'bottom-right'}:{kind:'safari',steps:['share','add'],arrow:'bottom'};
 }

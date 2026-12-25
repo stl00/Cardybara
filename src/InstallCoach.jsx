@@ -13,6 +13,8 @@ const ICONS={
  more:<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>,
  menu:<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>,
  bars:<svg viewBox="0 0 24 24" {...line}><path d="M4 6h16M4 12h16M4 18h16"/></svg>,
+ lines:<svg viewBox="0 0 24 24" {...line}><path d="M4 6h16M4 12h16M4 18h10"/></svg>,
+ expand:<svg viewBox="0 0 24 24" {...line}><path d="m5 9 7 7 7-7"/></svg>,
  add:<svg viewBox="0 0 24 24" {...line}><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8m-4-4h8"/></svg>,
  browser:<svg viewBox="0 0 24 24" {...line}><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
 };
@@ -28,7 +30,7 @@ export default function InstallCoach({open,onClose,coach=installCoach(),installP
  const direct=coach.kind==='android'&&(asking||prompt.canInstall());
  const arrow=direct?'none':coach.arrow;
  const install=async()=>{setAsking(true);const answer=await prompt.install();setAsking(false);if(answer==='accepted')onClose();};
- return <Modal className="install-coach-modal" open={open} onCancel={onClose} footer={null} closable={false} width="100vw" zIndex={1020} transitionName="" maskTransitionName="" destroyOnHidden afterOpenChange={shown=>shown&&title.current?.focus()} modalRender={node=><div role="dialog" aria-modal="true" aria-label={t('添加到主屏幕')}>{node}</div>}><div className={'install-coach arrow-'+arrow}>
+ return <Modal className="install-coach-modal" open={open} onCancel={onClose} footer={null} closable={false} width="100vw" zIndex={1020} transitionName="" maskTransitionName="" destroyOnHidden afterOpenChange={shown=>shown&&title.current?.focus()} modalRender={node=><div role="dialog" aria-modal="true" aria-label={t('添加到主屏幕')}>{node}</div>}><div className={'install-coach arrow-'+arrow+(!direct&&coach.steps.length>3?' many':'')}>
   <LanguageButton className="install-coach-language"/>
   <img className="install-coach-logo" src="/cardybara.svg" alt="" width={84} height={84}/>
   <h2 ref={title} tabIndex={-1}>{coach.kind==='in-app'?t('先用浏览器打开'):t('把卡疲扒拉放到主屏幕')}</h2>
