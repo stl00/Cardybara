@@ -277339,5 +277339,740 @@
       "state": "reviewed-summary"
     },
     "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.bilt-us-bilt-blue-card.housing-points",
+    "revision": 3,
+    "revisionId": "rule.bilt-us-bilt-blue-card.housing-points@2026-12-24.3",
+    "supersedes": "rule.bilt-us-bilt-blue-card.housing-points@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "bilt-us-bilt-blue-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Bilt"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.bilt-rewards"
+    ],
+    "content": {
+      "title": "房租和房贷积分（Flexible Bilt Cash 与 Legacy Election）",
+      "summary": "经 Bilt 支付房租、房贷不收交易费，住房积分没有年度或每月上限。默认“仅住房”（Housing-only）方式：按当期日常消费与住房付款的比例给积分，低于25%无倍数（账户每期给250点），25%至50%为0.5倍，50%至75%为0.75倍，75%至100%为1倍，100%以上为1.25倍；日常消费没有 Bilt Cash。“Flexible Bilt Cash”方式：日常消费返4% Bilt Cash，每兑换3美元解锁100点，最多每1美元付款1点，没有档位。2027年1月1日起新开账户只适用档位方式；更早的账户在2027年1月1日或之后的第一个开卡周年日改用档位，除非此前做了 Legacy Election。",
+      "sourceText": "Earn up to 1.25X points on rent and mortgage payments",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "“仅住房”方式（默认）：比例 = 当期入账的日常消费 ÷ 同期 Bilt 住房付款；日常消费不含住房付款。低于25%无倍数，账户每期给250点；25%至50% 0.5倍；50%至75% 0.75倍；75%至100% 1倍；100%以上 1.25倍。",
+        "“Flexible Bilt Cash”方式：日常消费返4% Bilt Cash；每兑换3美元解锁100点，每1美元付款最多1点，每次最少兑换0.03美元换1点；没有档位。",
+        "换方式：开户后7天内可自由切换；之后的更改从下一个账单周期开始。Legacy Election 只在 Flexible 方式生效期间、且在2027年1月1日或之后的第一个开卡周年日之前可选：保留 Flexible 方式和原有抵扣，放弃在旧结构下改回“仅住房”；之后可随时永久转到新结构。开卡周年日是开户后第一个账单周期首日的周年，可能与开户日不同。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "category": "earning",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null,
+      "housing": {
+        "housingOnly": {
+          "isDefault": true,
+          "ratio": {
+            "numerator": "everyday-spend-posted-in-cycle",
+            "denominator": "bilt-housing-payments-in-cycle"
+          },
+          "tiers": [
+            {
+              "minRatio": 0,
+              "maxRatio": 0.25,
+              "pointsPerDollar": 0
+            },
+            {
+              "minRatio": 0.25,
+              "maxRatio": 0.5,
+              "pointsPerDollar": 0.5
+            },
+            {
+              "minRatio": 0.5,
+              "maxRatio": 0.75,
+              "pointsPerDollar": 0.75
+            },
+            {
+              "minRatio": 0.75,
+              "maxRatio": 1,
+              "pointsPerDollar": 1
+            },
+            {
+              "minRatio": 1,
+              "maxRatio": null,
+              "pointsPerDollar": 1.25
+            }
+          ],
+          "floor": {
+            "points": 250,
+            "per": "billing-cycle",
+            "scope": "account",
+            "appliesBelowRatio": 0.25
+          },
+          "everydayBiltCashRate": 0,
+          "cap": {
+            "monthlyPoints": null,
+            "annualPoints": null,
+            "stated": "no-cap"
+          }
+        },
+        "flexibleBiltCash": {
+          "everydayBiltCashRate": 0.04,
+          "unlock": {
+            "cashCents": 300,
+            "points": 100
+          },
+          "maxPointsPerDollarOfPayment": 1,
+          "minRedemption": {
+            "cashCents": 3,
+            "points": 1
+          },
+          "tiers": null
+        },
+        "changingOption": {
+          "freeSwitchDays": 7,
+          "afterwards": "next-billing-cycle"
+        },
+        "from2027": {
+          "tiersOnlyForOpenedOnOrAfter": "2027-01-01",
+          "existingAccountsMoveAt": "first-card-anniversary-on-or-after-2027-01-01",
+          "exceptWithLegacyElection": true
+        },
+        "legacyElection": {
+          "onlyWhileOption": "flexibleBiltCash",
+          "madeBefore": "first-card-anniversary-on-or-after-2027-01-01",
+          "keepsOption": "flexibleBiltCash",
+          "keepsEarlierCredits": true,
+          "givesUp": "switching-to-housing-only-under-legacy-structure",
+          "laterMoveToNewStructure": {
+            "allowed": true,
+            "permanent": true,
+            "effective": "next-billing-cycle"
+          }
+        },
+        "definitions": {
+          "everydaySpendExcludes": "bilt-housing-payments",
+          "cardAnniversaryDate": "anniversary-of-first-day-of-first-billing-cycle-after-account-open-date"
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "经 Bilt 支付房租、房贷不收交易费，住房积分没有年度或每月上限。默认“仅住房”（Housing-only）方式：按当期日常消费与住房付款的比例给积分，低于25%无倍数（账户每期给250点），25%至50%为0.5倍，50%至75%为0.75倍，75%至100%为1倍，100%以上为1.25倍；日常消费没有 Bilt Cash。“Flexible Bilt Cash”方式：日常消费返4% Bilt Cash，每兑换3美元解锁100点，最多每1美元付款1点，没有档位。2027年1月1日起新开账户只适用档位方式；更早的账户在2027年1月1日或之后的第一个开卡周年日改用档位，除非此前做了 Legacy Election。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-bilt-us-bilt-blue-card",
+        "card-bilt-us-bilt-blue-card-terms"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "terms.housing"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Points on rent and mortgage payments (Housing-only, Flexible Bilt Cash, Legacy Election)",
+      "summary": "Rent and mortgage payments through Bilt carry no transaction fee, and housing points have no annual or monthly cap. Housing-only Option (the default): the multiplier follows everyday spend posted in the billing cycle against Bilt Housing Payments in it. Under 25% there is no multiplier (250 points per cycle for the account); 25% to under 50% earns 0.5X, 50% to under 75% 0.75X, 75% to under 100% 1X, 100% or more 1.25X. No Bilt Cash on everyday spend. Flexible Bilt Cash Option: 4% Bilt Cash on everyday spend; every $3 redeemed unlocks 100 points, at most 1 point per $1 of the payment; no tiers. Accounts opened on or after 2027-01-01 get the tiers only; an earlier account moves to them at its first Card Anniversary Date on or after 2027-01-01 unless it made a Legacy Election.",
+      "howToUse": [
+        "Pay rent or mortgage through the Bilt app or website with the card.",
+        "Housing-only Option (default): ratio = everyday spend posted in the billing cycle / Bilt Housing Payments in that cycle; everyday spend excludes Bilt Housing Payments. Under 25%: no multiplier, 250 points per cycle for the account; 25% to under 50%: 0.5X; 50% to under 75%: 0.75X; 75% to under 100%: 1X; 100% or more: 1.25X.",
+        "Flexible Bilt Cash Option: 4% Bilt Cash on everyday spend; every $3 of Bilt Cash redeemed unlocks 100 points, at most 1 point per $1 of the payment; the minimum redemption is $0.03 for 1 point; no tiers.",
+        "Changing option: free to switch in the 7 days after opening; after that a change applies from the next billing cycle. A Legacy Election is possible only while the Flexible option is active and before the first Card Anniversary Date on or after 2027-01-01: it keeps the Flexible option and the earlier credits and gives up switching to Housing-only under the old structure; the holder may move to the new structure later, permanently. The Card Anniversary Date is the anniversary of the first day of the first billing cycle after account opening, so it can differ from the opening date.",
+        "Check the card, current official terms and conditions first; personal eligibility and progress are not verified."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card",
+          "text": "Earn up to 1.25X points on rent and mortgage payments"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "A minimum floor of 250 Bilt Points per Billing Cycle applies to the Primary Cardholder's Rewards Account."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "You do not earn Bilt Cash on Everyday Spend when this option is selected."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "There is no annual or monthly cap on the number of Bilt Points you may earn on Bilt Housing Payments."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "every $3 of Bilt Cash redeemed unlocks 100 Bilt Points"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "You may unlock up to a maximum of 1 Bilt Point per $1 of your payment amount"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "The minimum amount of Bilt Cash that can be redeemed per Bilt Housing Payment is $.03 of Bilt Cash to unlock 1 Bilt Point"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "you may toggle freely between the Housing-only Option and the Flexible Bilt Cash Option"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "Any change will take effect on the first day of the following Billing Cycle"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "This section applies to: (1) Bilt Cardholders with Account Open Dates on or after January 1st 2027 and, (2) Bilt Cardholders who have not made a Legacy Election."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "If you make a Legacy Election, you will retain the Flexible Bilt Cash Option and may not switch to the Housing-only Option under the legacy rewards structure."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "you may permanently transition to the new rewards structure"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "the one year anniversary of the first day of the first Billing Cycle that begins after your Account Open Date"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "excluding any Bilt Housing Payments made with your Bilt Card"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card",
+          "text": "If you do not meet the minimum 25% of your housing payment, you’ll earn 250 points."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card",
+          "text": "The 5-transaction monthly minimum was a requirement of the original Bilt Card and does not apply to any Bilt Card 2.0"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card",
+          "text": "All three cards have no transaction fee on rent, mortgage and HOA"
+        }
+      ]
+    },
+    "facets": {
+      "form": "earning-boost",
+      "unlock": {
+        "type": "spend-threshold"
+      }
+    }
+  },
+  {
+    "id": "rule.bilt-us-bilt-obsidian-card.housing-points",
+    "revision": 3,
+    "revisionId": "rule.bilt-us-bilt-obsidian-card.housing-points@2026-12-24.3",
+    "supersedes": "rule.bilt-us-bilt-obsidian-card.housing-points@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "bilt-us-bilt-obsidian-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Bilt"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.bilt-rewards"
+    ],
+    "content": {
+      "title": "房租和房贷积分（Flexible Bilt Cash 与 Legacy Election）",
+      "summary": "经 Bilt 支付房租、房贷不收交易费，住房积分没有年度或每月上限。默认“仅住房”（Housing-only）方式：按当期日常消费与住房付款的比例给积分，低于25%无倍数（账户每期给250点），25%至50%为0.5倍，50%至75%为0.75倍，75%至100%为1倍，100%以上为1.25倍；日常消费没有 Bilt Cash。“Flexible Bilt Cash”方式：日常消费返4% Bilt Cash，每兑换3美元解锁100点，最多每1美元付款1点，没有档位。2027年1月1日起新开账户只适用档位方式；更早的账户在2027年1月1日或之后的第一个开卡周年日改用档位，除非此前做了 Legacy Election。",
+      "sourceText": "Earn up to 1.25X points on rent and mortgage payments",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "“仅住房”方式（默认）：比例 = 当期入账的日常消费 ÷ 同期 Bilt 住房付款；日常消费不含住房付款。低于25%无倍数，账户每期给250点；25%至50% 0.5倍；50%至75% 0.75倍；75%至100% 1倍；100%以上 1.25倍。",
+        "“Flexible Bilt Cash”方式：日常消费返4% Bilt Cash；每兑换3美元解锁100点，每1美元付款最多1点，每次最少兑换0.03美元换1点；没有档位。",
+        "换方式：开户后7天内可自由切换；之后的更改从下一个账单周期开始。Legacy Election 只在 Flexible 方式生效期间、且在2027年1月1日或之后的第一个开卡周年日之前可选：保留 Flexible 方式和原有抵扣，放弃在旧结构下改回“仅住房”；之后可随时永久转到新结构。开卡周年日是开户后第一个账单周期首日的周年，可能与开户日不同。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "category": "earning",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null,
+      "housing": {
+        "housingOnly": {
+          "isDefault": true,
+          "ratio": {
+            "numerator": "everyday-spend-posted-in-cycle",
+            "denominator": "bilt-housing-payments-in-cycle"
+          },
+          "tiers": [
+            {
+              "minRatio": 0,
+              "maxRatio": 0.25,
+              "pointsPerDollar": 0
+            },
+            {
+              "minRatio": 0.25,
+              "maxRatio": 0.5,
+              "pointsPerDollar": 0.5
+            },
+            {
+              "minRatio": 0.5,
+              "maxRatio": 0.75,
+              "pointsPerDollar": 0.75
+            },
+            {
+              "minRatio": 0.75,
+              "maxRatio": 1,
+              "pointsPerDollar": 1
+            },
+            {
+              "minRatio": 1,
+              "maxRatio": null,
+              "pointsPerDollar": 1.25
+            }
+          ],
+          "floor": {
+            "points": 250,
+            "per": "billing-cycle",
+            "scope": "account",
+            "appliesBelowRatio": 0.25
+          },
+          "everydayBiltCashRate": 0,
+          "cap": {
+            "monthlyPoints": null,
+            "annualPoints": null,
+            "stated": "no-cap"
+          }
+        },
+        "flexibleBiltCash": {
+          "everydayBiltCashRate": 0.04,
+          "unlock": {
+            "cashCents": 300,
+            "points": 100
+          },
+          "maxPointsPerDollarOfPayment": 1,
+          "minRedemption": {
+            "cashCents": 3,
+            "points": 1
+          },
+          "tiers": null
+        },
+        "changingOption": {
+          "freeSwitchDays": 7,
+          "afterwards": "next-billing-cycle"
+        },
+        "from2027": {
+          "tiersOnlyForOpenedOnOrAfter": "2027-01-01",
+          "existingAccountsMoveAt": "first-card-anniversary-on-or-after-2027-01-01",
+          "exceptWithLegacyElection": true
+        },
+        "legacyElection": {
+          "onlyWhileOption": "flexibleBiltCash",
+          "madeBefore": "first-card-anniversary-on-or-after-2027-01-01",
+          "keepsOption": "flexibleBiltCash",
+          "keepsEarlierCredits": true,
+          "givesUp": "switching-to-housing-only-under-legacy-structure",
+          "laterMoveToNewStructure": {
+            "allowed": true,
+            "permanent": true,
+            "effective": "next-billing-cycle"
+          }
+        },
+        "definitions": {
+          "everydaySpendExcludes": "bilt-housing-payments",
+          "cardAnniversaryDate": "anniversary-of-first-day-of-first-billing-cycle-after-account-open-date"
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "经 Bilt 支付房租、房贷不收交易费，住房积分没有年度或每月上限。默认“仅住房”（Housing-only）方式：按当期日常消费与住房付款的比例给积分，低于25%无倍数（账户每期给250点），25%至50%为0.5倍，50%至75%为0.75倍，75%至100%为1倍，100%以上为1.25倍；日常消费没有 Bilt Cash。“Flexible Bilt Cash”方式：日常消费返4% Bilt Cash，每兑换3美元解锁100点，最多每1美元付款1点，没有档位。2027年1月1日起新开账户只适用档位方式；更早的账户在2027年1月1日或之后的第一个开卡周年日改用档位，除非此前做了 Legacy Election。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-bilt-us-bilt-obsidian-card",
+        "card-bilt-us-bilt-obsidian-card-terms"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "terms.housing"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Points on rent and mortgage payments (Housing-only, Flexible Bilt Cash, Legacy Election)",
+      "summary": "Rent and mortgage payments through Bilt carry no transaction fee, and housing points have no annual or monthly cap. Housing-only Option (the default): the multiplier follows everyday spend posted in the billing cycle against Bilt Housing Payments in it. Under 25% there is no multiplier (250 points per cycle for the account); 25% to under 50% earns 0.5X, 50% to under 75% 0.75X, 75% to under 100% 1X, 100% or more 1.25X. No Bilt Cash on everyday spend. Flexible Bilt Cash Option: 4% Bilt Cash on everyday spend; every $3 redeemed unlocks 100 points, at most 1 point per $1 of the payment; no tiers. Accounts opened on or after 2027-01-01 get the tiers only; an earlier account moves to them at its first Card Anniversary Date on or after 2027-01-01 unless it made a Legacy Election.",
+      "howToUse": [
+        "Pay rent or mortgage through the Bilt app or website with the card.",
+        "Housing-only Option (default): ratio = everyday spend posted in the billing cycle / Bilt Housing Payments in that cycle; everyday spend excludes Bilt Housing Payments. Under 25%: no multiplier, 250 points per cycle for the account; 25% to under 50%: 0.5X; 50% to under 75%: 0.75X; 75% to under 100%: 1X; 100% or more: 1.25X.",
+        "Flexible Bilt Cash Option: 4% Bilt Cash on everyday spend; every $3 of Bilt Cash redeemed unlocks 100 points, at most 1 point per $1 of the payment; the minimum redemption is $0.03 for 1 point; no tiers.",
+        "Changing option: free to switch in the 7 days after opening; after that a change applies from the next billing cycle. A Legacy Election is possible only while the Flexible option is active and before the first Card Anniversary Date on or after 2027-01-01: it keeps the Flexible option and the earlier credits and gives up switching to Housing-only under the old structure; the holder may move to the new structure later, permanently. The Card Anniversary Date is the anniversary of the first day of the first billing cycle after account opening, so it can differ from the opening date.",
+        "Check the card, current official terms and conditions first; personal eligibility and progress are not verified."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card",
+          "text": "Earn up to 1.25X points on rent and mortgage payments"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "A minimum floor of 250 Bilt Points per Billing Cycle applies to the Primary Cardholder's Rewards Account."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "You do not earn Bilt Cash on Everyday Spend when this option is selected."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "There is no annual or monthly cap on the number of Bilt Points you may earn on Bilt Housing Payments."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "every $3 of Bilt Cash redeemed unlocks 100 Bilt Points"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "You may unlock up to a maximum of 1 Bilt Point per $1 of your payment amount"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "The minimum amount of Bilt Cash that can be redeemed per Bilt Housing Payment is $.03 of Bilt Cash to unlock 1 Bilt Point"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "you may toggle freely between the Housing-only Option and the Flexible Bilt Cash Option"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "Any change will take effect on the first day of the following Billing Cycle"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "This section applies to: (1) Bilt Cardholders with Account Open Dates on or after January 1st 2027 and, (2) Bilt Cardholders who have not made a Legacy Election."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "If you make a Legacy Election, you will retain the Flexible Bilt Cash Option and may not switch to the Housing-only Option under the legacy rewards structure."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "you may permanently transition to the new rewards structure"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "the one year anniversary of the first day of the first Billing Cycle that begins after your Account Open Date"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "excluding any Bilt Housing Payments made with your Bilt Card"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card",
+          "text": "If you do not meet the minimum 25% of your housing payment, you’ll earn 250 points."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card",
+          "text": "The 5-transaction monthly minimum was a requirement of the original Bilt Card and does not apply to any Bilt Card 2.0"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card",
+          "text": "All three cards have no transaction fee on rent, mortgage and HOA"
+        }
+      ]
+    },
+    "facets": {
+      "form": "earning-boost",
+      "unlock": {
+        "type": "spend-threshold"
+      }
+    }
+  },
+  {
+    "id": "rule.bilt-us-bilt-palladium-card.housing-points",
+    "revision": 3,
+    "revisionId": "rule.bilt-us-bilt-palladium-card.housing-points@2026-12-24.3",
+    "supersedes": "rule.bilt-us-bilt-palladium-card.housing-points@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "bilt-us-bilt-palladium-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Bilt"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.bilt-rewards"
+    ],
+    "content": {
+      "title": "房租和房贷积分（Flexible Bilt Cash 与 Legacy Election）",
+      "summary": "经 Bilt 支付房租、房贷不收交易费，住房积分没有年度或每月上限。默认“仅住房”（Housing-only）方式：按当期日常消费与住房付款的比例给积分，低于25%无倍数（账户每期给250点），25%至50%为0.5倍，50%至75%为0.75倍，75%至100%为1倍，100%以上为1.25倍；日常消费没有 Bilt Cash。“Flexible Bilt Cash”方式：日常消费返4% Bilt Cash，每兑换3美元解锁100点，最多每1美元付款1点，没有档位。2027年1月1日起新开账户只适用档位方式；更早的账户在2027年1月1日或之后的第一个开卡周年日改用档位，除非此前做了 Legacy Election。",
+      "sourceText": "Earn up to 1.25X points on rent and mortgage payments",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "“仅住房”方式（默认）：比例 = 当期入账的日常消费 ÷ 同期 Bilt 住房付款；日常消费不含住房付款。低于25%无倍数，账户每期给250点；25%至50% 0.5倍；50%至75% 0.75倍；75%至100% 1倍；100%以上 1.25倍。",
+        "“Flexible Bilt Cash”方式：日常消费返4% Bilt Cash；每兑换3美元解锁100点，每1美元付款最多1点，每次最少兑换0.03美元换1点；没有档位。",
+        "换方式：开户后7天内可自由切换；之后的更改从下一个账单周期开始。Legacy Election 只在 Flexible 方式生效期间、且在2027年1月1日或之后的第一个开卡周年日之前可选：保留 Flexible 方式和原有抵扣，放弃在旧结构下改回“仅住房”；之后可随时永久转到新结构。开卡周年日是开户后第一个账单周期首日的周年，可能与开户日不同。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "category": "earning",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null,
+      "housing": {
+        "housingOnly": {
+          "isDefault": true,
+          "ratio": {
+            "numerator": "everyday-spend-posted-in-cycle",
+            "denominator": "bilt-housing-payments-in-cycle"
+          },
+          "tiers": [
+            {
+              "minRatio": 0,
+              "maxRatio": 0.25,
+              "pointsPerDollar": 0
+            },
+            {
+              "minRatio": 0.25,
+              "maxRatio": 0.5,
+              "pointsPerDollar": 0.5
+            },
+            {
+              "minRatio": 0.5,
+              "maxRatio": 0.75,
+              "pointsPerDollar": 0.75
+            },
+            {
+              "minRatio": 0.75,
+              "maxRatio": 1,
+              "pointsPerDollar": 1
+            },
+            {
+              "minRatio": 1,
+              "maxRatio": null,
+              "pointsPerDollar": 1.25
+            }
+          ],
+          "floor": {
+            "points": 250,
+            "per": "billing-cycle",
+            "scope": "account",
+            "appliesBelowRatio": 0.25
+          },
+          "everydayBiltCashRate": 0,
+          "cap": {
+            "monthlyPoints": null,
+            "annualPoints": null,
+            "stated": "no-cap"
+          }
+        },
+        "flexibleBiltCash": {
+          "everydayBiltCashRate": 0.04,
+          "unlock": {
+            "cashCents": 300,
+            "points": 100
+          },
+          "maxPointsPerDollarOfPayment": 1,
+          "minRedemption": {
+            "cashCents": 3,
+            "points": 1
+          },
+          "tiers": null
+        },
+        "changingOption": {
+          "freeSwitchDays": 7,
+          "afterwards": "next-billing-cycle"
+        },
+        "from2027": {
+          "tiersOnlyForOpenedOnOrAfter": "2027-01-01",
+          "existingAccountsMoveAt": "first-card-anniversary-on-or-after-2027-01-01",
+          "exceptWithLegacyElection": true
+        },
+        "legacyElection": {
+          "onlyWhileOption": "flexibleBiltCash",
+          "madeBefore": "first-card-anniversary-on-or-after-2027-01-01",
+          "keepsOption": "flexibleBiltCash",
+          "keepsEarlierCredits": true,
+          "givesUp": "switching-to-housing-only-under-legacy-structure",
+          "laterMoveToNewStructure": {
+            "allowed": true,
+            "permanent": true,
+            "effective": "next-billing-cycle"
+          }
+        },
+        "definitions": {
+          "everydaySpendExcludes": "bilt-housing-payments",
+          "cardAnniversaryDate": "anniversary-of-first-day-of-first-billing-cycle-after-account-open-date"
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "经 Bilt 支付房租、房贷不收交易费，住房积分没有年度或每月上限。默认“仅住房”（Housing-only）方式：按当期日常消费与住房付款的比例给积分，低于25%无倍数（账户每期给250点），25%至50%为0.5倍，50%至75%为0.75倍，75%至100%为1倍，100%以上为1.25倍；日常消费没有 Bilt Cash。“Flexible Bilt Cash”方式：日常消费返4% Bilt Cash，每兑换3美元解锁100点，最多每1美元付款1点，没有档位。2027年1月1日起新开账户只适用档位方式；更早的账户在2027年1月1日或之后的第一个开卡周年日改用档位，除非此前做了 Legacy Election。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-bilt-us-bilt-palladium-card",
+        "card-bilt-us-bilt-palladium-card-terms"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "terms.housing"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Points on rent and mortgage payments (Housing-only, Flexible Bilt Cash, Legacy Election)",
+      "summary": "Rent and mortgage payments through Bilt carry no transaction fee, and housing points have no annual or monthly cap. Housing-only Option (the default): the multiplier follows everyday spend posted in the billing cycle against Bilt Housing Payments in it. Under 25% there is no multiplier (250 points per cycle for the account); 25% to under 50% earns 0.5X, 50% to under 75% 0.75X, 75% to under 100% 1X, 100% or more 1.25X. No Bilt Cash on everyday spend. Flexible Bilt Cash Option: 4% Bilt Cash on everyday spend; every $3 redeemed unlocks 100 points, at most 1 point per $1 of the payment; no tiers. Accounts opened on or after 2027-01-01 get the tiers only; an earlier account moves to them at its first Card Anniversary Date on or after 2027-01-01 unless it made a Legacy Election.",
+      "howToUse": [
+        "Pay rent or mortgage through the Bilt app or website with the card.",
+        "Housing-only Option (default): ratio = everyday spend posted in the billing cycle / Bilt Housing Payments in that cycle; everyday spend excludes Bilt Housing Payments. Under 25%: no multiplier, 250 points per cycle for the account; 25% to under 50%: 0.5X; 50% to under 75%: 0.75X; 75% to under 100%: 1X; 100% or more: 1.25X.",
+        "Flexible Bilt Cash Option: 4% Bilt Cash on everyday spend; every $3 of Bilt Cash redeemed unlocks 100 points, at most 1 point per $1 of the payment; the minimum redemption is $0.03 for 1 point; no tiers.",
+        "Changing option: free to switch in the 7 days after opening; after that a change applies from the next billing cycle. A Legacy Election is possible only while the Flexible option is active and before the first Card Anniversary Date on or after 2027-01-01: it keeps the Flexible option and the earlier credits and gives up switching to Housing-only under the old structure; the holder may move to the new structure later, permanently. The Card Anniversary Date is the anniversary of the first day of the first billing cycle after account opening, so it can differ from the opening date.",
+        "Check the card, current official terms and conditions first; personal eligibility and progress are not verified."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card",
+          "text": "Earn up to 1.25X points on rent and mortgage payments"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "A minimum floor of 250 Bilt Points per Billing Cycle applies to the Primary Cardholder's Rewards Account."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "You do not earn Bilt Cash on Everyday Spend when this option is selected."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "There is no annual or monthly cap on the number of Bilt Points you may earn on Bilt Housing Payments."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "every $3 of Bilt Cash redeemed unlocks 100 Bilt Points"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "You may unlock up to a maximum of 1 Bilt Point per $1 of your payment amount"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "The minimum amount of Bilt Cash that can be redeemed per Bilt Housing Payment is $.03 of Bilt Cash to unlock 1 Bilt Point"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "you may toggle freely between the Housing-only Option and the Flexible Bilt Cash Option"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "Any change will take effect on the first day of the following Billing Cycle"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "This section applies to: (1) Bilt Cardholders with Account Open Dates on or after January 1st 2027 and, (2) Bilt Cardholders who have not made a Legacy Election."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "If you make a Legacy Election, you will retain the Flexible Bilt Cash Option and may not switch to the Housing-only Option under the legacy rewards structure."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "you may permanently transition to the new rewards structure"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "the one year anniversary of the first day of the first Billing Cycle that begins after your Account Open Date"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "excluding any Bilt Housing Payments made with your Bilt Card"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card",
+          "text": "If you do not meet the minimum 25% of your housing payment, you’ll earn 250 points."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card",
+          "text": "The 5-transaction monthly minimum was a requirement of the original Bilt Card and does not apply to any Bilt Card 2.0"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card",
+          "text": "All three cards have no transaction fee on rent, mortgage and HOA"
+        }
+      ]
+    },
+    "facets": {
+      "form": "earning-boost",
+      "unlock": {
+        "type": "spend-threshold"
+      }
+    }
   }
 ]

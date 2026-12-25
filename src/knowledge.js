@@ -178,6 +178,50 @@ export function validateFacets(r){
  }
  return errors;
 }
+// Bilt housing rewards (#1385): tiers that cover every ratio exactly once, a floor, an unlock rate and the election terms.
+// Ratios are fractions (0.25 = 25%), money is in cents, so nothing here is a float comparison of dollars.
+export function validateHousingTerms(r){
+ const h=r.terms.housing,errors=[],isObj=v=>v&&typeof v==='object'&&!Array.isArray(v),posInt=v=>Number.isInteger(v)&&v>0,num=v=>typeof v==='number'&&Number.isFinite(v);
+ if(!isObj(h))return ['housing must be an object'];
+ const ho=h.housingOnly,fx=h.flexibleBiltCash;
+ if(!isObj(ho)||!isObj(fx))return ['housing needs housingOnly and flexibleBiltCash'];
+ const t=ho.tiers;
+ if(!Array.isArray(t)||t.length<2)errors.push('tiers missing');
+ else{
+  t.forEach((x,i)=>{
+   if(!isObj(x)||!num(x.minRatio)||x.minRatio<0||!num(x.pointsPerDollar)||x.pointsPerDollar<0||(x.maxRatio!==null&&!num(x.maxRatio)))errors.push(`tier ${i} malformed`);
+  });
+  if(!errors.length){
+   if(t[0].minRatio!==0)errors.push('tiers must start at 0 (a gap below the first tier)');
+   t.forEach((x,i)=>{
+    if(i<t.length-1){
+     if(x.maxRatio===null||x.maxRatio<=x.minRatio)errors.push(`tier ${i} is empty or open-ended before the last`);
+     else if(t[i+1].minRatio<x.maxRatio)errors.push(`tiers ${i} and ${i+1} overlap`);
+     else if(t[i+1].minRatio>x.maxRatio)errors.push(`gap between tiers ${i} and ${i+1}`);
+    }else if(x.maxRatio!==null)errors.push('last tier must be open-ended');
+    if(i>0&&x.pointsPerDollar<t[i-1].pointsPerDollar)errors.push(`tier ${i} pays less than the tier below`);
+   });
+  }
+ }
+ const fl=ho.floor;
+ if(!isObj(fl)||!posInt(fl.points)||fl.per!=='billing-cycle'||fl.scope!=='account')errors.push('floor needs positive points per billing-cycle for the account');
+ else if(Array.isArray(t)&&t.length&&fl.appliesBelowRatio!==t.find(x=>x.pointsPerDollar>0)?.minRatio)errors.push('floor must apply below the first paying tier');
+ if(!isObj(ho.cap)||![ho.cap.monthlyPoints,ho.cap.annualPoints].every(v=>v===null||posInt(v)))errors.push('cap must be null or positive points');
+ if(ho.everydayBiltCashRate!==0)errors.push('housing-only earns no Bilt Cash on everyday spend');
+ if(!num(fx.everydayBiltCashRate)||fx.everydayBiltCashRate<=0||fx.everydayBiltCashRate>=1)errors.push('Bilt Cash rate must be a fraction');
+ const u=fx.unlock,m=fx.minRedemption;
+ if(!isObj(u)||!posInt(u.cashCents)||!posInt(u.points))errors.push('unlock rate needs positive whole cents and points');
+ if(!isObj(m)||!posInt(m.cashCents)||!posInt(m.points))errors.push('minimum redemption needs positive whole cents and points');
+ else if(isObj(u)&&posInt(u.cashCents)&&posInt(u.points)&&m.cashCents*u.points!==u.cashCents*m.points)errors.push('minimum redemption must be at the unlock rate');
+ if(!num(fx.maxPointsPerDollarOfPayment)||fx.maxPointsPerDollarOfPayment<=0)errors.push('maximum points per dollar of payment must be positive');
+ if(fx.tiers!==null)errors.push('flexible option has no tiers');
+ if(!isObj(h.changingOption)||!posInt(h.changingOption.freeSwitchDays)||h.changingOption.afterwards!=='next-billing-cycle')errors.push('changingOption malformed');
+ if(!isObj(h.from2027)||!isDate(h.from2027.tiersOnlyForOpenedOnOrAfter)||typeof h.from2027.exceptWithLegacyElection!=='boolean')errors.push('from2027 malformed');
+ const le=h.legacyElection;
+ if(!isObj(le)||le.onlyWhileOption!=='flexibleBiltCash'||le.keepsOption!=='flexibleBiltCash'||typeof le.keepsEarlierCredits!=='boolean'||!isObj(le.laterMoveToNewStructure))errors.push('legacyElection malformed');
+ if(!isObj(h.definitions)||!h.definitions.everydaySpendExcludes||!h.definitions.cardAnniversaryDate)errors.push('definitions missing');
+ return errors;
+}
 const SWITCH_PERIODS=new Set(['account-anniversary','calendar-year','calendar-half-year','calendar-quarter','calendar-month']);
 export function validateKnowledge(records=rules){
  const errors=[],ids=new Map(),revIds=new Set(),sourceIds=new Set(sources.map(s=>s.id)),productIds=new Set(cardProducts.map(p=>p.id)),programmeIds=new Set(entities.programmes.map(p=>p.id));
@@ -230,6 +274,7 @@ export function validateKnowledge(records=rules){
   }
   if(r.status==='withdrawn'){const next=records.find(x=>x.id===r.terms.replacedByRuleId);if(!next||r.productIds.some(id=>!next.productIds.includes(id)))fail('withdrawn rule must name a replacement covering its cards');}
   if(r.kind==='benefit'&&r.category==='protection')for(const error of validateCoverage(r))fail('coverage: '+error);
+  if(r.terms.housing!==undefined)for(const error of validateHousingTerms(r))fail('housing: '+error);
  if(r.terms.coupon){
    for(const error of validateCoupon(r.terms.coupon,r.terms,[...sourceIds]))fail('coupon: '+error);
    if(r.kind!=='benefit'||!isListedBenefit(r))fail('coupon outside benefit credit/promo');
@@ -237,7 +282,7 @@ export function validateKnowledge(records=rules){
   }
  }
  for(const p of cardProducts)if(p.transferProgrammeId){const market=records.find(r=>r.kind==='transfer-relationship'&&r.status==='published'&&r.terms.fromProgrammeId===p.transferProgrammeId)?.market;if(!programmeIds.has(p.transferProgrammeId))errors.push(`${p.id}: unknown transfer programme`);else if(market&&(market.issuer!==p.bank||market.country!==p.region))errors.push(`${p.id}: transfer programme from another issuer or market`);}
- for(const [id,rows] of ids){rows.sort((a,b)=>a.revision-b.revision);for(let i=0;i<rows.length;i++){if(i===0&&rows[i].supersedes!==null)errors.push(`${id}: missing root revision`);if(i>0&&(rows[i].revision<=rows[i-1].revision||rows[i].supersedes!==rows[i-1].revisionId||rows[i].evidence.checkedAt<rows[i-1].evidence.checkedAt))errors.push(`${id}: broken revision chain`);}}
+ for(const [id,rows] of ids){if(id.endsWith('.housing-points')&&!rows.toSorted((a,b)=>b.revision-a.revision)[0].terms.housing)errors.push(`${id}: latest revision has no housing terms`);rows.sort((a,b)=>a.revision-b.revision);for(let i=0;i<rows.length;i++){if(i===0&&rows[i].supersedes!==null)errors.push(`${id}: missing root revision`);if(i>0&&(rows[i].revision<=rows[i-1].revision||rows[i].supersedes!==rows[i-1].revisionId||rows[i].evidence.checkedAt<rows[i-1].evidence.checkedAt))errors.push(`${id}: broken revision chain`);}}
  return {valid:errors.length===0,errors,rules:records.length,uniqueRules:ids.size,programmes:entities.programmes.length,sources:sources.length};
 }
 // Which benefit rules are money or counted uses the wallet tracks, decided by value form, not by category (#1246).
