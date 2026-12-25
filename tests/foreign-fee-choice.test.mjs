@@ -105,9 +105,13 @@ test('a foreign card\'s spend cap is counted: past it only the after-cap rate, s
   assert.equal(hk.netPercentAfterForeignFee,Math.round(hk.valueAfterForeignFee/amount*10000)/100);
   assert.equal(quickChoice({category:'online-retail',currency:'USD',amount},{cards:[NO_FEE,HK],day:LATER}).others[0].percent,hk.netPercentAfterForeignFee);
  }
- // A cap that can't be converted (HKD to CAD) counts for nothing: only the after-cap rate is sure.
- const ca=priced('amex-ca-ca-platinum-card','CAD'),cad=row(run(100,[{...NO_FEE,currency:'CAD',region:'CA'},ca,HK],'CAD'),HK);
- assert.ok(cad.valueAfterForeignFee<0);
+ // The percent is not worked back from cents.
+ for(const amount of [1,5,10,15])assert.equal(row(run(amount),HK).netPercentAfterForeignFee,2.05);
+ // CAD has no fixed rate: far below the cap the full rate counts, far above it does not, and 0% is never made up.
+ const ca=priced('amex-ca-ca-platinum-card','CAD'),gold=card('amex-us-us-american-express-gold-card');
+ const cad=amount=>row(chooseCard({category:'dining',currency:'CAD',amount},{cards:[ca,gold],day:LATER}),gold);
+ assert.equal(cad(100).valueAfterForeignFee,6);assert.equal(cad(100).earn.capExceeded,false);
+ assert.ok(cad(1000000).netPercentAfterForeignFee<6);assert.ok(cad(1000000).earn.capExceeded);
 });
 test('with no currency given, each option says its fee and what is left after it',()=>{
  const r=chooseCard({category:'online-retail'},{cards:[NO_FEE,HK],day:LATER}),usd=r.choice.options.find(o=>o.currency==='USD');

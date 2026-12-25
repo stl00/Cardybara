@@ -54,11 +54,11 @@ function feeText(fee){
  return fee.rate===0?t('无外币手续费'):t('外币手续费 {0}%',[fee.rate]);
 }
 const withFee=(text,fee)=>fee?`${text} · ${feeText(fee)}`:text;
-function changeText(c){
+function changeText(c,cards){
  if(c.kind==='foreign-fee-may-apply')return t('{0} 的外币手续费 {1}% 在这种付款方式下是否收取未确认。',[c.card,c.rate]);
  if(c.kind==='credit-if-it-applies')return c.wouldChangeChoice?t('如果 {0} 的「{1}」还能用，它会更划算。',[c.card,t(c.title)]):t('{0} 的「{1}」没有计入：还没标记为未使用，或商户不在名单上。',[c.card,t(c.title)]);
  if(c.kind==='higher-rate-if')return t('{0} 满足额外条件时可达 {1}。',[c.card,rateText(c)]);
- if(c.kind==='if-coded-differently')return t('如果商户没有按这个类别入账，{0} 更好。',[c.card]);
+ if(c.kind==='if-coded-differently')return t('如果商户没有按这个类别入账，{0} 更好。',[nameOf(cards,c.card,c.cardRegion)]);
  if(c.kind==='cap')return t('{0} 的奖励有上限，剩余额度未知。',[c.card]);
  return t('{0} 的外币手续费没有记录，不代表没有。',[c.card]);
 }
@@ -133,14 +133,14 @@ function Elsewhere({list,cards}){
  </div>;
 }
 /** Everything that qualifies the answer, folded into one disclosure instead of a wall of notes. */
-function Why({r,onSettings}){
+function Why({r,cards,onSettings}){
  const values=new Map();
  if(r.pointValue)values.set(r.pointValue.programme+'|'+r.pointValue.basis,{v:r.pointValue,holds:r.holdsAbove});
  for(const p of r.points)if(p.pointValue){const k=p.pointValue.programme+'|'+p.pointValue.basis;if(!values.has(k))values.set(k,{v:p.pointValue});}
  const lines=[];
  if(r.kind==='use-card')lines.push(r.certainty==='confirmed'?t('{0} 这类消费的规则没有附加条件。',[r.card]):t('有条件：商户编码、上限或登记未确认'));
  for(const {v,holds} of values.values())lines.push(t('{0}：{1}',[v.programme||'',valueBasis(v)])+(holds!=null?' · '+t('每点估值不低于 {0} 分时结论不变',[holds]):''));
- for(const c of r.changes)lines.push(changeText(c));
+ for(const c of r.changes)lines.push(changeText(c,cards));
  if(r.excluded)lines.push(t('{0} 张卡没有这类消费的规则或无法识别卡种，未参与比较。',[r.excluded]));
  if(r.otherCurrency)lines.push(t('{0} 张卡的外币手续费未记录或不确定，未参与比较。',[r.otherCurrency]));
  lines.push(t('按持有卡的公开规则计算，不含优惠活动；实际入账以银行为准。'));
@@ -158,7 +158,7 @@ export function ChoiceResult({r,cards,hidden,onDetail,onSettings,paying=null,els
   {r.kind==='use-card'?<Hero r={r} card={cardFor(cards,r.card,r.cardRegion)} label={nameOf(cards,r.card,r.cardRegion)} hidden={hidden} onDetail={onDetail} paying={paying}/>:<div className="pc-notice"><Text>{t('这笔没有现金返现卡可比；积分卡之间要看你给每点的估值，可在设置的积分估值里填写。')}</Text>{onSettings&&<Button type="link" size="small" onClick={onSettings}>{t('调整积分估值')}</Button>}</div>}
   <RunnerUps r={r} cards={cards} hidden={hidden} breakEven={breakEven}/>
   <Elsewhere list={elsewhere} cards={cards}/>
-  <Why r={r} onSettings={onSettings}/>
+  <Why r={r} cards={cards} onSettings={onSettings}/>
  </>;
 }
 /** The chips are one radio group: arrows move and choose, Tab leaves, as in any radio group. */

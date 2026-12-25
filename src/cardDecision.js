@@ -203,29 +203,30 @@ function valueOf(row,values){
 }
 /** The fee a row is sure to be charged, in percent; null when there is none to subtract or it is not known. */
 export const chargedFee=row=>row.foreignFee?.applies==='yes'?row.foreignFee.rate:null;
-// The Hong Kong dollar is held between 7.75 and 7.85 to the US dollar, so a cap converts to an amount surely within it.
-// No other pair has a fixed rate here: null.
-function capFloor(cap,cardCurrency,currency){
- const from=cap.currency||cardCurrency;
- return from===currency?cap.amount:from==='HKD'&&currency==='USD'?cap.amount/7.85:from==='USD'&&currency==='HKD'?cap.amount*7.75:null;
+// US dollars per unit, as a range wide enough to hold for years (HKD: its official 7.75-7.85 band). Only for telling
+// whether an amount is surely within or past a spend cap; never a rate to convert or show money with.
+const USD_RANGE={USD:[1,1],HKD:[1/7.85,1/7.75],CAD:[0.55,1.15],GBP:[1,2.2]};
+function capRange(cap,cardCurrency,currency){
+ const from=USD_RANGE[cap.currency||cardCurrency],to=USD_RANGE[currency];
+ return from&&to?{sure:cap.amount*from[0]/to[1],most:cap.amount*from[1]/to[0]}:null;
 }
 /**
  * A card billed in another currency beside home cards: its reward is a share of spend, so what is left after its own
- * foreign transaction fee is that share of the stated amount. Past a spend cap, and for the whole amount when the cap
- * can't be converted, only the after-cap rate counts (none recorded: nothing), so a capped rate is never overstated.
+ * foreign transaction fee is that share of the stated amount. Past the part surely within a spend cap only the
+ * after-cap rate counts (none recorded: nothing), so a capped rate is never overstated.
  */
 function netOfFee(s,{amount,currency}){
  const earn=s.row.earn,percent=earn.isCash?earn.rate:s.valuedRate;
  if(percent==null||!currency||!Number.isFinite(amount)||amount<=0)return s;
  let reward=percent*amount/100,row=s.row;
  if(earn.cap){
-  const limit=capFloor(earn.cap,row.currency,currency),within=Math.min(amount,limit??0);
+  const range=capRange(earn.cap,row.currency,currency),within=Math.min(amount,range?.sure??0);
   const after=earn.afterCapRate==null?0:percent*effectiveRate({unit:earn.unit,multiplier:earn.afterCapRate})/effectiveRate({unit:earn.unit,multiplier:earn.rate});
   reward=(percent*within+after*(amount-within))/100;
-  if(limit!=null&&amount>limit)row={...row,earn:{...earn,capExceeded:true},reasons:[...new Set([...row.reasons,'cap-exceeded'])]};
+  if(range&&amount>range.most)row={...row,earn:{...earn,capExceeded:true},reasons:[...new Set([...row.reasons,'cap-exceeded'])]};
  }
- const value=round2(reward-chargedFee(row)*amount/100);
- return {...s,row,value,foreignValue:value,foreignPercent:round2(value/amount*100)};
+ const net=reward-chargedFee(row)*amount/100,value=round2(net);
+ return {...s,row,value,foreignValue:value,foreignPercent:round2(net/amount*100)};
 }
 function compare(rows,values,purchase){
  // A card billed in another currency joins the home cards once its fee is recorded and sure to be charged (or none).
