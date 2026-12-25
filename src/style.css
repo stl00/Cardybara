@@ -320,4 +320,4 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .mobile-tabbar.is-over{z
 .install-coach.arrow-bottom,.install-coach.arrow-bottom-right{padding-bottom:150px}.install-coach.arrow-top-right{padding-top:150px}
 .arrow-bottom .install-coach-arrow{bottom:18px;left:calc(50% - 38px)}.arrow-bottom-right .install-coach-arrow{bottom:18px;right:14px}.arrow-top-right .install-coach-arrow{top:18px;right:14px;rotate:180deg}
 @keyframes install-coach-nudge{to{transform:translateY(12px)}}@media(prefers-reduced-motion:reduce){.install-coach-arrow{animation:none}}
-@media(max-height:520px){.install-coach.install-coach{padding:64px 24px 24px}.install-coach-arrow{display:none}}
+@media(max-height:560px){.install-coach.install-coach{padding:64px 24px 24px}.install-coach-arrow{display:none}}

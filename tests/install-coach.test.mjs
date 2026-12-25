@@ -70,6 +70,7 @@ for (const [name, lang] of [['safari26', 'zh-CN'], ['safari18', 'zh-TW'], ['chro
       assert.ok((await box(c, '.install-coach-skip')).b <= 600, 'Skip is on the first screen');
       if (process.env.CARDYBARA_SHOTS) await c.shot(join(process.env.CARDYBARA_SHOTS, `coach-${name}.png`));
       assert.equal(await c.evaluate(`document.activeElement.tagName+(document.activeElement.closest('.install-coach')?' in':' out')`), 'H2 in', 'focus moved into the dialog');
+      assert.ok(await c.evaluate(`document.querySelector('.install-coach').closest('[role=dialog][aria-label]')?.getAttribute('aria-label')`), 'the dialog has a name');
       // Landscape or a small page area: no arrow, and Skip can still be reached and tapped.
       await c.page('Emulation.setDeviceMetricsOverride', {width: PHONE.width, height: 400, deviceScaleFactor: 2, mobile: true});
       assert.equal(await c.evaluate(`getComputedStyle(document.querySelector('.install-coach-arrow')).display`), 'none');

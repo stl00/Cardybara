@@ -183,7 +183,7 @@ test('every screen allows one primary; the screens of #749 have a button budget 
     assert.equal(s.budget.buttons, 4, id);
     assert.equal(s.mode, 'enforce', id);
   }
-  assert.equal(SCREENS.find(x => x.id === 'overview').budget.buttons, 7);
+  assert.equal(SCREENS.find(x => x.id === 'overview').budget.buttons, 6);
 });
 
 test('the red line: a missing overdue tag fails, in either mode', {timeout: 90000, skip: !chrome && 'no working Chrome on this machine'}, async () => {

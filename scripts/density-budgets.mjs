@@ -69,6 +69,9 @@ export const PROVENANCE = new RegExp([
 ].join('|'));
 const noProvenance = rows => [{name: 'no provenance on a row or the heading', in: `${rows},.page-heading`, rows, phrase: PROVENANCE.source}];
 const DATA_SOURCE_CLOSED = [{name: 'data source collapsed', collapsed: '.card-data-source'}];
+// The phone header's language button (owner 2026-12-24, #1465) is on every page, so the screens measured with their header do
+// not count it against the page's own buttons. Desktop has a Select there, so its mirrors lose nothing.
+const HEADER_LANGUAGE = '.app-header .language-button';
 const LEDGER_AMOUNTS = '.wallet-ledger-figures,.wallet-ledger-offcycle';
 // Credits since the ledger moved behind its Ledger button: the work list starts on the first screen. Its rows' facts line
 // (cap · period end · next cycle) is data, like the ledger amounts, and the buttons in a row count against buttonsPerRow,
@@ -85,8 +88,8 @@ const LEDGER = {mode: 'enforce', within: '.wallet-ledger-drawer.ant-drawer-open 
 export const SCREENS = [
   {
     id: 'overview', label: 'Overview', mode: 'enforce',
-    // buttons: 7 (was 6) here, on Settings and on busy Overview: the owner asked for the phone's language button in the header (#1465).
-    budget: {buttons: 7, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
+    buttonExclude: HEADER_LANGUAGE,
+    budget: {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
     baseline: {buttons: 8, tags: 1, alerts: 1, paragraphs: 2, primaries: 2, unnamed: 1},
   },
   {
@@ -125,7 +128,8 @@ export const SCREENS = [
     // #679: not in the table of #682; its rules (one tag per row, one banner) with the Overview's button budget. Measured
     // signed in with three Plaid cards; a row's own tap target is not an .ant-btn.
     id: 'settings', label: 'Settings', mode: 'enforce', rows: '.plaid-row',
-    budget: {buttons: 7, tags: 3, alerts: 1, paragraphs: 1, tagsPerRow: 1, buttonsPerRow: 0, primaries: 1, unnamed: 0},
+    buttonExclude: HEADER_LANGUAGE,
+    budget: {buttons: 6, tags: 3, alerts: 1, paragraphs: 1, tagsPerRow: 1, buttonsPerRow: 0, primaries: 1, unnamed: 0},
     baseline: {buttons: 4, tags: 0, alerts: 0, paragraphs: 4, tagsPerRow: 1, buttonsPerRow: 1, primaries: 1, unnamed: 0},
   },
   {
@@ -160,7 +164,8 @@ export const SCREENS = [
   // first payment row shows Mark handled as a button; on the others it is the first item of the row's ⋯.
   {
     id: 'overview-busy', label: 'Overview, busy', mode: 'enforce',
-    budget: {buttons: 7, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
+    buttonExclude: HEADER_LANGUAGE,
+    budget: {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
     baseline: {buttons: 7, tags: 2, alerts: 1, paragraphs: 0, primaries: 1, unnamed: 0},
     mustShow: [{name: 'overdue row in first viewport', row: '.payment-row[data-state="overdue"]', tag: OVERDUE_TAG, firstViewport: true}],
     mustNotShow: noProvenance('.payment-row'),
