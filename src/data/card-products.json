@@ -2150,12 +2150,15 @@
       "region": "CA",
       "name": "Platinum Card",
       "aliases": [
-        "Platinum Card"
+        "Platinum Card",
+        "Canadian Platinum",
+        "加拿大白金卡",
+        "加拿大白金"
       ],
       "currencies": [],
       "rewardPrograms": [],
-      "sourceUrl": "https://www.americanexpress.com/en-ca/credit-cards/all-cards/",
-      "checkedAt": null,
+      "sourceUrl": "https://www.americanexpress.com/en-ca/charge-cards/the-platinum-card/",
+      "checkedAt": "2026-12-24",
       "verification": "needs-review",
       "art": {
         "file": "amex-ca-platinum.png",

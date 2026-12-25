@@ -22,6 +22,10 @@ export const PROVIDERS={
  'SC HK':{issuer:'Standard Chartered',region:'HK',locales:['zh-HK','zh-CN','en-HK'],currency:'HKD',...nav('SC HK'),evidence:'unverified'}
 };
 export const ACTIVE_BANKS=Object.keys(PROVIDERS).filter(bank=>!PROVIDERS[bank].archived);
+// Banks a card can be added for by hand (#1405). Bank reading and adding a card are separate: an archived bank keeps its
+// reading off (not in ACTIVE_BANKS, so never in a refresh-all, the empty-wallet seed or connection prompts) but may still
+// be named here. Amex CA: manual add only.
+export const ADDABLE_BANKS=['Amex US','Amex HK','Amex CA','Chase','BOA','HSBC HK','Citi US','SC HK'];
 // A scoped build (the friends beta) connects only its listed banks; the rest stay in the code but are never offered
 // or started, and records already stored for them are kept. scope=null is every bank, archived ones only for a holder.
 export const scopedBanks=(scope=BUILD_BANKS)=>Array.isArray(scope)?scope.filter(bank=>Object.hasOwn(PROVIDERS,bank)):null;
