@@ -44,3 +44,13 @@ test('checklist needs no extension page or extension button',()=>{
  const steps=section.split('### Record template')[0].replace(/No step uses the extension's own page[^.]*\./,'');
  assert.ok(!/extension popup|extension page|read button|button inside the extension/i.test(steps),'extension UI mentioned');
 });
+
+test('the iOS simulator check (#1472) is in the lifecycle, the PR template and RELEASE.md, and its triggers exist',()=>{
+ const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
+ const sim=doc.split('## iOS simulator check')[1]?.split(/\n## /)[0]||'';
+ assert.ok(sim,'section exists');
+ for(const w of ['not_run','synthetic data only','does not merge'])assert.ok(sim.includes(w),w);
+ assert.match(read('CLAUDE.md'),/"iOS simulator check"/);
+ assert.match(read('.github/pull_request_template.md'),/iOS simulator check/);
+ for(const [,f] of sim.matchAll(/`(src\/[^`]+)`/g))assert.ok(fs.existsSync(new URL('../'+f,import.meta.url)),f);
+});

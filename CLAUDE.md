@@ -13,7 +13,7 @@ Every change follows the same path. Do not skip steps or merge them together.
 1. **Track** — non-trivial work starts from a GitHub issue (bug, feature or bank-coverage). Describe bank behaviour in words or with synthetic values; never paste real amounts, card numbers or screenshots into GitHub.
 2. **Branch** — branch from an up-to-date `main`: `feat/…`, `fix/…`, `chore/…`, `docs/…`, `test/…`. One concern per branch. Never commit directly to `main`.
 3. **Develop locally** — run the source with `npm run dev` and fix against the same code that ships. Reproduce bank problems as sanitized fixtures first; real bank pages are for confirming, not for iterating.
-4. **Test** — a bug fix lands with a regression test that fails without it. Run the narrowest relevant check while iterating and `npm run check:release` before pushing.
+4. **Test** — a bug fix lands with a regression test that fails without it. Run the narrowest relevant check while iterating and `npm run check:release` before pushing. A PR that changes what an iPhone does with the PWA is also checked in the iOS simulator before merge (owner 2026-12-24, #1472): triggers and steps in `docs/RELEASE.md`, "iOS simulator check".
 5. **Commit** — imperative subject ≤ 72 chars (`Fix Chase minimum when no payment is due`), body explains why. Keep commits buildable.
 6. **Pull request** — push and open a PR against `main` using the template; link the issue (`Closes #n`). Start as draft while work is in progress.
 7. **CI** — `Verify and package` must be green. Only a CI artifact can be a release candidate; a local `build:release` is for checks. Never hand-copy files into an installed extension directory.

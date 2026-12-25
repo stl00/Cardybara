@@ -9,6 +9,7 @@
 - [ ] `npm run check:release` passes locally
 - [ ] New or updated regression test for this change
 - [ ] Fixture replay (`npm run debug:bank`) — banks/fixtures:
+- [ ] iOS simulator check (`docs/RELEASE.md`), when the change touches install, leaving or returning to the app, or the phone shell — iOS version, flows:
 - [ ] Real bank readback on localhost — banks, fields, date observed:
 - [ ] Real Chrome install of the CI artifact (release acceptance only)
 

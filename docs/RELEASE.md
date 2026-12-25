@@ -13,6 +13,24 @@ The PWA is the product and the only interface; the Chrome extension is a headles
 - **Product site** (`site/`, project `cardybara`): unchanged, manual deploy, production needs the owner's go-ahead.
 
 
+## iOS simulator check
+
+Run by the agent before merging a PR that changes how the PWA behaves on an iPhone (owner 2026-12-24, #1472). Headless Chrome at phone width has no Safari toolbar, no Home Screen and no separate app storage, so it cannot show these. Other PRs do not need it.
+
+**Triggers:** installing or first launch (`src/installCoach.js`, `src/InstallCoach.jsx`, `src/webFirstLaunch.js`, the manifest, the service worker); leaving or returning to the app (Plaid, bank app links, sign-in, share and calendar export); the phone shell (header, tab bar, safe areas, sheets, keyboard).
+
+1. Build and serve this branch: `npm run build:web`, then `npx vite preview --outDir dist/web --host 127.0.0.1 --port 8781`. The simulator reaches the Mac at `127.0.0.1`. Use a fresh port for each build, or the service worker shows the previous one.
+2. Open it in the simulator's Safari with synthetic data only: no real account, no bank sign-in.
+3. Go through the changed flow as a user would, tapping Safari's real buttons. For anything about the Home Screen app, add it to the Home Screen and open it from the icon.
+4. Look at a screenshot of each changed screen, not only the accessibility tree. Screenshots stay out of GitHub.
+5. Write the record in the PR's Verification section, one line per flow:
+
+```
+iOS simulator, iOS <version>, <device>: <flow>: pass | fail | not_run - <one-line note>
+```
+
+A session with no simulator writes `not_run` and leaves the PR open for one that has it; it does not merge. A pass is simulator evidence only. The simulator has no bank apps and shows one iOS version, so bank app links, app-to-app bank sign-in, push and older Safari layouts stay with the owner's device check below.
+
 ## iPhone Home Screen device check
 
 Owner-run checklist for the phone steps of the #577 epic. Agents cannot do these (they need the real iPhone, the desktop PWA with the connector, and the bank sign-ins). No step uses the extension's own page or a button inside the extension; an agent only writes and maintains the steps. Nothing here is marked passed until the owner records it. Keep every value out of GitHub (see the record template below).
@@ -21,7 +39,7 @@ Owner-run checklist for the phone steps of the #577 epic. Agents cannot do these
 2. **Same wallet as desktop** (#577). After one sync, the phone shows the same cards and the same readings with their read dates as the desktop PWA, with no Settings visit. Also open the points page on both: the point balances the desktop read (#1001) match. Pass: card list, readings, read dates and point balances match.
 3. **Reminders and icon badge** (#791). Turn reminders on in the Home Screen app, allow notifications, and send "test notification". Pass: the test notification arrives, and the icon badge count equals the number of bills still to pay.
 4. **Bank app link per bank** (#582, #758). For each bank below, open a card detail: with the bank app installed the button opens the app; with the app not installed it opens the bank website (sign-in page). Pass: both cases behave as stated for every bank listed.
-5. **Plaid Link with an OAuth bank** (#862). Run one Plaid Link flow with an OAuth bank from the Home Screen app. Record whether the return comes back into the Home Screen app or opens Safari, and whether the message shown matches the one #862 added.
+5. **Plaid Link with an OAuth bank** (#862, #1466). From the Home Screen app, add a credit card with an OAuth bank whose app is installed: tap "Open Safari", finish at the bank, then go back to the Home Screen and open Cardybara. Pass: the bank returns to Safari, the page there says connected, and the new card appears in the Home Screen app by itself.
 6. **Save the credit calendar from the Home Screen app** (#1111). In the Home Screen app, export the credit calendar. Pass: the share sheet or a calendar import opens and the events appear in the iPhone calendar.
 7. **Phone to desktop** (#577). On the phone, add one synthetic manual card (any catalogue card, made-up last digits) and mark one bill paid. After one sync, both show on the desktop PWA. Then remove the test card on the phone and confirm it is gone on the desktop after a sync. Pass: the card and the paid bill appear on the desktop, and the card is gone after removal.
 8. **Sync now picks up a fresh desktop read** (#977). With the Home Screen app open, refresh one bank on the desktop PWA ("Refresh issuer"), then press "Sync now" on the phone. Pass: the new read date appears on the phone without closing the app.
@@ -47,7 +65,7 @@ iOS version: <version>
 2 same wallet as the desktop PWA (#577): pass | fail | not_run - <note>
 3 reminders and badge (#791): pass | fail | not_run - <note>
 4 bank app link (#582, #758): pass | fail | not_run - <note; per bank only the bank name and installed / not installed>
-5 Plaid OAuth return (#862): pass | fail | not_run - <returned to Home Screen app | opened Safari>
+5 Plaid OAuth return (#862, #1466): pass | fail | not_run - <where it stopped; card appeared in the Home Screen app: yes | no>
 6 save the credit calendar (#1111): pass | fail | not_run - <note>
 7 phone to desktop (#577): pass | fail | not_run - <note; only whether the test card and the paid bill showed on the desktop, and the test card was removed>
 8 Sync now with an open app (#977): pass | fail | not_run - <note>
