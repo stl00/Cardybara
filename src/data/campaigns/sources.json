@@ -151,6 +151,150 @@
         ],
         "state": "index and detail pages read; one page (Winter Delight) yields two records"
       }
+    },
+    {
+      "issuer": "Hang Seng",
+      "indexUrls": [
+        "https://www.hangseng.com/en-hk/personal/cards/spending-privileges/offers-of-the-month-all/month-creditcard/"
+      ],
+      "linkPattern": "/en-hk/personal/cards/spending-privileges/offers-of-the-month-all/month-creditcard/<slug>/",
+      "include": [
+        "card spending rebates",
+        "merchant discounts",
+        "points multiples",
+        "fee waivers"
+      ],
+      "exclude": [
+        "deposit, loan, insurance and investment offers",
+        "prize draws",
+        "new-application bonuses",
+        "instalment products",
+        "service notices"
+      ],
+      "discovery": {
+        "at": "2026-12-25",
+        "note": "Public page lists credit card offers of the month, but the static HTML carries no campaign links (script-rendered); the old path without /cards/ is a 404. Expected unreadable until a static source is found."
+      }
+    },
+    {
+      "issuer": "Citi HK",
+      "indexUrls": [
+        "https://www.citibank.com.hk/english/credit-cards/promotions/latest-promotions/"
+      ],
+      "linkPattern": "/english/credit-cards/promotions/<slug>",
+      "include": [
+        "card spending rebates",
+        "merchant discounts",
+        "points multiples",
+        "fee waivers"
+      ],
+      "exclude": [
+        "deposit, loan, insurance and investment offers",
+        "prize draws",
+        "new-application bonuses",
+        "instalment products",
+        "service notices"
+      ],
+      "discovery": {
+        "at": "2026-12-25",
+        "note": "Index found via the home page link 'credit-promotions.htm'; individual pages live under /english/credit-cards/promotions/ (some on www1 host). The /en/credit-cards/promotions/ path tried earlier is a 404."
+      }
+    },
+    {
+      "issuer": "SC HK",
+      "indexUrls": [
+        "https://www.sc.com/hk/credit-cards/offers/"
+      ],
+      "linkPattern": "/hk/promotions/credit-cards/<slug>/",
+      "include": [
+        "card spending rebates",
+        "merchant discounts",
+        "points multiples",
+        "fee waivers"
+      ],
+      "exclude": [
+        "deposit, loan, insurance and investment offers",
+        "prize draws",
+        "new-application bonuses",
+        "instalment products",
+        "service notices"
+      ],
+      "discovery": {
+        "at": "2026-12-25",
+        "note": "Credit card offers index is /hk/credit-cards/offers/ (not /hk/promotions/, which mixes deposits, loans, insurance); campaign pages sit under /hk/promotions/credit-cards/."
+      }
+    },
+    {
+      "issuer": "Amex HK",
+      "indexUrls": [
+        "https://www.americanexpress.com/en-hk/benefits/offers/"
+      ],
+      "linkPattern": "/en-hk/benefits/offers/<slug>/",
+      "include": [
+        "card spending rebates",
+        "merchant discounts",
+        "points multiples",
+        "fee waivers"
+      ],
+      "exclude": [
+        "deposit, loan, insurance and investment offers",
+        "prize draws",
+        "new-application bonuses",
+        "instalment products",
+        "service notices"
+      ],
+      "discovery": {
+        "at": "2026-12-25",
+        "note": "Offers hub is /en-hk/benefits/offers/; the static HTML links only a few category pages, the offer list itself is script-rendered."
+      }
+    },
+    {
+      "issuer": "Mox",
+      "indexUrls": [
+        "https://mox.com/promotions/"
+      ],
+      "linkPattern": "/promotions/<slug>/",
+      "include": [
+        "card spending rebates",
+        "merchant discounts",
+        "points multiples",
+        "fee waivers"
+      ],
+      "exclude": [
+        "deposit, loan, insurance and investment offers",
+        "prize draws",
+        "new-application bonuses",
+        "instalment products",
+        "service notices"
+      ],
+      "discovery": {
+        "at": "2026-12-25",
+        "note": "Readable and links campaign pages, but the index mixes card, deposit, loan, insurance and investment; only credit card spending campaigns are in scope."
+      }
+    },
+    {
+      "issuer": "CNCBI",
+      "indexUrls": [
+        "https://www.cncbinternational.com/personal/credit-cards/credit-card-promotions/en/index.html"
+      ],
+      "linkPattern": "/personal/credit-cards/credit-card-promotions/en/<slug>.html",
+      "include": [
+        "card spending rebates",
+        "merchant discounts",
+        "points multiples",
+        "fee waivers"
+      ],
+      "exclude": [
+        "deposit, loan, insurance and investment offers",
+        "prize draws",
+        "new-application bonuses",
+        "instalment products",
+        "service notices"
+      ],
+      "discovery": {
+        "at": "2026-12-25",
+        "note": "Returned Access Denied on 2026-12-22 and again 2026-12-25 for the index. Recorded as unreadable; not worked around."
+      }
     }
   ]
 }

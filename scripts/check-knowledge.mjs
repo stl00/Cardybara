@@ -13,6 +13,7 @@ export function checkCampaigns() {
   for (const s of sources.sources) {
     const recorded = new Set(data.campaigns.filter(c => c.issuer === s.issuer).map(c => c.sourceUrl)).size;
     const l = s.lastRead;
+    if (!l) continue; // register-only issuer (index recorded, nothing extracted yet) or no public index (#1362)
     if (recorded + l.leftOut.length !== l.indexCount) result.errors.push({id: s.issuer, message: `index ${l.indexCount} != recorded pages ${recorded} + left out ${l.leftOut.length}`});
   }
   return {valid: !result.errors.length, errors: result.errors};
