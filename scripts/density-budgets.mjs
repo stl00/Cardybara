@@ -85,7 +85,8 @@ const LEDGER = {mode: 'enforce', within: '.wallet-ledger-drawer.ant-drawer-open 
 export const SCREENS = [
   {
     id: 'overview', label: 'Overview', mode: 'enforce',
-    budget: {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
+    // buttons: 7 (was 6) here, on Settings and on busy Overview: the owner asked for the phone's language button in the header (#1465).
+    budget: {buttons: 7, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
     baseline: {buttons: 8, tags: 1, alerts: 1, paragraphs: 2, primaries: 2, unnamed: 1},
   },
   {
@@ -124,7 +125,7 @@ export const SCREENS = [
     // #679: not in the table of #682; its rules (one tag per row, one banner) with the Overview's button budget. Measured
     // signed in with three Plaid cards; a row's own tap target is not an .ant-btn.
     id: 'settings', label: 'Settings', mode: 'enforce', rows: '.plaid-row',
-    budget: {buttons: 6, tags: 3, alerts: 1, paragraphs: 1, tagsPerRow: 1, buttonsPerRow: 0, primaries: 1, unnamed: 0},
+    budget: {buttons: 7, tags: 3, alerts: 1, paragraphs: 1, tagsPerRow: 1, buttonsPerRow: 0, primaries: 1, unnamed: 0},
     baseline: {buttons: 4, tags: 0, alerts: 0, paragraphs: 4, tagsPerRow: 1, buttonsPerRow: 1, primaries: 1, unnamed: 0},
   },
   {
@@ -159,7 +160,7 @@ export const SCREENS = [
   // first payment row shows Mark handled as a button; on the others it is the first item of the row's ⋯.
   {
     id: 'overview-busy', label: 'Overview, busy', mode: 'enforce',
-    budget: {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
+    budget: {buttons: 7, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
     baseline: {buttons: 7, tags: 2, alerts: 1, paragraphs: 0, primaries: 1, unnamed: 0},
     mustShow: [{name: 'overdue row in first viewport', row: '.payment-row[data-state="overdue"]', tag: OVERDUE_TAG, firstViewport: true}],
     mustNotShow: noProvenance('.payment-row'),

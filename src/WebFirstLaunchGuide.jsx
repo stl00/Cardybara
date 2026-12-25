@@ -4,6 +4,7 @@ import {t,useI18n} from './i18n';
 import appPlatform from './platform';
 import {gatewayConfigured} from '../extension-next/model-client.js';
 import InstallAppButton from './InstallAppButton.jsx';
+import {installCoach,openInstallCoach} from './installCoach.js';
 import usePlaidLink from './usePlaidLink.js';
 import {SignInElsewhere} from './WalletOnboarding.jsx';
 import {guideSteps,browserPlatform,installKind,isStandalone} from './webFirstLaunch.js';
@@ -23,6 +24,7 @@ export function GuideStep({step,platform,standalone,onExport,installPrompt,headi
  if(step==='keep')return <>{title}
   {install?<Paragraph className="guide-install">{t('添加到主屏幕或安装成应用，数据更不容易丢。')}{' '}{t(INSTALL[install])}</Paragraph>:<Paragraph>{t('你正在以应用方式运行，不需要再安装。')}</Paragraph>}
   {install&&install!=='ios'&&<InstallAppButton controller={installPrompt}/>}
+  {install&&installCoach()&&<Paragraph><Button className="guide-coach" type="primary" onClick={openInstallCoach}>{t('看怎么添加')}</Button></Paragraph>}
   {install==='ios'&&<Paragraph>{t('iPhone 上的 Safari 可能清除约一周没打开的网站的数据，添加到主屏幕后不受此影响。')}</Paragraph>}
   <Paragraph>{t('清除网站数据会删除钱包。请经常在“数据管理”里导出备份。')}</Paragraph>
   <Button className="guide-export" onClick={onExport}>{t('现在导出备份')}</Button></>;
