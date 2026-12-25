@@ -57,7 +57,16 @@
     "开启": "Turn on",
     "已经在别的设备用 Cardybara？": "Already use Cardybara on another device?",
     "这个账号还没有来自其他设备的钱包": "This account has no wallet from another device yet",
-    "在电脑上打开钱包，用同一个账号登录（账号面板里能看到当前是哪一个），并保持同步开启，钱包就会自动出现在这里。也可以直接在这里添加卡片。": "On the computer, open the wallet, sign in with this same account (the account panel shows which one) and keep sync on; the wallet then arrives here on its own. You can also add a card here."
+    "在电脑上打开钱包，用同一个账号登录（账号面板里能看到当前是哪一个），并保持同步开启，钱包就会自动出现在这里。也可以直接在这里添加卡片。": "On the computer, open the wallet, sign in with this same account (the account panel shows which one) and keep sync on; the wallet then arrives here on its own. You can also add a card here.",
+    "分享": "Share",
+    "添加到主屏幕": "Add to Home Screen",
+    "在浏览器中打开": "Open in browser",
+    "点这个按钮": "Tap this button",
+    "展开更多选项": "Show more options",
+    "先用浏览器打开": "Open it in your browser first",
+    "把卡疲扒拉放到主屏幕": "Put Cardybara on your Home Screen",
+    "先不用": "Not now",
+    "看怎么添加": "Show me how"
   },
   "zh-TW": {
     "添加卡片": "新增卡片",
@@ -117,6 +126,15 @@
     "开启": "開啟",
     "已经在别的设备用 Cardybara？": "已經在其他裝置使用 Cardybara？",
     "这个账号还没有来自其他设备的钱包": "這個帳號還沒有來自其他裝置的錢包",
-    "在电脑上打开钱包，用同一个账号登录（账号面板里能看到当前是哪一个），并保持同步开启，钱包就会自动出现在这里。也可以直接在这里添加卡片。": "在電腦上開啟錢包，用同一個帳號登入（帳號面板裡可以看到目前是哪一個），並保持同步開啟，錢包就會自動出現在這裡。也可以直接在這裡新增卡片。"
+    "在电脑上打开钱包，用同一个账号登录（账号面板里能看到当前是哪一个），并保持同步开启，钱包就会自动出现在这里。也可以直接在这里添加卡片。": "在電腦上開啟錢包，用同一個帳號登入（帳號面板裡可以看到目前是哪一個），並保持同步開啟，錢包就會自動出現在這裡。也可以直接在這裡新增卡片。",
+    "分享": "分享",
+    "添加到主屏幕": "加入主畫面",
+    "在浏览器中打开": "在瀏覽器中開啟",
+    "点这个按钮": "點這個按鈕",
+    "展开更多选项": "展開更多選項",
+    "先用浏览器打开": "先用瀏覽器開啟",
+    "把卡疲扒拉放到主屏幕": "把卡疲扒拉放到主畫面",
+    "先不用": "先不用",
+    "看怎么添加": "看怎麼加入"
   }
 }
