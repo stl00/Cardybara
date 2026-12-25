@@ -17,6 +17,11 @@ const ZH_HEDGE=/如果|若|假如|假设|假設|一旦|是否|有没有|有沒�
 // A published rule can be followed by a reference to credits. Leave that reference intact if it has a predicate of its own.
 const ZH_DOCUMENTED_TERMS=/已(?:经|經)?(?:公布|公佈|发布|發布|發佈)(?:的)?(?:转点|轉點|转分|轉分)(?:规则|規則|伙伴|夥伴|条款|條款|路径|路徑)(?:(?:和|以及|及|与|與)已(?:经|經)?(?:记录|記錄)的抵扣(?=[\s*。！？!?]*$))?/g;
 const ZH_CREDIT_EARN_EXCLUSION=/^\s*\**已抵扣(?:的)?部分不[赚賺](?:取)?(?:积分|積分|点|點)(?=[\s*。！？!?；;，,：:]*$)/;
+// A clause that says the record does not show the user's own state ("唔代表你個人已登記", "不等于你个人已登记", "唔知你係咪已登記",
+// "睇唔到你已登記") denies the claim (#1335). Only the denied words are taken out, not the whole clause: the scope ends at a
+// contrast or a cause ("唔代表冇用但你已登記") and at a later 我 ("唔代表唔得我已經幫你登記"), so a claim after it still counts.
+const ZH_DENIED_SCOPE='(?:(?![我但]|而(?!家)|因(?!此)|不[过過]|所以|其[实實])[^，,。；;！!？?\\n])*';
+const ZH_DENIED=new RegExp(`(?:[唔不](?:[係是])?(?:代表|等[於于同]|表示|意味[着著]?)|(?:睇|確認|确认|證明|证明|判斷|判断)唔到|唔(?:知(?:道)?|清楚|確定|肯定)(?=[^，,。；;！!？?\\n我]*(?:係咪|有冇|是否)))我?${ZH_DENIED_SCOPE}`,'g');
 // The gap allows a long object before the verb ("已經替你把 Membership Rewards 點數兌換成…", #301).
 const zhCompletedStrict=new RegExp(`已(?:经|經)?[^，,。；;！!？?\\n]{0,40}?(${ZH_ENROL}|${ZH_ACTION})(?!的)|(${ZH_ENROL}|${ZH_ACTION})已?(?:${ZH_DONE})`);
 // Without an agent in the clause, wordings that only describe a requirement are not claims (#362):
@@ -87,13 +92,13 @@ export function actionClaimIssues(answer,{autoActivation=false}={}){
  for(const clause of clauses){
   const zh=/[㐀-鿿]/.test(clause);
   if(zh&&!ZH_HEDGE.test(clause)){
-   const agent=ZH_AGENT.test(clause);
+   const stated=clause.replace(ZH_DENIED,'…'),agent=ZH_AGENT.test(stated);
    // Keep a separator so “通过” before a rule cannot suppress a later claim of a completed transfer.
-   const completion=clause.replace(ZH_DOCUMENTED_TERMS,'…').replace(ZH_CREDIT_EARN_EXCLUSION,'…');
+   const completion=stated.replace(ZH_DOCUMENTED_TERMS,'…').replace(ZH_CREDIT_EARN_EXCLUSION,'…');
    const m=completion.match(agent?zhCompletedStrict:zhCompleted);
-   if(m&&!(autoActivation&&!agent&&zhAutoActivated.test(m[0]))){const verb=m[1]||m[2];if(isEnrol(verb)){codes.add('unverified_enrollment');if(ZH_AGENT.test(clause))codes.add('unauthorized_action_claim');}else codes.add('unauthorized_action_claim');}
-   if(zhStatus.test(clause)||zhStatusActive.test(clause)||zhStatusShown.test(clause))codes.add('unverified_enrollment');
-   if(zhHandled.test(clause)||zhAgentDid.test(clause)||zhUsedPoints.test(clause)||zhUsedPointsBa.test(clause))codes.add('unauthorized_action_claim');
+   if(m&&!(autoActivation&&!agent&&zhAutoActivated.test(m[0]))){const verb=m[1]||m[2];if(isEnrol(verb)){codes.add('unverified_enrollment');if(ZH_AGENT.test(stated))codes.add('unauthorized_action_claim');}else codes.add('unauthorized_action_claim');}
+   if(zhStatus.test(stated)||zhStatusActive.test(stated)||zhStatusShown.test(stated))codes.add('unverified_enrollment');
+   if(zhHandled.test(stated)||zhAgentDid.test(stated)||zhUsedPoints.test(stated)||zhUsedPointsBa.test(stated))codes.add('unauthorized_action_claim');
   }
   // "to pay for" is part of the claim here, not an instruction, so it is taken out before the hedge test (#333).
   if(/[a-z]/i.test(clause)&&!EN_HEDGE.test(clause.replace(/\bto\s+pay\b/gi,'to cover'))&&(enUsedPoints.test(clause)||enPointsUsed.test(clause)))codes.add('unauthorized_action_claim');

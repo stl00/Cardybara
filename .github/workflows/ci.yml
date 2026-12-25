@@ -26,12 +26,13 @@ jobs:
     # It was split in two shards for about 5 minutes each, but the suite grew: by 2026-12 each of the two shards took
     # about 10 minutes and one timed out (stl00/Cardybara#1269). Three shards bring a typical shard back to about 7 minutes,
     # which leaves the 15-minute limit its margin. When a shard passes 7 minutes on a typical runner, add a shard rather
-    # than raising the limit.
+    # than raising the limit. Sharding is by file position, so adding one test file reshuffles which browser files share a
+    # shard; on 2026-12-25 that put 13 of them in shard 3, which timed out at 15 minutes on every run (#1471). Four shards.
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,7 +47,7 @@ jobs:
       - run: npm run check:release-source
       - run: npm run check:fixtures
       - run: npm run check:coupons
-      - run: npm run test:refresh -- --test-shard=${{ matrix.shard }}/3
+      - run: npm run test:refresh -- --test-shard=${{ matrix.shard }}/4
   agent:
     name: Agent checks
     runs-on: ubuntu-24.04

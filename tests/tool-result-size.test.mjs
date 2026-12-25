@@ -22,6 +22,7 @@ const WIDEST_CALLS = {
   plan_stay: [{programme: 'Hilton', nights: 3}],
   plan_trip: [{airline: 'Delta', programme: 'Hilton', nights: 3}],
   points_accounts: [{}],
+  bilt_housing_points: [{housingPayments: [3000, 500], everydaySpend: 2000, accountOpenedOn: '2026-03-01', legacyElection: false}],
   list_cards: [{}],
 };
 // Dated exemptions {tool, reason, issue, since}: allowed only with an open issue number. Remove an entry when the tool is under the bar.

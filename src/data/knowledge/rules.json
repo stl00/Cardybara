@@ -273989,5 +273989,4090 @@
         ]
       }
     }
+  },
+  {
+    "id": "rule.boc-hk-hk-boc-cheers-visa-infinite-card.fee-primary",
+    "revision": 1,
+    "revisionId": "rule.boc-hk-hk-boc-cheers-visa-infinite-card.fee-primary@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "boc-hk-hk-boc-cheers-visa-infinite-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "BOC HK"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "主卡年费",
+      "summary": "公布标准主卡年费；首年免年费，之后收费。持 BOC 私人银行、私人财富或财富管理账户的主卡持卡人可豁免（页面原文），个人是否符合未核实。",
+      "sourceText": "HK$3,800 (Annual fee waiver for the first year)",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布标准主卡年费；首年免年费，之后收费。持 BOC 私人银行、私人财富或财富管理账户的主卡持卡人可豁免（页面原文），个人是否符合未核实。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 3800,
+      "currency": "HKD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "primary",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布标准主卡年费；首年免年费，之后收费。持 BOC 私人银行、私人财富或财富管理账户的主卡持卡人可豁免（页面原文），个人是否符合未核实。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "boc-cheers-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.bochk.com/dam/boccreditcard/cheerscard/eng/index.html",
+        "fetchedAt": "2026-12-24T07:47:31-06:00",
+        "sha256": "c876047498eebe337f1a0b24ea92871215dfadce381c50afeb4af14e487ef7ed",
+        "file": "raw/boc-hk-hk-boc-cheers-visa-infinite-card/2026-12-24/www-bochk-com-dam-boccreditcard-cheerscard-eng-index-html-d10ae4c5.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.boc-hk-hk-boc-cheers-visa-infinite-card.fee-additional",
+    "revision": 1,
+    "revisionId": "rule.boc-hk-hk-boc-cheers-visa-infinite-card.fee-additional@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "boc-hk-hk-boc-cheers-visa-infinite-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "BOC HK"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "附属卡年费",
+      "summary": "公布标准附属卡年费（KFS，2026-08-17 版，卡种行）；产品页写附属卡永久免年费，两者不一致，以条款为准。",
+      "sourceText": "HK$3,800 HK$1,900",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布标准附属卡年费（KFS，2026-08-17 版，卡种行）；产品页写附属卡永久免年费，两者不一致，以条款为准。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 1900,
+      "currency": "HKD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "additional",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布标准附属卡年费（KFS，2026-08-17 版，卡种行）；产品页写附属卡永久免年费，两者不一致，以条款为准。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "boc-kfs"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.bochk.com/creditcard/bocci/agt/key_facts_statement_eng.pdf",
+        "fetchedAt": "2026-12-24T07:47:36-06:00",
+        "sha256": "2a30b436690646ac5085b3d583eb6c1c028eb68ea12e3e6cf06e96da97bdd2ac",
+        "file": "raw/boc-hk-hk-boc-cheers-visa-infinite-card/2026-12-24/www-bochk-com-creditcard-bocci-agt-key-facts-statement-eng-pdf-de3c29ec.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.boc-hk-hk-boc-cheers-visa-infinite-card.foreign-transaction-fee",
+    "revision": 1,
+    "revisionId": "rule.boc-hk-hk-boc-cheers-visa-infinite-card.foreign-transaction-fee@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "boc-hk-hk-boc-cheers-visa-infinite-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "BOC HK"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "境外交易手续费",
+      "summary": "发卡行公布 Visa/Mastercard 卡每笔非港元交易收 1.95%；在香港以外以港元结算另收 1% 加成。",
+      "sourceText": "1.95% of every transaction effected in a currency other than Hong Kong dollar",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "发卡行公布 Visa/Mastercard 卡每笔非港元交易收 1.95%；在香港以外以港元结算另收 1% 加成。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "terms": {
+      "period": "foreign-transaction",
+      "rate": 1.95,
+      "amount": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "发卡行公布 Visa/Mastercard 卡每笔非港元交易收 1.95%；在香港以外以港元结算另收 1% 加成。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "boc-kfs"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.bochk.com/creditcard/bocci/agt/key_facts_statement_eng.pdf",
+        "fetchedAt": "2026-12-24T07:47:36-06:00",
+        "sha256": "2a30b436690646ac5085b3d583eb6c1c028eb68ea12e3e6cf06e96da97bdd2ac",
+        "file": "raw/boc-hk-hk-boc-cheers-visa-infinite-card/2026-12-24/www-bochk-com-creditcard-bocci-agt-key-facts-statement-eng-pdf-de3c29ec.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-HK",
+      "title": "Foreign transaction fee",
+      "summary": "Published: 1.95% of every Visa or Mastercard transaction in a currency other than Hong Kong dollar; a 1% markup applies to Hong Kong dollar transactions made outside Hong Kong.",
+      "howToUse": [
+        "Published: 1.95% of every Visa or Mastercard transaction in a currency other than Hong Kong dollar; a 1% markup applies to Hong Kong dollar transactions made outside Hong Kong."
+      ],
+      "quotes": [
+        {
+          "sourceId": "boc-kfs",
+          "text": "1.95% of every transaction effected in a currency other than Hong Kong dollar"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.boc-hk-hk-boc-cheers-visa-infinite-card.earning-base",
+    "revision": 1,
+    "revisionId": "rule.boc-hk-hk-boc-cheers-visa-infinite-card.earning-base@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "boc-hk-hk-boc-cheers-visa-infinite-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "BOC HK"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.cathay-asia-miles"
+    ],
+    "content": {
+      "title": "基本积分",
+      "summary": "基本签账积分每港币 1 元 1 分；15 分换 1 亚洲万里通里数，约每 15 港币 1 里。积分兑里数比例见产品页，计分按该比例换算。",
+      "sourceText": "HK$1=1 分基本簽賬積分",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "基本签账积分每港币 1 元 1 分；15 分换 1 亚洲万里通里数，约每 15 港币 1 里。积分兑里数比例见产品页，计分按该比例换算。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 15,
+      "unit": "HKD-per-mile",
+      "spendCategory": "基本积分",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "基本签账积分每港币 1 元 1 分；15 分换 1 亚洲万里通里数，约每 15 港币 1 里。积分兑里数比例见产品页，计分按该比例换算。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "boc-cheers-tnc"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.bochk.com/dam/boccreditcard/cheers_TnC_TC.pdf",
+        "fetchedAt": "2026-12-24T07:46:05-06:00",
+        "sha256": "19dd3ce6cb1881180d81380ce92ba922ff3ef840b6c267ccbb7849cd0056201e",
+        "file": "raw/boc-hk-hk-boc-cheers-visa-infinite-card/2026-12-24/www-bochk-com-dam-boccreditcard-cheers-TnC-TC-pdf-92506178.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.boc-hk-hk-boc-cheers-visa-infinite-card.earning-bonus-dining",
+    "revision": 1,
+    "revisionId": "rule.boc-hk-hk-boc-cheers-visa-infinite-card.earning-bonus-dining@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "boc-hk-hk-boc-cheers-visa-infinite-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "BOC HK"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.cathay-asia-miles"
+    ],
+    "content": {
+      "title": "餐饮和宠物（月签满 HK$5,000）",
+      "summary": "推广期内每月零售签账满 HK$5,000 后，本地港币餐饮和宠物消费共 10 倍积分（含基本 1 分），按 15 分 1 里约每 1.5 港币 1 里；该类每月最多 HK$10,000 获额外积分。推广期 2026-07-01 至 2026-12-31。",
+      "sourceText": "首 HK $10,000 合資格餐飲",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "推广期内每月零售签账满 HK$5,000 后，本地港币餐饮和宠物消费共 10 倍积分（含基本 1 分），按 15 分 1 里约每 1.5 港币 1 里；该类每月最多 HK$10,000 获额外积分。推广期 2026-07-01 至 2026-12-31。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 1.5,
+      "unit": "HKD-per-mile",
+      "spendCategory": "餐饮和宠物（月签满 HK$5,000）",
+      "spendCap": {
+        "amount": 10000,
+        "currency": "HKD",
+        "period": "calendar-month"
+      },
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": "2026-07-01",
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "推广期内每月零售签账满 HK$5,000 后，本地港币餐饮和宠物消费共 10 倍积分（含基本 1 分），按 15 分 1 里约每 1.5 港币 1 里；该类每月最多 HK$10,000 获额外积分。推广期 2026-07-01 至 2026-12-31。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "boc-cheers-tnc"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.bochk.com/dam/boccreditcard/cheers_TnC_TC.pdf",
+        "fetchedAt": "2026-12-24T07:46:05-06:00",
+        "sha256": "19dd3ce6cb1881180d81380ce92ba922ff3ef840b6c267ccbb7849cd0056201e",
+        "file": "raw/boc-hk-hk-boc-cheers-visa-infinite-card/2026-12-24/www-bochk-com-dam-boccreditcard-cheers-TnC-TC-pdf-92506178.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.boc-hk-hk-boc-cheers-visa-infinite-card.earning-bonus-travel",
+    "revision": 1,
+    "revisionId": "rule.boc-hk-hk-boc-cheers-visa-infinite-card.earning-bonus-travel@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "boc-hk-hk-boc-cheers-visa-infinite-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "BOC HK"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.cathay-asia-miles"
+    ],
+    "content": {
+      "title": "外币消费（月签满 HK$5,000）",
+      "summary": "推广期内每月零售签账满 HK$5,000 后，外币零售消费共 10 倍积分；每月最多 HK$25,000 获额外积分。以外币结算，以港币结算的外币签账不计。推广期 2026-07-01 至 2026-12-31。",
+      "sourceText": "首 HK $25,000 合資格旅遊",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "推广期内每月零售签账满 HK$5,000 后，外币零售消费共 10 倍积分；每月最多 HK$25,000 获额外积分。以外币结算，以港币结算的外币签账不计。推广期 2026-07-01 至 2026-12-31。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 1.5,
+      "unit": "HKD-per-mile",
+      "spendCategory": "外币消费（月签满 HK$5,000）",
+      "spendCap": {
+        "amount": 25000,
+        "currency": "HKD",
+        "period": "calendar-month"
+      },
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": "2026-07-01",
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "推广期内每月零售签账满 HK$5,000 后，外币零售消费共 10 倍积分；每月最多 HK$25,000 获额外积分。以外币结算，以港币结算的外币签账不计。推广期 2026-07-01 至 2026-12-31。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "boc-cheers-tnc"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.bochk.com/dam/boccreditcard/cheers_TnC_TC.pdf",
+        "fetchedAt": "2026-12-24T07:46:05-06:00",
+        "sha256": "19dd3ce6cb1881180d81380ce92ba922ff3ef840b6c267ccbb7849cd0056201e",
+        "file": "raw/boc-hk-hk-boc-cheers-visa-infinite-card/2026-12-24/www-bochk-com-dam-boccreditcard-cheers-TnC-TC-pdf-92506178.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.boc-hk-hk-boc-cheers-visa-infinite-card.lounge",
+    "revision": 1,
+    "revisionId": "rule.boc-hk-hk-boc-cheers-visa-infinite-card.lounge@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "boc-hk-hk-boc-cheers-visa-infinite-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "BOC HK"
+    },
+    "category": "lounge",
+    "scenarioIds": [
+      "airport"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "机场贵宾室",
+      "summary": "每季累计签账满 HK$15,000，可享 2 次免费机场贵宾室（指定 Plaza Premium Lounge）。",
+      "sourceText": "2 Complimentary accesses upon accumulated HK$15,000 spending per quarter",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "每季累计签账满 HK$15,000，可享 2 次免费机场贵宾室（指定 Plaza Premium Lounge）。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "terms": {
+      "category": "lounge",
+      "period": "calendar-quarter",
+      "amount": null,
+      "currency": null,
+      "requiresEnrollment": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每季累计签账满 HK$15,000，可享 2 次免费机场贵宾室（指定 Plaza Premium Lounge）。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "boc-cheers-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.bochk.com/dam/boccreditcard/cheerscard/eng/index.html",
+        "fetchedAt": "2026-12-24T07:47:31-06:00",
+        "sha256": "c876047498eebe337f1a0b24ea92871215dfadce381c50afeb4af14e487ef7ed",
+        "file": "raw/boc-hk-hk-boc-cheers-visa-infinite-card/2026-12-24/www-bochk-com-dam-boccreditcard-cheerscard-eng-index-html-d10ae4c5.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-HK",
+      "title": "Airport lounge access",
+      "summary": "Two complimentary lounge visits for each quarter in which spending reaches HK$15,000.",
+      "howToUse": [
+        "Two complimentary lounge visits for each quarter in which spending reaches HK$15,000."
+      ],
+      "quotes": [
+        {
+          "sourceId": "boc-cheers-page",
+          "text": "2 Complimentary accesses upon accumulated HK$15,000 spending per quarter"
+        }
+      ]
+    },
+    "facets": {
+      "form": "access",
+      "unlock": {
+        "type": "unknown"
+      },
+      "quota": {
+        "uses": 2,
+        "period": "calendar-quarter"
+      }
+    }
+  },
+  {
+    "id": "rule.boc-hk-hk-boc-cheers-visa-signature-card.fee-primary",
+    "revision": 1,
+    "revisionId": "rule.boc-hk-hk-boc-cheers-visa-signature-card.fee-primary@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "boc-hk-hk-boc-cheers-visa-signature-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "BOC HK"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "主卡年费",
+      "summary": "公布标准主卡年费；首年免年费，之后收费。持 BOC 私人银行、私人财富或财富管理账户的主卡持卡人可豁免（页面原文），个人是否符合未核实。",
+      "sourceText": "HK$2,000 (Annual fee waiver for the first year)",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布标准主卡年费；首年免年费，之后收费。持 BOC 私人银行、私人财富或财富管理账户的主卡持卡人可豁免（页面原文），个人是否符合未核实。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 2000,
+      "currency": "HKD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "primary",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布标准主卡年费；首年免年费，之后收费。持 BOC 私人银行、私人财富或财富管理账户的主卡持卡人可豁免（页面原文），个人是否符合未核实。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "boc-cheers-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.bochk.com/dam/boccreditcard/cheerscard/eng/index.html",
+        "fetchedAt": "2026-12-24T07:47:31-06:00",
+        "sha256": "c876047498eebe337f1a0b24ea92871215dfadce381c50afeb4af14e487ef7ed",
+        "file": "raw/boc-hk-hk-boc-cheers-visa-infinite-card/2026-12-24/www-bochk-com-dam-boccreditcard-cheerscard-eng-index-html-d10ae4c5.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.boc-hk-hk-boc-cheers-visa-signature-card.fee-additional",
+    "revision": 1,
+    "revisionId": "rule.boc-hk-hk-boc-cheers-visa-signature-card.fee-additional@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "boc-hk-hk-boc-cheers-visa-signature-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "BOC HK"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "附属卡年费",
+      "summary": "公布标准附属卡年费（KFS，2026-08-17 版，卡种行）；产品页写附属卡永久免年费，两者不一致，以条款为准。",
+      "sourceText": "Visa Signature Card HK$2,000 HK$1,000",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "公布标准附属卡年费（KFS，2026-08-17 版，卡种行）；产品页写附属卡永久免年费，两者不一致，以条款为准。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 1000,
+      "currency": "HKD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "additional",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公布标准附属卡年费（KFS，2026-08-17 版，卡种行）；产品页写附属卡永久免年费，两者不一致，以条款为准。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "boc-kfs"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.bochk.com/creditcard/bocci/agt/key_facts_statement_eng.pdf",
+        "fetchedAt": "2026-12-24T07:47:36-06:00",
+        "sha256": "2a30b436690646ac5085b3d583eb6c1c028eb68ea12e3e6cf06e96da97bdd2ac",
+        "file": "raw/boc-hk-hk-boc-cheers-visa-infinite-card/2026-12-24/www-bochk-com-creditcard-bocci-agt-key-facts-statement-eng-pdf-de3c29ec.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.boc-hk-hk-boc-cheers-visa-signature-card.foreign-transaction-fee",
+    "revision": 1,
+    "revisionId": "rule.boc-hk-hk-boc-cheers-visa-signature-card.foreign-transaction-fee@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "boc-hk-hk-boc-cheers-visa-signature-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "BOC HK"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "境外交易手续费",
+      "summary": "发卡行公布 Visa/Mastercard 卡每笔非港元交易收 1.95%；在香港以外以港元结算另收 1% 加成。",
+      "sourceText": "1.95% of every transaction effected in a currency other than Hong Kong dollar",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "发卡行公布 Visa/Mastercard 卡每笔非港元交易收 1.95%；在香港以外以港元结算另收 1% 加成。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "terms": {
+      "period": "foreign-transaction",
+      "rate": 1.95,
+      "amount": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "发卡行公布 Visa/Mastercard 卡每笔非港元交易收 1.95%；在香港以外以港元结算另收 1% 加成。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "boc-kfs"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.bochk.com/creditcard/bocci/agt/key_facts_statement_eng.pdf",
+        "fetchedAt": "2026-12-24T07:47:36-06:00",
+        "sha256": "2a30b436690646ac5085b3d583eb6c1c028eb68ea12e3e6cf06e96da97bdd2ac",
+        "file": "raw/boc-hk-hk-boc-cheers-visa-infinite-card/2026-12-24/www-bochk-com-creditcard-bocci-agt-key-facts-statement-eng-pdf-de3c29ec.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-HK",
+      "title": "Foreign transaction fee",
+      "summary": "Published: 1.95% of every Visa or Mastercard transaction in a currency other than Hong Kong dollar; a 1% markup applies to Hong Kong dollar transactions made outside Hong Kong.",
+      "howToUse": [
+        "Published: 1.95% of every Visa or Mastercard transaction in a currency other than Hong Kong dollar; a 1% markup applies to Hong Kong dollar transactions made outside Hong Kong."
+      ],
+      "quotes": [
+        {
+          "sourceId": "boc-kfs",
+          "text": "1.95% of every transaction effected in a currency other than Hong Kong dollar"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.boc-hk-hk-boc-cheers-visa-signature-card.earning-base",
+    "revision": 1,
+    "revisionId": "rule.boc-hk-hk-boc-cheers-visa-signature-card.earning-base@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "boc-hk-hk-boc-cheers-visa-signature-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "BOC HK"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.cathay-asia-miles"
+    ],
+    "content": {
+      "title": "基本积分",
+      "summary": "基本签账积分每港币 1 元 1 分；15 分换 1 亚洲万里通里数，约每 15 港币 1 里。积分兑里数比例见产品页，计分按该比例换算。",
+      "sourceText": "HK$1=1 分基本簽賬積分",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "基本签账积分每港币 1 元 1 分；15 分换 1 亚洲万里通里数，约每 15 港币 1 里。积分兑里数比例见产品页，计分按该比例换算。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 15,
+      "unit": "HKD-per-mile",
+      "spendCategory": "基本积分",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "基本签账积分每港币 1 元 1 分；15 分换 1 亚洲万里通里数，约每 15 港币 1 里。积分兑里数比例见产品页，计分按该比例换算。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "boc-cheers-tnc"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.bochk.com/dam/boccreditcard/cheers_TnC_TC.pdf",
+        "fetchedAt": "2026-12-24T07:46:05-06:00",
+        "sha256": "19dd3ce6cb1881180d81380ce92ba922ff3ef840b6c267ccbb7849cd0056201e",
+        "file": "raw/boc-hk-hk-boc-cheers-visa-infinite-card/2026-12-24/www-bochk-com-dam-boccreditcard-cheers-TnC-TC-pdf-92506178.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.boc-hk-hk-boc-cheers-visa-signature-card.earning-bonus-dining",
+    "revision": 1,
+    "revisionId": "rule.boc-hk-hk-boc-cheers-visa-signature-card.earning-bonus-dining@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "boc-hk-hk-boc-cheers-visa-signature-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "BOC HK"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.cathay-asia-miles"
+    ],
+    "content": {
+      "title": "餐饮和宠物（月签满 HK$5,000）",
+      "summary": "推广期内每月零售签账满 HK$5,000 后，本地港币餐饮和宠物消费共 8 倍积分（含基本 1 分），按 15 分 1 里约每 1.875 港币 1 里；该类每月最多 HK$7,500 获额外积分。推广期 2026-07-01 至 2026-12-31。",
+      "sourceText": "首 HK $7,500 合資格餐飲",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "推广期内每月零售签账满 HK$5,000 后，本地港币餐饮和宠物消费共 8 倍积分（含基本 1 分），按 15 分 1 里约每 1.875 港币 1 里；该类每月最多 HK$7,500 获额外积分。推广期 2026-07-01 至 2026-12-31。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 1.875,
+      "unit": "HKD-per-mile",
+      "spendCategory": "餐饮和宠物（月签满 HK$5,000）",
+      "spendCap": {
+        "amount": 7500,
+        "currency": "HKD",
+        "period": "calendar-month"
+      },
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": "2026-07-01",
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "推广期内每月零售签账满 HK$5,000 后，本地港币餐饮和宠物消费共 8 倍积分（含基本 1 分），按 15 分 1 里约每 1.875 港币 1 里；该类每月最多 HK$7,500 获额外积分。推广期 2026-07-01 至 2026-12-31。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "boc-cheers-tnc"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.bochk.com/dam/boccreditcard/cheers_TnC_TC.pdf",
+        "fetchedAt": "2026-12-24T07:46:05-06:00",
+        "sha256": "19dd3ce6cb1881180d81380ce92ba922ff3ef840b6c267ccbb7849cd0056201e",
+        "file": "raw/boc-hk-hk-boc-cheers-visa-infinite-card/2026-12-24/www-bochk-com-dam-boccreditcard-cheers-TnC-TC-pdf-92506178.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.boc-hk-hk-boc-cheers-visa-signature-card.earning-bonus-travel",
+    "revision": 1,
+    "revisionId": "rule.boc-hk-hk-boc-cheers-visa-signature-card.earning-bonus-travel@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "boc-hk-hk-boc-cheers-visa-signature-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "BOC HK"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.cathay-asia-miles"
+    ],
+    "content": {
+      "title": "外币消费（月签满 HK$5,000）",
+      "summary": "推广期内每月零售签账满 HK$5,000 后，外币零售消费共 8 倍积分；每月最多 HK$18,750 获额外积分。以外币结算，以港币结算的外币签账不计。推广期 2026-07-01 至 2026-12-31。",
+      "sourceText": "首 HK $18,750 合資格旅",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "推广期内每月零售签账满 HK$5,000 后，外币零售消费共 8 倍积分；每月最多 HK$18,750 获额外积分。以外币结算，以港币结算的外币签账不计。推广期 2026-07-01 至 2026-12-31。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 1.875,
+      "unit": "HKD-per-mile",
+      "spendCategory": "外币消费（月签满 HK$5,000）",
+      "spendCap": {
+        "amount": 18750,
+        "currency": "HKD",
+        "period": "calendar-month"
+      },
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": "2026-07-01",
+      "effectiveThrough": "2026-12-31",
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "推广期内每月零售签账满 HK$5,000 后，外币零售消费共 8 倍积分；每月最多 HK$18,750 获额外积分。以外币结算，以港币结算的外币签账不计。推广期 2026-07-01 至 2026-12-31。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "boc-cheers-tnc"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.bochk.com/dam/boccreditcard/cheers_TnC_TC.pdf",
+        "fetchedAt": "2026-12-24T07:46:05-06:00",
+        "sha256": "19dd3ce6cb1881180d81380ce92ba922ff3ef840b6c267ccbb7849cd0056201e",
+        "file": "raw/boc-hk-hk-boc-cheers-visa-infinite-card/2026-12-24/www-bochk-com-dam-boccreditcard-cheers-TnC-TC-pdf-92506178.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.mox-hk-mox-credit.fee-primary",
+    "revision": 1,
+    "revisionId": "rule.mox-hk-mox-credit.fee-primary@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "mox-hk-mox-credit"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Mox"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "主卡年费",
+      "summary": "发卡行公布年费为零。",
+      "sourceText": "Annual membership fee HKD0.",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "发卡行公布年费为零。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 0,
+      "currency": "HKD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "primary",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "发卡行公布年费为零。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "mox-credit-kfs"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://mox.com/static/251106_Mox_Credit_Key_Facts_Statement.pdf",
+        "fetchedAt": "2026-12-24T07:48:04-06:00",
+        "sha256": "058154a768a389519a0a97f0c0d79240b399a987d33ab26d7711aef5884d8856",
+        "file": "raw/mox-hk-mox-credit/2026-12-24/mox-com-static-251106-Mox-Credit-Key-Facts-Statement-pdf-6b34231f.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.mox-hk-mox-credit.foreign-transaction-fee",
+    "revision": 1,
+    "revisionId": "rule.mox-hk-mox-credit.foreign-transaction-fee@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "mox-hk-mox-credit"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Mox"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "境外交易手续费",
+      "summary": "Key Facts Statement（2025-11-06 版）：非港元交易每笔 1.95%（万事达 1% 加 Mox 0.95%）。产品页另写选亚洲万里通模式时海外消费 0% 外币手续费（注脚要求选亚洲万里通）；两者不一致，此处按 KFS 记 1.95%，0% 只作未核实说明。",
+      "sourceText": "1.95% of every transaction (including refunds) effected in a currency other than Hong Kong dollars",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "Key Facts Statement（2025-11-06 版）：非港元交易每笔 1.95%（万事达 1% 加 Mox 0.95%）。产品页另写选亚洲万里通模式时海外消费 0% 外币手续费（注脚要求选亚洲万里通）；两者不一致，此处按 KFS 记 1.95%，0% 只作未核实说明。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "terms": {
+      "period": "foreign-transaction",
+      "rate": 1.95,
+      "amount": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Key Facts Statement（2025-11-06 版）：非港元交易每笔 1.95%（万事达 1% 加 Mox 0.95%）。产品页另写选亚洲万里通模式时海外消费 0% 外币手续费（注脚要求选亚洲万里通）；两者不一致，此处按 KFS 记 1.95%，0% 只作未核实说明。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "mox-credit-kfs"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://mox.com/static/251106_Mox_Credit_Key_Facts_Statement.pdf",
+        "fetchedAt": "2026-12-24T07:48:04-06:00",
+        "sha256": "058154a768a389519a0a97f0c0d79240b399a987d33ab26d7711aef5884d8856",
+        "file": "raw/mox-hk-mox-credit/2026-12-24/mox-com-static-251106-Mox-Credit-Key-Facts-Statement-pdf-6b34231f.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-HK",
+      "title": "Foreign transaction fee",
+      "summary": "Key Facts Statement (6 Nov 2025 edition): 1.95% of every non-Hong Kong dollar transaction (1% Mastercard plus 0.95% Mox). The product page separately says 0% FX fees in Asia Miles mode (its footnote requires Asia Miles). The two disagree, so 1.95% is recorded from the KFS and the 0% is an unverified note.",
+      "howToUse": [
+        "Key Facts Statement (6 Nov 2025 edition): 1.95% of every non-Hong Kong dollar transaction (1% Mastercard plus 0.95% Mox). The product page separately says 0% FX fees in Asia Miles mode (its footnote requires Asia Miles). The two disagree, so 1.95% is recorded from the KFS and the 0% is an unverified note."
+      ],
+      "quotes": [
+        {
+          "sourceId": "mox-credit-kfs",
+          "text": "1.95% of every transaction (including refunds) effected in a currency other than Hong Kong dollars"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.mox-hk-mox-credit.earning-cashback",
+    "revision": 1,
+    "revisionId": "rule.mox-hk-mox-credit.earning-cashback@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "mox-hk-mox-credit"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Mox"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "所有消费",
+      "summary": "现金回赠模式下基本 1%，无上限；自 2026-09-01 起。升级 Mox+ 为 2%（见另一条）。",
+      "sourceText": "If you do not have Mox+, you can receive 1% CashBack or HKD10 = 1 Asia Mile",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "现金回赠模式下基本 1%，无上限；自 2026-09-01 起。升级 Mox+ 为 2%（见另一条）。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 1,
+      "unit": "cashback-percent",
+      "spendCategory": "所有消费",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": "2026-09-01",
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "现金回赠模式下基本 1%，无上限；自 2026-09-01 起。升级 Mox+ 为 2%（见另一条）。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "mox-credit-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://mox.com/features/mox-credit/",
+        "fetchedAt": "2026-12-24T07:46:10-06:00",
+        "sha256": "da950831b3f49d61d6aea9fd78e83b651f211edb8c5198388d5eace26ac18026",
+        "file": "raw/mox-hk-mox-credit/2026-12-24/mox-com-features-mox-credit-72895dcc.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.mox-hk-mox-credit.earning-cashback-plus",
+    "revision": 1,
+    "revisionId": "rule.mox-hk-mox-credit.earning-cashback-plus@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "mox-hk-mox-credit"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Mox"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "所有消费（Mox+）",
+      "summary": "持有 Mox+ 的现金回赠模式为 2%；Mox+ 的条件页面未写清，未核实。",
+      "sourceText": "you can receive 2% CashBack or HKD5 = 1 Asia Mile",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "持有 Mox+ 的现金回赠模式为 2%；Mox+ 的条件页面未写清，未核实。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 2,
+      "unit": "cashback-percent",
+      "spendCategory": "所有消费（Mox+）",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": "2026-09-01",
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "持有 Mox+ 的现金回赠模式为 2%；Mox+ 的条件页面未写清，未核实。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "mox-credit-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://mox.com/features/mox-credit/",
+        "fetchedAt": "2026-12-24T07:46:10-06:00",
+        "sha256": "da950831b3f49d61d6aea9fd78e83b651f211edb8c5198388d5eace26ac18026",
+        "file": "raw/mox-hk-mox-credit/2026-12-24/mox-com-features-mox-credit-72895dcc.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.mox-hk-mox-credit.earning-supermarket",
+    "revision": 1,
+    "revisionId": "rule.mox-hk-mox-credit.earning-supermarket@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "mox-hk-mox-credit"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Mox"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "超市",
+      "summary": "现金回赠模式下，万事达分类为超市和杂货店的消费 3%，无上限。",
+      "sourceText": "Earn unlimited 3% CashBack on the amount of eligible Mox Credit Card transaction made at supermarkets and grocery stores",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "现金回赠模式下，万事达分类为超市和杂货店的消费 3%，无上限。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 3,
+      "unit": "cashback-percent",
+      "spendCategory": "超市",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "现金回赠模式下，万事达分类为超市和杂货店的消费 3%，无上限。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "mox-credit-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://mox.com/features/mox-credit/",
+        "fetchedAt": "2026-12-24T07:46:10-06:00",
+        "sha256": "da950831b3f49d61d6aea9fd78e83b651f211edb8c5198388d5eace26ac18026",
+        "file": "raw/mox-hk-mox-credit/2026-12-24/mox-com-features-mox-credit-72895dcc.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.mox-hk-mox-credit.earning-miles",
+    "revision": 1,
+    "revisionId": "rule.mox-hk-mox-credit.earning-miles@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "mox-hk-mox-credit"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Mox"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.cathay-asia-miles"
+    ],
+    "content": {
+      "title": "所有消费（亚洲万里通）",
+      "summary": "亚洲万里通模式下每 HK$10 得 1 里，无上限；切换奖赏模式收 HK$50（Mox+ 可豁免）。",
+      "sourceText": "HKD10 = 1 Asia Mile on the amount of the eligible Mox Credit Card transaction",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "亚洲万里通模式下每 HK$10 得 1 里，无上限；切换奖赏模式收 HK$50（Mox+ 可豁免）。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 10,
+      "unit": "HKD-per-mile",
+      "spendCategory": "所有消费（亚洲万里通）",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "亚洲万里通模式下每 HK$10 得 1 里，无上限；切换奖赏模式收 HK$50（Mox+ 可豁免）。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "mox-credit-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://mox.com/features/mox-credit/",
+        "fetchedAt": "2026-12-24T07:46:10-06:00",
+        "sha256": "da950831b3f49d61d6aea9fd78e83b651f211edb8c5198388d5eace26ac18026",
+        "file": "raw/mox-hk-mox-credit/2026-12-24/mox-com-features-mox-credit-72895dcc.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.mox-hk-mox-credit.earning-miles-plus",
+    "revision": 1,
+    "revisionId": "rule.mox-hk-mox-credit.earning-miles-plus@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "mox-hk-mox-credit"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Mox"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.cathay-asia-miles"
+    ],
+    "content": {
+      "title": "所有消费（亚洲万里通，Mox+）",
+      "summary": "持有 Mox+ 的亚洲万里通模式每 HK$5 得 1 里。",
+      "sourceText": "you can receive 2% CashBack or HKD5 = 1 Asia Mile",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "持有 Mox+ 的亚洲万里通模式每 HK$5 得 1 里。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 5,
+      "unit": "HKD-per-mile",
+      "spendCategory": "所有消费（亚洲万里通，Mox+）",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "持有 Mox+ 的亚洲万里通模式每 HK$5 得 1 里。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "mox-credit-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://mox.com/features/mox-credit/",
+        "fetchedAt": "2026-12-24T07:46:10-06:00",
+        "sha256": "da950831b3f49d61d6aea9fd78e83b651f211edb8c5198388d5eace26ac18026",
+        "file": "raw/mox-hk-mox-credit/2026-12-24/mox-com-features-mox-credit-72895dcc.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.hang-seng-hk-enjoy-card.fee-primary",
+    "revision": 1,
+    "revisionId": "rule.hang-seng-hk-enjoy-card.fee-primary@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "hang-seng-hk-enjoy-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Hang Seng"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "主卡年费",
+      "summary": "发卡行公布主卡和附属卡永久免年费；未公布豁免前的标准年费。",
+      "sourceText": "Enjoy perpetual annual fee waiver for both principal and supplementary cardholders.",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "发卡行公布主卡和附属卡永久免年费；未公布豁免前的标准年费。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 0,
+      "currency": "HKD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "primary",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "发卡行公布主卡和附属卡永久免年费；未公布豁免前的标准年费。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hase-enjoy-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.hangseng.com/en-hk/personal/cards/products/co-branded/enjoy-card/",
+        "fetchedAt": "2026-12-24T07:46:15-06:00",
+        "sha256": "5c7d1fb164213f69c8ab42f120193b76152bf66aff2b1665f31741351bbe57a5",
+        "file": "raw/hang-seng-hk-enjoy-card/2026-12-24/www-hangseng-com-en-hk-personal-cards-products-co-branded-enjoy-card-64dbc774.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.hang-seng-hk-enjoy-card.foreign-transaction-fee",
+    "revision": 1,
+    "revisionId": "rule.hang-seng-hk-enjoy-card.foreign-transaction-fee@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "hang-seng-hk-enjoy-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Hang Seng"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "境外交易手续费",
+      "summary": "恒生信用卡 KFS 的通用条款：非港元交易每笔 1.95%（该表未单列 enJoy，银联卡和美元金卡除外）。",
+      "sourceText": "Foreign Currency Conversion Fee 1.95% of every transaction effected in a currency other than Hong Kong Dollar",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "恒生信用卡 KFS 的通用条款：非港元交易每笔 1.95%（该表未单列 enJoy，银联卡和美元金卡除外）。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "terms": {
+      "period": "foreign-transaction",
+      "rate": 1.95,
+      "amount": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "恒生信用卡 KFS 的通用条款：非港元交易每笔 1.95%（该表未单列 enJoy，银联卡和美元金卡除外）。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hase-kfs"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.hangseng.com/content/dam/hase/config/personal/cards/pdfs/en_HK/terms_enjoy_eng.pdf",
+        "fetchedAt": "2026-12-24T07:47:57-06:00",
+        "sha256": "2f8736e17e46ec49e85d4baf090414f44803cfc5065b2de7c11dc45db012fb35",
+        "file": "raw/hang-seng-hk-enjoy-card/2026-12-24/www-hangseng-com-content-dam-hase-config-personal-cards-pdfs-en-HK-terms-enjoy-eng-pdf-93b53cdb.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-HK",
+      "title": "Foreign transaction fee",
+      "summary": "Generic Hang Seng credit card KFS: 1.95% of every non-Hong Kong dollar transaction (UnionPay and USD Gold cards differ; enJoy is not listed on its own).",
+      "howToUse": [
+        "Generic Hang Seng credit card KFS: 1.95% of every non-Hong Kong dollar transaction (UnionPay and USD Gold cards differ; enJoy is not listed on its own)."
+      ],
+      "quotes": [
+        {
+          "sourceId": "hase-kfs",
+          "text": "Foreign Currency Conversion Fee 1.95% of every transaction effected in a currency other than Hong Kong Dollar"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.hang-seng-hk-enjoy-card.earning-yuu",
+    "revision": 1,
+    "revisionId": "rule.hang-seng-hk-enjoy-card.earning-yuu@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "hang-seng-hk-enjoy-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Hang Seng"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "指定商户 yuu 积分（最高 4 倍）",
+      "summary": "指定商户最高 4 倍 yuu 积分，相当于 2% 回赠（200 yuu 积分 = HK$1）；其他消费的基本比例和上限页面未写，未核实。",
+      "sourceText": "Earn up to 4× yuu Points year-round (equivalent to 2% rebate)",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "指定商户最高 4 倍 yuu 积分，相当于 2% 回赠（200 yuu 积分 = HK$1）；其他消费的基本比例和上限页面未写，未核实。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 2,
+      "unit": "cashback-percent",
+      "spendCategory": "指定商户 yuu 积分（最高 4 倍）",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null,
+      "rewardCurrency": {
+        "name": "yuu Points",
+        "cash": false,
+        "sourceText": "Redeem your yuu Points as cash (200 yuu Points = HKD1)"
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "指定商户最高 4 倍 yuu 积分，相当于 2% 回赠（200 yuu 积分 = HK$1）；其他消费的基本比例和上限页面未写，未核实。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "hase-enjoy-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.hangseng.com/en-hk/personal/cards/products/co-branded/enjoy-card/",
+        "fetchedAt": "2026-12-24T07:46:15-06:00",
+        "sha256": "5c7d1fb164213f69c8ab42f120193b76152bf66aff2b1665f31741351bbe57a5",
+        "file": "raw/hang-seng-hk-enjoy-card/2026-12-24/www-hangseng-com-en-hk-personal-cards-products-co-branded-enjoy-card-64dbc774.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.citi-hk-hk-citi-premiermiles-card.fee-primary",
+    "revision": 1,
+    "revisionId": "rule.citi-hk-hk-citi-premiermiles-card.fee-primary@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "主卡年费",
+      "summary": "收费表把 PremierMiles 与 Cash Back、Rewards 等卡同列：主卡 HK$1,800，附属卡 HK$900；豁免条件未写。",
+      "sourceText": "HK$1,800 HK$900",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "收费表把 PremierMiles 与 Cash Back、Rewards 等卡同列：主卡 HK$1,800，附属卡 HK$900；豁免条件未写。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 1800,
+      "currency": "HKD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "primary",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "收费表把 PremierMiles 与 Cash Back、Rewards 等卡同列：主卡 HK$1,800，附属卡 HK$900；豁免条件未写。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-kfs"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/english/credit-cards/pdf/fee-schedule.pdf",
+        "fetchedAt": "2026-12-24T07:46:57-06:00",
+        "sha256": "566a9c41c060318be77af86788a0a67b4d8e544f44f6e6975b4699c11680926f",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-english-credit-cards-pdf-fee-schedule-pdf-599a5525.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.citi-hk-hk-citi-premiermiles-card.fee-additional",
+    "revision": 1,
+    "revisionId": "rule.citi-hk-hk-citi-premiermiles-card.fee-additional@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "附属卡年费",
+      "summary": "同一行：附属卡 HK$900。",
+      "sourceText": "HK$1,800 HK$900",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "同一行：附属卡 HK$900。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "amount": 900,
+      "currency": "HKD",
+      "period": "annual-fee",
+      "billingCycle": "issuer-account-terms",
+      "cardholderRole": "additional",
+      "actualCharge": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "同一行：附属卡 HK$900。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-kfs"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/english/credit-cards/pdf/fee-schedule.pdf",
+        "fetchedAt": "2026-12-24T07:46:57-06:00",
+        "sha256": "566a9c41c060318be77af86788a0a67b4d8e544f44f6e6975b4699c11680926f",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-english-credit-cards-pdf-fee-schedule-pdf-599a5525.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.citi-hk-hk-citi-premiermiles-card.foreign-transaction-fee",
+    "revision": 1,
+    "revisionId": "rule.citi-hk-hk-citi-premiermiles-card.foreign-transaction-fee@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "fee",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "fee",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "境外交易手续费",
+      "summary": "收费表：所有 Citi 信用卡非港元交易每笔 1.95%。",
+      "sourceText": "1.95% of every transaction effected in a currency other than Hong Kong dollars",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "收费表：所有 Citi 信用卡非港元交易每笔 1.95%。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "terms": {
+      "period": "foreign-transaction",
+      "rate": 1.95,
+      "amount": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "收费表：所有 Citi 信用卡非港元交易每笔 1.95%。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-kfs"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/english/credit-cards/pdf/fee-schedule.pdf",
+        "fetchedAt": "2026-12-24T07:46:57-06:00",
+        "sha256": "566a9c41c060318be77af86788a0a67b4d8e544f44f6e6975b4699c11680926f",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-english-credit-cards-pdf-fee-schedule-pdf-599a5525.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-HK",
+      "title": "Foreign transaction fee",
+      "summary": "Fee schedule: 1.95% of every transaction in a currency other than Hong Kong dollars on all Citi credit cards.",
+      "howToUse": [
+        "Fee schedule: 1.95% of every transaction in a currency other than Hong Kong dollars on all Citi credit cards."
+      ],
+      "quotes": [
+        {
+          "sourceId": "citi-kfs",
+          "text": "1.95% of every transaction effected in a currency other than Hong Kong dollars"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.citi-hk-hk-citi-premiermiles-card.earning-local",
+    "revision": 1,
+    "revisionId": "rule.citi-hk-hk-citi-premiermiles-card.earning-local@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk"
+    ],
+    "content": {
+      "title": "港币基本积分",
+      "summary": "本地消费每 HK$8 得 1 里（12 分）；不计入的交易类别见条款。",
+      "sourceText": "12 Points (1 mile) per HK$8 local transaction posted",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "本地消费每 HK$8 得 1 里（12 分）；不计入的交易类别见条款。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 8,
+      "unit": "HKD-per-mile",
+      "spendCategory": "港币基本积分",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "本地消费每 HK$8 得 1 里（12 分）；不计入的交易类别见条款。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.citi-hk-hk-citi-premiermiles-card.earning-overseas",
+    "revision": 1,
+    "revisionId": "rule.citi-hk-hk-citi-premiermiles-card.earning-overseas@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk"
+    ],
+    "content": {
+      "title": "外币基本积分",
+      "summary": "海外和外币网上消费每 HK$4 得 1 里；以港币、人民币或澳门元结算的不算外币。",
+      "sourceText": "12 Points (1mile) per HK$4 (or equivalent foreign currency) for all eligible overseas and online foreign currency transactions",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "海外和外币网上消费每 HK$4 得 1 里；以港币、人民币或澳门元结算的不算外币。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 4,
+      "unit": "HKD-per-mile",
+      "spendCategory": "外币基本积分",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "海外和外币网上消费每 HK$4 得 1 里；以港币、人民币或澳门元结算的不算外币。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.citi-hk-hk-citi-premiermiles-card.earning-overseas-20k",
+    "revision": 1,
+    "revisionId": "rule.citi-hk-hk-citi-premiermiles-card.earning-overseas-20k@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "earning-rate",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk"
+    ],
+    "content": {
+      "title": "外币消费（月签满 HK$20,000）",
+      "summary": "同一账单周期合资格消费（本地加海外）满 HK$20,000 时，海外和外币网上消费每 HK$3 得 1 里。",
+      "sourceText": "12 Points (1 mile) per HK$3 (or equivalent foreign currency) overseas and online foreign currency transactions posted",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "同一账单周期合资格消费（本地加海外）满 HK$20,000 时，海外和外币网上消费每 HK$3 得 1 里。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ]
+    },
+    "terms": {
+      "multiplier": 3,
+      "unit": "HKD-per-mile",
+      "spendCategory": "外币消费（月签满 HK$20,000）",
+      "spendCap": null,
+      "creditedSpendMayNotEarn": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "同一账单周期合资格消费（本地加海外）满 HK$20,000 时，海外和外币网上消费每 HK$3 得 1 里。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.citi-hk-hk-citi-premiermiles-card.lounge",
+    "revision": 1,
+    "revisionId": "rule.citi-hk-hk-citi-premiermiles-card.lounge@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "lounge",
+    "scenarioIds": [
+      "airport"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "机场贵宾室",
+      "summary": "主卡和附属卡每人每年最多 12 次免费使用指定 Plaza Premium Lounge，每次需在到访后 30 天内签账 HK$5,000。",
+      "sourceText": "each enjoy 12 complimentary visits to selected Plaza Premium Lounges in a calendar year",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "主卡和附属卡每人每年最多 12 次免费使用指定 Plaza Premium Lounge，每次需在到访后 30 天内签账 HK$5,000。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-HK"
+    },
+    "terms": {
+      "category": "lounge",
+      "period": "calendar-year",
+      "amount": null,
+      "currency": null,
+      "requiresEnrollment": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "主卡和附属卡每人每年最多 12 次免费使用指定 Plaza Premium Lounge，每次需在到访后 30 天内签账 HK$5,000。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-HK",
+      "title": "Airport lounge access",
+      "summary": "Up to 12 visits a calendar year, each needing HK$5,000 of spending within 30 days after the visit.",
+      "howToUse": [
+        "Up to 12 visits a calendar year, each needing HK$5,000 of spending within 30 days after the visit."
+      ],
+      "quotes": [
+        {
+          "sourceId": "citi-pm-page",
+          "text": "each enjoy 12 complimentary visits to selected Plaza Premium Lounges in a calendar year"
+        },
+        {
+          "sourceId": "citi-pm-page",
+          "text": "HK$5,000 per lounge access within 30 days after the date of the lounge access"
+        }
+      ]
+    },
+    "facets": {
+      "form": "access",
+      "unlock": {
+        "type": "unknown"
+      },
+      "quota": {
+        "uses": 12,
+        "period": "calendar-year"
+      }
+    }
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-cathay-asia-miles",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-cathay-asia-miles@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.cathay-asia-miles"
+    ],
+    "content": {
+      "title": "Cathay Asia Miles",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.cathay-asia-miles",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-the-british-airways-club",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-the-british-airways-club@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.the-british-airways-club"
+    ],
+    "content": {
+      "title": "The British Airways Club",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.the-british-airways-club",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-eva-infinity-mileagelands",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-eva-infinity-mileagelands@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.eva-infinity-mileagelands"
+    ],
+    "content": {
+      "title": "EVA Infinity MileageLands",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.eva-infinity-mileagelands",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-etihad-guest",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-etihad-guest@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.etihad-guest"
+    ],
+    "content": {
+      "title": "Etihad Guest",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.etihad-guest",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-air-france-klm-flying-blue",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-air-france-klm-flying-blue@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.air-france-klm-flying-blue"
+    ],
+    "content": {
+      "title": "Air France KLM Flying Blue",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.air-france-klm-flying-blue",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-qantas-frequent-flyer",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-qantas-frequent-flyer@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.qantas-frequent-flyer"
+    ],
+    "content": {
+      "title": "Qantas Frequent Flyer",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.qantas-frequent-flyer",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-qatar-privilege-club",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-qatar-privilege-club@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.qatar-privilege-club"
+    ],
+    "content": {
+      "title": "Qatar Airways Privilege Club",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.qatar-privilege-club",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-singapore-krisflyer",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-singapore-krisflyer@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.singapore-krisflyer"
+    ],
+    "content": {
+      "title": "Singapore KrisFlyer",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.singapore-krisflyer",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-thai-royal-orchid-plus",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-thai-royal-orchid-plus@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.thai-royal-orchid-plus"
+    ],
+    "content": {
+      "title": "Thai Airways Royal Orchid Plus",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.thai-royal-orchid-plus",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-virgin-atlantic-flying-club",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-virgin-atlantic-flying-club@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.virgin-atlantic-flying-club"
+    ],
+    "content": {
+      "title": "Virgin Atlantic Flying Club",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.virgin-atlantic-flying-club",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.programme.citi-thankyou-hk.transfer-ihg-one-rewards",
+    "revision": 1,
+    "revisionId": "rule.programme.citi-thankyou-hk.transfer-ihg-one-rewards@2026-12-24.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "transfer-relationship",
+    "productIds": [
+      "citi-hk-hk-citi-premiermiles-card"
+    ],
+    "market": {
+      "country": "HK",
+      "issuer": "Citi HK"
+    },
+    "category": "transfer",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.citi-thankyou-hk",
+      "programme.ihg-one-rewards"
+    ],
+    "content": {
+      "title": "IHG One Rewards",
+      "summary": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。",
+      "sourceText": "12 Points = 1 Airline Mile / Hotel Points",
+      "howToUse": [
+        "转点前在银行转点页核对当前比例、最低数量和费用。",
+        "转点通常不可撤销，由你自己决定和确认；知识库不代办，也不代表你的账号已关联。"
+      ]
+    },
+    "terms": {
+      "relationship": "transfer-only",
+      "fromProgrammeId": "programme.citi-thankyou-hk",
+      "toProgrammeId": "programme.ihg-one-rewards",
+      "ratio": null,
+      "minimumPoints": 18000,
+      "incrementPoints": 18000,
+      "maximumPoints": null,
+      "estimatedTime": null,
+      "fees": [],
+      "final": null,
+      "appliesTo": "linked-products",
+      "grantsEliteStatus": false,
+      "accountLinked": null
+    },
+    "transferRate": {
+      "rate": {
+        "from": 12,
+        "to": 1
+      },
+      "condition": null,
+      "statement": null
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Citi 产品页列出本伙伴：12 分换 1 里或 1 点，最低 18,000 分且为 18,000 的倍数，每次转点收 HK$200 手续费；1 至 14 个工作日到账。不授予精英会籍。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-pm-page"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false,
+      "rawRef": {
+        "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "fetchedAt": "2026-12-24T07:46:18-06:00",
+        "sha256": "00c103cf13c60fa0e4d68d96964b6885ccee2c850ee356754c6a0b01b4a3b982",
+        "file": "raw/citi-hk-hk-citi-premiermiles-card/2026-12-24/www-citibank-com-hk-en-credit-cards-premiermiles-card-index-html-69cbdd67.txt"
+      }
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge"
+  },
+  {
+    "id": "rule.bilt-us-bilt-blue-card.housing-points",
+    "revision": 3,
+    "revisionId": "rule.bilt-us-bilt-blue-card.housing-points@2026-12-24.3",
+    "supersedes": "rule.bilt-us-bilt-blue-card.housing-points@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "bilt-us-bilt-blue-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Bilt"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.bilt-rewards"
+    ],
+    "content": {
+      "title": "房租和房贷积分（Flexible Bilt Cash 与 Legacy Election）",
+      "summary": "经 Bilt 支付房租、房贷不收交易费，住房积分没有年度或每月上限。默认“仅住房”（Housing-only）方式：按当期日常消费与住房付款的比例给积分，低于25%无倍数（账户每期给250点），25%至50%为0.5倍，50%至75%为0.75倍，75%至100%为1倍，100%以上为1.25倍；日常消费没有 Bilt Cash。“Flexible Bilt Cash”方式：日常消费返4% Bilt Cash，每兑换3美元解锁100点，最多每1美元付款1点，没有档位。2027年1月1日起新开账户只适用档位方式；更早的账户在2027年1月1日或之后的第一个开卡周年日改用档位，除非此前做了 Legacy Election。",
+      "sourceText": "Earn up to 1.25X points on rent and mortgage payments",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "“仅住房”方式（默认）：比例 = 当期入账的日常消费 ÷ 同期 Bilt 住房付款；日常消费不含住房付款。低于25%无倍数，账户每期给250点；25%至50% 0.5倍；50%至75% 0.75倍；75%至100% 1倍；100%以上 1.25倍。",
+        "“Flexible Bilt Cash”方式：日常消费返4% Bilt Cash；每兑换3美元解锁100点，每1美元付款最多1点，每次最少兑换0.03美元换1点；没有档位。",
+        "换方式：开户后7天内可自由切换；之后的更改从下一个账单周期开始。Legacy Election 只在 Flexible 方式生效期间、且在2027年1月1日或之后的第一个开卡周年日之前可选：保留 Flexible 方式和原有抵扣，放弃在旧结构下改回“仅住房”；之后可随时永久转到新结构。开卡周年日是开户后第一个账单周期首日的周年，可能与开户日不同。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "category": "earning",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null,
+      "housing": {
+        "housingOnly": {
+          "isDefault": true,
+          "ratio": {
+            "numerator": "everyday-spend-posted-in-cycle",
+            "denominator": "bilt-housing-payments-in-cycle"
+          },
+          "tiers": [
+            {
+              "minRatio": 0,
+              "maxRatio": 0.25,
+              "pointsPerDollar": 0
+            },
+            {
+              "minRatio": 0.25,
+              "maxRatio": 0.5,
+              "pointsPerDollar": 0.5
+            },
+            {
+              "minRatio": 0.5,
+              "maxRatio": 0.75,
+              "pointsPerDollar": 0.75
+            },
+            {
+              "minRatio": 0.75,
+              "maxRatio": 1,
+              "pointsPerDollar": 1
+            },
+            {
+              "minRatio": 1,
+              "maxRatio": null,
+              "pointsPerDollar": 1.25
+            }
+          ],
+          "floor": {
+            "points": 250,
+            "per": "billing-cycle",
+            "scope": "account",
+            "appliesBelowRatio": 0.25
+          },
+          "everydayBiltCashRate": 0,
+          "cap": {
+            "monthlyPoints": null,
+            "annualPoints": null,
+            "stated": "no-cap"
+          }
+        },
+        "flexibleBiltCash": {
+          "everydayBiltCashRate": 0.04,
+          "unlock": {
+            "cashCents": 300,
+            "points": 100
+          },
+          "maxPointsPerDollarOfPayment": 1,
+          "minRedemption": {
+            "cashCents": 3,
+            "points": 1
+          },
+          "tiers": null
+        },
+        "changingOption": {
+          "freeSwitchDays": 7,
+          "afterwards": "next-billing-cycle"
+        },
+        "from2027": {
+          "tiersOnlyForOpenedOnOrAfter": "2027-01-01",
+          "existingAccountsMoveAt": "first-card-anniversary-on-or-after-2027-01-01",
+          "exceptWithLegacyElection": true
+        },
+        "legacyElection": {
+          "onlyWhileOption": "flexibleBiltCash",
+          "madeBefore": "first-card-anniversary-on-or-after-2027-01-01",
+          "keepsOption": "flexibleBiltCash",
+          "keepsEarlierCredits": true,
+          "givesUp": "switching-to-housing-only-under-legacy-structure",
+          "laterMoveToNewStructure": {
+            "allowed": true,
+            "permanent": true,
+            "effective": "next-billing-cycle"
+          }
+        },
+        "definitions": {
+          "everydaySpendExcludes": "bilt-housing-payments",
+          "cardAnniversaryDate": "anniversary-of-first-day-of-first-billing-cycle-after-account-open-date"
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "经 Bilt 支付房租、房贷不收交易费，住房积分没有年度或每月上限。默认“仅住房”（Housing-only）方式：按当期日常消费与住房付款的比例给积分，低于25%无倍数（账户每期给250点），25%至50%为0.5倍，50%至75%为0.75倍，75%至100%为1倍，100%以上为1.25倍；日常消费没有 Bilt Cash。“Flexible Bilt Cash”方式：日常消费返4% Bilt Cash，每兑换3美元解锁100点，最多每1美元付款1点，没有档位。2027年1月1日起新开账户只适用档位方式；更早的账户在2027年1月1日或之后的第一个开卡周年日改用档位，除非此前做了 Legacy Election。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-bilt-us-bilt-blue-card",
+        "card-bilt-us-bilt-blue-card-terms"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "terms.housing"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Points on rent and mortgage payments (Housing-only, Flexible Bilt Cash, Legacy Election)",
+      "summary": "Rent and mortgage payments through Bilt carry no transaction fee, and housing points have no annual or monthly cap. Housing-only Option (the default): the multiplier follows everyday spend posted in the billing cycle against Bilt Housing Payments in it. Under 25% there is no multiplier (250 points per cycle for the account); 25% to under 50% earns 0.5X, 50% to under 75% 0.75X, 75% to under 100% 1X, 100% or more 1.25X. No Bilt Cash on everyday spend. Flexible Bilt Cash Option: 4% Bilt Cash on everyday spend; every $3 redeemed unlocks 100 points, at most 1 point per $1 of the payment; no tiers. Accounts opened on or after 2027-01-01 get the tiers only; an earlier account moves to them at its first Card Anniversary Date on or after 2027-01-01 unless it made a Legacy Election.",
+      "howToUse": [
+        "Pay rent or mortgage through the Bilt app or website with the card.",
+        "Housing-only Option (default): ratio = everyday spend posted in the billing cycle / Bilt Housing Payments in that cycle; everyday spend excludes Bilt Housing Payments. Under 25%: no multiplier, 250 points per cycle for the account; 25% to under 50%: 0.5X; 50% to under 75%: 0.75X; 75% to under 100%: 1X; 100% or more: 1.25X.",
+        "Flexible Bilt Cash Option: 4% Bilt Cash on everyday spend; every $3 of Bilt Cash redeemed unlocks 100 points, at most 1 point per $1 of the payment; the minimum redemption is $0.03 for 1 point; no tiers.",
+        "Changing option: free to switch in the 7 days after opening; after that a change applies from the next billing cycle. A Legacy Election is possible only while the Flexible option is active and before the first Card Anniversary Date on or after 2027-01-01: it keeps the Flexible option and the earlier credits and gives up switching to Housing-only under the old structure; the holder may move to the new structure later, permanently. The Card Anniversary Date is the anniversary of the first day of the first billing cycle after account opening, so it can differ from the opening date.",
+        "Check the card, current official terms and conditions first; personal eligibility and progress are not verified."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card",
+          "text": "Earn up to 1.25X points on rent and mortgage payments"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "A minimum floor of 250 Bilt Points per Billing Cycle applies to the Primary Cardholder's Rewards Account."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "You do not earn Bilt Cash on Everyday Spend when this option is selected."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "There is no annual or monthly cap on the number of Bilt Points you may earn on Bilt Housing Payments."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "every $3 of Bilt Cash redeemed unlocks 100 Bilt Points"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "You may unlock up to a maximum of 1 Bilt Point per $1 of your payment amount"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "The minimum amount of Bilt Cash that can be redeemed per Bilt Housing Payment is $.03 of Bilt Cash to unlock 1 Bilt Point"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "you may toggle freely between the Housing-only Option and the Flexible Bilt Cash Option"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "Any change will take effect on the first day of the following Billing Cycle"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "This section applies to: (1) Bilt Cardholders with Account Open Dates on or after January 1st 2027 and, (2) Bilt Cardholders who have not made a Legacy Election."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "If you make a Legacy Election, you will retain the Flexible Bilt Cash Option and may not switch to the Housing-only Option under the legacy rewards structure."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "you may permanently transition to the new rewards structure"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "the one year anniversary of the first day of the first Billing Cycle that begins after your Account Open Date"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card-terms",
+          "text": "excluding any Bilt Housing Payments made with your Bilt Card"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card",
+          "text": "If you do not meet the minimum 25% of your housing payment, you’ll earn 250 points."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card",
+          "text": "The 5-transaction monthly minimum was a requirement of the original Bilt Card and does not apply to any Bilt Card 2.0"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-blue-card",
+          "text": "All three cards have no transaction fee on rent, mortgage and HOA"
+        }
+      ]
+    },
+    "facets": {
+      "form": "earning-boost",
+      "unlock": {
+        "type": "spend-threshold"
+      }
+    }
+  },
+  {
+    "id": "rule.bilt-us-bilt-obsidian-card.housing-points",
+    "revision": 3,
+    "revisionId": "rule.bilt-us-bilt-obsidian-card.housing-points@2026-12-24.3",
+    "supersedes": "rule.bilt-us-bilt-obsidian-card.housing-points@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "bilt-us-bilt-obsidian-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Bilt"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.bilt-rewards"
+    ],
+    "content": {
+      "title": "房租和房贷积分（Flexible Bilt Cash 与 Legacy Election）",
+      "summary": "经 Bilt 支付房租、房贷不收交易费，住房积分没有年度或每月上限。默认“仅住房”（Housing-only）方式：按当期日常消费与住房付款的比例给积分，低于25%无倍数（账户每期给250点），25%至50%为0.5倍，50%至75%为0.75倍，75%至100%为1倍，100%以上为1.25倍；日常消费没有 Bilt Cash。“Flexible Bilt Cash”方式：日常消费返4% Bilt Cash，每兑换3美元解锁100点，最多每1美元付款1点，没有档位。2027年1月1日起新开账户只适用档位方式；更早的账户在2027年1月1日或之后的第一个开卡周年日改用档位，除非此前做了 Legacy Election。",
+      "sourceText": "Earn up to 1.25X points on rent and mortgage payments",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "“仅住房”方式（默认）：比例 = 当期入账的日常消费 ÷ 同期 Bilt 住房付款；日常消费不含住房付款。低于25%无倍数，账户每期给250点；25%至50% 0.5倍；50%至75% 0.75倍；75%至100% 1倍；100%以上 1.25倍。",
+        "“Flexible Bilt Cash”方式：日常消费返4% Bilt Cash；每兑换3美元解锁100点，每1美元付款最多1点，每次最少兑换0.03美元换1点；没有档位。",
+        "换方式：开户后7天内可自由切换；之后的更改从下一个账单周期开始。Legacy Election 只在 Flexible 方式生效期间、且在2027年1月1日或之后的第一个开卡周年日之前可选：保留 Flexible 方式和原有抵扣，放弃在旧结构下改回“仅住房”；之后可随时永久转到新结构。开卡周年日是开户后第一个账单周期首日的周年，可能与开户日不同。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "category": "earning",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null,
+      "housing": {
+        "housingOnly": {
+          "isDefault": true,
+          "ratio": {
+            "numerator": "everyday-spend-posted-in-cycle",
+            "denominator": "bilt-housing-payments-in-cycle"
+          },
+          "tiers": [
+            {
+              "minRatio": 0,
+              "maxRatio": 0.25,
+              "pointsPerDollar": 0
+            },
+            {
+              "minRatio": 0.25,
+              "maxRatio": 0.5,
+              "pointsPerDollar": 0.5
+            },
+            {
+              "minRatio": 0.5,
+              "maxRatio": 0.75,
+              "pointsPerDollar": 0.75
+            },
+            {
+              "minRatio": 0.75,
+              "maxRatio": 1,
+              "pointsPerDollar": 1
+            },
+            {
+              "minRatio": 1,
+              "maxRatio": null,
+              "pointsPerDollar": 1.25
+            }
+          ],
+          "floor": {
+            "points": 250,
+            "per": "billing-cycle",
+            "scope": "account",
+            "appliesBelowRatio": 0.25
+          },
+          "everydayBiltCashRate": 0,
+          "cap": {
+            "monthlyPoints": null,
+            "annualPoints": null,
+            "stated": "no-cap"
+          }
+        },
+        "flexibleBiltCash": {
+          "everydayBiltCashRate": 0.04,
+          "unlock": {
+            "cashCents": 300,
+            "points": 100
+          },
+          "maxPointsPerDollarOfPayment": 1,
+          "minRedemption": {
+            "cashCents": 3,
+            "points": 1
+          },
+          "tiers": null
+        },
+        "changingOption": {
+          "freeSwitchDays": 7,
+          "afterwards": "next-billing-cycle"
+        },
+        "from2027": {
+          "tiersOnlyForOpenedOnOrAfter": "2027-01-01",
+          "existingAccountsMoveAt": "first-card-anniversary-on-or-after-2027-01-01",
+          "exceptWithLegacyElection": true
+        },
+        "legacyElection": {
+          "onlyWhileOption": "flexibleBiltCash",
+          "madeBefore": "first-card-anniversary-on-or-after-2027-01-01",
+          "keepsOption": "flexibleBiltCash",
+          "keepsEarlierCredits": true,
+          "givesUp": "switching-to-housing-only-under-legacy-structure",
+          "laterMoveToNewStructure": {
+            "allowed": true,
+            "permanent": true,
+            "effective": "next-billing-cycle"
+          }
+        },
+        "definitions": {
+          "everydaySpendExcludes": "bilt-housing-payments",
+          "cardAnniversaryDate": "anniversary-of-first-day-of-first-billing-cycle-after-account-open-date"
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "经 Bilt 支付房租、房贷不收交易费，住房积分没有年度或每月上限。默认“仅住房”（Housing-only）方式：按当期日常消费与住房付款的比例给积分，低于25%无倍数（账户每期给250点），25%至50%为0.5倍，50%至75%为0.75倍，75%至100%为1倍，100%以上为1.25倍；日常消费没有 Bilt Cash。“Flexible Bilt Cash”方式：日常消费返4% Bilt Cash，每兑换3美元解锁100点，最多每1美元付款1点，没有档位。2027年1月1日起新开账户只适用档位方式；更早的账户在2027年1月1日或之后的第一个开卡周年日改用档位，除非此前做了 Legacy Election。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-bilt-us-bilt-obsidian-card",
+        "card-bilt-us-bilt-obsidian-card-terms"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "terms.housing"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Points on rent and mortgage payments (Housing-only, Flexible Bilt Cash, Legacy Election)",
+      "summary": "Rent and mortgage payments through Bilt carry no transaction fee, and housing points have no annual or monthly cap. Housing-only Option (the default): the multiplier follows everyday spend posted in the billing cycle against Bilt Housing Payments in it. Under 25% there is no multiplier (250 points per cycle for the account); 25% to under 50% earns 0.5X, 50% to under 75% 0.75X, 75% to under 100% 1X, 100% or more 1.25X. No Bilt Cash on everyday spend. Flexible Bilt Cash Option: 4% Bilt Cash on everyday spend; every $3 redeemed unlocks 100 points, at most 1 point per $1 of the payment; no tiers. Accounts opened on or after 2027-01-01 get the tiers only; an earlier account moves to them at its first Card Anniversary Date on or after 2027-01-01 unless it made a Legacy Election.",
+      "howToUse": [
+        "Pay rent or mortgage through the Bilt app or website with the card.",
+        "Housing-only Option (default): ratio = everyday spend posted in the billing cycle / Bilt Housing Payments in that cycle; everyday spend excludes Bilt Housing Payments. Under 25%: no multiplier, 250 points per cycle for the account; 25% to under 50%: 0.5X; 50% to under 75%: 0.75X; 75% to under 100%: 1X; 100% or more: 1.25X.",
+        "Flexible Bilt Cash Option: 4% Bilt Cash on everyday spend; every $3 of Bilt Cash redeemed unlocks 100 points, at most 1 point per $1 of the payment; the minimum redemption is $0.03 for 1 point; no tiers.",
+        "Changing option: free to switch in the 7 days after opening; after that a change applies from the next billing cycle. A Legacy Election is possible only while the Flexible option is active and before the first Card Anniversary Date on or after 2027-01-01: it keeps the Flexible option and the earlier credits and gives up switching to Housing-only under the old structure; the holder may move to the new structure later, permanently. The Card Anniversary Date is the anniversary of the first day of the first billing cycle after account opening, so it can differ from the opening date.",
+        "Check the card, current official terms and conditions first; personal eligibility and progress are not verified."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card",
+          "text": "Earn up to 1.25X points on rent and mortgage payments"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "A minimum floor of 250 Bilt Points per Billing Cycle applies to the Primary Cardholder's Rewards Account."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "You do not earn Bilt Cash on Everyday Spend when this option is selected."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "There is no annual or monthly cap on the number of Bilt Points you may earn on Bilt Housing Payments."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "every $3 of Bilt Cash redeemed unlocks 100 Bilt Points"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "You may unlock up to a maximum of 1 Bilt Point per $1 of your payment amount"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "The minimum amount of Bilt Cash that can be redeemed per Bilt Housing Payment is $.03 of Bilt Cash to unlock 1 Bilt Point"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "you may toggle freely between the Housing-only Option and the Flexible Bilt Cash Option"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "Any change will take effect on the first day of the following Billing Cycle"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "This section applies to: (1) Bilt Cardholders with Account Open Dates on or after January 1st 2027 and, (2) Bilt Cardholders who have not made a Legacy Election."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "If you make a Legacy Election, you will retain the Flexible Bilt Cash Option and may not switch to the Housing-only Option under the legacy rewards structure."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "you may permanently transition to the new rewards structure"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "the one year anniversary of the first day of the first Billing Cycle that begins after your Account Open Date"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card-terms",
+          "text": "excluding any Bilt Housing Payments made with your Bilt Card"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card",
+          "text": "If you do not meet the minimum 25% of your housing payment, you’ll earn 250 points."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card",
+          "text": "The 5-transaction monthly minimum was a requirement of the original Bilt Card and does not apply to any Bilt Card 2.0"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-obsidian-card",
+          "text": "All three cards have no transaction fee on rent, mortgage and HOA"
+        }
+      ]
+    },
+    "facets": {
+      "form": "earning-boost",
+      "unlock": {
+        "type": "spend-threshold"
+      }
+    }
+  },
+  {
+    "id": "rule.bilt-us-bilt-palladium-card.housing-points",
+    "revision": 3,
+    "revisionId": "rule.bilt-us-bilt-palladium-card.housing-points@2026-12-24.3",
+    "supersedes": "rule.bilt-us-bilt-palladium-card.housing-points@2026-12-20.2",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "bilt-us-bilt-palladium-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Bilt"
+    },
+    "category": "earning",
+    "scenarioIds": [
+      "reward-redemption"
+    ],
+    "programmeIds": [
+      "programme.bilt-rewards"
+    ],
+    "content": {
+      "title": "房租和房贷积分（Flexible Bilt Cash 与 Legacy Election）",
+      "summary": "经 Bilt 支付房租、房贷不收交易费，住房积分没有年度或每月上限。默认“仅住房”（Housing-only）方式：按当期日常消费与住房付款的比例给积分，低于25%无倍数（账户每期给250点），25%至50%为0.5倍，50%至75%为0.75倍，75%至100%为1倍，100%以上为1.25倍；日常消费没有 Bilt Cash。“Flexible Bilt Cash”方式：日常消费返4% Bilt Cash，每兑换3美元解锁100点，最多每1美元付款1点，没有档位。2027年1月1日起新开账户只适用档位方式；更早的账户在2027年1月1日或之后的第一个开卡周年日改用档位，除非此前做了 Legacy Election。",
+      "sourceText": "Earn up to 1.25X points on rent and mortgage payments",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "“仅住房”方式（默认）：比例 = 当期入账的日常消费 ÷ 同期 Bilt 住房付款；日常消费不含住房付款。低于25%无倍数，账户每期给250点；25%至50% 0.5倍；50%至75% 0.75倍；75%至100% 1倍；100%以上 1.25倍。",
+        "“Flexible Bilt Cash”方式：日常消费返4% Bilt Cash；每兑换3美元解锁100点，每1美元付款最多1点，每次最少兑换0.03美元换1点；没有档位。",
+        "换方式：开户后7天内可自由切换；之后的更改从下一个账单周期开始。Legacy Election 只在 Flexible 方式生效期间、且在2027年1月1日或之后的第一个开卡周年日之前可选：保留 Flexible 方式和原有抵扣，放弃在旧结构下改回“仅住房”；之后可随时永久转到新结构。开卡周年日是开户后第一个账单周期首日的周年，可能与开户日不同。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "category": "earning",
+      "period": "ongoing",
+      "amount": null,
+      "currency": null,
+      "housing": {
+        "housingOnly": {
+          "isDefault": true,
+          "ratio": {
+            "numerator": "everyday-spend-posted-in-cycle",
+            "denominator": "bilt-housing-payments-in-cycle"
+          },
+          "tiers": [
+            {
+              "minRatio": 0,
+              "maxRatio": 0.25,
+              "pointsPerDollar": 0
+            },
+            {
+              "minRatio": 0.25,
+              "maxRatio": 0.5,
+              "pointsPerDollar": 0.5
+            },
+            {
+              "minRatio": 0.5,
+              "maxRatio": 0.75,
+              "pointsPerDollar": 0.75
+            },
+            {
+              "minRatio": 0.75,
+              "maxRatio": 1,
+              "pointsPerDollar": 1
+            },
+            {
+              "minRatio": 1,
+              "maxRatio": null,
+              "pointsPerDollar": 1.25
+            }
+          ],
+          "floor": {
+            "points": 250,
+            "per": "billing-cycle",
+            "scope": "account",
+            "appliesBelowRatio": 0.25
+          },
+          "everydayBiltCashRate": 0,
+          "cap": {
+            "monthlyPoints": null,
+            "annualPoints": null,
+            "stated": "no-cap"
+          }
+        },
+        "flexibleBiltCash": {
+          "everydayBiltCashRate": 0.04,
+          "unlock": {
+            "cashCents": 300,
+            "points": 100
+          },
+          "maxPointsPerDollarOfPayment": 1,
+          "minRedemption": {
+            "cashCents": 3,
+            "points": 1
+          },
+          "tiers": null
+        },
+        "changingOption": {
+          "freeSwitchDays": 7,
+          "afterwards": "next-billing-cycle"
+        },
+        "from2027": {
+          "tiersOnlyForOpenedOnOrAfter": "2027-01-01",
+          "existingAccountsMoveAt": "first-card-anniversary-on-or-after-2027-01-01",
+          "exceptWithLegacyElection": true
+        },
+        "legacyElection": {
+          "onlyWhileOption": "flexibleBiltCash",
+          "madeBefore": "first-card-anniversary-on-or-after-2027-01-01",
+          "keepsOption": "flexibleBiltCash",
+          "keepsEarlierCredits": true,
+          "givesUp": "switching-to-housing-only-under-legacy-structure",
+          "laterMoveToNewStructure": {
+            "allowed": true,
+            "permanent": true,
+            "effective": "next-billing-cycle"
+          }
+        },
+        "definitions": {
+          "everydaySpendExcludes": "bilt-housing-payments",
+          "cardAnniversaryDate": "anniversary-of-first-day-of-first-billing-cycle-after-account-open-date"
+        }
+      }
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "经 Bilt 支付房租、房贷不收交易费，住房积分没有年度或每月上限。默认“仅住房”（Housing-only）方式：按当期日常消费与住房付款的比例给积分，低于25%无倍数（账户每期给250点），25%至50%为0.5倍，50%至75%为0.75倍，75%至100%为1倍，100%以上为1.25倍；日常消费没有 Bilt Cash。“Flexible Bilt Cash”方式：日常消费返4% Bilt Cash，每兑换3美元解锁100点，最多每1美元付款1点，没有档位。2027年1月1日起新开账户只适用档位方式；更早的账户在2027年1月1日或之后的第一个开卡周年日改用档位，除非此前做了 Legacy Election。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-bilt-us-bilt-palladium-card",
+        "card-bilt-us-bilt-palladium-card-terms"
+      ],
+      "checkedAt": "2026-12-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms",
+        "terms.housing"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-12-24",
+      "reviewAfter": "2027-03-24",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Points on rent and mortgage payments (Housing-only, Flexible Bilt Cash, Legacy Election)",
+      "summary": "Rent and mortgage payments through Bilt carry no transaction fee, and housing points have no annual or monthly cap. Housing-only Option (the default): the multiplier follows everyday spend posted in the billing cycle against Bilt Housing Payments in it. Under 25% there is no multiplier (250 points per cycle for the account); 25% to under 50% earns 0.5X, 50% to under 75% 0.75X, 75% to under 100% 1X, 100% or more 1.25X. No Bilt Cash on everyday spend. Flexible Bilt Cash Option: 4% Bilt Cash on everyday spend; every $3 redeemed unlocks 100 points, at most 1 point per $1 of the payment; no tiers. Accounts opened on or after 2027-01-01 get the tiers only; an earlier account moves to them at its first Card Anniversary Date on or after 2027-01-01 unless it made a Legacy Election.",
+      "howToUse": [
+        "Pay rent or mortgage through the Bilt app or website with the card.",
+        "Housing-only Option (default): ratio = everyday spend posted in the billing cycle / Bilt Housing Payments in that cycle; everyday spend excludes Bilt Housing Payments. Under 25%: no multiplier, 250 points per cycle for the account; 25% to under 50%: 0.5X; 50% to under 75%: 0.75X; 75% to under 100%: 1X; 100% or more: 1.25X.",
+        "Flexible Bilt Cash Option: 4% Bilt Cash on everyday spend; every $3 of Bilt Cash redeemed unlocks 100 points, at most 1 point per $1 of the payment; the minimum redemption is $0.03 for 1 point; no tiers.",
+        "Changing option: free to switch in the 7 days after opening; after that a change applies from the next billing cycle. A Legacy Election is possible only while the Flexible option is active and before the first Card Anniversary Date on or after 2027-01-01: it keeps the Flexible option and the earlier credits and gives up switching to Housing-only under the old structure; the holder may move to the new structure later, permanently. The Card Anniversary Date is the anniversary of the first day of the first billing cycle after account opening, so it can differ from the opening date.",
+        "Check the card, current official terms and conditions first; personal eligibility and progress are not verified."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card",
+          "text": "Earn up to 1.25X points on rent and mortgage payments"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "A minimum floor of 250 Bilt Points per Billing Cycle applies to the Primary Cardholder's Rewards Account."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "You do not earn Bilt Cash on Everyday Spend when this option is selected."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "There is no annual or monthly cap on the number of Bilt Points you may earn on Bilt Housing Payments."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "every $3 of Bilt Cash redeemed unlocks 100 Bilt Points"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "You may unlock up to a maximum of 1 Bilt Point per $1 of your payment amount"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "The minimum amount of Bilt Cash that can be redeemed per Bilt Housing Payment is $.03 of Bilt Cash to unlock 1 Bilt Point"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "you may toggle freely between the Housing-only Option and the Flexible Bilt Cash Option"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "Any change will take effect on the first day of the following Billing Cycle"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "This section applies to: (1) Bilt Cardholders with Account Open Dates on or after January 1st 2027 and, (2) Bilt Cardholders who have not made a Legacy Election."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "If you make a Legacy Election, you will retain the Flexible Bilt Cash Option and may not switch to the Housing-only Option under the legacy rewards structure."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "you may permanently transition to the new rewards structure"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "the one year anniversary of the first day of the first Billing Cycle that begins after your Account Open Date"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card-terms",
+          "text": "excluding any Bilt Housing Payments made with your Bilt Card"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card",
+          "text": "If you do not meet the minimum 25% of your housing payment, you’ll earn 250 points."
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card",
+          "text": "The 5-transaction monthly minimum was a requirement of the original Bilt Card and does not apply to any Bilt Card 2.0"
+        },
+        {
+          "sourceId": "card-bilt-us-bilt-palladium-card",
+          "text": "All three cards have no transaction fee on rent, mortgage and HOA"
+        }
+      ]
+    },
+    "facets": {
+      "form": "earning-boost",
+      "unlock": {
+        "type": "spend-threshold"
+      }
+    }
   }
 ]

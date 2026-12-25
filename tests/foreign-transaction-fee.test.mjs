@@ -27,8 +27,8 @@ const UNKNOWN=new Set([
  // Barclays (2026-11-27): Gap Inc. and View pages state no fee; the name-only cards had no product page read.
  ...ids('barclays-us-','gap-encore-mastercard old-navy-encore-mastercard banana-republic-encore-mastercard athleta-encore-mastercard barclays-view-mastercard aadvantage-aviator-red-world-elite-mastercard aadvantage-aviator-world-elite-business-mastercard hawaiian-airlines-world-elite-mastercard hawaiian-airlines-world-elite-business-mastercard frontier-airlines-business-mastercard holland-america-line-rewards-visa-card princess-cruises-rewards-visa-card priceline-rewards-visa-card priceline-vip-rewards-visa-card'),
  ...cardProducts.filter(p=>p.bank==='U.S. Bank'&&!p.id.includes('altitude-connect')).map(p=>p.id),
- // #1357: the Hong Kong issuers added with product identity only; their fees are read in #1358.
- ...cardProducts.filter(p=>['BOC HK','CNCBI','Hang Seng','Mox','Citi HK'].includes(p.bank)).map(p=>p.id),
+ // #1357: the Hong Kong issuers added with product identity only. #1358 read BOC HK, Hang Seng, Mox and Citi HK; CNCBI refused the page on 2026-12-24.
+ ...cardProducts.filter(p=>p.bank==='CNCBI').map(p=>p.id),
 ]);
 
 test('every catalogue card has one foreign transaction fee rule or is a named unknown',()=>{

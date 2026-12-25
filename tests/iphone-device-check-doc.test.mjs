@@ -44,3 +44,17 @@ test('checklist needs no extension page or extension button',()=>{
  const steps=section.split('### Record template')[0].replace(/No step uses the extension's own page[^.]*\./,'');
  assert.ok(!/extension popup|extension page|read button|button inside the extension/i.test(steps),'extension UI mentioned');
 });
+
+test('the iOS simulator check (#1472) is in the lifecycle, the PR template and RELEASE.md, and its triggers exist',()=>{
+ const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
+ const sim=doc.split('## iOS simulator check')[1]?.split(/\n## /)[0]||'';
+ assert.ok(sim,'section exists');
+ for(const w of ['not_run','synthetic data only','does not merge'])assert.ok(sim.includes(w),w);
+ assert.match(read('CLAUDE.md'),/"iOS simulator check"/);
+ assert.match(read('.github/pull_request_template.md'),/iOS simulator check/);
+ assert.match(read('CLAUDE.md'),/iOS simulator check has passed[^.]*auto-merge/,'auto-merge waits for it');
+ const files=[...sim.matchAll(/`(src\/[^`]+)`/g)].map(m=>m[1]);assert.ok(files.length>=3);
+ for(const f of files)assert.ok(fs.existsSync(new URL('../'+f,import.meta.url)),f);
+ // The live gateway refuses the preview's origin; the local one admits exactly it.
+ assert.ok(sim.includes('http://127.0.0.1:8776')&&read('gateway/wrangler.jsonc').includes('http://127.0.0.1:8776'));
+});

@@ -1,7 +1,8 @@
 import React from 'react';
-import {Button,Drawer,Segmented} from 'antd';
+import {Button,Drawer} from 'antd';
 import DownloadOutlined from '@ant-design/icons/es/icons/DownloadOutlined';
 import UploadOutlined from '@ant-design/icons/es/icons/UploadOutlined';
+import MobileOutlined from '@ant-design/icons/es/icons/MobileOutlined';
 import SettingOutlined from '@ant-design/icons/es/icons/SettingOutlined';
 import RightOutlined from '@ant-design/icons/es/icons/RightOutlined';
 import EllipsisOutlined from '@ant-design/icons/es/icons/EllipsisOutlined';
@@ -23,16 +24,14 @@ export function MobileTabBar({groups,page,onGo,onMore,moreOpen=false,over=moreOp
  </nav>;
 }
 
-const LANGUAGE_NAMES={'zh-CN':'简体中文','zh-TW':'繁體中文','en-US':'English'};
-const LANGUAGE_OPTIONS=[{value:'zh-CN',label:'简'},{value:'zh-TW',label:'繁'},{value:'en-US',label:'EN'}];
-// The phone "More" sheet (#499): the config's more pages as tiles, backup, language and settings, then the footer links.
+// The phone "More" sheet (#499): the config's more pages as tiles, backup, install and settings (language is in the header, #1465), then the footer links.
 // It opens above the tab bar, so the bar stays tappable (More closes it again) and nothing overlaps.
 export function MoreDrawer({open,onClose,afterOpenChange,...sheet}){
  useBackLayer(open,onClose);
  return <Drawer rootClassName="more-drawer" placement="bottom" size="auto" open={open} onClose={onClose} afterOpenChange={afterOpenChange} closable={false} title={null} aria-label={t('更多')}><MoreSheet {...sheet}/></Drawer>;
 }
 // The drawer's contents, separate so it can be rendered and tested without the portal.
-export function MoreSheet({groups,page,onGo,onExport,onImport,language,setLanguage,onAbout,onRelease,settingsLabel=t('设置')}){
+export function MoreSheet({groups,page,onGo,onExport,onImport,onInstall,onAbout,onRelease,settingsLabel=t('设置')}){
  const pages=groups.more.filter(i=>i.key!=='settings');
  const row=(action,icon,label,onClick)=><button type="button" className="more-row" data-action={action} onClick={onClick}><span className="more-row-icon" aria-hidden="true">{icon}</span><span className="more-row-label">{label}</span><RightOutlined className="more-row-arrow" aria-hidden="true"/></button>;
  return <>
@@ -44,7 +43,7 @@ export function MoreSheet({groups,page,onGo,onExport,onImport,language,setLangua
    {row('export',<DownloadOutlined/>,t('导出备份'),onExport)}{row('import',<UploadOutlined/>,t('导入备份'),onImport)}
   </section>
   <section className="more-section"><div className="more-section-title">{t('偏好')}</div>
-   <div className="more-language"><span>{t('界面语言')}</span><Segmented data-action="language" aria-label={t('界面语言')} value={language} onChange={setLanguage} options={LANGUAGE_OPTIONS.map(o=>({value:o.value,label:<><span aria-hidden="true">{o.label}</span><span className="visually-hidden">{LANGUAGE_NAMES[o.value]}</span></>}))}/></div>
+   {onInstall&&row('install',<MobileOutlined/>,t('添加到主屏幕'),onInstall)}
    {row('settings',<SettingOutlined/>,settingsLabel,()=>onGo('settings'))}
   </section>
   <div className="more-links"><Button type="link" onClick={onAbout}>{t('关于 Cardybara')}</Button><Button type="link" onClick={onRelease}>{t('关于这个版本')}</Button></div>

@@ -16,6 +16,8 @@ import {usePaymentMarks} from './PaymentAssistant.jsx';
 import {tileDue} from './paymentStates.js';
 import {cardDue} from './agentData.js';
 import {lastBankRead} from './bankReadings.js';
+import {fieldReason} from './fieldReason.js';
+import {tileMissing} from './missingField.js';
 const {Text,Paragraph}=Typography;
 const LONG_PRESS_MS=500,SLOP=10;
 
@@ -59,6 +61,8 @@ export default function WalletTile({card,amount,favorite,hidden,isNew,onOpen,onT
  const closed=isClosedCard(card),due=closed?null:tileDue(card,usePaymentMarks());
  const stop=e=>e.stopPropagation();
  const value=card.balance!=null?amount(card.balance,card.currency):card.available!=null?amount(card.available,card.currency):null;
+ // No automatic source is a choice, not a failure: neutral words, and "Not collected" stays for a read that missed (#1340).
+ const missing=value==null?tileMissing(fieldReason(card,'balance').reason):null;
  return <Col xs={24} sm={12} xl={8} xxl={6}><Card hoverable className={'wallet-card'+(isNew?' is-new':'')} cover={<div className="card-cover"><CardArt card={card}/></div>} onClick={onOpen} {...longPress}>
   <div className={'card-more'+(menu?' is-open':'')} onClick={stop} onPointerDown={stop}><MoreMenu size="middle" label={t('{0} 的更多操作',[card.name])} items={cardActions(favorite,hidden,closed)} open={menu} onOpenChange={setMenu}
    onClick={key=>{setMenu(false);key==='favorite'?onToggleFavorite():key==='hide'?onToggleHidden():key==='close'?onClose():onReopen();}}/></div>
@@ -66,8 +70,8 @@ export default function WalletTile({card,amount,favorite,hidden,isNew,onOpen,onT
   <Flex className="card-bottom" justify="space-between" align="center" wrap gap={6}>
    <Text type="secondary" className="card-tail">{card.tail?`•••• ${card.tail}`:t('尾号待识别')}</Text>
    {closed&&<Tag className="closed-tag">{closedText(card)}</Tag>}
-   {due&&(due.kind==='overdue'?<Tag color="error">{t('还款日已过')}</Tag>:due.kind==='date'?<Tag color="warning">{due.date.slice(5).replace('-','/')}{t(' 还款')}</Tag>:<Tag>{t('{0}（银行未提供年份）',[due.label])}</Tag>)}
-   <span className="card-balance">{card.balance==null&&card.available!=null&&<Text type="secondary">{t('可用信用额')} </Text>}{value!=null?<Text strong className="card-amount">{value}</Text>:<Text type="secondary" className="card-amount-unknown">{t('待更新')}</Text>}</span>
+   {due&&(due.kind==='overdue'?<Tag color="error">{t('还款日已过')}</Tag>:due.kind==='date'?<Tag color="warning">{due.date.slice(5).replace('-','/')}{t(' 还款')}</Tag>:due.kind==='unknown_due'?<Tag>{t('还款日未知')}</Tag>:<Tag>{t('{0}（银行未提供年份）',[due.label])}</Tag>)}
+   <span className="card-balance">{card.balance==null&&card.available!=null&&<Text type="secondary">{t('可用信用额')} </Text>}{value!=null?<Text strong className="card-amount">{value}</Text>:<Text type="secondary" className="card-amount-unknown">{missing||t('待更新')}</Text>}</span>
   </Flex>
  </Card></Col>;
 }

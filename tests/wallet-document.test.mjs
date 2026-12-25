@@ -92,8 +92,8 @@ test('importing a backup without reminder settings leaves this device\'s reminde
 // Every cardybara-* name in the source is either carried by the document, device-only, or not storage at all.
 const NOT_STORAGE=new Set(['cardybara-change-log-change',
  // events and message channels
- 'cardybara-account-change','cardybara-open-account','cardybara-sync-now','cardybara-card-edits-change','cardybara-card-products-change','cardybara-cost-change','cardybara-bank-live-change','cardybara-cost-ledger','cardybara-payment-marks-change',
- 'cardybara-personal-change','cardybara-plaid-change','cardybara-plaid-links-change','cardybara-push-change','cardybara-point-values-change','cardybara-product-suggestions-change','cardybara-reminder-settings-change','cardybara-voice-change','cardybara-manual-balances-change','cardybara-save-failed',
+ 'cardybara-account-change','cardybara-open-account','cardybara-open-install','cardybara-sync-now','cardybara-card-edits-change','cardybara-card-products-change','cardybara-cost-change','cardybara-bank-live-change','cardybara-cost-ledger','cardybara-payment-marks-change',
+ 'cardybara-personal-change','cardybara-plaid-change','cardybara-plaid-safari','cardybara-plaid-links-change','cardybara-push-change','cardybara-point-values-change','cardybara-product-suggestions-change','cardybara-reminder-settings-change','cardybara-voice-change','cardybara-manual-balances-change','cardybara-save-failed',
  'cardybara-dashboard','cardybara-extension','cardybara-connector','cardybara-legacy-dashboard','cardybara-legacy-extension',
  // secrets: only model-client.js may name them, and they never enter a document
  'cardybara-model-key','cardybara-dev-own-key',

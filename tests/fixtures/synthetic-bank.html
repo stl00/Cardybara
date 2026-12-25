@@ -18,11 +18,18 @@ function render(){
   document.getElementById('sign-in').onclick=()=>{sessionStorage.setItem('synthetic-signed-in','1');render();};
   return;
  }
- const route=location.hash,detail=route.match(/^#\/dashboard\/summary\/(\d+)\/CARD\/BAC/);
+ const route=location.hash,detail=route.match(/^#\/dashboard\/summary\/(\d+)\/CARD\/BAC/),offers=route.match(/^#\/dashboard\/merchantOffers\/(\d+)/);
+ // Chase Offers (#1123): the card page links to a short offers list, as the real page does; invented merchants.
+ if(offers){
+  const c=cards.find(x=>x.internal===offers[1]);
+  root.innerHTML=`<h1>${c.name} (...${c.tail})</h1><main><button id="FIGG:7001" aria-label="1 of 2 Synthetic Shop One 5% cash back Add Offer"><span>Synthetic Shop One</span><span>5% cash back</span></button><button id="FIGG:7002" aria-label="2 of 2 Synthetic Shop Two $10 cash back Add Offer"><span>Synthetic Shop Two</span><span>$10 cash back</span></button></main>`;
+  return;
+ }
  if(detail){
   const c=cards.find(x=>x.internal===detail[1]);
   root.innerHTML=`<h1>${c.name} (...${c.tail})</h1>${c.noPayment&&!leftover?`<div id="title-focus-target">You don't have a payment due right now.</div>`:''}<div id="currentBalance">${c.balance}</div><div id="remainingStatementBalance-dataItem">Remaining statement balance\n${c.statement}</div>${c.noPayment||c.plain?'':`<div id="lastStatementBalance-dataItem">Last statement balance\n${c.closing}</div><div id="minimumPaymentDue-dataItem">Minimum payment due\n${c.minimum}</div><div id="nextPaymentDueDate-dataItem">Payment due date\n${c.due}</div>`}${c.partner?`<div><button aria-label="${c.programme}">i</button><div id="partnerRewards-dataItem">${c.points}</div></div>`:`<div id="ultimateRewards-dataItem">${c.programme||'Ultimate Rewards® points'}\n${c.points}</div>`}<a href="#/dashboard/overview">Back to accounts</a>`;
   root.querySelectorAll('div').forEach(d=>d.style.whiteSpace='pre-line');
+  root.insertAdjacentHTML('beforeend',`<a href="#/dashboard/merchantOffers/${c.internal}" role="link">Chase Offers</a>`);
   if(leftover&&c.noPayment&&!document.getElementById('title-focus-target')){const n=document.createElement('div');n.id='title-focus-target';n.textContent="You don't have a payment due right now.";document.body.prepend(n);}
   return;
  }
