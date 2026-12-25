@@ -102,7 +102,12 @@
     "这台设备上次同步的是另一个账号。把这里的钱包合并进当前账号，对方会看到这些卡和记录。你选之前，不会上传任何东西。": "This device last synced a different account. Merging this wallet into the current account adds these cards and records to it. Nothing is uploaded until you choose.",
     "把这台设备的钱包合并进这个账号": "Merge this device's wallet into this account",
     "保持分开": "Keep them separate",
-    "保持分开：这个账号在这台设备上不同步，本机钱包不变。想从空白开始：先导出一份备份，再换一个浏览器配置文件登录。": "Keep them separate: this account does not sync on this device and the wallet here stays as it is. To start clean, export a backup, then sign in from another browser profile."
+    "保持分开：这个账号在这台设备上不同步，本机钱包不变。想从空白开始：先导出一份备份，再换一个浏览器配置文件登录。": "Keep them separate: this account does not sync on this device and the wallet here stays as it is. To start clean, export a backup, then sign in from another browser profile.",
+    "去 Safari 连接银行": "Connect your bank in Safari",
+    "连好后回到主屏幕，再点开卡疲扒拉，新卡会自动出现。": "When you're done, go to your Home Screen and open Cardybara. The new card shows up by itself.",
+    "再次打开 Safari": "Open Safari again",
+    "打开 Safari": "Open Safari",
+    "Safari 没有打开？在这里继续": "Safari didn't open? Continue here"
   },
   "zh-TW": {
     "你的钱包会在你登录的设备间同步。银行密码永远不会上传。": "你的錢包會在你登入的裝置間同步。銀行密碼永遠不會上傳。",
@@ -207,6 +212,11 @@
     "这台设备上次同步的是另一个账号。把这里的钱包合并进当前账号，对方会看到这些卡和记录。你选之前，不会上传任何东西。": "這台裝置上次同步的是另一個帳號。把這裡的錢包合併進目前帳號，對方會看到這些卡和記錄。你選擇之前，不會上傳任何東西。",
     "把这台设备的钱包合并进这个账号": "把這台裝置的錢包合併進這個帳號",
     "保持分开": "保持分開",
-    "保持分开：这个账号在这台设备上不同步，本机钱包不变。想从空白开始：先导出一份备份，再换一个浏览器配置文件登录。": "保持分開：這個帳號在這台裝置上不同步，本機錢包不變。想從空白開始：先匯出一份備份，再換一個瀏覽器設定檔登入。"
+    "保持分开：这个账号在这台设备上不同步，本机钱包不变。想从空白开始：先导出一份备份，再换一个浏览器配置文件登录。": "保持分開：這個帳號在這台裝置上不同步，本機錢包不變。想從空白開始：先匯出一份備份，再換一個瀏覽器設定檔登入。",
+    "去 Safari 连接银行": "去 Safari 連接銀行",
+    "连好后回到主屏幕，再点开卡疲扒拉，新卡会自动出现。": "連好後回到主畫面，再點開卡疲扒拉，新卡會自動出現。",
+    "再次打开 Safari": "再次打開 Safari",
+    "打开 Safari": "打開 Safari",
+    "Safari 没有打开？在这里继续": "Safari 沒有打開？在這裡繼續"
   }
 }

@@ -13,6 +13,9 @@
 // gateway's listed web origins (ALLOWED_ORIGINS, embedded below by the server), never any other URL. The extension
 // passes no `r` and its tab is simply closed. A new link goes back to `#plaid-added`, where the wallet lands on the new
 // card (#677); a wallet built before that hash shows its Overview. A repair or the back link goes to `#settings`.
+//
+// The iPhone Home Screen app opens this page in Safari with `&app=1` and no `r` (#1466): a bank's app returns to Safari, and
+// Safari cannot open the Home Screen app, so the page then says to go back to the icon instead of redirecting.
 const LINK_SCRIPT='https://cdn.plaid.com/link/v2/stable/link-initialize.js';
 
 const nonce=()=>{const b=crypto.getRandomValues(new Uint8Array(16));let s='';for(const x of b)s+=String.fromCharCode(x);return btoa(s);};
@@ -46,6 +49,11 @@ T.lost=/^zh-(tw|hk|mo)|^zh-hant/i.test(navigator.language||'')
  ?'銀行把你送回了另一個瀏覽器視窗，所以這次沒有連接任何卡。請從主畫面打開卡疲扒拉（或回到你開始新增的那個分頁），再點一次「新增信用卡」。'
  :zh?'银行把你送回了另一个浏览器窗口，所以这次没有连接任何卡。请从主屏幕打开卡疲扒拉（或回到你开始添加的那个标签页），再点一次「添加信用卡」。'
  :'Your bank sent you back to a different browser window, so nothing was connected. Open Cardybara from your Home Screen (or the tab where you started) and press Add a credit card again.';
+// Finished in Safari for the Home Screen app (#1466): the way back is the icon.
+const HOME=/^zh-(tw|hk|mo)|^zh-hant/i.test(navigator.language||'')
+ ?{linked:'連接成功！回到主畫面，點開卡疲扒拉，新卡會自動出現。',repaired:'已重新連接。回到主畫面，點開卡疲扒拉。',duplicate:'這張卡所在的登入已經連接過了，沒有再次新增。回到主畫面，點開卡疲扒拉。'}
+ :zh?{linked:'连接成功！回到主屏幕，点开卡疲扒拉，新卡会自动出现。',repaired:'已重新连接。回到主屏幕，点开卡疲扒拉。',duplicate:'这张卡所在的登录已经连接过了，没有再次添加。回到主屏幕，点开卡疲扒拉。'}
+ :{linked:'Connected! Go to your Home Screen and open Cardybara. The new card shows up by itself.',repaired:'Reconnected. Go to your Home Screen and open Cardybara.',duplicate:'This login is already connected, so nothing was added. Go to your Home Screen and open Cardybara.'};
 const $=id=>document.getElementById(id);
 document.documentElement.lang=zh?'zh':'en';
 for(const k of ['title','lead','s1','s2','s3','p1','p2','only','foot'])$(k).textContent=T[k];
@@ -53,15 +61,15 @@ const button=$('open'),status=$('status'),backLink=$('back');
 const say=(text,kind)=>{status.textContent=text;status.className=kind||'';};
 // The handle: from the fragment on first load (then only in localStorage), from localStorage on the OAuth return.
 // The wallet's origin to go back to travels the same way, and only an exact listed origin is kept.
-let handle=null,back=null;
+let handle=null,back=null,app=false;
 const m=/[#&]s=(pls_[A-Za-z0-9_-]{43})/.exec(location.hash);
 const listed=o=>typeof o==='string'&&RETURN_ORIGINS.includes(o)?o:null;
 const rm=/[#&]r=([^&]*)/.exec(location.hash);
 let asked=null;try{asked=rm?decodeURIComponent(rm[1]):null;}catch{}
 try{
- if(m){handle=m[1];back=listed(asked);localStorage.setItem(KEY,JSON.stringify({handle,back,at:Date.now()}));}
- else{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&Date.now()-v.at<MAX_AGE){handle=v.handle;back=listed(v.back);}}
-}catch{if(m){handle=m[1];back=listed(asked);}}
+ if(m){handle=m[1];app=/[#&]app=1(?:&|$)/.test(location.hash);back=app?null:listed(asked);localStorage.setItem(KEY,JSON.stringify({handle,back,app,at:Date.now()}));}
+ else{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&Date.now()-v.at<MAX_AGE){handle=v.handle;app=v.app===true;back=app?null:listed(v.back);}}
+}catch{if(m){handle=m[1];back=app?null:listed(asked);}}
 // Where the wallet shows its Plaid panel (the web wallet's settings page).
 const backUrl=back?back+'/#settings':null;
 // After a new link the wallet shows the new card itself.
@@ -99,7 +107,8 @@ async function start(){
    forget();
    // Done: the button has nothing left to do, so only the message (and the way back) stays.
    if(c.ok&&['linked','repaired','duplicate'].includes(c.data?.status))button.hidden=true;
-   if(c.ok&&c.data?.status==='linked'){say(backUrl?T.backDone:T.done,'ok');goBack(addedUrl);}
+   if(app&&c.ok&&Object.hasOwn(HOME,c.data?.status))say(HOME[c.data.status],'ok');
+   else if(c.ok&&c.data?.status==='linked'){say(backUrl?T.backDone:T.done,'ok');goBack(addedUrl);}
    else if(c.ok&&c.data?.status==='repaired'){say(backUrl?T.backDone:T.repaired,'ok');goBack(backUrl);}
    else if(c.ok&&c.data?.status==='duplicate')say(T.duplicate,'ok');
    else if(c.data?.error?.code==='link_expired')say(T.expired,'error');

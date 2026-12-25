@@ -116,7 +116,7 @@ export default function PlaidCards({gateway,walletCards=[],pairs=[],onAddCard}){
   title={<span className="settings-title">{t('已连接的卡')}<InfoTip title={<>{t('通过 Plaid 连接的美国信用卡')}<br/>{t('只读：卡疲扒拉不能动钱。银行密码只交给银行和 Plaid；连接可以随时断开。')}</>}/></span>}>
   {/* The actions sit in the body, not the title bar, so a phone-width title is not cut off. */}
   {actions&&<Flex gap={8} wrap style={{marginBottom:8}}>
-   <Button type="primary" onClick={()=>open()} loading={busy==='link'} disabled={full}>{t('添加信用卡')}</Button>
+   <Button className="plaid-add" type="primary" onClick={()=>open()} loading={busy==='link'} disabled={full}>{t('添加信用卡')}</Button>
    {view.items.length>0&&<Button onClick={refresh} loading={busy==='refresh'}>{t('同步')}</Button>}</Flex>}
   {!signedIn?<Paragraph type="secondary" style={{marginBottom:0}}>{t('在设置里登录卡疲扒拉账号后，可以通过 Plaid 添加美国信用卡，自动读取余额、账单金额、最低还款、还款日和 APR。')}</Paragraph>:<>
   <NudgeSlot nudges={nudges}/>

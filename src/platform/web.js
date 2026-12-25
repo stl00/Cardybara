@@ -7,6 +7,7 @@ import {mirrorArea} from '../pushMirror.js';
 import {applyBadge,pageBadgeEnv} from '../appBadge.js';
 import {speechCapability} from './speech.js';
 import {findConnector,bridgeCollection} from './connector.js';
+import {PLAID_SAFARI_EVENT,safariLink,wantsSafari} from '../plaidSafari.js';
 import {GATEWAY_ORIGIN,gatewayConfigured} from '../../extension-next/model-client.js';
 let push=null;
 // User-agent client hints exist only in Chromium; a browser without them (Safari, Firefox) cannot have the connector.
@@ -33,8 +34,12 @@ export const web={
  // Plaid Link; the wallet goes there in this same window, because a home-screen PWA has no tabs and a pop-up would
  // leave it. The Link page sends the user back to this origin when it is done (only to an origin the gateway lists):
  // to `#plaid-added` after a new link (src/plaidLanding.js), else to the settings page.
+ // The iPhone Home Screen app is the exception (#1466): a sheet sends the user to Safari, where the bank's return can finish.
  plaid:{
-  open:url=>{location.assign(url);}
+  open:url=>{
+   if(wantsSafari()&&safariLink(url)){window.dispatchEvent(new CustomEvent(PLAID_SAFARI_EVENT,{detail:{url}}));return;}
+   location.assign(url);
+  }
  },
  // Whether this browser could have the connector (#1117): desktop Chrome or another desktop Chromium, which can install a
  // Chrome extension. A phone, Safari or Firefox cannot; there the wallet says bank reading needs the desktop connector.
