@@ -358,7 +358,7 @@ test('answers-before-asking: a correct currency-split answer is the model\'s own
 // stay plan for the stated dates with availability not checked; the case passes only when the call carries the user's own numbers.
 test('stay-points-hotel is in the daily set, reads a stay plan from the case wallet, and fails when the stated numbers are dropped',async()=>{
  const c=liveCases.find(x=>x.id==='stay-points-hotel');
- assert.ok(config.cases.includes(c.id));assert.equal(config.cases.length,14);assert.equal(config.maxCases,14);
+ assert.ok(config.cases.includes(c.id));assert.equal(config.cases.length,15);assert.equal(config.maxCases,15);
  const args={programme:'凯悦',nights:5,pointsPerNight:20000,points:90000,when:'12月20日到25日'};
  const r=runWalletTool({id:'x',function:{name:'plan_stay',arguments:JSON.stringify(args)}},caseWallet(c));
  assert.equal(r.kind,'stay-plan');assert.equal(r.availability.status,'not-checked');assert.equal(r.dates.start,'2026-12-20');
@@ -471,7 +471,7 @@ test('a provider refusal during confirmation is an infrastructure error',async()
 });
 
 test('the dry run exercises confirmation without a key, and the pinned config enables it',()=>{
- assert.equal(config.confirmAttempts,3);assert.equal(config.budgetUsd,0.3);assert.equal(config.maxCases,14);
+ assert.equal(config.confirmAttempts,3);assert.equal(config.budgetUsd,0.3);assert.equal(config.maxCases,15);
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'live-eval-')),env={...process.env,NODE_NO_WARNINGS:'1'};delete env.DEEPSEEK_API_KEY;
  const run=(...args)=>spawnSync(process.execPath,['scripts/live-eval.mjs',...args],{cwd:root,env,encoding:'utf8'});
  try{

@@ -17,6 +17,9 @@ const EXEMPTIONS = [
   // #1386: the offline cases (evals/bilt-housing-case.mjs, in fixtures.mjs) are in; the other three levels are the follow-up #1482.
   ...['live', 'multiturn', 'holdout'].map(level => ({tool: 'bilt_housing_points', level, issue: 1482, since: '2026-12-25',
     reason: 'New in #1386; its live, multi-turn and held-out cases are the follow-up #1482. Unit tests and the offline cases cover it meanwhile.'})),
+  // #1220: the offline cases (evals/closed-card-case.mjs) and the live case closed-card-reapply (fixtures.mjs) are in; multi-turn and held-out wait for the eligibility rules (#1218) and functions (#1219), which the answers will quote.
+  ...['multiturn', 'holdout'].map(level => ({tool: 'closed_cards', level, issue: 1220, since: '2026-12-25',
+    reason: 'New in #1220; its multi-turn and held-out cases come with the rule-backed answers once #1218 and #1219 merge. Offline and live cases cover it meanwhile.'})),
   ...LEVELS.map(level => ({tool: 'list_cards', level, issue: 'by design', since: '2026-11-17',
     reason: 'Reads the wallet for the model before other tools; no user question is answered by it alone, so no case can expect it.'})),
 ];
