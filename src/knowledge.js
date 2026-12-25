@@ -25,7 +25,10 @@ export function assessKnowledgeRule(rule,{asOf=manifest.asOf}={}){
  return {asOf,temporal,enrollmentWindow:v.enrollBy?(asOf>v.enrollBy?'closed':'open'):'not-specified',reviewDue:asOf>rule.review.reviewAfter,checkedAt:rule.evidence.checkedAt,eligibility:'not-assessed',conditionsCoverage:rule.conditions.coverage};
 }
 // Bitemporal selection: what was known then, and what applied on the requested day.
-export function resolveRuleRevisions(records,{asOf=manifest.asOf,knownAt=asOf,includeInactive=false}={}){
+export function resolveRuleRevisions(records,options={}){return selectRuleRevisions(records,options).map(copy);}
+// The same selection without copying: the caller filters first and copies only what it returns (a copy of the whole
+// corpus per query cost about a second each, and a full hosted dry run makes hundreds).
+function selectRuleRevisions(records,{asOf=manifest.asOf,knownAt=asOf,includeInactive=false}={}){
  assertDate(asOf);assertDate(knownAt);if(knownAt>asOf)throw new TypeError('knownAt cannot be later than asOf');
  const groups=new Map();
  for(const rule of records){if(!['published','withdrawn'].includes(rule.status)||rule.evidence.checkedAt>knownAt)continue;(groups.get(rule.id)||groups.set(rule.id,[]).get(rule.id)).push(rule);}
@@ -37,7 +40,7 @@ export function resolveRuleRevisions(records,{asOf=manifest.asOf,knownAt=asOf,in
   // A withdrawn revision ends the rule from the day it was recorded; earlier knowledge still sees it.
   if(chosen.status==='withdrawn')continue;
   // Never resurrect an older, apparently perpetual rule after its replacement expired.
-  if(includeInactive||!['not-started','expired'].includes(assessKnowledgeRule(chosen,{asOf}).temporal))selected.push(copy(chosen));
+  if(includeInactive||!['not-started','expired'].includes(assessKnowledgeRule(chosen,{asOf}).temporal))selected.push(chosen);
  }
  return selected;
 }
@@ -66,7 +69,7 @@ export function queryKnowledge({productId,kind,category,scenarioId,programmeId,i
  if(productId&&!cardProducts.some(p=>p.id===productId))throw new TypeError(`Unknown product ID: ${productId}`);
  if(requiresEnrollment!==undefined&&typeof requiresEnrollment!=='boolean')throw new TypeError('requiresEnrollment must be boolean');
  const needle=String(text).normalize('NFKC').toLowerCase();
- const result=resolveRuleRevisions(rules,{asOf,knownAt,includeInactive}).filter(r=>(!productId||r.productIds.includes(productId))&&(!kind||r.kind===kind)&&(!category||r.category===category)&&(!scenarioId||r.scenarioIds.includes(scenarioId))&&(!programmeId||r.programmeIds.includes(programmeId))&&(!issuer||r.market.issuer===issuer)&&(!country||r.market.country===country)&&(requiresEnrollment===undefined||r.terms.requiresEnrollment===requiresEnrollment)&&(!needle||[r.id,r.content.title,r.content.summary,...r.content.howToUse,...r.programmeIds.map(id=>entities.programmes.find(p=>p.id===id)?.name||'')].some(v=>v.toLowerCase().includes(needle)))).sort((a,b)=>a.id.localeCompare(b.id));
+ const result=selectRuleRevisions(rules,{asOf,knownAt,includeInactive}).filter(r=>(!productId||r.productIds.includes(productId))&&(!kind||r.kind===kind)&&(!category||r.category===category)&&(!scenarioId||r.scenarioIds.includes(scenarioId))&&(!programmeId||r.programmeIds.includes(programmeId))&&(!issuer||r.market.issuer===issuer)&&(!country||r.market.country===country)&&(requiresEnrollment===undefined||r.terms.requiresEnrollment===requiresEnrollment)&&(!needle||[r.id,r.content.title,r.content.summary,...r.content.howToUse,...r.programmeIds.map(id=>entities.programmes.find(p=>p.id===id)?.name||'')].some(v=>v.toLowerCase().includes(needle)))).sort((a,b)=>a.id.localeCompare(b.id));
  return {snapshotId:manifest.snapshotId,asOf,knownAt,count:result.length,rules:result.map(r=>({...copy(r),assessment:assessKnowledgeRule(r,{asOf})}))};
 }
 export function getKnowledgeRule(id,options={}){return queryKnowledge({...options,includeInactive:true}).rules.find(r=>r.id===id)||null;}

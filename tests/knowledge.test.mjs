@@ -152,3 +152,13 @@ test('published rates cannot loosen the answer check before the assistant can te
  assert.ok(answerGrounding('Your Sapphire Preferred moves to United at 1:1.',evidence).issues.some(i=>i.code==='unsupported_transfer_ratio'));
  assert.ok(answerGrounding('Your Sapphire Reserve moves to Hyatt at 4:3.',evidence).issues.some(i=>i.code==='unsupported_transfer_ratio'));
 });
+test('a filtered query copies only the rules it returns, not the whole corpus (#1109: the hosted dry run was CPU-bound on it)',()=>{
+ const real=globalThis.structuredClone;let copies=0;globalThis.structuredClone=v=>{copies++;return real(v);};
+ try{
+  const r=queryKnowledge({productId:csr});
+  assert.ok(r.count>0);
+  assert.ok(copies<=r.count*2+2,`${copies} copies for ${r.count} rules`);
+ }finally{globalThis.structuredClone=real;}
+ const a=queryKnowledge({productId:csr}),b=queryKnowledge({productId:csr});
+ a.rules[0].content.title='changed';assert.notEqual(b.rules[0].content.title,'changed');
+});
