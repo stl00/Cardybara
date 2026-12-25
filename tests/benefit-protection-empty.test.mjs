@@ -2,7 +2,7 @@
 // competes with "search in the same round". Offline: tool results and prompt text only; no model, no network, no key.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {runWalletTool} from '../src/walletAgent.js';
+import {runWalletTool,agentTools} from '../src/walletAgent.js';
 import {SYSTEM} from '../src/chatProtocol.js';
 import {caseWallet} from '../evals/live-case.mjs';
 
@@ -31,4 +31,11 @@ test('an empty search outside protection keeps its suggestions', () => {
 
 test('a card named with its region is listed and restricted before the benefit search answers for it', () => {
  assert.match(SYSTEM,/A card named with its country or region[^.]*call list_cards, then find_benefits with that card's region and listed cardName/);
+});
+
+// #1330: a shortened cardName ("Platinum") also reaches Peninsula Platinum, so the prompt and the tool both say to copy the listed name exactly.
+test('the listed card name is copied exactly, never shortened',()=>{
+ assert.match(SYSTEM,/listed cardName, copied exactly as list_cards shows it and never a shortened word/);
+ const tool=agentTools.find(t=>t.function.name==='find_benefits');
+ assert.match(tool.function.parameters.properties.cardName.description,/copied exactly as list_cards shows it.*never shorten a listed name/);
 });
