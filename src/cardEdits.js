@@ -1,4 +1,4 @@
-import {PROVIDERS} from '../extension-next/providers.js';
+import {ADDABLE_BANKS,PROVIDERS} from '../extension-next/providers.js';
 import {cleanFeeDate,feeDateFromCycles} from './feeDate.js';
 // What the user set on a card by hand: a display name, last digits, region (a manual card only), the
 // annual fee date, and whether the card is hidden (still read from the bank, but treated as not held; see heldCards.js). Kept apart from the bank's readings and applied on top of them, so a later bank refresh
@@ -29,9 +29,9 @@ const MAX=200;
 /** The same rules as a manually added card's name: no tags, no control characters, nothing like a card number. */
 export const validCardName=value=>typeof value==='string'&&!!value.trim()&&value.trim().length<=100&&!/[<>\u0000-\u001f]/.test(value)&&!/(?:\d[ -]?){9,}/.test(value);
 export const validTail=value=>typeof value==='string'&&/^\d{4,5}$/.test(value);
-const validBank=value=>typeof value==='string'&&!!PROVIDERS[value]&&!PROVIDERS[value].archived;
+const validBank=value=>typeof value==='string'&&ADDABLE_BANKS.includes(value);
 // Another region of the same issuer is the only bank a manual card can move to.
-export const regionBanks=bank=>Object.keys(PROVIDERS).filter(b=>!PROVIDERS[b].archived&&PROVIDERS[b].issuer===PROVIDERS[bank]?.issuer);
+export const regionBanks=bank=>ADDABLE_BANKS.filter(b=>PROVIDERS[b].issuer===PROVIDERS[bank]?.issuer);
 function cleanRow(row){
  if(!row||typeof row!=='object'||typeof row.cardId!=='string'||!row.cardId||row.cardId.length>100)return null;
  const out={cardId:row.cardId};

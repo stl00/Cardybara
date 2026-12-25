@@ -11,9 +11,9 @@ const entries=pickerEntries(products,p=>productDisplayName(p.id,'zh-CN')||p.name
 const ids=(query,opts={})=>groupEntries(entries,{query,...opts}).flatMap(g=>g.items.map(e=>e.id));
 const first=query=>ids(query)[0];
 
-test('the picker lists Chase, then Amex US, then the other MVP banks, never an archived one',()=>{
+test('the picker lists Chase, then Amex US, then the other MVP banks, and Amex CA is addable by hand',()=>{
  assert.deepEqual(PICKER_BANKS.slice(0,2),['Chase','Amex US']);
- assert.ok(!PICKER_BANKS.includes('Amex CA'));
+ assert.ok(PICKER_BANKS.includes('Amex CA'));
  const groups=groupEntries(entries).map(g=>g.bank);
  assert.deepEqual(groups,PICKER_BANKS.filter(b=>products.some(p=>p.bank===b)));
  assert.equal(groups.length,new Set(groups).size);
