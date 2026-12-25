@@ -30,7 +30,9 @@ Run by the agent before merging a PR that changes how the PWA behaves on an iPho
 iOS simulator, iOS <version>, <device>: <flow>: pass | fail | not_run - <one-line note>
 ```
 
-The PR merges only when every changed flow is `pass`, so auto-merge stays off until then. After a `fail`, fix it and check again. A session with no simulator writes `not_run`, leaves the PR open for one that has it, and does not merge. What the simulator cannot show at all (next lines) is listed as `not_run` and does not hold the merge.
+The PR merges only when every changed flow is `pass`, so auto-merge stays off until then. After a `fail`, fix it and check again. A session with no simulator writes `not_run`, leaves the PR open for one that has it, and does not merge. What the simulator cannot show at all (next lines) is listed as `not_run - simulator cannot: <bank app | Plaid from the Home Screen app | app-to-app | push | older Safari>` and does not hold the merge.
+
+The acceptance verifier enforces this for every `**Ready:** yes` PR (owner 2026-12-25): it decides from the changed files and lines whether the check applies, and neither verifies nor merges the PR while the record is missing, unreadable, `fail`, or `not_run` without that wording. It says so once in a PR comment. Writing the record in the PR body is enough; no new commit is needed. If the phone code changes after a record was accepted, run the check again and update the lines (put the short commit you tested in the note). An unattended session that cannot run it leaves `not_run`; the hourly dispatcher then runs the check.
 
 A pass is simulator evidence only. The simulator has no bank apps and shows one iOS version, and the local gateway has no https, without which the Home Screen app does not offer "Open Safari" for Plaid (`safariLink`). So bank app links, Plaid from the Home Screen app, app-to-app bank sign-in, push and older Safari layouts stay with the owner's device check below.
 
