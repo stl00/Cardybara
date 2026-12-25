@@ -115,3 +115,10 @@ test('a wallet in two currencies gets an answer for each and no currency field',
  assert.match(text(html.slice(html.indexOf('pc-elsewhere'))),/外币手续费/,'the fee is said');
  assert.ok(!said.includes('XXX'));assert.doesNotMatch(whole({cards:both}),/付款货币|请选择/);
 });
+
+test('the other currencies still show when the main one has no answer, and same-named cards say their region',async()=>{
+ const {result}=await load(),elsewhere=[{currency:'XXX',choice:{kind:'use-card',card:'Twin Card',cardRegion:'HK',earn:{rate:3,unit:'cashback-percent',isCash:true},percent:3,foreignFee:{status:'recorded',rate:0,applies:'yes'}}}];
+ const twins=['US','HK'].map(region=>({id:region,name:'Twin Card',bank:'Chase',region,currency:region==='US'?'USD':'HKD'}));
+ const said=text(result({r:{kind:'none'},cards:twins,hidden:false,elsewhere}));
+ assert.ok(said.includes('没有这类消费的规则'));assert.ok(said.includes('付其他外币：Twin Card (HK)'));
+});

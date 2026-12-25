@@ -96,3 +96,21 @@ test('a category limited to the US does not count when paid in another currency 
  const gold=card('amex-us-us-american-express-gold-card'),rate=currency=>chooseCard({category:'supermarket',currency},{cards:[gold],day:LATER}).rows[0]?.earn.rate;
  assert.equal(rate('USD'),4);assert.notEqual(rate('HKD'),4);
 });
+test('a foreign card\'s spend cap is counted: past it only the after-cap rate, so a large amount goes elsewhere',()=>{
+ const run=(amount,cards=[NO_FEE,HK],currency='USD')=>chooseCard({category:'online-retail',currency,amount},{cards,day:LATER});
+ assert.equal(run(100).choice.card,HK.name);assert.equal(run(100).choice.value,2.05);
+ for(const amount of [3000,10000]){
+  const r=run(amount),hk=row(r,HK);assert.equal(r.choice.card,NO_FEE.name,String(amount));
+  assert.ok(hk.valueAfterForeignFee<0);assert.ok(hk.earn.capExceeded);assert.ok(hk.reasons.includes('cap-exceeded'));
+  assert.equal(hk.netPercentAfterForeignFee,Math.round(hk.valueAfterForeignFee/amount*10000)/100);
+  assert.equal(quickChoice({category:'online-retail',currency:'USD',amount},{cards:[NO_FEE,HK],day:LATER}).others[0].percent,hk.netPercentAfterForeignFee);
+ }
+ // A cap that can't be converted (HKD to CAD) counts for nothing: only the after-cap rate is sure.
+ const ca=priced('amex-ca-ca-platinum-card','CAD'),cad=row(run(100,[{...NO_FEE,currency:'CAD',region:'CA'},ca,HK],'CAD'),HK);
+ assert.ok(cad.valueAfterForeignFee<0);
+});
+test('with no currency given, each option says its fee and what is left after it',()=>{
+ const r=chooseCard({category:'online-retail'},{cards:[NO_FEE,HK],day:LATER}),usd=r.choice.options.find(o=>o.currency==='USD');
+ assert.equal(usd.card,HK.name);assert.equal(usd.foreignFee.rate,1.95);assert.equal(usd.netPercentAfterForeignFee,2.05);
+ assert.match(r.foreignFeeNote,/unknown and not zero/);assert.match(renderChoiceAnswer(r,'刷哪张卡？'),/USD: Red Credit Card.*1\.95%.*2\.05%/);
+});

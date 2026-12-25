@@ -64,6 +64,8 @@ function changeText(c){
 }
 /** The held card a result row names; the engine names cards, the art needs the card. */
 const cardFor=(cards,name,region)=>cards.find(c=>c.name===name&&(!region||c.region===region))||cards.find(c=>c.name===name)||null;
+/** A card's name, with its region when the wallet holds a card of the same name from another one. */
+const nameOf=(cards,name,region)=>region&&cards.some(c=>c.name===name&&c.region&&c.region!==region)?`${name} (${region})`:name;
 /** A card's own product art at a fixed height, or a neutral tile with the bank's mark; never another card's art. */
 function ChoiceArt({card,height,size}){
  const [broken,setBroken]=useState(false),art=card?cardPresentation(card).art:null;
@@ -83,9 +85,9 @@ function caption(r,big,cash,hidden){
  if(!big)return r.earn?.nonCash?t('不是现金，未折算'):t('积分未估值');
  return cash?t('现金返现'):fromDefault?t('按默认估值折算'):t('按积分估值折算');
 }
-function Hero({r,card,hidden,onDetail,paying}){
+function Hero({r,card,label,hidden,onDetail,paying}){
  const cash=!!r.earn?.isCash,big=r.percent!=null?`${cash?'':APPROX}${percentText(r.percent)}`:null;
- const name=onDetail&&card?<button type="button" className="pc-card-name" onClick={()=>onDetail(card)} aria-label={t('查看 {0} 的详情',[r.card])}>{r.card}</button>:<span className="pc-card-name">{r.card}</span>;
+ const name=onDetail&&card?<button type="button" className="pc-card-name" onClick={()=>onDetail(card)} aria-label={t('查看 {0} 的详情',[label])}>{label}</button>:<span className="pc-card-name">{label}</span>;
  return <div className="pc-hero">
   <ChoiceArt key={card?.id||r.card} card={card} height={56} size="hero"/>
   <div className="pc-hero-main">
@@ -112,7 +114,7 @@ function RunnerUps({r,cards,hidden,breakEven}){
    const gap=r.kind==='use-card'?gapText(r,o,r.currency,hidden):null,even=breakEven.get(o.card);
    return <li key={i} className="pc-other">
     <ChoiceArt key={o.card} card={cardFor(cards,o.card,o.cardRegion)} height={28} size="row"/>
-    <span className="pc-other-main"><span className="pc-other-name">{o.card}</span><Text type="secondary" className="pc-other-rule" title={withFee(ruleText(o),o.foreignFee)}>{withFee(ruleText(o),o.foreignFee)}</Text></span>
+    <span className="pc-other-main"><span className="pc-other-name">{nameOf(cards,o.card,o.cardRegion)}</span><Text type="secondary" className="pc-other-rule" title={withFee(ruleText(o),o.foreignFee)}>{withFee(ruleText(o),o.foreignFee)}</Text></span>
     <span className="pc-other-return">{o.percent!=null?<span className="pc-other-percent">{`${o.isCash?'':APPROX}${percentText(o.percent)}`}</span>:null}{gap?<Text type="secondary" className="pc-other-gap">{gap}</Text>:even!=null&&r.kind==='use-card'?<Text type="secondary" className="pc-other-gap">{t('每点估值超过 {0} 分时更划算',[even])}</Text>:null}</span>
    </li>;
   })}</ul>
@@ -125,7 +127,7 @@ function Elsewhere({list,cards}){
   <Text type="secondary" className="pc-section-label">{t('换一种货币付款')}</Text>
   <ul>{list.map(({currency,choice:c})=><li key={currency} className="pc-other">
    <ChoiceArt key={c.card} card={cardFor(cards,c.card,c.cardRegion)} height={28} size="row"/>
-   <span className="pc-other-main"><span className="pc-other-name">{t('{0}：{1}',[payingText(currency),c.card])}</span><Text type="secondary" className="pc-other-rule" title={withFee(ruleText(c.earn),c.foreignFee)}>{withFee(ruleText(c.earn),c.foreignFee)}</Text></span>
+   <span className="pc-other-main"><span className="pc-other-name">{t('{0}：{1}',[payingText(currency),nameOf(cards,c.card,c.cardRegion)])}</span><Text type="secondary" className="pc-other-rule" title={withFee(ruleText(c.earn),c.foreignFee)}>{withFee(ruleText(c.earn),c.foreignFee)}</Text></span>
    <span className="pc-other-return">{c.percent!=null?<span className="pc-other-percent">{`${c.earn?.isCash?'':APPROX}${percentText(c.percent)}`}</span>:null}</span>
   </li>)}</ul>
  </div>;
@@ -150,10 +152,10 @@ function Why({r,onSettings}){
 }
 /** The result as drawn for one quickChoice answer; exported for the render test. */
 export function ChoiceResult({r,cards,hidden,onDetail,onSettings,paying=null,elsewhere=[]}){
- if(r.kind==='none')return <div className="pc-empty"><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<><Text>{t('你持有的卡里，没有这类消费的规则。')}</Text><InfoTip title={t('换个类别试试，或在卡片详情里确认卡种。')}/></>}/></div>;
+ if(r.kind==='none')return <><div className="pc-empty"><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<><Text>{t('你持有的卡里，没有这类消费的规则。')}</Text><InfoTip title={t('换个类别试试，或在卡片详情里确认卡种。')}/></>}/></div><Elsewhere list={elsewhere} cards={cards}/></>;
  const breakEven=new Map(r.points.filter(p=>p.breakEvenCentsPerPoint!=null).map(p=>[p.card,p.breakEvenCentsPerPoint]));
  return <>
-  {r.kind==='use-card'?<Hero r={r} card={cardFor(cards,r.card,r.cardRegion)} hidden={hidden} onDetail={onDetail} paying={paying}/>:<div className="pc-notice"><Text>{t('这笔没有现金返现卡可比；积分卡之间要看你给每点的估值，可在设置的积分估值里填写。')}</Text>{onSettings&&<Button type="link" size="small" onClick={onSettings}>{t('调整积分估值')}</Button>}</div>}
+  {r.kind==='use-card'?<Hero r={r} card={cardFor(cards,r.card,r.cardRegion)} label={nameOf(cards,r.card,r.cardRegion)} hidden={hidden} onDetail={onDetail} paying={paying}/>:<div className="pc-notice"><Text>{t('这笔没有现金返现卡可比；积分卡之间要看你给每点的估值，可在设置的积分估值里填写。')}</Text>{onSettings&&<Button type="link" size="small" onClick={onSettings}>{t('调整积分估值')}</Button>}</div>}
   <RunnerUps r={r} cards={cards} hidden={hidden} breakEven={breakEven}/>
   <Elsewhere list={elsewhere} cards={cards}/>
   <Why r={r} onSettings={onSettings}/>
@@ -183,7 +185,7 @@ export default function PurchaseChooser({cards,hidden=false,onAsk,onDetail,onSet
  // Named only when the wallet bills in more than one currency; otherwise there is nothing to tell apart.
  const paying=elsewhere.some(e=>e.currency!==OTHER_CURRENCY)?currency:null;
  const amountField=<NumberInput aria-label={t('金额（选填）')} placeholder={t('金额（选填）')} min={0} inputMode="decimal" value={amount} onChange={v=>setAmount(v??null)} prefix={currency?<Text type="secondary">{symbolOf(currency)}</Text>:undefined} className="pc-amount"/>;
- const summary=result?.kind==='use-card'?t('建议用 {0}',[result.card])+(result.percent!=null?' · '+percentText(result.percent):''):result?.kind==='none'?t('你持有的卡里，没有这类消费的规则。'):result?.kind==='points-depends'?t('这笔没有现金返现卡可比；积分卡之间要看你给每点的估值，可在设置的积分估值里填写。'):'';
+ const summary=result?.kind==='use-card'?t('建议用 {0}',[nameOf(cards,result.card,result.cardRegion)])+(result.percent!=null?' · '+percentText(result.percent):''):result?.kind==='none'?t('你持有的卡里，没有这类消费的规则。'):result?.kind==='points-depends'?t('这笔没有现金返现卡可比；积分卡之间要看你给每点的估值，可在设置的积分估值里填写。'):'';
  return <Card className="purchase-chooser" title={t('这笔消费，用哪张卡？')} extra={onAsk&&<Button type="link" icon={<MessageOutlined/>} onClick={onAsk}>{t('问卡疲扒拉')}</Button>}>
   <CategoryChips value={category} onChange={setCategory}/>
   <button type="button" className="pc-details-toggle" aria-expanded={details} onClick={()=>setDetails(!details)}>{details?t('收起'):t('补充金额和商户')}{details?<UpOutlined aria-hidden="true"/>:<DownOutlined aria-hidden="true"/>}</button>

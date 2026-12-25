@@ -99,7 +99,7 @@ test('a foreign purchase keeps the fee unknown and compares rates, not converted
  assert.equal(chooseCard({category:'other',amount:100,currency:'USD',country:'JP'},{...wallet,cards:[atmos]}).rows[0].earn.rate,3);
  // No base rate is recorded for this card, so at home it says so rather than guessing one.
  assert.equal(chooseCard({category:'other',amount:100,currency:'USD',country:'US'},{...wallet,cards:[atmos]}).excluded[0].reason,'no-rule-for-this-purchase');
- const home=pick(usDining);assert.ok(home.rows.every(x=>x.currency==='USD'));assert.ok(home.otherCurrencyCards.length>0);assert.ok(home.otherCurrencyCards.every(c=>c.currency!=='USD'&&c.reason==='different-billing-currency-so-not-compared'));
+ const home=pick(usDining);assert.ok(home.rows.every(x=>x.currency==='USD'));assert.ok(home.otherCurrencyCards.length>0);assert.ok(home.otherCurrencyCards.every(c=>c.currency!=='USD'&&c.reason==='foreign-fee-unknown-or-unconfirmed-so-not-compared'));
  const hk=pick({category:'dining',amount:100,currency:'HKD',country:'HK'});assert.ok(hk.rows.every(x=>x.currency==='HKD'));assert.ok(!hk.rows.some(x=>x.card==='American Express Gold Card'));
 });
 test('points are never priced without a stated value, and a stated value can win',()=>{

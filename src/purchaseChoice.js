@@ -38,6 +38,7 @@ const round2=n=>Math.round(n*100)/100;
  */
 export function effectivePercent(row,amount){
  const earn=row?.earn;if(!earn)return null;
+ if(row.valueAfterForeignFee!=null)return row.netPercentAfterForeignFee;
  const cents=earn.isCash?null:row.centsPerPoint??null;
  if(!earn.isCash&&cents==null)return null;
  if(earn.capExceeded&&earn.reward!=null&&Number.isFinite(amount)&&amount>0)return round2((earn.isCash?earn.reward:earn.reward*cents/100)/amount*100);

@@ -203,15 +203,29 @@ function valueOf(row,values){
 }
 /** The fee a row is sure to be charged, in percent; null when there is none to subtract or it is not known. */
 export const chargedFee=row=>row.foreignFee?.applies==='yes'?row.foreignFee.rate:null;
+// The Hong Kong dollar is held between 7.75 and 7.85 to the US dollar, so a cap converts to an amount surely within it.
+// No other pair has a fixed rate here: null.
+function capFloor(cap,cardCurrency,currency){
+ const from=cap.currency||cardCurrency;
+ return from===currency?cap.amount:from==='HKD'&&currency==='USD'?cap.amount/7.85:from==='USD'&&currency==='HKD'?cap.amount*7.75:null;
+}
 /**
  * A card billed in another currency beside home cards: its reward is a share of spend, so what is left after its own
- * foreign transaction fee is that share of the stated amount. No exchange rate is needed or assumed.
+ * foreign transaction fee is that share of the stated amount. Past a spend cap, and for the whole amount when the cap
+ * can't be converted, only the after-cap rate counts (none recorded: nothing), so a capped rate is never overstated.
  */
 function netOfFee(s,{amount,currency}){
- const percent=s.row.earn.isCash?s.row.earn.rate:s.valuedRate;
- if(percent==null||!currency||!Number.isFinite(amount))return s;
- const value=round2((percent-chargedFee(s.row))*amount/100);
- return {...s,value,foreignValue:value};
+ const earn=s.row.earn,percent=earn.isCash?earn.rate:s.valuedRate;
+ if(percent==null||!currency||!Number.isFinite(amount)||amount<=0)return s;
+ let reward=percent*amount/100,row=s.row;
+ if(earn.cap){
+  const limit=capFloor(earn.cap,row.currency,currency),within=Math.min(amount,limit??0);
+  const after=earn.afterCapRate==null?0:percent*effectiveRate({unit:earn.unit,multiplier:earn.afterCapRate})/effectiveRate({unit:earn.unit,multiplier:earn.rate});
+  reward=(percent*within+after*(amount-within))/100;
+  if(limit!=null&&amount>limit)row={...row,earn:{...earn,capExceeded:true},reasons:[...new Set([...row.reasons,'cap-exceeded'])]};
+ }
+ const value=round2(reward-chargedFee(row)*amount/100);
+ return {...s,row,value,foreignValue:value,foreignPercent:round2(value/amount*100)};
 }
 function compare(rows,values,purchase){
  // A card billed in another currency joins the home cards once its fee is recorded and sure to be charged (or none).
@@ -295,8 +309,8 @@ export function chooseCard(raw,{cards,events=[],day,pointValues=[],marketDefault
  // With cards billed in several currencies and no place or currency given, each currency is its own answer.
  const currencies=[...new Set(cards.filter(c=>matchCardProduct(c).status==='matched').map(c=>c.currency))];
  if(!purchase.country&&!purchase.currency&&currencies.length>1){
-  const options=currencies.map(currency=>{const d=decide({...purchase,currency,amount:null},context,values),lead=whoLeads(d);return {currency,card:lead?.card||null,rate:lead?.earn.rate??null,unit:lead?.earn.unit||null,...(d.lead?.valued?{pointValue:d.lead.pointValue}:{})};});
-  return {tool:'choose_card',today:day,purchase,assumptions:[...assumptions,'purchase-currency-not-given'],choice:{kind:'depends-on-currency',options},...(options.some(o=>o.pointValue)?{pointValues:options.filter(o=>o.pointValue).map(o=>o.pointValue),pointValueNote:POINT_VALUE_NOTE}:{}),rows:[],totalRows:0,otherCurrencyCards:[],pointsAlternatives:[],couldChange:[],excluded:[],unclassifiedRules:[],limits:'Cards bill in different currencies and the purchase currency was not given. Give the card and earning rate for each currency with a result, then ask where or in which currency the user is paying. Do not apply the stated amount to any currency or calculate total rewards.'};
+  const options=currencies.map(currency=>{const d=decide({...purchase,currency,amount:null},context,values),lead=whoLeads(d);const net=lead?netAfterFee(lead,d.lead.valuedRate):null;return {currency,card:lead?.card||null,cardRegion:lead?.cardRegion||null,rate:lead?.earn.rate??null,unit:lead?.earn.unit||null,...(lead?.foreignFee?{foreignFee:lead.foreignFee}:{}),...(net!=null?{netPercentAfterForeignFee:net}:{}),...(d.lead?.valued?{pointValue:d.lead.pointValue}:{})};});
+  return {tool:'choose_card',today:day,purchase,assumptions:[...assumptions,'purchase-currency-not-given'],choice:{kind:'depends-on-currency',options},...(options.some(o=>o.pointValue)?{pointValues:options.filter(o=>o.pointValue).map(o=>o.pointValue),pointValueNote:POINT_VALUE_NOTE}:{}),...(options.some(o=>o.foreignFee)?{foreignFeeNote:FOREIGN_FEE_NOTE}:{}),rows:[],totalRows:0,otherCurrencyCards:[],pointsAlternatives:[],couldChange:[],excluded:[],unclassifiedRules:[],limits:'Cards bill in different currencies and the purchase currency was not given. Give the card and earning rate for each currency with a result, and with it the foreignFee and netPercentAfterForeignFee when present (status unknown: say the fee is unknown), then ask where or in which currency the user is paying. Do not apply the stated amount to any currency or calculate total rewards.'};
  }
  const main=decide(purchase,context,values);
  const lead=whoLeads(main),leadValue=main.lead?.value??null,couldChange=[];
@@ -315,7 +329,7 @@ export function chooseCard(raw,{cards,events=[],day,pointValues=[],marketDefault
  if(lead&&lead.reasons.includes('merchant-coding-not-guaranteed')){
   const fallback=decide({...purchase,category:'other',merchant:null},context,values);
   const other=whoLeads(fallback);
-  if(other&&other.card!==lead.card)couldChange.push({kind:'if-coded-differently',card:other.card,cardRegion:other.cardRegion});
+  if(other&&(other.card!==lead.card||other.cardRegion!==lead.cardRegion))couldChange.push({kind:'if-coded-differently',card:other.card,cardRegion:other.cardRegion});
  }
  if(lead?.foreignFee?.status==='unknown')couldChange.push({kind:'foreign-fee-unknown',card:lead.card});
  else if(lead?.foreignFee){
@@ -349,11 +363,11 @@ export function chooseCard(raw,{cards,events=[],day,pointValues=[],marketDefault
  const used=new Map();for(const s of main.sorted)if(s.valued)used.set(s.pointValue.programme+'|'+s.pointValue.basis,s.pointValue);
  return {
   tool:'choose_card',today:day,purchase,assumptions,choice,
-  rows:main.sorted.slice(0,MAX_ROWS).map(s=>({...publicRow(s.row),...(netAfterFee(s.row,s.valuedRate)!=null?{netPercentAfterForeignFee:netAfterFee(s.row,s.valuedRate)}:{}),...(s.foreignValue!=null?{valueAfterForeignFee:s.foreignValue}:{}),...(s.valued?{valueAtPointValue:s.value,centsPerPoint:s.centsPerPoint,pointValue:s.pointValue,...(s.valuedRate!=null?{percentAtPointValue:round2(s.valuedRate)}:{})}:{})})),totalRows:main.sorted.length,
+  rows:main.sorted.slice(0,MAX_ROWS).map(s=>({...publicRow(s.row),...((s.foreignPercent??netAfterFee(s.row,s.valuedRate))!=null?{netPercentAfterForeignFee:s.foreignPercent??netAfterFee(s.row,s.valuedRate)}:{}),...(s.foreignValue!=null?{valueAfterForeignFee:s.foreignValue}:{}),...(s.valued?{valueAtPointValue:s.value,centsPerPoint:s.centsPerPoint,pointValue:s.pointValue,...(s.valuedRate!=null?{percentAtPointValue:round2(s.valuedRate)}:{})}:{})})),totalRows:main.sorted.length,
   ...(used.size?{pointValues:[...used.values()],pointValueNote:POINT_VALUE_NOTE}:{}),
   ...(main.sorted.some(s=>s.row.earn.nonCash)?{nonCashNote:NON_CASH_NOTE}:{}),
   ...(main.sorted.some(s=>s.row.foreignFee)?{foreignFeeNote:FOREIGN_FEE_NOTE}:{}),
-  otherCurrencyCards:main.outside.map(r=>({card:r.card,cardRegion:r.cardRegion,currency:r.currency,rate:r.earn.rate,unit:r.earn.unit,reason:'different-billing-currency-so-not-compared'})),
+  otherCurrencyCards:main.outside.map(r=>({card:r.card,cardRegion:r.cardRegion,currency:r.currency,rate:r.earn.rate,unit:r.earn.unit,reason:'foreign-fee-unknown-or-unconfirmed-so-not-compared'})),
   pointsAlternatives:pointsAlternatives.slice(0,MAX_ROWS),couldChange:couldChange.slice(0,20),excluded:main.excluded,...(main.excluded.some(e=>e.reason==='product-unmatched')?{excludedNote:UNMATCHED_NOTE}:{}),unclassifiedRules:main.unclassified,
   limits:'Merchant coding, network acceptance, remaining caps and enrollment are not known. Foreign transaction fees are recorded for some cards only (foreignFee on a row): for a card without one the fee is unknown and not zero, and merchant, ATM or currency-conversion charges are not included. Offers are not included. Never a global best: this compares held cards on recorded rules.'
  };
