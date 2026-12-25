@@ -92,6 +92,10 @@ test('an installed web app moves from build A to build B: notice on the open pag
       assert.match(notice.text, /新版本已就绪，重新加载即可使用。/);
       assert.equal(notice.role, 'status', 'a quiet, non-blocking notice');
       assert.ok(notice.l >= 0 && notice.r <= 375 && notice.t >= 0, `the notice is on screen (${notice.l}..${notice.r})`);
+      // A language switched in the header reaches the notice that is already on screen.
+      const switched = async (lang, want) => { await c.evaluate(`document.documentElement.lang='${lang}'`); await c.until(`document.getElementById('cardybara-update').innerText.includes(${JSON.stringify(want)})`, `the notice in ${lang}`); };
+      await switched('en-US', 'A new version is ready.');
+      await switched('zh-CN', '新版本已就绪');
       // The controller changes as B starts activating, before its activate step has deleted the old caches.
       await cachesBecome([B.cache], 'B\'s worker deleted A\'s cache');
       const audit = await c.audit();

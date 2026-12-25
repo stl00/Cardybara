@@ -185,7 +185,7 @@ test('the audit fails on a loose Content-Security-Policy', () => {
 });
 
 // #767: a new worker takes over an open page. Plain stubs for the page, its document and its service worker container.
-function updateStage({controller = {id: 'A'}, hidden = false, language = null} = {}) {
+function updateStage({controller = {id: 'A'}, hidden = false, language = null, languages = ['zh-CN']} = {}) {
   const on = target => { const l = {}; target.addEventListener = (t, f) => { (l[t] ??= []).push(f); }; target.fire = (t, e = {}) => (l[t] || []).forEach(f => f(e)); return target; };
   const el = tag => { const e = {tagName: tag.toUpperCase(), children: [], attrs: {}, listeners: {}, style: {}, setAttribute(k, v) { e.attrs[k] = v; }, getAttribute: k => e.attrs[k], append(...c) { e.children.push(...c); }, appendChild(c) { e.children.push(c); return c; }, addEventListener(t, f) { e.listeners[t] = f; }}; return e; };
   const body = el('body'), head = el('head');
@@ -196,7 +196,7 @@ function updateStage({controller = {id: 'A'}, hidden = false, language = null} =
   const win = on({});
   const store = {getItem: k => k === 'cardybara-language' ? language : null};
   const stage = {doc, sw, win, reloads: 0, events: []};
-  shell.watchForUpdates({nav: {serviceWorker: sw}, doc, win, store, reload: () => { stage.reloads++; }, onUpdate: e => stage.events.push(e)});
+  shell.watchForUpdates({nav: {serviceWorker: sw, languages}, doc, win, store, reload: () => { stage.reloads++; }, onUpdate: e => stage.events.push(e)});
   stage.notice = () => doc.getElementById(shell.UPDATE_NOTICE_ID);
   stage.takeOver = () => { sw.controller = {id: 'B'}; sw.fire('controllerchange'); };
   return stage;
@@ -223,6 +223,18 @@ test('the notice is translated', () => {
     assert.equal(s.notice().children[0].textContent, text, language);
     assert.equal(s.notice().children[1].textContent, button, language);
   }
+});
+
+test('with no saved language the notice follows the browser, like the wallet', () => {
+  for (const [languages, text] of [[['en-US', 'zh-CN'], 'A new version is ready. Reload to use it.'], [['zh-Hant-HK'], '新版本已就緒，重新載入即可使用。'], [['zh-CN', 'en'], '新版本已就绪，重新加载即可使用。']]) {
+    const s = updateStage({languages});
+    s.takeOver();
+    assert.equal(s.notice().children[0].textContent, text, languages[0]);
+  }
+  const saved = updateStage({language: 'zh-CN', languages: ['en-US']});
+  saved.takeOver();
+  assert.equal(saved.notice().children[0].textContent, '新版本已就绪，重新加载即可使用。', 'a saved language wins');
+  assert.equal(shell.noticeLanguage({getItem() { throw Error('blocked'); }}, ['en-GB']), 'en-US', 'blocked storage still follows the browser');
 });
 
 test('a first install is not an update', () => {
