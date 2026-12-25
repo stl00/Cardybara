@@ -445,6 +445,11 @@ export const tripCashCases=[
 // #277: cycle questions the credit tool must answer from the user's own data. Each case is a tool result plus the code-written fallback answer in the question's language.
 const GE='rule.chase-us-sapphire-reserve.global-entry';
 const fourYearMark=(productId,ruleId,usedOn)=>({schema:1,id:[ruleId,usedOn,'used'].join('-'),key:JSON.stringify([cardFor(productId).id,ruleId,'four-year']),status:'used',usedOn,at:'2026-10-20T00:00:00.000Z',revisionId:null});
+// #1415: a use-counted credit's mark (uses recorded this cycle) and a one-off credit's mark, shaped as the wallet stores them. Synthetic.
+const ATMOS='boa-us-atmos-rewards-summit-visa-infinite',ATMOS_LOUNGE='rule.'+ATMOS+'.lounge';
+const BOUNDLESS='chase-us-marriott-bonvoy-boundless-credit-card',BOUNDLESS_AIR='rule.'+BOUNDLESS+'.airline-credit';
+export const oneOffMark=(productId,ruleId,status,extra={})=>{const card=cardFor(productId),revisionId=profileForCard(card).benefits.find(b=>b.knowledgeRuleId===ruleId).revisionId;return {schema:1,id:[ruleId,'one-off',status].join('-'),key:JSON.stringify([card.id,ruleId,'one-off']),status,at:'2026-10-20T00:00:00.000Z',revisionId,...extra};};
+export const creditUseIds={ATMOS,ATMOS_LOUNGE,BOUNDLESS,BOUNDLESS_AIR};
 const titled=(r,group,part)=>(r.groups[group]||[]).filter(i=>i.title.includes(part));
 export const cycleCases=[
  {id:'cycle-month-left-en',question:'What credits do I have left this month on my Gold?',args:{cardName:'American Express Gold'},check:r=>{const i=titled(r,'unknownStatus','每月餐饮')[0];return i?.periodType==='calendar-month'&&i.cycle.end==='2026-10-31'&&i.resetsOn==='2026-11-01'&&i.status==='unknown';},answer:/resets 2026-11-01/},
@@ -458,6 +463,11 @@ export const cycleCases=[
  {id:'cycle-global-entry-no-record-hans',question:'我的 Sapphire Reserve 的 Global Entry credit 什么时候能再用？',args:{cardName:'Sapphire Reserve'},check:r=>{const i=titled(r,'cycleUnknown','Global Entry')[0];return i?.reason==='last-use-date-unknown'&&i.fourYear.lastUsedOn===null&&i.fourYear.nextEligible===null&&/Ask the user/.test(i.nextStep);},answer:/上次使用日期未知/},
  {id:'cycle-global-entry-used-en',question:'When can I use my Sapphire Reserve Global Entry credit again?',args:{cardName:'Sapphire Reserve'},events:[fourYearMark(CSR,GE,'2023-05-10')],check:r=>{const i=titled(r,'cycleUnknown','Global Entry')[0];return i?.fourYear.lastUsedOn==='2023-05-10'&&i.fourYear.nextEligible==='2027-05-10';},answer:/next eligible 2027-05-10/},
  {id:'cycle-global-entry-used-hant',question:'我的 Sapphire Reserve 的 Global Entry credit 什麼時候可以再用？',args:{cardName:'Sapphire Reserve'},events:[fourYearMark(CSR,GE,'2023-05-10')],check:r=>titled(r,'cycleUnknown','Global Entry')[0]?.fourYear.nextEligible==='2027-05-10',answer:/下次可用 2027-05-10/},
+ // #1415: uses recorded and one-off marks, read on 2026-12-24 (the Atmos lounge pass is 2 per calendar quarter by then). Synthetic marks.
+ {id:'cycle-uses-left-en',question:'How many Atmos lounge passes do I have left this quarter?',args:{cardName:'Atmos Rewards Summit'},day:'2026-12-24',events:[creditMark(ATMOS,ATMOS_LOUNGE,'2026-10-01','2026-12-31','partial',{uses:1})],check:r=>{const i=titled(r,'markedUnused','Lounge')[0];return i?.uses===2&&i.usesRecorded===1&&i.usesLeft===1&&i.cycle.end==='2026-12-31';},answer:/1 of 2 uses recorded/},
+ {id:'cycle-uses-no-mark-hans',question:'我的 Atmos Summit 这个季度还剩几次 Lounge 通行券？',args:{cardName:'Atmos Rewards Summit'},day:'2026-12-24',check:r=>{const i=titled(r,'unknownStatus','Lounge')[0];return i?.uses===2&&i.usesRecorded===null&&i.usesLeft===null&&i.status==='unknown';},answer:/每周期 2 次，已用次数未记录/},
+ {id:'cycle-oneoff-used-not-offered-hant',question:'我的 Marriott Boundless 航空消費抵扣還能用嗎？',args:{cardName:'Marriott Bonvoy Boundless'},cards:true,day:'2026-12-24',events:[oneOffMark(BOUNDLESS,BOUNDLESS_AIR,'used')],check:r=>{const i=titled(r,'markedUsed','航空')[0];return i?.status==='used'&&i.cycle===null&&!i.lockedUntilSpend&&!titled(r,'cycleUnknown','航空').length;},answer:/你標記為已用或本期不用/},
+ {id:'cycle-oneoff-locked-not-available-en',question:'Is my Marriott Boundless airline credit available to use?',args:{cardName:'Marriott Bonvoy Boundless'},cards:true,day:'2026-12-24',check:r=>{const i=titled(r,'cycleUnknown','航空')[0];return i?.lockedUntilSpend===true&&i.status==='unknown'&&!!r.lockedMeaning;},answer:/locked until the spend threshold is met/},
 ];
 // #288: how much a card's credits returned this year, from the per-card ledger. Synthetic Sapphire Reserve (fee date Aug 1)
 // read on the context day 2026-10-29. Hand-worked: card year 2026-08-01..2027-07-31 used 300 (travel) + 10 (Lyft Sep) + 4 (Lyft Oct, partial) = 314;
