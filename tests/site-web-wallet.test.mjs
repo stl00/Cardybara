@@ -44,3 +44,22 @@ test('the beta section says which channel to pick in both languages and keeps th
   assert.match(beta,/Add it to your Home Screen/);
   assert.doesNotMatch(beta,/invite code[^.]*(required|needed to join)/i);
 });
+
+// The "no analytics" claim names the read-health report exception (stl00/Cardybara#1150, PRIVACY.md "Read-health reports").
+test('site and share templates name the read-health exception beside the no-analytics claim',async()=>{
+  for(const[lang,hide,needle]of[['zh','en','读取健康报告'],['en','zh','read-health report']]){
+    const v=view(source,hide);
+    const i=v.indexOf(needle);
+    assert.ok(i>=0,lang+' site line names the read-health report');
+    const line=v.slice(Math.max(0,i-200),i+300);
+    assert.match(line,lang==='zh'?/关闭/:/turn (it )?off/,lang+' says it can be switched off');
+    assert.match(line,lang==='zh'?/不含卡号和金额/:/no card numbers or amounts/,lang+' says what is not sent');
+  }
+  assert.match(source,/This website itself uses no cookies, analytics or forms/);
+  assert.match(source,/这个网站本身也不用 cookie、统计或表单/);
+  for(const f of['carousel-4','square']){
+    const t=await readFile(new URL(`../site/share/templates/${f}.html`,import.meta.url),'utf8');
+    assert.match(t,/读取健康报告/,f+' names the exception');
+    assert.match(t,/可关闭/,f+' says it can be switched off');
+  }
+});
