@@ -98,9 +98,9 @@ export const SCREENS = [
     baseline: {tagsPerRow: 4, buttonsPerRow: 2, alerts: 1, paragraphs: 0, buttons: 5, primaries: 2, unnamed: 0},
   },
   {
-    id: 'drawer', label: 'Card drawer', mode: 'enforce', within: '.ant-drawer-open .ant-drawer-section', rowButtonExclude: '.more-menu-trigger', buttonExclude: CREDIT_ROWS,
-    budget: {buttons: 4, tags: 2, alerts: 0, paragraphs: 1, primaries: 1, unnamed: 0},
-    baseline: {buttons: 7, tags: 6, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
+    id: 'drawer', label: 'Card drawer', mode: 'enforce', within: '.ant-drawer-open .ant-drawer-section', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', buttonExclude: CREDIT_ROWS,
+    budget: {buttonsPerRow: 1, buttons: 4, tags: 2, alerts: 0, paragraphs: 1, primaries: 1, unnamed: 0},
+    baseline: {buttonsPerRow: 0, buttons: 7, tags: 6, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
   },
   {
     id: 'credits', label: 'Credits', mode: 'enforce', within: '.app-content', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', buttonExclude: CREDIT_ROWS, filters: '.credit-filters [role="group"]', paragraphExclude: CREDIT_DATA,
@@ -178,9 +178,9 @@ export const SCREENS = [
     mustNotShow: noProvenance('.wallet-card'),
   },
   {
-    id: 'drawer-busy', label: 'Card drawer, busy (overdue card)', mode: 'enforce', within: '.ant-drawer-open .ant-drawer-section', rowButtonExclude: '.more-menu-trigger', buttonExclude: CREDIT_ROWS,
-    budget: {buttons: 4, tags: 2, alerts: 0, paragraphs: 1, primaries: 1, unnamed: 0},
-    baseline: {buttons: 2, tags: 1, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
+    id: 'drawer-busy', label: 'Card drawer, busy (overdue card)', mode: 'enforce', within: '.ant-drawer-open .ant-drawer-section', rows: '.credit-row', rowButtonExclude: '.more-menu-trigger', buttonExclude: CREDIT_ROWS,
+    budget: {buttonsPerRow: 1, buttons: 4, tags: 2, alerts: 0, paragraphs: 1, primaries: 1, unnamed: 0},
+    baseline: {buttonsPerRow: 0, buttons: 2, tags: 1, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
     mustNotShow: DATA_SOURCE_CLOSED,
   },
   {
@@ -209,7 +209,7 @@ SCREENS.push(
     baseline: {alerts: 0, paragraphs: 3, buttons: 8, primaries: 3, tagsPerRow: 3, unnamed: 0}},
   extension('overview', 'enforce', {buttons: 15, tags: 4, alerts: 1, paragraphs: 1, primaries: 2, unnamed: 0}),
   extension('wallet', 'enforce', {tagsPerRow: 1, buttonsPerRow: 0, alerts: 0, paragraphs: 0, buttons: 5, primaries: 1, unnamed: 0}),
-  extension('drawer', 'enforce', {buttons: 3, tags: 0, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0}),
+  extension('drawer', 'enforce', {buttonsPerRow: 0, buttons: 3, tags: 0, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0}),
   extension('credits', 'enforce', {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 5, buttons: 6, primaries: 1, unnamed: 0}),
   extension('rewards', 'enforce', {paragraphs: 0, alerts: 0, buttons: 2, primaries: 0, unnamed: 1}),
   extension('advisor', 'enforce', {alerts: 0, paragraphs: 1, buttons: 7, primaries: 1, filterRows: 0, unnamed: 0}),
@@ -225,7 +225,7 @@ for (const [id, rows] of [['ext-overview', '.payment-row'], ['ext-wallet', '.wal
 const ZH_BASELINE = {
   overview: {buttons: 7, tags: 2, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
   wallet: {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 4, primaries: 1, unnamed: 0},
-  drawer: {buttons: 2, tags: 0, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
+  drawer: {buttonsPerRow: 0, buttons: 2, tags: 0, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
   credits: {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 0, buttons: 1, primaries: 0, unnamed: 0},
   ledger: {buttons: 0, tags: 0, alerts: 0, paragraphs: 0, primaries: 0, unnamed: 0},
   rewards: {paragraphs: 0, alerts: 0, buttons: 1, primaries: 0, unnamed: 0},
@@ -238,7 +238,7 @@ const ZH_BASELINE = {
   account: {alerts: 0, paragraphs: 1, buttons: 5, primaries: 0, unnamed: 0},
   'overview-busy': {buttons: 6, tags: 2, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
   'wallet-busy': {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 4, primaries: 1, unnamed: 0},
-  'drawer-busy': {buttons: 2, tags: 1, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
+  'drawer-busy': {buttonsPerRow: 0, buttons: 2, tags: 1, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
   'credits-busy': {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 0, buttons: 1, primaries: 0, unnamed: 0},
   'ledger-busy': {buttons: 0, tags: 0, alerts: 0, paragraphs: 0, primaries: 0, unnamed: 0},
 };
@@ -256,7 +256,7 @@ const desktop = (route, baseline, mode = 'enforce') => {
 SCREENS.push(
   desktop('overview', {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0}),
   desktop('wallet', {tagsPerRow: 1, buttonsPerRow: 0, alerts: 1, paragraphs: 0, buttons: 5, primaries: 1, unnamed: 0}),
-  desktop('drawer', {buttons: 3, tags: 0, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0}),
+  desktop('drawer', {buttonsPerRow: 0, buttons: 3, tags: 0, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0}),
   desktop('credits', {tagsPerRow: 1, buttonsPerRow: 1, filterRows: 1, alerts: 0, paragraphs: 1, buttons: 4, primaries: 1, unnamed: 0}),
   desktop('ledger', {buttons: 0, tags: 0, alerts: 0, paragraphs: 0, primaries: 0, unnamed: 0}),
   desktop('rewards', {paragraphs: 0, alerts: 0, buttons: 2, primaries: 0, unnamed: 0}),
