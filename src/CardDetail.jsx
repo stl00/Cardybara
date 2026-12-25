@@ -10,7 +10,7 @@ import CardFacts from './CardFacts.jsx';
 import {useCostLedger} from './CostTrackingUI.jsx';
 import {cardFacts} from './cardFacts.js';
 import {PlaidAddedBanner} from './PlaidLanding.jsx';
-import {CardBenefitList,CardFeeSection,CardLedgerSection,CreditManager,useCardBenefitSummary} from './PersonalWallet.jsx';
+import {CardBenefitList,CardReferenceNotes,CardFeeSection,CardLedgerSection,CreditManager,useCardBenefitSummary} from './PersonalWallet.jsx';
 import {usePaymentMarks} from './PaymentAssistant.jsx';
 import {balanceStale,paymentItem} from './paymentStates.js';
 import {cardDue,latestDueField,latestNoPayment,supersededByNoPayment} from './agentData.js';
@@ -105,13 +105,11 @@ export default function CardDetail({onReopen,card,cards,urls,hidden=false,amount
  const feeSummary=card.feeDate?t('年费日 {0}',[feeDateText(card.feeDate)]):anniversaryCredits(card).length?t('填年费日，周年福利才能算周期'):cardFacts(card).fee?.amount===0?t('无年费'):t('年费日未设置');
  const items=[
   section('type',t('卡种'),typeSummary,<CardProductPicker card={card} ask={askType} onAnswered={onAnswered}/>),
-  ...(summary?[section('credits',t('本期 Credit'),summary.credits,<CreditManager cards={[card]} compact hidden={hidden}/>)]:[]),
   section('fee',t('年费与持卡年度'),feeSummary,<CardFeeSection card={card} hidden={hidden}/>),
   ...(summary?[
    section('ledger',t('Credit 账本'),t('按持卡年度或日历年查看'),<CardLedgerSection card={card} hidden={hidden} onSetFeeDate={onSetFeeDate}/>),
-   section('benefits',t('这张卡能用什么'),summary.benefits,<CardBenefitList profile={summary.profile}/>),
   ]:[]),
-  section('source',t('数据来源'),card.balance==null?t('各项读取日期和卡面说明'):t('余额 {0} · {1}',[amount(card.balance,card.currency),fieldDate(card,'balance')]),<CardReadings card={card} amount={amount} fieldDate={fieldDate}/>,'card-data-source'),
+  section('source',t('数据来源'),card.balance==null?t('各项读取日期和卡面说明'):t('余额 {0} · {1}',[amount(card.balance,card.currency),fieldDate(card,'balance')]),<><CardReadings card={card} amount={amount} fieldDate={fieldDate}/><CardReferenceNotes profile={summary?.profile}/></>,'card-data-source'),
   section('edit',t('编辑卡片与账单'),t('名称、尾号和手动账单'),<CardEditSection card={card} cards={cards} onManualEdit={onManualEdit} openFeeDate={openFeeDate} openBill={(Number(openBill)||0)+billRuns}/>),
  ];
  return <>
@@ -126,6 +124,8 @@ export default function CardDetail({onReopen,card,cards,urls,hidden=false,amount
   <KeyNumbers card={card} amount={amount} onEditBill={editBill}/>
   {link&&<Button className="card-bank-link" type="primary" size="large" block href={link} target="_blank" rel="noopener noreferrer">{t(opensBankApp(card.bank)?'打开银行 App 或官网':'前往银行官网')}</Button>}
   <CardFacts card={card} costEvents={useCostLedger()?.events} amount={amount} onSetFeeDate={onSetFeeDate}/>
+  {summary&&<CreditManager cards={[card]} compact onPage hidden={hidden}/>}
+  {summary&&<CardBenefitList profile={summary.profile}/>}
   <Collapse ghost className="card-sections" activeKey={open} onChange={keys=>setOpen([].concat(keys))} items={items}/>
  </>;
 }

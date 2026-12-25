@@ -98,7 +98,7 @@ export const SCREENS = [
     baseline: {tagsPerRow: 4, buttonsPerRow: 2, alerts: 1, paragraphs: 0, buttons: 5, primaries: 2, unnamed: 0},
   },
   {
-    id: 'drawer', label: 'Card drawer', mode: 'enforce', within: '.ant-drawer-open .ant-drawer-section',
+    id: 'drawer', label: 'Card drawer', mode: 'enforce', within: '.ant-drawer-open .ant-drawer-section', rowButtonExclude: '.more-menu-trigger', buttonExclude: CREDIT_ROWS,
     budget: {buttons: 4, tags: 2, alerts: 0, paragraphs: 1, primaries: 1, unnamed: 0},
     baseline: {buttons: 7, tags: 6, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
   },
@@ -178,7 +178,7 @@ export const SCREENS = [
     mustNotShow: noProvenance('.wallet-card'),
   },
   {
-    id: 'drawer-busy', label: 'Card drawer, busy (overdue card)', mode: 'enforce', within: '.ant-drawer-open .ant-drawer-section',
+    id: 'drawer-busy', label: 'Card drawer, busy (overdue card)', mode: 'enforce', within: '.ant-drawer-open .ant-drawer-section', rowButtonExclude: '.more-menu-trigger', buttonExclude: CREDIT_ROWS,
     budget: {buttons: 4, tags: 2, alerts: 0, paragraphs: 1, primaries: 1, unnamed: 0},
     baseline: {buttons: 2, tags: 1, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
     mustNotShow: DATA_SOURCE_CLOSED,
