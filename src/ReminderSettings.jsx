@@ -3,6 +3,7 @@ import {writeStored} from './walletStorage.js';
 import {Alert,Button,Card,Checkbox,Flex,Select,Switch,Typography} from 'antd';
 import {t,ruleField,useI18n} from './i18n';
 import InfoTip from './InfoTip.jsx';
+import {installCoach,openInstallCoach} from './installCoach.js';
 import {usePersonalMarks} from './PersonalWallet.jsx';
 import {PAYMENT_MARKS_CHANGE,loadPaymentMarks} from './PaymentAssistant.jsx';
 import {PUSH_CHANGE_EVENT,pushTimes,debounce,watchSupport} from './webPush.js';
@@ -130,7 +131,7 @@ export default function ReminderSettings({pushApi}={}){
  return <Card className="reminder-settings" title={<span className="settings-title">{t('账单和福利提醒')}<InfoTip title={help}/></span>} style={{marginBottom:20}}>
   {support!=='install'&&<><label className="account-sync-switch"><Switch aria-label={t('开启提醒')} checked={settings.enabled} loading={busy} disabled={!supported()} onChange={toggle}/><Text strong>{t('开启浏览器通知')}</Text></label>
   </>}
-  {support==='install'&&<Alert type="info" showIcon title={t('在 iPhone 或 iPad 上，要先把 Cardybara 添加到主屏幕（iOS 16.4 或更高），才能收到钱包关闭时的提醒。')} description={<>{t('在 Safari 点“分享”，选“添加到主屏幕”，再从主屏幕图标打开钱包，回到这里开启。')}<br/>{t('主屏幕上的 App 和 Safari 是两个独立的浏览器，数据不共用，需要在主屏幕 App 里重新登录。')}</>} style={{marginBottom:12}}/>}
+  {support==='install'&&<Alert type="info" showIcon title={t('在 iPhone 或 iPad 上，要先把 Cardybara 添加到主屏幕（iOS 16.4 或更高），才能收到钱包关闭时的提醒。')} description={<>{t('在 Safari 点“分享”，选“添加到主屏幕”，再从主屏幕图标打开钱包，回到这里开启。')}<br/>{t('主屏幕上的 App 和 Safari 是两个独立的浏览器，数据不共用，需要在主屏幕 App 里重新登录。')}{installCoach()&&<div style={{marginTop:8}}><Button className="reminder-install" type="primary" onClick={openInstallCoach}>{t('看怎么添加')}</Button></div>}</>} style={{marginBottom:12}}/>}
   {support==='ready'&&settings.enabled&&!pushOn&&<div style={{marginBottom:12}}><Button className="wrap-button" loading={busy} onClick={turnOnPush}>{t('开启钱包关闭时的提醒')}</Button></div>}
   {pushOn&&<Flex align="center" gap={12} wrap style={{margin:'8px 0 12px'}}><Text>{t('钱包关闭时也会提醒（Web Push）。')}</Text><Button size="small" loading={busy} onClick={turnOffPush}>{t('关闭后台提醒')}</Button></Flex>}
   {pushOn&&<Text type="secondary" className="reminder-push-scope" style={{display:'block',margin:'0 0 12px'}}>{syncAt!=null?t('后台提醒按这台设备 {0} 同步时的账单；之后在其他设备读到的账单，打开一次这个 App 后才会提醒。',[syncWhen(syncAt)]):t('后台提醒只覆盖这台设备上的账单。')}</Text>}

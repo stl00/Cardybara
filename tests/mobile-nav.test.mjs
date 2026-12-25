@@ -116,7 +116,7 @@ for (const lang of LANGS) {
     });
   });
 
-  test(`${lang} 375 px: More pages, export, import, language and settings are two taps away`, opts(499), async () => {
+  test(`${lang} 375 px: More pages, export, import and settings are two taps away`, opts(499), async () => {
     await phone(lang, async c => {
       await c.goto('/');
       for (const from of ['overview', 'advisor']) {
@@ -124,7 +124,7 @@ for (const lang of LANGS) {
         await openMore(c);
         await shot(c, `${lang}-375-more-from-${from}`);
         const entries = await c.evaluate(`[...document.querySelectorAll('.more-drawer [data-nav-key],.more-drawer [data-action]')].map(e=>e.dataset.navKey?'nav:'+e.dataset.navKey:'action:'+e.dataset.action)`);
-        for (const need of ['nav:rewards', 'nav:catalog', 'action:export', 'action:import', 'action:language']) assert.ok(entries.includes(need), `${lang}: the drawer offers ${need} (has ${entries})`);
+        for (const need of ['nav:rewards', 'nav:catalog', 'action:export', 'action:import']) assert.ok(entries.includes(need), `${lang}: the drawer offers ${need} (has ${entries})`);
         // Pages and Settings are tapped; export and import would open a download or a file chooser, so for those the second tap is shown to be possible.
         for (const sel of ['.more-drawer [data-nav-key="rewards"]', '.more-drawer [data-action="settings"],.more-drawer [data-nav-key="settings"]']) {
           if (!(await c.evaluate(drawerOpen))) await openMore(c);
@@ -137,8 +137,8 @@ for (const lang of LANGS) {
         }
         if (!(await c.evaluate(drawerOpen))) await openMore(c);
         assert.ok(entries.includes('action:settings') || entries.includes('nav:settings'), `${lang}: the drawer offers Settings (has ${entries})`);
-        const others = await rects(c, '.more-drawer [data-action="export"],.more-drawer [data-action="import"],.more-drawer [data-action="language"]');
-        assert.equal(others.length, 3, `${lang}: export, import and language are visible in the open drawer`);
+        const others = await rects(c, '.more-drawer [data-action="export"],.more-drawer [data-action="import"]');
+        assert.equal(others.length, 2, `${lang}: export and import are visible in the open drawer`);
       }
     });
   });

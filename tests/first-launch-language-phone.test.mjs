@@ -48,10 +48,10 @@ test('a Traditional Chinese phone sees it in Traditional Chinese; a switch to zh
     assert.equal(await c.evaluate(`document.documentElement.lang`), 'zh-TW');
     await c.tap('.web-guide .guide-skip');
     await c.until(`!document.querySelector('.web-guide .ant-modal-container')`, 'the guide to close');
-    await c.tap('.mobile-tabbar [data-nav-key="more"]');
-    await c.until(`document.querySelector('.more-drawer [data-action="language"]')`, 'the language switch');
+    await c.tap('.app-header .language-button');
+    await c.until(`document.querySelector('.language-menu [data-language="zh-CN"]')`, 'the language menu');
     await c.settle();
-    await c.tap('.more-drawer [data-action="language"] .ant-segmented-item', '简');
+    await c.tap('.language-menu [data-language="zh-CN"]');
     await c.until(`document.documentElement.lang==='zh-CN'`, 'zh-CN');
     await c.goto('/');
     assert.equal(await c.evaluate(`document.documentElement.lang`), 'zh-CN', 'the saved choice wins over the phone language after a reload');
