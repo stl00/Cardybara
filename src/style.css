@@ -322,4 +322,7 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .mobile-tabbar.is-over{z
 @keyframes install-coach-nudge{to{transform:translateY(12px)}}@media(prefers-reduced-motion:reduce){.install-coach-arrow{animation:none}}
 /* Four steps: smaller pictures, and no logo unless the page area is tall. */
 .install-coach.many .install-coach-icon{width:44px;height:44px}.install-coach.many .install-coach-steps{gap:10px}@media(max-height:690px){.install-coach.many .install-coach-logo{display:none}}
-@media(max-height:560px){.install-coach.install-coach{padding:64px 24px 24px}.install-coach-arrow{display:none}}
+/* The page area of the smallest iPhones (about 547 px) keeps the arrow and gives up the logo; the arrow goes only in landscape. */
+@media(max-height:570px){.install-coach-logo{display:none}.install-coach-arrow{width:60px;height:90px}.arrow-bottom .install-coach-arrow,.arrow-bottom-left .install-coach-arrow{margin-left:8px}.arrow-bottom-right .install-coach-arrow,.arrow-top-right .install-coach-arrow{margin-right:8px}
+.install-coach.arrow-bottom,.install-coach.arrow-bottom-left,.install-coach.arrow-bottom-right{padding-bottom:120px}.install-coach.arrow-top-right{padding-top:120px}}
+@media(max-height:530px){.install-coach.install-coach{padding:64px 24px 24px}.install-coach-arrow{display:none}}

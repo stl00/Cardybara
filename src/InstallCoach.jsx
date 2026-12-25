@@ -18,7 +18,7 @@ const ICONS={
  add:<svg viewBox="0 0 24 24" {...line}><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8m-4-4h8"/></svg>,
  browser:<svg viewBox="0 0 24 24" {...line}><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
 };
-const label=step=>step==='share'?t('分享'):step==='add'?t('添加到主屏幕'):step==='browser'?t('在浏览器中打开'):t('点这个按钮');
+const label=step=>step==='share'?t('分享'):step==='add'?t('添加到主屏幕'):step==='browser'?t('在浏览器中打开'):step==='expand'?t('展开更多选项'):t('点这个按钮');
 
 // #1464: "add to the Home Screen" as pictures and one big arrow at the browser button to tap. With the browser's own install
 // prompt (Android) there is nothing to look for: one button does it.

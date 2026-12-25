@@ -73,7 +73,13 @@ for (const [name, lang] of [['safari27', 'en-US'], ['safari26', 'zh-CN'], ['safa
       if (process.env.CARDYBARA_SHOTS) await c.shot(join(process.env.CARDYBARA_SHOTS, `coach-${name}.png`));
       assert.equal(await c.evaluate(`document.activeElement.tagName+(document.activeElement.closest('.install-coach')?' in':' out')`), 'H2 in', 'focus moved into the dialog');
       assert.ok(await c.evaluate(`document.querySelector('.install-coach').closest('[role=dialog][aria-label]')?.getAttribute('aria-label')`), 'the dialog has a name');
-      // Landscape or a small page area: no arrow, and Skip can still be reached and tapped.
+      // The smallest iPhone in Safari: the arrow stays, and still covers nothing.
+      await c.page('Emulation.setDeviceMetricsOverride', {width: PHONE.width, height: 547, deviceScaleFactor: 2, mobile: true});
+      const small = await box(c, '.install-coach-arrow');
+      assert.ok(small.b - small.t > 60 && small.t >= 0 && small.b <= 547, 'the arrow is there on an iPhone SE');
+      for (const sel of ['.install-coach-steps', '.install-coach-skip', '.install-coach h2']) assert.ok(apart(small, await box(c, sel)), `${sel} is clear of the arrow on an iPhone SE`);
+      if (process.env.CARDYBARA_SHOTS) await c.shot(join(process.env.CARDYBARA_SHOTS, `coach-se-${name}.png`));
+      // Landscape or a very small page area: no arrow, and Skip can still be reached and tapped.
       await c.page('Emulation.setDeviceMetricsOverride', {width: PHONE.width, height: 400, deviceScaleFactor: 2, mobile: true});
       assert.equal(await c.evaluate(`getComputedStyle(document.querySelector('.install-coach-arrow')).display`), 'none');
       assert.ok((await box(c, '.install-coach h2')).t >= 0, 'the top is not cut off');
