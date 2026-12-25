@@ -1,6 +1,6 @@
 import React,{useCallback,useEffect,useMemo,useState} from 'react';
 import {Alert,App,Button,Card,Descriptions,Empty,Flex,Select,Tag,Typography} from 'antd';
-import {t,useI18n,formatNumber,formatDateTime} from './i18n';
+import {t,useI18n,formatNumber,formatDateTime,currentLanguage} from './i18n';
 import {confirmWithBack} from './backLayer.js';
 import InfoTip from './InfoTip.jsx';
 import MoreMenu from './MoreMenu.jsx';
@@ -56,9 +56,9 @@ export default function PlaidCards({gateway,walletCards=[],pairs=[],onAddCard}){
  if(!platform.plaid)return null;
  const run=async(key,fn)=>{setBusy(key);setErr(null);try{try{await platform.account?.allow(gateway);}catch{}await fn();}finally{setBusy(null);}};
  const open=itemId=>run(itemId?'repair:'+itemId:'link',async()=>{
-  const r=await client.startLink(itemId);
+  const r=await client.startLink(itemId,currentLanguage());
   if(!r.ok)return setErr(r.code);
-  await platform.plaid.open(r.url);
+  await platform.plaid.open(r.url,{itemId});
  });
  const refresh=()=>run('refresh',async()=>{const r=await client.refresh();if(!r.ok)return setErr(r.code);setView(readPlaidCache(store()));toast.success(t('已同步。'));});
  const remove=itemId=>run('remove:'+itemId,async()=>{const r=await client.remove(itemId);if(!r.ok)return setErr(r.code);setView(readPlaidCache(store()));toast.success(t('已断开这个连接。'));});
@@ -116,7 +116,7 @@ export default function PlaidCards({gateway,walletCards=[],pairs=[],onAddCard}){
   title={<span className="settings-title">{t('已连接的卡')}<InfoTip title={<>{t('通过 Plaid 连接的美国信用卡')}<br/>{t('只读：卡疲扒拉不能动钱。银行密码只交给银行和 Plaid；连接可以随时断开。')}</>}/></span>}>
   {/* The actions sit in the body, not the title bar, so a phone-width title is not cut off. */}
   {actions&&<Flex gap={8} wrap style={{marginBottom:8}}>
-   <Button type="primary" onClick={()=>open()} loading={busy==='link'} disabled={full}>{t('添加信用卡')}</Button>
+   <Button className="plaid-add" type="primary" onClick={()=>open()} loading={busy==='link'} disabled={full}>{t('添加信用卡')}</Button>
    {view.items.length>0&&<Button onClick={refresh} loading={busy==='refresh'}>{t('同步')}</Button>}</Flex>}
   {!signedIn?<Paragraph type="secondary" style={{marginBottom:0}}>{t('在设置里登录卡疲扒拉账号后，可以通过 Plaid 添加美国信用卡，自动读取余额、账单金额、最低还款、还款日和 APR。')}</Paragraph>:<>
   <NudgeSlot nudges={nudges}/>

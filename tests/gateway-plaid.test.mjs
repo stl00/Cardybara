@@ -476,27 +476,27 @@ test('metrics: an unknown Plaid error code is written as other; a throwing bindi
 });
 
 // #862: the Link page run in a stub browser. `search` is the page URL's query, `stored` the localStorage value (or null).
-async function runLinkPage({search='',hash='',stored=null,language='en-US'}={}){
+async function runLinkPage({search='',hash='',stored=null,language='en-US',complete='linked',origins=[]}={}){
  const vm=await import('node:vm');
  const {linkPage}=await import('../gateway/src/plaidPage.js');
- const html=await linkPage().text();
+ const html=await linkPage({returnOrigins:origins}).text();
  const script=[...html.matchAll(/<script nonce="[^"]+">([\s\S]*?)<\/script>/g)].at(-1)[1];
  const els={};
  const el=id=>els[id]||(els[id]={id,textContent:'',className:'',hidden:true,disabled:false,href:'',addEventListener(){}});
  const store=new Map(stored?[['cardybara-plaid-link-v1',stored]]:[]);
- const fetches=[],created=[];
+ const fetches=[],created=[],went=[];
  const ctx={
   document:{getElementById:el,documentElement:{}},navigator:{language},
-  location:{search,hash,pathname:'/v2/plaid/link',href:GW+'/v2/plaid/link'+search+hash,replace(){}},
+  location:{search,hash,pathname:'/v2/plaid/link',href:GW+'/v2/plaid/link'+search+hash,replace:u=>went.push(u)},
   history:{replaceState(){}},
   localStorage:{getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)},
-  fetch:async(path,init)=>{fetches.push({path,body:JSON.parse(init.body)});return {ok:true,status:200,json:async()=>({linkToken:'link-sandbox-synthetic-0001',mode:'new'})};},
+  fetch:async(path,init)=>{fetches.push({path,body:JSON.parse(init.body)});return {ok:true,status:200,json:async()=>path.endsWith('/complete')?{status:complete}:{linkToken:'link-sandbox-synthetic-0001',mode:'new'}};},
   Plaid:{create:opts=>{created.push(opts);return {open(){},destroy(){}};}},
   URLSearchParams,JSON,Date,setTimeout,decodeURIComponent,
  };
  vm.runInNewContext(script,ctx);
  await new Promise(r=>setTimeout(r,0));
- return {status:el('status'),fetches,created};
+ return {lang:ctx.document.documentElement.lang,text:id=>el(id).textContent,status:el('status'),back:el('back'),fetches,created,stored:()=>store.get('cardybara-plaid-link-v1'),went,settle:()=>new Promise(r=>setTimeout(r,1400))};
 }
 const HANDLE='pls_'+'A'.repeat(43);
 
@@ -524,6 +524,40 @@ test('Link page: an OAuth return with a stored handle resumes Link with the same
  assert.equal(r.created[0].token,'link-sandbox-synthetic-0001');
  assert.equal(r.created[0].receivedRedirectUri,GW+'/v2/plaid/link?oauth_state_id=synthetic-state-2');
  assert.doesNotMatch(r.status.textContent,/different browser window|expired/);
+});
+
+test('Link page speaks the wallet\'s language, not the browser\'s, also after the bank (#1466)',async()=>{
+ const IDS=['title','lead','s1','s2','s3','p1','p2','only','foot','open'];
+ const seen={};
+ for(const l of ['zh-CN','zh-TW','en-US']){
+  const r=await runLinkPage({hash:'#s='+HANDLE+'&l='+l+'&app=1',language:l==='en-US'?'zh-CN':'en-US'});
+  assert.equal(r.lang,l);seen[l]=IDS.map(r.text);assert.ok(seen[l].every(Boolean),l+' has every text');
+  const back=await runLinkPage({search:'?oauth_state_id=s',stored:r.stored(),language:l==='en-US'?'zh-CN':'en-US'});
+  assert.equal(back.lang,l,'kept through the bank');assert.deepEqual(IDS.map(back.text),seen[l]);
+ }
+ assert.notDeepEqual(seen['zh-CN'],seen['zh-TW']);assert.ok(seen['en-US'].every(x=>!/[\u4e00-\u9fff]/.test(x)));
+ // None sent (an older wallet) or an unknown one: the browser's. A new flow does not take the last one's.
+ assert.equal((await runLinkPage({hash:'#s='+HANDLE,language:'zh-HK'})).lang,'zh-TW');
+ assert.equal((await runLinkPage({hash:'#s='+HANDLE+'&l=xx',language:'fr-FR'})).lang,'en-US');
+ assert.equal((await runLinkPage({hash:'#s='+HANDLE,language:'en-US',stored:JSON.stringify({handle:HANDLE,lang:'zh-CN',at:Date.now()})})).lang,'en-US');
+});
+
+test('Link page opened in Safari by the Home Screen app (#1466): the OAuth return finishes there, says to go back to the icon, never redirects',async()=>{
+ const ORIGIN='https://wallet.example';
+ const first=await runLinkPage({hash:'#s='+HANDLE+'&r='+encodeURIComponent(ORIGIN)+'&app=1',origins:[ORIGIN]});
+ const kept=JSON.parse(first.stored());
+ assert.equal(kept.app,true);assert.equal(kept.back,null,'an origin sent along is not followed in app mode');
+ assert.equal(first.back.hidden,true);
+ for(const [language,want] of [['en-US',/Home Screen/],['zh-CN',/回到主屏幕/],['zh-TW',/回到主畫面/]])for(const complete of ['linked','repaired','duplicate']){
+  const r=await runLinkPage({search:'?oauth_state_id=s',stored:JSON.stringify({...kept,lang:language}),complete,origins:[ORIGIN]});
+  await r.created[0].onSuccess('public-sandbox-x',{});
+  assert.match(r.status.textContent,want,language+' '+complete);assert.equal(r.status.className,'ok');
+  if(complete==='linked'&&language==='en-US'){await r.settle();assert.deepEqual(r.went,[]);}
+ }
+ // Without the mark the PWA's own window goes back as before.
+ const web=await runLinkPage({hash:'#s='+HANDLE+'&r='+encodeURIComponent(ORIGIN),origins:[ORIGIN]});
+ await web.created[0].onSuccess('public-sandbox-x',{});await web.settle();
+ assert.deepEqual(web.went,[ORIGIN+'/#plaid-added']);
 });
 
 test('metrics: an OAuth return to the Link page is link_oauth_return with no query value; a plain load stays link_page (#862)',async()=>{

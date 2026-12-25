@@ -13,24 +13,51 @@
 // gateway's listed web origins (ALLOWED_ORIGINS, embedded below by the server), never any other URL. The extension
 // passes no `r` and its tab is simply closed. A new link goes back to `#plaid-added`, where the wallet lands on the new
 // card (#677); a wallet built before that hash shows its Overview. A repair or the back link goes to `#settings`.
+//
+// The iPhone Home Screen app opens this page in Safari with `&app=1` and no `r` (#1466): a bank's app returns to Safari, and
+// Safari cannot open the Home Screen app, so the page then says to go back to the icon instead of redirecting.
 const LINK_SCRIPT='https://cdn.plaid.com/link/v2/stable/link-initialize.js';
 
 const nonce=()=>{const b=crypto.getRandomValues(new Uint8Array(16));let s='';for(const x of b)s+=String.fromCharCode(x);return btoa(s);};
 
-// Plain script, no build step: it must run as written in any current browser. Copy is in English and Chinese.
+// Plain script, no build step: it must run as written in any current browser. Copy is in the wallet's three languages.
 const SCRIPT=`(()=>{
 const KEY='cardybara-plaid-link-v1',MAX_AGE=60*60*1000,RETURN_ORIGINS=__RETURN_ORIGINS__;
-const zh=/^zh/i.test(navigator.language||'');
-const T=zh?{
+// The wallet's own language comes along as &l= (#1466) and is kept for the OAuth return; without one, the browser's decides.
+const LANGS=['zh-CN','zh-TW','en-US'];
+let kept=null;try{kept=JSON.parse(localStorage.getItem(KEY)||'null');}catch{}
+const lm=/[#&]l=([A-Za-z-]+)/.exec(location.hash),nav=navigator.language||'';
+const lang=[lm&&lm[1],!/[#&]s=/.test(location.hash)&&kept&&kept.lang].find(l=>LANGS.includes(l))||(/^zh-(tw|hk|mo)|^zh-hant/i.test(nav)?'zh-TW':/^zh/i.test(nav)?'zh-CN':'en-US');
+// \`lost\` is an OAuth return that finds no handle (#862): on iOS a bank can send the user back into Safari, whose storage is
+// not the Home Screen app's, so nothing expired; it says where to finish instead. \`home\` is a flow finished in Safari for the
+// Home Screen app (#1466): the way back is the icon. Plaid's own window has no Chinese and
+// plaid.js always asks for \`en\`, so the footer says so.
+const T={
+'zh-CN':{
  title:'添加信用卡',lead:'通过 Plaid 连接你的美国信用卡，余额、账单、还款日和 APR 会自动同步到卡疲扒拉。',
  s1:'选择发卡银行',s2:'在银行页面登录并授权',s3:'勾选要添加的信用卡',
  p1:'只读：能看余额、账单和交易，不能动钱',p2:'银行密码只交给银行和 Plaid，卡疲扒拉看不到',
- only:'只显示信用卡账户',foot:'银行连接由 Plaid 提供',open:'添加信用卡',loading:'正在准备…',done:'已连接。可以关闭这个标签页，回到卡疲扒拉点「同步」。',
+ only:'只显示信用卡账户',foot:'银行连接由 Plaid 提供，它的窗口只有英文',open:'添加信用卡',loading:'正在准备…',done:'已连接。可以关闭这个标签页，回到卡疲扒拉点「同步」。',
  repaired:'已重新连接。可以关闭这个标签页。',duplicate:'这张卡所在的登录已经连接过了，没有再次添加。可以关闭这个标签页。',
  expired:'这个连接链接已失效。请回到卡疲扒拉重新点「添加信用卡」。',cancelled:'已取消。需要时可以再试一次。',
  failed:'连接没有完成。',retry:'重试',unavailable:'连接服务暂时不可用，请稍后再试。',
- limit:'Plaid 连接名额已用完，暂时不能添加新的银行连接。已连接的卡照常同步。',back:'返回卡疲扒拉',backDone:'已连接，正在返回卡疲扒拉…'
-}:{
+ limit:'Plaid 连接名额已用完，暂时不能添加新的银行连接。已连接的卡照常同步。',back:'返回卡疲扒拉',backDone:'已连接，正在返回卡疲扒拉…',
+ lost:'银行把你送回了另一个浏览器窗口，所以这次没有连接任何卡。请从主屏幕打开卡疲扒拉（或回到你开始添加的那个标签页），再点一次「添加信用卡」。',
+ home:{linked:'连接成功！回到主屏幕，点开卡疲扒拉，新卡会自动出现。',repaired:'已重新连接。回到主屏幕，点开卡疲扒拉。',duplicate:'这张卡所在的登录已经连接过了，没有再次添加。回到主屏幕，点开卡疲扒拉。'}
+},
+'zh-TW':{
+ title:'新增信用卡',lead:'透過 Plaid 連接你的美國信用卡，餘額、帳單、還款日和 APR 會自動同步到卡疲扒拉。',
+ s1:'選擇發卡銀行',s2:'在銀行頁面登入並授權',s3:'勾選要新增的信用卡',
+ p1:'唯讀：能看餘額、帳單和交易，不能動錢',p2:'銀行密碼只交給銀行和 Plaid，卡疲扒拉看不到',
+ only:'只顯示信用卡帳戶',foot:'銀行連接由 Plaid 提供，它的視窗只有英文',open:'新增信用卡',loading:'正在準備…',done:'已連接。可以關閉這個分頁，回到卡疲扒拉點「同步」。',
+ repaired:'已重新連接。可以關閉這個分頁。',duplicate:'這張卡所在的登入已經連接過了，沒有再次新增。可以關閉這個分頁。',
+ expired:'這個連接連結已失效。請回到卡疲扒拉重新點「新增信用卡」。',cancelled:'已取消。需要時可以再試一次。',
+ failed:'連接沒有完成。',retry:'重試',unavailable:'連接服務暫時無法使用，請稍後再試。',
+ limit:'Plaid 連接名額已用完，暫時不能新增銀行連接。已連接的卡照常同步。',back:'返回卡疲扒拉',backDone:'已連接，正在返回卡疲扒拉…',
+ lost:'銀行把你送回了另一個瀏覽器視窗，所以這次沒有連接任何卡。請從主畫面打開卡疲扒拉（或回到你開始新增的那個分頁），再點一次「新增信用卡」。',
+ home:{linked:'連接成功！回到主畫面，點開卡疲扒拉，新卡會自動出現。',repaired:'已重新連接。回到主畫面，點開卡疲扒拉。',duplicate:'這張卡所在的登入已經連接過了，沒有再次新增。回到主畫面，點開卡疲扒拉。'}
+},
+'en-US':{
  title:'Add a credit card',lead:'Connect your US credit card through Plaid, and its balance, statements, due date and APR sync to Cardybara on their own.',
  s1:'Pick your card issuer',s2:'Sign in on your bank\u2019s page',s3:'Tick the cards to add',
  p1:'Read-only: sees balances, statements and transactions, cannot move money',p2:'Your bank password goes only to your bank and Plaid',
@@ -38,30 +65,26 @@ const T=zh?{
  repaired:'Reconnected. You can close this tab.',duplicate:'This login is already connected, so nothing was added. You can close this tab.',
  expired:'This link has expired. Go back to Cardybara and press Add a credit card again.',cancelled:'Cancelled. You can try again any time.',
  failed:'The connection did not finish.',retry:'Try again',unavailable:'The connection service is unavailable. Please try again later.',
- limit:'All Plaid connection slots are in use, so no new bank can be added right now. Cards already connected keep syncing.',back:'Back to Cardybara',backDone:'Connected. Going back to Cardybara…'
-};
-// An OAuth return that finds no handle (#862): on iOS a bank can send the user back into Safari, whose storage is not
-// the Home Screen app's, so nothing expired; say where to finish instead. Traditional Chinese only for this message.
-T.lost=/^zh-(tw|hk|mo)|^zh-hant/i.test(navigator.language||'')
- ?'銀行把你送回了另一個瀏覽器視窗，所以這次沒有連接任何卡。請從主畫面打開卡疲扒拉（或回到你開始新增的那個分頁），再點一次「新增信用卡」。'
- :zh?'银行把你送回了另一个浏览器窗口，所以这次没有连接任何卡。请从主屏幕打开卡疲扒拉（或回到你开始添加的那个标签页），再点一次「添加信用卡」。'
- :'Your bank sent you back to a different browser window, so nothing was connected. Open Cardybara from your Home Screen (or the tab where you started) and press Add a credit card again.';
+ limit:'All Plaid connection slots are in use, so no new bank can be added right now. Cards already connected keep syncing.',back:'Back to Cardybara',backDone:'Connected. Going back to Cardybara…',
+ lost:'Your bank sent you back to a different browser window, so nothing was connected. Open Cardybara from your Home Screen (or the tab where you started) and press Add a credit card again.',
+ home:{linked:'Connected! Go to your Home Screen and open Cardybara. The new card shows up by itself.',repaired:'Reconnected. Go to your Home Screen and open Cardybara.',duplicate:'This login is already connected, so nothing was added. Go to your Home Screen and open Cardybara.'}
+}}[lang],HOME=T.home;
 const $=id=>document.getElementById(id);
-document.documentElement.lang=zh?'zh':'en';
+document.documentElement.lang=lang;
 for(const k of ['title','lead','s1','s2','s3','p1','p2','only','foot'])$(k).textContent=T[k];
 const button=$('open'),status=$('status'),backLink=$('back');
 const say=(text,kind)=>{status.textContent=text;status.className=kind||'';};
 // The handle: from the fragment on first load (then only in localStorage), from localStorage on the OAuth return.
 // The wallet's origin to go back to travels the same way, and only an exact listed origin is kept.
-let handle=null,back=null;
+let handle=null,back=null,app=false;
 const m=/[#&]s=(pls_[A-Za-z0-9_-]{43})/.exec(location.hash);
 const listed=o=>typeof o==='string'&&RETURN_ORIGINS.includes(o)?o:null;
 const rm=/[#&]r=([^&]*)/.exec(location.hash);
 let asked=null;try{asked=rm?decodeURIComponent(rm[1]):null;}catch{}
 try{
- if(m){handle=m[1];back=listed(asked);localStorage.setItem(KEY,JSON.stringify({handle,back,at:Date.now()}));}
- else{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&Date.now()-v.at<MAX_AGE){handle=v.handle;back=listed(v.back);}}
-}catch{if(m){handle=m[1];back=listed(asked);}}
+ if(m){handle=m[1];app=/[#&]app=1(?:&|$)/.test(location.hash);back=app?null:listed(asked);localStorage.setItem(KEY,JSON.stringify({handle,back,app,lang,at:Date.now()}));}
+ else{const v=kept;if(v&&Date.now()-v.at<MAX_AGE){handle=v.handle;app=v.app===true;back=app?null:listed(v.back);}}
+}catch{if(m){handle=m[1];back=app?null:listed(asked);}}
 // Where the wallet shows its Plaid panel (the web wallet's settings page).
 const backUrl=back?back+'/#settings':null;
 // After a new link the wallet shows the new card itself.
@@ -99,7 +122,8 @@ async function start(){
    forget();
    // Done: the button has nothing left to do, so only the message (and the way back) stays.
    if(c.ok&&['linked','repaired','duplicate'].includes(c.data?.status))button.hidden=true;
-   if(c.ok&&c.data?.status==='linked'){say(backUrl?T.backDone:T.done,'ok');goBack(addedUrl);}
+   if(app&&c.ok&&Object.hasOwn(HOME,c.data?.status))say(HOME[c.data.status],'ok');
+   else if(c.ok&&c.data?.status==='linked'){say(backUrl?T.backDone:T.done,'ok');goBack(addedUrl);}
    else if(c.ok&&c.data?.status==='repaired'){say(backUrl?T.backDone:T.repaired,'ok');goBack(backUrl);}
    else if(c.ok&&c.data?.status==='duplicate')say(T.duplicate,'ok');
    else if(c.data?.error?.code==='link_expired')say(T.expired,'error');

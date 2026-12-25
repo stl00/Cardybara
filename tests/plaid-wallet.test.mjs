@@ -21,6 +21,7 @@ test('the client sends the bearer session, never a Plaid key, and caches only al
   return new Response(JSON.stringify({items:[{itemId:'item_1',institution:'Chase',status:'ok',accessToken:'access-should-not-be-kept'}],cards:[{...plaidCard(),accessToken:'nope',extra:'dropped'}]}),{status:200});};
  const c=createPlaidClient({gateway:GW,storage,fetchFn,win:null});
  const link=await c.startLink();
+ assert.equal((await c.startLink(null,'zh-TW')).url,link.url+'&l=zh-TW','the Link page is told the language');
  assert.equal(link.ok,true);assert.match(link.url,/^https:\/\/gateway\.test\/v2\/plaid\/link#s=pls_/);
  const r=await c.cards();
  assert.equal(r.ok,true);

@@ -134,7 +134,7 @@ test('first-launch guide, signed in with Plaid: "Connect a card" goes to the gat
     await c.pause(800);
     assert.equal(await c.evaluate(`${PRIMARY}.innerText.trim()`), 'Connect a card');
     await c.tap('.web-guide .guide-next');
-    await c.until(`location.href===${JSON.stringify(LINK_URL)}`, 'the Plaid Link page', 15000);
+    await c.until(`location.href===${JSON.stringify(LINK_URL + '&l=en-US')}`, 'the Plaid Link page', 15000);
     assert.ok((await c.text()).includes('Synthetic Plaid Link'));
   }, {onEvent});
 });

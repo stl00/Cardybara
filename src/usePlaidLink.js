@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {App} from 'antd';
-import {t} from './i18n';
+import {t,currentLanguage} from './i18n';
 import platform from './platform';
 import {ACCOUNT_CHANGE_EVENT,OPEN_ACCOUNT_EVENT,readAccount} from './accountClient.js';
 import {PENDING_MS} from './plaidOffer.js';
@@ -22,7 +22,7 @@ export default function usePlaidLink({gateway,active}){
   setBusy(true);
   try{
    try{await platform.account?.allow(gateway);}catch{}
-   const r=await client.startLink();
+   const r=await client.startLink(null,currentLanguage());
    if(!r.ok){
     if(r.code==='plaid_unavailable')setUnavailable(true);
     toast.error(r.code==='offline'?t('连不上服务器。检查网络后再试。'):r.code==='plaid_unavailable'?t('Plaid 连接服务还没开通，钱包照常使用。'):r.code==='plaid_limit'?t('Plaid 连接名额已用完，暂时不能添加新的银行连接。已连接的卡照常同步。'):t('Plaid 暂时没有回应，请稍后再试。'));
