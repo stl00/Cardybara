@@ -21,8 +21,9 @@ test('every terms.period used in rules.json and the taxonomy has a cycle label',
  assert.deepEqual(Object.keys(CYCLE_LABELS).sort(),[...taxonomy.periods].sort(),'labels cover the taxonomy and nothing else');
 });
 test('the seven cycles of the issue map to their own labels',()=>{
- assert.deepEqual(['calendar-month','calendar-quarter','calendar-half-year','calendar-year','account-anniversary','rolling-four-years','per-trip'].map(cycleLabel),['每月','每季度','每半年','每个日历年','每个持卡年度','每四年','一次性']);
- for(const p of ['per-trip','per-stay','activation-based','fixed-date','promotion-period'])assert.equal(cycleGroup(p),'one-off');
+ assert.deepEqual(['calendar-month','calendar-quarter','calendar-half-year','calendar-year','account-anniversary','rolling-four-years','per-trip'].map(cycleLabel),['每月','每季度','每半年','每个日历年','每个持卡年度','每四年','每趟旅程']);
+ for(const p of ['activation-based','fixed-date','promotion-period'])assert.equal(cycleGroup(p),'one-off');
+ for(const p of ['per-trip','per-stay'])assert.equal(cycleGroup(p),null,'a standing perk is not a one-off (#1368)');
  assert.equal(cycleGroup('ongoing'),null);assert.equal(cycleGroup('nope'),null);assert.equal(cycleGroupLabel('one-off'),'一次性');
  assert.ok(CYCLE_ORDER.every(g=>cycleGroupLabel(g)));
 });

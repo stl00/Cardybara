@@ -304,6 +304,26 @@ export function isTrackableCredit(rule){
 export const isListedBenefit=rule=>isTrackableCredit(rule)||isPerkCategory(rule);
 /** Number of uses for a benefit counted in uses with no dollar figure, else null. */
 export const countQuota=rule=>rule.facets?.quota&&!hasAmount(rule)?rule.facets.quota.uses:null;
+/**
+ * Which screen a benefit rule belongs on (#1368), decided in one place: 'checklist' (a cycle, four-year, promotion or fixed window,
+ * count quota or single grant: the user marks it), 'perk' (a standing right read, never marked: per stay, per trip, ongoing, or
+ * an elite status, subscription, access, service, protection or uncapped discount) or null (earning, fee and account-feature rules).
+ * A count quota always makes it a checklist item. Accepts a raw rule or a profile benefit.
+ */
+const NOT_BENEFIT_FORMS=new Set(['earning-boost','fee-waiver','fee-refund','account-feature']);
+const NOT_BENEFIT_CATEGORIES=new Set(['earning','fee','channel']);
+const PERK_FORMS=new Set(['elite-status','subscription','access','service','protection']);
+const PERK_CATEGORIES_NO_FORM=new Set(['membership','lounge','hotel-service','protection']);
+const STANDING_PERIODS=new Set(['per-stay','per-trip','ongoing']);
+export function benefitView(rule){
+ const form=rule?.facets?.form,category=rule?.category,period=termsOf(rule).period;
+ if(NOT_BENEFIT_FORMS.has(form)||NOT_BENEFIT_CATEGORIES.has(category))return null;
+ if(countQuota(rule)!=null)return 'checklist';
+ if(STANDING_PERIODS.has(period))return 'perk';
+ if(PERK_FORMS.has(form)||(form==='percent-discount'||form==='redemption-discount')&&!hasAmount(rule))return 'perk';
+ if((!form||form==='unknown')&&PERK_CATEGORIES_NO_FORM.has(category)&&!hasAmount(rule))return 'perk';
+ return isListedBenefit(rule)||hasAmount(rule)?'checklist':null;
+}
 export const isSpendUnlock=rule=>rule.facets?.unlock?.type==='spend-threshold'&&isTrackableCredit(rule);
 /** What a credit row says about the rule besides its amount. Only what the data states; unknown is left out. */
 export function facetFields(rule){
