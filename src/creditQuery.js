@@ -2,7 +2,8 @@
 import {queryKnowledge,knowledgeSources,ruleText,isListedBenefit,isSpendUnlock,countQuota} from './knowledge.js';
 import {benefitPeriod,profileForCard} from './benefitRules.js';
 import {matchCardProduct} from './productCatalog.js';
-import {taskMark,isUnlockedMark,dismissedKeys,dismissKey,offCycleStatus} from './personalBenefits.js';
+import {taskMark,isUnlockedMark,dismissedKeys,dismissKey,offCycleStatus,latestOf,ONE_OFF_PERIODS} from './personalBenefits.js';
+import {usesUsed} from './creditFacts.js';
 import {resolveTripDates,addDays,isRealDate} from './tripDates.js';
 import {CREDIT_CATEGORIES,creditCategoriesForRule} from './creditCategories.js';
 import {creditApplicability} from './creditApplicability.js';
@@ -10,6 +11,8 @@ import {creditLedger,hasCalendarFigures,LEDGER_BASES} from './creditLedger.js';
 import {cleanFeeDate,switchPeriod,neverApplies,cycleAfterSwitch} from './feeDate.js';
 import {translations} from './i18n/index.js';
 const MAX_ITEMS=30;
+// One-off credits the wallet marks used or skipped by themselves (a row with no cycle). per-stay and per-trip are standing perks (#1368).
+const ONE_OFF_MARKED=new Set([...ONE_OFF_PERIODS].filter(p=>p!=='per-stay'&&p!=='per-trip'));
 const NO_FIXED_CYCLE=new Set(['ongoing','per-stay','per-trip','event-based']);
 const UNKNOWN_CYCLE_REASON={'account-anniversary':'anniversary-date-unknown','fee-month-year':'anniversary-date-unknown','activation-based':'activation-date-unknown','rolling-four-years':'last-use-date-unknown','earned-year-plus-next':'earning-year-unknown','fixed-date':'promotion-dates-unverified','promotion-period':'promotion-dates-unverified'};
 // A general travel credit may also pay for a hotel, but its terms may not say so; matchKind flags that for the answer.
@@ -79,6 +82,17 @@ function describe(card,row,destination,asOf,use,brief,purchase){
   reviewDue:rule.assessment.reviewDue,...(brief?{}:{sources:knowledgeSources(rule.evidence.sourceIds).map(s=>({title:s.title,url:s.url}))})
  };
 }
+/**
+ * Uses recorded and left this cycle for a credit counted in uses (#1415), from the wallet's own usesUsed. Without a mark both are
+ * null: never 0 used or all left. A partial mark with no count recorded has no count to report either.
+ */
+function usesFacts(rule,status,marked){
+ const total=countQuota(rule);if(!total)return {};
+ const mark=marked.changed?null:marked.mark,known=status==='used'||status==='unused'||status==='partial'&&Number.isInteger(mark?.uses);
+ if(!known)return {usesRecorded:null,usesLeft:null};
+ const used=status==='unused'?0:usesUsed({uses:total},status,mark);
+ return {usesRecorded:used,usesLeft:total-used};
+}
 /** What the user's own data says when a credit has no computable cycle: a missing fee date to ask for, or a four-year last-use date. */
 function unknownCycleFacts(period,card,ruleId,events,revisionId){
  if(period==='account-anniversary'||period==='fee-month-year')return {needsFeeDate:true,nextStep:'The card has no annual fee date. Ask the user to set it on the card; do not guess the card year or fall back to the calendar year.'};
@@ -136,13 +150,21 @@ export function queryCredits({use,when,destination,reuseRememberedDates},{cards,
     if(!row.period){
      const period=row.rule.terms.period;
      if(NO_FIXED_CYCLE.has(period))groups.noFixedCycle.push({...item,cycle:null,status:'unknown'});
+     else if(ONE_OFF_MARKED.has(period)){
+      // Read the mark the way the wallet does: used and skipped are done, a mark made before the terms changed needs confirming, no mark stays unknown.
+      const key=JSON.stringify([card.id,id,'one-off']),st=offCycleStatus({state:'one-off',key,ruleId:id,revisionId:base?.revisionId},events);
+      const locked=isSpendUnlock(row.rule)&&!isUnlockedMark(latestOf(events,key))?{lockedUntilSpend:true}:{};
+      if(st.changed)groups.cycleUnknown.push({...item,...locked,reason:'marked-before-terms-changed',markedBeforeTermsChanged:earlierMark(st.mark),cycle:null,status:'unknown'});
+      else if(['used','skipped'].includes(st.status))groups.markedUsed.push({...item,...locked,cycle:null,status:st.status});
+      else groups.cycleUnknown.push({...item,...locked,reason:UNKNOWN_CYCLE_REASON[period],cycle:null,status:'unknown'});
+     }
      else groups.cycleUnknown.push({...item,reason:UNKNOWN_CYCLE_REASON[period]||(period==null?'cycle-not-stated':'cycle-dates-unknown'),cycle:null,status:'unknown',...unknownCycleFacts(period,card,id,events,base?.revisionId)});
      continue;
     }
     const {status,marked}=statusOf(row.period,row.span),endsWithinDates=row.period.end<=window.end;
     const after=cycleAfterSwitch(switchRule(row.rule),row.period,card.feeDate); // no certain next cycle, no reset day (#1183)
     if(endsWithinDates)boundaries.add(addDays(row.period.end,1));
-    const entry={...item,...(isSpendUnlock(row.rule)&&!isUnlockedMark(marked.mark)?{lockedUntilSpend:true}:{}),cycle:{start:row.period.start,end:row.period.end},...(after==='none'?{endsForGood:true}:after==='unknown'?{needsFeeDate:true,endsAtFirstAnniversaryFrom:row.rule.validity.anniversarySwitch.date,nextStep:'This credit ends at the first card anniversary on or after endsAtFirstAnniversaryFrom, even in the middle of a cycle, and the unused part then expires. The card has no annual fee date, so the day is unknown. Say so and ask the user to set it; do not guess it.'}:{resetsOn:addDays(row.period.end,1)}),datesInCycle:row.overlap,status,...(endsWithinDates?{cycleEndsWithinDates:true,...(after?{}:{nextCycleStarts:addDays(row.period.end,1)})}:{})};
+    const entry={...item,...(isSpendUnlock(row.rule)&&!isUnlockedMark(marked.mark)?{lockedUntilSpend:true}:{}),cycle:{start:row.period.start,end:row.period.end},...(after==='none'?{endsForGood:true}:after==='unknown'?{needsFeeDate:true,endsAtFirstAnniversaryFrom:row.rule.validity.anniversarySwitch.date,nextStep:'This credit ends at the first card anniversary on or after endsAtFirstAnniversaryFrom, even in the middle of a cycle, and the unused part then expires. The card has no annual fee date, so the day is unknown. Say so and ask the user to set it; do not guess it.'}:{resetsOn:addDays(row.period.end,1)}),datesInCycle:row.overlap,status,...usesFacts(row.rule,status,marked),...(endsWithinDates?{cycleEndsWithinDates:true,...(after?{}:{nextCycleStarts:addDays(row.period.end,1)})}:{})};
     if(['used','skipped'].includes(status))groups.markedUsed.push(entry);
     else if(status==='unknown')groups.unknownStatus.push(marked.changed?{...entry,reason:'marked-before-terms-changed',markedBeforeTermsChanged:earlierMark(marked.mark)}:entry);
     else{
@@ -168,6 +190,8 @@ export function queryCredits({use,when,destination,reuseRememberedDates},{cards,
   ...(Object.values(groups).some(g=>g.some(x=>x.endsForGood))?{endsForGoodMeaning:'endsForGood: the card stops having this credit after cycle.end, its first card anniversary on or after the change date, and the unused part expires. There is no next cycle of it; another credit in the results may take its place. The day is worked out from the fee date, so it is an estimate, and it assumes the user made no Legacy Election.'}:{}),
   statusMeaning:{unknown:'No manual mark exists. Not confirmed used or unused.',unused:'The user marked it unused.',partial:'The user marked part of it used.',used:'The user marked it used up.',skipped:'The user chose not to use it this cycle.','dismissed-by-user':'The user chose to stop reminders for this credit. It is neither used nor unused; its value is not counted.'},
   ...([...groups.unknownStatus,...groups.cycleUnknown].some(x=>x.reason==='marked-before-terms-changed')?{reasonMeaning:{'marked-before-terms-changed':'The user marked this cycle before the credit\'s amount, currency, quantity or period changed (markedBeforeTermsChanged shows that mark). It needs confirming and is not used.'}}:{}),
+  ...(Object.values(groups).some(g=>g.some(x=>'usesRecorded' in x))?{usesMeaning:'uses is how many uses the credit has each cycle. usesRecorded and usesLeft are the uses the user recorded and the uses left this cycle, worked out in code; report them as given. null means no count is recorded: say it is not confirmed, never say 0 used or all left.'}:{}),
+  ...(Object.values(groups).some(g=>g.some(x=>x.cycle===null&&ONE_OFF_MARKED.has(x.periodType)))?{oneOffMeaning:'A one-off credit (promotion, activation or fixed-date period) has no cycle. status used or skipped, in markedUsed, means the user marked it done: do not offer it as available. status unknown means no mark: not confirmed unused.'}:{}),
   coverage:'Status comes only from manual marks; banks are not read for benefit use. Public limits are not remaining balances. Enrollment and account eligibility are not known. Cycles are assigned from the dates asked about; where posting.timingBasis is merchant-reported-date, the date the merchant reports decides the cycle. Not an exhaustive benefit inventory.',
   groups,groupCounts:counts,totalItems:Object.values(counts).reduce((a,b)=>a+b,0),truncated,...(dismissedTruncated?{dismissedTruncated:true}:{}),needsEnrollmentOrChannel:conditions,
   dateSensitivity:{exactDatesCouldChangeAnswer:!['days','current-cycle'].includes(window.precision)&&boundaries.size>0,cycleBoundaries:[...boundaries].sort()},
