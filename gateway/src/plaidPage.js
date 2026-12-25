@@ -30,7 +30,8 @@ const lm=/[#&]l=([A-Za-z-]+)/.exec(location.hash),nav=navigator.language||'';
 const lang=[lm&&lm[1],!/[#&]s=/.test(location.hash)&&kept&&kept.lang].find(l=>LANGS.includes(l))||(/^zh-(tw|hk|mo)|^zh-hant/i.test(nav)?'zh-TW':/^zh/i.test(nav)?'zh-CN':'en-US');
 // \`lost\` is an OAuth return that finds no handle (#862): on iOS a bank can send the user back into Safari, whose storage is
 // not the Home Screen app's, so nothing expired; it says where to finish instead. \`home\` is a flow finished in Safari for the
-// Home Screen app (#1466): the way back is the icon. Plaid's own window has no Chinese, so the footer says so.
+// Home Screen app (#1466): the way back is the icon. Plaid's own window has no Chinese and
+// plaid.js always asks for \`en\`, so the footer says so.
 const T={
 'zh-CN':{
  title:'添加信用卡',lead:'通过 Plaid 连接你的美国信用卡，余额、账单、还款日和 APR 会自动同步到卡疲扒拉。',
