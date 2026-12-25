@@ -1228,7 +1228,6 @@ async function manageCards({cdp,evaluate,sessions,until,words,pageText,feeDate,q
  await openSection('fee');
  if(await evaluate('wallet',`!!document.querySelector('.ant-drawer-open .fee-date-prompt')`))throw new StepError('the card still asks for its fee date after one was set');
  await until('the card year from the fee date',async()=>{const text=await drawerText();return text.includes(expect.start)&&text.includes(expect.end);});
- await openSection('credits');
  await press('.ant-drawer-open button','查看本卡全部');
  await until('an anniversary credit running to the end of the card year',()=>evaluate('wallet',`[...document.querySelectorAll('.ant-drawer-open .credit-row-facts')].some(e=>e.innerText.includes(${JSON.stringify(expect.end)}))`));
  note('the anniversary credit runs',expect.start,'to',expect.end);
