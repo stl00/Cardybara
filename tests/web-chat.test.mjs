@@ -217,3 +217,64 @@ async function voice(mode, desktop) {
 for (const desktop of [false, true]) for (const mode of ['none', 'local', 'cloud']) {
   test(`voice input, ${desktop ? 'desktop' : 'phone'}, ${mode === 'none' ? 'no speech API: no button' : mode + ' recognizer: the words reach the box and nothing is sent'}`, {timeout: 90000, skip}, () => voice(mode, desktop));
 }
+
+// #1224: the chat is kept on this device. Ask, reload: the conversation is still there, and a follow-up carries the earlier
+// turns and the saved state (so "that card" still has something to refer to) with no extra model call. Then History: the
+// conversation is listed by its first question, a new chat starts empty, one chat and then all of them can be deleted.
+test('the assistant chat survives a reload, continues, and History opens and deletes chats', {timeout: 150000, skip}, async () => {
+  const FOLLOW_UP = 'And what about that card?';
+  const gatewayUrl = await shippedGateway();
+  const gateway = await startScriptedGateway({host: gatewayUrl.hostname, dir: WEB_DIR, script: [() => ({content: `${ANSWER_MARK} one.`}), () => ({content: `${ANSWER_MARK} two.`})]});
+  try {
+    await withPhone(async c => {
+      gateway.allow(gateway.pageOrigin);
+      const box = '.chat-compose textarea', ready = `document.querySelector('${box}') && !document.querySelector('${box}').disabled`;
+      const ask = async (text, mark) => {
+        await c.type(box, text);
+        await c.page('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r'});
+        await c.until(`document.body.innerText.includes(${JSON.stringify(mark)})`, 'the answer ' + mark, 20000);
+      };
+      const bubbles = () => c.evaluate(`document.querySelectorAll('.chat-bubble').length`);
+      await c.goto('/#advisor');
+      await c.until(ready, 'the chat composer');
+      await ask(QUESTION, ANSWER_MARK + ' one.');
+      // The turn is written when it completes; wait for the store to hold it.
+      await c.until(`(async()=>{const db=await new Promise((res,rej)=>{const r=indexedDB.open('cardybara-chats');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});try{return await new Promise(res=>{const q=db.transaction('conversations').objectStore('conversations').count();q.onsuccess=()=>res(q.result===1)})}finally{db.close()}})()`, 'the saved conversation');
+      await c.evaluate(`location.reload()`);
+      await c.until(ready, 'the chat composer after a reload');
+      await c.until(`document.body.innerText.includes(${JSON.stringify(ANSWER_MARK + ' one.')})`, 'the earlier answer after a reload');
+      assert.equal(await bubbles(), 2, 'both turns came back');
+      await ask(FOLLOW_UP, ANSWER_MARK + ' two.');
+      const posts = gateway.requests.filter(q => q.method === 'POST' && q.path === '/v1/chat').map(q => JSON.parse(q.raw));
+      assert.equal(posts.length, 2, 'one request per question, none for saving or restoring');
+      assert.equal(posts[1].question, FOLLOW_UP);
+      assert.ok(posts[1].history.some(m => m.role === 'user' && m.content === QUESTION), 'the follow-up carries the restored history');
+      assert.deepEqual(Object.keys(posts[1]).sort(), REQUEST_FIELDS, 'the request holds only the contract fields');
+
+      // History: one conversation, titled by its first question; a new chat starts empty and is kept apart.
+      await c.tap('.chat-history-open');
+      await c.until(`document.querySelectorAll('.chat-history-item').length===1 && document.querySelector('.chat-history-item').innerText.includes(${JSON.stringify(QUESTION)})`, 'the history list');
+      await c.tap('.ant-drawer-close');
+      await c.until(`!document.querySelector('.ant-drawer-open')`, 'the history to close');
+      await c.settle();
+      await c.tap('.chat-new');
+      await c.until(`document.querySelectorAll('.chat-bubble').length===0`, 'an empty new chat');
+      await c.tap('.chat-history-open');
+      await c.until(`document.querySelectorAll('.chat-history-item').length===1`, 'the first chat still listed');
+      // Open it again from the list.
+      await c.tap('.chat-history-pick');
+      await c.until(`document.querySelectorAll('.chat-bubble').length===4`, 'the opened chat');
+      // Delete the one chat, then the history is empty and the chat on screen is cleared.
+      await c.tap('.chat-history-open');
+      await c.until(`document.querySelector('.chat-history-remove')`, 'the delete button');
+      await c.tap('.chat-history-remove');
+      await c.until(`!document.querySelector('.chat-history-item')`, 'an empty list');
+      await c.until(`document.querySelectorAll('.chat-bubble').length===0`, 'the cleared chat');
+      assert.deepEqual(c.errors, []);
+    }, {
+      origin: gateway.pageOrigin,
+      args: gateway.chromeArgs(),
+      init: `localStorage.setItem('cardybara-language','en-US');localStorage.setItem(${JSON.stringify(GUIDE_KEY)},'1');`,
+    });
+  } finally { await gateway.close(); }
+});
