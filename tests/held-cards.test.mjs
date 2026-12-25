@@ -123,6 +123,7 @@ const CALLS={
  points_accounts:[{},{programme:'Membership Rewards'},{cardName:HIDDEN.name}],
  bilt_housing_points:[{housingPayments:[3000],everydaySpend:700},{housingPayments:[1500,1500],everydaySpend:0,cardName:HIDDEN.name}],
  list_cards:[{}],
+ closed_cards:[{}],
 };
 test('assistant contract: no tool result ever carries a hidden card',()=>{
  assert.deepEqual(Object.keys(CALLS).sort(),agentTools.map(t=>t.function.name).sort(),'every assistant tool is covered');

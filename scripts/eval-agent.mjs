@@ -20,6 +20,7 @@ import {whichCardCases,runWhichCardCase,faultApplies,WHICH_CARD_FAULTS} from '..
 import {pointsCases,runPointsCase,POINTS_FAULTS} from '../evals/points-case.mjs';
 import {redemptionCases,runRedemptionCase,ungatedTurn,REDEMPTION_FAULTS} from '../evals/redemption-case.mjs';
 import {closureCases,runClosureCase,CLOSURE_FAULTS} from '../evals/closure-case.mjs';
+import {closedCardCases,runClosedCardCase,closedCardFaultApplies,CLOSED_CARD_FAULTS} from '../evals/closed-card-case.mjs';
 import {biltHousingCases,runBiltHousingCase,biltHousingFaultApplies,BILT_HOUSING_FAULTS} from '../evals/bilt-housing-case.mjs';
 const root=resolve(fileURLToPath(new URL('..',import.meta.url))),live=process.argv.includes('--live');
 const outputArg=process.argv.find(a=>a.startsWith('--out=')),output=resolve(outputArg?.slice(6)||resolve(root,'evals/latest-'+(live?'live':'offline')+(AGENT_TARGET==='cloud'?'-cloud':'')+'.json'));
@@ -174,6 +175,10 @@ if(!live){
  for(const c of closureCases){const r=await runClosureCase(c);check(c.id,r.checks,r.detail);}
  if(!fault)for(const f of CLOSURE_FAULTS){const results=[];for(const c of closureCases)results.push(await runClosureCase(c,{fault:f,turn:ungatedTurn}));
   check('closure-control-'+f,{caught:results.every(r=>Object.values(r.checks).some(v=>!v))});}
+ // #1220: closed cards and the bonus questions, answered from recorded dates; each control shows a fault is caught.
+ for(const c of closedCardCases){const r=await runClosedCardCase(c);check(c.id,r.checks,r.detail);}
+ if(!fault)for(const f of CLOSED_CARD_FAULTS){const results=[];for(const c of closedCardCases.filter(c=>closedCardFaultApplies(f,c)))results.push(await runClosedCardCase(c,{fault:f,turn:ungatedTurn}));
+  check('closed-card-control-'+f,{caught:results.every(r=>Object.values(r.checks).some(v=>!v))});}
  // #1386: Bilt housing points (bilt_housing_points) in three languages: points this month, gap to the next tier, which option, and a missing number that asks.
  for(const c of biltHousingCases){const r=await runBiltHousingCase(c);check(c.id,r.checks,r.detail);}
  if(!fault)for(const f of BILT_HOUSING_FAULTS){const results=[];for(const c of biltHousingCases.filter(c=>biltHousingFaultApplies(f,c)))results.push(await runBiltHousingCase(c,{fault:f,turn:ungatedTurn}));

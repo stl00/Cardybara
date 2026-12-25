@@ -1,5 +1,5 @@
 import {runWalletToolAsync,validateToolCall} from './walletAgent.js';
-import {heldCards} from './heldCards.js';
+import {heldCards,closedCards} from './heldCards.js';
 import {prepareAgentContext,statedPointValues,unclearPriceBasis,basisRequest} from './agentContext.js';
 import {validateState,reduceToolResult,diffState,endTurn,keepHeldTopics} from './conversationState.js';
 import {answerGrounding,separateLinks,statedOrdinals} from './answerGrounding.js';
@@ -22,7 +22,7 @@ export const RESULT_TOO_LARGE='This lookup covered too many cards to send. Say s
  */
 export async function runAgentTurn({history,question,context,request,memory={},onProgress=()=>{},signal,rounds=[],remoteTools=null}){
  if(!question.trim()||question.length>4000)throw Error('invalid_question');
- context={...context,cards:heldCards(context.cards)}; // the assistant never sees a hidden card
+ context={...context,closed:closedCards(context.cards),cards:heldCards(context.cards)}; // the assistant never sees a hidden or closed card as held; closed_cards alone reads the closed ones
  const prepared=prepareAgentContext(history,keepHeldTopics(memory,context.cards));
  // The conversation state. Only reduceToolResult replaces it; nothing modifies it in place.
  let state=prepared.memory,toolsRun=0;const turnRounds=[];
