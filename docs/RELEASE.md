@@ -20,7 +20,7 @@ Run by the agent before merging a PR that changes how the PWA behaves on an iPho
 **Triggers:** installing or first launch (`src/installCoach.js`, `src/InstallCoach.jsx`, `src/webFirstLaunch.js`, the manifest, the service worker); leaving or returning to the app (Plaid, bank app links, sign-in, share and calendar export); the phone shell (header, tab bar, safe areas, sheets, keyboard).
 
 1. Build and serve this branch: `npm run build:web`, then `npm run preview -- --mode web` (`http://127.0.0.1:8776`, which the simulator reaches on the Mac; `docs/DEBUGGING.md` uses the same). If an earlier build was open there, take the app's own "new version" reload, which is also how to check a service worker change.
-   A flow that calls the gateway (sign-in, Plaid) needs the local one, because the live gateway refuses this origin: run `npx wrangler@4.155.0 dev --config gateway/wrangler.jsonc --env local --port 8787` and build with `CARDYBARA_GATEWAY_ORIGIN=http://127.0.0.1:8787`. Accounts there are synthetic and Plaid is Sandbox (`docs/GATEWAY.md`, "Locally").
+   A flow that calls the gateway (sign-in, Plaid) needs the local one, because the live gateway refuses this origin: once per checkout run `npx wrangler@4.155.0 d1 migrations apply cardybara-accounts --local --env local --config gateway/wrangler.jsonc`, then `npx wrangler@4.155.0 dev --config gateway/wrangler.jsonc --env local --port 8787` and build with `CARDYBARA_GATEWAY_ORIGIN=http://127.0.0.1:8787`. Accounts there are synthetic and Plaid is Sandbox (`docs/GATEWAY.md`, "Locally").
 2. Open it in the simulator's Safari with synthetic data only: no real account, no bank sign-in.
 3. Go through the changed flow as a user would, tapping Safari's real buttons. For anything about the Home Screen app, add it to the Home Screen and open it from the icon.
 4. Look at a screenshot of each changed screen, not only the accessibility tree. Screenshots stay out of GitHub.
@@ -32,7 +32,7 @@ iOS simulator, iOS <version>, <device>: <flow>: pass | fail | not_run - <one-lin
 
 The PR merges only when every changed flow is `pass`, so auto-merge stays off until then. After a `fail`, fix it and check again. A session with no simulator writes `not_run`, leaves the PR open for one that has it, and does not merge. What the simulator cannot show at all (next lines) is listed as `not_run` and does not hold the merge.
 
-A pass is simulator evidence only. The simulator has no bank apps and shows one iOS version, so bank app links, app-to-app bank sign-in, push and older Safari layouts stay with the owner's device check below.
+A pass is simulator evidence only. The simulator has no bank apps and shows one iOS version, and the local gateway has no https, without which the Home Screen app does not offer "Open Safari" for Plaid (`safariLink`). So bank app links, Plaid from the Home Screen app, app-to-app bank sign-in, push and older Safari layouts stay with the owner's device check below.
 
 ## iPhone Home Screen device check
 
