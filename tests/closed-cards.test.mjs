@@ -140,11 +140,13 @@ const CALLS={
  get_card_rules:[{kind:'fee'},{kind:'fee',cardName:CLOSED.name}],convert_points:[{},{cardName:CLOSED.name}],query_credits:[{},{cardName:CLOSED.name}],
  bilt_housing_points:[{housingPayments:[3000],everydaySpend:700},{housingPayments:[1500],everydaySpend:0,cardName:CLOSED.name}],
  find_protections:[{}],plan_flight:[{airline:'Delta'}],plan_stay:[{programme:'Hyatt',nights:3}],plan_trip:[{airline:'Delta',programme:'Marriott',nights:2}],
- points_accounts:[{},{cardName:CLOSED.name}],list_cards:[{}],
+ points_accounts:[{},{cardName:CLOSED.name}],list_cards:[{}],closed_cards:[{}],
 };
 test('the assistant never sees a closed card',async()=>{
  assert.deepEqual(Object.keys(CALLS).sort(),agentTools.map(t=>t.function.name).sort(),'every assistant tool is covered');
  for(const [name,list] of Object.entries(CALLS))for(const args of list){
+  // closed_cards (#1220) is the one tool that reads closed cards: see the test below.
+  if(name==='closed_cards')continue;
   const result=runWalletTool({id:'c1',type:'function',function:{name,arguments:JSON.stringify(args)}},{cards:shown,events:[],day:asOf,language:'en-US'});
   const text=JSON.stringify(result),seen=args.cardName?text.replaceAll(JSON.stringify(args.cardName),'"<asked>"'):text;
   leaks(JSON.parse(seen),`${name} ${JSON.stringify(args)}`);
@@ -153,6 +155,31 @@ test('the assistant never sees a closed card',async()=>{
  const request=async body=>{sent.push(JSON.stringify(body));step++;return {message:step===1?{role:'assistant',content:'',tool_calls:[{id:'t1',type:'function',function:{name:'list_cards',arguments:'{}'}}]}:{role:'assistant',content:'You hold Kept Synthetic Reserve.'}};};
  const out=await runAgentTurn({history:[],question:'Which cards do I hold?',context:{cards:shown,events:[],day:asOf,language:'en-US'},request});
  for(const body of sent)leaks(body,'model request');leaks(out.messages,'turn messages');
+});
+
+test('closed_cards gives the assistant a closed card by name, issuer and dates, never an id, product id or tail (#1220)',async()=>{
+ const edits=withCardEdit(closeEdits,bankCards[0],{openedOn:'2020-01-01',bonusOn:'2020-03-01'},{today}),withDates=applyCardEdits(bankCards,edits);
+ const run=cards=>runWalletTool({id:'c1',type:'function',function:{name:'closed_cards',arguments:'{}'}},{cards,events:[],day:asOf,language:'en-US'});
+ const r=run(withDates);
+ assert.equal(r.count,1);
+ assert.deepEqual(r.cards,[{name:CLOSED.name,issuer:'Amex US',region:'US',openedOn:'2020-01-01',closedOn:'2026-10-01',bonusOn:'2020-03-01',missing:[]}]);
+ assert.equal(r.eligibility.status,'unknown');
+ for(const mark of [CLOSED.id,CLOSED.productId,'balance','tail'])assert.ok(!JSON.stringify(r).includes(mark),mark);
+ // An unset date is null and named in `missing`, never guessed.
+ assert.deepEqual(run(shown).cards[0],{name:CLOSED.name,issuer:'Amex US',region:'US',openedOn:null,closedOn:'2026-10-01',bonusOn:null,missing:['openedOn','bonusOn']});
+ const unknown=applyCardEdits(bankCards,withCardEdit([],bankCards[0],{closed:{on:null}},{today}));
+ assert.deepEqual(run(unknown).cards[0].missing,['openedOn','closed.on','bonusOn']);
+ // A hidden card is not closed, and a held card is neither: nothing comes back for them, and a name filter narrows.
+ assert.equal(run(applyCardEdits(bankCards,[{cardId:CLOSED.id,hidden:true}])).count,0);
+ assert.equal(run(bankCards).count,0);
+ assert.equal(runWalletTool({id:'c1',type:'function',function:{name:'closed_cards',arguments:JSON.stringify({cardName:'nothing like it'})}},{cards:shown,events:[],day:asOf}).count,0);
+ // The agent loop still shows the model no closed card as held, and list_cards leaves it out while closed_cards reads it.
+ assert.deepEqual(runWalletTool({id:'c1',type:'function',function:{name:'list_cards',arguments:'{}'}},{cards:shown,events:[],day:asOf}).map(c=>c.name),['Kept Synthetic Reserve']);
+ const sent=[];let step=0;
+ const request=async body=>{sent.push(JSON.stringify(body));step++;return {message:step===1?{role:'assistant',content:'',tool_calls:[{id:'t1',type:'function',function:{name:'closed_cards',arguments:'{}'}}]}:{role:'assistant',content:'Your closed card is '+CLOSED.name+'.'}};};
+ await runAgentTurn({history:[],question:'Which cards did I close?',context:{cards:shown,events:[],day:asOf,language:'en-US'},request});
+ // The hosted path names a card by its catalogue product (toolCardName), so the marker is the result's kind, not the name.
+ assert.ok(sent[1].includes('closed-cards'),'the tool result reaches the model');assert.ok(!sent[1].includes(CLOSED.id)&&!sent[0].includes(CLOSED.name));
 });
 
 test('closed and its dates survive a backup merge, a card merge and a sync round trip between two devices',async()=>{

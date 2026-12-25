@@ -24,6 +24,7 @@ const WIDEST_CALLS = {
   points_accounts: [{}],
   bilt_housing_points: [{housingPayments: [3000, 500], everydaySpend: 2000, accountOpenedOn: '2026-03-01', legacyElection: false}],
   list_cards: [{}],
+  closed_cards: [{}],
 };
 // Dated exemptions {tool, reason, issue, since}: allowed only with an open issue number. Remove an entry when the tool is under the bar.
 const EXEMPTIONS = []; // #1176 trimmed find_protections (src/planBounds.js fitProtections), so none is exempted now
