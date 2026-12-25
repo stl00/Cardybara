@@ -22,6 +22,8 @@ import {productDisplayName} from './cardName.js';
 import {bankLink,opensBankApp} from './bankAppLinks.js';
 import {validReading} from './live.js';
 import OffSiteNote from './OffSiteNote.jsx';
+import {fieldReason} from './fieldReason.js';
+import {missingText,typedNote} from './missingField.js';
 const {Text,Paragraph}=Typography;
 
 // The one thing about this bill that cannot wait (#682: one tag).
@@ -37,18 +39,25 @@ function dueValue(card){
  if(due)return due.date;
  return latestDueField(card)==='duePartial'&&card.duePartial?t('{0}（银行未提供年份）',[card.duePartial]):card.due||t('未采集');
 }
-/** Due date, statement, minimum and balance. Unknown stays unknown, and what qualifies a number stays next to it. */
-function KeyNumbers({card,amount}){
+/** Due date, statement, minimum and balance. Unknown stays unknown, and what qualifies a number stays next to it. A missing one says why (#1340). */
+function KeyNumbers({card,amount,onEditBill}){
  const superseded=(...keys)=>keys.some(k=>supersededByNoPayment(card,k))&&t('早于银行的无需付款状态');
- const typed=key=>card.manualBill&&key in card.manualBill&&t('你填写的');
+ const typed=key=>typedNote(card,key);
+ // The bank's own answer keeps today's wording; every other missing value is worded by its reason.
+ const why=(key,value,missing)=>{
+  if(!missing)return {value};
+  const reason=fieldReason(card,key).reason,text=missingText(reason,{typeable:key!=='balance'});
+  return {value:text||value,fill:reason==='not_automatic'&&key!=='balance'};
+ };
  const numbers=[
-  {key:'due',label:t('还款日'),value:dueValue(card),notes:[cardDue(card)?.inferred&&t('（年份按读取日期推断）'),superseded('due','duePartial'),typed('due')]},
-  {key:'statement',label:t('账单金额'),value:amount(card.statement,card.currency),notes:[superseded('statement'),typed('statement')]},
-  {key:'minimum',label:t('最低还款'),value:amount(card.minimum,card.currency),notes:[superseded('minimum'),typed('minimum')]},
-  {key:'balance',label:t('当前余额'),value:amount(card.balance,card.currency),notes:[balanceStale(card)&&t('读数已过期'),card.otherBalance?.CNY!=null&&`${t('同卡人民币余额')} ${amount(card.otherBalance.CNY,'CNY')}`]},
+  {key:'due',label:t('还款日'),...why('due',dueValue(card),!cardDue(card)&&!(latestDueField(card)==='duePartial'&&card.duePartial)&&!card.due),notes:[cardDue(card)?.inferred&&t('（年份按读取日期推断）'),superseded('due','duePartial'),typed('due')]},
+  {key:'statement',label:t('账单金额'),...why('statement',amount(card.statement,card.currency),card.statement==null),notes:[superseded('statement'),typed('statement')]},
+  {key:'minimum',label:t('最低还款'),...why('minimum',amount(card.minimum,card.currency),card.minimum==null),notes:[superseded('minimum'),typed('minimum')]},
+  {key:'balance',label:t('当前余额'),...why('balance',amount(card.balance,card.currency),card.balance==null),notes:[balanceStale(card)&&t('读数已过期'),card.otherBalance?.CNY!=null&&`${t('同卡人民币余额')} ${amount(card.otherBalance.CNY,'CNY')}`]},
  ];
  return <div className="card-key-numbers">
   <div className="card-key-grid">{numbers.map(n=><div key={n.key} data-number={n.key}><Text type="secondary">{n.label}</Text><Text strong className="card-key-value">{n.value}</Text>{n.notes.filter(Boolean).map(note=><Text key={note} type="secondary" className="card-key-note">{note}</Text>)}</div>)}</div>
+  {onEditBill&&numbers.some(n=>n.fill)&&<Button size="small" type="link" className="card-fill-by-hand" onClick={onEditBill}>{t('手动填写账单')}</Button>}
   {latestNoPayment(card)&&<div className="card-no-payment"><Text>{t(card.paymentStatus)}</Text></div>}
   <BillTag card={card}/>
  </div>;
@@ -82,13 +91,16 @@ const section=(key,title,summary,children,extra='')=>({key,className:`card-secti
  * sections with a one-line summary. The card type opens by itself only while it is unconfirmed, and arriving to set the
  * fee date opens the editor's section.
  */
-export default function CardDetail({onReopen,card,cards,urls,hidden=false,amount,fieldDate,isNew,askType,onAnswered,onManualEdit,openFeeDate=false,onSetFeeDate}){
+export default function CardDetail({onReopen,card,cards,urls,hidden=false,amount,fieldDate,isNew,askType,onAnswered,onManualEdit,openFeeDate=false,openBill=0,onSetFeeDate}){
  const {language}=useI18n();
  const {auto,product}=cardTypeState(card),summary=useCardBenefitSummary(card),link=bankLink(card.bank,urls);
  const [open,setOpen]=useState(()=>[...(!product||askType?['type']:[]),...(openFeeDate?['edit']:[])]);
  const reveal=key=>setOpen(keys=>keys.includes(key)?keys:[...keys,key]);
  useEffect(()=>{if(askType)reveal('type');},[askType]);
  useEffect(()=>{if(openFeeDate)reveal('edit');},[openFeeDate]);
+ // "Fill in by hand" (here or on the payments row) opens the bill editor inside the edit section (#1340).
+ const [billRuns,setBillRuns]=useState(0),editBill=()=>{reveal('edit');setBillRuns(n=>n+1);};
+ useEffect(()=>{if(openBill)reveal('edit');},[openBill]);
  const typeSummary=product?productDisplayName(product.id,language)||product.name:auto.candidates.length>1?t('有 {0} 个可能的卡种，无法确定',[auto.candidates.length]):t('未能识别卡种');
  const feeSummary=card.feeDate?t('年费日 {0}',[feeDateText(card.feeDate)]):anniversaryCredits(card).length?t('填年费日，周年福利才能算周期'):cardFacts(card).fee?.amount===0?t('无年费'):t('年费日未设置');
  const items=[
@@ -100,7 +112,7 @@ export default function CardDetail({onReopen,card,cards,urls,hidden=false,amount
    section('benefits',t('这张卡能用什么'),summary.benefits,<CardBenefitList profile={summary.profile}/>),
   ]:[]),
   section('source',t('数据来源'),card.balance==null?t('各项读取日期和卡面说明'):t('余额 {0} · {1}',[amount(card.balance,card.currency),fieldDate(card,'balance')]),<CardReadings card={card} amount={amount} fieldDate={fieldDate}/>,'card-data-source'),
-  section('edit',t('编辑卡片与账单'),t('名称、尾号和手动账单'),<CardEditSection card={card} cards={cards} onManualEdit={onManualEdit} openFeeDate={openFeeDate}/>),
+  section('edit',t('编辑卡片与账单'),t('名称、尾号和手动账单'),<CardEditSection card={card} cards={cards} onManualEdit={onManualEdit} openFeeDate={openFeeDate} openBill={(Number(openBill)||0)+billRuns}/>),
  ];
  return <>
   {isNew&&<PlaidAddedBanner ask={askType} onKeep={onAnswered}/>}
@@ -111,7 +123,7 @@ export default function CardDetail({onReopen,card,cards,urls,hidden=false,amount
   <Flex wrap justify="center" align="center" gap={8} className="card-identity-line">
    <BankIdentity bank={card.bank} flag={false} size={20}/><RegionLabel region={card.region}/><Text type="secondary">{card.tail?`•••• ${card.tail}`:t('尾号待识别')}</Text>
   </Flex>
-  <KeyNumbers card={card} amount={amount}/>
+  <KeyNumbers card={card} amount={amount} onEditBill={editBill}/>
   {link&&<Button className="card-bank-link" type="primary" size="large" block href={link} target="_blank" rel="noopener noreferrer">{t(opensBankApp(card.bank)?'打开银行 App 或官网':'前往银行官网')}</Button>}
   <CardFacts card={card} costEvents={useCostLedger()?.events} amount={amount} onSetFeeDate={onSetFeeDate}/>
   <Collapse ghost className="card-sections" activeKey={open} onChange={keys=>setOpen([].concat(keys))} items={items}/>

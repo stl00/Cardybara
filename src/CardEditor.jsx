@@ -54,7 +54,7 @@ export function FeeDateInput({value,onChange,id}){
 export const feeDateRule={validator:(_,value)=>!value||cleanFeeDate(value)?Promise.resolve():Promise.reject(Error(t('请填写有效的月份和日期；年份可以不填。')))};
 const UserTag=()=><Tag color="blue" style={{marginInlineStart:6}}>{t('你设置的')}</Tag>;
 /** In card details: the card's own facts the user can correct, its annual fee date, and the edit form. */
-export function CardEditSection({card,cards,onSave,onManualEdit,openFeeDate=false}){
+export function CardEditSection({card,cards,onSave,onManualEdit,openFeeDate=false,openBill:billRequest=0}){
  useI18n();const {message}=App.useApp(),[open,setOpen]=useState(false),[form]=Form.useForm(),[busy,setBusy]=useState(false);
  const manual=card.identitySource!=='bank-page',set=f=>card.userSet?.includes(f),day=walletDay(),credits=anniversaryCredits(card,day);
  const period=anniversaryPeriod(card.feeDate,day),banks=manual?regionBanks(card.detected?.bank??card.bank):[];
@@ -87,6 +87,8 @@ export function CardEditSection({card,cards,onSave,onManualEdit,openFeeDate=fals
  const [billOpen,setBillOpen]=useState(false),[billForm]=Form.useForm(),mb=card.manualBill||{};
  useBackLayer(open,()=>setOpen(false));useBackLayer(billOpen,()=>setBillOpen(false));
  const openBill=()=>{billForm.setFieldsValue({statement:card.statement??null,minimum:card.minimum??null,due:/^\d{4}-\d{2}-\d{2}$/.test(card.due||'')?card.due:''});setBillOpen(true);};
+ // "Fill in by hand" elsewhere in the drawer opens this editor; `billRequest` is the number of the request (#1340).
+ useEffect(()=>{if(billRequest)openBill();},[billRequest,card.id]);
  // Everything left empty is cleared: unknown stays unknown, never zero. The entry time is stamped on what remains.
  const submitBill=async()=>{
   let v;try{v=await billForm.validateFields()}catch{return;}
