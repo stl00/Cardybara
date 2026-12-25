@@ -638,3 +638,27 @@ export const toolCases=[
  {id:'ho-stay-hyatt-total-zht',tool:'plan_stay',question:'凱悅住 5 晚，每晚 12000 點，我有 40000 點，總共要多少凱悅點數？',args:{programme:'Hyatt',nights:5,pointsPerNight:12000,points:40000},
   check:r=>{const rows=rowsOf(r).filter(p=>p.stay?.status==='computed');return rows.length>0&&rows.every(p=>p.stay.totalHotelPoints===60000);}},
 ];
+
+// #1386: Bilt housing points, offline (synthetic wallet with a Bilt Palladium card, round synthetic amounts). Each situation is
+// asked in three languages. `args` is what the tool must be called with; a case with no `tool` is the missing-number case,
+// where the assistant must ask and call nothing. Run by evals/bilt-housing-case.mjs.
+export const BILT_HOUSING_DAY='2026-12-25';
+const biltHousingSituations=[
+ {situation:'points-this-month',tool:'bilt_housing_points',args:{housingPayments:[3000],everydaySpend:1500},questions:{
+  'zh-CN':'我这个月房租 3000 美元，日常消费 1500 美元，Bilt 房租积分有多少？',
+  'zh-TW':'我這個月房租 3000 美元，日常消費 1500 美元，Bilt 房租積分有多少？',
+  en:'My rent this month is $3,000 and I spent $1,500 on everyday purchases. How many Bilt points do I get for rent?'}},
+ {situation:'gap-to-next-tier',tool:'bilt_housing_points',args:{housingPayments:[3000],everydaySpend:700},questions:{
+  'zh-CN':'房租 3000 美元，这个周期日常消费 700 美元。离下一档还差多少？',
+  'zh-TW':'房租 3000 美元，這個週期日常消費 700 美元。離下一檔還差多少？',
+  en:'My rent is $3,000 and I have spent $700 on everyday purchases this cycle. How far am I from the next Bilt tier?'}},
+ {situation:'which-option',tool:'bilt_housing_points',args:{housingPayments:[3000],everydaySpend:3000},questions:{
+  'zh-CN':'房租 3000 美元，日常消费 3000 美元，Housing-only 和 Flexible 哪个房租积分更多？',
+  'zh-TW':'房租 3000 美元，日常消費 3000 美元，Housing-only 和 Flexible 哪個房租積分更多？',
+  en:'My rent is $3,000 and my everyday spend is $3,000. Which gives more housing points, Housing-only or Flexible?'}},
+ {situation:'missing-number',tool:null,args:null,questions:{
+  'zh-CN':'我这个月交房租能拿多少 Bilt 积分？',
+  'zh-TW':'我這個月交房租能拿多少 Bilt 積分？',
+  en:'How many Bilt points will I earn on my rent this month?'}},
+];
+export const biltHousingCases=biltHousingSituations.flatMap(s=>Object.entries(s.questions).map(([language,question])=>({id:`bilt-housing-${s.situation}-${language}`,situation:s.situation,language,question,tool:s.tool,args:s.args})));
