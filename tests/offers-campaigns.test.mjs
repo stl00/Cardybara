@@ -3,7 +3,9 @@
 // cards with no connector. Browser part runs in `npm run test:web`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {cpSync, mkdtempSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {withPhone} from './helpers/mobile-chrome.mjs';
 import {prepareWebTestBuild} from './helpers/web-test-build.mjs';
 import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
@@ -80,35 +82,67 @@ const init = (cards, lang = 'en-US') => `if(!sessionStorage.getItem('seeded')){s
   + set('cardybara-wallet-cards-v1', JSON.stringify(cards.map(c => ({...c, currency: c.region === 'HK' ? 'HKD' : 'USD', identitySource: 'manual'})))) + '}';
 const text = c => c.evaluate(`document.querySelector('.app-content').innerText`);
 const DESKTOP = {viewport: {width: 1280, height: 900}, mobile: false};
-const real = JSON.parse(readFileSync(new URL('../src/data/campaigns/hk.json', import.meta.url), 'utf8')).campaigns;
-const expected = campaignModel({campaigns: real, cards: [RED], now: new Date()});
+// The built PWA bundles the campaign data as lazy chunks (assets/hk-*.js, assets/sources-*.js). These tests copy the build and
+// replace those two chunks with synthetic data, so no real campaign and no clock decides what the screen must show: the live
+// campaign runs to 2099, the ended one stopped in 2000.
+const synthBuild = (campaigns, sources) => {
+  const dir = mkdtempSync(join(tmpdir(), 'cardybara-synth-campaigns-'));
+  process.once('exit', () => rmSync(dir, {recursive: true, force: true}));
+  cpSync(buildDir, dir, {recursive: true});
+  const assets = join(dir, 'assets');
+  const swap = (prefix, data) => {
+    const files = readdirSync(assets).filter(f => f.startsWith(prefix + '-') && f.endsWith('.js'));
+    assert.equal(files.length, 1, `one ${prefix} chunk in the build`);
+    writeFileSync(join(assets, files[0]), `var e=${JSON.stringify(data)};export{e as default};`);
+  };
+  swap('hk', {schema: 1, region: 'HK', asOf: '2026-12-01', campaigns});
+  swap('sources', sources);
+  return dir;
+};
+const SYNTH = [
+  camp('synth-live', {validFrom: '2000-01-01', validThrough: '2099-12-31'}),
+  camp('synth-ended', {validFrom: '2000-01-01', validThrough: '2000-01-31'}),
+  camp('synth-not-held', {validFrom: '2000-01-01', validThrough: '2099-12-31', productIds: ['hsbc-hk-hk-easy-credit-card']}),
+];
+const SYNTH_SOURCES = unreadable => ({schema: 1, sources: [{issuer: 'HSBC HK', lastRead: unreadable ? {unreadable: true} : {}}]});
+const rowIds = c => c.evaluate(`[...document.querySelectorAll('[data-campaign-row]')].map(e=>e.dataset.campaignRow).sort()`);
 
 for (const [name, opts] of [['phone', {}], ['desktop', DESKTOP]]) {
-  test(`${name}: manual-only HK wallet sees public campaigns without the connector; ended and not-held ones stay hidden`, {timeout: 120000, skip}, async () => {
+  test(`${name}: manual-only HK wallet sees a live public campaign without the connector; an ended one and a not-held one stay hidden until asked`, {timeout: 120000, skip}, async () => {
+    const dir = synthBuild(SYNTH, SYNTH_SOURCES(false));
     await withPhone(async c => {
       await c.goto('/#offers');
       await c.until(`document.querySelector('[data-offers-section="public"]')`, 'the public section');
-      await c.until(`document.querySelector('[data-campaign-row],[data-campaigns-empty]')`, 'campaigns loaded');
-      const shown = await c.evaluate(`[...document.querySelectorAll('[data-campaign-row]')].map(e=>e.dataset.campaignRow)`);
-      assert.deepEqual(shown, expected.rows.map(r => r.campaign.id), 'exactly the live campaigns for the held card, in order');
-      assert.ok(expected.rows.length > 0 || await c.evaluate(`!!document.querySelector('[data-campaigns-empty]')`));
+      await c.until(`document.querySelector('[data-campaign-row]')`, 'the live campaign row');
+      assert.deepEqual(await rowIds(c), ['synth-live'], 'the live campaign only: not the ended one, not the one for a card not held');
       const body = await text(c);
       assert.match(body, /Public campaigns/);
       assert.match(body, /Read from your bank/);
-      if (shown.length) {
-        assert.match(body, /Public campaign, checked on \d{4}-\d{2}-\d{2}/);
-        assert.match(body, /quota may already be full/);
-        assert.equal(await c.evaluate(`document.querySelectorAll('[data-campaign-row] a[target="_blank"]').length`), shown.length);
-        assert.equal(await c.evaluate(`document.querySelectorAll('[data-campaign-fit="none"]').length`), 0, 'no campaign for a card not held');
-      }
-      // Turn on "cards I do not hold": more rows, flagged as not held.
+      assert.match(body, /Public campaign, checked on \d{4}-\d{2}-\d{2}/);
+      assert.match(body, /quota may already be full/);
+      assert.equal(await c.evaluate(`document.querySelectorAll('[data-campaign-row] a[target="_blank"]').length`), 1);
+      assert.equal(await c.evaluate(`document.querySelectorAll('[data-campaign-fit="none"]').length`), 0, 'no campaign for a card not held');
+      assert.equal(await c.evaluate(`!!document.querySelector('[data-campaigns-note="incomplete"]')`), false, 'a source that was read in full has no incomplete note');
+      // Turn on "cards I do not hold": the not-held campaign appears, flagged; the ended one never does.
       await c.evaluate(`[...document.querySelectorAll('.ant-checkbox-wrapper')].find(e=>/do not hold/.test(e.innerText)).click()`);
-      const more = campaignModel({campaigns: real, cards: [RED], now: new Date(), showNotHeld: true});
-      await c.until(`document.querySelectorAll('[data-campaign-row]').length===${more.rows.length}`, 'not-held campaigns shown');
+      await c.until(`document.querySelectorAll('[data-campaign-row]').length===2`, 'the not-held campaign shown');
+      assert.deepEqual(await rowIds(c), ['synth-live', 'synth-not-held']);
+      assert.equal(await c.evaluate(`document.querySelectorAll('[data-campaign-fit="none"]').length`), 1);
       assert.deepEqual(c.errors, []);
-    }, {dir: buildDir, init: init([RED]), ...opts});
+    }, {dir, init: init([RED]), ...opts});
   });
 }
+
+test('an unreadable public source shows the "list may be incomplete" note on the Offers screen', {timeout: 120000, skip}, async () => {
+  const dir = synthBuild(SYNTH, SYNTH_SOURCES(true));
+  await withPhone(async c => {
+    await c.goto('/#offers');
+    await c.until(`document.querySelector('[data-campaigns-note="incomplete"]')`, 'the incomplete note');
+    assert.match(await text(c), /HSBC HK.*list may be incomplete/s);
+    assert.deepEqual(await rowIds(c), ['synth-live'], 'what was read is still listed');
+    assert.deepEqual(c.errors, []);
+  }, {dir, init: init([RED])});
+});
 
 test('a US wallet shows no public campaigns and keeps its old empty state; Traditional Chinese labels', {timeout: 120000, skip}, async () => {
   await withPhone(async c => {
