@@ -24,8 +24,10 @@ export function assessKnowledgeRule(rule,{asOf=manifest.asOf}={}){
  const temporal=v.effectiveFrom&&asOf<v.effectiveFrom?'not-started':v.effectiveThrough&&asOf>v.effectiveThrough?'expired':v.effectiveFrom?'within-dated-validity':'start-unknown';
  return {asOf,temporal,enrollmentWindow:v.enrollBy?(asOf>v.enrollBy?'closed':'open'):'not-specified',reviewDue:asOf>rule.review.reviewAfter,checkedAt:rule.evidence.checkedAt,eligibility:'not-assessed',conditionsCoverage:rule.conditions.coverage};
 }
-// Bitemporal selection: what was known then, and what applied on the requested day.
-export function resolveRuleRevisions(records,{asOf=manifest.asOf,knownAt=asOf,includeInactive=false}={}){
+// Bitemporal selection: what was known then, and what applied on the requested day. Returns the stored records
+// themselves, so callers in this file filter first and copy only what they hand out: copying all the rules for each
+// product is what kept the phone app blank at launch.
+function selectRevisions(records,{asOf,knownAt,includeInactive}){
  assertDate(asOf);assertDate(knownAt);if(knownAt>asOf)throw new TypeError('knownAt cannot be later than asOf');
  const groups=new Map();
  for(const rule of records){if(!['published','withdrawn'].includes(rule.status)||rule.evidence.checkedAt>knownAt)continue;(groups.get(rule.id)||groups.set(rule.id,[]).get(rule.id)).push(rule);}
@@ -37,9 +39,17 @@ export function resolveRuleRevisions(records,{asOf=manifest.asOf,knownAt=asOf,in
   // A withdrawn revision ends the rule from the day it was recorded; earlier knowledge still sees it.
   if(chosen.status==='withdrawn')continue;
   // Never resurrect an older, apparently perpetual rule after its replacement expired.
-  if(includeInactive||!['not-started','expired'].includes(assessKnowledgeRule(chosen,{asOf}).temporal))selected.push(copy(chosen));
+  if(includeInactive||!['not-started','expired'].includes(assessKnowledgeRule(chosen,{asOf}).temporal))selected.push(chosen);
  }
  return selected;
+}
+export function resolveRuleRevisions(records,{asOf=manifest.asOf,knownAt=asOf,includeInactive=false}={}){return selectRevisions(records,{asOf,knownAt,includeInactive}).map(copy);}
+// The current selections of the built-in rules, which never change while the app runs. Only the last few are kept.
+const selections=new Map();
+function selectedRules(options){
+ const key=[options.asOf,options.knownAt,options.includeInactive].join('|');
+ if(!selections.has(key)){if(selections.size>=8)selections.delete(selections.keys().next().value);selections.set(key,selectRevisions(rules,options));}
+ return selections.get(key);
 }
 // Rule text has a language. `original` is written in the official source's language, with short verbatim quotes
 // from the cited pages; `content` is the zh-CN text, a translation once `content.translatedFrom` is set.
@@ -66,7 +76,7 @@ export function queryKnowledge({productId,kind,category,scenarioId,programmeId,i
  if(productId&&!cardProducts.some(p=>p.id===productId))throw new TypeError(`Unknown product ID: ${productId}`);
  if(requiresEnrollment!==undefined&&typeof requiresEnrollment!=='boolean')throw new TypeError('requiresEnrollment must be boolean');
  const needle=String(text).normalize('NFKC').toLowerCase();
- const result=resolveRuleRevisions(rules,{asOf,knownAt,includeInactive}).filter(r=>(!productId||r.productIds.includes(productId))&&(!kind||r.kind===kind)&&(!category||r.category===category)&&(!scenarioId||r.scenarioIds.includes(scenarioId))&&(!programmeId||r.programmeIds.includes(programmeId))&&(!issuer||r.market.issuer===issuer)&&(!country||r.market.country===country)&&(requiresEnrollment===undefined||r.terms.requiresEnrollment===requiresEnrollment)&&(!needle||[r.id,r.content.title,r.content.summary,...r.content.howToUse,...r.programmeIds.map(id=>entities.programmes.find(p=>p.id===id)?.name||'')].some(v=>v.toLowerCase().includes(needle)))).sort((a,b)=>a.id.localeCompare(b.id));
+ const result=selectedRules({asOf,knownAt,includeInactive:!!includeInactive}).filter(r=>(!productId||r.productIds.includes(productId))&&(!kind||r.kind===kind)&&(!category||r.category===category)&&(!scenarioId||r.scenarioIds.includes(scenarioId))&&(!programmeId||r.programmeIds.includes(programmeId))&&(!issuer||r.market.issuer===issuer)&&(!country||r.market.country===country)&&(requiresEnrollment===undefined||r.terms.requiresEnrollment===requiresEnrollment)&&(!needle||[r.id,r.content.title,r.content.summary,...r.content.howToUse,...r.programmeIds.map(id=>entities.programmes.find(p=>p.id===id)?.name||'')].some(v=>v.toLowerCase().includes(needle)))).sort((a,b)=>a.id.localeCompare(b.id));
  return {snapshotId:manifest.snapshotId,asOf,knownAt,count:result.length,rules:result.map(r=>({...copy(r),assessment:assessKnowledgeRule(r,{asOf})}))};
 }
 export function getKnowledgeRule(id,options={}){return queryKnowledge({...options,includeInactive:true}).rules.find(r=>r.id===id)||null;}
@@ -87,11 +97,12 @@ export function inspectRuleRequirements(id,context={},options={}){
 }
 // Compatibility view for the existing wallet. Canonical facts live only in knowledge/*.json.
 export function benefitProfileView({asOf=manifest.asOf}={}){
+ const position=new Map();rules.forEach((r,i)=>{if(!position.has(r.revisionId))position.set(r.revisionId,i);});
  return (manifest.profileProductIds||manifest.pilotProductIds).map(productId=>{
   const rows=queryKnowledge({productId,includeInactive:true,asOf}).rules,meta=manifest.profileMetadata[productId],fee=role=>rows.find(r=>r.kind==='fee'&&r.terms.cardholderRole===role);
   return {productId,...copy(meta),fees:{currency:fee('primary')?.terms.currency||null,primaryAnnual:fee('primary')?.terms.amount??null,additionalAnnual:fee('additional')?.terms.amount??null,scope:'published-standard-fees-not-actual-account-charge',sourceIds:fee('primary')?.evidence.sourceIds||[]},
    earningRates:rows.filter(r=>r.kind==='earning-rate').map(r=>({label:r.terms.spendCategory,multiplier:r.terms.multiplier,...(r.terms.unit!=='points-per-USD'?{unit:r.terms.unit}:{}),...(productId!=='chase-us-sapphire-reserve'?{condition:r.content.summary}:{}),sourceIds:r.evidence.sourceIds})),
-   benefits:rows.filter(r=>r.kind==='benefit').sort((a,b)=>rules.findIndex(r=>r.revisionId===a.revisionId)-rules.findIndex(r=>r.revisionId===b.revisionId)).map(r=>({id:r.id.split('.').at(-1),...copy(r.terms),title:r.content.title,condition:r.content.summary,sourceIds:r.evidence.sourceIds,checkedAt:r.evidence.checkedAt,accountState:'unverified',...(r.facets?{facets:copy(r.facets)}:{}),scenarioIds:[...r.scenarioIds],...(r.validity.effectiveFrom?{validFrom:r.validity.effectiveFrom}:{}),...(r.validity.effectiveThrough?{validThrough:r.validity.effectiveThrough}:{}),...(r.validity.enrollBy?{enrollBy:r.validity.enrollBy}:{}),...(r.validity.anniversarySwitch?{anniversarySwitch:{...r.validity.anniversarySwitch}}:{}),...(r.evidence.verification==='summary-only'?{verification:'summary-only'}:{}),knowledgeRuleId:r.id,revisionId:r.revisionId,howToUse:copy(r.content.howToUse),...(r.original?{original:{lang:r.original.lang,title:r.original.title,summary:r.original.summary,howToUse:copy(r.original.howToUse)}}:{}),...(r.translations?{translations:copy(r.translations)}:{})})),
+   benefits:rows.filter(r=>r.kind==='benefit').sort((a,b)=>position.get(a.revisionId)-position.get(b.revisionId)).map(r=>({id:r.id.split('.').at(-1),...copy(r.terms),title:r.content.title,condition:r.content.summary,sourceIds:r.evidence.sourceIds,checkedAt:r.evidence.checkedAt,accountState:'unverified',...(r.facets?{facets:copy(r.facets)}:{}),scenarioIds:[...r.scenarioIds],...(r.validity.effectiveFrom?{validFrom:r.validity.effectiveFrom}:{}),...(r.validity.effectiveThrough?{validThrough:r.validity.effectiveThrough}:{}),...(r.validity.enrollBy?{enrollBy:r.validity.enrollBy}:{}),...(r.validity.anniversarySwitch?{anniversarySwitch:{...r.validity.anniversarySwitch}}:{}),...(r.evidence.verification==='summary-only'?{verification:'summary-only'}:{}),knowledgeRuleId:r.id,revisionId:r.revisionId,howToUse:copy(r.content.howToUse),...(r.original?{original:{lang:r.original.lang,title:r.original.title,summary:r.original.summary,howToUse:copy(r.original.howToUse)}}:{}),...(r.translations?{translations:copy(r.translations)}:{})})),
    transferPartners:rows.filter(r=>r.kind==='transfer-relationship').map(r=>{const p=entities.programmes.find(p=>p.id===r.terms.toProgrammeId);return {category:p.kind,programme:p.name,relationship:r.terms.relationship,ratio:r.transferRate?.rate??null,ratioCondition:r.transferRate?.condition??null,ratesReviewed:!!r.transferRate,accountLinked:'unverified',sourceIds:r.evidence.sourceIds};})};
  });
 }
