@@ -195,7 +195,11 @@
   const added=view==='added'||new RegExp(addedTail,'i').test(label),available=new RegExp(addTail,'i').test(label);if(!added&&!available)return null;
   const body=position[3].replace(new RegExp('\\s+'+addedTail.slice(2),'i'),'').replace(new RegExp('\\s+'+addTail.slice(2),'i'),'');
   const rate=body.match(/\s+(?:Up to\s+)?(?:\$[\d,.]+|[\d.]+%)\s+(?:cash back|back)\b/i);if(!rate)return null;const title=body.slice(0,rate.index).replace(/\s+(?:Use online only|Exclusive)$/i,'').trim();if(!title||title.length>500)return null;
-  return {kind:'offer',cardId:alias,key:row.offerId?'dom-offer|'+row.offerId:'',title,value:null,currency:card.currency,date:'',status:added?'added':'available',evidence:'['+alias+']\n'+label};
+  // Two anchors for the merchant (#1123): the name before the rate in the row's label, and, when the row shows text, that text. A reordered label (rate first) or a label that names another merchant than the row shows is skipped, so coverage reports it.
+  if(/\bup to$/i.test(title)||/\d\s*%|\$\s*\d/.test(title))return null;
+  const squash=t=>String(t||'').replace(/\s+/g,' ').trim().toLowerCase();if(squash(row.shown)&&!squash(row.shown).includes(squash(title)))return null;
+  // Evidence: the merchant, the value line and the status words only. The row's own counter and expiry note stay out of it, so the value line is unambiguous.
+  return {kind:'offer',cardId:alias,key:row.offerId?'dom-offer|'+row.offerId:'',title,value:null,currency:card.currency,date:'',status:added?'added':'available',evidence:'['+alias+']\n'+title+'\n'+rate[0].trim()+'\n'+(added?words.successAdded:words.addOffer)};
  }
  function chaseBenefitText(text,card,alias='C1',page=null){
   const words=page?.labels?.offerText;if(!words)return null;
@@ -236,7 +240,7 @@
   }else if(on(paths.offersRoute)){
    const initial=window.scrollY,seen=new Map();let expected=0,stable=0,last=-1;
    for(let pass=0;pass<40;pass++){
-    const rows=q('button[aria-label],[role="button"][aria-label]').map(e=>({offerId:e.id.match(/(?:FIGG:\d+|CDLX:\d+:\d+-c)/)?.[0]||'',label:e.getAttribute('aria-label')||''})).filter(r=>/^\d+ of \d+ /.test(r.label));expected=Math.max(0,...rows.map(r=>Number(r.label.match(/^\d+ of (\d+)/)[1])));
+    const rows=q('button[aria-label],[role="button"][aria-label]').map(e=>({offerId:e.id.match(/(?:FIGG:\d+|CDLX:\d+:\d+-c)/)?.[0]||'',label:e.getAttribute('aria-label')||'',shown:e.innerText||''})).filter(r=>/^\d+ of \d+ /.test(r.label));expected=Math.max(0,...rows.map(r=>Number(r.label.match(/^\d+ of (\d+)/)[1])));
     for(const r of rows){const m=r.label.match(/^(\d+) of (\d+)/);if(Number(m[2])!==expected)continue;seen.set(Number(m[1]),r);}
     if(expected>0&&seen.size===expected)break;stable=seen.size===last?stable+1:0;if(stable>=3)break;last=seen.size;window.scrollBy({top:Math.max(300,window.innerHeight*.8),behavior:'instant'});await new Promise(r=>setTimeout(r,200));
    }

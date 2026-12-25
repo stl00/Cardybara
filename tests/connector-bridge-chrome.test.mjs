@@ -175,6 +175,8 @@ test('the PWA connects, stops, reads, shows the bank tab and makes a problem rep
     const report = JSON.stringify(shown);
     for (const never of ['1,234.56', '1234', '67.89', '5678', 'Synthetic Rewards', 'Synthetic Cash', 'secure.chase.com', 'evidence', 'tabId']) assert.ok(!report.includes(never), never + ' in the report');
     assert.match(await c.evaluate(`document.querySelector('.ant-modal-wrap:not([style*="display: none"]) .ant-modal-body')?.innerText||''`), /不会自动发送/);
+    // Headless Chrome stops a hidden tab's animations, so the dialog could never finish closing: the person is looking at the PWA here.
+    await c.browser('Target.activateTarget', {targetId: await pwaTarget()});
     // Closed without saving: the report stays in this page and is gone with the preview.
     await c.evaluate(`document.querySelector('.ant-modal-wrap .ant-modal-close').click()`);
     await c.until(`!document.querySelector('.problem-report-json')||!document.querySelector('.problem-report-json').offsetParent`, 'the preview closed without saving', 20000);

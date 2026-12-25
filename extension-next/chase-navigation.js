@@ -41,7 +41,8 @@ export async function chaseOpenSection(section,tail,page=null){
  if(section==='offers'){
   if(!page.paths.summaryRoute.some(r=>location.hash.includes(r)))return false;
   const title=q(heading).map(text).join('\n');if(!new RegExp('\\.\\.\\.'+tail).test(title))return false;
-  const links=q('a,[role="link"]').filter(e=>visible(e)&&startsWith(text(e),targets.offersLink));if(!links.length)return false;links[0].click();return true;
+  // Only the section link is ever clicked, never anything inside an offer row (#1123).
+  const links=q('a,[role="link"]').filter(e=>visible(e)&&!e.closest?.('[aria-label]:is(button,[role="button"])')&&startsWith(text(e),targets.offersLink));if(!links.length)return false;links[0].click();return true;
  }
  if(section==='benefits'){
   const menu=q('button,[role="button"]').find(e=>visible(e)&&text(e)===targets.benefitsMenu);if(!menu)return false;
