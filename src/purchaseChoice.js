@@ -1,13 +1,23 @@
 // The wallet's "which card" entry: the same engine as the chat's choose_card tool, with no model in between.
 import {chooseCard,chargedFee,PURCHASE_CATEGORIES} from './cardDecision.js';
+import {matchCardProduct} from './productCatalog.js';
 
 /** The categories offered on the wallet entry, in display order; each is one the engine knows. */
 export const QUICK_CATEGORIES=['dining','supermarket','gas','online-retail','flight','hotel','travel','transit','streaming','drugstore','entertainment','other'].filter(c=>PURCHASE_CATEGORIES.includes(c));
 const MAX_OTHERS=3,MAX_CHANGES=3;
 const SIMPLE_CHANGES=new Set(['credit-if-it-applies','higher-rate-if','if-coded-differently','cap','foreign-fee-unknown','foreign-fee-may-apply']);
 
-/** Billing currencies of the held cards, so the entry can ask for one only when it matters. */
-export function walletCurrencies(cards=[]){return [...new Set(cards.map(c=>c.currency).filter(Boolean))].sort();}
+/** Billing currencies of the held cards the engine can compare, the one most cards bill in first; ties keep wallet order. */
+export function walletCurrencies(cards=[]){
+ const counts=new Map();
+ for(const pool of [cards.filter(c=>matchCardProduct(c).status==='matched'),cards]){
+  for(const c of pool)if(c.currency)counts.set(c.currency,(counts.get(c.currency)||0)+1);
+  if(counts.size)break;
+ }
+ return [...counts].sort((a,b)=>b[1]-a[1]).map(([currency])=>currency);
+}
+/** ISO 4217 "no currency": a currency no held card bills in, so every card is compared with its foreign fee. */
+export const OTHER_CURRENCY='XXX';
 
 /** The purchase as the engine reads it. Blank fields stay out, so the engine states its own assumptions. */
 export function purchaseArgs({category,amount,merchant,currency}={}){
@@ -28,6 +38,7 @@ const round2=n=>Math.round(n*100)/100;
  */
 export function effectivePercent(row,amount){
  const earn=row?.earn;if(!earn)return null;
+ if(row.valueAfterForeignFee!=null)return row.netPercentAfterForeignFee;
  const cents=earn.isCash?null:row.centsPerPoint??null;
  if(!earn.isCash&&cents==null)return null;
  if(earn.capExceeded&&earn.reward!=null&&Number.isFinite(amount)&&amount>0)return round2((earn.isCash?earn.reward:earn.reward*cents/100)/amount*100);
@@ -37,6 +48,7 @@ export function effectivePercent(row,amount){
 }
 /** The money a row comes to on a money basis: cash and counted credit, or points at their value; else null. */
 function moneyOf(row){
+ if(row.valueAfterForeignFee!=null)return row.valueAfterForeignFee;
  if(row.earn.isCash)return row.earn.reward==null?null:round2(row.earn.reward+(row.countedCredit?.value||0));
  return row.valueAtPointValue??null;
 }
@@ -71,4 +83,16 @@ export function quickChoice(input,{cards=[],events=[],day,pointValues=[],marketD
   otherCurrency:result.otherCurrencyCards.length,
   sources:lead?.sources||[]
  };
+}
+
+/**
+ * The entry never asks for a currency (owner 2026-12-25): the answer is for the currency most held cards bill in, and
+ * `elsewhere` says which card to use when paying in each of the wallet's other currencies and in any other one. Every
+ * card is compared net of its own foreign transaction fee. The amount is in the main currency, so elsewhere compares rates.
+ */
+export function choicesByCurrency(input,context){
+ const [main,...rest]=walletCurrencies(context.cards);
+ const result=quickChoice({...input,currency:main},context);
+ const elsewhere=!main?[]:[...rest,OTHER_CURRENCY].map(currency=>({currency,choice:quickChoice({...input,amount:null,currency},context)})).filter(e=>e.choice.kind==='use-card');
+ return {currency:main||null,result,elsewhere};
 }
