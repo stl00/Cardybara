@@ -14,21 +14,23 @@ const cap=text=>text.charAt(0).toUpperCase()+text.slice(1);
 const fill=(text,...args)=>args.reduce((t,a,i)=>t.replace('{'+i+'}',a),text);
 // Whose number a value is (#193): the user's, said or set, or the default market valuation with its source.
 const basisText=(w,v,unit)=>fill(w[v.basis]||w.default,v.cents,unit==='HKD-per-mile'||/^miles-/.test(unit||'')?w.mileUnit:w.point,v.source?.name||'');
+function feeLine(w,{foreignFee:fee,netPercentAfterForeignFee:net},lang){
+ return fee.status==='unknown'?w.foreign:fee.applies==='unconfirmed'?fill(w.feeMaybe,fee.rate):fee.rate===0?w.noFee:[fill(w.fee,fee.rate),net!=null?fill(w.net,net):'',fee.currencyAssumed?w.assumed:''].filter(Boolean).join(lang==='en'?' ':'');
+}
 export function renderChoiceAnswer(result,question){
  const lang=answerLanguage(question),w=WORDS[lang],lines=[],{choice}=result;
  // A card of unknown type is named as left out, never silently dropped (#703).
  const unmatched=(result.excluded||[]).filter(e=>e.reason==='product-unmatched').map(e=>e.card),left=unmatched.length?fill(w.unknownType,unmatched.join(lang==='en'?', ':'、')):null;
  if(choice.kind==='none'&&choice.reason==='housing-not-priced'){const h=HOUSING[lang];return [h.none,...(result.housing?.cards||[]).map(c=>fill(c.housingRule?h.bilt:h.other,c.card))].join('\n');}
  if(choice.kind==='none')return [w.none,...(left?[left]:[]),w.note].join('\n\n');
- if(choice.kind==='depends-on-currency')return [w.currency,...choice.options.map(o=>`- ${o.currency}: ${o.card||'—'}${o.pointValue?' · '+basisText(w,o.pointValue,o.unit):''}`),'',w.note].join('\n');
+ if(choice.kind==='depends-on-currency')return [w.currency,...choice.options.map(o=>`- ${o.currency}: ${o.card||'—'}${o.pointValue?' · '+basisText(w,o.pointValue,o.unit):''}${o.foreignFee?' · '+feeLine(w,o,lang):''}`),'',w.note].join('\n');
  if(choice.kind==='use-card'){
   lines.push(fill(w.use,choice.card));
   const lead=result.rows.find(r=>r.card===choice.card);
   lines.push(cap(choice.basis==='money'?fill(w.value,choice.currency,choice.value):choice.basis==='rate-at-point-value'?fill(lead.earn.unit==='HKD-per-mile'?w.valuedMile:w.valuedRate,basisText(w,lead.pointValue,lead.earn.unit),lead.earn.rate,lead.percentAtPointValue):fill(w.rate,lead.earn.rate)));
   if(choice.basis==='money'&&choice.pointValue){lines.push(fill(w.valuedAt,choice.pointValue.programme,basisText(w,choice.pointValue,lead.earn.unit)));if(choice.holdsAboveCentsPerPoint!=null)lines.push(fill(w.holds,choice.holdsAboveCentsPerPoint));}
   lines.push(choice.certainty==='confirmed'?w.confirmed:w.conditional);
-  const fee=lead.foreignFee;
-  if(fee)lines.push(fee.status==='unknown'?w.foreign:fee.applies==='unconfirmed'?fill(w.feeMaybe,fee.rate):fee.rate===0?w.noFee:[fill(w.fee,fee.rate),lead.netPercentAfterForeignFee!=null?fill(w.net,lead.netPercentAfterForeignFee):'',fee.currencyAssumed?w.assumed:''].filter(Boolean).join(answerLanguage(question)==='en'?' ':''));
+  if(lead.foreignFee)lines.push(feeLine(w,lead,lang));
  }else lines.push(w.depends);
  if(result.pointsAlternatives.length){
   lines.push('','**'+w.points+'**');
