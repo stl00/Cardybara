@@ -2,7 +2,7 @@
 // competes with "search in the same round". Offline: tool results and prompt text only; no model, no network, no key.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {runWalletTool} from '../src/walletAgent.js';
+import {runWalletTool,agentTools} from '../src/walletAgent.js';
 import {SYSTEM} from '../src/chatProtocol.js';
 import {caseWallet} from '../evals/live-case.mjs';
 
@@ -31,4 +31,24 @@ test('an empty search outside protection keeps its suggestions', () => {
 
 test('a card named with its region is listed and restricted before the benefit search answers for it', () => {
  assert.match(SYSTEM,/A card named with its country or region[^.]*call list_cards, then find_benefits with that card's region and listed cardName/);
+});
+
+// #1330: a shortened cardName ("Platinum") also reaches Peninsula Platinum, so the prompt and the tool both say to copy the listed name exactly.
+test('the listed card name is copied exactly, never shortened',()=>{
+ assert.match(SYSTEM,/listed cardName, copied exactly as list_cards shows it and never a shortened word/);
+ const tool=agentTools.find(t=>t.function.name==='find_benefits');
+ assert.match(tool.function.parameters.properties.cardName.description,/copied exactly as list_cards shows it.*never shorten a listed name/);
+});
+
+// #1330 behaviour: the shortened name that failed the live eval is flagged as ambiguous; the listed name resolves to one card.
+test('a shortened card name that also matches another card is flagged, the listed name is restricted to one card',()=>{
+ const hk=caseWallet({expectTool:'find_benefits'});
+ const short=runWalletTool(call({query:'Hilton status registration',cardName:'Platinum',region:'HK'}),hk);
+ assert.ok(short.matchedCards.includes('The Platinum Card'));
+ assert.ok(short.matchedCards.includes('American Express Peninsula Platinum Card'));
+ assert.deepEqual(short.ambiguousCardName.matchedCards,short.matchedCards);
+ assert.match(short.ambiguousCardName.note,/copied exactly as list_cards shows it/);
+ const exact=runWalletTool(call({query:'Hilton status registration',cardName:'The Platinum Card',region:'HK'}),hk);
+ assert.deepEqual(exact.matchedCards,['The Platinum Card']);
+ assert.equal(exact.ambiguousCardName,undefined);
 });
