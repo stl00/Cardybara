@@ -39,3 +39,16 @@ test('the listed card name is copied exactly, never shortened',()=>{
  const tool=agentTools.find(t=>t.function.name==='find_benefits');
  assert.match(tool.function.parameters.properties.cardName.description,/copied exactly as list_cards shows it.*never shorten a listed name/);
 });
+
+// #1330 behaviour: the shortened name that failed the live eval is flagged as ambiguous; the listed name resolves to one card.
+test('a shortened card name that also matches another card is flagged, the listed name is restricted to one card',()=>{
+ const hk=caseWallet({expectTool:'find_benefits'});
+ const short=runWalletTool(call({query:'Hilton status registration',cardName:'Platinum',region:'HK'}),hk);
+ assert.ok(short.matchedCards.includes('The Platinum Card'));
+ assert.ok(short.matchedCards.includes('American Express Peninsula Platinum Card'));
+ assert.deepEqual(short.ambiguousCardName.matchedCards,short.matchedCards);
+ assert.match(short.ambiguousCardName.note,/copied exactly as list_cards shows it/);
+ const exact=runWalletTool(call({query:'Hilton status registration',cardName:'The Platinum Card',region:'HK'}),hk);
+ assert.deepEqual(exact.matchedCards,['The Platinum Card']);
+ assert.equal(exact.ambiguousCardName,undefined);
+});

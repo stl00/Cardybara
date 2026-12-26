@@ -53,6 +53,10 @@ export function validateToolCall(call){
 const normalized=s=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 // A card is found by its displayed name, the name its bank page showed, or its catalogue product's name, so any of
 // these wordings, or a chat from before a language switch, reaches it.
+// #1330: a shortened cardName ("Platinum") matches several held cards and silently widens the search. When no matched card
+// carries exactly that name, say so and list the names, so the model repeats the call with the one listed name.
+const ambiguousCardName=(args,selected)=>args.cardName&&selected.length>1&&!selected.some(c=>normalized(c.name)===normalized(args.cardName))
+ ?{ambiguousCardName:{named:args.cardName,matchedCards:selected.map(c=>c.name),note:'This cardName matches more than one held card, so the results cover all of them. If the user means one card, call find_benefits again with that card\'s full name copied exactly as list_cards shows it.'}}:{};
 const selectedCards=(cards,args)=>cards.filter(c=>(!args.cardName||[c.name,c.pageName,matchCardProduct(c).product?.name].some(n=>n&&normalized(n).includes(normalized(args.cardName))))&&(!args.region||c.region===args.region));
 const programmeName=id=>knowledgeEntities.programmes.find(p=>p.id===id)?.name||null;
 // Text in the reader's language when the rule has it; the official original always rides along, with its quotes,
@@ -524,7 +528,7 @@ function runTool(call,ctx,sink){
    if(found.unknownSubject)return {...empty,unknownSubject:{named:found.unknownSubject.named,note:noSubjectNote(args)}};
    if(!found.rules.length&&protectionSearch(args))return {...empty,notFoundNote:NO_PROTECTION_RECORD};
    // No rule, or rules kept only by the filters with no word of the query in them: suggest where the query does match.
-   return {coverage:'Public eligibility does not confirm enrollment; not an exhaustive benefit inventory.',asOf:day,scope,matchedCards:selected.map(c=>c.name),totalMatches:found.total,truncated:found.truncated,retrievalMethod:found.method,rules:found.rules.map(r=>publicRule(r,selected,language)),...(found.wordMatches?{}:{suggestions:suggestScenarios(args,selected,day)})};
+   return {coverage:'Public eligibility does not confirm enrollment; not an exhaustive benefit inventory.',asOf:day,scope,matchedCards:selected.map(c=>c.name),totalMatches:found.total,truncated:found.truncated,retrievalMethod:found.method,rules:found.rules.map(r=>publicRule(r,selected,language)),...ambiguousCardName(args,selected),...(found.wordMatches?{}:{suggestions:suggestScenarios(args,selected,day)})};
   }
   const products=new Set(selected.map(c=>matchCardProduct(c).product?.id).filter(Boolean));
   const rows=queryKnowledge({kind:args.kind,asOf:day}).rules.filter(r=>r.productIds.some(id=>products.has(id))&&(!args.programme||args.kind!=='transfer-relationship'||String(programmeName(r.terms.toProgrammeId)||'').toLowerCase().includes(args.programme.toLowerCase().trim())));
