@@ -106,3 +106,19 @@ test('a figure from a default valuation, or with a credit in it, says so beside 
  const withCredit=quickChoice({category:'dining',amount:30,merchant:'Grubhub',currency:'USD'},{...wallet,events:[creditMark(GOLD,GOLD_DINING,'2026-11-01','2026-11-30','unused')]});
  assert.ok(withCredit.credit);assert.ok(text(result({r:withCredit,cards,hidden:false})).includes('（含抵扣）'));
 });
+
+test('a wallet in two currencies gets an answer for each and no currency field',async()=>{
+ const {result,whole}=await load(),both=referenceCards.filter(c=>c.currency!=='CAD'),day='2026-12-25';
+ const {currency,result:r,elsewhere}=(await import('../src/purchaseChoice.js')).choicesByCurrency({category:'dining'},{cards:both,events:[],day});
+ const html=result({r,cards:both,hidden:false,paying:currency,elsewhere}),said=text(html);
+ assert.ok(said.includes('付美元，建议用'));assert.ok(said.includes('付港币：'));assert.ok(said.includes('付其他外币：'));
+ assert.match(text(html.slice(html.indexOf('pc-elsewhere'))),/外币手续费/,'the fee is said');
+ assert.ok(!said.includes('XXX'));assert.doesNotMatch(whole({cards:both}),/付款货币|请选择/);
+});
+
+test('the other currencies still show when the main one has no answer, and same-named cards say their region',async()=>{
+ const {result}=await load(),elsewhere=[{currency:'XXX',choice:{kind:'use-card',card:'Twin Card',cardRegion:'HK',earn:{rate:3,unit:'cashback-percent',isCash:true},percent:3,foreignFee:{status:'recorded',rate:0,applies:'yes'}}}];
+ const twins=['US','HK'].map(region=>({id:region,name:'Twin Card',bank:'Chase',region,currency:region==='US'?'USD':'HKD'}));
+ const said=text(result({r:{kind:'none'},cards:twins,hidden:false,elsewhere}));
+ assert.ok(said.includes('没有这类消费的规则'));assert.ok(said.includes('付其他外币：Twin Card (HK)'));
+});

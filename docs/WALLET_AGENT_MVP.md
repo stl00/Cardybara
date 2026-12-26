@@ -41,7 +41,7 @@ BOA Customized其他消费1%与季度加成上限无关：2026-10-28重核官方
 
 ## Conversational agent upgrade · 2026-10-28
 
-The advisor is now an AI-required chat experience. The optional AI switch and manual comparison form have been removed from this page. A session holds complete user/assistant/tool turns in memory (not browser storage); refresh or New Chat starts over. Navigation within the page session retains completed turns.
+The advisor is now an AI-required chat experience. The optional AI switch and manual comparison form have been removed from this page. A session holds complete user/assistant/tool turns in memory (not browser storage); refresh or New Chat starts over. Completed turns are saved on this device only (IndexedDB `cardybara-chats`, at most 50 conversations and 90 days) and restored when the chat reopens; turning the assistant off deletes them (#1224).
 
 DeepSeek Flash uses native function calling, not the earlier JSON intent router. The model can choose `list_cards`, `compare_cards`, `find_benefits` and `query_credits`, request multiple read-only tools, receive results, and synthesize its answer or ask clarification. Calls execute locally against the existing rules and ledger. No bank navigation, payments, enrollment or ledger writes are available to the agent. The old intent endpoint remains for compatibility, but the chat does not call it.
 

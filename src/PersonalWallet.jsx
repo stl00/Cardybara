@@ -50,7 +50,8 @@ function endText(days){
  if(days===1)return t('明天截止');
  return t('还有 {0} 天',[days]);
 }
-export function CreditManager({cards,compact=false,hidden=false,onSetFeeDate}){
+/** `onPage` (#1374): the card detail's own block. Soonest deadline first, 3 rows then "all N"; nothing when there is nothing to track, one line when all are used. */
+export function CreditManager({cards,compact=false,hidden=false,onSetFeeDate,onPage=false}){
  const {language}=useI18n()||{};const phone=usePhone();const {events,ready,error,mark,day}=useContext(Personal),{message}=App.useApp();const [filter,setFilter]=useState('todo'),[busy,setBusy]=useState(''),[expanded,setExpanded]=useState(false),[editingUsage,setEditingUsage]=useState(null),[month,setMonth]=useState(''),[category,setCategory]=useState('all'),[cycle,setCycle]=useState('all'),[query,setQuery]=useState(''),[showCategories,setShowCategories]=useState(false),[form,setForm]=useState('all'),[dating,setDating]=useState(null),[dateValue,setDateValue]=useState('');
  const chosen=month&&month!==day.slice(0,7)?new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),0)).toISOString().slice(0,10):day;
  const nameOf=id=>cards.find(c=>c.id===id)?.name||'';
@@ -61,15 +62,16 @@ export function CreditManager({cards,compact=false,hidden=false,onSetFeeDate}){
  const matchQuery=r=>!query.trim()||textOf(r).toLowerCase().includes(query.trim().toLowerCase());
  const offAll=chosen===day&&!compact?activeTasks(offCycleRows(cards,day),events).filter(byForm).filter(matchQuery):[];
  const buckets=offCycleBuckets(offAll,events,filter),{perks,unstated}=buckets,offLocked=buckets.open.filter(({r})=>isLocked(r,events)),offOpen=buckets.open.filter(({r})=>!isLocked(r,events));
- const lockedRows=compact&&cards.length>1?[]:[...view.locked,...offLocked.map(({r})=>r)];
+ const lockedAll=compact&&cards.length>1?[]:[...view.locked,...offLocked.map(({r})=>r)];
  const forms=compact?[]:formsOf([...allTasks,...feeDateNeededRows(cards,day),...offCycleRows(cards,day)]);
  // Quiet UI (#764): at desktop width the Overview's one primary is in the page heading and View all is behind the title's ⓘ.
  // At desktop width several credit rows show at once, so their Mark used buttons are not primary either (one primary a screen, #749).
  const desktopOverview=compact&&!phone&&cards.length>1;
- const singleCard=cards.length===1,limit=expanded||view.filtered||form!=='all'?Infinity:compact?COMPACT_LIST:SHORT_LIST,rows=view.rows.slice(0,limit),more=view.rows.length-rows.length,feeRows=needFee.slice(0,compact&&!singleCard?Math.max(0,limit-rows.length):limit),feeMore=needFee.length-feeRows.length;
+ const singleCard=cards.length===1,limit=expanded||view.filtered||form!=='all'?Infinity:compact?COMPACT_LIST:SHORT_LIST,shownRows=onPage?[...view.rows].sort((a,b)=>a.days-b.days):view.rows,rows=shownRows.slice(0,limit),more=view.rows.length-rows.length,feeRows=needFee.slice(0,compact&&!singleCard||onPage?Math.max(0,limit-rows.length):limit),feeMore=needFee.length-feeRows.length;
+ const lockedRows=onPage?lockedAll.slice(0,Math.max(0,limit-rows.length-feeRows.length)):lockedAll,onPageTotal=view.rows.length+needFee.length+lockedAll.length;
  const latest=task=>events.filter(e=>e.key===task.key).sort((a,b)=>b.at.localeCompare(a.at)||b.id.localeCompare(a.id))[0];
  const change=async(task,status,details={})=>{const previous=taskStatus(task,events,day),previousEvent=latest(task);setBusy(task.key);try{await mark(task.key,status,task.revisionId,{...(task.spendUnlock?{unlocked:true}:{}),...details});message.open({key:'credit-change',type:'success',duration:6,content:<Space><span><ItemLogo ruleId={task.ruleId}/>{ruleField(task.title,task,'title')}</span> · {t('已更新')}<Button type="link" size="small" onClick={()=>mark(task.key,previous,task.revisionId,{...(previousEvent?.usage?{usage:previousEvent.usage}:{}),...(previousEvent?.uses!=null&&['unused','partial','used'].includes(previous)?{uses:previousEvent.uses}:{}),...(previousEvent?.unlocked?{unlocked:true}:{})}).then(()=>message.destroy('credit-change')).catch(()=>message.error(t('保存失败，刚才的标记没有生效。')))}>{t('撤销')}</Button></Space>})}catch{message.error(t('保存失败，刚才的标记没有生效。'))}finally{setBusy('')}};
- const dismissedList=dismissedCredits(cards,events),showDismissed=!compact||singleCard;
+ const dismissedList=dismissedCredits(cards,events),showDismissed=!onPage&&(!compact||singleCard);
  // Stop reminding lasts across cycles until restored; restoring leaves the per-cycle marks as they were.
  // A use-counted row records how many of its uses are gone; it never carries an amount.
  const setUses=(task,n)=>change(task,n>=task.uses?'used':n>0?'partial':'unused',{uses:n});
@@ -94,7 +96,7 @@ export function CreditManager({cards,compact=false,hidden=false,onSetFeeDate}){
     {marked.changed&&<Paragraph type="secondary" className="credit-row-earlier" style={{fontSize:12,margin:'6px 0 0'}}>{earlierText(marked.mark,STATUS_LABEL[marked.mark.status]||'待确认')}</Paragraph>}
     {currentUsage&&<Paragraph type="secondary" style={{fontSize:12,margin:'6px 0 0'}}>{t('累计已用 {0} · 实际价值 {1}',[hidden?'••••':cash(currentUsage.amount,currentUsage.currency),hidden?'••••':currentUsage.value==null?t('尚未估值'):cash(currentUsage.value,currentUsage.currency)])}</Paragraph>}
    </div>
-   <Space wrap size={8} className="credit-row-actions"><Button size="small" loading={busy===task.key} disabled={!ready||busy===dismissKey(task.cardId,task.ruleId)} type={done||desktopOverview||!phone?'default':'primary'} onClick={()=>task.uses&&!done?setUses(task,used+1):currentUsage&&!done?setEditingUsage({...task,fillFull:true}):change(task,done?'unknown':'used')}>{done?t('撤销'):task.uses?t('记一次'):t('已用完')}</Button>
+   <Space wrap size={8} className="credit-row-actions"><Button size="small" loading={busy===task.key} disabled={!ready||busy===dismissKey(task.cardId,task.ruleId)} type={done||desktopOverview||onPage||!phone?'default':'primary'} onClick={()=>task.uses&&!done?setUses(task,used+1):currentUsage&&!done?setEditingUsage({...task,fillFull:true}):change(task,done?'unknown':'used')}>{done?t('撤销'):task.uses?t('记一次'):t('已用完')}</Button>
     <MoreMenu items={others} disabled={!ready||!!busy} onClick={key=>key==='amount'?setEditingUsage(task):key==='dismiss'?setDismissed(task,'dismissed'):key==='less'?setUses(task,used-1):key==='relock'?change(task,'unknown',{unlocked:false}):task.uses&&key==='used'?setUses(task,task.uses):change(task,key)}/></Space>
   </Flex><Collapse ghost size="small" items={[{key:'terms',label:t('详情'),children:<><Flex wrap gap={6} style={{marginBottom:8}}>{facts.label&&<Tag>{t(facts.label)}</Tag>}<Tag>{statusLabel}</Tag>{!done&&!past&&blocked&&<Tag color={endingSoon?'warning':'default'}>{endText(days)}</Tag>}{task.requiresEnrollment!==false&&!blocked&&<Tag color="warning">{t('需核对登记')}</Tag>}</Flex><Paragraph>{ruleField(task.condition,task,'summary')}</Paragraph>{task.switch&&<Paragraph type="secondary" className="credit-row-switch">{switchText(task.switch,t)}</Paragraph>}<Sources ids={task.sourceIds}/></>}]}/></div>;
  };
@@ -121,7 +123,9 @@ export function CreditManager({cards,compact=false,hidden=false,onSetFeeDate}){
   !!due.length&&{kind:'overdue',node:<Alert type="warning" showIcon title={t('{0} 项临近本期截止，仍待你确认',[due.length])} style={{marginBottom:16}}/>},
   // #1170: on the desktop Overview the page's own banner is the one; a credit still needing a fee date shows its tag in its row, or is counted in "View the other N".
   needFeeCount>0&&!desktopOverview&&{kind:'unjudged',key:'fee-date',node:<Alert className="fee-date-hint" type="info" showIcon style={{marginBottom:16}} title={t('{0} 项年度福利需要年费日期',[needFeeCount])} description={compact?null:t('没有年费日期就不会猜周期：设置后，这些福利会按持卡年度显示本期和截止日。')}/>}].filter(Boolean);
- return <><Card className="credit-manager" title={<Space size={4}>{t(compact&&!singleCard&&view.ending.length?'快到期的福利':'本期 Credit')}<InfoTip title={about} hover={desktopOverview?false:undefined}/></Space>} style={{marginBottom:20}} extra={compact?(singleCard?(view.rows.length+needFee.length>COMPACT_LIST&&<Button type="link" onClick={()=>setExpanded(!expanded)}>{expanded?t('收起'):t('查看本卡全部')}</Button>):!desktopOverview&&<Button type="link" onClick={()=>location.hash='credits'}>{t('查看全部')}</Button>):<Space size={8}>{cards.length>1&&<WalletLedgerSummary cards={cards} events={events} day={day} hidden={hidden} onSetFeeDate={onSetFeeDate}/>}<MoreMenu size="middle" items={[{key:'calendar',label:t('添加本期日历提醒')}]} onClick={calendar}/></Space>}>
+ // Nothing to track renders nothing; everything used says so in one line (#1374).
+ if(onPage&&!onPageTotal)return view.done.length?<Text type="secondary" className="credit-all-used" style={{display:'block',marginBottom:20}}>{t('本期 Credit 已全部用完')}</Text>:null;
+ return <><Card className="credit-manager" title={<Space size={4}>{t(compact&&!singleCard&&view.ending.length?'快到期的福利':'本期 Credit')}<InfoTip title={about} hover={desktopOverview?false:undefined}/></Space>} style={{marginBottom:20}} extra={compact?(singleCard?((onPage?onPageTotal:view.rows.length+needFee.length)>COMPACT_LIST&&<Button type="link" onClick={()=>setExpanded(!expanded)}>{expanded?t('收起'):onPage?t('查看全部 {0} 项',[onPageTotal]):t('查看本卡全部')}</Button>):!desktopOverview&&<Button type="link" onClick={()=>location.hash='credits'}>{t('查看全部')}</Button>):<Space size={8}>{cards.length>1&&<WalletLedgerSummary cards={cards} events={events} day={day} hidden={hidden} onSetFeeDate={onSetFeeDate}/>}<MoreMenu size="middle" items={[{key:'calendar',label:t('添加本期日历提醒')}]} onClick={calendar}/></Space>}>
  <NudgeSlot nudges={nudges}/>
  {!compact&&<div className="credit-filters">
   <Input size="middle" className="credit-search" allowClear prefix={<SearchOutlined/>} placeholder={t('搜索福利、商户或卡片')} aria-label={t('搜索福利')} value={query} onChange={e=>setQuery(e.target.value)}/>
@@ -149,14 +153,26 @@ export const usePersonalMarks=()=>useContext(Personal);
 export function PortfolioSummary({cards,hidden}){const {events}=useContext(Personal);return <PortfolioMetrics cards={cards} benefitEvents={events} hidden={hidden}/>;}
 export function CardFeeSection({card,hidden=false}){const {events}=useContext(Personal);return <FeeTracker card={card} benefitEvents={events} hidden={hidden}/>;}
 export function CardLedgerSection({card,hidden=false,onSetFeeDate}){const {events,day}=useContext(Personal);return <LedgerCard card={card} events={events} day={day} hidden={hidden} onSetFeeDate={onSetFeeDate?()=>onSetFeeDate(card):undefined}/>;}
+// Benefit names sit on the card page (#1374): a flat list grouped by scenario, 5 then "all N". A tap opens one row's conditions and official source.
+const BENEFIT_LIST=5;
 export function CardBenefitList({profile:p}){
- useI18n();const [form,setForm]=useState('all');
- const all=p.benefits.map(b=>({b,...facetFields(b)})),forms=formsOf(all),shown=all.filter(x=>form==='all'||x.form===form);
- const list=<Space orientation="vertical" size={20} style={{width:'100%'}}>
-  {forms.length>1&&<Select aria-label={t('按形式筛选')} value={form} onChange={setForm} popupMatchSelectWidth={false} options={[{value:'all',label:t('全部形式')},...forms.map(f=>({value:f,label:t(FORM_LABELS[f])}))]}/>}
-  {groupByScenario(shown).map(g=><section key={g.id} aria-label={t(g.label)}><Typography.Title level={5} style={{margin:'0 0 8px'}}>{t(g.label)}</Typography.Title><Space orientation="vertical" size={16} style={{width:'100%'}}>{g.items.map(x=>{const {b}=x,facts=factText(x,t,{cycle:b.period});return <div key={b.id}><ItemLogo ruleId={b.knowledgeRuleId}/><Text strong>{ruleField(b.title,b,'title')}</Text>{facts&&<div><Text type="secondary" style={{fontSize:12}}>{facts}</Text></div>}<Paragraph type="secondary" style={{marginTop:5}}>{ruleField(b.condition,b,'summary')}</Paragraph><Sources ids={b.sourceIds}/></div>;})}</Space></section>)}
- </Space>;
- return <Collapse items={[{key:'all',label:t('查看全部福利与会籍'),children:list},{key:'fees',label:t('年费与资料备注'),children:<><Paragraph>{t('公布主卡年费：{0}',[p.fees.primaryAnnual==null?t('未核实'):cash(p.fees.primaryAnnual,p.fees.currency)])}</Paragraph>{p.knowledgeGaps?.map(g=><Paragraph key={g}>{t(g)}</Paragraph>)}{p.changeNotes.map(n=><Paragraph key={n.text}>{t(n.text)}</Paragraph>)}<Sources ids={p.fees.sourceIds}/></>} ]}/>;
+ useI18n();const [form,setForm]=useState('all'),[expanded,setExpanded]=useState(false);
+ const all=p.benefits.map(b=>({b,...facetFields(b)}));
+ if(!all.length)return null;
+ const forms=formsOf(all),shown=expanded?all.filter(x=>form==='all'||x.form===form):all.slice(0,BENEFIT_LIST);
+ return <section className="card-benefits" aria-label={t('这张卡能用什么')}>
+  <Typography.Title level={5} style={{margin:'0 0 8px'}}>{t('这张卡能用什么')}</Typography.Title>
+  {expanded&&forms.length>1&&<Select aria-label={t('按形式筛选')} value={form} onChange={setForm} popupMatchSelectWidth={false} options={[{value:'all',label:t('全部形式')},...forms.map(f=>({value:f,label:t(FORM_LABELS[f])}))]}/>}
+  {groupByScenario(shown).map(g=><div key={g.id} role="group" aria-label={t(g.label)} className="card-benefit-group"><Text type="secondary" style={{fontSize:12}}>{t(g.label)}</Text>{g.items.map(x=>{const {b}=x,facts=factText(x,t,{cycle:b.period});return <details key={b.id} className="card-benefit-row"><summary><ItemLogo ruleId={b.knowledgeRuleId}/><Text strong>{ruleField(b.title,b,'title')}</Text></summary><div className="card-benefit-terms">{facts&&<div><Text type="secondary" style={{fontSize:12}}>{facts}</Text></div>}<Paragraph type="secondary" style={{marginTop:5}}>{ruleField(b.condition,b,'summary')}</Paragraph><Sources ids={b.sourceIds}/></div></details>;})}</div>)}
+  {all.length>BENEFIT_LIST&&<Button type="link" onClick={()=>setExpanded(!expanded)}>{expanded?t('收起'):t('查看全部 {0} 项',[all.length])}</Button>}
+ </section>;
+}
+/** What used to sit in Benefits as "Fees and reference notes": knowledge gaps, change notes and the fee's sources now belong to Data source (#1374). The fee itself is in the card's basic facts. */
+export function CardReferenceNotes({profile:p}){
+ useI18n();if(!p)return null;
+ const gaps=p.knowledgeGaps||[],notes=p.changeNotes||[],sources=(p.fees?.sourceIds||[]).filter(id=>benefitSources[id]);
+ if(!gaps.length&&!notes.length&&!sources.length)return null;
+ return <div className="card-reference-notes">{gaps.map(g=><Paragraph key={g}>{t(g)}</Paragraph>)}{notes.map(n=><Paragraph key={n.text}>{t(n.text)}</Paragraph>)}<Sources ids={p.fees?.sourceIds}/></div>;
 }
 export function WalletAdvisor({cards,balances}){
  const {events,day}=useContext(Personal);return <ChatAdvisor cards={cards} events={events} day={day} balances={balances}/>;

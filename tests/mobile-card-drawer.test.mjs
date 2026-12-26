@@ -22,7 +22,7 @@ const init = `localStorage.setItem('cardybara-language','en-US');localStorage.se
 if(!localStorage.getItem('cardybara-wallet-cards-v1')){localStorage.setItem('cardybara-wallet-cards-v1',${JSON.stringify(JSON.stringify(CARDS))});
 localStorage.setItem('cardybara-card-edits-v1',JSON.stringify([{cardId:'synthetic-known',bill:{statement:120,due:'2031-01-15',at:new Date().toISOString()}}]));}`;
 const DRAWER = '.ant-drawer-open .ant-drawer-section';
-const SECTIONS = ['type', 'credits', 'fee', 'ledger', 'benefits', 'source', 'edit'];
+const SECTIONS = ['type', 'fee', 'ledger', 'source', 'edit'];
 const open = c => c.evaluate(`[...document.querySelectorAll('${DRAWER} .card-sections>.ant-collapse-item-active')].map(e=>e.className.match(/card-section-([a-z]+)/)[1])`);
 const show = async (c, id) => {
   await c.goto('/#card/' + id);
