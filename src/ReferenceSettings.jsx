@@ -18,7 +18,7 @@ export default function ReferenceSettings(){
  return <div className="parser-settings"><Reference/><Card title={t('银行刷新')}><Paragraph>{t('MVP 刷新只读取积分、余额、账单、最低还款与还款日。优惠、福利和交易不参与本轮刷新。')}</Paragraph><Paragraph type="secondary">{t('需要登录时在银行官网完成；未读取到的字段保留原值与原日期。')}</Paragraph></Card>
  <AssistantSettings/>
  <Card title={t('AI 识别卡种')}>
- <Flex align="center" gap={12} wrap><Switch checked={auto} disabled={!ready} onChange={on=>{try{setAutoSuggest(on);setAuto(on)}catch{}}}/><Text>{t('自动用 AI 推测未识别的卡种')}</Text></Flex>
+ <Flex component="label" className="switch-row" align="center" gap={12} wrap><Switch checked={auto} disabled={!ready} onChange={on=>{try{setAutoSuggest(on);setAuto(on)}catch{}}}/><Text>{t('自动用 AI 推测未识别的卡种')}</Text></Flex>
  <Paragraph type="secondary" style={{marginTop:8,fontSize:12}}>{t('默认关闭。开启后，钱包会把未识别卡片的银行、地区和卡名（不含尾号和金额）发给 AI 服务，每个卡名只问一次；推测结果需要你在卡片详情里确认。')}</Paragraph>
  </Card>
  <Archived/></div>;

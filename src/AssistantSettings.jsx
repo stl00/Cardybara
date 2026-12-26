@@ -21,7 +21,7 @@ export default function AssistantSettings(){
    <Paragraph style={{margin:0}}>{t('聊天助手和 AI 识别卡种通过 Cardybara 托管服务运行，不需要邀请码，打开就能用。不想用 AI 可以在这里关闭，钱包其他功能不受影响。')}</Paragraph>
    <Paragraph type="secondary" style={{margin:0}}>{t('聊天助手在 Cardybara 服务上运行：服务收到你的问题、持有的卡种和助手请求的钱包查询结果，交给 AI 模型处理；不收到卡号、账单和从银行读到的余额；你手动输入的积分余额只在你问到积分时发送（引用它的回答会随对话前文一起发送）。钱包默认只保存在本机，只有登录账号并开启同步时才会另存一份到服务器。服务不保存这些内容，只记录时间、用量和状态。为了限制每个网络每天的用量，服务只保留网络地址加盐后的哈希值，保留一天。卡片识别也经过 Cardybara 服务。')}</Paragraph>
    {!gatewayConfigured&&<Alert showIcon type="info" title={t('托管服务还没有开通，请稍后再试。')}/>}
-   {status?.provider&&<Flex align="center" gap={12} wrap><Switch checked={!!status?.enabled} loading={busy==='enabled'} onChange={on=>run('enabled',async()=>{await setModelEnabled(on);if(!on)await quietly(()=>chatStore().clear());await refresh();})}/><Text>{t('在本扩展里使用 AI')}</Text></Flex>}
+   {status?.provider&&<Flex component="label" className="switch-row" align="center" gap={12} wrap><Switch checked={!!status?.enabled} loading={busy==='enabled'} onChange={on=>run('enabled',async()=>{await setModelEnabled(on);if(!on)await quietly(()=>chatStore().clear());await refresh();})}/><Text>{t('在本扩展里使用 AI')}</Text></Flex>}
    {status?.provider&&<Space wrap><Button loading={busy==='test'} onClick={test}>{t('测试连接')}</Button></Space>}
   </Flex>
   {error&&<Alert showIcon type="warning" title={error} style={{marginTop:16}}/>}

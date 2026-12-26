@@ -131,7 +131,7 @@ button.pc-card-name{cursor:pointer}button.pc-card-name:hover{color:var(--ant-col
 .ant-drawer-header-title{min-width:0}.ant-drawer-close{margin-inline-end:0}
 .ant-tag-checkable{min-height:44px;display:inline-flex;align-items:center}
 .ant-segmented-item{min-width:44px;min-height:44px}.ant-segmented-item-label{min-height:44px;line-height:44px}
-.ant-collapse-header{min-height:44px;align-items:center!important}.ant-switch{min-width:44px;height:28px}
+.ant-collapse-header{min-height:44px;align-items:center!important}.switch-row{min-height:44px;cursor:pointer}.ant-form-item:has(.ant-switch) .ant-form-item-control-input{min-height:44px}
 .pc-chip,.pc-card-name{min-height:44px}.pc-chip{height:44px}
 .app-sider .ant-menu-item{height:44px;line-height:44px;min-width:44px}.app-sider .ant-menu-inline-collapsed>.ant-menu-item{width:48px;padding-inline:0!important;display:flex;align-items:center;justify-content:center}
 
