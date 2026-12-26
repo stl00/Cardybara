@@ -207,6 +207,7 @@ Read without login from Bilt's public card page with curl (no browser), checked 
 | Bilt Blue Card | assets/catalog-91289b6e70a29618.png | https://www.bilt.com/card | https://img.bilt.com/43819/1790799681-bilt-tahoe.webp | img alt='Bilt Blue Card' (the page requests ?w=140; the base URL serves a 500x317 PNG) | unmodified | 2026-11-11 | unverified |
 | Bilt Obsidian Card | assets/catalog-aac578d63fd001d2.png | https://www.bilt.com/card | https://img.bilt.com/43819/1790799681-bilt-vail.webp | img alt='Bilt Obsidian Card' (the page requests ?w=140; the base URL serves a 500x317 PNG) | unmodified | 2026-11-11 | unverified |
 | Bilt Palladium Card | assets/catalog-d27c23c4c32ea349.png | https://www.bilt.com/card | https://img.bilt.com/43819/1790799681-bilt-aspen.webp | img alt='Bilt Palladium Card' (the page requests ?w=140; the base URL serves a 500x317 PNG) | unmodified | 2026-11-11 | unverified |
+| Preferred Rewards Gold Credit Card (Amex UK) | assets/catalog-f76df1b25b6b2a46.png | https://www.americanexpress.com/en-gb/credit-cards/gold-credit-card/ | https://icm.aexp-static.com/Internet/internationalcardshop/en_gb/images/cards/UK_AXP_Preferred_Rewards_Gold_Card.png | linked by issue #1378 from the issuer product page | unmodified | 2026-12-25 | requires-permission |
 
 # Merchant and programme marks
 

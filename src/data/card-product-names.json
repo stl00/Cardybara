@@ -5,7 +5,8 @@
     "hsbc-hk": "https://www.hsbc.com.hk/zh-hk/credit-cards/ and https://www.hsbc.com.hk/credit-cards/ (checked 2026-11-05)",
     "sc-hk": "https://www.sc.com/hk/zh/credit-cards/ and https://www.sc.com/hk/credit-cards/ (checked 2026-11-05)",
     "boc-hk": "https://www.bochk.com/dam/boccreditcard/cheers_TnC_TC.pdf (checked 2026-12-22)",
-    "hang-seng-hk": "https://www.hangseng.com/zh-hk/personal/cards/products/co-branded/enjoy-card/ (checked 2026-12-22)"
+    "hang-seng-hk": "https://www.hangseng.com/zh-hk/personal/cards/products/co-branded/enjoy-card/ (checked 2026-12-22)",
+    "amex-uk": "https://www.americanexpress.com/en-gb/credit-cards/gold-credit-card/ (checked 2026-12-25; the Chinese names are common names, not quoted from the issuer)"
   },
   "names": {
     "amex-hk-hk-the-platinum-card": {"zh-TW": "美國運通白金卡", "zh-CN": "美国运通白金卡", "en-US": "The Platinum Card"},
@@ -38,6 +39,7 @@
     "sc-hk-hk-a-point-card": {"zh-TW": "A. Point Card", "zh-CN": "A. Point Card", "en-US": "A. Point Card"},
     "boc-hk-hk-boc-cheers-visa-infinite-card": {"zh-TW": "中銀Cheers Visa Infinite卡", "zh-CN": "中银Cheers Visa Infinite卡", "en-US": "BOC Cheers Visa Infinite Card"},
     "boc-hk-hk-boc-cheers-visa-signature-card": {"zh-TW": "中銀Cheers Visa Signature卡", "zh-CN": "中银Cheers Visa Signature卡", "en-US": "BOC Cheers Visa Signature Card"},
-    "hang-seng-hk-enjoy-card": {"zh-TW": "恒生enJoy卡", "zh-CN": "恒生enJoy卡", "en-US": "Hang Seng enJoy Card"}
+    "hang-seng-hk-enjoy-card": {"zh-TW": "恒生enJoy卡", "zh-CN": "恒生enJoy卡", "en-US": "Hang Seng enJoy Card"},
+    "amex-uk-uk-preferred-rewards-gold-credit-card": {"zh-TW": "英國運通金卡", "zh-CN": "英国运通金卡", "en-US": "Preferred Rewards Gold Credit Card"}
   }
 }

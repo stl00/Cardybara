@@ -10,6 +10,7 @@ import {PAYMENT_MARKS_KEY,paymentGroup,paymentView,readPaymentMarks,withPaymentM
 import {writeStored} from './walletStorage.js';
 import {fieldReason} from './fieldReason.js';
 import {missingText,typedNote} from './missingField.js';
+import {currencySymbol} from './currency.js';
 const {Text,Link}=Typography;
 export const PAYMENT_MARKS_CHANGE='cardybara-payment-marks-change';
 const CHANGE=PAYMENT_MARKS_CHANGE;
@@ -105,7 +106,7 @@ export default function PaymentAssistant({cards,hidden=false,urls,onDetail,onEdi
  const money=(value,currency)=>{
   if(value==null)return t('未读取');
   if(hidden)return '••••';
-  return `${value<0?'-':''}${({USD:'$',HKD:'HK$',CAD:'CA$',CNY:'CN¥'})[currency]||currency+' '}${Math.abs(Number(value)).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+  return `${value<0?'-':''}${currencySymbol(currency,{usd:'$'})}${Math.abs(Number(value)).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`;
  };
  const onMark=item=>{
   if(!savePaymentMarks(withPaymentMark(marks,item.key)))return;

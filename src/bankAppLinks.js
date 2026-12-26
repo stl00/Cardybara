@@ -23,7 +23,8 @@ export const noAppLink={
  CNCBI:'not checked: www.cncbinternational.com refused automated requests on 2026-12-22',
  'Hang Seng':'www.hangseng.com serves no apple-app-site-association file (404, checked 2026-12-22)',
  Mox:'mox.com publishes app paths, but none is confirmed as an account entry (checked 2026-12-22)',
- 'Citi HK':'www.citibank.com.hk serves no apple-app-site-association file (404, checked 2026-12-22)'
+ 'Citi HK':'www.citibank.com.hk serves no apple-app-site-association file (404, checked 2026-12-22)',
+ 'Amex UK':'not checked: Amex UK is a manual-only bank and its app link is not confirmed (#1378)'
 };
 export const isTouchDevice=()=>{try{return navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches}catch{return false}};
 export const opensBankApp=(bank,touch=isTouchDevice())=>Boolean(touch&&bankAppLinks[bank]);

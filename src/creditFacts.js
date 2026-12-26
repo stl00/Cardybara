@@ -2,6 +2,7 @@
 // Parts are zh-CN source text with arguments, translated by the caller; a fact the data does not state is left out.
 import taxonomy from './data/knowledge/taxonomy.json' with {type:'json'};
 import {cycleLabel} from './creditCycle.js';
+import {currencySymbol} from './currency.js';
 export const FORM_LABELS={
  'statement-credit':'账单抵扣','wallet-credit':'账户余额发放','checkout-discount':'结账立减','percent-discount':'折扣优惠',
  'bogo':'买一送一','certificate':'兑换凭证','elite-status':'精英会籍','subscription':'订阅会员','access':'使用次数或资格',
@@ -30,7 +31,7 @@ export function groupByScenario(items,{firstSeen=false}={}){
 }
 /** The forms present among items, in the label table's order. */
 export const formsOf=items=>Object.keys(FORM_LABELS).filter(f=>items.some(x=>x.form===f));
-const cash=(n,c)=>`${({USD:'US$',HKD:'HK$',CAD:'CA$'})[c]||c||''} ${n.toLocaleString('en-US')}`.trim();
+const cash=(n,c)=>`${currencySymbol(c)} ${n.toLocaleString('en-US')}`.trim();
 /** `tr(text,args)` translates one zh-CN source string. */
 export function factText(row,tr,{cycle=row.cycle??row.period?.cycle??null}={}){
  const parts=[];
