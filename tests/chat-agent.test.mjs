@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {validateChat,chatAgent} from '../scripts/chat-agent.mjs';
-import {runWalletTool,validateToolCall} from '../src/walletAgent.js';
+import {runWalletTool,validateToolCall,agentTools} from '../src/walletAgent.js';
 import {runAgentTurn} from './helpers/agent-target.mjs';
 import {presentCard} from '../src/cardName.js';
 const cards=JSON.parse(readFileSync(new URL('./fixtures/wallet-products.json',import.meta.url))).cards;
@@ -132,4 +132,11 @@ test('convert_points answers transfer questions from verified rates, per card, a
  for(const bad of [{points:1.5},{points:0},{points:'1000'},{partner:''},{balance:1}])assert.throws(()=>validateToolCall(call('convert_points',bad)),/invalid_arguments/);
  const none=runWalletTool(call('convert_points',{partner:'Mars Miles'}),ctx);assert.equal(none.partnerFound,false);assert.ok(none.partnerNote);
  const cashBack=runWalletTool(call('convert_points',{cardName:'Blue Cash Everyday'}),ctx);assert.deepEqual(cashBack.programmes,[]);assert.ok(cashBack.withoutRecordNote);
+});
+test('find_benefits cardName description tells the model to copy the full name from list_cards',()=>{
+ const tool=agentTools.find(t=>t.function.name==='find_benefits');
+ const description=tool.function.parameters.properties.cardName.description;
+ assert.match(description,/full product name/i);
+ assert.match(description,/as list_cards shows it/);
+ assert.doesNotMatch(description,/exact product name or substring/);
 });
