@@ -85,11 +85,12 @@ const LEDGER = {mode: 'enforce', within: '.wallet-ledger-drawer.ant-drawer-open 
   budget: {buttons: 4, tags: 2, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
   baseline: {buttons: 0, tags: 0, alerts: 0, paragraphs: 0, primaries: 0, unnamed: 0}};
 
+// #1518: Overview's buttons went from 6 to 7. No control was added: bills take fewer lines, so a third one, with its ⋯, is in the first viewport.
 export const SCREENS = [
   {
     id: 'overview', label: 'Overview', mode: 'enforce',
     buttonExclude: HEADER_LANGUAGE,
-    budget: {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
+    budget: {buttons: 7, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
     baseline: {buttons: 8, tags: 1, alerts: 1, paragraphs: 2, primaries: 2, unnamed: 1},
   },
   {
@@ -165,7 +166,7 @@ export const SCREENS = [
   {
     id: 'overview-busy', label: 'Overview, busy', mode: 'enforce',
     buttonExclude: HEADER_LANGUAGE,
-    budget: {buttons: 6, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
+    budget: {buttons: 7, tags: 4, alerts: 1, paragraphs: 1, primaries: 1, unnamed: 0},
     baseline: {buttons: 7, tags: 2, alerts: 1, paragraphs: 0, primaries: 1, unnamed: 0},
     mustShow: [{name: 'overdue row in first viewport', row: '.payment-row[data-state="overdue"]', tag: OVERDUE_TAG, firstViewport: true}],
     mustNotShow: noProvenance('.payment-row'),

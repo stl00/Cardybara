@@ -327,7 +327,7 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .mobile-tabbar.is-over{z
 .install-coach.arrow-bottom,.install-coach.arrow-bottom-left,.install-coach.arrow-bottom-right{padding-bottom:120px}.install-coach.arrow-top-right{padding-top:120px}}
 @media(max-height:530px){.install-coach.install-coach{padding:64px 24px 24px}.install-coach-arrow{display:none}}
 .plaid-safari-steps{margin:12px 0 16px;color:var(--ant-color-text-secondary)}.plaid-safari-steps img{border-radius:13px}.plaid-safari-icon{display:grid;place-items:center;width:56px;height:56px;border-radius:13px;font-size:34px;color:var(--ant-color-white);background:var(--ant-color-primary)}.plaid-safari-text{text-align:center;font-size:16px}
-/* Phone layout rules (docs/UI.md, #1518): the page name once with its action beside it, filters on one row, short facts as rows. */
+/* Phone layout rules (docs/UI.md, issue 1518): the page name once with its action beside it, filters on one row, short facts as rows. */
 .credit-month{width:155px}.catalog-search{width:300px}
 @media(max-width:767px){
 .app-content{padding-top:16px}.page-heading{margin-bottom:16px;min-height:44px}.page-heading h2{margin:0!important;white-space:nowrap}
