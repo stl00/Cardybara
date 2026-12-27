@@ -1,5 +1,5 @@
 // #1518: the phone layout rules of docs/UI.md that a browser can judge. Real headless Chrome at 375x812 (dist/web, loopback
-// only), the synthetic wallets of scripts/density-check.mjs, zh-CN and English.
+// only), the synthetic wallets of scripts/density-check.mjs, three languages.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PHONE, withPhone} from './helpers/mobile-chrome.mjs';
@@ -15,9 +15,9 @@ const chrome = await findChrome().then(() => { buildDir = prepareWebTestBuild();
 });
 const skip = !chrome && 'no working Chrome on this machine';
 const PAGES = ['overview', 'wallet', 'credits', 'rewards', 'offers', 'guide', 'catalog', 'connections'];
-const BRAND = {'zh-CN': '卡疲扒拉', 'en-US': 'Cardybara'};
+const BRAND = {'zh-CN': '卡疲扒拉', 'zh-TW': '卡疲扒拉', 'en-US': 'Cardybara'};
 
-for (const lang of ['zh-CN', 'en-US']) {
+for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
   const init = INIT + `localStorage.setItem('cardybara-language',${JSON.stringify(lang)});` + BUSY_SETUP;
 
   test(`${lang} phone: brand in the header, page name once, heading and action on one row`, {timeout: 120000, skip}, async () => {
@@ -42,6 +42,16 @@ for (const lang of ['zh-CN', 'en-US']) {
     }, {dir: buildDir, init});
   });
 
+  test(`${lang} phone: an empty wallet leaves no empty container in the heading`, {timeout: 90000, skip}, async () => {
+    await withPhone(async c => {
+      for (const page of ['overview', 'wallet', 'connections']) {
+        await c.goto('/#' + page);
+        await c.until(`document.querySelector('.app-content.page-${page} .page-heading h2')`, page);
+        assert.equal(await c.evaluate(`document.querySelector('.page-heading').children.length`), 1, page);
+      }
+    }, {dir: buildDir, init: init + `localStorage.removeItem('cardybara-wallet-cards-v1');localStorage.removeItem('cardybara-card-edits-v1');localStorage.removeItem('cardybara-bank-live-v1');localStorage.removeItem('cardybara-plaid-cards-v1');`});
+  });
+
   test(`${lang} phone: Credits filters keep to their rows, and Filter opens the rest`, {timeout: 90000, skip}, async () => {
     await withPhone(async c => {
       await c.goto('/#credits');
@@ -52,6 +62,8 @@ for (const lang of ['zh-CN', 'en-US']) {
       const before = await c.evaluate(`document.querySelectorAll('.credit-filters .ant-select').length`);
       await c.tap('.credit-filters>.ant-btn');
       await c.until(`document.querySelector('.credit-categories')&&document.querySelectorAll('.credit-filters .ant-select').length===${before + 1}`, 'the form and category filters');
+      assert.ok(await c.evaluate(`document.querySelector('.credit-month').getBoundingClientRect().width>=140`), 'the month stays readable');
+      assert.equal(await c.evaluate(`new Set([...document.querySelectorAll('.credit-categories .ant-tag')].map(e=>Math.round(e.getBoundingClientRect().top))).size`), 1, 'categories on one row');
     }, {dir: buildDir, init});
   });
 

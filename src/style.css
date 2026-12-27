@@ -333,9 +333,9 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .mobile-tabbar.is-over{z
 .app-content{padding-top:16px}.page-heading{margin-bottom:16px;min-height:44px}.page-heading h2{margin:0!important;white-space:nowrap}
 .page-heading .section-count{margin-inline-start:8px}
 /* The 44 px target of the ⓘ keeps its size; its empty side no longer pushes the icon away from its label. */
-.info-tip{margin-inline-start:-8px}
-.credit-filters{gap:8px}.credit-search{flex:1 1 calc(100% - 52px);width:auto;max-width:calc(100% - 52px)}.credit-filters>.ant-select{flex:0 0 auto}.credit-month{flex:1 1 0;width:auto;min-width:0;padding-inline:8px}
-.credit-cycles{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.credit-cycles::-webkit-scrollbar{display:none}.credit-cycles .ant-tag{flex:none}
+.info-tip{margin-inline-start:-8px}.ant-btn+.info-tip{margin-inline-start:0}
+.credit-filters{gap:8px}.credit-search{flex:1 1 calc(100% - 52px);width:auto;max-width:calc(100% - 52px)}.credit-filters>.ant-select{flex:0 0 auto}.credit-month{flex:1 1 140px;width:auto;min-width:140px;height:44px;padding-inline:8px;-webkit-appearance:none;appearance:none}.credit-month::-webkit-date-and-time-value{text-align:start}
+.credit-cycles,.credit-categories{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.credit-cycles::-webkit-scrollbar,.credit-categories::-webkit-scrollbar{display:none}.credit-cycles .ant-tag,.credit-categories .ant-tag{flex:none}
 .payment-foot{gap:0 8px}.payment-foot .payment-actions{flex:0 0 auto;margin-inline-start:auto}
 .programme-notes{column-gap:16px}.catalog-search{width:100%}
 .guide-facts .ant-card-body{padding:4px 16px}.guide-facts .ant-flex+.ant-flex{border-top:1px solid var(--ant-color-split)}

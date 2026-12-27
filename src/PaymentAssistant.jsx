@@ -89,10 +89,11 @@ export function PaymentRow({item,money,urls,onDetail,onEditBill,onMark,onUndo,le
    <Flex wrap align="center" gap={6}>{identity}{!phone&&status}</Flex>
    <Text strong className="payment-due">{dueText(item)}</Text>
    {fill&&onEditBill&&<Link className="payment-fill" role="button" onClick={()=>onEditBill(card)}>{t('手动填写账单')}</Link>}
-   {dueNote&&!(phone&&dueNote===billNote)&&<Text type="secondary" className="payment-typed">{dueNote}</Text>}
+   {dueNote&&<Text type="secondary" className="payment-typed">{dueNote}</Text>}
    {!phone&&!paid&&<Text className="payment-amount">{t('账单 {0}',[statement])}</Text>}
-   {billNote&&<Text type="secondary" className="payment-typed">{billNote}</Text>}
+   {!phone&&billNote&&<Text type="secondary" className="payment-typed">{billNote}</Text>}
    {phone&&<Flex wrap align="center" justify="space-between" className="payment-foot"><Flex align="center" gap={6}>{!paid&&<Text className="payment-amount">{t('账单 {0}',[statement])}</Text>}{status}</Flex>{actions}</Flex>}
+   {phone&&billNote&&billNote!==dueNote&&<Text type="secondary" className="payment-typed">{billNote}</Text>}
   </div>
   {!phone&&actions}
  </div>;
