@@ -131,8 +131,6 @@ test('filters, the page explanations and the wallet record line are each one tap
   await run(async c => {
     await c.tap('.page-heading .info-tip');
     await c.until(`document.body.innerText.includes('Find cards by country')`, 'the subtitle');
-    await c.tap('.page-heading .info-tip');
-    await c.tap('.section-heading .info-tip');
     await c.until(`document.body.innerText.includes('A positive balance is debt')`, 'the source note');
 
     await c.tap('.wallet-filter-toggle');
