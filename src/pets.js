@@ -2,7 +2,7 @@
 // the otter and the axolotl are toys that live only in the pet and its menu, never in the logo or the assistant's face.
 export const PET_KEY='cardybara-pet-v1';
 export const PET_KINDS=['capybara','otter','axolotl'];
-export const PET_FOOD={capybara:'🥒',otter:'🐚',axolotl:'🦐'};
+export const PET_FOOD={capybara:'🥒',otter:'🦪',axolotl:'🦐'};
 const count=n=>Math.max(0,Math.min(9999,Math.floor(Number(n))||0));
 // `feeds` stays the capybara's own count, as builds before the companions stored it; the others count in `fed`.
 export function readPet(raw){
@@ -26,7 +26,7 @@ const own={
  'zh-TW':{
   capybara:{label:'水豚',name:'小卡豚',pet:'摸摸水豚',restore:'叫水豚回來',feed:'餵黃瓜',happy:'呼嚕呼嚕…',yum:'咔嚓！黃瓜真好吃。',fed:'吃過 {0} 根黃瓜'},
   otter:{label:'海獺',name:'小獺獺',pet:'摸摸海獺',restore:'叫海獺回來',feed:'餵貝殼',happy:'漂著，挺好。',yum:'咔咔！這個貝殼很新鮮。',fed:'吃過 {0} 個貝殼'},
-  axolotl:{label:'蠑螈',name:'小蠑蠑',pet:'摸摸蠑螈',restore:'叫蠑螈回來',feed:'餵小蝦',happy:'咕嚕咕嚕…',yum:'啊嗚！小蝦真好吃。',fed:'吃過 {0} 隻小蝦'}
+  axolotl:{label:'六角恐龍',name:'小六角',pet:'摸摸六角恐龍',restore:'叫六角恐龍回來',feed:'餵小蝦',happy:'咕嚕咕嚕…',yum:'啊嗚！小蝦真好吃。',fed:'吃過 {0} 隻小蝦'}
  },
  'en-US':{
   capybara:{label:'Capybara',name:'Little Cardy',pet:'Pet your capybara',restore:'Bring capybara back',feed:'Feed cucumber',happy:'Purrr…',yum:'Crunch! More cucumber, please.',fed:'Cucumbers eaten: {0}'},

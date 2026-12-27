@@ -113,13 +113,21 @@ test('a companion picked in the pet menu fits the phone, replaces the capybara, 
     await c.pause(800);
     assert.equal(await kind(), 'capybara');
     await c.evaluate(`document.querySelector('.capy-pet-button').click()`);
-    await c.pause(500);
+    await c.pause(900);
+    assert.equal(await c.evaluate('innerWidth'), 375, 'the open menu does not widen the page');
     const box = await c.evaluate(`(()=>{const r=document.querySelector('.ant-popover').getBoundingClientRect();return {l:r.left,t:r.top,r:innerWidth-r.right,b:innerHeight-r.bottom}})()`);
     for (const [side, room] of Object.entries(box)) assert.ok(room >= 0, `the menu is cut off: ${side} ${room}`);
     assert.equal(await c.evaluate(`document.querySelectorAll('.capy-kind').length`), 3);
     await c.evaluate(`document.querySelectorAll('.capy-kind')[1].click()`);
     await c.pause(300);
     assert.equal(await kind(), 'otter');
+    // Landscape: the menu scrolls inside the window instead of running off it.
+    await c.page('Emulation.setDeviceMetricsOverride', {width: 812, height: 375, deviceScaleFactor: 1, mobile: true});
+    await c.pause(600);
+    const tall = await c.evaluate(`(()=>{const m=document.querySelector('.capy-menu'),r=m.getBoundingClientRect();return {height:Math.round(r.height),scrolls:m.scrollHeight>m.clientHeight}})()`);
+    assert.ok(tall.height <= 375 - 96 && tall.scrolls, `landscape menu ${JSON.stringify(tall)}`);
+    await c.page('Emulation.setDeviceMetricsOverride', {width: 375, height: 812, deviceScaleFactor: 1, mobile: true});
+    await c.pause(300);
     await c.evaluate(`location.reload()`);
     await c.pause(1200);
     assert.equal(await kind(), 'otter', 'remembered');

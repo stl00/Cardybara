@@ -50,11 +50,14 @@ test('each pet draws a different picture for resting, happy, eating and asleep',
   }
 });
 
-test('the logo and the assistant are always the capybara, and every copy of the logo is the same drawing', () => {
+test('the logo and the assistant are always the capybara, and every SVG copy of the logo is the same drawing', () => {
   const logo = file('public/cardybara.svg'), mark = file('public/brand/zen.svg');
   assert.equal(file('site/assets/cardybara.svg'), logo);
   assert.equal(file('extension-next/icons/mark.svg'), logo);
   assert.equal(file('site/assets/zen.svg'), mark);
   for (const art of [logo, mark]) assert.match(art, /#D3AE7F/);
-  for (const path of ['src/NavIcon.jsx', 'src/ChatAdvisor.jsx', 'src/InstallCoach.jsx']) assert.doesNotMatch(file(path), /PetDrawing|pets\.js/, path);
+  for (const [path, art] of [['src/main.jsx', '/cardybara.svg'], ['src/InstallCoach.jsx', '/cardybara.svg'], ['src/PlaidSafariSheet.jsx', '/cardybara.svg'], ['src/NavIcon.jsx', '/brand/zen.svg'], ['src/ChatAdvisor.jsx', '/brand/zen.svg']]) {
+    assert.ok(file(path).includes(`src="${art}"`), `${path} shows ${art}`);
+    assert.doesNotMatch(file(path), /PetDrawing|pets\.js/, path);
+  }
 });
