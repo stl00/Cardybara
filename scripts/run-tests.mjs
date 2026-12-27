@@ -75,11 +75,17 @@ export function sharedBuildEnv(env = process.env) {
   };
 }
 
+// How long one test file may run before node kills it and reports it as failed, by name (#1514). Without a limit a file
+// whose tests pass but whose process never exits holds the run, and the machine's check:release queue, for good. The time
+// includes a browser file's wait for a Chrome slot, so it is far above what any file needs.
+export const FILE_LIMIT_MS = 15 * 60 * 1000;
+export const FILE_LIMIT_ARG = `--test-timeout=${FILE_LIMIT_MS}`;
+
 export function nodeTestArgs(argv, files) {
   const unknown = argv.filter(arg => !/^--test-shard=[1-9]\d*\/[1-9]\d*$/.test(arg));
   // A mistyped flag must not silently run everything, or nothing, in a CI job that expects one slice.
   if (unknown.length) throw new Error(`unknown argument: ${unknown.join(' ')}`);
-  return ['--test', ...argv, ...files];
+  return ['--test', FILE_LIMIT_ARG, ...argv, ...files];
 }
 
 export function testListProblems(base = root) {

@@ -89,6 +89,9 @@ function fakeFetch(){
  return seen;
 }
 const storage=()=>{const m=new Map();return {get:async k=>m.has(k)?{[k]:m.get(k)}:{},set:async o=>{for(const [k,v] of Object.entries(o))m.set(k,v);},remove:async k=>{m.delete(k);}};};
+// Read the answer to its end, as the wallet does: postAgent keeps a 200 s idle timer until then, and an unread answer
+// kept this file's process alive that long after its last test (#1514).
+const drain=async body=>{for await(const _ of sseEvents(body));};
 const buildOf=url=>new URL(url).searchParams.get('build');
 
 test('the extension sends its release.json label (the packaged manifest version_name) on every assistant request',async()=>{
@@ -97,7 +100,7 @@ test('the extension sends its release.json label (the packaged manifest version_
   globalThis.chrome={storage:{local:storage()},runtime:{getManifest:()=>({version:'0.2.0',version_name:'0.2.0-beta.1'})}};
   const seen=fakeFetch();
   assert.equal(clientBuild(),'0.2.0-beta.1');
-  await postAgent(agentBody());
+  await drain(await postAgent(agentBody()));
   await completeBody({messages:[{role:'user',content:'q'}],max_tokens:10});
   assert.equal(seen.length,2);
   assert.equal(new URL(seen[0]).origin+new URL(seen[0]).pathname,PROVIDERS[HOSTED].agent);
@@ -120,7 +123,7 @@ test('the web wallet sends its build commit (the one its About page shows) on ev
   globalThis.__WEB_COMMIT__='1b73d31';
   const seen=fakeFetch();
   assert.equal(clientBuild(),'1b73d31');
-  await postAgent(agentBody());
+  await drain(await postAgent(agentBody()));
   await completeBody({messages:[{role:'user',content:'q'}],max_tokens:10});
   assert.deepEqual(seen.map(buildOf),['1b73d31','1b73d31']);
   // An empty commit (a build outside git) sends nothing.
