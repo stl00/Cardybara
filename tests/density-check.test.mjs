@@ -183,7 +183,8 @@ test('every screen allows one primary; the screens of #749 have a button budget 
     assert.equal(s.budget.buttons, 4, id);
     assert.equal(s.mode, 'enforce', id);
   }
-  assert.equal(SCREENS.find(x => x.id === 'overview').budget.buttons, 6);
+  // #1518: a third, shorter bill row fits the phone's first viewport; the wide screens keep 6.
+  for (const [id, max] of Object.entries({overview: 7, 'overview-busy': 7, 'ext-overview': 6, 'desktop-overview': 6, 'desktop-overview-busy': 6})) assert.equal(SCREENS.find(x => x.id === id).budget.buttons, max, id);
 });
 
 test('the red line: a missing overdue tag fails, in either mode', {timeout: 90000, skip: !chrome && 'no working Chrome on this machine'}, async () => {

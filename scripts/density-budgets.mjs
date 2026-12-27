@@ -85,6 +85,8 @@ const LEDGER = {mode: 'enforce', within: '.wallet-ledger-drawer.ant-drawer-open 
   budget: {buttons: 4, tags: 2, alerts: 0, paragraphs: 0, primaries: 1, unnamed: 0},
   baseline: {buttons: 0, tags: 0, alerts: 0, paragraphs: 0, primaries: 0, unnamed: 0}};
 
+// The desktop and extension Overview keep 6 (wideBudget).
+const wideBudget = phone => phone.id.startsWith('overview') && phone.budget.buttons === 7 ? {budget: {...phone.budget, buttons: 6}} : {};
 // #1518: Overview's buttons went from 6 to 7. No control was added: bills take fewer lines, so a third one, with its ⋯, is in the first viewport.
 export const SCREENS = [
   {
@@ -196,7 +198,7 @@ export const SCREENS = [
 
 const extension = (route, mode, baseline) => {
   const phone = SCREENS.find(s => s.id === route);
-  return {...phone, id: 'ext-' + route, label: phone.label + ', extension 1280x800', route, runtime: 'extension', mode, baseline};
+  return {...phone, id: 'ext-' + route, label: phone.label + ', extension 1280x800', route, runtime: 'extension', mode, ...wideBudget(phone), baseline};
 };
 // The `ext-` screens below are removed by #1119/#1120, once the package has no wallet page; the `desktop-` screens at the
 // end of this file (#1169) measure the same pages of the PWA.
@@ -250,7 +252,7 @@ SCREENS.push(...SCREENS.filter(s => s.runtime !== 'extension').map(chinese));
 // #1169: the PWA at desktop width. After the zh-CN copies above, so these are en-US only.
 const desktop = (route, baseline, mode = 'enforce') => {
   const phone = SCREENS.find(s => s.id === route), mirror = SCREENS.find(s => s.id === 'ext-' + route);
-  return {...phone, id: 'desktop-' + route, label: phone.label + ', web 1280x800', route, runtime: 'desktop', mode, baseline,
+  return {...phone, id: 'desktop-' + route, label: phone.label + ', web 1280x800', route, runtime: 'desktop', mode, ...wideBudget(phone), baseline,
     ...(mirror?.mustNotShow && {mustNotShow: mirror.mustNotShow})};
 };
 // Four of these were over budget when first measured (2026-12-14, recorded below); #1170 brought them within it and they enforce.
