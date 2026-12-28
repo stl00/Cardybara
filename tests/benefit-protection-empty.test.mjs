@@ -52,3 +52,10 @@ test('a shortened card name that also matches another card is flagged, the liste
  assert.deepEqual(exact.matchedCards,['The Platinum Card']);
  assert.equal(exact.ambiguousCardName,undefined);
 });
+
+// #1330: the live eval then showed the model filtering by programme (Hilton) alone and dropping region and cardName.
+test('a named programme is added to region and cardName, never used instead of them',()=>{
+ assert.match(SYSTEM,/add programme, never use it instead of region and cardName/);
+ const tool=agentTools.find(t=>t.function.name==='find_benefits');
+ assert.match(tool.function.parameters.properties.programme.description,/never replaces region and cardName/);
+});
