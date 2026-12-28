@@ -131,7 +131,7 @@ export const ROUTES = {
   'wallet-busy': async c => { await c.goto('/#wallet'); await c.until(`document.querySelectorAll('.wallet-card').length===6`, 'six card tiles'); },
   'drawer-busy': async c => { await ROUTES['wallet-busy'](c); await c.evaluate(`[...document.querySelectorAll('.wallet-card')].find(e=>e.innerText.includes('•••• ${BUSY_OVERDUE_TAIL}')).classList.add('density-target')`); await c.tap('.density-target .card-title'); await c.until(`document.querySelector('.ant-drawer-open .ant-drawer-section')`, 'the overdue card\'s drawer'); },
   'credits-busy': async c => { await ROUTES.credits(c); },
-  advisor: async c => { await c.goto('/#advisor'); await c.until(`document.querySelector('.chat-sender-footer')&&document.querySelector('.chat-prompts')`, 'the Assistant'); },
+  advisor: async c => { await c.goto('/#advisor'); await c.until(`document.querySelector('.chat-sender-actions')&&document.querySelector('.chat-prompts')`, 'the Assistant'); },
   account: async c => { await c.goto('/#account'); await c.until(`document.querySelector('.account-settings .account-sync-switch')`, 'the signed-in Account page'); },
   // #1169: the PWA's Connections page when no connector answered (#1117): the install entry.
   'connector-install': async c => { await c.goto('/#connections'); await c.until(`document.querySelector('.page-connections .connector-install')`, 'the install-the-connector entry'); },
