@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 import {JOB, main, retryRead} from '../scripts/web-rollback.mjs';
 
 const sha = c => c.repeat(40);
-const job = (id, conclusion, at, attempt = 1) => ({id, name: JOB, run_attempt: attempt, status: conclusion ? 'completed' : 'queued', conclusion, completed_at: at ? `2026-01-01T0${at}:00:00Z` : null});
+const time = at => new Date(Date.UTC(2026, 0, 1, at)).toISOString();
+const job = (id, conclusion, at, attempt = 1) => ({id, name: JOB, run_attempt: attempt, status: conclusion ? 'completed' : 'queued', conclusion, completed_at: at ? time(at) : null,
+  // A failed job had uploaded: only the check of the live site came after.
+  steps: [{name: 'Deploy to Cloudflare Pages', conclusion: conclusion === 'failure' ? 'success' : conclusion, completed_at: at && conclusion !== 'cancelled' ? time(at) : null}]});
 
 // Newest first: C (live), B, A. `pinned` follows the workflow's own rule for the production job.
 function github({formats = {}, expired = [], outcomes = [], pin = ''} = {}) {
@@ -25,7 +28,7 @@ function github({formats = {}, expired = [], outcomes = [], pin = ''} = {}) {
     cancel: id => { g.calls.push('cancel ' + id); Object.assign(of(id), {status: 'completed', conclusion: 'cancelled'}); },
     rerunJob: id => { const run = Object.keys(jobs).find(k => jobs[k].some(j => j.id === id)); g.calls.push('job ' + run); rerun(Number(run)); },
     rerunRun: id => { g.calls.push('run ' + id); rerun(id); },
-    fetch: () => {}, format: s => formats[s[0]] ?? 14, sleep: async () => { g.onSleep?.(); }, log: l => g.logs.push(l),
+    fetch: () => {}, format: s => formats[s[0]] ?? 14, sleep: async () => { g.onSleep?.(); }, log: l => g.logs.push(l), runsOf: async s => (g.old || []).filter(r => r.head_sha === s),
   };
   return g;
 }
@@ -36,8 +39,9 @@ test('rollback pins first, then redeploys the deploy before the live one', async
   assert.deepEqual(g.calls, ['pin', 'job 2']);
   assert.equal(g.pin, sha('b'));
   assert.equal((await main(['status'], g.ops)).live.sha, sha('b'), 'the last finished deploy is live, not the newest commit');
-  // Again: one further back, never forward to the bad build.
-  await main(['rollback'], g.ops);
+  // Again: never further back by accident, only by name.
+  await assert.rejects(main(['rollback'], g.ops), /already rolled back/);
+  await main(['rollback', sha('a')], g.ops);
   assert.equal(g.pin, sha('a'));
 });
 
@@ -46,7 +50,7 @@ test('a named commit must be one recent main run that reached production and is 
   await main(['rollback', sha('a').slice(0, 7)], g.ops);
   assert.equal(g.pin, sha('a'));
   const h = github();
-  h.jobs[2] = [job(12, 'failure', 2)];
+  h.jobs[2] = [job(12, 'skipped', null)];
   for (const [commit, why] of [[sha('b'), /never deployed/], [sha('c'), /already live/], [sha('d'), /matches 0/], ['latest', /not a commit id/]]) await assert.rejects(main(['rollback', commit], h.ops), why);
   assert.deepEqual(h.calls, []);
 });
@@ -87,6 +91,9 @@ test('a cancelled re-run is tried again; a failed one is an error and leaves the
   const h = github({outcomes: ['failure']});
   await assert.rejects(main(['rollback'], h.ops), /did not succeed/);
   assert.equal(h.pin, sha('b'));
+  // Run again as the docs say: the same target, not one further back.
+  await main(['rollback'], h.ops);
+  assert.deepEqual(h.calls, ['pin', 'job 2', 'pin', 'job 2']);
 });
 
 test('resume lifts the pin before it deploys the newest main, also one that was held back', async () => {
@@ -124,4 +131,66 @@ test('a read survives dropped connections and gives up after five tries', async 
   n = 0;
   await assert.rejects(retryRead(flaky(99), {pause: () => {}}), /connection reset/);
   assert.equal(n, 5);
+});
+
+test('a build that was uploaded but failed its check counts as live', async () => {
+  // The bad build C: the default target is B, and C's format still counts.
+  const g = github();
+  g.jobs[1] = [job(11, 'failure', 3)];
+  await main(['rollback'], g.ops);
+  assert.equal(g.pin, sha('b'));
+  const f = github({formats: {c: 15}});
+  f.jobs[1] = [job(11, 'failure', 3)];
+  await assert.rejects(main(['rollback'], f.ops), /Fix forward/);
+  // The rollback itself failed its check: resume must deploy C again, not report it as still live.
+  const h = github({outcomes: ['failure']});
+  await assert.rejects(main(['rollback'], h.ops), /did not succeed/);
+  h.calls.length = 0;
+  await main(['resume'], h.ops);
+  assert.deepEqual(h.calls, ['unpin', 'job 1']);
+});
+
+test('resume follows a merge that replaces the run it waits for', async () => {
+  const g = github({pin: sha('b')});
+  const run = (id, c) => ({id, head_sha: sha(c), status: 'in_progress', conclusion: null, run_attempt: 1});
+  g.runs.unshift(run(8, 'd'));
+  g.jobs[8] = [];
+  g.onSleep = () => {
+    if (g.runs[0].id === 8) { Object.assign(g.runs[0], {status: 'completed', conclusion: 'cancelled'}); g.runs.unshift(run(9, 'e')); g.jobs[9] = []; }
+    else { Object.assign(g.runs[0], {status: 'completed', conclusion: 'success'}); g.jobs[9] = [job(19, 'success', 5)]; }
+  };
+  assert.equal((await main(['resume'], g.ops)).sha, sha('e'));
+  assert.deepEqual(g.calls, ['unpin'], 'the replaced commit is never re-run over the newer one');
+});
+
+test('a failed resume puts the pin back', async () => {
+  const g = github({pin: sha('b'), outcomes: ['failure']});
+  g.jobs[2].push(job(22, 'success', 4, 2));
+  g.clock = 5;
+  await assert.rejects(main(['resume'], g.ops), /did not succeed/);
+  assert.equal(g.pin, sha('b'));
+});
+
+test('a deploy that ends during the rollback with a newer wallet format stops it and lifts the pin', async () => {
+  const g = github({formats: {e: 15}});
+  g.runs.unshift({id: 9, head_sha: sha('e'), status: 'in_progress', conclusion: null, run_attempt: 1});
+  g.jobs[9] = [{...job(19, null), status: 'in_progress'}];
+  g.onSleep = () => { g.runs[0].status = 'completed'; g.jobs[9] = [job(19, 'success', 5)]; };
+  await assert.rejects(main(['rollback'], g.ops), /Fix forward/);
+  assert.deepEqual(g.calls, ['pin', 'unpin']);
+});
+
+test('waiting survives a long outage, and a pinned commit older than the recent runs is still found', async () => {
+  const g = github();
+  const read = g.ops.run;
+  let down = 0;
+  g.ops.rerunJob = (rerun => id => { rerun(id); down = 20; })(g.ops.rerunJob);
+  g.ops.run = id => { if (down-- > 0) throw Error('offline'); return read(id); };
+  await main(['rollback'], g.ops);
+  assert.equal((await main(['status'], g.ops)).live.sha, sha('b'));
+
+  const h = github({pin: sha('f')});
+  h.old = [{id: 7, head_sha: sha('f'), status: 'completed', conclusion: 'success', run_attempt: 2, html_url: ''}];
+  h.jobs[7] = [job(17, 'success', 9, 2)];
+  assert.equal((await main(['status'], h.ops)).live.sha, sha('f'));
 });
