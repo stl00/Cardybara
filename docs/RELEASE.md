@@ -112,7 +112,7 @@ When it fires:
 
 A pull request that changes the check runs it against the live site without writing. `tests/web-live-check-chrome.test.mjs` runs it on every pull request against the built `dist/web`, which must pass, and against deliberately broken copies, which must fail; a redesign that moves what the check looks for fails there, before it can raise a false incident. While production is pinned, the hourly run uses the pinned commit's own copy of the check. A commit older than #1527 has none: after a rollback to one there is no check, the hourly runs are red, and an open incident must be closed by hand.
 
-The check ignores one known browser message: Cloudflare adds its Web Analytics script to the live page, and the site's Content-Security-Policy blocks it.
+The check excuses no browser error. Cloudflare's Web Analytics for `cardybara.dev` is set to Disable (owner 2026-12-28): when on, it adds a third-party script to the live HTML, which the site's Content-Security-Policy blocks and this check reports. If the incident names `static.cloudflareinsights.com`, that setting was turned back on; do not roll back.
 
 ### Web alert: undeployed
 
