@@ -66,7 +66,8 @@ const newestJob = jobs => jobs.filter(j => j.name === JOB).sort((a, b) => b.run_
 /**
  * The recent `main` runs, newest commit first; a pinned commit older than those is added at the end. `shippedAt` is when
  * a deploy last reached the upload step, whatever came of it: the upload precedes the check of cardybara.dev, so a failed
- * or cancelled job may be what users get. `verified` says that this last one passed; `deployed`, that any one did.
+ * or cancelled job may be what users get. `verified` says that this last one passed; `deployed`, that any one did;
+ * `unsure`, that the upload itself failed or was cut off, so it may or may not have gone live.
  */
 export async function readDeploys(ops, pin = '') {
   const runs = await ops.runs();
@@ -74,8 +75,8 @@ export async function readDeploys(ops, pin = '') {
   return Promise.all(runs.map(async r => {
     const jobs = await ops.jobs(r.id);
     const shipped = jobs.filter(j => j.name === JOB).map(j => ({ok: j.conclusion === 'success', step: j.steps?.find(s => s.name === STEP)}))
-      .filter(j => j.step?.completed_at && j.step.conclusion !== 'skipped').map(j => ({ok: j.ok, at: Date.parse(j.step.completed_at)})).sort((a, b) => b.at - a.at);
-    return {sha: r.head_sha, id: r.id, active: r.status !== 'completed', job: newestJob(jobs), shippedAt: shipped[0]?.at ?? null, verified: !!shipped[0]?.ok, deployed: shipped.some(x => x.ok)};
+      .filter(j => j.step?.completed_at && j.step.conclusion !== 'skipped').map(j => ({ok: j.ok, unsure: j.step.conclusion !== 'success', at: Date.parse(j.step.completed_at)})).sort((a, b) => b.at - a.at);
+    return {sha: r.head_sha, id: r.id, active: r.status !== 'completed', job: newestJob(jobs), shippedAt: shipped[0]?.at ?? null, verified: !!shipped[0]?.ok, unsure: !!shipped[0]?.unsure, deployed: shipped.some(x => x.ok)};
   }));
 }
 
@@ -91,6 +92,7 @@ export function pickTarget(deploys, commit, pin = '') {
     commit = pin;
   }
   if (commit === undefined) {
+    if (live.unsure) throw Error(`the last upload, ${short(live.sha)}, did not finish, so it is unknown what is live; look at cardybara.dev and name the commit to put back`);
     const target = deploys.slice(deploys.indexOf(live) + 1).find(d => d.deployed);
     if (!target) throw Error(`no earlier production deploy than ${short(live.sha)} among the recent runs`);
     return {live, target};
@@ -109,7 +111,7 @@ export async function checkFormat(deploys, target, format) {
   for (const d of deploys.slice(0, deploys.indexOf(target))) {
     if (!d.shippedAt) continue;
     const have = await format(d.sha);
-    if (have !== want) throw Error(`refused: ${short(d.sha)} stores wallet format ${have}, ${short(target.sha)} knows ${want}. Fix forward with a new commit (docs/RELEASE.md, "Web rollback").`);
+    if (have !== want) throw Error(`refused: ${short(d.sha)} stores wallet format ${have}, ${short(target.sha)} knows ${want}. Fix forward with a new commit, and run "resume" if production is pinned (docs/RELEASE.md, "Web rollback").`);
   }
 }
 
@@ -172,6 +174,14 @@ async function clearActive(ops, deploys, target) {
 
 const TRIES = 5;
 
+/** Puts the pin back as it was before a failed command, without hiding why the command failed. */
+async function restorePin(ops, pin) {
+  try {
+    if (pin) await ops.setPin(pin); else await ops.clearPin();
+    ops.log(pin ? `Put the pin back on ${short(pin)}.` : 'Lifted the pin.');
+  } catch (e) { ops.log(`COULD NOT RESTORE THE PIN (${e.message}). Set ${PIN} to ${pin || 'nothing'} by hand.`); }
+}
+
 export async function rollback(ops, {commit, dryRun = false} = {}) {
   await ops.fetch();
   const pin = await ops.pin();
@@ -187,7 +197,7 @@ export async function rollback(ops, {commit, dryRun = false} = {}) {
   await ops.fetch();
   deploys = await readDeploys(ops, target.sha);
   try { await checkFormat(deploys, deploys.find(d => d.id === target.id), ops.format); } catch (e) {
-    if (pin) await ops.setPin(pin); else await ops.clearPin();
+    await restorePin(ops, pin);
     throw e;
   }
   for (let i = 1; !await redeploy(ops, target); i++) if (i >= TRIES) throw Error(`the deploy of ${short(target.sha)} kept being cancelled`);
@@ -204,7 +214,7 @@ export async function resume(ops, {dryRun = false} = {}) {
   try {
     // The newest run is read again each time round: a merge during the wait must not be covered by an older commit.
     for (let i = 0; i < TRIES; i++) {
-      const deploys = await readDeploys(ops), newest = deploys[0];
+      const deploys = await readDeploys(ops, pin), newest = deploys[0];
       if (newest.active) {
         ops.log(`The run of ${short(newest.sha)} is under way; waiting for it.`);
         await waitUntil(ops, `the run of ${short(newest.sha)}`, async () => (await ops.run(newest.id)).status === 'completed');
@@ -216,8 +226,8 @@ export async function resume(ops, {dryRun = false} = {}) {
     throw Error('main kept changing; run "resume" again');
   } catch (e) {
     if (pin) {
-      await ops.setPin(pin);
-      ops.log(`Put the pin back on ${short(pin)}. Check "status": the newest build may already be live.`);
+      await restorePin(ops, pin);
+      ops.log('Check "status": the newest build may already be live.');
     }
     throw e;
   }
@@ -225,9 +235,9 @@ export async function resume(ops, {dryRun = false} = {}) {
 
 export async function status(ops) {
   const pin = await ops.pin(), deploys = await readDeploys(ops, pin), live = liveDeploy(deploys);
-  ops.log(`Live: ${live ? live.sha + (live.verified ? '' : ' (uploaded, but its check did not pass)') : 'unknown'}`);
+  ops.log(`Live: ${live ? live.sha + (live.unsure ? ' or an earlier one: its upload did not finish' : live.verified ? '' : ' (uploaded, but its check did not pass)') : 'unknown'}`);
   ops.log(`Pinned: ${pin || 'no'}`);
-  for (const d of deploys.slice(0, 10)) ops.log(`  ${short(d.sha)}  ${d.active ? 'running' : d.shippedAt ? (d.verified ? 'deployed ' : 'uploaded, not verified ') + new Date(d.shippedAt).toISOString() : 'not deployed (' + (d.job?.conclusion || 'no job') + ')'}${d === live ? '  <- live' : ''}`);
+  for (const d of deploys.slice(0, 10)) ops.log(`  ${short(d.sha)}  ${d.active ? 'running' : d.shippedAt ? (d.verified ? 'deployed ' : d.unsure ? 'upload did not finish ' : 'uploaded, not verified ') + new Date(d.shippedAt).toISOString() : 'not deployed (' + (d.job?.conclusion || 'no job') + ')'}${d === live ? '  <- live' : ''}`);
   return {pin, live};
 }
 
