@@ -93,9 +93,16 @@ const normalizedName=s=>String(s).normalize('NFKC').toLowerCase().replace(/[^\p{
 export function topicItems({name,result},cards){
  const items=[];
  if(!result||typeof result!=='object')return items;
- if(name==='find_benefits'||name==='get_card_rules'||name==='find_protections')for(const r of result.rules||[]){
+ if(name==='find_benefits'||name==='get_card_rules'||name==='find_protections')for(const r of result.catalogue?.cards?.length?[]:result.rules||[]){
   const rule=ruleId(r.revision),card=r.cards?.length===1?heldProduct(cards,r.cards[0].name,r.cards[0].region):null;
   items.push({...(rule?{rule}:{}),...(card?{card}:{})});
+ }
+ // The catalogue find_benefits returns past its full-rule limit (#1529). The answer is one line per card, so the list is of
+ // cards; for one named card it is that card's rules.
+ if(name==='find_benefits')for(const g of result.catalogue?.cards||[]){
+  const card=heldProduct(cards,g.card,g.region);
+  if(!g.items||result.catalogue.cards.length>1){if(card)items.push({card});continue;}
+  for(const x of g.items)items.push({rule:'rule.'+x.id,...(card?{card}:{})});
  }
  if(name==='query_credits')for(const group of ['markedUnused','unknownStatus','markedUsed','noFixedCycle','cycleUnknown','outsideDates'])for(const x of result.groups?.[group]||[]){
   const card=heldProduct(cards,x.card,x.cardRegion),rule=card?ruleByTitle(card,x.title):null;
@@ -168,7 +175,8 @@ const reducers={
   if(name==='choose_card'&&result?.choice?.card)focus.push(heldProduct(cards,result.choice.card,result.rows?.find(r=>r.card===result.choice.card)?.cardRegion));
   const returned=[...new Set(items.map(i=>i.card).filter(Boolean))];
   if(name!=='list_cards'&&returned.length===1)focus.push(returned[0]);
-  const nextItems=appendItems?(items.length?[...before.items,...items]:before.items):items;
+  // Rules read in full by id come before the list they were picked from: the answer is about them.
+  const nextItems=appendItems?(items.length?args?.ruleIds?.length?[...items,...before.items]:[...before.items,...items]:before.items):items;
   // The first tool of a turn replaces the list: the list it replaces is kept (the first one and the latest few), not dropped.
   const replaced=nextItems!==before.items&&!appendItems&&before.items.length,itemsTurn=nextItems===before.items?before.itemsTurn:turn;
   const kept=before.earlier||[],pushed=replaced?[...kept,{turn:before.itemsTurn??0,items:before.items}]:kept;
