@@ -10,50 +10,52 @@
 //
 // The pin is the repository variable WEB_DEPLOY_PIN. While it is set, the `Deploy production` job of web-deploy.yml runs
 // for that commit only; other `main` commits still run their checks.
-import {spawnSync} from 'node:child_process';
+import {execFile} from 'node:child_process';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
 export const REPO = 'stl00/Cardybara', PIN = 'WEB_DEPLOY_PIN', WORKFLOW = 'web-deploy.yml', JOB = 'Deploy production', ARTIFACT = 'cardybara-web';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const short = sha => sha.slice(0, 7);
 
-function exec(program, args) {
-  const r = spawnSync(program, args, {cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024});
-  if (r.error) throw r.error;
-  if (r.status !== 0) throw Error(`${program} ${args.slice(0, 3).join(' ')} failed: ${(r.stderr || '').trim()}`);
-  return r.stdout;
-}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+const exec = (program, args) => new Promise((resolve, reject) => {
+  execFile(program, args, {cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 60000}, (error, stdout, stderr) => {
+    if (error) reject(Error(`${program} ${args.slice(0, 3).join(' ')} failed: ${(stderr || error.message).trim()}`));
+    else resolve(stdout);
+  });
+});
 
 /** Repeats a read that failed, since a dropped connection must not end a rollback. Never used for a call that changes something. */
-export function retryRead(read, {tries = 5, pause = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)} = {}) {
+export async function retryRead(read, {tries = 5, pause = sleep} = {}) {
   for (let i = 1; ; i++) {
-    try { return read(); } catch (e) { if (i >= tries) throw e; pause(1000 * 2 ** (i - 1)); }
+    try { return await read(); } catch (e) { if (i >= tries) throw e; await pause(1000 * 2 ** (i - 1)); }
   }
 }
 
 /** Everything that touches GitHub, git or the clock; replaced in tests. */
 export function realOps() {
-  const api = path => retryRead(() => JSON.parse(exec('gh', ['api', `repos/${REPO}/${path}`])));
+  const api = path => retryRead(async () => JSON.parse(await exec('gh', ['api', `repos/${REPO}/${path}`])));
   const post = path => exec('gh', ['api', '--method', 'POST', `repos/${REPO}/${path}`]);
   return {
-    runs: () => api(`actions/workflows/${WORKFLOW}/runs?branch=main&event=push&per_page=30`).workflow_runs,
+    runs: async () => (await api(`actions/workflows/${WORKFLOW}/runs?branch=main&event=push&per_page=30`)).workflow_runs,
     run: id => api(`actions/runs/${id}`),
-    jobs: id => api(`actions/runs/${id}/jobs?filter=all&per_page=100`).jobs,
-    hasArtifact: id => api(`actions/runs/${id}/artifacts?per_page=100`).artifacts.some(a => a.name === ARTIFACT && !a.expired),
+    jobs: async id => (await api(`actions/runs/${id}/jobs?filter=all&per_page=100`)).jobs,
+    hasArtifact: async id => (await api(`actions/runs/${id}/artifacts?per_page=100`)).artifacts.some(a => a.name === ARTIFACT && !a.expired),
     // A list, so an unset variable is an empty answer and a failed read stays an error.
-    pin: () => retryRead(() => JSON.parse(exec('gh', ['variable', 'list', '--repo', REPO, '--json', 'name,value']))).find(v => v.name === PIN)?.value || '',
-    setPin: sha => { exec('gh', ['variable', 'set', PIN, '--repo', REPO, '--body', sha]); },
-    clearPin: () => { exec('gh', ['variable', 'delete', PIN, '--repo', REPO]); },
-    cancel: id => { post(`actions/runs/${id}/cancel`); },
-    rerunJob: id => { post(`actions/jobs/${id}/rerun`); },
-    rerunRun: id => { post(`actions/runs/${id}/rerun`); },
-    fetch: () => { retryRead(() => exec('git', ['fetch', '--quiet', 'origin', 'main'])); },
-    format: sha => {
-      const v = /WALLET_FORMAT_VERSION\s*=\s*(\d+)/.exec(exec('git', ['show', `${sha}:src/walletDocument.js`]))?.[1];
+    pin: async () => (await retryRead(async () => JSON.parse(await exec('gh', ['variable', 'list', '--repo', REPO, '--json', 'name,value'])))).find(v => v.name === PIN)?.value || '',
+    setPin: async sha => { await exec('gh', ['variable', 'set', PIN, '--repo', REPO, '--body', sha]); },
+    clearPin: async () => { await exec('gh', ['variable', 'delete', PIN, '--repo', REPO]); },
+    cancel: async id => { await post(`actions/runs/${id}/cancel`); },
+    rerunJob: async id => { await post(`actions/jobs/${id}/rerun`); },
+    rerunRun: async id => { await post(`actions/runs/${id}/rerun`); },
+    fetch: async () => { await retryRead(() => exec('git', ['fetch', '--quiet', 'origin', 'main'])); },
+    format: async sha => {
+      const v = /WALLET_FORMAT_VERSION\s*=\s*(\d+)/.exec(await exec('git', ['show', `${sha}:src/walletDocument.js`]))?.[1];
       if (!v) throw Error(`no wallet format version found in ${short(sha)}`);
       return Number(v);
     },
-    sleep: ms => new Promise(r => setTimeout(r, ms)),
+    sleep,
     log: line => console.log(line),
   };
 }
@@ -61,12 +63,12 @@ export function realOps() {
 const newestJob = jobs => jobs.filter(j => j.name === JOB).sort((a, b) => b.run_attempt - a.run_attempt)[0];
 
 /** The recent `main` runs, newest commit first, with each one's last successful production deploy. */
-export function readDeploys(ops) {
-  return ops.runs().map(r => {
-    const jobs = ops.jobs(r.id);
+export async function readDeploys(ops) {
+  return Promise.all((await ops.runs()).map(async r => {
+    const jobs = await ops.jobs(r.id);
     const done = jobs.filter(j => j.name === JOB && j.conclusion === 'success').map(j => Date.parse(j.completed_at));
     return {sha: r.head_sha, id: r.id, active: r.status !== 'completed', job: newestJob(jobs), deployedAt: done.length ? Math.max(...done) : null};
-  });
+  }));
 }
 
 /** The deploy that finished last is what cardybara.dev serves, whatever its place in the history. */
@@ -89,11 +91,11 @@ export function pickTarget(deploys, commit) {
 }
 
 /** Older builds cannot write newer wallet data: every build deployed after the target must share its format. */
-export function checkFormat(deploys, target, format) {
-  const want = format(target.sha);
+export async function checkFormat(deploys, target, format) {
+  const want = await format(target.sha);
   for (const d of deploys.slice(0, deploys.indexOf(target))) {
     if (!d.deployedAt) continue;
-    const have = format(d.sha);
+    const have = await format(d.sha);
     if (have !== want) throw Error(`refused: ${short(d.sha)} stores wallet format ${have}, ${short(target.sha)} knows ${want}. Fix forward with a new commit (docs/RELEASE.md, "Web rollback").`);
   }
 }
@@ -102,7 +104,7 @@ const POLL_MS = 10000, MAX_POLLS = 270; // 45 minutes: a full re-run takes about
 
 async function waitUntil(ops, what, check) {
   for (let i = 0; i < MAX_POLLS; i++) {
-    const result = check();
+    const result = await check();
     if (result) return result;
     await ops.sleep(POLL_MS);
   }
@@ -113,16 +115,16 @@ async function waitUntil(ops, what, check) {
 async function redeploy(ops, deploy) {
   // A new push replaces a run that waits in the workflow's concurrency group, so a cancelled re-run is tried again.
   for (let attempt = 1; attempt <= 3; attempt++) {
-    const before = ops.run(deploy.id).run_attempt, job = newestJob(ops.jobs(deploy.id));
+    const before = (await ops.run(deploy.id)).run_attempt, job = newestJob(await ops.jobs(deploy.id));
     // The job alone needs the run's build, which GitHub keeps for 7 days. A job that never ran needs the whole run.
-    const quick = ['success', 'failure'].includes(job?.conclusion) && ops.hasArtifact(deploy.id);
+    const quick = ['success', 'failure'].includes(job?.conclusion) && await ops.hasArtifact(deploy.id);
     ops.log(quick ? `Re-running "${JOB}" of ${short(deploy.sha)} with its original build.` : `Re-running the whole run of ${short(deploy.sha)}: build, checks, deploy (about 10 minutes).`);
-    if (quick) ops.rerunJob(job.id); else ops.rerunRun(deploy.id);
-    const run = await waitUntil(ops, `the deploy of ${short(deploy.sha)}`, () => {
-      const r = ops.run(deploy.id);
+    if (quick) await ops.rerunJob(job.id); else await ops.rerunRun(deploy.id);
+    const run = await waitUntil(ops, `the deploy of ${short(deploy.sha)}`, async () => {
+      const r = await ops.run(deploy.id);
       return r.run_attempt > before && r.status === 'completed' ? r : null;
     });
-    const result = newestJob(ops.jobs(deploy.id));
+    const result = newestJob(await ops.jobs(deploy.id));
     if (result?.run_attempt === run.run_attempt && result.conclusion === 'success') return;
     if (run.conclusion !== 'cancelled') throw Error(`the deploy of ${short(deploy.sha)} did not succeed (${JOB}: ${result?.conclusion || 'missing'}): ${run.html_url}`);
     ops.log('The re-run was cancelled by a newer push; trying again.');
@@ -133,49 +135,49 @@ async function redeploy(ops, deploy) {
 /** Runs already under way could still deploy over the rollback, or hold it in the queue. One that is deploying ends first. */
 async function clearActive(ops, deploys, target) {
   for (const d of deploys.filter(x => x.active && x.id !== target.id)) {
-    if (newestJob(ops.jobs(d.id))?.status === 'in_progress') ops.log(`${short(d.sha)} is deploying now; waiting for it to end.`);
+    if (newestJob(await ops.jobs(d.id))?.status === 'in_progress') ops.log(`${short(d.sha)} is deploying now; waiting for it to end.`);
     else {
       ops.log(`Cancelling the run of ${short(d.sha)}.`);
       // It may have finished since it was listed; the wait below settles either case.
-      try { ops.cancel(d.id); } catch (e) { ops.log('Could not cancel: ' + e.message); }
+      try { await ops.cancel(d.id); } catch (e) { ops.log('Could not cancel: ' + e.message); }
     }
-    await waitUntil(ops, `the run of ${short(d.sha)}`, () => ops.run(d.id).status === 'completed');
+    await waitUntil(ops, `the run of ${short(d.sha)}`, async () => (await ops.run(d.id)).status === 'completed');
   }
 }
 
 export async function rollback(ops, {commit, dryRun = false} = {}) {
-  ops.fetch();
-  const deploys = readDeploys(ops), {live, target} = pickTarget(deploys, commit);
-  checkFormat(deploys, target, ops.format);
+  await ops.fetch();
+  const deploys = await readDeploys(ops), {live, target} = pickTarget(deploys, commit);
+  await checkFormat(deploys, target, ops.format);
   ops.log(`Live: ${short(live.sha)}. Rolling back to ${short(target.sha)}.`);
   if (dryRun) { ops.log(`[dry run] Would pin ${PIN} to ${target.sha} and redeploy it. Nothing changed.`); return target; }
-  ops.setPin(target.sha);
+  await ops.setPin(target.sha);
   ops.log(`Pinned production to ${short(target.sha)}.`);
   // Read again: a run may have started before the pin was set.
-  await clearActive(ops, readDeploys(ops), target);
+  await clearActive(ops, await readDeploys(ops), target);
   await redeploy(ops, target);
   ops.log(`cardybara.dev serves ${short(target.sha)}. Production stays pinned: fix or revert the bad commit on main, then run "resume".`);
   return target;
 }
 
 export async function resume(ops, {dryRun = false} = {}) {
-  const pin = ops.pin(), deploys = readDeploys(ops), live = liveDeploy(deploys), newest = deploys[0];
+  const [pin, deploys] = await Promise.all([ops.pin(), readDeploys(ops)]), live = liveDeploy(deploys), newest = deploys[0];
   if (!newest) throw Error('no recent main runs');
   ops.log(`Pinned: ${pin ? short(pin) : 'no'}. Live: ${live ? short(live.sha) : 'unknown'}. Newest main run: ${short(newest.sha)}.`);
   if (dryRun) { ops.log(`[dry run] Would lift the pin and deploy ${short(newest.sha)}. Nothing changed.`); return newest; }
-  if (pin) { ops.clearPin(); ops.log('Lifted the pin.'); }
+  if (pin) { await ops.clearPin(); ops.log('Lifted the pin.'); }
   if (newest.active) {
     // Its production job may have been skipped just before the pin was lifted, so look at the outcome.
     ops.log(`The run of ${short(newest.sha)} is under way; waiting for it.`);
-    await waitUntil(ops, `the run of ${short(newest.sha)}`, () => ops.run(newest.id).status === 'completed');
-    if (newestJob(ops.jobs(newest.id))?.conclusion !== 'success') await redeploy(ops, newest);
+    await waitUntil(ops, `the run of ${short(newest.sha)}`, async () => (await ops.run(newest.id)).status === 'completed');
+    if (newestJob(await ops.jobs(newest.id))?.conclusion !== 'success') await redeploy(ops, newest);
   } else if (newest !== live) await redeploy(ops, newest);
   ops.log(`cardybara.dev serves ${short(newest.sha)}, the newest main run.`);
   return newest;
 }
 
-export function status(ops) {
-  const pin = ops.pin(), deploys = readDeploys(ops), live = liveDeploy(deploys);
+export async function status(ops) {
+  const [pin, deploys] = await Promise.all([ops.pin(), readDeploys(ops)]), live = liveDeploy(deploys);
   ops.log(`Live: ${live ? live.sha : 'unknown'}`);
   ops.log(`Pinned: ${pin || 'no'}`);
   for (const d of deploys.slice(0, 10)) ops.log(`  ${short(d.sha)}  ${d.active ? 'running' : d.deployedAt ? 'deployed ' + new Date(d.deployedAt).toISOString() : 'not deployed (' + (d.job?.conclusion || 'no job') + ')'}${d === live ? '  <- live' : ''}`);

@@ -116,12 +116,12 @@ test('--dry-run changes nothing, and unknown arguments are refused', async () =>
   assert.deepEqual(g.calls, []);
 });
 
-test('a read survives dropped connections and gives up after five tries', () => {
+test('a read survives dropped connections and gives up after five tries', async () => {
   let n = 0;
   const waits = [], flaky = until => () => { if (++n < until) throw Error('connection reset'); return 'ok'; };
-  assert.equal(retryRead(flaky(3), {pause: ms => waits.push(ms)}), 'ok');
+  assert.equal(await retryRead(flaky(3), {pause: ms => waits.push(ms)}), 'ok');
   assert.deepEqual(waits, [1000, 2000]);
   n = 0;
-  assert.throws(() => retryRead(flaky(99), {pause: () => {}}), /connection reset/);
+  await assert.rejects(retryRead(flaky(99), {pause: () => {}}), /connection reset/);
   assert.equal(n, 5);
 });
