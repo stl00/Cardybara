@@ -80,7 +80,22 @@ Never put in GitHub: amounts, card tails, card names or which cards are held, sc
 
 ## Web rollback
 
-The web channel is deployed by `.github/workflows/web-deploy.yml` (`tests/web-deploy-workflow.test.mjs` guards its red lines). To roll back a bad deploy, redeploy the previous green commit: open the workflow's last green `main` run for that commit and re-run its `Deploy production` job (or revert the bad commit on `main`, whose own green run then deploys). The Pages project keeps earlier deployments, but do not use its dashboard rollback as the routine path, so that the live build always matches a commit that passed the gates. A deploy that changed the stored data format is never rolled back: older builds would read newer data. It is fixed forward with a new commit (CLAUDE.md, "One product, one connector").
+The web channel is deployed by `.github/workflows/web-deploy.yml` (`tests/web-deploy-workflow.test.mjs` guards its red lines). To roll back a bad deploy, redeploy the previous green commit:
+
+```sh
+node scripts/web-rollback.mjs status              # what is live and whether production is pinned
+node scripts/web-rollback.mjs rollback            # the deploy before the live one; or name a commit
+node scripts/web-rollback.mjs resume              # once main is fixed: lift the pin, deploy the newest main
+```
+
+- `rollback` sets the repository variable `WEB_DEPLOY_PIN` to the target commit, stops `main` runs that are not deploying yet, re-runs the target's `Deploy production` job and waits for its check of `cardybara.dev`. The original build is reused for 7 days; after that the whole run is repeated (about 10 minutes). `--dry-run` prints the choice and changes nothing.
+- **While pinned, merging stays safe:** other `main` commits run their checks and skip `Deploy production`. So the order is: roll back, revert or fix the bad commit on `main` through a normal PR, then `resume`. `resume` ships everything merged in between.
+- If `rollback` fails, the pin stays set; run `rollback` again and it finishes the same rollback. If it is refused for a format change, the pin is left as it was before: when production was already pinned, the fix ships only after `resume`. When the last upload did not finish, it is unknown which build is live and `rollback` asks for a commit. To go further back from a finished one, name a commit. If `resume` fails, it puts the pin back; `status` shows what was uploaded last, which can be the newest build when only the check of `cardybara.dev` failed.
+- A pin does not clear itself. When a commit has waited more than 6 hours, the "undeployed" alert below opens; its line may say `run success`, because a skipped deploy leaves the run green.
+- An installed PWA takes the rolled-back build as an ordinary update: it changes when the app is next opened online and then reloaded. A device that stays offline keeps the bad build.
+- **The gateway is separate:** see `docs/GATEWAY.md`, "Release".
+
+The Pages project keeps earlier deployments, but do not use its dashboard rollback as the routine path, so that the live build always matches a commit that passed the gates. A deploy that changed the stored data format is never rolled back: older builds would read newer data. It is fixed forward with a new commit (CLAUDE.md, "One product, one connector"); the command refuses a target whose `WALLET_FORMAT_VERSION` differs from any build deployed after it. It cannot see other storage changes, so read the diff when one is likely.
 
 The workflow uses the Pages project `cardybara-app` and the `web` environment's `CLOUDFLARE_API_TOKEN` (Pages: Edit only) and `CLOUDFLARE_ACCOUNT_ID`. A production job fails if either secret is missing. Preview jobs skip deployment when either is missing. After a production deployment, the job checks that the homepage at `cardybara.dev` references the built JavaScript entry bundle and serves that bundle with the expected SHA-256.
 
@@ -91,7 +106,7 @@ The daily heartbeat (`.github/workflows/ops-heartbeat.yml`, `scripts/ops-heartbe
 When it fires:
 - `no workflow run`, or a failed run with no jobs: check that `web-deploy.yml` is valid and enabled in the Actions tab.
 - A failed run: open it and read the failed job. Red `Build web` or `Web checks and mobile E2E` is fixed on `main`; a `Deploy production` failure is usually the `web` environment's secrets or Cloudflare, and the job can be re-run once fixed.
-- A bad build that is already live is rolled back as above. A rollback by re-running an older job does not raise this alert.
+- A bad build that is already live is rolled back as above. The rollback itself does not raise this alert; commits held back by its pin do, after 6 hours.
 
 ## Connector id and the PWA bridge (#1114)
 
