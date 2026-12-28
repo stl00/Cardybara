@@ -2,7 +2,7 @@ name: Live site check
 # Opens https://cardybara.dev in headless Chrome with a synthetic wallet (scripts/web-live-check.mjs, stl00/Cardybara#1527):
 # called by web-deploy.yml after each production deploy, and hourly for what breaks without a deploy. Two failed visits in a
 # row open `Web alert: live site broken`; a healthy run closes it. It never rolls back: docs/RELEASE.md ("Live site check").
-# Built-in GITHUB_TOKEN only: no secret, no dependency install, no spend. A pull request that changes the check runs it with
+# Built-in GITHUB_TOKEN only: no secret, no spend. A pull request that changes the check runs it with
 # a read-only token, and the script itself refuses to write on a pull_request event.
 on:
   workflow_call:
@@ -37,6 +37,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
+          cache: npm
+      - run: npm ci
       - name: Check the live site
         env:
           GH_TOKEN: ${{ github.token }}
@@ -64,6 +66,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
+          cache: npm
+      - run: npm ci
       - name: Check the live site without writing
         env:
           GH_TOKEN: ${{ github.token }}

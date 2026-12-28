@@ -83,7 +83,11 @@ test('the workflows run it after each deploy and hourly, apart from the deploy j
   assert.match(dry, /if: github\.event_name == 'pull_request'/);
   assert.match(dry, /issues: read/);
   assert.match(dry, /web-live-check\.mjs --dry-run\n/);
-  for (const text of [real, dry]) assert.ok(!/web-rollback\.mjs (rollback|resume)|secrets\./.test(text));
+  for (const text of [real, dry]) {
+    assert.ok(!/web-rollback\.mjs (rollback|resume)|secrets\./.test(text));
+    // The Chrome driver it reuses imports a package (`ws`).
+    assert.ok(text.indexOf('- run: npm ci\n') > 0 && text.indexOf('- run: npm ci\n') < text.indexOf('web-live-check.mjs'));
+  }
   for (const [, ref] of live.matchAll(/uses: (\S+)/g)) assert.match(ref, /@[0-9a-f]{40}$/);
   assert.match(readFileSync(new URL('../docs/RELEASE.md', import.meta.url), 'utf8'), /\n### Live site check\n/);
 });
