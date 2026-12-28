@@ -110,7 +110,7 @@ export function readComments({repo,run=gh}){
 }
 
 /** The open incident titled `title` ({number, updated_at}) or null. */
-function openIncident({repo,run,title}){
+export function openIncident({repo,run,title}){
  return json(run(['issue','list','--repo',repo,'--state','open','--label',LABELS[0],'--limit','100','--json','number,title,updatedAt']))
   .filter(i=>i.title===title).map(i=>({number:i.number,updated_at:i.updatedAt}))[0]||null;
 }
