@@ -103,7 +103,7 @@ The workflow uses the Pages project `cardybara-app` and the `web` environment's 
 
 For some seconds after an upload an edge can serve the new page and not yet its files (seen on 2026-12-28, #1556). Three rules keep that from outliving the deploy; `check:web` and `tests/web-update.test.mjs` guard them:
 - `404.html`, a copy of the page, makes Pages answer a missing file with 404 instead of the page and 200.
-- `/assets/*` is `no-cache`, never `immutable`, because the header also applies to a wrong answer, which browsers and Cloudflare then kept.
+- `/assets/*` is `no-cache`, never `immutable`, because the header also applies to a wrong answer, which browsers and Cloudflare then kept. On cardybara.dev the zone's Browser Cache TTL raises `no-cache` to 4 hours for scripts and images (pages.dev does not show this), so a wrong `200` could still stay in a browser that long; the worker's install does not use that copy.
 - The service worker installs only a complete set of files of its own build; otherwise the installed version keeps working and the next visit tries again.
 
 A first-time visitor who hits those seconds still sees a blank page until a reload. The live site check may log one failed visit for the same reason.
