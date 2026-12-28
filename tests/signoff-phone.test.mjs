@@ -100,13 +100,13 @@ test('a pull to the end, a short pull and a sideways swipe show nothing', {timeo
     await touch('touchEnd');
     // Tilted a little upward at first, on the assistant's row of examples: the row's own swipe, not a pull.
     await open(c, 'advisor');
-    const chips = await c.evaluate(`(()=>{const r=document.querySelector('.chat-prompts').getBoundingClientRect();return r.top+r.height/2})()`);
-    await c.evaluate(`window.__stopped=0;addEventListener('touchmove',e=>{if(e.defaultPrevented)window.__stopped++})`);
-    await touch('touchStart', 300, chips);
-    await touch('touchMove', 300, chips - 2);
-    for (let x = 290; x >= 120; x -= 10) await touch('touchMove', x, chips - 3);
-    assert.deepEqual([await height(c), await c.evaluate('window.__stopped')], [0, 0], 'a tilted swipe on a row');
-    await touch('touchEnd');
+    // Events made in the page: Chrome swallows a real touch's first few pixels, which are the point here; iOS does not.
+    const tilted = await c.evaluate(`(()=>{const row=document.querySelector('.chat-prompts'),r=row.getBoundingClientRect(),y=r.top+r.height/2,t=row.querySelector('button');
+      const send=(type,x,y)=>{const p=new Touch({identifier:1,target:t,clientX:x,clientY:y}),e=new TouchEvent(type,{touches:type==='touchend'?[]:[p],changedTouches:[p],cancelable:true,bubbles:true});t.dispatchEvent(e);return e.defaultPrevented};
+      send('touchstart',300,y);const stopped=[send('touchmove',300,y-2)];for(let x=290;x>=120;x-=10)stopped.push(send('touchmove',x,y-3));
+      send('touchend',120,y-3);return {scrolls:[row,...row.querySelectorAll('*')].some(e=>e.scrollWidth>e.clientWidth+1),stopped:stopped.filter(Boolean).length}})()`);
+    assert.deepEqual(tilted, {scrolls: true, stopped: 0}, 'a tilted swipe on a row');
+    assert.equal(await height(c), 0);
   }, {dir: buildDir, init: INIT + BUSY_SETUP});
 });
 
