@@ -74,10 +74,17 @@ export const FOREIGN_FEE_WORDS=/foreign[\s-]*(?:transaction|currency|exchange|pu
 const FEE_FILLER=/\b(?:does|do|did|my|the|a|an|any|card|cards|charge|charges|charged|have|has|is|are|there|which|what|of|on|for|with|abroad|overseas|when|use|using|pay|paying|i|me)\b|我的|我|有没有|有沒有|没有|沒有|有|吗|嗎|么|麼|呢|哪张|哪張|哪些|卡|会|會|不收|收|是否|请问|請問|刷卡|用|多少|几|幾|要/gi;
 const restOfQuery=(query,cards)=>{let q=String(query).replace(FOREIGN_FEE_WORDS,' ');for(const c of cards)for(const n of [c.name,c.pageName,c.bank])if(n)for(const w of String(n).split(/\s+/))if(w.length>1)q=q.split(w).join(' ');return q.replace(FEE_FILLER,' ').replace(/[\p{P}\p{S}\d]+/gu,' ').replace(/\s+/g,' ').trim();};
 const asksAnythingElse=rest=>/[a-z]{3,}/i.test(rest)||/\p{Script=Han}{2,}/u.test(rest);
+// A full rule per card is about 1,400 characters, so 30 cards of them fill most of a message before any benefit (#1529). Past
+// FULL_FEE_CARDS each card has its rate, check date and source link, and on a very large wallet the link goes too.
+const FULL_FEE_CARDS=6,FEE_CHARS=16000;
 function foreignFeeRecords(selected,{day,language}){
  const rows=queryKnowledge({kind:'fee',asOf:day}).rules.filter(r=>r.terms.period==='foreign-transaction');
- const cards=selected.map(c=>{const id=matchCardProduct(c).product?.id,rule=rows.find(r=>r.productIds.includes(id));return rule?{name:c.name,region:c.region,status:'recorded',rate:rule.terms.rate,rule:publicRule(rule,[c],language)}:{name:c.name,region:c.region,status:'no-record'};});
- return {cards,note:'Each held card\'s published foreign transaction fee in percent of the purchase (rate 0 means the issuer states none). no-record means it is not recorded: say unknown, never that the card has none. Published terms, not what was charged.'};
+ const found=selected.map(c=>{const id=matchCardProduct(c).product?.id;return [c,rows.find(r=>r.productIds.includes(id))];});
+ const list=detail=>found.map(([c,rule])=>rule?{name:c.name,region:c.region,status:'recorded',rate:rule.terms.rate,...detail(rule,c)}:{name:c.name,region:c.region,status:'no-record'});
+ const source=rule=>({checkedAt:rule.evidence.checkedAt,source:knowledgeSources(rule.evidence.sourceIds).find(x=>x.url)?.url||null}),short=selected.length>FULL_FEE_CARDS;
+ let cards=list(short?source:(rule,c)=>({rule:publicRule(rule,[c],language)}));
+ if(short&&JSON.stringify(cards).length>FEE_CHARS)cards=list(()=>({}));
+ return {cards,note:'Each held card\'s published foreign transaction fee in percent of the purchase (rate 0 means the issuer states none). no-record means it is not recorded: say unknown, never that the card has none. Published terms, not what was charged.'+(short?' Shortened for many cards: get_card_rules with kind fee and cardName has one card\'s full terms.':'')};
 }
 // #956: what a not_found card's issuer page check said, from the shipped protectionChecks data: outcome and date only, no URL.
 // A product with no entry was never read. The date is null for never-read.

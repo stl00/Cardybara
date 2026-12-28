@@ -7,6 +7,7 @@ import {agentTools,runWalletTool,runWalletToolAsync,validateToolCall} from '../s
 import {benefitCatalogue,CATALOGUE_CHARS,FULL_RULES,MAX_RULE_IDS} from '../src/benefitCatalogue.js';
 import {topicItems,reduceToolResult} from '../src/conversationState.js';
 import {runAgentTurn} from '../src/agentSession.js';
+import {MAX_MESSAGE_CHARS} from '../src/chatProtocol.js';
 import {queryKnowledge} from '../src/knowledge.js';
 import {cardProducts} from '../src/productCatalog.js';
 import {runListEverything,cardsNamed,CARD_COVERAGE_MIN} from '../evals/benefit-recall/list-everything.mjs';
@@ -101,6 +102,16 @@ test('the topic index follows the answer: one item per card, one per rule for a 
 test('a question that also asks about foreign fees gets the whole list too',()=>{
  const r=find({query:'酒店权益 境外手续费'});
  assert.ok(r.foreignTransactionFees);assert.ok(r.catalogue.cards.some(c=>c.card==='IHG Premier'));assert.equal(r.totalMatches,find({query:'酒店权益'}).totalMatches);
+});
+
+test('a fee question fits one message on a large wallet, with any filter, and keeps every card\'s rate',()=>{
+ const cobrand=Object.values(set.wallets['cobrand-30']).map(toCard);
+ for(const wallet of [cards,cobrand,everyCard])for(const language of ['zh-CN','en-US'])for(const filter of [{},{category:'membership'},{category:'hotel-service'},{category:'lounge'},{scenarioId:'hotel-stay'},{scenarioId:'airport'}])for(const query of ['酒店权益 境外手续费','lounge 休息室 foreign transaction fee']){
+  const r=find({query,...filter},{cards:wallet,language}),size=JSON.stringify(r).length;
+  assert.ok(size<=MAX_MESSAGE_CHARS,`${wallet.length} cards ${language} ${query} ${JSON.stringify(filter)}: ${size}`);
+  assert.equal(r.foreignTransactionFees.cards.length,wallet.length);
+  assert.ok(r.foreignTransactionFees.cards.every(c=>c.status==='no-record'||typeof c.rate==='number'));
+ }
 });
 
 test('a filter with no matching word is not presented as the matches, and points to the right cards',()=>{
