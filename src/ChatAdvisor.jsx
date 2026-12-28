@@ -50,19 +50,23 @@ export default function ChatAdvisor({cards,events,day,balances}){
  if(!ready&&hostedChannel()){await quietly(()=>chatStore().clear());resetSession();if(alive){setTurns([]);setHist([])}}}else{const r=await fetch('/api/parser/status',{signal:AbortSignal.timeout(2500)});ready=r.ok&&(await r.json()).configured===true;}if(alive)setAiReady(!!ready);}catch{if(alive)setAiReady(false)}};void probe();return()=>{alive=false}},[probed]);
  const [turns,setTurns]=useState(session.turns),[question,setQuestion]=useState(''),[busy,setBusy]=useState(false),[progress,setProgress]=useState(''),[error,setError]=useState(''),[failed,setFailed]=useState('');const controller=useRef(null),bottom=useRef(null),mounted=useRef(true),thread=useRef(null),follow=useRef(true),sender=useRef(null);const [away,setAway]=useState(false),[copied,setCopied]=useState(-1),[histOpen,setHistOpen]=useState(false),[hist,setHist]=useState([]),[panel,setPanel]=useState(panelOpen),touched=useRef(false);
  const panelShown=wide&&panel&&hist.length>0,showPanel=on=>{panelOpen=on;setPanel(on)};
- useBackLayer(histOpen&&!wide,()=>setHistOpen(false));
+ useBackLayer(histOpen&&!panelShown,()=>setHistOpen(false));
+ // The panel takes over from an open drawer when the window grows, so the drawer must not come back later by itself.
+ useEffect(()=>{if(panelShown)setHistOpen(false)},[panelShown]);
+ const focusAfterClose=useRef(false);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;controller.current?.abort()}},[]);
  // Reopening the chat restores the latest saved conversation, unless this page already has one or the user has started another.
  useEffect(()=>{if(session.turns.length)return;void quietly(()=>chatStore().latest()).then(r=>{if(!r||!mounted.current||touched.current||session.turns.length)return;session={id:r.id,createdAt:r.createdAt,held:r.held,memory:r.memory,history:r.history,turns:r.turns};setTurns(session.turns)})},[]);
  const loadHistory=()=>quietly(()=>chatStore().list(),[]).then(r=>{if(mounted.current)setHist(r)});
  useEffect(()=>{void loadHistory()},[]);
  const showHistory=()=>{if(wide&&hist.length)showPanel(true);else setHistOpen(true);void loadHistory()};
- const newChat=()=>{touched.current=true;resetSession();resetView();setHistOpen(false);sender.current?.focus()};
+ // Not focused on a phone: iOS gives a field focused by code no keyboard, and the tab bar hides while the composer has focus.
+ const newChat=()=>{touched.current=true;resetSession();resetView();if(histOpen){focusAfterClose.current=!phone;setHistOpen(false)}else if(!phone)sender.current?.focus()};
  const resetView=()=>{voice.cancel();setTurns([]);setError('');setQuestion('');setFailed('');setDraft('');follow.current=true;setAway(false)};
  const openChat=async id=>{if(busy)return;const r=await quietly(()=>chatStore().load(id));if(!r||!mounted.current)return;touched.current=true;session={id:r.id,createdAt:r.createdAt,held:r.held,memory:r.memory,history:r.history,turns:r.turns};setTurns(session.turns);setError('');setFailed('');setHistOpen(false)};
  const removeChat=async id=>{if(busy&&id===session.id)return;await quietly(()=>chatStore().remove(id));if(id===session.id){touched.current=true;resetSession();resetView()}setHist(h=>h.filter(x=>x.id!==id))};
  const removeAll=async()=>{if(busy)return;await quietly(()=>chatStore().clear());touched.current=true;resetSession();resetView();setHist([])};
- const askRemove=(title,content,run)=>confirmWithBack(modal,{title,content,okText:t('删除'),cancelText:t('取消'),okButtonProps:{danger:true,className:'chat-delete-ok'},onOk:run});
+ const askRemove=(title,content,run)=>confirmWithBack(modal,{title,content,centered:true,okText:t('删除'),cancelText:t('取消'),okButtonProps:{danger:true,className:'chat-delete-ok'},onOk:run});
  const toLatest=()=>{follow.current=true;setAway(false);thread.current?.scrollTo({top:thread.current.scrollHeight,behavior:'smooth'})};
  useEffect(()=>{if(follow.current)thread.current?.scrollTo({top:thread.current.scrollHeight,behavior:'smooth'})},[turns,busy,progress,draft]);
  const copy=async(text,index)=>{try{await navigator.clipboard.writeText(text);setCopied(index);setTimeout(()=>{if(mounted.current)setCopied(-1)},1800)}catch{message.warning(ui.copyFailed)}};
@@ -88,7 +92,7 @@ export default function ChatAdvisor({cards,events,day,balances}){
  const empty=!turns.length&&!busy;
  const suggested=useMemo(()=>empty?promptSuggestions({cards,events,day,language}):[],[empty,cards,events,day,language]);
  const prompts=!!suggested.length&&<div className="chat-try">{suggested[0].kind!=='add'&&<Text type="secondary" className="chat-try-title">{t('你可以试试')}</Text>}<Prompts className="chat-prompts" vertical role="group" aria-label={t('示例问题')} items={suggested.map(p=>({key:p.kind,label:p.text,icon:PROMPT_ICONS[p.kind],disabled:p.kind!=='add'&&aiReady!==true}))} onItemClick={({data})=>{if(data.key==='add')location.hash='wallet';else ask(data.label)}}/></div>;
- const history=<ChatHistory items={hist} activeId={session.id} busy={busy} onNew={newChat} onPick={openChat} onClose={()=>wide?showPanel(false):setHistOpen(false)}
+ const history=<ChatHistory items={hist} activeId={session.id} busy={busy} onNew={newChat} onPick={openChat} onClose={()=>panelShown?showPanel(false):setHistOpen(false)}
   onRemove={h=>askRemove(t('删除这段对话？'),h.title,()=>removeChat(h.id))} onRemoveAll={()=>askRemove(t('删除全部历史对话？'),t('只删除这台设备上保存的对话，无法恢复。'),removeAll)}/>;
  return <section className={'wallet-chat chat-x'+(empty?' is-empty':'')}>
  {panelShown&&<aside className="chat-panel">{history}</aside>}
@@ -112,6 +116,6 @@ export default function ChatAdvisor({cards,events,day,balances}){
  </div></div>
  </div>
  </div>
- <Drawer rootClassName="chat-history" open={histOpen&&!wide||histOpen&&!hist.length} onClose={()=>setHistOpen(false)} placement="left" size={phone?'min(84vw,320px)':320} closable={false} title={null} aria-label={t('历史对话')}>{history}</Drawer>
+ <Drawer destroyOnHidden rootClassName="chat-history" open={histOpen&&!panelShown} onClose={()=>setHistOpen(false)} focusable={{focusTriggerAfterClose:false}} afterOpenChange={open=>{if(open)return;if(focusAfterClose.current)sender.current?.focus();else document.querySelector('.chat-history-open')?.focus();focusAfterClose.current=false}} placement="left" size="calc(min(84vw, 320px) + env(safe-area-inset-left))" closable={false} title={null} aria-label={t('历史对话')}>{history}</Drawer>
  </section>;
 }

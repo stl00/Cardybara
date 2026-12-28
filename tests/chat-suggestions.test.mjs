@@ -39,6 +39,7 @@ test('every wallet gets at most three different questions a day, naming only hel
     assert.equal(new Set(list.map(p => p.text)).size, list.length, at);
     for (const p of list) {
       assert.doesNotMatch(p.text, /undefined|null|NaN/, at);
+      assert.doesNotMatch(p.text, /my The /, at);
       if (language === 'en-US') assert.doesNotMatch(p.text, /刷哪|还有|還有|哪些/, at);
     }
   }
@@ -61,4 +62,11 @@ test('a transfer question names a partner whose rate is on record for that card'
   assert.ok(texts.length > 5);
   for (const text of texts) assert.match(text, /^How much .+ would 50,000 points from my American Express Gold Card get me\?$/);
   assert.ok(days.every(day => promptSuggestions({cards: by(['Blue Cash Everyday']), day}).every(p => p.kind !== 'transfer')), 'cash back does not transfer');
+});
+
+test('the foreign fee question needs a foreign transaction fee on record', () => {
+  const ca = cards.filter(c => c.currency === 'CAD');
+  assert.ok(ca.length);
+  assert.ok(days.every(day => promptSuggestions({cards: [...ca, {...ca[0], id: 'synthetic-second'}], day}).every(p => p.kind !== 'fee')));
+  assert.ok(days.some(day => promptSuggestions({cards: pair, day}).some(p => p.kind === 'fee')));
 });

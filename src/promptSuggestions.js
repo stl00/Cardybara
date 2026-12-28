@@ -5,6 +5,7 @@ import {profileForCard} from './benefitRules.js';
 import {creditTasks} from './personalBenefits.js';
 import {creditView} from './creditView.js';
 import {transferOptions} from './transferRoutes.js';
+import {queryKnowledge} from './knowledge.js';
 import {ruleField} from './i18n-core.js';
 
 const MARKETS={USD:'us',HKD:'hk',CAD:'ca'};
@@ -20,12 +21,14 @@ const L={
   transfer:(card,partner)=>`把 ${card} 的 50,000 積分轉到 ${partner}，能換多少？`,lounge:()=>'我的卡能進哪些機場貴賓室？',rental:card=>`用 ${card} 租車有保險嗎？`,hotel:()=>'我有哪些飯店福利和會籍？',fee:()=>'出國消費，我的哪些卡沒有外幣手續費？',perks:card=>`${card} 有哪些福利值得用起來？`,
   none:'先新增一張卡，我就能按你的卡回答'},
  'en-US':{
-  credit:(card,title,n)=>`How do I use the ${title} on my ${card}? It ends ${n===0?'today':n===1?'tomorrow':`in ${n} days`}.`,
+  credit:(card,title,n)=>`How do I use the ${title} on my ${plain(card)}? It ends ${n===0?'today':n===1?'tomorrow':`in ${n} days`}.`,
   buy:{dining:{us:'Which card for a $100 dinner in the US?',hk:'Which card for an HK$800 dinner in Hong Kong?',ca:'Which card for a CA$100 dinner in Canada?'},supermarket:{us:'Which card for $150 of groceries at a US supermarket?',hk:'Which card for HK$500 of groceries at a Hong Kong supermarket?',ca:'Which card for CA$150 of groceries at a Canadian supermarket?'},flight:{us:'Which card for a $500 flight?',hk:'Which card for an HK$4,000 flight?',ca:'Which card for a CA$600 flight?'}},
-  transfer:(card,partner)=>`How much ${partner} would 50,000 points from my ${card} get me?`,lounge:()=>'Which airport lounges can my cards get me into?',rental:card=>`Does my ${card} cover a rental car?`,hotel:()=>'What hotel benefits and memberships do I have?',fee:()=>'Which of my cards have no foreign transaction fee?',perks:card=>`Which ${card} benefits are worth using?`,
+  transfer:(card,partner)=>`How much ${partner} would 50,000 points from my ${plain(card)} get me?`,lounge:()=>'Which airport lounges can my cards get me into?',rental:card=>`Does my ${plain(card)} cover a rental car?`,hotel:()=>'What hotel benefits and memberships do I have?',fee:()=>'Which of my cards have no foreign transaction fee?',perks:card=>`Which ${plain(card)} benefits are worth using?`,
   none:'Add a card first, and I can answer for your wallet'},
 };
 const COUNT=3;
+const feeKnown=(ids,day)=>queryKnowledge({kind:'fee',asOf:day}).rules.some(r=>r.terms.period==='foreign-transaction'&&r.productIds.some(id=>ids.includes(id)));
+const plain=name=>name.replace(/^The /,'');// 'my The Platinum Card' reads wrong in English
 // Partners people ask about by name, and only at a rate the rules state for that card.
 const PARTNERS=/Hyatt|KrisFlyer|Flying Blue|Aeroplan|Avios|Asia Miles|Virgin Atlantic|Hilton|Marriott/i;
 /** [{key, kind, text}]: a credit about to end first, then which card to use, then what else these cards can answer, changing by day. */
@@ -49,7 +52,7 @@ export function promptSuggestions({cards=[],events=[],day,language='zh-CN'}){
   has(b=>b.category==='lounge')&&row('lounge',s.lounge()),
   rental.length&&row('rental',s.rental(at(rental).card.name)),
   has(b=>b.category==='hotel-service'||(b.scenarioIds||[]).includes('hotel-stay'))&&row('hotel',s.hotel()),
-  known.length>1&&known.some(x=>x.profile.fees)&&row('fee',s.fee()),
+  known.length>1&&feeKnown(known.map(x=>x.profile.productId),day)&&row('fee',s.fee()),
  ].filter(Boolean);
  for(let i=0;i<rest.length&&out.length<COUNT;i++)out.push(rest[(turn+i)%rest.length]);
  const perks=known.filter(x=>benefits(x).length);

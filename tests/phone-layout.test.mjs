@@ -82,6 +82,11 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
       assert.ok(a.brand.includes(BRAND[lang]) && a.head <= 56, `${a.brand} ${a.head}px`);
       assert.ok(a.composer <= 60, `an empty composer is one line (${a.composer}px)`);
       assert.ok(a.sw <= PHONE.width, 'no horizontal scroll');
+      // A small phone on its side: the greeting stays between the header and the examples.
+      await c.page('Emulation.setDeviceMetricsOverride', {width: 667, height: 375, deviceScaleFactor: 2, mobile: true});
+      await c.pause(300);
+      const l = await c.evaluate(`(()=>{const r=e=>document.querySelector(e).getBoundingClientRect();return {head:r('.chat-header').bottom,top:r('.chat-thread').top,bottom:r('.chat-thread').bottom,area:r('.chat-composer-area').top,clip:getComputedStyle(document.querySelector('.chat-thread')).overflowY}})()`);
+      assert.ok(l.top >= l.head - 1 && l.bottom <= l.area + 1 && l.clip === 'auto', JSON.stringify(l));
     }, {dir: buildDir, init});
   });
 }
