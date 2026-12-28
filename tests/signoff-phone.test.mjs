@@ -46,7 +46,10 @@ async function pull(c, by, then = height, from = {x: 187, y: 560}) {
 // What the person sees while it is pulled open: the whole signature on screen, above the tab bar, with nothing over it.
 const SEEN = `(()=>{const r=e=>e.getBoundingClientRect(),s=r(document.querySelector('.settings-signoff span')),bar=document.querySelector('.mobile-tabbar'),
   comp=document.querySelector('.chat-composer-area');
-  return {h:r(document.querySelector('.signoff-reveal')).height,top:s.top,bottom:s.bottom,limit:bar?Math.min(...[bar,...bar.querySelectorAll('*')].map(e=>r(e)).filter(b=>b.height&&b.left<s.right&&b.right>s.left).map(b=>b.top)):innerHeight,opacity:+getComputedStyle(document.querySelector('.settings-signoff')).opacity,composer:comp&&r(comp).top}})()`;
+  // Nothing may be drawn over it: asked with pointer events on, because the empty chat's one lets taps through.
+  const v=document.querySelector('.signoff-reveal'),old=v.style.pointerEvents;v.style.pointerEvents='auto';const f=r(document.querySelector('.signoff-flag'));
+  const above=[[f.left+f.width/2,f.top+2],[s.left+4,s.top+4]].every(([x,y])=>v.contains(document.elementFromPoint(x,y)));v.style.pointerEvents=old;
+  return {above,h:r(v).height,top:s.top,bottom:s.bottom,limit:bar?Math.min(...[bar,...bar.querySelectorAll('*')].map(e=>r(e)).filter(b=>b.height&&b.left<s.right&&b.right>s.left).map(b=>b.top)):innerHeight,opacity:+getComputedStyle(document.querySelector('.settings-signoff')).opacity,composer:comp&&r(comp).top}})()`;
 const seen = c => c.evaluate(SEEN);
 const assertSeen = (s, page) => {
   assert.ok(s.h > 40, `${page}: opens (${JSON.stringify(s)})`);
@@ -68,6 +71,7 @@ for (const [name, setup] of [['busy', BUSY_SETUP], ['empty', BUSY_SETUP + EMPTY]
         const s = await pull(c, 400, seen);
         assertSeen(s, page);
         if (page === 'advisor') assert.equal(s.composer, composer, 'the composer stays put');
+        assert.ok(s.above, page + ': nothing is drawn over it');
         await c.until(`document.querySelector('.signoff-reveal').getBoundingClientRect().height===0`, page + ': closes by itself');
         assert.equal(await c.evaluate(`document.documentElement.scrollHeight`), doc, page + ': the page is as tall as before');
       }
