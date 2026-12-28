@@ -19,6 +19,17 @@ test('a credit about to end comes first, with its card and the days left', () =>
   assert.notEqual(promptSuggestions({cards: gold, day: MID})[0].kind, 'credit', 'nothing ends within 14 days');
 });
 
+test('an English credit question leaves out the yearly amount, which is not what ends', () => {
+  const texts = cards.flatMap(c => days.concat(END).flatMap(day => promptSuggestions({cards: [c], day, language: 'en-US'}))).filter(p => p.kind === 'credit').map(p => p.text);
+  assert.ok(texts.some(t => t.includes('the Dining Credit on')), 'the amount is cut, the name stays');
+  for (const text of texts) assert.doesNotMatch(text, /\$/);
+});
+
+test('a question never names a card whose name another market shares', () => {
+  const twin = [...gold, {...gold[0], id: 'synthetic-hk', currency: 'HKD'}];
+  for (const day of [...days, END]) for (const p of promptSuggestions({cards: twin, day})) assert.ok(!p.text.includes(gold[0].name), p.text);
+});
+
 test('a credit marked used is not suggested', () => {
   const events = creditTasks(gold, END).map((task, i) => ({id: 'e' + i, key: task.key, status: 'used', revisionId: task.revisionId, at: '2026-12-20T00:00:00.000Z'}));
   assert.equal(creditView(creditTasks(gold, END), events, END).ending.length, 0);

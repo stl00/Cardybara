@@ -21,7 +21,7 @@ const L={
   transfer:(card,partner)=>`把 ${card} 的 50,000 積分轉到 ${partner}，能換多少？`,lounge:()=>'我的卡能進哪些機場貴賓室？',rental:card=>`用 ${card} 租車有保險嗎？`,hotel:()=>'我有哪些飯店福利和會籍？',fee:()=>'出國消費，我的哪些卡沒有外幣手續費？',perks:card=>`${card} 有哪些福利值得用起來？`,
   none:'先新增一張卡，我就能按你的卡回答'},
  'en-US':{
-  credit:(card,title,n)=>`How do I use the ${title} on my ${plain(card)}? It ends ${n===0?'today':n===1?'tomorrow':`in ${n} days`}.`,
+  credit:(card,title,n)=>`How do I use the ${unpriced(title)} on my ${plain(card)}? It ends ${n===0?'today':n===1?'tomorrow':`in ${n} days`}.`,
   buy:{dining:{us:'Which card for a $100 dinner in the US?',hk:'Which card for an HK$800 dinner in Hong Kong?',ca:'Which card for a CA$100 dinner in Canada?'},supermarket:{us:'Which card for $150 of groceries at a US supermarket?',hk:'Which card for HK$500 of groceries at a Hong Kong supermarket?',ca:'Which card for CA$150 of groceries at a Canadian supermarket?'},flight:{us:'Which card for a $500 flight?',hk:'Which card for an HK$4,000 flight?',ca:'Which card for a CA$600 flight?'}},
   transfer:(card,partner)=>`How much ${partner} would 50,000 points from my ${plain(card)} get me?`,lounge:()=>'Which airport lounges can my cards get me into?',rental:card=>`Does my ${plain(card)} cover a rental car?`,hotel:()=>'What hotel benefits and memberships do I have?',fee:()=>'Which of my cards have no foreign transaction fee?',perks:card=>`Which ${plain(card)} benefits are worth using?`,
   none:'Add a card first, and I can answer for your wallet'},
@@ -29,6 +29,8 @@ const L={
 const COUNT=3;
 const feeKnown=(ids,day)=>queryKnowledge({kind:'fee',asOf:day}).rules.some(r=>r.terms.period==='foreign-transaction'&&r.productIds.some(id=>ids.includes(id)));
 const plain=name=>name.replace(/^The /,'');// 'my The Platinum Card' reads wrong in English
+// English titles open with the year's total ('$120 Dining Credit'), which would read as what ends on this month's date.
+const unpriced=title=>title.replace(/^(?:Two )?\$[\d,]+ /,'');
 // Partners people ask about by name, and only at a rate the rules state for that card.
 const PARTNERS=/Hyatt|KrisFlyer|Flying Blue|Aeroplan|Avios|Asia Miles|Virgin Atlantic|Hilton|Marriott/i;
 /** [{key, kind, text}]: a credit about to end first, then which card to use, then what else these cards can answer, changing by day. */
@@ -37,16 +39,18 @@ export function promptSuggestions({cards=[],events=[],day,language='zh-CN'}){
  // With no card there is nothing the assistant can look up, so the one row leads to adding a card instead of asking.
  if(!cards.length)return [row('add',s.none)];
  const turn=Math.floor(Date.parse(day+'T00:00:00Z')/86400000),at=list=>list[turn%list.length],out=[];
+ // The US and Hong Kong Platinum share a name: a question cannot say which one it means, so it names neither.
+ const clear=card=>!cards.some(c=>c.currency!==card.currency&&plain(c.name)===plain(card.name)),byId=id=>cards.find(c=>c.id===id);
  const known=cards.map(card=>({card,profile:profileForCard(card)})).filter(x=>x.profile&&x.profile.coverage!=='variant-unconfirmed');
  const benefits=x=>x.profile.benefits.filter(b=>!b.applicability&&(!b.validFrom||b.validFrom<=day)&&(!b.validThrough||b.validThrough>=day));
  // Soonest first; of those ending together, the one with the longest cycle, which comes back last.
- const ending=creditView(creditTasks(cards,day),events,day).ending.sort((a,b)=>a.days-b.days||a.task.period.start.localeCompare(b.task.period.start))[0];
- if(ending)out.push(row('credit',s.credit(cards.find(c=>c.id===ending.task.cardId).name,ruleField(ending.task.title,ending.task,'title',language),ending.days)));
+ const ending=creditView(creditTasks(cards,day),events,day).ending.filter(e=>clear(byId(e.task.cardId))).sort((a,b)=>a.days-b.days||a.task.period.start.localeCompare(b.task.period.start))[0];
+ if(ending)out.push(row('credit',s.credit(byId(ending.task.cardId).name,ruleField(ending.task.title,ending.task,'title',language),ending.days)));
  // Which card only makes sense with a choice, in a market the cards are from.
  const markets=known.map(x=>MARKETS[x.card.currency]).filter(Boolean),market=markets.find((m,i)=>markets.indexOf(m)!==i);
  if(market)out.push(row('buy',s.buy[at(['dining','supermarket','flight'])][market]));
- const transfer=known.flatMap(({card})=>transferOptions([card],{},{held:cards}).programmes.flatMap(g=>g.partners.filter(p=>p.rate==='published'&&PARTNERS.test(p.partner)&&!p.cards[0].through).map(p=>({card,partner:p.partner})))),
- rental=known.filter(x=>benefits(x).some(b=>b.coverage?.type==='rental-car')),has=test=>known.some(x=>benefits(x).some(test));
+ const transfer=known.filter(x=>clear(x.card)).flatMap(({card})=>transferOptions([card],{},{held:cards}).programmes.flatMap(g=>g.partners.filter(p=>p.rate==='published'&&PARTNERS.test(p.partner)&&!p.cards[0].through).map(p=>({card,partner:p.partner})))),
+ rental=known.filter(x=>clear(x.card)&&benefits(x).some(b=>b.coverage?.type==='rental-car')),has=test=>known.some(x=>benefits(x).some(test));
  const rest=[
   transfer.length&&row('transfer',s.transfer(at(transfer).card.name,at(transfer).partner)),
   has(b=>b.category==='lounge')&&row('lounge',s.lounge()),
@@ -55,7 +59,7 @@ export function promptSuggestions({cards=[],events=[],day,language='zh-CN'}){
   known.length>1&&feeKnown(known.map(x=>x.profile.productId),day)&&row('fee',s.fee()),
  ].filter(Boolean);
  for(let i=0;i<rest.length&&out.length<COUNT;i++)out.push(rest[(turn+i)%rest.length]);
- const perks=known.filter(x=>benefits(x).length);
+ const perks=known.filter(x=>clear(x.card)&&benefits(x).length);
  if(out.length<COUNT&&perks.length)out.push(row('perks',s.perks(at(perks).card.name)));
  return out;
 }

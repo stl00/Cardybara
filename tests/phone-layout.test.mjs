@@ -87,6 +87,12 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
       await c.pause(300);
       const l = await c.evaluate(`(()=>{const r=e=>document.querySelector(e).getBoundingClientRect();return {head:r('.chat-header').bottom,top:r('.chat-thread').top,bottom:r('.chat-thread').bottom,area:r('.chat-composer-area').top,clip:getComputedStyle(document.querySelector('.chat-thread')).overflowY}})()`);
       assert.ok(l.top >= l.head - 1 && l.bottom <= l.area + 1 && l.clip === 'auto', JSON.stringify(l));
+      // A bigger phone on its side gets the desktop layout: everything can be scrolled into view.
+      await c.page('Emulation.setDeviceMetricsOverride', {width: 844, height: 390, deviceScaleFactor: 2, mobile: true});
+      await c.pause(300);
+      const w = await c.evaluate(`(()=>{const q=e=>document.querySelector(e),r=e=>q(e).getBoundingClientRect(),b=q('.chat-body'),box=b.getBoundingClientRect();b.scrollTop=0;const top=r('.chat-welcome').top;
+        b.scrollTop=b.scrollHeight;return {box:[box.top,box.bottom],top,last:[...document.querySelectorAll('.chat-prompts button')].at(-1).getBoundingClientRect().bottom}})()`);
+      assert.ok(w.top >= w.box[0] - 1 && w.last <= w.box[1] + 1 && w.box[1] <= 391, JSON.stringify(w));
     }, {dir: buildDir, init});
   });
 }
