@@ -267,3 +267,29 @@ test('rollback and resume see a live pinned commit older than the recent runs', 
   await main(['resume'], g.ops);
   assert.deepEqual(g.calls, ['unpin', 'job 1'], 'the newest run is not taken for the live one');
 });
+
+test('a re-run cancelled before its production job exists is not taken for the earlier success', async () => {
+  const g = github(), rerun = g.ops.rerunJob;
+  let first = true;
+  g.ops.rerunJob = id => {
+    if (!first) return rerun(id);
+    first = false;
+    g.calls.push('cancelled');
+    Object.assign(g.runs[1], {run_attempt: 2, conclusion: 'cancelled'});
+  };
+  await main(['rollback'], g.ops);
+  assert.deepEqual(g.calls, ['pin', 'cancelled', 'job 2']);
+});
+
+test('a rollback to a commit older than the recent runs can be finished', async () => {
+  const g = github({pin: sha('f')});
+  g.old = [{id: 7, head_sha: sha('f'), status: 'completed', conclusion: 'failure', run_attempt: 2, html_url: ''}];
+  g.jobs[7] = [job(16, 'success', 0.5), job(17, 'failure', 4, 2)];
+  g.clock = 5;
+  // Re-runs change the listed runs only, so list it there once the script has looked it up.
+  g.ops.rerunJob = () => { g.calls.push('job 7'); g.old[0] = {...g.old[0], conclusion: 'success', run_attempt: 3}; g.jobs[7].push(job(18, 'success', 5, 3)); };
+  const run = g.ops.run;
+  g.ops.run = id => id === 7 ? g.old[0] : run(id);
+  await main(['rollback'], g.ops);
+  assert.deepEqual(g.calls, ['pin', 'job 7']);
+});
