@@ -13,6 +13,13 @@ on:
     paths:
       - .github/workflows/web-live.yml
       - scripts/web-live-check.mjs
+      # What the script imports.
+      - scripts/dev-collector/cdp.mjs
+      - scripts/dev-collector/chrome-launcher.mjs
+      - scripts/ops-heartbeat.mjs
+      - scripts/web-chrome.mjs
+      - tests/helpers/chrome-slot.mjs
+      - tests/helpers/mobile-chrome.mjs
 permissions:
   contents: read
 jobs:
@@ -31,8 +38,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # While production is pinned (scripts/web-rollback.mjs), a scheduled run uses the check that matches the live build.
-          ref: ${{ github.event_name == 'schedule' && vars.WEB_DEPLOY_PIN || github.sha }}
+          # While production is pinned (scripts/web-rollback.mjs), a scheduled or manual run uses the check that matches
+          # the live build. After a deploy the event is `push`, and the deployed commit's own check runs.
+          ref: ${{ github.event_name != 'push' && vars.WEB_DEPLOY_PIN || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -43,7 +51,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-        run: node scripts/web-live-check.mjs --shots "$RUNNER_TEMP/live-site-check"
+          # A manual run from another branch may hold an unfinished check: it only looks.
+          DRY_RUN: ${{ github.ref != 'refs/heads/main' && '--dry-run' || '' }}
+        run: node scripts/web-live-check.mjs --shots "$RUNNER_TEMP/live-site-check" $DRY_RUN
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

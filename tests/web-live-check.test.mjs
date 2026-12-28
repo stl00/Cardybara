@@ -74,12 +74,13 @@ test('the workflows run it after each deploy and hourly, apart from the deploy j
   assert.match(job, /\n {4}needs: \[production\]\n/);
   assert.match(job, /\n {4}uses: \.\/\.github\/workflows\/web-live\.yml\n/);
   assert.match(job, /issues: write/);
-  assert.ok(!job.includes('if:'), 'it runs exactly when the deploy succeeded');
+  assert.match(job, /\n {4}if: \$\{\{ !cancelled\(\) && \(needs\.production\.result == 'success' \|\| needs\.production\.result == 'failure'\) \}\}\n/, 'not when production was skipped');
   assert.ok(!deploy.slice(0, deploy.indexOf('\n  live-check:\n')).includes('web-live-check'));
   assert.match(live, /\n {2}workflow_call:\n {2}schedule:\n/);
   const [real, dry] = live.slice(live.indexOf('\njobs:\n')).split('\n  dry-run:\n');
   assert.match(real, /if: github\.event_name != 'pull_request'/);
   assert.match(real, /cancel-in-progress: false/);
+  assert.match(real, /DRY_RUN: \$\{\{ github\.ref != 'refs\/heads\/main' && '--dry-run' \|\| '' \}\}/);
   assert.match(dry, /if: github\.event_name == 'pull_request'/);
   assert.match(dry, /issues: read/);
   assert.match(dry, /web-live-check\.mjs --dry-run\n/);

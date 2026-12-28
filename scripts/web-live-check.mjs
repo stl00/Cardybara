@@ -27,7 +27,7 @@ export const DOCS_URL = 'https://github.com/stl00/Cardybara/blob/main/docs/RELEA
 const RETRY_MS = 60000, RENDER_MS = 20000, SETTLE_MS = 400, MAX_PROBLEMS = 10, MAX_CHARS = 400;
 
 // The pages opened, in order, and a card name the page must show ('' where the wallet's cards are not listed). Keep to what a
-// redesign leaves alone: a scheduled run uses the script on `main`, which can be a few minutes ahead of the live build.
+// redesign leaves alone: a scheduled run uses the script on `main`, which is ahead of the live build until its deploy is done.
 export const PAGES = [['overview', 'Sapphire Reserve'], ['wallet', 'Sapphire Reserve'], ['credits', 'Sapphire Reserve'], ['rewards', ''], ['advisor', ''], ['catalog', 'Sapphire Reserve'], ['settings', '']];
 
 // Runs in the page before its own code. Dates follow today, so a page that breaks on a certain day breaks here too.
@@ -104,7 +104,7 @@ const plain = text => String(text).replace(/\s+/g, ' ').replaceAll('`', "'").sli
 export function brokenBody({problems, now, runUrl = ''}) {
   return [`Two visits in a row to ${LIVE} in headless Chrome at phone size, with a synthetic wallet, failed (${new Date(now).toISOString()}${runUrl ? `, ${runUrl}` : ''}). The last visit found:`, '',
     '```text', ...problems.slice(0, MAX_PROBLEMS).map(plain), ...(problems.length > MAX_PROBLEMS ? [`and ${problems.length - MAX_PROBLEMS} more`] : []), '```', '',
-    'Open the site to confirm. If a recent deploy broke it, put the previous build back (about a minute; nothing rolls back by itself):', '',
+    'Open the site to confirm: when a deploy is stuck, the check on `main` can be newer than the live build and look for something it does not have yet. If a recent deploy broke it, put the previous build back (about a minute; nothing rolls back by itself):', '',
     '```sh', 'node scripts/web-rollback.mjs status', 'node scripts/web-rollback.mjs rollback', '```', '',
     `If the site did not answer at all, look at Cloudflare first. What to do: ${DOCS_URL}`].join('\n');
 }
