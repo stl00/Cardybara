@@ -2,7 +2,7 @@
  "schema": 1,
  "model": "deepseek-flash",
  "budgetUsd": 0.3,
- "maxCases": 15,
+ "maxCases": 16,
  "attempts": 3,
  "passesNeeded": 2,
  "confirmAttempts": 3,
@@ -21,6 +21,7 @@
   "trip-points-whole-hant",
   "cycle-global-entry-next-eligible",
   "ledger-card-year",
-  "closed-card-reapply"
+  "closed-card-reapply",
+  "hotel-list-everything-hans"
  ]
 }

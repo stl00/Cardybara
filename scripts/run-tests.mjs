@@ -25,6 +25,7 @@ export const SEPARATE = {
   'tests/extension-sync.test.mjs': 'test:web',
   'tests/phone-sheets.test.mjs': 'test:web',
   'tests/phone-layout.test.mjs': 'test:web',
+  'tests/signoff-phone.test.mjs': 'test:web',
   'tests/account-header.test.mjs': 'test:web',
   'tests/plaid-auto-add.test.mjs': 'test:web',
   'tests/pet-clearance.test.mjs': 'test:web',

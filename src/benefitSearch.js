@@ -174,5 +174,6 @@ function searchOnce(question,cards,asOf,filters){
  // On equal scores, a rule inside the chosen scenario or category comes first.
  ranked.sort((a,b)=>b.retrieval.score-a.retrieval.score||b.retrieval.inFilter-a.retrieval.inFilter||a.id.localeCompare(b.id));
  const limit=Math.max(1,Math.min(24,filters.limit||12));
- return {rules:ranked.slice(0,limit),total:ranked.length,wordMatches:ranked.filter(r=>r.retrieval.lexical||generic).length,truncated:ranked.length>limit,method:'structured-filter+multilingual-idf-ranking',asOf};
+ // matches: every ranked rule, for the catalogue find_benefits returns when there are more than fit in full (#1529).
+ return {rules:ranked.slice(0,limit),matches:ranked,total:ranked.length,wordMatches:ranked.filter(r=>r.retrieval.lexical||generic).length,truncated:ranked.length>limit,method:'structured-filter+multilingual-idf-ranking',asOf};
 }

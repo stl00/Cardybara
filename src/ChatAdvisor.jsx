@@ -18,6 +18,7 @@ import {turnJudge} from './judgeClient.js';
 import {runCloudTurn} from './cloudChat.js';
 import {chatStore,quietly,newConversationId} from './chatStore.js';
 import {useBackLayer} from './backLayer.js';
+import SignOff from './SignOff.jsx';
 const {Text}=Typography;
 // The conversation on screen. It is also written to this device's chat store after each completed turn (#1224), so a reload or a new session restores it.
 let session={history:[],turns:[]};
@@ -87,7 +88,7 @@ export default function ChatAdvisor({cards,events,day,balances}){
  {busy&&draft&&<Bubble className="chat-bubble chat-bubble-assistant chat-draft" variant="borderless" content={draft} contentRender={text=><ChatText text={text}/>} styles={{content:{padding:0,background:'transparent'},body:{maxWidth:'100%',width:'100%'}}}/>}
  {busy&&<Bubble className="chat-bubble chat-bubble-assistant" variant="borderless" content={progress} loading loadingRender={()=><div className="chat-progress"><img src="/brand/zen.svg" alt="" width="24" height="24"/><span>{progress}</span><span className="chat-live-dot"/></div>} styles={{content:{padding:0,background:'transparent'}}}/>}
  <div ref={bottom}/>
- </div></div>
+ </div><SignOff scroller={thread}/></div>
  <div className="chat-composer-area">{away&&<Tooltip title={ui.down}><Button className="chat-jump" shape="circle" aria-label={ui.down} icon={<ArrowDownOutlined/>} onClick={toLatest}/></Tooltip>}
  <div className="chat-compose">
  {error&&<Alert type="warning" showIcon title={error} action={failed&&<Button size="small" disabled={busy} onClick={()=>ask(failed)}>{s.retry}</Button>} style={{marginBottom:12}}/>}
