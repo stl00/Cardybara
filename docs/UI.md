@@ -9,6 +9,7 @@ Look things up instead of guessing: `npx -y @ant-design/cli design.md` (design l
 - A page has one heading. A section with the same meaning as the page has none; its count or note joins the page heading.
 - No subtitle that restates the heading. A caveat goes behind an ⓘ.
 - The same source or date under two figures is shown once.
+- A link to a page the tab bar already opens goes behind the ⓘ, not in the card's header.
 
 ## Do not waste a row
 - The page heading and its one action share a row. Shorten the button's label before letting it wrap. **(tested)**

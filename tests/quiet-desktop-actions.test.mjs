@@ -81,13 +81,17 @@ test('desktop Credits: a row keeps its action; its ⋯ shows on focus', {timeout
   });
 });
 
-test('at phone width nothing is hidden or moved', {timeout: 90000, skip}, async () => {
+test('at phone width the row actions stay visible; View all is behind the ⓘ, as the tab bar goes to the same page (#1518)', {timeout: 90000, skip}, async () => {
   await withPhone(async c => {
     await c.goto('/#overview');
     await c.until(`document.querySelector('.credit-manager .credit-row')`, 'a credit row');
     assert.equal(await c.evaluate(opacity('.payment-row .more-menu-trigger')), '1');
     assert.equal(await c.evaluate(opacity('.credit-manager .credit-row-actions')), '1');
     assert.equal(await c.evaluate(hasButton('.payment-refresh', 'Refresh bank')), true);
-    assert.equal(await c.evaluate(hasButton('.credit-manager .ant-card-head', 'View all')), true);
+    assert.equal(await c.evaluate(hasButton('.credit-manager .ant-card-head', 'View all')), false);
+    assert.equal(await c.evaluate(`[...document.querySelectorAll('.mobile-tabbar button')].some(b=>b.innerText.trim()==='Benefits')`), true, 'the tab bar has Benefits');
+    await c.tap('.credit-manager .ant-card-head .info-tip');
+    await c.tap('.info-tip-content a[href="#credits"]');
+    await c.until(`location.hash==='#credits'`, 'the Credits page');
   }, {extension, init: INIT});
 });

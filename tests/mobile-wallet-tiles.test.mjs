@@ -133,6 +133,8 @@ test('filters, the page explanations and the wallet record line are each one tap
     await c.until(`document.body.innerText.includes('Find cards by country')`, 'the subtitle');
     await c.until(`document.body.innerText.includes('A positive balance is debt')`, 'the source note');
 
+    // The open explanation can lie over the filter button; pressing elsewhere puts it away.
+    await c.tap('.page-heading h2', {at: [0.1, 0.5]});
     await c.tap('.wallet-filter-toggle');
     await c.until(`document.querySelectorAll('.wallet-filter-panel .ant-select').length===2`, 'region and bank');
     assert.equal(await c.evaluate(`!!document.querySelector('.wallet-filters .ant-badge-count')`), false, 'nothing active, no badge');
