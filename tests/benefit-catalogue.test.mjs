@@ -7,6 +7,7 @@ import {agentTools,runWalletTool,runWalletToolAsync,validateToolCall} from '../s
 import {benefitCatalogue,CATALOGUE_CHARS,FULL_RULES,MAX_RULE_IDS} from '../src/benefitCatalogue.js';
 import {topicItems,reduceToolResult} from '../src/conversationState.js';
 import {runAgentTurn} from '../src/agentSession.js';
+import {answerGrounding} from '../src/answerGrounding.js';
 import {MAX_MESSAGE_CHARS} from '../src/chatProtocol.js';
 import {queryKnowledge} from '../src/knowledge.js';
 import {cardProducts} from '../src/productCatalog.js';
@@ -112,6 +113,13 @@ test('a fee question fits one message on a large wallet, with any filter, and ke
   assert.equal(r.foreignTransactionFees.cards.length,wallet.length);
   assert.ok(r.foreignTransactionFees.cards.every(c=>c.status==='no-record'||typeof c.rate==='number'));
  }
+});
+
+test('an answer may cite the link of a shortened fee record',()=>{
+ const r=find({query:'境外手续费'}),fee=r.foreignTransactionFees.cards.find(c=>c.name==='Sapphire Reserve');
+ assert.match(fee.url,/^https:/);assert.equal(fee.rule,undefined);
+ const grade=answerGrounding(`Sapphire Reserve 的境外交易手续费是 ${fee.rate}%。[来源](${fee.url})`,[r],{contextText:day});
+ assert.ok(grade.passed,JSON.stringify(grade.issues));
 });
 
 test('a filter with no matching word is not presented as the matches, and points to the right cards',()=>{

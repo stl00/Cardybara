@@ -81,7 +81,7 @@ function foreignFeeRecords(selected,{day,language}){
  const rows=queryKnowledge({kind:'fee',asOf:day}).rules.filter(r=>r.terms.period==='foreign-transaction');
  const found=selected.map(c=>{const id=matchCardProduct(c).product?.id;return [c,rows.find(r=>r.productIds.includes(id))];});
  const list=detail=>found.map(([c,rule])=>rule?{name:c.name,region:c.region,status:'recorded',rate:rule.terms.rate,...detail(rule,c)}:{name:c.name,region:c.region,status:'no-record'});
- const source=rule=>({checkedAt:rule.evidence.checkedAt,source:knowledgeSources(rule.evidence.sourceIds).find(x=>x.url)?.url||null}),short=selected.length>FULL_FEE_CARDS;
+ const source=rule=>({checkedAt:rule.evidence.checkedAt,url:knowledgeSources(rule.evidence.sourceIds).find(x=>x.url)?.url||null}),short=selected.length>FULL_FEE_CARDS;
  let cards=list(short?source:(rule,c)=>({rule:publicRule(rule,[c],language)}));
  if(short&&JSON.stringify(cards).length>FEE_CHARS)cards=list(()=>({}));
  return {cards,note:'Each held card\'s published foreign transaction fee in percent of the purchase (rate 0 means the issuer states none). no-record means it is not recorded: say unknown, never that the card has none. Published terms, not what was charged.'+(short?' Shortened for many cards: get_card_rules with kind fee and cardName has one card\'s full terms.':'')};
