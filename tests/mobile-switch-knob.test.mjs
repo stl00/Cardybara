@@ -20,12 +20,9 @@ test('the phone theme sizes track and knob together; desktop keeps antd defaults
 });
 
 let buildDir;
-const chrome = await findChrome().then(() => { buildDir = prepareWebTestBuild(); return withPhone(async () => true, {dir: buildDir}); }, () => false).then(ok => ok || false, err => {
-  if (process.env.GITHUB_ACTIONS) throw err;
-  console.warn('Chrome found but cannot start here, phone tests skipped: ' + err.message);
-  return false;
-});
-const skip = !chrome && 'no working Chrome on this machine';
+// No Chrome installed at all is the only skip. A Chrome that is found but cannot start is a failure, not a quiet skip (#1496 review).
+const chrome = await findChrome().then(() => { buildDir = prepareWebTestBuild(); return withPhone(async () => true, {dir: buildDir}); }, () => false).then(ok => ok || false);
+const skip = !chrome && 'no Chrome installed on this machine';
 const set = (key, value) => `localStorage.setItem(${JSON.stringify(key)},${JSON.stringify(value)});`;
 const CARDS = [{id: 'synthetic-a', bank: 'Chase', name: 'Sapphire Reserve', tail: '2222', currency: 'USD', identitySource: 'manual'}];
 const INIT = `if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');` + set('cardybara-language', 'en-US') + set(GUIDE_KEY, '1')
