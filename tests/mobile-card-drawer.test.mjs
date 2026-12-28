@@ -18,7 +18,12 @@ const skip = !chrome && 'no working Chrome on this machine';
 
 const card = (id, name, tail) => ({id, bank: 'Amex US', name, tail, currency: 'USD', identitySource: 'manual'});
 const CARDS = [card('synthetic-known', 'The Platinum Card', '1111'), card('synthetic-unknown', 'Synthetic Card', '2222')];
-const init = `localStorage.setItem('cardybara-language','en-US');localStorage.setItem(${JSON.stringify(GUIDE_KEY)},'1');
+// Mid-month, away from every credit cycle's end: in a cycle's last days the drawer rightly shows a reminder alert, so on
+// the real clock this file failed at each month end. Same shifted clock as tests/mobile-credits-one-banner.test.mjs.
+const NOW = '2026-11-10T18:00:00Z';
+const clock = `(()=>{const Real=Date,shift=${Date.parse(NOW)}-Real.now();
+  globalThis.Date=class extends Real{constructor(...a){super(...(a.length?a:[Real.now()+shift]));}static now(){return Real.now()+shift;}};})();`;
+const init = clock + `localStorage.setItem('cardybara-language','en-US');localStorage.setItem(${JSON.stringify(GUIDE_KEY)},'1');
 if(!localStorage.getItem('cardybara-wallet-cards-v1')){localStorage.setItem('cardybara-wallet-cards-v1',${JSON.stringify(JSON.stringify(CARDS))});
 localStorage.setItem('cardybara-card-edits-v1',JSON.stringify([{cardId:'synthetic-known',bill:{statement:120,due:'2031-01-15',at:new Date().toISOString()}}]));}`;
 const DRAWER = '.ant-drawer-open .ant-drawer-section';
