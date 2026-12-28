@@ -67,16 +67,21 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
     }, {dir: buildDir, init});
   });
 
-  test(`${lang} phone: the assistant's round buttons are round and its examples are apart`, {timeout: 90000, skip}, async () => {
+  test(`${lang} phone: the assistant has one header row, round buttons and an example on each row`, {timeout: 90000, skip}, async () => {
     await withPhone(async c => {
       await c.goto('/#advisor');
       await c.until(`document.querySelectorAll('.chat-prompts button').length===3`, 'three examples');
       const a = await c.evaluate(`(()=>{const r=e=>e.getBoundingClientRect();const p=[...document.querySelectorAll('.chat-prompts button')].map(r);
-        return {round:[...document.querySelectorAll('.chat-sender-footer .ant-btn')].map(e=>[r(e).width,r(e).height]),tops:new Set(p.map(x=>Math.round(x.top))).size,gaps:p.slice(1).map((x,i)=>x.left-p[i].right)}})()`);
+        return {round:[...document.querySelectorAll('.chat-sender-actions .ant-btn')].map(e=>[r(e).width,r(e).height]),heights:p.map(x=>x.height),gaps:p.slice(1).map((x,i)=>x.top-p[i].bottom),appHeader:getComputedStyle(document.querySelector('.app-header')).display,
+          brand:document.querySelector('.chat-header').innerText,head:r(document.querySelector('.chat-header')).height,composer:r(document.querySelector('.chat-compose .ant-sender')).height,sw:document.documentElement.scrollWidth}})()`);
       assert.ok(a.round.length > 0);
       for (const [w, h] of a.round) assert.ok(Math.abs(w - h) < 1 && w >= 44, `${w}x${h}`);
-      assert.equal(a.tops, 1, 'one row');
-      assert.ok(a.gaps.every(g => g >= 4), a.gaps.join());
+      assert.ok(a.heights.every(h => h >= 44), a.heights.join());
+      assert.ok(a.gaps.every(g => g >= 0), a.gaps.join());
+      assert.equal(a.appHeader, 'none', 'the chat header is the only header row');
+      assert.ok(a.brand.includes(BRAND[lang]) && a.head <= 56, `${a.brand} ${a.head}px`);
+      assert.ok(a.composer <= 60, `an empty composer is one line (${a.composer}px)`);
+      assert.ok(a.sw <= PHONE.width, 'no horizontal scroll');
     }, {dir: buildDir, init});
   });
 }

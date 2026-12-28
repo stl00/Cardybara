@@ -254,7 +254,12 @@ test('the assistant chat survives a reload, continues, and History opens and del
       // History: one conversation, titled by its first question; a new chat starts empty and is kept apart.
       await c.tap('.chat-history-open');
       await c.until(`document.querySelectorAll('.chat-history-item').length===1 && document.querySelector('.chat-history-item').innerText.includes(${JSON.stringify(QUESTION)})`, 'the history list');
-      await c.tap('.ant-drawer-close');
+      const side = await c.evaluate(`(()=>{const r=e=>e.getBoundingClientRect();const d=r(document.querySelector('.chat-history .ant-drawer-section')),row=r(document.querySelector('.chat-history-item'));return {left:d.left,right:d.right,row:row.height,current:document.querySelector('.chat-history-pick').getAttribute('aria-current'),group:document.querySelector('.chat-side-group').innerText}})()`);
+      assert.ok(side.left <= 0 && side.right < PHONE.width, 'the history comes from the left and leaves the chat visible');
+      assert.ok(side.row <= 48, `one line per chat (${side.row}px)`);
+      assert.equal(side.current, 'true', 'the open chat is marked');
+      assert.equal(side.group, 'Today');
+      await c.tap('.chat-history-close');
       await c.until(`!document.querySelector('.ant-drawer-open')`, 'the history to close');
       await c.settle();
       await c.tap('.chat-new');
@@ -266,8 +271,13 @@ test('the assistant chat survives a reload, continues, and History opens and del
       await c.until(`document.querySelectorAll('.chat-bubble').length===4`, 'the opened chat');
       // Delete the one chat, then the history is empty and the chat on screen is cleared.
       await c.tap('.chat-history-open');
-      await c.until(`document.querySelector('.chat-history-remove')`, 'the delete button');
+      await c.until(`document.querySelector('.chat-history-more')`, 'the row menu');
+      await c.tap('.chat-history-more');
+      await c.until(`document.querySelector('.chat-history-remove')`, 'the delete item');
       await c.tap('.chat-history-remove');
+      await c.until(`document.querySelector('.chat-delete-ok')`, 'the confirmation');
+      assert.equal(await c.evaluate(`document.querySelectorAll('.chat-history-item').length`), 1, 'nothing is deleted before the confirmation');
+      await c.tap('.chat-delete-ok');
       await c.until(`!document.querySelector('.chat-history-item')`, 'an empty list');
       await c.until(`document.querySelectorAll('.chat-bubble').length===0`, 'the cleared chat');
       assert.deepEqual(c.errors, []);
