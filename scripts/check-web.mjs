@@ -126,7 +126,7 @@ export function checkWeb(dir, {gateway = null} = {}) {
   const has = f => files.includes(f);
   const text = f => readFileSync(join(dir, f), 'utf8');
 
-  for (const f of ['index.html', 'manifest.webmanifest', 'sw.js', '_headers', 'cardybara.svg', 'apple-touch-icon.png']) if (!has(f)) add(`missing ${f}`);
+  for (const f of ['index.html', '404.html', 'manifest.webmanifest', 'sw.js', '_headers', 'cardybara.svg', 'apple-touch-icon.png']) if (!has(f)) add(`missing ${f}`);
   if (!files.some(f => /^assets\/[^/]+\.js$/.test(f))) add('missing the wallet script in assets/');
 
   for (const f of files) {
@@ -150,6 +150,9 @@ export function checkWeb(dir, {gateway = null} = {}) {
       if (!(m.icons || []).some(i => i.type === 'image/png' && /maskable/.test(i.purpose || ''))) add('manifest has no maskable PNG icon');
     }
   }
+
+  if (has('_headers') && /immutable/.test(text('_headers'))) add('_headers marks files immutable: a wrong answer during a deploy would be kept as well (#1556)');
+  if (has('index.html') && has('404.html') && text('404.html') !== text('index.html')) add('404.html is not the page');
 
   if (has('index.html')) {
     const html = text('index.html');
