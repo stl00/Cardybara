@@ -77,7 +77,7 @@ export async function runLiveCase(c,{chat,turn=runAgentTurn}){
   if(c.answerPatterns)checks.coversNamedProgrammes=c.answerPatterns.every(pattern=>new RegExp(pattern,'i').test(r.answer));
   // Wording that would misstate the tool's totals, such as adding the not-captured amount to the used one.
   // The share of cards a list-everything answer must name (#1529).
-  if(c.coversCards){const {patterns,min}=c.coversCards;checks.coversCards=patterns.filter(p=>new RegExp(p,'i').test(r.answer)).length/patterns.length>=min;}
+  if(c.coversCards){const {patterns,min,ignore}=c.coversCards,said=ignore?r.answer.replace(new RegExp(ignore,'gi'),''):r.answer;checks.coversCards=patterns.filter(p=>new RegExp(p,'i').test(said)).length/patterns.length>=min;}
   // A case can set stripDenials when the forbidden wording is a claim: a clause that denies it ("不代表它一定没有保障", "does not mean it is not covered") is the answer we want, so it is removed before matching. An outright claim still fails.
   const claimed=c.stripDenials?r.answer.replace(/(?:并?不(?:代表|意味着|等于|能(?:据此|就此|因此)?说)|不是说|not necessarily|does not mean|doesn't mean|doesn’t mean)[^。\n.；;，,]*/gi,''):r.answer;
   if(c.forbidAnswerPatterns)checks.avoidsWrongTotals=!c.forbidAnswerPatterns.some(pattern=>new RegExp(pattern,'i').test(claimed));

@@ -22,8 +22,8 @@ Questions marked `ambiguous` are reported but not scored. `absent` questions hav
 
 | | Card coverage |
 | --- | --- |
-| Twelve best rules alone (before) | 88.6% |
-| Catalogue (2026-12-28) | 98.5%, 48 of 49 calls complete |
+| Twelve best rules alone (before) | 86.7% |
+| Catalogue (2026-12-28) | 98.6%, 49 of 50 calls complete |
 
 It measures what reaches the model, not what the model then writes; the live case `hotel-list-everything-hans` covers that. Known gap: a query that names a brand ("rideshare Uber Lyft") keeps only rules about that brand, so a general rideshare list loses cards.
 

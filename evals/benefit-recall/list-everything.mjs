@@ -23,7 +23,7 @@ export async function runListEverything(set){
    const named=cardsNamed(result),missed=q.cards.filter(a=>!named.has(key(a)));
    // What the twelve best rules alone would name: the result before the catalogue.
    const top=new Set(searchBenefitKnowledge(args.query,cards,set.asOf,args).rules.flatMap(r=>r.productIds)),before=q.cards.filter(a=>top.has(aliases[a]));
-   rows.push({id:q.id,args,cards:q.cards.length,coverage:(q.cards.length-missed.length)/q.cards.length,topTwelve:before.length/q.cards.length,missed,extraCards:named.size-(q.cards.length-missed.length),level:result.catalogue?.level||'full',chars:JSON.stringify(result).length});
+   rows.push({id:q.id,args,cards:q.cards.length,coverage:(q.cards.length-missed.length)/q.cards.length,topTwelve:before.length/q.cards.length,missed,extraCards:named.size-(q.cards.length-missed.length),wallet:cards.length,named:named.size,level:result.catalogue?.level||'full',chars:JSON.stringify(result).length});
   }
  }
  return {dataset:set.dataset,asOf:set.asOf,questions:set.questions.length,calls:rows.length,cardCoverage:mean(rows.map(r=>r.coverage)),topTwelveCoverage:mean(rows.map(r=>r.topTwelve)),complete:rows.filter(r=>!r.missed.length).length,rows};

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {agentTools,runWalletTool,runWalletToolAsync,validateToolCall} from '../src/walletAgent.js';
 import {benefitCatalogue,CATALOGUE_CHARS,FULL_RULES,MAX_RULE_IDS} from '../src/benefitCatalogue.js';
-import {topicItems} from '../src/conversationState.js';
+import {topicItems,reduceToolResult} from '../src/conversationState.js';
 import {runAgentTurn} from '../src/agentSession.js';
 import {queryKnowledge} from '../src/knowledge.js';
 import {cardProducts} from '../src/productCatalog.js';
@@ -23,6 +23,8 @@ const HOTEL={query:'酒店 hotel',scenarioId:'hotel-stay'};
 test('list-everything questions reach at least 95% of the cards, and more than the twelve best rules do',async()=>{
  const r=await runListEverything(set);
  assert.ok(r.cardCoverage>=CARD_COVERAGE_MIN,JSON.stringify(r.rows.filter(x=>x.missed.length)));
+ // Naming every held card would also score 100%, so no call may do that.
+ assert.ok(r.rows.every(x=>x.named<x.wallet),JSON.stringify(r.rows.filter(x=>x.named>=x.wallet)));
  assert.ok(r.topTwelveCoverage<0.9,'control: the old limit fails this set');
  const asked=r.rows.find(x=>x.id==='hotel-hans');assert.equal(asked.coverage,1);assert.ok(asked.topTwelve<0.6);
 });
@@ -60,7 +62,12 @@ test('ruleIds reads those rules in full, only for held cards, and names ids it c
  const r=find({query:'IHG',ruleIds:['chase-us-ihg-premier.anniversary-new','chase-us-united-club-card.bags','made-up.rule']});
  assert.equal(r.rules.length,1);assert.ok(r.rules[0].howToUse.length&&r.rules[0].original.quotes.length&&r.rules[0].sources.length);
  assert.deepEqual(r.unknownRuleIds,['chase-us-united-club-card.bags','made-up.rule']);
- for(const bad of [[],'x',[1],['A B'],Array(MAX_RULE_IDS+1).fill('a.b')])assert.throws(()=>validateToolCall(call({query:'x',ruleIds:bad})),/invalid_arguments/);
+ // A slip in the ids still gets an answer: a revision string, too many ids, or none.
+ assert.equal(find({query:'IHG',ruleIds:[r.rules[0].revision]}).rules.length,1);
+ const ids=find(HOTEL).catalogue.cards.flatMap(c=>c.items.map(x=>x.id)).slice(0,13),many=find({query:'酒店',ruleIds:ids});
+ assert.equal(many.rules.length,MAX_RULE_IDS);assert.deepEqual(many.notReadRuleIds,ids.slice(MAX_RULE_IDS));
+ assert.ok(find({...HOTEL,ruleIds:[]}).catalogue);
+ for(const bad of ['x',[1],['A B']])assert.throws(()=>validateToolCall(call({query:'x',ruleIds:bad})),/invalid_arguments/);
  assert.ok(agentTools.find(t=>t.function.name==='find_benefits').function.parameters.properties.ruleIds);
 });
 
@@ -82,9 +89,29 @@ test('the answer judge can still empty a catalogue, and a kept one is unchanged'
  const emptied=await run('{"answers":[]}');assert.ok(emptied.unknownSubject);assert.equal(emptied.catalogue,undefined);assert.equal(emptied.possiblyRelated,undefined);assert.equal(emptied.totalMatches,0);
 });
 
-test('catalogue items enter the topic index in the order shown',()=>{
- const result=find(HOTEL),items=topicItems({name:'find_benefits',result},cards),first=result.catalogue.cards[0];
- assert.equal(items[0].rule,'rule.'+first.items[0].id);assert.equal(items.length,result.catalogue.cards.flatMap(c=>c.items).length);assert.ok(items.every(i=>i.rule&&i.card));
+test('the topic index follows the answer: one item per card, one per rule for a named card, rules read by id first',()=>{
+ const result=find(HOTEL),items=topicItems({name:'find_benefits',result},cards),named=find({query:'benefits',cardName:'Sapphire Reserve'});
+ assert.equal(items.length,result.catalogue.cards.length);assert.ok(items.every(i=>i.card&&!i.rule));
+ assert.equal(topicItems({name:'find_benefits',result:named},cards)[0].rule,'rule.'+named.catalogue.cards[0].items[0].id);
+ const listed=reduceToolResult({},{name:'find_benefits',args:HOTEL,result},{cards}),args={query:'IHG',ruleIds:['chase-us-ihg-premier.anniversary-new']};
+ const read=reduceToolResult(listed,{name:'find_benefits',args,result:find(args)},{cards,appendItems:true});
+ assert.equal(read.topics.items[0].rule,'rule.chase-us-ihg-premier.anniversary-new');
+});
+
+test('a question that also asks about foreign fees gets the whole list too',()=>{
+ const r=find({query:'酒店权益 境外手续费'});
+ assert.ok(r.foreignTransactionFees);assert.ok(r.catalogue.cards.some(c=>c.card==='IHG Premier'));assert.equal(r.totalMatches,find({query:'酒店权益'}).totalMatches);
+});
+
+test('a filter with no matching word is not presented as the matches, and points to the right cards',()=>{
+ const r=find({query:'Global Entry',scenarioId:'travel'});
+ assert.match(r.catalogue.note,/No word of the query matched/);assert.ok(r.suggestions);
+ assert.ok(r.possiblyRelated.cards.some(c=>c.items.some(x=>x.id==='chase-us-sapphire-reserve.global-entry')));
+});
+
+test('a judge that rejects the matches does not hide what the words found outside the filter',async()=>{
+ const r=await runWalletToolAsync(call({query:'Global Entry',category:'lounge'}),{cards,events:[],day,judge:{question:'Global Entry',maxCalls:2,used:0,complete:async()=>'{"answers":[]}'}});
+ assert.deepEqual(r.rules,[]);assert.equal(r.unknownSubject,undefined);assert.ok(r.possiblyRelated.cards.length);
 });
 
 test('one turn: list first, then read one rule in full',async()=>{
@@ -104,5 +131,6 @@ test('the live case fails an answer that names only some of the cards',async()=>
  const named=[...cardsNamed(runWalletTool(call({query:c.question}),{...wallet,language:'zh-CN'}))].join('\n');
  const run=async answer=>(await runLiveCase(c,{chat:async()=>({content:'',tool_calls:[call({query:'酒店'})]}),turn:async({request})=>{await request({});return {answer,trace:[],tools:[],memory:{},messages:[],context:{}};}})).checks;
  assert.equal((await run(named)).coversCards,true);
+ assert.equal((await run('只有 IHG Premier 有。以下卡没有酒店权益：\n- '+named.replaceAll('\n','\n- '))).coversCards,false);
  assert.equal((await run('Sapphire Reserve、Aspire、Brilliant、The Platinum Card、Venture X')).coversCards,false);
 });

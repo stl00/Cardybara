@@ -12,7 +12,8 @@ export const CATALOGUE_CHARS=24000;
 export const MAX_RULE_IDS=6;
 const PREFIX='rule.';
 export const catalogueId=rule=>rule.id.slice(PREFIX.length);
-export const ruleIdOf=id=>id.startsWith(PREFIX)?id:PREFIX+id;
+/** A rule id from what a model may copy: a catalogue id, a full id, or a full rule's revision string. */
+export const ruleIdOf=raw=>{const id=raw.trim().split('@')[0];return id.startsWith(PREFIX)?id:PREFIX+id;};
 // Only recorded conditions are listed. None recorded says nothing, which the note states.
 function needsOf(rule){
  const unlock=rule.facets?.unlock,threshold=unlock?.type==='spend-threshold'?unlock.amount:null,needs=[];

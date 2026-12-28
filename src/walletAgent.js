@@ -1,5 +1,5 @@
 import {searchBenefitKnowledge} from './benefitSearch.js';
-import {benefitCatalogue,ruleIdOf,FULL_RULES,NAMED_CARD_RULES,MAX_RULE_IDS} from './benefitCatalogue.js';
+import {benefitCatalogue,ruleIdOf,FULL_RULES,NAMED_CARD_RULES,MAX_RULE_IDS,CATALOGUE_CHARS} from './benefitCatalogue.js';
 import {heldCards,closedCards} from './heldCards.js';
 import {chooseCard,pointValueFor,PURCHASE_CATEGORIES,PURCHASE_CHANNELS,POINT_VALUE_NAMES} from './cardDecision.js';
 import {matchCardProduct} from './productCatalog.js';
@@ -35,7 +35,8 @@ export function validateToolCall(call){
  let args;try{args=JSON.parse(call.function.arguments||'{}');}catch{throw Error('invalid_arguments');}
  const schema=tool.function.parameters;
  if(!args||Array.isArray(args)||typeof args!=='object'||Object.keys(args).some(k=>!Object.hasOwn(schema.properties,k))||(schema.required||[]).some(k=>!Object.hasOwn(args,k)))throw Error('invalid_arguments');
- for(const [k,v] of Object.entries(args)){const p=schema.properties[k];if(k==='ruleIds'){if(!Array.isArray(v)||v.length<p.minItems||v.length>p.maxItems||v.some(id=>typeof id!=='string'||!/^[a-z0-9.-]{1,170}$/.test(id)))throw Error('invalid_arguments');continue;}if(k==='housingPayments'){if(!Array.isArray(v)||v.length<p.minItems||v.length>p.maxItems||v.some(n=>typeof n!=='number'||!Number.isFinite(n)||n<=0||n>1e8))throw Error('invalid_arguments');continue;}if(k==='pointValues'){// Keys are programme names from a fixed list, so free text can't reach the prompt through memory.
+ for(const [k,v] of Object.entries(args)){const p=schema.properties[k];if(k==='ruleIds'){// Too many ids, none, or a revision string copied from a full rule is a slip fullRules handles, not a reason to end the turn.
+ if(!Array.isArray(v)||v.length>200||v.some(id=>typeof id!=='string'||!/^[a-z0-9.@-]{1,200}$/.test(id.trim())))throw Error('invalid_arguments');continue;}if(k==='housingPayments'){if(!Array.isArray(v)||v.length<p.minItems||v.length>p.maxItems||v.some(n=>typeof n!=='number'||!Number.isFinite(n)||n<=0||n>1e8))throw Error('invalid_arguments');continue;}if(k==='pointValues'){// Keys are programme names from a fixed list, so free text can't reach the prompt through memory.
  if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length>6||Object.entries(v).some(([name,cents])=>!POINT_VALUE_NAMES.has(name.normalize('NFKC').toLowerCase().trim().replace(/\s+(?:us|hk|ca)$/,''))||!Number.isFinite(cents)||cents<=0||cents>100))throw Error('invalid_arguments');continue;}if(typeof v!==p.type||p.enum&&!p.enum.includes(v)||p.minLength&&v.trim().length<p.minLength||p.maxLength&&v.length>p.maxLength||p.minimum!=null&&(!Number.isFinite(v)||v<p.minimum||v>p.maximum)||p.pattern&&!new RegExp(p.pattern).test(v))throw Error('invalid_arguments');}
  if(args.cardName!==undefined&&!/[\p{L}\p{N}]/u.test(args.cardName))throw Error('invalid_arguments');
  if(args.yearPeriod!==undefined&&args.yearBasis===undefined)throw Error('invalid_arguments');
@@ -327,24 +328,26 @@ const noSubjectNote=args=>protectionSearch(args)?NO_PROTECTION_RECORD:'No benefi
 // so what the same words match outside it is listed apart, never mixed with the matches.
 const CATALOGUE_NOTE='Every match is listed, by card. Name every card here that fits the question, and say so if you leave any out. needs holds only recorded conditions: a missing needs does not mean there are none. Read a rule in full with ruleIds before explaining how to use it or its conditions. Never show an id.';
 const COUNTS_NOTE='Too many matches to list, so each card has only its count. Name the cards, say the list is by count only, and offer to narrow by use or card.';
+const FILTER_ONLY_NOTE='No word of the query matched here: this is everything under the scenarioId or category you chose, and may not be about the question. Use only what answers it, look in possiblyRelated and suggestions, and never present this list as the matches. Never show an id.';
 const RELATED_NOTE='These matched the words but not the scenarioId or category you chose. Use only those that answer the question, and leave out the rest.';
 function catalogueLayers(found,args,cards,{day,language}){
  const matches=found.matches||[],all=matches.length>FULL_RULES;
  let related=[];
- if((args.scenarioId||args.category)&&!args.cardName&&found.wordMatches){
+ if((args.scenarioId||args.category)&&!args.cardName){
   const seen=new Set([...(all?matches:[]),...found.rules].map(r=>r.id)),wide=searchBenefitKnowledge(args.query,cards,day,{...args,scenarioId:undefined,category:undefined});
   related=(wide.matches||[]).filter(r=>r.retrieval.strong&&!seen.has(r.id));
  }
- const out=benefitCatalogue({matches:all?matches:null,related},cards,{language});
- if(out.catalogue)out.catalogue.note=out.catalogue.level==='counts'?COUNTS_NOTE:CATALOGUE_NOTE;
+ const out=benefitCatalogue({matches:all?matches:null,related},cards,{language,...(all?{}:{budget:CATALOGUE_CHARS/2})});
+ if(out.catalogue)out.catalogue.note=!found.wordMatches?FILTER_ONLY_NOTE:out.catalogue.level==='counts'?COUNTS_NOTE:CATALOGUE_NOTE;
  if(out.possiblyRelated)out.possiblyRelated.note=RELATED_NOTE;
  return out;
 }
 function fullRules(ids,cards,{day,language}){
- const wanted=[...new Set(ids.map(ruleIdOf))],products=new Set(cards.map(c=>matchCardProduct(c).product?.id).filter(Boolean));
+ const asked=[...new Set(ids.map(ruleIdOf))],wanted=asked.slice(0,MAX_RULE_IDS),notRead=asked.slice(MAX_RULE_IDS).map(id=>id.slice('rule.'.length)),products=new Set(cards.map(c=>matchCardProduct(c).product?.id).filter(Boolean));
  const held=new Map(queryKnowledge({kind:'benefit',asOf:day}).rules.filter(r=>r.productIds.some(id=>products.has(id))).map(r=>[r.id,r]));
  const rules=wanted.map(id=>held.get(id)).filter(Boolean),missing=wanted.filter(id=>!held.has(id)).map(id=>id.slice('rule.'.length));
  return {coverage:'Public eligibility does not confirm enrollment; not an exhaustive benefit inventory.',asOf:day,matchedCards:[...new Set(rules.flatMap(r=>cards.filter(c=>r.productIds.includes(matchCardProduct(c).product?.id)).map(c=>c.name)))],totalMatches:rules.length,truncated:false,rules:rules.map(r=>publicRule(r,cards,language)),
+  ...(notRead.length?{notReadRuleIds:notRead,notReadNote:`Only ${MAX_RULE_IDS} rules are read per call. Call again for the rest, or say which were not covered.`}:{}),
   ...(missing.length?{unknownRuleIds:missing,unknownRuleIdsNote:'No held card has a current rule with these ids. Copy ids exactly from this turn\'s catalogue, or search again with cardName and keywords.'}:{})};
 }
 export function runWalletTool(call,ctx){return runTool(call,ctx,{});}
@@ -357,6 +360,8 @@ export async function runWalletToolAsync(call,ctx){
   let asked=false;
   const out=await gatedJudge(judge.question||call.function&&JSON.parse(call.function.arguments||'{}').query,found.rules,async m=>{asked=true;return judge.complete(m);});
   if(asked)judge.used=(judge.used||0)+1;
+  // The judge read only the matches, so its no does not cover what the same words found outside the filter (#1529).
+  if(out.judged&&out.rules.length===0&&result.possiblyRelated)return {...result,totalMatches:0,truncated:false,rules:[],catalogue:undefined,suggestions:undefined,possiblyRelated:{...result.possiblyRelated,note:RELATED_NOTE+' Nothing inside the filter answers the question; if nothing here does either, say none of their cards lists a benefit for it.'}};
   if(out.judged&&out.rules.length===0)return {...result,totalMatches:0,truncated:false,rules:[],suggestions:undefined,catalogue:undefined,possiblyRelated:undefined,unknownSubject:{named:String(judge.question||'').slice(0,120),note:noSubjectNote(JSON.parse(call.function.arguments))}};
  }catch(error){if(error?.name==='AbortError'||ctx.signal?.aborted)throw error;}
  return result;
@@ -543,7 +548,7 @@ function runTool(call,ctx,sink){
  if(name==='find_benefits'||name==='get_card_rules'){
   const selected=selectedCards(cards,args),scope={region:args.region||null,cardName:args.cardName||null};
   if(name==='find_benefits'){
-   if(args.ruleIds)return fullRules(args.ruleIds,cards,{day,language});
+   if(args.ruleIds?.length)return fullRules(args.ruleIds,cards,{day,language});
    const found=searchBenefitKnowledge(args.query,selected,day,args);sink.found=found;
    FOREIGN_FEE_WORDS.lastIndex=0;const fees=FOREIGN_FEE_WORDS.test(args.query)&&selected.length?{foreignTransactionFees:foreignFeeRecords(selected,{day,language})}:{};FOREIGN_FEE_WORDS.lastIndex=0;
    // A named product the wallet doesn't hold, or a cardName no held card has: say so, and offer no other cards' rules or searches.
@@ -551,7 +556,7 @@ function runTool(call,ctx,sink){
    const empty={coverage:'Public eligibility does not confirm enrollment; not an exhaustive benefit inventory.',asOf:day,scope,matchedCards:selected.map(c=>c.name),totalMatches:0,truncated:false,retrievalMethod:found.method,rules:[]};
    if(unheld)return {...empty,unheldProduct:{named:unheld.named,...(unheld.catalogued!=null?{catalogued:unheld.catalogued}:{}),note:'No held card is this product. Tell the user it is not among their cards; do not list other cards\' benefits instead. If they may mean a held card under another name, list_cards shows the names.'}};
    // Nothing in any benefit record is about the thing asked: say so rather than offer benefits that only share a word like "annual".
-   if(fees.foreignTransactionFees){const rest=restOfQuery(args.query,selected),other=asksAnythingElse(rest)||args.scenarioId||args.category?searchBenefitKnowledge(rest||args.query,selected,day,args):null,kept=other?.wordMatches?other.rules:[];return {...empty,totalMatches:kept.length,truncated:!!(other?.wordMatches&&other.truncated),rules:kept.map(r=>publicRule(r,selected,language)),...fees};}
+   if(fees.foreignTransactionFees){const rest=restOfQuery(args.query,selected),other=asksAnythingElse(rest)||args.scenarioId||args.category?searchBenefitKnowledge(rest||args.query,selected,day,args):null,layers=other?.wordMatches?catalogueLayers(other,{...args,query:rest||args.query},selected,{day,language}):{},kept=other?.wordMatches&&!layers.catalogue?other.rules:[];return {...empty,totalMatches:other?.wordMatches?other.total:0,rules:kept.map(r=>publicRule(r,selected,language)),...layers,...fees};}
    if(found.unknownSubject)return {...empty,unknownSubject:{named:found.unknownSubject.named,note:noSubjectNote(args)}};
    if(!found.rules.length&&protectionSearch(args))return {...empty,notFoundNote:NO_PROTECTION_RECORD};
    // No rule, or rules kept only by the filters with no word of the query in them: suggest where the query does match.
