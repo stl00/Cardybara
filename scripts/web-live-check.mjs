@@ -40,11 +40,6 @@ const SETUP = `(()=>{const real=window.fetch.bind(window);
   set('cardybara-card-edits-v1',[{cardId:'synthetic-a',feeDate:{month:3,day:15}},{cardId:'synthetic-b',feeDate:{month:8,day:1},bill:{statement:80,minimum:10,due:day(5).slice(0,10),at:day(-1)}}]);
 })();`;
 
-// Cloudflare adds its Web Analytics script to the live HTML and the site's own Content-Security-Policy blocks it, which Chrome
-// logs as an error. Only that blocked load is ignored. Remove this once the zone's Web Analytics is off.
-const BLOCKED_BEACON = /^log: Loading the script 'https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js[^']*' violates the following Content Security Policy directive/;
-export const realErrors = errors => errors.filter(e => !BLOCKED_BEACON.test(e));
-
 const CHROME_GONE = /Chrome exited|Chrome failed to start|pipe closed/;
 
 /** One visit in a new Chrome: {state: 'ok' | 'broken' | 'unchecked', problems: [text]}. */
@@ -76,7 +71,7 @@ export async function visit({origin = LIVE, shot = '', renderMs = RENDER_MS, pho
         if (CHROME_GONE.test(e.message)) throw e;
         problems.push(`${at}: ${e.message}`);
       }
-      problems.push(...realErrors(c.errors));
+      problems.push(...c.errors);
       if (problems.length && shot) await c.shot(shot).catch(() => {});
     }, {origin, init: SETUP, args: [`--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE ${new URL(origin).hostname}`]});
   } catch (e) {
