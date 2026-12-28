@@ -18,6 +18,14 @@ const skip = !chrome && 'no working Chrome on this machine';
 const PAGES = navOrder({collects: true});
 const EMPTY = ['cardybara-wallet-cards-v1', 'cardybara-card-edits-v1', 'cardybara-bank-live-v1', 'cardybara-plaid-cards-v1'].map(k => `localStorage.removeItem('${k}');`).join('');
 const END = `scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'})`;
+// Goes to the end and stays there: late content (a lazy list, an image) can still make the page taller after the first jump.
+async function toEnd(c) {
+  for (let last = -1, same = 0, i = 0; same < 3 && i < 60; i++) {
+    const h = await c.evaluate(`(()=>{${END};return document.documentElement.scrollHeight})()`);
+    same = h === last ? same + 1 : 0; last = h;
+    await c.pause(100);
+  }
+}
 const height = c => c.evaluate(`document.querySelector('.signoff-reveal').getBoundingClientRect().height`);
 
 async function open(c, page) {
@@ -32,7 +40,6 @@ async function pull(c, by, then = height, from = {x: 187, y: 560}) {
   await touch('touchStart', from.y);
   for (let d = 10; Math.abs(d) <= Math.abs(by); d += 10) await touch('touchMove', from.y - Math.sign(by) * d);
   const seen = await then(c);
-  if (process.env.SHOTS) await c.shot(`${process.env.SHOTS}/${await c.evaluate('location.hash.slice(1)')}-${Date.now()}.png`);
   await touch('touchEnd');
   return seen;
 }
@@ -54,9 +61,9 @@ for (const [name, setup] of [['busy', BUSY_SETUP], ['empty', BUSY_SETUP + EMPTY]
       await touchOn(c);
       for (const page of PAGES) {
         await open(c, page);
+        await toEnd(c);
         const doc = await c.evaluate(`document.documentElement.scrollHeight`);
         assert.equal(await height(c), 0, page + ': closed at first');
-        await c.evaluate(END);
         const composer = await c.evaluate(`document.querySelector('.chat-composer-area')?.getBoundingClientRect().top`);
         const s = await pull(c, 400, seen);
         assertSeen(s, page);
@@ -74,17 +81,44 @@ test('a pull to the end, a short pull and a sideways swipe show nothing', {timeo
     await open(c, 'overview');
     assert.ok(await c.evaluate(`document.documentElement.scrollHeight>innerHeight+300`), 'a long page');
     assert.equal(await pull(c, 200), 0, 'not at the end');
-    await c.evaluate(END);
+    await c.evaluate(`scrollTo({top:document.documentElement.scrollHeight-innerHeight-60,behavior:'instant'})`);
+    assert.equal(await pull(c, 400), 0, 'a drag that reaches the end and goes on');
+    await c.pause(400);
+    await toEnd(c);
     assert.equal(await pull(c, 40), 0, 'a short pull');
     assert.equal(await pull(c, -200), 0, 'back up');
-    await c.evaluate(END);
+    await toEnd(c);
     const touch = (type, x, y) => c.page('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y}]});
     await touch('touchStart', 300, 560);
     for (let x = 290; x >= 200; x -= 10) await touch('touchMove', x, 558);
     for (let y = 540; y >= 160; y -= 20) await touch('touchMove', 200, y);
     assert.equal(await height(c), 0, 'a swipe that began sideways');
     await touch('touchEnd');
+    // Tilted a little upward at first, on the assistant's row of examples: the row's own swipe, not a pull.
+    await open(c, 'advisor');
+    const chips = await c.evaluate(`(()=>{const r=document.querySelector('.chat-prompts').getBoundingClientRect();return r.top+r.height/2})()`);
+    await c.evaluate(`window.__stopped=0;addEventListener('touchmove',e=>{if(e.defaultPrevented)window.__stopped++})`);
+    await touch('touchStart', 300, chips);
+    await touch('touchMove', 300, chips - 2);
+    for (let x = 290; x >= 120; x -= 10) await touch('touchMove', x, chips - 3);
+    assert.deepEqual([await height(c), await c.evaluate('window.__stopped')], [0, 0], 'a tilted swipe on a row');
+    await touch('touchEnd');
   }, {dir: buildDir, init: INIT + BUSY_SETUP});
+});
+
+test('desktop: a flick that runs into the end shows nothing, and a clicked filter does not block a pull', {timeout: 90000, skip}, async () => {
+  await withPhone(async c => {
+    await open(c, 'overview');
+    // Synthetic events with set times: what counts is that a flick has no pause, whatever this machine's speed.
+    const flick = (from, gap) => c.evaluate(`(()=>{let t=performance.now()+${from};for(let i=0;i<12;i++){const e=new WheelEvent('wheel',{deltaY:60,bubbles:true});Object.defineProperty(e,'timeStamp',{value:t+=${gap}});document.querySelector('.app-content').dispatchEvent(e);if(i===3)${END}}return document.querySelector('.signoff-reveal').getBoundingClientRect().height})()`);
+    await c.evaluate(`scrollTo({top:0,behavior:'instant'})`);
+    assert.ok(await c.evaluate(`document.documentElement.scrollHeight>innerHeight+100`), 'a long page');
+    assert.equal(await flick(1000, 16), 0, 'the rest of the flick');
+    assert.ok(await flick(5000, 16) > 40, 'a new one from the end');
+    await open(c, 'offers');
+    await c.evaluate(`(()=>{const i=document.createElement('input');i.type='checkbox';document.querySelector('.app-content').append(i);i.focus();${END}})()`);
+    assert.ok(await flick(9000, 16) > 40, 'a focused checkbox');
+  }, {dir: buildDir, viewport: DESKTOP, mobile: false, init: INIT + BUSY_SETUP});
 });
 
 test('the assistant: it comes after the last message of a long conversation, and the composer stays put', {timeout: 90000, skip}, async () => {
@@ -122,10 +156,10 @@ test('typing or an open drawer keeps it closed, and a page change resets it', {t
     await touchOn(c);
     await open(c, 'credits');
     await c.evaluate(`document.querySelector('.credit-filters input').focus({preventScroll:true})`);
-    await c.evaluate(END);
+    await toEnd(c);
     assert.equal(await pull(c, 400), 0, 'a focused field');
     await open(c, 'wallet');
-    await c.evaluate(END);
+    await toEnd(c);
     assert.ok(await pull(c, 400) > 40);
     await c.evaluate(`location.hash='overview'`);
     await c.until(`document.querySelector('.app-content.page-overview')`, 'overview');
@@ -133,7 +167,7 @@ test('typing or an open drawer keeps it closed, and a page change resets it', {t
     await c.tap('.mobile-tabbar button:last-child');
     await c.until(`document.querySelector('.ant-drawer-open')`, 'the More drawer');
     await c.settle();
-    await c.evaluate(END);
+    await toEnd(c);
     assert.equal(await pull(c, 400, height, {x: 187, y: 700}), 0, 'an open drawer');
     assert.equal(await pull(c, 90, height, {x: 187, y: 120}), 0, 'its mask');
   }, {dir: buildDir, init: INIT + BUSY_SETUP});
@@ -144,8 +178,10 @@ test('desktop: the wheel opens it on every page and scrolling up closes it', {ti
     const wheel = deltaY => c.page('Input.dispatchMouseEvent', {type: 'mouseWheel', x: 700, y: 500, deltaX: 0, deltaY});
     for (const page of PAGES) {
       await open(c, page);
-      await c.evaluate(END);
-      for (let i = 0; i < 8; i++) await wheel(60);
+      await toEnd(c);
+      await c.pause(300); // longer than the pause that starts a new gesture
+      await wheel(480);
+      await c.until(`document.querySelector('.signoff-reveal').getBoundingClientRect().height>40`, page + ': opens', 1400);
       assertSeen(await seen(c), page);
       await wheel(-60);
       await c.until(`document.querySelector('.signoff-reveal').getBoundingClientRect().height===0`, page + ': closes', 1400);

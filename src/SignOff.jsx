@@ -22,7 +22,7 @@ export default function SignOff({scroller}){
  const wrap=useRef(null);
  useEffect(()=>{
   const el=wrap.current,inner=el.firstChild,root=document.documentElement;
-  let raw=0,shown=0,touchY=null,touchX=0,engagedAt=null,idle=0,hold=0;
+  let raw=0,shown=0,touchY=null,touchX=0,engagedAt=null,slack=0,idle=0,hold=0,lastWheel=-Infinity,armed=false;
   const box=()=>scroller?.current||null;
   const atEnd=()=>{const b=box();return b?b.scrollTop+b.clientHeight>=b.scrollHeight-shown-2:innerHeight+scrollY>=root.scrollHeight-shown-2;};
   const show=px=>{
@@ -44,7 +44,7 @@ export default function SignOff({scroller}){
   // A row that scrolls sideways does count: only an up-and-down pull gets this far.
   const elsewhere=t=>{
    if(document.body.style.overflow==='hidden'||!(t instanceof Element))return true;
-   if(document.activeElement?.matches('input,textarea,[contenteditable="true"]'))return true;
+   if(document.activeElement?.matches('input:not([type=radio],[type=checkbox]),textarea,[contenteditable="true"]'))return true;
    if(t.closest('.ant-modal-wrap,.ant-drawer,.ant-select-dropdown,.ant-dropdown,.ant-popover,.capy-companion'))return true;
    for(let n=t;n&&n!==document.body&&n!==root&&n!==box();n=n.parentElement){
     const st=getComputedStyle(n);
@@ -52,12 +52,19 @@ export default function SignOff({scroller}){
    }
    return false;
   };
-  const onTouchStart=e=>{engagedAt=null;touchY=elsewhere(e.target)?null:e.touches[0].clientY;touchX=e.touches[0].clientX;};
+  // On a row that scrolls sideways, wait until the finger clearly moves up, so a swipe that starts a little tilted still
+  // scrolls the row. Anywhere else the first move decides, because iOS only lets the first move stop its own bounce.
+  const onRow=t=>{for(let n=t;n&&n!==document.body;n=n.parentElement)if(n.scrollWidth>n.clientWidth+1&&/auto|scroll/.test(getComputedStyle(n).overflowX))return true;return false;};
+  // A pull has to start at the end: a scroll that arrives there and goes on is still an ordinary scroll.
+  const onTouchStart=e=>{
+   engagedAt=null;touchX=e.touches[0].clientX;
+   touchY=!atEnd()||elsewhere(e.target)?null:e.touches[0].clientY;slack=touchY!=null&&onRow(e.target)?10:0;
+  };
   const onTouchMove=e=>{
    if(touchY==null)return;const y=e.touches[0].clientY,dx=Math.abs(e.touches[0].clientX-touchX);
    if(engagedAt==null){
     if(dx>8&&dx>Math.abs(y-touchY)){touchY=null;return;} // a sideways swipe stays one until the finger lifts
-    if(y<touchY&&touchY-y>dx&&atEnd())engagedAt=y;else return;
+    if(touchY-y>slack&&touchY-y>dx&&atEnd())engagedAt=y;else return;
    }
    if(y>engagedAt&&!shown){engagedAt=null;touchY=y;return;} // reversed before opening: give the page back
    if(e.cancelable)e.preventDefault(); // our own resistance replaces the browser's bounce here
@@ -66,7 +73,10 @@ export default function SignOff({scroller}){
   const onTouchEnd=()=>{if(engagedAt!=null)release();touchY=engagedAt=null;};
   const onWheel=e=>{
    const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
-   if(!shown&&!raw&&(dy<=Math.abs(e.deltaX)||!atEnd()||elsewhere(e.target)))return;
+   // The same for the wheel: what is left of a trackpad flick comes without a pause and never arms it.
+   if(e.timeStamp-lastWheel>200)armed=atEnd();
+   lastWheel=e.timeStamp;
+   if(!shown&&!raw&&(!armed||dy<=Math.abs(e.deltaX)||!atEnd()||elsewhere(e.target)))return;
    if(dy<0){clearTimeout(idle);clearTimeout(hold);close();return;} // scrolling back up closes it at once
    pull(dy);clearTimeout(idle);idle=setTimeout(release,160);
   };
