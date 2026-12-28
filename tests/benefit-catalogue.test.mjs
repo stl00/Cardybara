@@ -109,9 +109,11 @@ test('a filter with no matching word is not presented as the matches, and points
  assert.ok(r.possiblyRelated.cards.some(c=>c.items.some(x=>x.id==='chase-us-sapphire-reserve.global-entry')));
 });
 
-test('a judge that rejects the matches does not hide what the words found outside the filter',async()=>{
- const r=await runWalletToolAsync(call({query:'Global Entry',category:'lounge'}),{cards,events:[],day,judge:{question:'Global Entry',maxCalls:2,used:0,complete:async()=>'{"answers":[]}'}});
- assert.deepEqual(r.rules,[]);assert.equal(r.unknownSubject,undefined);assert.ok(r.possiblyRelated.cards.length);
+test('when the judge rejects the matches it reads what the words found outside the filter, and only a yes keeps that',async()=>{
+ const run=replies=>{let asked=0;const judge={question:'Global Entry',maxCalls:2,used:0,complete:async()=>replies[asked++]};return runWalletToolAsync(call({query:'Global Entry',category:'lounge'}),{cards,events:[],day,judge}).then(r=>({r,asked}));};
+ const kept=await run(['{"answers":[]}','{"answers":[1]}']);
+ assert.equal(kept.asked,2);assert.deepEqual(kept.r.rules,[]);assert.equal(kept.r.unknownSubject,undefined);assert.ok(kept.r.possiblyRelated.cards.length);
+ const none=await run(['{"answers":[]}','{"answers":[]}']);assert.ok(none.r.unknownSubject);assert.equal(none.r.possiblyRelated,undefined);
 });
 
 test('one turn: list first, then read one rule in full',async()=>{

@@ -11,7 +11,7 @@ import {valuationFor,resolvePointValue} from './pointValues.js';
 import {cardProgramme,poolingRules,poolingExplanation,pointsReach} from './pointsPooling.js';
 import {redemptionOptions,heldProductIdsOf} from './redemptionOptions.js';
 import {FIXED_REDEMPTION_PROGRAMMES} from './fixedRedemptions.js';
-import {gatedJudge} from './benefitAnswerJudge.js';
+import {gatedJudge,judgeTopRules} from './benefitAnswerJudge.js';
 import {biltHousingPoints} from './biltHousing.js';
 const BILT_HOUSING_PRODUCTS=['bilt-us-bilt-blue-card','bilt-us-bilt-obsidian-card','bilt-us-bilt-palladium-card'];
 export const agentTools=[
@@ -330,12 +330,13 @@ const CATALOGUE_NOTE='Every match is listed, by card. Name every card here that 
 const COUNTS_NOTE='Too many matches to list, so each card has only its count. Name the cards, say the list is by count only, and offer to narrow by use or card.';
 const FILTER_ONLY_NOTE='No word of the query matched here: this is everything under the scenarioId or category you chose, and may not be about the question. Use only what answers it, look in possiblyRelated and suggestions, and never present this list as the matches. Never show an id.';
 const RELATED_NOTE='These matched the words but not the scenarioId or category you chose. Use only those that answer the question, and leave out the rest.';
-function catalogueLayers(found,args,cards,{day,language}){
+function catalogueLayers(found,args,cards,{day,language,sink}){
  const matches=found.matches||[],all=matches.length>FULL_RULES;
  let related=[];
  if((args.scenarioId||args.category)&&!args.cardName){
   const seen=new Set([...(all?matches:[]),...found.rules].map(r=>r.id)),wide=searchBenefitKnowledge(args.query,cards,day,{...args,scenarioId:undefined,category:undefined});
   related=(wide.matches||[]).filter(r=>r.retrieval.strong&&!seen.has(r.id));
+  if(sink)sink.related=related;
  }
  const out=benefitCatalogue({matches:all?matches:null,related},cards,{language,...(all?{}:{budget:CATALOGUE_CHARS/2})});
  if(out.catalogue)out.catalogue.note=!found.wordMatches?FILTER_ONLY_NOTE:out.catalogue.level==='counts'?COUNTS_NOTE:CATALOGUE_NOTE;
@@ -360,8 +361,13 @@ export async function runWalletToolAsync(call,ctx){
   let asked=false;
   const out=await gatedJudge(judge.question||call.function&&JSON.parse(call.function.arguments||'{}').query,found.rules,async m=>{asked=true;return judge.complete(m);});
   if(asked)judge.used=(judge.used||0)+1;
-  // The judge read only the matches, so its no does not cover what the same words found outside the filter (#1529).
-  if(out.judged&&out.rules.length===0&&result.possiblyRelated)return {...result,totalMatches:0,truncated:false,rules:[],catalogue:undefined,suggestions:undefined,possiblyRelated:{...result.possiblyRelated,note:RELATED_NOTE+' Nothing inside the filter answers the question; if nothing here does either, say none of their cards lists a benefit for it.'}};
+  // The judge read only the matches, so its no does not cover what the same words found outside the filter (#1529): it reads
+  // those too, within the same cap, and only a clear yes keeps them.
+  if(out.judged&&out.rules.length===0&&sink.related?.length&&(judge.used||0)<(judge.maxCalls??2)){
+   judge.used=(judge.used||0)+1;
+   const other=await judgeTopRules(judge.question||JSON.parse(call.function.arguments).query,sink.related,judge.complete);
+   if(other.judged&&other.answers)return {...result,totalMatches:0,truncated:false,rules:[],catalogue:undefined,suggestions:undefined};
+  }
   if(out.judged&&out.rules.length===0)return {...result,totalMatches:0,truncated:false,rules:[],suggestions:undefined,catalogue:undefined,possiblyRelated:undefined,unknownSubject:{named:String(judge.question||'').slice(0,120),note:noSubjectNote(JSON.parse(call.function.arguments))}};
  }catch(error){if(error?.name==='AbortError'||ctx.signal?.aborted)throw error;}
  return result;
@@ -560,7 +566,7 @@ function runTool(call,ctx,sink){
    if(found.unknownSubject)return {...empty,unknownSubject:{named:found.unknownSubject.named,note:noSubjectNote(args)}};
    if(!found.rules.length&&protectionSearch(args))return {...empty,notFoundNote:NO_PROTECTION_RECORD};
    // No rule, or rules kept only by the filters with no word of the query in them: suggest where the query does match.
-   const layers=catalogueLayers(found,args,selected,{day,language}),full=layers.catalogue?args.cardName?found.rules.slice(0,NAMED_CARD_RULES):[]:found.rules;
+   const layers=catalogueLayers(found,args,selected,{day,language,sink}),full=layers.catalogue?args.cardName?found.rules.slice(0,NAMED_CARD_RULES):[]:found.rules;
    return {coverage:'Public eligibility does not confirm enrollment; not an exhaustive benefit inventory.',asOf:day,scope,matchedCards:selected.map(c=>c.name),totalMatches:found.total,truncated:false,retrievalMethod:found.method,rules:full.map(r=>publicRule(r,selected,language)),...layers,...ambiguousCardName(args,selected),...(found.wordMatches?{}:{suggestions:suggestScenarios(args,selected,day)})};
   }
   const products=new Set(selected.map(c=>matchCardProduct(c).product?.id).filter(Boolean));
