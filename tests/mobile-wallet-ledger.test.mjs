@@ -56,7 +56,8 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
       assert.ok(!text.toLowerCase().includes(HINT[lang].toLowerCase()), `${lang}: no always-on fee-date caveat (#1033)`);
       assert.equal((await c.evaluate(`document.querySelectorAll('.wallet-ledger-row .info-tip').length`)), 1, `${lang}: only the undated card has the ⓘ`);
       await c.tap('.wallet-ledger-row .info-tip');
-      await c.until(`document.querySelector('.info-tip-content')?.innerText.toLowerCase().includes(${JSON.stringify(HINT[lang].toLowerCase())})`, 'the fee-date hint behind the ⓘ');
+      // The row's own popover: the pointer left on the Ledger button can also hover the drawer title's tooltip open.
+      await c.until(`document.querySelector('.ant-popover .info-tip-content')?.innerText.toLowerCase().includes(${JSON.stringify(HINT[lang].toLowerCase())})`, 'the fee-date hint behind the ⓘ');
       await c.settle();
       assert.deepEqual((await c.audit()).overflow, [], `${lang}: the open ⓘ stays in the viewport`);
       await c.tap('.wallet-ledger-row .info-tip');
