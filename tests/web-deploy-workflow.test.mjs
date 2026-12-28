@@ -28,6 +28,7 @@ function jobs(text) {
   return out;
 }
 const all = jobs(workflow);
+const MAIN_PUSH = "github.event_name == 'push' && github.ref == 'refs/heads/main'";
 
 function stepScript(job, name) {
   const step = job.text.split(/^ {6}- /m).find(s => s.startsWith(`name: ${name}\n`));
@@ -68,7 +69,8 @@ test('no workflow has an unquoted one-line run command that YAML reads as a mapp
 test('production deploy needs the build and the web checks and runs only for main pushes', () => {
   const p = all.production;
   assert.deepEqual([...p.needs].sort(), ['build', 'holdout', 'web-tests']);
-  assert.equal(p.if, "github.event_name == 'push' && github.ref == 'refs/heads/main'");
+  // The pin only narrows which main push may deploy (scripts/web-rollback.mjs, #1522).
+  assert.equal(p.if, `${MAIN_PUSH} && (vars.WEB_DEPLOY_PIN == '' || vars.WEB_DEPLOY_PIN == github.sha)`);
   assert.ok(all['web-tests'].text.includes('npm run test:web'));
   assert.ok(all.build.text.includes('npm run build:web') && all.build.text.includes('npm run check:web'));
   assert.ok(!/continue-on-error/.test(workflow));
@@ -113,7 +115,7 @@ test('production needs the held-out eval job of the same run, on main pushes onl
   const h = all.holdout;
   assert.ok(h, 'holdout job');
   assert.ok(all.production.needs.includes('holdout'));
-  assert.equal(h.if, all.production.if);
+  assert.equal(h.if, MAIN_PUSH);
   assert.ok(h.text.includes('run: node scripts/eval-holdout.mjs --web'));
   assert.match(h.text, /permissions:\n {6}contents: read\n/);
   assert.ok(!/secrets\.|environment:|continue-on-error/.test(h.text));
@@ -218,5 +220,7 @@ test('docs/RELEASE.md says how to roll back', () => {
   const doc = readFileSync(new URL('../docs/RELEASE.md', import.meta.url), 'utf8');
   assert.match(doc, /Web rollback/);
   assert.match(doc, /previous green commit/);
+  assert.match(doc, /node scripts\/web-rollback\.mjs rollback/);
+  assert.match(doc, /WEB_DEPLOY_PIN/);
   assert.match(doc, /fixed forward/);
 });
