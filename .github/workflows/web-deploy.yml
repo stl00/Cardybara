@@ -135,8 +135,9 @@ jobs:
           echo "Web preview for ${HEAD_SHA:0:7}: https://pr-${PR_NUMBER}.cardybara-app.pages.dev" >> "$GITHUB_STEP_SUMMARY"
   production:
     name: Deploy production
-    # Runs only when the build, the web tests and the held-out assistant eval of this same commit passed.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Runs only when the build, the web tests and the held-out assistant eval of this same commit passed. After a
+    # rollback the repository variable WEB_DEPLOY_PIN holds the one commit that may deploy (scripts/web-rollback.mjs).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && (vars.WEB_DEPLOY_PIN == '' || vars.WEB_DEPLOY_PIN == github.sha)
     needs: [build, web-tests, holdout]
     runs-on: ubuntu-24.04
     timeout-minutes: 10

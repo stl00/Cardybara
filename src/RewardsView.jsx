@@ -145,7 +145,7 @@ export function ProgrammePanel({programme,accounts,cards,count,hidden}){
   <div><Text type="secondary">{t('试算积分')}</Text><br/><NumberInput aria-label={t('试算积分')} min={0} precision={0} max={1000000000} step={1000} value={manual} placeholder={hidden||!reading?.usable?t('输入积分数'):whole(reading.amount)} onChange={v=>setManual(v??null)} style={{width:180}}/></div>
   {rule&&MANUAL_BALANCE_PROGRAMMES.includes(rule.programmeId)?<ManualBalance rule={rule} cards={cards} hidden={hidden}/>:null}
  </Flex>
- <Space orientation="vertical" size={4} style={{width:'100%',marginBottom:16}}>
+ <Flex wrap className="programme-notes" style={{marginBottom:16}}>
   {!readings.length&&!manualOnly(programme.bank)?<Note text={t('尚未读取这个计划的积分')} tip={t('刷新对应银行后会显示读数；也可以先输入积分数试算。')}/>:null}
   {rule?<Note text={t('积分池规则')} tip={<><div>{t(rule.summary)}</div><ul style={{margin:0,paddingInlineStart:18}}>{rule.caveats.map(c=><li key={c.id}>{t(c.summary)}</li>)}</ul></>}/>:readings.length>1?<Note text={t('分别列出，不合计')} tip={t('多张卡的读数分别列出；共用积分池未确认，不合计。')}/>:null}
   {reach&&!reach.ownTransfer&&reach.via.length?<Note text={t('经其他卡转出')} tip={t('这张卡本身没有转点伙伴；按积分池规则，经 {0} 转出。',[reach.via.map(c=>c.name).join(' / ')])}/>:null}
@@ -156,7 +156,7 @@ export function ProgrammePanel({programme,accounts,cards,count,hidden}){
   {programme.id==='programme.bilt-rewards'?<Note type="warning" text={t('Bilt 的最低转点数看会员等级')} tip={t('Blue 等级会员每次最少转2,000点，Silver 及以上最少1,000点，都按1,000点递增。会员等级未核实，试算只按1,000点递增计算。Bilt 卡只能手动添加，不读取积分余额，可以输入积分数试算。')}/>:null}
   {programme.id.includes('ultimate')?<Note type="warning" text={t('Chase 没有逐项公布比例')} tip={t('Sapphire Preferred 页面只说多数伙伴1:1，没有逐项列明，因此这些伙伴不计算结果。World of Hyatt 的4:3只有 Sapphire Preferred 和 Ink Business Preferred 页面写明。')}/>:null}
   <Note type="warning" text={t('转点通常不可撤销')} tip={t('转点通常不可撤销，到账后积分不能退回。')}/>
- </Space>
+ </Flex>
  <BestOption programme={programme} points={points} rows={rows} heldProductIds={held} hidden={hidden&&manual==null}/>
  <Space orientation="vertical" size="large" style={{width:"100%"}}>
   {airlines.length?<div><Paragraph strong style={{marginBottom:8}}>{t('航空伙伴')}</Paragraph><PartnerTable rows={airlines} points={points} hidden={hidden&&manual==null}/></div>:null}
