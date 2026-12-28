@@ -26,7 +26,9 @@ Look things up instead of guessing: `npx -y @ant-design/cli design.md` (design l
 
 ## Components
 - Use the library's component before writing one. In the assistant: `Welcome`, `Bubble`, `Prompts` and `Sender` from Ant Design X.
-- Exception: the chat history list is our own. X's `Conversations` (2.10) renders plain `li` items that a keyboard cannot focus.
+- Exception: the chat history list is our own (`src/ChatHistory.jsx`), with the look of X's `Conversations`, whose 2.10 `li` items a keyboard cannot focus.
+- The assistant follows what people know from ChatGPT and Claude (#1546): on a phone one header row (history, brand and model, new chat) in place of the app header, a composer of one line that grows, history from the left with one line per chat, and deleting behind ⋯ with a confirm. **(tested)**
+- Example questions come from `src/promptSuggestions.js`: only what a rule on record can answer for the cards in the wallet, shown in full, because the text is what gets sent.
 
 ## Before opening a PR
 Look at screenshots of every changed page at 375 px in zh-CN **and** English, with a full wallet, and ask of each row: is it said elsewhere, and does it need its own row?

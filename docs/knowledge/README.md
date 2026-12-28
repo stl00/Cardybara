@@ -155,3 +155,5 @@ inspectRuleRequirements只是解释已知部分条件：缺失为unknown，已�
 2026-11-04：MR US、MR HK、UR 的转点比例、门槛和时间已按官方页面核对，见 [TRANSFER_COVERAGE.md](TRANSFER_COVERAGE.md)。转点改为每个计划和伙伴一条记录（`rule.programme.*`），用 productIds 列出适用卡；旧的逐卡记录新增 `withdrawn` 修订后退出当前查询，历史查询仍可见。
 
 2026-11-04：美国常见卡片按批次录入，见 [US_CARD_COVERAGE.md](US_CARD_COVERAGE.md)。批次资料在 `card-batches/`，每条事实带发卡行原文；`scripts/curate-card-batch.py --pages` 会逐条核对原文确实出现在保存的官方页面里。
+
+2026-12-28：2.0 顾问（#1530）读过的教程页和发卡行条款页、各自产出多少，以及哪些网站没有读和原因，见 [ADVISOR_CORPUS.md](ADVISOR_CORPUS.md)。`sources.json` 里新增的 `community` 来源只登记标题、链接和核对日期，不支撑任何已发布规则。

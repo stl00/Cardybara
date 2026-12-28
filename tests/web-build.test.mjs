@@ -55,6 +55,42 @@ test('the service worker precaches the shell, skips other origins and the seed, 
   assert.notEqual(serviceWorkerSource(['/'], 'abc'), serviceWorkerSource(['/'], 'abd'));
 });
 
+// #1556: seconds after a deploy, an edge answered the new script's address with the page and 200.
+test('the service worker installs a complete set of files or nothing, and never keeps a page under a file name', async () => {
+  const ENTRY = '/assets/a.js', PAGE = `<script type="module" src="${ENTRY}"></script>`;
+  const answer = (body, type, status = 200) => { const r = new Response(body, {status, headers: {'content-type': type}}); Object.defineProperty(r, 'type', {value: 'basic'}); return r; };
+  const good = {'/': () => answer(PAGE, 'text/html; charset=utf-8'), [ENTRY]: () => answer('js', 'application/javascript')};
+  async function worker(answers) {
+    const handlers = {}, store = new Map(), asked = [];
+    let opened = 0, skipped = 0;
+    const self = {location: {origin: 'https://wallet.example'}, addEventListener: (t, f) => { handlers[t] = f; }, skipWaiting: async () => { skipped++; }, clients: {claim() {}}};
+    const key = k => (typeof k === 'string' ? k : new URL(k.url).pathname);
+    const caches = {open: async () => { opened++; return {match: async k => store.get(key(k)), put: async (k, r) => { store.set(key(k), r); }}; }};
+    const get = async (r, init) => { asked.push(init?.cache); return answers[key(r)](); };
+    new Function('self', 'caches', 'importScripts', 'fetch', serviceWorkerSource(['/', ENTRY], 'abc', ENTRY))(self, caches, () => {}, get);
+    const event = (type, e = {}) => { let p; handlers[type]({...e, waitUntil: x => { p = x; }, respondWith: x => { p = x; }}); return p; };
+    return {event, store, asked, state: () => ({opened, skipped})};
+  }
+  const ok = await worker(good);
+  await ok.event('install');
+  assert.deepEqual([...ok.store.keys()].sort(), ['/', ENTRY]);
+  assert.equal(await ok.store.get('/').text(), PAGE, 'the page is stored unread');
+  assert.deepEqual(ok.asked, ['no-cache', 'no-cache']);
+  assert.equal(ok.state().skipped, 1);
+  for (const [why, bad] of Object.entries({
+    'a script answered with the page': {[ENTRY]: good['/']},
+    'a missing script': {[ENTRY]: () => answer('', 'text/plain', 404)},
+    'the page of another build': {'/': () => answer('<script type="module" src="/assets/old.js"></script>', 'text/html')},
+  })) {
+    const w = await worker({...good, ...bad});
+    await assert.rejects(w.event('install'), Error, why);
+    assert.deepEqual(w.state(), {opened: 0, skipped: 0}, why + ': no cache is made and the old worker stays');
+  }
+  const later = await worker({'/assets/lazy.js': good['/'], '/brand/x.svg': () => answer('<svg/>', 'image/svg+xml')});
+  for (const path of ['/assets/lazy.js', '/brand/x.svg']) await later.event('fetch', {request: {method: 'GET', url: 'https://wallet.example' + path, mode: 'cors'}});
+  assert.deepEqual([...later.store.keys()], ['/brand/x.svg']);
+});
+
 test('the cache version changes when only index.html changes', () => {
   const dir = mkdtempSync(join(tmpdir(), 'sw-version-'));
   mkdirSync(join(dir, 'assets'));
@@ -126,6 +162,7 @@ function folder(edit = () => {}) {
     'push-worker.js': 'self.addEventListener("push",function(){});',
     '_headers': webHeaders('https://gateway.example'),
   };
+  files['404.html'] = files['index.html'];
   edit(files);
   for (const [name, body] of Object.entries(files)) {
     if (body === null) continue;
@@ -152,6 +189,12 @@ test('the audit fails on a missing manifest, service worker, icon or headers', (
   assert.match(problems(f => { f['sw.js'] = serviceWorkerSource(['/', '/assets/gone.js'], 'x'); }).join(), /gone\.js/);
   assert.match(problems(f => { f['sw.js'] = serviceWorkerSource(['/assets/a.js'], 'x'); }).join(), /does not cache \//);
   assert.match(problems(f => { f['sw.js'] = serviceWorkerSource(['/', '/index.html', '/assets/a.js'], 'x'); }).join(), /caches \/index\.html, which Pages redirects/);
+});
+
+test('the audit fails without the 404 page, and when a wrong answer could be kept for good (#1556)', () => {
+  assert.match(problems(f => { f['404.html'] = null; }).join(), /missing 404\.html/);
+  assert.match(problems(f => { f['404.html'] = 'x'; }).join(), /404\.html is not the page/);
+  assert.match(problems(f => { f._headers += '/assets/*\n  Cache-Control: max-age=31536000, immutable\n'; }).join(), /immutable/);
 });
 
 test('the audit fails when the service worker imports a script that is not shipped', () => {

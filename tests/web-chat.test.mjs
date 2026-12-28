@@ -254,11 +254,20 @@ test('the assistant chat survives a reload, continues, and History opens and del
       // History: one conversation, titled by its first question; a new chat starts empty and is kept apart.
       await c.tap('.chat-history-open');
       await c.until(`document.querySelectorAll('.chat-history-item').length===1 && document.querySelector('.chat-history-item').innerText.includes(${JSON.stringify(QUESTION)})`, 'the history list');
-      await c.tap('.ant-drawer-close');
+      const side = await c.evaluate(`(()=>{const r=e=>e.getBoundingClientRect();const d=r(document.querySelector('.chat-history .ant-drawer-section')),row=r(document.querySelector('.chat-history-item'));return {left:d.left,right:d.right,row:row.height,current:document.querySelector('.chat-history-pick').getAttribute('aria-current'),group:document.querySelector('.chat-side-group').innerText}})()`);
+      assert.ok(side.left <= 0 && side.right < PHONE.width, 'the history comes from the left and leaves the chat visible');
+      assert.ok(side.row <= 48, `one line per chat (${side.row}px)`);
+      assert.equal(side.current, 'true', 'the open chat is marked');
+      assert.equal(side.group, 'Today');
+      await c.tap('.chat-history-close');
       await c.until(`!document.querySelector('.ant-drawer-open')`, 'the history to close');
       await c.settle();
-      await c.tap('.chat-new');
+      await c.tap('.chat-history-open');
+      await c.until(`document.querySelector('.chat-side-new')`, 'New chat in the history');
+      await c.tap('.chat-side-new');
       await c.until(`document.querySelectorAll('.chat-bubble').length===0`, 'an empty new chat');
+      await c.until(`!document.querySelector('.ant-drawer-open') && document.activeElement?.matches('.chat-history-open')`, 'the history button to take the focus back');
+      assert.notEqual(await c.evaluate(`getComputedStyle(document.querySelector('.mobile-tabbar')).display`), 'none', 'the tab bar stays');
       await c.tap('.chat-history-open');
       await c.until(`document.querySelectorAll('.chat-history-item').length===1`, 'the first chat still listed');
       // Open it again from the list.
@@ -266,8 +275,13 @@ test('the assistant chat survives a reload, continues, and History opens and del
       await c.until(`document.querySelectorAll('.chat-bubble').length===4`, 'the opened chat');
       // Delete the one chat, then the history is empty and the chat on screen is cleared.
       await c.tap('.chat-history-open');
-      await c.until(`document.querySelector('.chat-history-remove')`, 'the delete button');
+      await c.until(`document.querySelector('.chat-history-more')`, 'the row menu');
+      await c.tap('.chat-history-more');
+      await c.until(`document.querySelector('.chat-history-remove')`, 'the delete item');
       await c.tap('.chat-history-remove');
+      await c.until(`document.querySelector('.chat-delete-ok')`, 'the confirmation');
+      assert.equal(await c.evaluate(`document.querySelectorAll('.chat-history-item').length`), 1, 'nothing is deleted before the confirmation');
+      await c.tap('.chat-delete-ok');
       await c.until(`!document.querySelector('.chat-history-item')`, 'an empty list');
       await c.until(`document.querySelectorAll('.chat-bubble').length===0`, 'the cleared chat');
       assert.deepEqual(c.errors, []);
@@ -277,4 +291,46 @@ test('the assistant chat survives a reload, continues, and History opens and del
       init: `localStorage.setItem('cardybara-language','en-US');localStorage.setItem(${JSON.stringify(GUIDE_KEY)},'1');`,
     });
   } finally { await gateway.close(); }
+});
+
+// #1546: at 1200 px and wider the history is a panel beside the chat; below that, and while there is no chat, it is the drawer.
+test('on a wide screen the history is a panel that collapses, and the empty history closes', {timeout: 150000, skip}, async () => {
+  const at = Date.now(), chat = i => ({schema: 1, id: 'conversation-' + i, title: 'Synthetic ' + i, createdAt: at - i, updatedAt: at - i, history: [], memory: {}, turns: [{seq: 0, role: 'user', content: 'Synthetic ' + i}, {seq: 1, role: 'assistant', content: 'Answer ' + i, tools: []}]});
+  const seed = `(async()=>{const db=await new Promise((res,rej)=>{const r=indexedDB.open('cardybara-chats',1);r.onupgradeneeded=()=>r.result.createObjectStore('conversations',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});await new Promise(res=>{const tx=db.transaction('conversations','readwrite');for(const c of ${JSON.stringify([chat(1), chat(2)])})tx.objectStore('conversations').put(c);tx.oncomplete=res});db.close();return true})()`;
+  const size = (c, width) => c.page('Emulation.setDeviceMetricsOverride', {width, height: 800, deviceScaleFactor: 1, mobile: false});
+  const drawer = `document.querySelector('.chat-history.ant-drawer-open')`, panel = `document.querySelector('.chat-panel')`;
+  await withPhone(async c => {
+    await c.goto('/#advisor');
+    await c.until(`document.querySelector('.chat-history-open')`, 'the history button');
+    // Nothing saved: the drawer opens and its own button closes it.
+    await c.tap('.chat-history-open');
+    await c.until(drawer, 'the empty drawer');
+    await c.tap('.chat-history .chat-history-close');
+    await c.until(`!${drawer}`, 'the empty drawer to close');
+    await c.evaluate(seed);
+    await c.evaluate('location.reload()');
+    await c.until(`${panel} && document.querySelectorAll('.chat-panel .chat-history-item').length===2`, 'the panel with two chats');
+    await c.tap('.chat-panel .chat-history-close');
+    await c.until(`!${panel}`, 'the collapsed panel');
+    await c.tap('.chat-history-open');
+    await c.until(panel, 'the panel again');
+    // One pixel under the edge it is a drawer; growing hands over to the panel, and the drawer does not come back.
+    await size(c, 1199);
+    await c.until(`!${panel}`, 'no panel at 1199 px');
+    await c.tap('.chat-history-open');
+    await c.until(drawer, 'the drawer at 1199 px');
+    await size(c, 1200);
+    await c.until(`${panel} && !${drawer}`, 'the panel at 1200 px');
+    for (const left of [1, 0]) {
+      await c.settle();
+      await c.evaluate(`document.querySelector('.chat-panel .chat-history-more').click()`);
+      await c.until(`document.querySelector('.ant-dropdown:not(.ant-dropdown-hidden) .chat-history-remove')`, 'the row menu');
+      await c.tap('.ant-dropdown:not(.ant-dropdown-hidden) .chat-history-remove');
+      await c.until(`document.querySelector('.chat-delete-ok')`, 'the confirmation');
+      await c.tap('.chat-delete-ok');
+      await c.until(`document.querySelectorAll('.chat-panel .chat-history-item').length===${left} && !document.querySelector('.chat-delete-ok')`, left + ' chats left');
+    }
+    assert.equal(await c.evaluate(`!!${drawer}`), false, 'deleting the last chat opens no drawer');
+    assert.deepEqual(c.errors, []);
+  }, {viewport: {width: 1280, height: 800}, mobile: false, init: `localStorage.setItem('cardybara-language','en-US');localStorage.setItem(${JSON.stringify(GUIDE_KEY)},'1');`});
 });

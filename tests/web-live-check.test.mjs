@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {LIVE, TITLE, brokenBody, checkSite, decide, realErrors, report, visit} from '../scripts/web-live-check.mjs';
+import {TITLE, brokenBody, checkSite, decide, report, visit} from '../scripts/web-live-check.mjs';
 
 const NOW = Date.parse('2026-12-28T18:00:00Z');
 const broken = {state: 'broken', problems: ['overview: timed out waiting for the page to render']};
@@ -28,14 +28,9 @@ test('a Chrome that cannot run says nothing about the site; a page that hangs is
   assert.deepEqual(await during({until: async () => { throw Error('Runtime.evaluate: no answer in 30 s'); }}), {state: 'broken', problems: ['overview: Runtime.evaluate: no answer in 30 s']});
   assert.deepEqual(await during({page: async () => ({errorText: 'net::ERR_CONNECTION_REFUSED'})}), {state: 'broken', problems: ['overview: net::ERR_CONNECTION_REFUSED']});
   assert.deepEqual(await during({errors: ['exception: Error: boom']}), {state: 'broken', problems: ['exception: Error: boom']});
-});
-
-test("only Cloudflare's blocked analytics script is ignored", () => {
-  const rest = ` violates the following Content Security Policy directive: "script-src 'self'". The action has been blocked. (${LIVE}/#overview)`;
-  const beacon = "log: Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/v1'" + rest;
-  const other = "log: Loading the script 'https://example.com/x.js'" + rest;
-  const loaded = 'log: Failed to load resource: net::ERR_NAME_NOT_RESOLVED (https://static.cloudflareinsights.com/beacon.min.js/v1)';
-  assert.deepEqual(realErrors([beacon, other, loaded, 'exception: x']), [other, loaded, 'exception: x']);
+  // No browser error is excused, a third-party script blocked by the site's own policy included.
+  const blocked = "log: Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/v1' violates the following Content Security Policy directive";
+  assert.deepEqual(await during({errors: [blocked]}), {state: 'broken', problems: [blocked]});
 });
 
 test('the incident opens once, is commented on once a day and closes on a healthy run', () => {

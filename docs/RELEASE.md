@@ -99,6 +99,15 @@ The Pages project keeps earlier deployments, but do not use its dashboard rollba
 
 The workflow uses the Pages project `cardybara-app` and the `web` environment's `CLOUDFLARE_API_TOKEN` (Pages: Edit only) and `CLOUDFLARE_ACCOUNT_ID`. A production job fails if either secret is missing. Preview jobs skip deployment when either is missing. After a production deployment, the job checks that the homepage at `cardybara.dev` references the built JavaScript entry bundle and serves that bundle with the expected SHA-256.
 
+### The first seconds after a deploy
+
+For some seconds after an upload an edge can serve the new page and not yet its files (seen on 2026-12-28, #1556). Three rules keep that from outliving the deploy; `check:web` and `tests/web-update.test.mjs` guard them:
+- `404.html`, a copy of the page, makes Pages answer a missing file with 404 instead of the page and 200.
+- `/assets/*` is `no-cache`, never `immutable`, because the header also applies to a wrong answer, which browsers and Cloudflare then kept. On cardybara.dev the zone's Browser Cache TTL raises `no-cache` to 4 hours for scripts and images (pages.dev does not show this), so a wrong `200` could still stay in a browser that long; the worker's install does not use that copy.
+- The service worker installs only a complete set of files of its own build; otherwise the installed version keeps working and the next visit tries again.
+
+A first-time visitor who hits those seconds still sees a blank page until a reload. The live site check may log one failed visit for the same reason.
+
 ### Live site check
 
 `scripts/web-live-check.mjs` (#1527) opens https://cardybara.dev in headless Chrome at 375x812 with a synthetic two-card wallet in a new temporary profile. Overview, Wallet, Credits, Rewards, the assistant, Card library and Settings must render, then Overview again after a reload under the service worker, with no uncaught exception, `console.error` or error-level browser log. It does not sign in, sync, call the assistant or read real data; Chrome can resolve no other host.
@@ -112,7 +121,7 @@ When it fires:
 
 A pull request that changes the check runs it against the live site without writing. `tests/web-live-check-chrome.test.mjs` runs it on every pull request against the built `dist/web`, which must pass, and against deliberately broken copies, which must fail; a redesign that moves what the check looks for fails there, before it can raise a false incident. While production is pinned, the hourly run uses the pinned commit's own copy of the check. A commit older than #1527 has none: after a rollback to one there is no check, the hourly runs are red, and an open incident must be closed by hand.
 
-The check ignores one known browser message: Cloudflare adds its Web Analytics script to the live page, and the site's Content-Security-Policy blocks it.
+The check excuses no browser error. Cloudflare's Web Analytics for `cardybara.dev` is set to Disable (owner 2026-12-28): when on, it adds a third-party script to the live HTML, which the site's Content-Security-Policy blocks and this check reports. If the incident names `static.cloudflareinsights.com`, that setting was turned back on; do not roll back.
 
 ### Web alert: undeployed
 
