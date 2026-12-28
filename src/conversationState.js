@@ -93,9 +93,15 @@ const normalizedName=s=>String(s).normalize('NFKC').toLowerCase().replace(/[^\p{
 export function topicItems({name,result},cards){
  const items=[];
  if(!result||typeof result!=='object')return items;
- if(name==='find_benefits'||name==='get_card_rules'||name==='find_protections')for(const r of result.rules||[]){
+ if(name==='find_benefits'||name==='get_card_rules'||name==='find_protections')for(const r of result.catalogue?.cards?.length?[]:result.rules||[]){
   const rule=ruleId(r.revision),card=r.cards?.length===1?heldProduct(cards,r.cards[0].name,r.cards[0].region):null;
   items.push({...(rule?{rule}:{}),...(card?{card}:{})});
+ }
+ // The catalogue find_benefits returns past its full-rule limit (#1529): the same items, by id.
+ if(name==='find_benefits')for(const g of result.catalogue?.cards||[]){
+  const card=heldProduct(cards,g.card,g.region);
+  if(!g.items&&card)items.push({card});
+  for(const x of g.items||[])items.push({rule:'rule.'+x.id,...(card?{card}:{})});
  }
  if(name==='query_credits')for(const group of ['markedUnused','unknownStatus','markedUsed','noFixedCycle','cycleUnknown','outsideDates'])for(const x of result.groups?.[group]||[]){
   const card=heldProduct(cards,x.card,x.cardRegion),rule=card?ruleByTitle(card,x.title):null;
