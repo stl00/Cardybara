@@ -51,6 +51,13 @@ test('an installed web app moves from build A to build B: notice on the open pag
     assert.notEqual(A.entry, B.entry, 'a new commit changes the entry file');
     const handlers = {A: await staticHandler(A.dir), B: await staticHandler(B.dir)};
     let live = 'A';
+    // `window`: the seconds after a deploy when an edge has B's page but answers its script with that page (#1556).
+    let wrong = 0;
+    handlers.window = (req, res) => {
+      if (req.url.split('?')[0] !== B.entry) return handlers.B(req, res);
+      wrong++;
+      return res.writeHead(200, {'content-type': 'text/html'}).end(readFileSync(join(B.dir, 'index.html')));
+    };
     server = createServer((req, res) => handlers[live](req, res));
     await new Promise(r => server.listen(0, '127.0.0.1', r));
     const origin = `http://127.0.0.1:${server.address().port}`;
@@ -82,6 +89,18 @@ test('an installed web app moves from build A to build B: notice on the open pag
       await c.until(`navigator.serviceWorker.controller`, 'A\'s worker to control the page', 15000);
       await cachesBecome([A.cache], 'A\'s cache');
       assert.equal(await c.evaluate(`!!document.getElementById('cardybara-update')`), false, 'a first install is not an update');
+
+      // Reopened in the deploy's first seconds: B's worker must not install, and A keeps working, a reload included.
+      live = 'window';
+      for (const visit of ['reopened', 'reopened again']) {
+        const before = wrong;
+        await c.goto('/');
+        for (let i = 0; i < 200 && wrong === before; i++) await c.pause(50);
+        assert.ok(wrong > before, visit + ': B\'s worker asked for the script');
+        await c.pause(500);
+        assert.equal(await entry(), A.entry, visit + ': the page is still A');
+        assert.deepEqual(await cacheKeys(), [A.cache], visit + ': nothing of B is kept');
+      }
 
       // The deploy: the origin now serves B. Reopening the app shows A's cached page while B's worker takes over.
       live = 'B';
