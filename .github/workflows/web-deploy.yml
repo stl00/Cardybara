@@ -193,3 +193,12 @@ jobs:
           done
           echo "::error::cardybara.dev did not serve the built bundle $bundle with SHA-256 $expected."
           exit 1
+  live-check:
+    name: Live site check
+    # Opens the deployed site in headless Chrome and raises an incident when it is broken (#1527). A job of its own: a failure
+    # here must not turn `Deploy production` red, whose result scripts/web-rollback.mjs and ops-heartbeat.mjs read.
+    needs: [production]
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/web-live.yml

@@ -1,0 +1,71 @@
+name: Live site check
+# Opens https://cardybara.dev in headless Chrome with a synthetic wallet (scripts/web-live-check.mjs, stl00/Cardybara#1527):
+# called by web-deploy.yml after each production deploy, and hourly for what breaks without a deploy. Two failed visits in a
+# row open `Web alert: live site broken`; a healthy run closes it. It never rolls back: docs/RELEASE.md ("Live site check").
+# Built-in GITHUB_TOKEN only: no secret, no dependency install, no spend. A pull request that changes the check runs it with
+# a read-only token, and the script itself refuses to write on a pull_request event.
+on:
+  workflow_call:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/web-live.yml
+      - scripts/web-live-check.mjs
+permissions:
+  contents: read
+jobs:
+  check:
+    name: Open cardybara.dev
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # One at a time, so two runs cannot both open the incident.
+    concurrency:
+      group: web-live-check
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # While production is pinned (scripts/web-rollback.mjs), a scheduled run uses the check that matches the live build.
+          ref: ${{ github.event_name == 'schedule' && vars.WEB_DEPLOY_PIN || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Check the live site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: node scripts/web-live-check.mjs --shots "$RUNNER_TEMP/live-site-check"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: live-site-check
+          path: ${{ runner.temp }}/live-site-check
+          if-no-files-found: ignore
+          retention-days: 14
+  dry-run:
+    name: Open cardybara.dev (dry run, read-only)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Check the live site without writing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: node scripts/web-live-check.mjs --dry-run
