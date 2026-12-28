@@ -91,6 +91,10 @@ test('at phone width the row actions stay visible; View all is behind the ⓘ, a
     assert.equal(await c.evaluate(hasButton('.credit-manager .ant-card-head', 'View all')), false);
     assert.equal(await c.evaluate(`[...document.querySelectorAll('.mobile-tabbar button')].some(b=>b.innerText.trim()==='Benefits')`), true, 'the tab bar has Benefits');
     await c.tap('.credit-manager .ant-card-head .info-tip');
+    await c.until(`document.querySelector('.info-tip-content a[href="#credits"]')`, 'View all in the info tip');
+    await c.settle();
+    const link = await c.evaluate(`(r=>[r.width,r.height])(document.querySelector('.info-tip-content a[href="#credits"]').getBoundingClientRect())`);
+    assert.ok(link.every(n => n >= 44), 'View all is a 44 px target: ' + link);
     await c.tap('.info-tip-content a[href="#credits"]');
     await c.until(`location.hash==='#credits'`, 'the Credits page');
   }, {extension, init: INIT});
