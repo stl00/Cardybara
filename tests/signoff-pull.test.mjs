@@ -1,4 +1,4 @@
-// The Settings sign-off only shows after a deliberate pull past the end of the page.
+// The sign-off only shows after a deliberate pull past the end of the page.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DEAD_ZONE, revealFor} from '../src/signoffPull.js';

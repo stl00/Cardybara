@@ -42,7 +42,7 @@ test('the theme comes from the system and reaches confirmation dialogs',async()=
  const i18n=await read('src/i18n.jsx'),html=await read('index.html');
  assert.match(i18n,/theme\.darkAlgorithm/);
  assert.match(i18n,/useSyncExternalStore\(subscribeSystemDark, systemPrefersDark(, \(\) => false)?\)/);
- assert.match(i18n,/theme=\{dark \? DARK_THEME : LIGHT_THEME\}/);
+ assert.match(i18n,/theme=\{withPhoneSwitch\(dark \? DARK_THEME : LIGHT_THEME, phone\)\}/);
  assert.match(html,/<meta name="color-scheme" content="light dark">/);
  // Static calls render outside ConfigProvider and would stay light.
  for(const path of await walletComponents())assert.doesNotMatch(await read(path),/\bModal\.(confirm|info|success|warning|error)\(/,path);

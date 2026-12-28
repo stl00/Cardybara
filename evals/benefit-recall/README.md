@@ -16,6 +16,19 @@ Each question lists, as `ALIAS:suffix` references to `rule.<productId>.<suffix>`
 
 Questions marked `ambiguous` are reported but not scored. `absent` questions have no relevant rule in their portfolio, so the right answer is no results. The script refuses to run if a reference does not resolve to a benefit rule active on the set's `asOf` date, so knowledge changes that remove or rename a labelled rule show up immediately.
 
+## List-everything set (#1529)
+
+`node evals/benefit-recall/list-everything.mjs` asks a different question of the same search. "What hotel benefits do I have?" has as many answers as the wallet has cards, so recall@12 is the wrong measure: on small wallets it looks complete, and on a large one a single card can fill all twelve places. `listall.json` holds 16 questions on two synthetic wallets of 22 and 30 cards, each with the cards that must be reachable, labelled from rule titles. Each question runs as asked and with the filters a model might pick, some too narrow. The score is **card coverage**: the share of those cards named anywhere in the `find_benefits` result (full rules, `catalogue`, or `possiblyRelated`). `tests/benefit-catalogue.test.mjs` fails below 95%.
+
+| | Card coverage |
+| --- | --- |
+| Twelve best rules alone (before) | 86.7% |
+| Catalogue (2026-12-28) | 98.6%, 49 of 50 calls complete |
+
+It measures what reaches the model, not what the model then writes; the live case `hotel-list-everything-hans` covers that. Known gap: a query that names a brand ("rideshare Uber Lyft") keeps only rules about that brand, so a general rideshare list loses cards.
+
+In the shipped-path eval, every rule of a catalogue counts as returned, because the model reads all of it, so its recall@12 is not comparable with runs before #1529 on questions with more than 12 matches.
+
 ## Held-out set
 
 `holdout.json` has 115 more questions written the same way: 106 scored and 9 absent. v1 had 53 (50 scored), and v2 added 62 on 2026-11-09 for #147, written before any ranker was run on them. Numbers in the Progress table and the live-run sections use v1; the rubric analysis below uses v2. They use two portfolios the development set does not have (US business, US hotel and airline co-brands), plus two of its portfolios with new wording. The separate frozen no-answer set `noanswer.json` is described under "No-answer set and abstain rule". Rule: **never look at held-out failures when changing the vocabulary, tool prompts or knowledge tags.** Tune on `golden.json` only, then report both sets. `npm run eval:benefit-recall` runs both. The held-out report goes to `evals/latest-benefit-recall-holdout.json`.
