@@ -30,33 +30,21 @@ export function decideBanks({state,activeBanks,disabled=[],withCards,tabs={}}){
  }));
 }
 export const planBanks=input=>Object.entries(decideBanks(input)).filter(([,reason])=>reason==='ready').map(([bank])=>bank);
-// The popup's copy, in the wallet's three languages. A row says each thing once: the tag gives the tone, the detail
-// says why and what happens next, and the last line says only what the last read did and when.
-export const STATUS_TONES={ready:'ok',reading:'ok',amex_turn:'wait',no_tab:'login',signed_out:'login',other_region:'login',check_failed:'error',no_cards_found:'error',disconnected:'off'};
+// The popup's copy, in the wallet's three languages. A row is one bank to click, with its last result beside the name.
 export const RESULT_STATES=['ok','login_expired','failed'];
-// What the owner can do from a row: open the bank's own sign-in page.
-const ROW_ACTION={no_tab:'open',signed_out:'open',other_region:'open'};
 export const POPUP_WORDS={
- 'en-US':{title:'Cardybara Dev',readNow:'Read now',readNowWill:'Will read: {0}',readNowNone:'No signed-in bank is ready to read',readStarted:'Reading started',nothingToRead:'Nothing to read now',running:'A read is in progress',checked:'Last check {0}',note:'Reads only when you click. Never signs in.',wallet:'Open wallet',open:'Open bank',banks:'Banks',
-  tone_ok:'Ready',tone_wait:'Waiting',tone_login:'Sign in',tone_error:'Error',tone_off:'Off',
-  last_ok:'Last read {0}',last_login_expired:'Sign-in expired {0}',last_failed:'Failed {0}',
-  disconnected:'Disconnected in the wallet',no_tab:'No bank tab open',signed_out:'Signed out; sign in, then Read now',other_region:'The open tab is another region',no_cards_found:'No card found on the open tab',check_failed:'Could not check the tab',amex_turn:'Amex reads one region at a time',ready:'Ready to read',reading:'Reading now'},
- 'zh-CN':{title:'Cardybara 开发版',readNow:'现在读取',readNowWill:'将读取：{0}',readNowNone:'没有已登录、可读取的银行',readStarted:'已开始读取',nothingToRead:'现在没有可读的银行',running:'正在读取',checked:'上次检查 {0}',note:'只在你点击时读取，不会替你登录。',wallet:'打开钱包',open:'打开银行',banks:'银行',
-  tone_ok:'正常',tone_wait:'等待',tone_login:'需要登录',tone_error:'出错',tone_off:'未启用',
-  last_ok:'{0} 已读取',last_login_expired:'{0} 登录过期',last_failed:'{0} 读取失败',
-  disconnected:'已在钱包里断开',no_tab:'没有打开这家银行',signed_out:'已退出登录，登录后再点现在读取',other_region:'打开的是其他地区的页面',no_cards_found:'打开的页面上没找到卡片',check_failed:'无法检查页面',amex_turn:'Amex 一次只读一个地区',ready:'可以读取',reading:'正在读取'},
- 'zh-TW':{title:'Cardybara 開發版',readNow:'現在讀取',readNowWill:'將讀取：{0}',readNowNone:'沒有已登入、可讀取的銀行',readStarted:'已開始讀取',nothingToRead:'現在沒有可讀的銀行',running:'正在讀取',checked:'上次檢查 {0}',note:'只在你點擊時讀取，不會替你登入。',wallet:'開啟錢包',open:'開啟銀行',banks:'銀行',
-  tone_ok:'正常',tone_wait:'等待',tone_login:'需要登入',tone_error:'出錯',tone_off:'未啟用',
-  last_ok:'{0} 已讀取',last_login_expired:'{0} 登入過期',last_failed:'{0} 讀取失敗',
-  disconnected:'已在錢包中中斷連線',no_tab:'沒有開啟這家銀行',signed_out:'已登出，登入後再按現在讀取',other_region:'開啟的是其他地區的頁面',no_cards_found:'開啟的頁面上找不到卡片',check_failed:'無法檢查頁面',amex_turn:'Amex 一次只讀一個地區',ready:'可以讀取',reading:'正在讀取'}
+ 'en-US':{title:'Which bank shall I read?',note:'Click one and sign in on its own page. I do the rest.',running:'Reading {0}',waiting:'Waiting for you to sign in to {0}',stop:'Stop',wallet:'Open wallet',failed:'That did not start. Please try again.',
+  disconnected:'Disconnected in the wallet',last_ok:'Read {0}',last_login_expired:'Not signed in {0}',last_failed:'Not read {0}'},
+ 'zh-CN':{title:'想让我读哪家银行？',note:'点一下，在银行官网登录，剩下的交给我。',running:'正在读 {0}',waiting:'等你登录 {0}',stop:'停止',wallet:'打开钱包',failed:'没能开始，请再点一次。',
+  disconnected:'已在钱包里断开',last_ok:'{0} 读过',last_login_expired:'{0} 没登录',last_failed:'{0} 没读成'},
+ 'zh-TW':{title:'想讓我讀哪家銀行？',note:'點一下，在銀行官網登入，剩下的交給我。',running:'正在讀 {0}',waiting:'等你登入 {0}',stop:'停止',wallet:'開啟錢包',failed:'沒能開始，請再點一次。',
+  disconnected:'已在錢包中中斷連線',last_ok:'{0} 讀過',last_login_expired:'{0} 沒登入',last_failed:'{0} 沒讀成'}
 };
 export const fill=(text,...values)=>values.reduce((out,v,i)=>out.replaceAll('{'+i+'}',v),text);
 // One bank's row in the popup, as plain values, so the copy can be tested without a page. time formats a timestamp.
-export function bankRow(state,bank,words,time){
- const reason=state.skips?.[bank]||'check_failed',seen=state.banks?.[bank]||{},tone=STATUS_TONES[reason]||'error';
- const detail=fill(words[reason]||words.check_failed,'');
- const last=RESULT_STATES.includes(seen.state)&&seen.finishedAt?fill(words['last_'+seen.state],time(seen.finishedAt)):'';
- return {bank,reason,tone,tag:words['tone_'+tone],detail,last,action:ROW_ACTION[reason]||null};
+export function bankRow(state,bank,words,time,disabled=[]){
+ const seen=state.banks?.[bank]||{},off=disabled.includes(bank);
+ return {bank,off,info:off?words.disconnected:RESULT_STATES.includes(seen.state)&&seen.finishedAt?fill(words['last_'+seen.state],time(seen.finishedAt)):''};
 }
 // Fails closed: every string loses its digits, so amounts and tails cannot pass even if a label slipped through.
 function scrub(value){
