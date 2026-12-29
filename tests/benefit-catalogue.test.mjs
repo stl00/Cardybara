@@ -159,4 +159,7 @@ test('the live case fails an answer that names only some of the cards',async()=>
  assert.equal((await run('你的酒店权益在 13 张卡上（其余卡没有匹配到酒店权益记录）。以下是公开规则：'+list)).coversCards,true);
  assert.equal((await run('**以下卡没有酒店权益：**'+list)).coversCards,false);
  assert.equal((await run(named.replaceAll('\n','、')+'没有酒店权益。')).coversCards,false);
+ for(const opener of ['你有 13 张卡有酒店权益（其余卡没有匹配到酒店权益记录）：','以下卡没有酒店权益：\n- Gold\n- Blue Cash Everyday\n\n**有酒店权益的卡**','其余 9 张没有匹配到酒店权益，这 13 张有：'])assert.equal((await run(opener+list)).coversCards,true,opener);
+ for(const heading of ['**没有酒店权益的卡**','### 没有酒店权益的卡'])assert.equal((await run(heading+list)).coversCards,false,heading);
+ assert.equal((await run('以下卡没有酒店权益：\n'+named.split('\n').map((x,n)=>`${n+1}. ${x}`).join('\n'))).coversCards,false);
 });
