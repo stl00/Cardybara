@@ -13,6 +13,7 @@ import {BankMark} from './Identity.jsx';
 import ItemLogo from './ItemLogo.jsx';
 import InfoTip from './InfoTip.jsx';
 import {cardPresentation} from './productCatalog.js';
+import {currencySymbol} from './currency.js';
 const {Text}=Typography;
 const CATEGORY_LABELS={dining:'餐厅',supermarket:'超市',gas:'加油',['online-retail']:'网购',flight:'机票',hotel:'酒店',travel:'其他旅行',transit:'公共交通',streaming:'流媒体',drugstore:'药妆店',entertainment:'娱乐',other:'其他消费'};
 // The icon each chip shows, from the logo registry's categories, so a chip looks like the same thing elsewhere.
@@ -22,10 +23,9 @@ const CATEGORY_ICONS={dining:'dining',supermarket:'grocery',gas:'fuel',['online-
 const PRIMARY=['dining','supermarket','online-retail','gas'].filter(c=>QUICK_CATEGORIES.includes(c));
 const MORE=QUICK_CATEGORIES.filter(c=>!PRIMARY.includes(c));
 const MAX_RUNNERS_UP=2;
-const SYMBOLS={USD:'US$',HKD:'HK$',CAD:'CA$',GBP:'GB£'};
 const PAYING={USD:'付美元',HKD:'付港币',CAD:'付加元',GBP:'付英镑',[OTHER_CURRENCY]:'付其他外币'};
 const payingText=c=>PAYING[c]?t(PAYING[c]):t('付 {0}',[c]);
-const symbolOf=c=>SYMBOLS[c]||c||'';
+const symbolOf=currencySymbol;
 const money=(n,c,hidden)=>hidden?'••••':`${symbolOf(c)}${formatNumber(n,{minimumFractionDigits:2,maximumFractionDigits:2})}`;
 const APPROX='≈ ';
 const percentText=n=>`${formatNumber(n,{maximumFractionDigits:2})}%`;

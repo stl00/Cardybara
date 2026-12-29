@@ -20,6 +20,6 @@ export default function BackupNudge({web,cardCount,onExport}){
  if(!show)return null;
  return <Alert className="backup-nudge" type="info" showIcon style={{marginBottom:20}}
   closable={{'aria-label':t('以后再说')}} onClose={()=>recordDismiss()}
-  title={onExport?t('钱包已经有一阵子没有导出备份了。把它存成一个文件，换手机或浏览器清理数据时才不会丢。'):t('钱包已经有一阵子没有导出备份了。在右上角「数据管理」里选「导出备份」，存成一个文件，换手机或浏览器清理数据时才不会丢。')}
+  title={onExport?t('导出备份，免得数据丢失'):t('钱包已经有一阵子没有导出备份了。在右上角「数据管理」里选「导出备份」，存成一个文件，换手机或浏览器清理数据时才不会丢。')}
   action={onExport?<Button size="small" className="backup-export" onClick={()=>onExport()}>{t('现在导出')}</Button>:undefined}/>;
 }

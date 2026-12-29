@@ -198,6 +198,23 @@ Read without login from the issuer's own public pages with curl (no browser), ch
 | Simply Cash Visa Card | assets/catalog-8c6ab7fb20a6ad88.png | https://www.sc.com/hk/credit-cards/ | https://www.sc.com/content/dam/sc/hk/shared/hk-sccc-180x110-1.png | top navigation img alt='Simple Cash Visa Card' linking to /hk/credit-cards/simplycash/ | unmodified | 2026-11-11 | requires-permission |
 | Standard Chartered Smart Credit Card | assets/catalog-3a83e97c113acbb9.png | https://www.sc.com/hk/credit-cards/ | https://www.sc.com/content/dam/sc/hk/shared/hk-sc-cf2-180-110.png | top navigation img alt='Smart Card' linking to /hk/credit-cards/smart/ | unmodified | 2026-11-11 | requires-permission |
 
+## Issuer card art, Citi HK (checked 2026-12-28, #1389)
+
+Read without login from the issuer's own public product page (WebFetch for the page, then a plain download of the image it names; no browser). Showing it follows the owner decision of 2026-12-22 (#1389) for Citi Hong Kong; it is not permission from Citi. To withdraw it, set the product's `art` to `null` in `src/data/card-products.json` and `card-product-overrides.json`. Terms: the Citi HK site terms page was not read: `unverified`. The name on the card is Citi's sample.
+
+| Product | File | Product page | Image | Found in | Stored | Checked | Terms |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Citi PremierMiles Card | assets/catalog-74a2ea936b785493.png | https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html | https://www.citibank.com.hk/en/credit-cards/images/Citi_PremierMiles_Card.png | product page card image (alt: Citi PremierMiles Mastercard) | unmodified | 2026-12-28 | unverified |
+
+## Not found (#1389, checked 2026-12-28)
+
+Owner decision 2026-12-22 covers these brands; the images below could not be read from the issuer's public pages, so the generic icon or placeholder stays.
+
+- CNCBI mark and CNCBI Motion Credit Card (and virtual): `https://www.cncbinternational.com/personal/credit-cards/en/index.jsp` and `https://www.cncbinternational.com/` answered HTTP 567 "Access Denied". Not worked around.
+- BOC Cheers Visa Infinite / Signature: `https://www.bochk.com/en/creditcard.html` shows no image of these cards (only category thumbnails).
+- Hang Seng enJoy Card: `https://www.hangseng.com/en-hk/personal/cards/products/co-branded/enjoy-card/` names only 48x4 and 50x50 images, no card face.
+- Mox Credit: `https://mox.com/features/mox-credit/` has only a 3840x1202 page banner, not a card face.
+
 ## Issuer card art, Bilt (checked 2026-11-11, #230)
 
 Read without login from Bilt's public card page with curl (no browser), checked 2026-11-11. The page says the cards are issued by Column N.A.; bilt.com is the product's official page. Each image is the `<img>` whose alt names the card; the page requests it at `?w=140`, and the base URL used here serves a 500x317 PNG, stored unmodified. Terms: Bilt's [terms](https://www.bilt.com/terms/) are a PDF whose text could not be extracted with the tools used; the card page shows a copyright mark and no grant or restriction was read: `unverified`. The owner asked for this art in #230; showing it is the owner's decision, not permission from Bilt. To withdraw one, set the product's `art` to `null` in `src/data/card-products.json` and `card-product-overrides.json`.
@@ -207,6 +224,8 @@ Read without login from Bilt's public card page with curl (no browser), checked 
 | Bilt Blue Card | assets/catalog-91289b6e70a29618.png | https://www.bilt.com/card | https://img.bilt.com/43819/1790799681-bilt-tahoe.webp | img alt='Bilt Blue Card' (the page requests ?w=140; the base URL serves a 500x317 PNG) | unmodified | 2026-11-11 | unverified |
 | Bilt Obsidian Card | assets/catalog-aac578d63fd001d2.png | https://www.bilt.com/card | https://img.bilt.com/43819/1790799681-bilt-vail.webp | img alt='Bilt Obsidian Card' (the page requests ?w=140; the base URL serves a 500x317 PNG) | unmodified | 2026-11-11 | unverified |
 | Bilt Palladium Card | assets/catalog-d27c23c4c32ea349.png | https://www.bilt.com/card | https://img.bilt.com/43819/1790799681-bilt-aspen.webp | img alt='Bilt Palladium Card' (the page requests ?w=140; the base URL serves a 500x317 PNG) | unmodified | 2026-11-11 | unverified |
+| Preferred Rewards Gold Credit Card (Amex UK) | assets/catalog-f76df1b25b6b2a46.png | https://www.americanexpress.com/en-gb/credit-cards/gold-credit-card/ | https://icm.aexp-static.com/Internet/internationalcardshop/en_gb/images/cards/UK_AXP_Preferred_Rewards_Gold_Card.png | linked by issue #1378 from the issuer product page | unmodified | 2026-12-25 | requires-permission |
+| TD Aeroplan Visa Infinite Card | assets/catalog-d9c739e56e3fa072.jpg | https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-infinite-card | https://www.td.com/content/dam/tdct/images/personal-banking/aeroplan-infinite-visa-card-fr-comp39-en.jpeg | linked by issue #1406 from the issuer product page (255x160; the page's other banner image is a lifestyle photo, not card art) | unmodified | 2026-12-29 | requires-permission |
 
 # Merchant and programme marks
 
@@ -301,6 +320,10 @@ Some programmes show a related company's mark, and are labelled as that company:
 ## Issuer marks
 
 `public/brand/banks/` (sources in `public/brand/banks/sources.json`) holds American Express, Chase, HSBC, Standard Chartered, Bank of America, Hilton and IHG. They identify the user's own issuers and reward accounts in `BankMark`, and the owner's decision above covers them. Their terms have not been verified, except that Hilton's site usage agreement requires prior written consent.
+
+### Hong Kong issuer marks (#1389)
+
+Owner decision 2026-12-22 (#1389): the logos of BOC Hong Kong, Hang Seng and Mox may be used; it is the owner's decision, not permission from the issuers. Read without login on 2026-12-28 from the issuers' public sites: `boc.png` is BOC HK's 128px apple-touch icon (`https://www.bochk.com/etc/designs/bochk_web/images/icon/boc-logo-128.png`, linked from `https://www.bochk.com/en/creditcard.html`); `hangseng.ico` is the favicon of hangseng.com (`https://www.hangseng.com/etc.clientlibs/hase/clientlibs/clientlib-header/resources/favicon.ico`); `mox.png` is Mox's 192px app icon (`https://mox.com/icons/icon-192x192.png`, linked from `https://mox.com/`). Terms not read: `unverified`. CNCBI: `https://www.cncbinternational.com/` refused the request (HTTP 567), so CNCBI keeps the generic icon. Citi HK keeps the Citi mark.
 
 ## Category icons
 

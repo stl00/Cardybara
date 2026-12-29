@@ -195,12 +195,13 @@ for (const lang of LANGS) {
     });
   });
 
+  // The assistant has its own header row in place of the app's on a phone (#1546).
   test(`${lang} 375 px: the header is a single row`, opts(500), async () => {
     await phone(lang, async c => {
       await c.goto('/');
       for (const key of ['overview', 'wallet', 'advisor', 'settings']) {
         await goPage(c, key);
-        const h = await c.evaluate(`(()=>{${visible}const hd=document.querySelector('.app-header');const items=[...hd.querySelectorAll('button,.ant-select,.account-entry,h1,h2,.page-title,.ant-breadcrumb')].filter(vis);const ys=items.map(e=>{const r=e.getBoundingClientRect();return (r.top+r.bottom)/2});return {height:hd.getBoundingClientRect().height,spread:ys.length?Math.max(...ys)-Math.min(...ys):0,n:items.length,right:Math.max(0,...items.map(e=>e.getBoundingClientRect().right))}})()`);
+        const h = await c.evaluate(`(()=>{${visible}const hd=document.querySelector('${key === 'advisor' ? '.chat-header' : '.app-header'}');const items=[...hd.querySelectorAll('button,.ant-select,.account-entry,h1,h2')].filter(vis);const ys=items.map(e=>{const r=e.getBoundingClientRect();return (r.top+r.bottom)/2});return {height:hd.getBoundingClientRect().height,spread:ys.length?Math.max(...ys)-Math.min(...ys):0,n:items.length,right:Math.max(0,...items.map(e=>e.getBoundingClientRect().right))}})()`);
         assert.ok(h.n > 0, `${lang} ${key}: the header has content`);
         assert.ok(h.spread <= 8, `${lang} ${key}: header items sit on ${Math.round(h.spread)} px of different heights (wrapped)`);
         assert.ok(h.height <= 72, `${lang} ${key}: header is ${h.height}px tall`);

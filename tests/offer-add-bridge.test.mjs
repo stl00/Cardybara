@@ -140,12 +140,14 @@ test('a recipe that switches adds off mid-batch stops it before the next click',
 });
 
 test('the adapter registry hands out an adapter only for a registered bank, with a card label and selectors',()=>{
- assert.equal(addOfferAdapter('Amex US',CARD),null,'no adapter lands before #1231');
+ assert.equal(addOfferAdapter('Amex US',{id:'x'}),null,'Amex US needs a card tail (#1231)');
  assert.equal(addOfferAdapter('Chase',CARD),null);
  assert.equal(addOfferAdapter('__proto__',CARD),null);
- ADD_OFFER_ADAPTERS['Amex US']=()=>({cardLabel:1,sel:{}});assert.equal(addOfferAdapter('Amex US',CARD),null);
- ADD_OFFER_ADAPTERS['Amex US']=()=>ADAPTER;assert.equal(addOfferAdapter('Amex US',CARD),ADAPTER);
- delete ADD_OFFER_ADAPTERS['Amex US'];
+ const real=ADD_OFFER_ADAPTERS['Amex US'];
+ try{
+  ADD_OFFER_ADAPTERS['Amex US']=()=>({cardLabel:1,sel:{}});assert.equal(addOfferAdapter('Amex US',CARD),null);
+  ADD_OFFER_ADAPTERS['Amex US']=()=>ADAPTER;assert.equal(addOfferAdapter('Amex US',CARD),ADAPTER);
+ }finally{ADD_OFFER_ADAPTERS['Amex US']=real;}
 });
 
 test('bridgeProblems refuses an add answer or log that carries more than the fixed fields',()=>{

@@ -48,8 +48,16 @@
     "删除全部历史对话？": "Delete all chat history?",
     "只删除这台设备上保存的对话，无法恢复。": "This deletes the chats saved on this device. It cannot be undone.",
     "全部删除": "Delete all",
-    "删除这段对话": "Delete this chat",
-    "还没有保存的对话。对话只保存在这台设备上，最多 50 段、90 天。": "No saved chats yet. Chats are kept on this device only, up to 50 conversations and 90 days."
+    "今天": "Today",
+    "昨天": "Yesterday",
+    "过去 7 天": "Previous 7 days",
+    "过去 30 天": "Previous 30 days",
+    "更早": "Older",
+    "新对话": "New chat",
+    "收起历史对话": "Close history",
+    "还没有对话": "No chats yet",
+    "删除这段对话？": "Delete this chat?",
+    "你可以试试": "Try asking"
   },
   "zh-TW": {
     "语音输入": "語音輸入",
@@ -100,7 +108,15 @@
     "删除全部历史对话？": "刪除全部歷史對話？",
     "只删除这台设备上保存的对话，无法恢复。": "只刪除這台裝置上儲存的對話，無法復原。",
     "全部删除": "全部刪除",
-    "删除这段对话": "刪除這段對話",
-    "还没有保存的对话。对话只保存在这台设备上，最多 50 段、90 天。": "還沒有儲存的對話。對話只儲存在這台裝置上，最多 50 段、90 天。"
+    "今天": "今天",
+    "昨天": "昨天",
+    "过去 7 天": "過去 7 天",
+    "过去 30 天": "過去 30 天",
+    "更早": "更早",
+    "新对话": "新對話",
+    "收起历史对话": "收起歷史對話",
+    "还没有对话": "還沒有對話",
+    "删除这段对话？": "刪除這段對話？",
+    "你可以试试": "你可以試試"
   }
 }

@@ -135,8 +135,9 @@ jobs:
           echo "Web preview for ${HEAD_SHA:0:7}: https://pr-${PR_NUMBER}.cardybara-app.pages.dev" >> "$GITHUB_STEP_SUMMARY"
   production:
     name: Deploy production
-    # Runs only when the build, the web tests and the held-out assistant eval of this same commit passed.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Runs only when the build, the web tests and the held-out assistant eval of this same commit passed. After a
+    # rollback the repository variable WEB_DEPLOY_PIN holds the one commit that may deploy (scripts/web-rollback.mjs).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && (vars.WEB_DEPLOY_PIN == '' || vars.WEB_DEPLOY_PIN == github.sha)
     needs: [build, web-tests, holdout]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -192,3 +193,14 @@ jobs:
           done
           echo "::error::cardybara.dev did not serve the built bundle $bundle with SHA-256 $expected."
           exit 1
+  live-check:
+    name: Live site check
+    # Opens the deployed site in headless Chrome and raises an incident when it is broken (#1527). A job of its own: a failure
+    # here must not turn `Deploy production` red, whose result scripts/web-rollback.mjs and ops-heartbeat.mjs read.
+    # It also runs after a failed deploy: the upload comes before that job's own check, so the build may be live.
+    if: ${{ !cancelled() && (needs.production.result == 'success' || needs.production.result == 'failure') }}
+    needs: [production]
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/web-live.yml

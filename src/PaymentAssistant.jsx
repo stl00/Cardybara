@@ -3,6 +3,7 @@ import {Alert,App,Button,Card,Collapse,Empty,Flex,Input,Segmented,Space,Tag,Typo
 import SearchOutlined from '@ant-design/icons/es/icons/SearchOutlined';
 import {t,useI18n} from './i18n';
 import {CardIdentity} from './Identity';
+import {usePhone} from './usePhone.js';
 import InfoTip from './InfoTip.jsx';
 import MoreMenu from './MoreMenu.jsx';
 import {walletDay} from './personalBenefits';
@@ -10,6 +11,7 @@ import {PAYMENT_MARKS_KEY,paymentGroup,paymentView,readPaymentMarks,withPaymentM
 import {writeStored} from './walletStorage.js';
 import {fieldReason} from './fieldReason.js';
 import {missingText,typedNote} from './missingField.js';
+import {currencySymbol} from './currency.js';
 const {Text,Link}=Typography;
 export const PAYMENT_MARKS_CHANGE='cardybara-payment-marks-change';
 const CHANGE=PAYMENT_MARKS_CHANGE;
@@ -66,6 +68,7 @@ function note(item){
 // Quiet UI (#759): only the first row shows Mark handled (or Undo) as a button; on every other row it is the first item of
 // the row's ⋯, so a row shows one button and two rows fit the Overview's budget. Nothing is removed.
 export function PaymentRow({item,money,urls,onDetail,onEditBill,onMark,onUndo,lead=false}){
+ const phone=usePhone();
  const {card,state}=item,paid=state==='no_payment',bank=urls[card.bank],hint=!item.handled&&note(item);
  const autopay=item.autopay==='on'?t('已开启'):item.autopay==='off'?t('未开启'):t('未读取');
  const about=<>{hint&&<div>{hint}</div>}{!paid&&state!=='nothing_billed'&&item.cycle?.inferred&&<div>{t('年份按读取日期推断')}</div>}{!paid&&<div>{t('最低 {0}',[money(card.minimum,card.currency)])}{typedNote(card,'minimum')&&` · ${typedNote(card,'minimum')}`}</div>}<div>{t('自动还款 {0}',[autopay])}</div><div>{item.readAt?t('读取于 {0}',[item.readAt]):t('读取时间未知')}</div></>;
@@ -74,19 +77,26 @@ export function PaymentRow({item,money,urls,onDetail,onEditBill,onMark,onUndo,le
  const fill=!item.cycle&&!paid&&state!=='nothing_billed'&&fieldReason(card,'due').reason==='not_automatic';
  const mark=item.handled?{key:'undo',label:t('撤销')}:item.canMark?{key:'mark',label:t('标记已处理')}:null;
  const button=mark&&lead&&<Button size="small" onClick={()=>mark.key==='undo'?onUndo(item):onMark(item)}>{mark.label}</Button>;
- return <div className="payment-row" data-state={state}>
-  <div className="payment-row-main">
-   <Flex wrap align="center" gap={6}><CardIdentity card={card}/>{card.tail&&<Text type="secondary">•••• {card.tail}</Text>}<StateTag item={item}/><InfoTip title={about}/></Flex>
-   <Text strong className="payment-due">{dueText(item)}</Text>
-   {fill&&onEditBill&&<Link className="payment-fill" role="button" onClick={()=>onEditBill(card)}>{t('手动填写账单')}</Link>}
-   {typedNote(card,'due')&&<Text type="secondary" className="payment-typed">{typedNote(card,'due')}</Text>}
-   {!paid&&<Text className="payment-amount">{t('账单 {0}',[statement])}</Text>}
-   {!paid&&typedNote(card,'statement')&&<Text type="secondary" className="payment-typed">{typedNote(card,'statement')}</Text>}
-  </div>
-  <Space size={8} className="payment-actions">
+ const dueNote=typedNote(card,'due'),billNote=!paid&&typedNote(card,'statement');
+ const identity=<><CardIdentity card={card}/>{card.tail&&<Text type="secondary">•••• {card.tail}</Text>}</>;
+ const status=<><StateTag item={item}/><InfoTip title={about}/></>;
+ const actions=<Space size={8} className="payment-actions">
    {button}
    <MoreMenu items={[!lead&&mark,bank&&{key:'bank',label:<a href={bank} target="_blank" rel="noopener noreferrer">{t('去银行')}</a>},{key:'detail',label:t('详情')}]} onClick={key=>{if(key==='detail')onDetail(card);else if(key==='mark')onMark(item);else if(key==='undo')onUndo(item)}}/>
-  </Space>
+  </Space>;
+ // Phone: the status and ⋯ share the amount's line, and one "entered by you" note covers both figures when they agree.
+ return <div className="payment-row" data-state={state}>
+  <div className="payment-row-main">
+   <Flex wrap align="center" gap={6}>{identity}{!phone&&status}</Flex>
+   <Text strong className="payment-due">{dueText(item)}</Text>
+   {fill&&onEditBill&&<Link className="payment-fill" role="button" onClick={()=>onEditBill(card)}>{t('手动填写账单')}</Link>}
+   {dueNote&&<Text type="secondary" className="payment-typed">{dueNote}</Text>}
+   {!phone&&!paid&&<Text className="payment-amount">{t('账单 {0}',[statement])}</Text>}
+   {!phone&&billNote&&<Text type="secondary" className="payment-typed">{billNote}</Text>}
+   {phone&&<Flex wrap align="center" justify="space-between" className="payment-foot"><Flex align="center" gap={6}>{!paid&&<Text className="payment-amount">{t('账单 {0}',[statement])}</Text>}{status}</Flex>{actions}</Flex>}
+   {phone&&billNote&&billNote!==dueNote&&<Text type="secondary" className="payment-typed">{billNote}</Text>}
+  </div>
+  {!phone&&actions}
  </div>;
 }
 // The "cannot judge" notice, drawn in the page's one banner slot (#686).
@@ -105,7 +115,7 @@ export default function PaymentAssistant({cards,hidden=false,urls,onDetail,onEdi
  const money=(value,currency)=>{
   if(value==null)return t('未读取');
   if(hidden)return '••••';
-  return `${value<0?'-':''}${({USD:'$',HKD:'HK$',CAD:'CA$',CNY:'CN¥'})[currency]||currency+' '}${Math.abs(Number(value)).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+  return `${value<0?'-':''}${currencySymbol(currency,{usd:'$'})}${Math.abs(Number(value)).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`;
  };
  const onMark=item=>{
   if(!savePaymentMarks(withPaymentMark(marks,item.key)))return;

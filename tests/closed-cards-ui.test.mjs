@@ -54,8 +54,10 @@ test('mark closed with a date, see it in the closed group, edit the date, reopen
   await withPhone(async c => {
     await c.goto('/#wallet');
     await c.until(`document.querySelectorAll('.wallet-card').length===2`, 'two tiles');
-    const heldCount = () => c.evaluate(`document.querySelector('.section-count').innerText.trim()`);
+    // The unit is there for screen readers only: "2 cards" beside the heading would wrap it on a phone (docs/UI.md).
+    const heldCount = () => c.evaluate(`document.querySelector('.section-count').textContent.trim()`);
     assert.equal(await heldCount(), '2 cards');
+    assert.ok(await c.evaluate(`document.querySelector('.section-count span').getBoundingClientRect().width<=1`), 'the unit takes no room');
 
     // Open the card and mark it closed from the detail menu, on a day typed in.
     await c.evaluate(`(${TILE('1111')}).scrollIntoView({block:'center',behavior:'instant'})`);

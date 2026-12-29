@@ -110,7 +110,7 @@ export function readComments({repo,run=gh}){
 }
 
 /** The open incident titled `title` ({number, updated_at}) or null. */
-function openIncident({repo,run,title}){
+export function openIncident({repo,run,title}){
  return json(run(['issue','list','--repo',repo,'--state','open','--label',LABELS[0],'--limit','100','--json','number,title,updatedAt']))
   .filter(i=>i.title===title).map(i=>({number:i.number,updated_at:i.updatedAt}))[0]||null;
 }
@@ -157,10 +157,10 @@ export const GATEWAY_FILES=[
  'extension-next/bank-adapters.js','extension-next/build-scope.js','extension-next/health-core.js','extension-next/providers.js','extension-next/recipe-core.js',
  'extension-next/recipes-packaged.js',
  'src/actionClaims.js','src/agentContext.js','src/agentSession.js','src/answerGrounding.js',
- 'src/benefitAnswerJudge.js','src/benefitRules.js','src/benefitSearch.js','src/benefitVocabulary.js','src/biltHousing.js',
+ 'src/benefitAnswerJudge.js','src/benefitCatalogue.js','src/benefitRules.js','src/benefitSearch.js','src/benefitVocabulary.js','src/biltHousing.js',
  'src/cardDecision.js','src/cardName.js','src/chatProtocol.js','src/cloudProtocol.js','src/conversationState.js',
  'src/couponKnowledge.js','src/creditAnswer.js','src/creditApplicability.js','src/creditCategories.js',
- 'src/creditClaims.js','src/creditCycle.js','src/creditFacts.js','src/creditLedger.js','src/creditQuery.js','src/data/card-product-aliases.json',
+ 'src/creditClaims.js','src/creditCycle.js','src/creditFacts.js','src/creditLedger.js','src/creditQuery.js','src/currency.js','src/data/card-product-aliases.json',
  'src/data/card-product-names.json','src/data/card-products.json','src/data/credit-categories.json',
  'src/data/earning-categories.json','src/data/knowledge/entities.json','src/data/knowledge/fixed-redemptions.json',
  'src/data/knowledge/manifest.json','src/data/knowledge/points-pooling.json','src/data/knowledge/rules.json',

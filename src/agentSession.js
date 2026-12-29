@@ -1,4 +1,4 @@
-import {runWalletToolAsync,validateToolCall} from './walletAgent.js';
+import {runWalletToolAsync,validateToolCall,completeBenefitScope} from './walletAgent.js';
 import {heldCards,closedCards} from './heldCards.js';
 import {prepareAgentContext,statedPointValues,unclearPriceBasis,basisRequest} from './agentContext.js';
 import {validateState,reduceToolResult,diffState,endTurn,keepHeldTopics} from './conversationState.js';
@@ -84,6 +84,13 @@ export async function runAgentTurn({history,question,context,request,memory={},o
    const kept=statedPointValues(raw.pointValues,question,state.lastPurchase?.pointValues),{pointValues,...rest}=raw;
    return {...call,function:{...call.function,arguments:JSON.stringify(kept?{...rest,pointValues:kept}:rest)}};
   })};
+  // #1330: a programme filter that dropped the card the question names gets that card's region and name before the tool runs.
+  message={...message,tool_calls:message.tool_calls.map(call=>{
+   if(call.function.name!=='find_benefits')return call;
+   let raw;try{raw=JSON.parse(call.function.arguments||'{}');}catch{return call;}
+   const done=completeBenefitScope(raw,question,context.cards);
+   return done===raw?call:{...call,function:{...call.function,arguments:JSON.stringify(done)}};
+  })};
   const remote=remoteTools?message.tool_calls.filter(call=>remoteTools.has(call.function.name)):[];
   // The extension runs these and posts back only their results; the state it needs for them is the remembered trip.
   turnRounds.push(message);
@@ -110,7 +117,7 @@ export async function runAgentTurn({history,question,context,request,memory={},o
    const event={name:call.function.name,args,result},before=state;
    state=reduceToolResult(state,event,{cards:context.cards,appendItems:toolsRun++>0});
    const changes=diffState(before,state);if(changes.length)trace.push({type:'state',tool:call.function.name,changes});
-   trace.push({type:'tool',name:call.function.name,ms:Date.now()-start,resultChars:JSON.stringify(result).length,...(['find_benefits','get_card_rules','find_protections'].includes(call.function.name)?{matches:result.totalMatches,returned:result.rules.length,truncated:result.truncated}:{}),...(call.function.name==='choose_card'?{choice:result.choice?.kind,certainty:result.choice?.certainty||null,rows:result.totalRows,excluded:result.excluded?.length}:{}),...(call.function.name==='plan_flight'?{partners:result.transfers.totalPartners,credits:result.credits.totalItems??0}:{}),...(call.function.name==='query_credits'?{needsDates:!!result.needsDates,...(result.groupCounts?{groups:result.groupCounts,truncated:result.truncated}:{})}:{})});
+   trace.push({type:'tool',name:call.function.name,ms:Date.now()-start,resultChars:JSON.stringify(result).length,...(['find_benefits','get_card_rules','find_protections'].includes(call.function.name)?{matches:result.totalMatches,returned:result.rules.length,...(result.catalogue?{catalogue:result.catalogue.level,catalogueCards:result.catalogue.cardCount}:{}),truncated:result.truncated}:{}),...(call.function.name==='choose_card'?{choice:result.choice?.kind,certainty:result.choice?.certainty||null,rows:result.totalRows,excluded:result.excluded?.length}:{}),...(call.function.name==='plan_flight'?{partners:result.transfers.totalPartners,credits:result.credits.totalItems??0}:{}),...(call.function.name==='query_credits'?{needsDates:!!result.needsDates,...(result.groupCounts?{groups:result.groupCounts,truncated:result.truncated}:{})}:{})});
    onProgress({phase:'tool',name:call.function.name,tools:[...tools]});messages.push({role:'tool',tool_call_id:call.id,content:JSON.stringify(result)});
   }
  }

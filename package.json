@@ -42,7 +42,7 @@
     "check:release-source": "python3 scripts/audit-release.py",
     "build:web": "vite build --mode web",
     "check:web": "node scripts/check-web.mjs",
-    "test:web": "node scripts/warm-chrome.mjs && node scripts/run-test-files.mjs tests/web-app.test.mjs tests/mobile-first-run.test.mjs tests/mobile-offline-wallet.test.mjs tests/mobile-nav.test.mjs tests/web-chat.test.mjs tests/extension-sync.test.mjs tests/phone-sheets.test.mjs tests/account-header.test.mjs tests/mobile-home-banner.test.mjs tests/pet-clearance.test.mjs tests/plaid-auto-add.test.mjs tests/readings-phone.test.mjs tests/offers-view.test.mjs tests/offers-campaigns.test.mjs tests/card-merge-phone.test.mjs tests/friction-phone.test.mjs tests/push-after-sync-phone.test.mjs tests/web-update.test.mjs tests/sign-in-elsewhere-phone.test.mjs tests/reminder-promise-phone.test.mjs tests/first-launch-language-phone.test.mjs tests/back-layer-phone.test.mjs tests/connector-bridge-chrome.test.mjs tests/connector-bridge-citi-chrome.test.mjs tests/connector-sync-chrome.test.mjs",
+    "test:web": "node scripts/warm-chrome.mjs && node scripts/run-test-files.mjs tests/web-app.test.mjs tests/mobile-first-run.test.mjs tests/mobile-offline-wallet.test.mjs tests/mobile-nav.test.mjs tests/web-chat.test.mjs tests/extension-sync.test.mjs tests/phone-sheets.test.mjs tests/phone-layout.test.mjs tests/signoff-phone.test.mjs tests/account-header.test.mjs tests/mobile-home-banner.test.mjs tests/pet-clearance.test.mjs tests/plaid-auto-add.test.mjs tests/readings-phone.test.mjs tests/offers-view.test.mjs tests/offers-campaigns.test.mjs tests/card-merge-phone.test.mjs tests/friction-phone.test.mjs tests/push-after-sync-phone.test.mjs tests/web-update.test.mjs tests/sign-in-elsewhere-phone.test.mjs tests/reminder-promise-phone.test.mjs tests/first-launch-language-phone.test.mjs tests/back-layer-phone.test.mjs tests/connector-bridge-chrome.test.mjs tests/connector-bridge-citi-chrome.test.mjs tests/connector-sync-chrome.test.mjs tests/web-live-check-chrome.test.mjs",
     "build:release": "vite build && python3 scripts/build-release.py",
     "build:dev-extension": "node scripts/build-dev-extension.mjs",
     "check:release-package": "python3 scripts/audit-release.py --package",
@@ -59,9 +59,9 @@
   "dependencies": {
     "@ant-design/icons": "^6.0.0",
     "@ant-design/x": "^2.10.0",
-    "antd": "^6.7.4",
+    "antd": "^6.7.5",
     "jose": "6.3.1",
-    "openai": "^7.79.0",
+    "openai": "^7.82.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-markdown": "^10.1.0",
@@ -70,7 +70,7 @@
   "devDependencies": {
     "esbuild": "0.28.2",
     "fake-indexeddb": "^6.2.9",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "ws": "^8.23.4"
   }
 }

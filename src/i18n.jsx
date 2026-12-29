@@ -5,6 +5,8 @@ import zhTW from 'antd/locale/zh_TW';
 import enUS from 'antd/locale/en_US';
 import {activateLanguage, normalizeLanguage, initialLanguage, LANGUAGES} from './i18n-core';
 import {subscribeSystemDark, systemPrefersDark} from './colorScheme';
+import {usePhone} from './usePhone';
+import {withPhoneSwitch} from './switchTheme';
 export {t, tx, currentLanguage, ruleField, formatNumber, formatDateTime,formatReadDate} from './i18n-core';
 const locales = {'zh-CN':zhCN, 'zh-TW':zhTW, 'en-US':enUS};
 const LanguageContext = createContext(null);
@@ -22,6 +24,7 @@ export function I18nProvider({children}) {
     return initialLanguage(saved, globalThis.navigator?.languages);
   });
   const dark = useSyncExternalStore(subscribeSystemDark, systemPrefersDark, () => false);
+  const phone = usePhone();
   activateLanguage(language);
   useEffect(() => {
     if (persist.current) try { localStorage.setItem(STORAGE_KEY, language); } catch { /* Language still works when storage is unavailable. */ }
@@ -29,7 +32,7 @@ export function I18nProvider({children}) {
     document.title = language === 'en-US' ? 'Cardybara' : 'Cardybara · 卡疲扒拉';
   }, [language]);
   return <LanguageContext.Provider value={{language, setLanguage:value=>{persist.current=true;setLanguage(normalizeLanguage(value));}}}>
-    <ConfigProvider locale={locales[language]} theme={dark ? DARK_THEME : LIGHT_THEME}><App>{children}</App></ConfigProvider>
+    <ConfigProvider locale={locales[language]} theme={withPhoneSwitch(dark ? DARK_THEME : LIGHT_THEME, phone)}><App>{children}</App></ConfigProvider>
   </LanguageContext.Provider>;
 }
 export function useI18n() { return useContext(LanguageContext); }

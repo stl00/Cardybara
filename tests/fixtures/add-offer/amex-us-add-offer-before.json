@@ -1,0 +1,112 @@
+{
+ "provenance": "Synthetic, built from the offer-region shape the reader already uses (aria-label offer info, Add to card offer: <merchant>); fake merchants, values and tail; not a live page. The after-add shape is an assumption until the owner spot-check.",
+ "href": "https://global.americanexpress.com/offers/eligible",
+ "card": {
+  "id": "fixture-us",
+  "tail": "12345"
+ },
+ "dom": {
+  "tag": "body",
+  "children": [
+   {
+    "tag": "button",
+    "attrs": {
+     "aria-label": "open_title"
+    },
+    "text": "-12345"
+   },
+   {
+    "tag": "main",
+    "children": [
+     {
+      "tag": "div",
+      "attrs": {
+       "aria-label": "offer info"
+      },
+      "children": [
+       {
+        "tag": "img",
+        "attrs": {
+         "alt": "Test Merchant One"
+        }
+       },
+       {
+        "tag": "p",
+        "text": "Spend $25 or more, get a $5 statement credit"
+       },
+       {
+        "tag": "p",
+        "text": "Test Merchant One"
+       },
+       {
+        "tag": "button",
+        "attrs": {
+         "aria-label": "Add to card offer: Test Merchant One"
+        },
+        "text": "Add to Card"
+       }
+      ]
+     },
+     {
+      "tag": "div",
+      "attrs": {
+       "aria-label": "offer info"
+      },
+      "children": [
+       {
+        "tag": "img",
+        "attrs": {
+         "alt": "Test Merchant Two"
+        }
+       },
+       {
+        "tag": "p",
+        "text": "Spend $50 or more, get a $10 statement credit"
+       },
+       {
+        "tag": "p",
+        "text": "Test Merchant Two"
+       },
+       {
+        "tag": "button",
+        "attrs": {
+         "aria-label": "Add to card offer: Test Merchant Two"
+        },
+        "text": "Add to Card"
+       }
+      ]
+     },
+     {
+      "tag": "div",
+      "attrs": {
+       "aria-label": "offer info"
+      },
+      "children": [
+       {
+        "tag": "img",
+        "attrs": {
+         "alt": "Test Merchant Three"
+        }
+       },
+       {
+        "tag": "p",
+        "text": "Get 5% back on purchases, up to $20"
+       },
+       {
+        "tag": "p",
+        "text": "Test Merchant Three"
+       },
+       {
+        "tag": "button",
+        "attrs": {
+         "aria-label": "Add to card offer: Test Merchant Three"
+        },
+        "text": "Add to Card"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

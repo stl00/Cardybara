@@ -46,11 +46,11 @@ Object.defineProperty(navigator.credentials,'get',{configurable:true,value:async
 const init = lang => `${STUB}localStorage.setItem('cardybara-language',${JSON.stringify(lang)});localStorage.setItem(${JSON.stringify(GUIDE_KEY)},'1');`;
 const entry = c => c.evaluate(`(()=>{const e=document.querySelector('.app-header .account-entry');return e?{text:e.innerText.split(' ').join('').trim(),avatar:e.classList.contains('account-avatar'),sync:e.dataset.sync||null}:null})()`);
 const openDialogs = c => c.evaluate(`document.querySelectorAll('.ant-modal-wrap:not([style*="display: none"]) .ant-modal-container,.ant-drawer-open .ant-drawer-section').length`);
-// The header stays one 64 px row (title and account entry centred on the same line) with no horizontal scroll.
+// The header stays one 64 px row (brand and account entry centred on the same line) with no horizontal scroll.
 async function oneRow(c, what) {
-  const h = await c.evaluate(`(()=>{const hd=document.querySelector('.app-header').getBoundingClientRect(),mid=e=>{const r=document.querySelector(e).getBoundingClientRect();return (r.top+r.bottom)/2};return {h:Math.round(hd.height),d:Math.abs(mid('.app-header .page-title')-mid('.app-header .account-entry')),sw:document.documentElement.scrollWidth}})()`);
+  const h = await c.evaluate(`(()=>{const hd=document.querySelector('.app-header').getBoundingClientRect(),mid=e=>{const r=document.querySelector(e).getBoundingClientRect();return (r.top+r.bottom)/2};return {h:Math.round(hd.height),d:Math.abs(mid('.app-header .header-brand')-mid('.app-header .account-entry')),sw:document.documentElement.scrollWidth}})()`);
   assert.ok(h.h <= 72, `${what}: header ${h.h}px tall`);
-  assert.ok(h.d <= 4, `${what}: title and account entry are not on one row (${h.d}px apart)`);
+  assert.ok(h.d <= 4, `${what}: brand and account entry are not on one row (${h.d}px apart)`);
   assert.ok(h.sw <= PHONE.width, `${what}: horizontal scroll (${h.sw}px)`);
 }
 const SIGN_IN = {'zh-CN': '登录', 'zh-TW': '登入', 'en-US': 'Signin'};

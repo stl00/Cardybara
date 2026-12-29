@@ -221,7 +221,7 @@ test('with the connector, every desktop page shows the connected mark; it opens 
     await c.until(`!!document.querySelector('.app-header .connector-mark.connected')`, 'the connected mark', 30000);
     for (const page of ['overview', 'wallet', 'advisor', 'settings']) {
       await c.evaluate(`location.hash=${JSON.stringify(page)}`);
-      await c.until(`location.hash==='#${page}'&&!!document.querySelector('.app-header .page-title')`, page + ' page', 20000);
+      await c.until(`location.hash==='#${page}'&&!!document.querySelector('.app-content.page-${page}')`, page + ' page', 20000);
       assert.equal(await c.evaluate(markState), 'connected', page + ': the mark says connected');
     }
     await c.evaluate(`document.querySelector('.app-header .connector-mark').click()`);

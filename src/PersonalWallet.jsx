@@ -1,3 +1,4 @@
+import FilterOutlined from '@ant-design/icons/es/icons/FilterOutlined';
 import {PortfolioMetrics,FeeTracker,CreditAmountModal} from './CostTrackingUI';
 import {saveFile} from './saveFile.js';
 import ChatAdvisor from './ChatAdvisor';
@@ -24,6 +25,7 @@ import MoreMenu from './MoreMenu';
 import InfoTip from './InfoTip';
 import NudgeSlot from './NudgeSlot';
 import {usePhone} from './usePhone.js';
+import {currencySymbol} from './currency.js';
 const {Text,Paragraph,}=Typography;
 const Personal=createContext(null);
 function broadcast(){if(typeof BroadcastChannel!=='undefined'){const c=new BroadcastChannel('cardybara-personal');c.postMessage('changed');c.close();}}
@@ -33,7 +35,7 @@ export function PersonalProvider({children}){
  const mark=async(key,status,revisionId,details={})=>{try{await appendBenefitEvent(key,status,revisionId,details);setEvents(await readBenefitEvents());broadcast()}catch{setError(t('保存失败，刚才的标记没有生效。'));throw Error('save_failed')}};
  return <Personal.Provider value={{events,ready,error,mark,day}}>{children}</Personal.Provider>;
 }
-const cash=(n,c)=>`${({USD:'US$',HKD:'HK$',CAD:'CA$'})[c]||c} ${n.toLocaleString()}`;
+const cash=(n,c)=>`${currencySymbol(c)} ${n.toLocaleString()}`;
 function Sources({ids=[]}){return <Space wrap>{ids.filter(id=>benefitSources[id]).map(id=><a key={id} href={benefitSources[id].url} target="_blank" rel="noopener noreferrer">{t('查看官方条款')}</a>)}</Space>;}
 /** One-line summaries for the card drawer's collapsed Credit and benefit sections. */
 export function useCardBenefitSummary(card){
@@ -65,7 +67,8 @@ export function CreditManager({cards,compact=false,hidden=false,onSetFeeDate,onP
  const forms=compact?[]:formsOf([...allTasks,...feeDateNeededRows(cards,day),...offCycleRows(cards,day)]);
  // Quiet UI (#764): at desktop width the Overview's one primary is in the page heading and View all is behind the title's ⓘ.
  // At desktop width several credit rows show at once, so their Mark used buttons are not primary either (one primary a screen, #749).
- const desktopOverview=compact&&!phone&&cards.length>1;
+ // The Overview's list: "View all" is behind the ⓘ, because the navigation (the phone's tab bar) already goes to the same page.
+ const overviewList=compact&&cards.length>1,desktopOverview=overviewList&&!phone;
  const singleCard=cards.length===1,limit=expanded||view.filtered||form!=='all'?Infinity:compact?COMPACT_LIST:SHORT_LIST,shownRows=onPage?[...view.rows].sort((a,b)=>a.days-b.days):view.rows,rows=shownRows.slice(0,limit),more=view.rows.length-rows.length,feeRows=needFee.slice(0,compact&&!singleCard||onPage?Math.max(0,limit-rows.length):limit),feeMore=needFee.length-feeRows.length;
  const lockedRows=onPage?lockedAll.slice(0,Math.max(0,limit-rows.length-feeRows.length)):lockedAll,onPageTotal=view.rows.length+needFee.length+lockedAll.length;
  const latest=task=>events.filter(e=>e.key===task.key).sort((a,b)=>b.at.localeCompare(a.at)||b.id.localeCompare(a.id))[0];
@@ -117,23 +120,29 @@ export function CreditManager({cards,compact=false,hidden=false,onSetFeeDate,onP
  const items=[...rows.map(x=>({scenario:x.task.scenario,node:row(x)})),...feeRows.map(r=>({scenario:r.scenario,node:feeRow(r)})),...offOpen.map(x=>({scenario:x.r.scenario,node:offRow(x)})),...lockedRows.map(r=>({scenario:r.scenario,node:lockedRow(r)}))];
  const listed=compact?items.map(x=>x.node):groupByScenario(items,{firstSeen:true}).map(g=><section key={g.id} className="credit-scenario" aria-label={t(g.label)}><Typography.Title level={5} style={{margin:'16px 0 4px'}}>{t(g.label)}</Typography.Title>{g.items.map(x=>x.node)}</section>);
  const headline=view.open.length?(view.ending.length?t('{0} 项 {1} 天内截止，共 {2} 项待处理',[view.ending.length,ENDING_SOON_DAYS,view.open.length]):t('{0} 项待处理',[view.open.length])):null;
- const about=(headline||!compact||desktopOverview)?<>{desktopOverview&&<div><a href="#credits">{t('查看全部')}</a></div>}{headline&&<div>{headline} · {t('用完点一下；默认是待确认，不会替你猜已用或未用。')}</div>}{!compact&&<div>{t('标记由你记录，可撤销；新周期重新确认。')} {t('这里是公开周期清单，不代表已登记或仍有余额。周年不明和版本未确认的福利在卡片详情中查看。钱包打开时显示临期提示；钱包关闭时，可以在设置里开启提醒，或用导出的本期日历提醒，日历的后续周期需重新添加。')}</div>}</>:null;
+ const about=(headline||!compact||overviewList)?<>{overviewList&&<div><a href="#credits">{t('查看全部')}</a></div>}{headline&&<div>{headline} · {t('用完点一下；默认是待确认，不会替你猜已用或未用。')}</div>}{!compact&&<div>{t('标记由你记录，可撤销；新周期重新确认。')} {t('这里是公开周期清单，不代表已登记或仍有余额。周年不明和版本未确认的福利在卡片详情中查看。钱包打开时显示临期提示；钱包关闭时，可以在设置里开启提醒，或用导出的本期日历提醒，日历的后续周期需重新添加。')}</div>}</>:null;
  const nudges=[error&&{kind:'error',node:<Alert type="error" showIcon title={error} style={{marginBottom:16}}/>},
   !!due.length&&{kind:'overdue',node:<Alert type="warning" showIcon title={t('{0} 项临近本期截止，仍待你确认',[due.length])} style={{marginBottom:16}}/>},
   // #1170: on the desktop Overview the page's own banner is the one; a credit still needing a fee date shows its tag in its row, or is counted in "View the other N".
   needFeeCount>0&&!desktopOverview&&{kind:'unjudged',key:'fee-date',node:<Alert className="fee-date-hint" type="info" showIcon style={{marginBottom:16}} title={t('{0} 项年度福利需要年费日期',[needFeeCount])} description={compact?null:t('没有年费日期就不会猜周期：设置后，这些福利会按持卡年度显示本期和截止日。')}/>}].filter(Boolean);
  // Nothing to track renders nothing; everything used says so in one line (#1374).
  if(onPage&&!onPageTotal)return view.done.length?<Text type="secondary" className="credit-all-used" style={{display:'block',marginBottom:20}}>{t('本期 Credit 已全部用完')}</Text>:null;
- return <><Card className="credit-manager" title={<Space size={4}>{t(compact&&!singleCard&&view.ending.length?'快到期的福利':'本期 Credit')}<InfoTip title={about} hover={desktopOverview?false:undefined}/></Space>} style={{marginBottom:20}} extra={compact?(singleCard?((onPage?onPageTotal:view.rows.length+needFee.length)>COMPACT_LIST&&<Button type="link" onClick={()=>setExpanded(!expanded)}>{expanded?t('收起'):onPage?t('查看全部 {0} 项',[onPageTotal]):t('查看本卡全部')}</Button>):!desktopOverview&&<Button type="link" onClick={()=>location.hash='credits'}>{t('查看全部')}</Button>):<Space size={8}>{cards.length>1&&<WalletLedgerSummary cards={cards} events={events} day={day} hidden={hidden} onSetFeeDate={onSetFeeDate}/>}<MoreMenu size="middle" items={[{key:'calendar',label:t('添加本期日历提醒')}]} onClick={calendar}/></Space>}>
+ // Phone (docs/UI.md): the form filter waits behind Filter, so search and Filter share one row, status and month the next.
+ const filtering=view.category!=='all'||(phone&&form!=='all'),moreFilters=showCategories||filtering;
+ const formSelect=forms.length>1&&<Select aria-label={t('按形式筛选')} value={form} onChange={setForm} popupMatchSelectWidth={false} options={[{value:'all',label:t('全部形式')},...forms.map(f=>({value:f,label:t(FORM_LABELS[f])}))]}/>;
+ const filterButton=(view.categories.length>0||(phone&&forms.length>1))&&<Button size="small" aria-label={t('筛选')} aria-expanded={moreFilters} icon={phone?<FilterOutlined/>:undefined} onClick={()=>{if(filtering){setCategory('all');if(phone)setForm('all');setShowCategories(false)}else setShowCategories(!showCategories)}}>{phone?null:t('筛选')}</Button>;
+ return <><Card className="credit-manager" title={<Space size={4}>{t(compact&&!singleCard&&view.ending.length?'快到期的福利':'本期 Credit')}<InfoTip title={about} hover={overviewList?false:undefined}/></Space>} style={{marginBottom:20}} extra={compact?(singleCard?((onPage?onPageTotal:view.rows.length+needFee.length)>COMPACT_LIST&&<Button type="link" onClick={()=>setExpanded(!expanded)}>{expanded?t('收起'):onPage?t('查看全部 {0} 项',[onPageTotal]):t('查看本卡全部')}</Button>):!overviewList&&<Button type="link" onClick={()=>location.hash='credits'}>{t('查看全部')}</Button>):<Space size={8}>{cards.length>1&&<WalletLedgerSummary cards={cards} events={events} day={day} hidden={hidden} onSetFeeDate={onSetFeeDate}/>}<MoreMenu size="middle" items={[{key:'calendar',label:t('添加本期日历提醒')}]} onClick={calendar}/></Space>}>
  <NudgeSlot nudges={nudges}/>
  {!compact&&<div className="credit-filters">
   <Input size="middle" className="credit-search" allowClear prefix={<SearchOutlined/>} placeholder={t('搜索福利、商户或卡片')} aria-label={t('搜索福利')} value={query} onChange={e=>setQuery(e.target.value)}/>
+  {phone&&filterButton}
   <Select aria-label={t('筛选 Credit')} value={filter} onChange={setFilter} options={[{value:'todo',label:t('待处理 {0}',[view.open.length])},{value:'done',label:t('已处理')},{value:'all',label:t('全部')}]}/>
-  <Input type="month" aria-label={t('查看福利月份')} value={month||day.slice(0,7)} max={day.slice(0,7)} style={{width:155}} onChange={e=>{if(!e.target.value||e.target.value<=day.slice(0,7))setMonth(e.target.value)}}/>
-  {view.cycles.length>1&&<Flex wrap gap={6} className="credit-cycles" role="group" aria-label={t('按周期筛选')}><Tag.CheckableTag checked={view.cycle==='all'} onChange={()=>setCycle('all')}>{t('全部周期')} {view.pool.length}</Tag.CheckableTag>{view.cycles.map(c=><Tag.CheckableTag key={c.id} checked={view.cycle===c.id} onChange={()=>setCycle(view.cycle===c.id?'all':c.id)}>{t(c.label)} {c.count}</Tag.CheckableTag>)}</Flex>}
-  {forms.length>1&&<Select aria-label={t('按形式筛选')} value={form} onChange={setForm} popupMatchSelectWidth={false} options={[{value:'all',label:t('全部形式')},...forms.map(f=>({value:f,label:t(FORM_LABELS[f])}))]}/>}
-  {view.categories.length>0&&<Button size="small" aria-expanded={showCategories||view.category!=='all'} onClick={()=>{if(view.category!=='all'){setCategory('all');setShowCategories(false)}else setShowCategories(!showCategories)}}>{t('筛选')}</Button>}
-  {view.categories.length>0&&(showCategories||view.category!=='all')&&<Flex wrap gap={6} className="credit-categories" role="group" aria-label={t('按用途筛选')}><Tag.CheckableTag checked={view.category==='all'} onChange={()=>setCategory('all')}>{t('全部用途')} {view.pool.length}</Tag.CheckableTag>{view.categories.map(c=><Tag.CheckableTag key={c.id} checked={view.category===c.id} onChange={()=>setCategory(view.category===c.id?'all':c.id)}><ItemLogo category={c.id} size={13}/>{t(c.label)} {c.count}</Tag.CheckableTag>)}</Flex>}
+  <Input type="month" aria-label={t('查看福利月份')} value={month||day.slice(0,7)} max={day.slice(0,7)} className="credit-month" onChange={e=>{if(!e.target.value||e.target.value<=day.slice(0,7))setMonth(e.target.value)}}/>
+  {phone&&moreFilters&&formSelect}
+  {view.cycles.length>1&&<Flex wrap={!phone} gap={6} className="credit-cycles" role="group" aria-label={t('按周期筛选')}><Tag.CheckableTag checked={view.cycle==='all'} onChange={()=>setCycle('all')}>{t('全部周期')} {view.pool.length}</Tag.CheckableTag>{view.cycles.map(c=><Tag.CheckableTag key={c.id} checked={view.cycle===c.id} onChange={()=>setCycle(view.cycle===c.id?'all':c.id)}>{t(c.label)} {c.count}</Tag.CheckableTag>)}</Flex>}
+  {!phone&&formSelect}
+  {!phone&&filterButton}
+  {view.categories.length>0&&moreFilters&&<Flex wrap={!phone} gap={6} className="credit-categories" role="group" aria-label={t('按用途筛选')}><Tag.CheckableTag checked={view.category==='all'} onChange={()=>setCategory('all')}>{t('全部用途')} {view.pool.length}</Tag.CheckableTag>{view.categories.map(c=><Tag.CheckableTag key={c.id} checked={view.category===c.id} onChange={()=>setCategory(view.category===c.id?'all':c.id)}><ItemLogo category={c.id} size={13}/>{t(c.label)} {c.count}</Tag.CheckableTag>)}</Flex>}
  </div>}
  {listed}
  {unstated.length>0&&<Collapse ghost size="small" className="credit-perks" items={[{key:'unstated',label:t('未公布周期（{0}）',[unstated.length]),children:<>{groupByScenario(unstated).flatMap(g=>g.items).map(r=><div key={r.key} className="credit-row"><Flex wrap align="center" gap={6}><ItemLogo ruleId={r.ruleId}/><Text>{ruleField(r.title,r,'title')}</Text>{!singleCard&&<CardIdentity card={cards.find(c=>c.id===r.cardId)}/>}</Flex><Text type="secondary" className="credit-row-facts">{t('发卡行没有公布这笔 Credit 何时重置，请以卡片条款为准；不显示重置日期，也不提醒。')}</Text>{factsOf(r,{cycle:null})}<Sources ids={r.sourceIds}/><MoreMenu disabled={!ready||!!busy} items={[{key:'dismiss',label:t('不再提醒')}]} onClick={()=>setDismissed(r,'dismissed')}/></div>)}</>}]}/>}
