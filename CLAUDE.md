@@ -88,6 +88,7 @@ npm run build:dev-extension      # local dev extension with Read now and diagnos
 - UI strings exist in all three languages (`src/i18n/<area>.json`; a key in two files fails the build).
 - UI that names a merchant, category or programme uses `src/ItemLogo.jsx`, resolved from knowledge data rather than per-page lists; issuers and reward accounts use `BankMark`. Raw bank descriptions such as transaction merchants stay as read, because matching them risks false matches. `tests/logo-coverage.test.mjs` fails on a new credit or benefit with no icon.
 - A logo ships only as an `approved` entry in `src/data/logos.json` with a local file and its source and terms in `public/ASSET-SOURCES.md`. Otherwise the item uses its category icon. Approving a mark whose terms forbid or do not clearly allow this use is the owner's decision; the owner made that decision for the current registry on 2026-11-03 (#50), and each new brand still needs its own.
+- A card added to the library carries the issuer's own public card art (owner 2026-12-22, #1355; `tests/card-art-required.test.mjs`, `docs/CARD_CATALOGUE.md`). A new card whose issuer publishes no identifiable image is not added; the PR names it and why, and an exception needs the owner's decision.
 - The PR states what was verified and at which level — fixture replay, simulated flow, or real bank — and lists what is still `not_run`.
 - No private data in the diff (see below). `scripts/audit-release.py` must still pass.
 
