@@ -57,3 +57,7 @@ CSR 原 reserve.jpg 含底部蓝黑背景边；替换为 Chase 官网 card_sapph
 ## 2026-12-25 更新
 
 新增英国 Amex UK（#1378，epic #1377）：仅手动添加的银行，区域 UK、币种 GBP，只有一张卡 Preferred Rewards Gold Credit Card（别名“Amex Gold UK”“英国金卡”）。不读取账户；与 Amex US 金卡互不匹配。卡面图来自发卡行产品页 https://www.americanexpress.com/en-gb/credit-cards/gold-credit-card/ 所链的 icm.aexp-static.com 图片，核对日期 2026-12-25，来源记录见 `public/ASSET-SOURCES.md`。本批只录入产品身份，不含费用和回赠规则。中文名为通用叫法，不是发卡行原文。金额符号统一由 `src/currency.js` 提供（GBP 显示为 £）。
+
+## 2026-12-29 更新
+
+新增加拿大 TD（#1406，epic #1404）：仅手动添加的银行 `TD`，区域 CA、币种 CAD，登录页 https://easyweb.td.com/ ，只有一张卡 TD Aeroplan Visa Infinite Card（别名“TD Aeroplan”“道明 Aeroplan”）。不读取账户；美国 TD Bank 是另一家银行，不与它互相匹配；与 Chase Aeroplan 卡互不匹配。产品页 https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-infinite-card ，卡面图 255×160 来自该页，核对日期 2026-12-29（页面另一张 750×510 图是生活照，不是卡面），来源记录见 `public/ASSET-SOURCES.md`。银行标识用通用图标。本批只录入产品身份，不含费用和回赠规则（见 #1407）。中文名为通用叫法，不是发卡行原文。
