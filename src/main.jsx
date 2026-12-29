@@ -120,15 +120,16 @@ import {BankIdentity,BankMark,RegionFlag,CardIdentity,RewardRegion,rewardBank} f
 import {MANUAL_BANKS,manualOnly,bankProfile} from './manualBanks.js';
 import {cardRouteId,cardHash} from './cardRoute.js';
 import {bankLink} from './bankAppLinks.js';
+import {currencySymbol} from './currency.js';
 const {Header,Sider,Content,Footer}=Layout,{Title,Text,Paragraph,Link}=Typography;
-const getCountries=()=> ({US:t("美国"),HK:t("香港"),CA:t("加拿大")});
-const getBankNames=()=> ({'Citi US':'Citi','Amex US':t("American Express 美国"),'Amex HK':t("American Express 香港"),'Amex CA':t("American Express 加拿大"),'HSBC HK':t("香港汇丰"),'HSBC US':t("美国汇丰"),'SC HK':t("香港渣打"),'BOC HK':t("香港中银"),CNCBI:t("信银国际"),'Hang Seng':t("香港恒生"),Mox:'Mox','Citi HK':t("香港花旗"),'Chase':'Chase','BOA':'Bank of America','Capital One':'Capital One',Discover:'Discover','U.S. Bank':'U.S. Bank','Wells Fargo':'Wells Fargo',Barclays:'Barclays',Bilt:'Bilt'});
+const getCountries=()=> ({US:t("美国"),HK:t("香港"),CA:t("加拿大"),UK:t("英国")});
+const getBankNames=()=> ({'Citi US':'Citi','Amex US':t("American Express 美国"),'Amex HK':t("American Express 香港"),'Amex CA':t("American Express 加拿大"),'Amex UK':t("American Express 英国"),'HSBC HK':t("香港汇丰"),'HSBC US':t("美国汇丰"),'SC HK':t("香港渣打"),'BOC HK':t("香港中银"),CNCBI:t("信银国际"),'Hang Seng':t("香港恒生"),Mox:'Mox','Citi HK':t("香港花旗"),'Chase':'Chase','BOA':'Bank of America','Capital One':'Capital One',Discover:'Discover','U.S. Bank':'U.S. Bank','Wells Fargo':'Wells Fargo',Barclays:'Barclays',Bilt:'Bilt'});
 const urls={...Object.fromEntries(Object.entries(MANUAL_BANKS).map(([bank,p])=>[bank,p.url])),'Amex US':'https://www.americanexpress.com/en-us/account/login','Amex HK':'https://www.americanexpress.com/zh-hk/account/login','Citi US':'https://www.citi.com/','Amex CA':'https://www.americanexpress.com/en-ca/account/login','Chase':'https://secure.chase.com/web/auth/?treatment=chase','HSBC HK':'https://www.hsbc.com.hk/','SC HK':'https://www.sc.com/hk/','BOA':'https://www.bankofamerica.com/'};
 const showArchivedHighlights=false;
 // Page names for routing and the header; the menus come from navigation.js.
 const getPages=()=> [...NAV.primary,...NAV.more].map(i=>[i.key,t(i.label)]).concat([['account',t('账号与同步')],['benefits',t("福利进度")],['offers',t("卡片优惠")],['transactions',t("交易记录")],['release',t('关于这个版本')]]);
 const number=n=>formatNumber(n);
-function currency(n,c='USD'){if(n==null)return t("待更新");return `${n<0?'-':''}${({USD:'$',HKD:'HK$',CAD:'CA$',CNY:'CN¥'})[c]||c}${formatNumber(Math.abs(Number(n)),{minimumFractionDigits:2,maximumFractionDigits:2})}`}
+function currency(n,c='USD'){if(n==null)return t("待更新");return `${n<0?'-':''}${currencySymbol(c,{usd:'$'})}${formatNumber(Math.abs(Number(n)),{minimumFractionDigits:2,maximumFractionDigits:2})}`}
 function stored(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
 // Coming back from Plaid Link (#677): only a signed-in wallet can read the new cards.
 const plaidArrival=()=>typeof location!=='undefined'&&isPlaidAddedHash(location.hash);

@@ -57,12 +57,12 @@ test('a phone receiving it lists the earlier reading with its date and the faile
 });
 
 test('wallet format 14: a version 13 document carries over and a newer copy is read without writing',()=>{
- assert.equal(WALLET_FORMAT_VERSION,14);
+ assert.ok(WALLET_FORMAT_VERSION>=14);
  const bankReadings=readingsFromLive({Chase:entry('updated')});
  const doc=migrateWalletDocument({formatVersion:13,bankReadings});
- assert.equal(doc.formatVersion,14);assert.deepEqual(doc.bankReadings,bankReadings);
- assert.equal(isNewerWalletDocument({formatVersion:15}),true);
- assert.equal(isNewerWalletDocument({formatVersion:14}),false);
+ assert.equal(doc.formatVersion,WALLET_FORMAT_VERSION);assert.deepEqual(doc.bankReadings,bankReadings);
+ assert.equal(isNewerWalletDocument({formatVersion:WALLET_FORMAT_VERSION+1}),true);
+ assert.equal(isNewerWalletDocument({formatVersion:WALLET_FORMAT_VERSION}),false);
  const failed={...doc,bankReadings:readingsFromLive({Chase:entry('needs_login')})};
  assert.equal(expandWalletWire(compactWalletWire(failed)).bankReadings.banks.Chase.status,'needs_login','the shorter wire form keeps it');
 });

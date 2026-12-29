@@ -21,6 +21,7 @@ import {bestPointsOption} from './bestPointsOption.js';
 import {POOLING_TEXT,poolingRule,poolingRuleForRow,pointsReach,programmeTotals,shownInPooledEntry} from './pointsPooling';
 import {MANUAL_BALANCES_EVENT,MANUAL_BALANCE_PROGRAMMES,MAX_MANUAL_BALANCE,readManualBalances,setManualBalance} from './manualBalances.js';
 import {useBackLayer} from './backLayer.js';
+import {currencySymbol} from './currency.js';
 const {Paragraph,Text,Link}=Typography;
 // Quiet UI (#688): one short line, the explanation behind its ⓘ.
 function Note({text,tip,type='secondary'}){return <div><Text type={type}>{text}</Text>{tip?<> <InfoTip label={text} title={tip}/></>:null}</div>;}
@@ -63,7 +64,7 @@ const timeLabel=time=>time?`${time.qualifier==='up-to'?t('最长'):t('预计')} 
 const feeLabel=fee=>fee.kind==='excise-tax-offset'?t('消费税抵销费'):t('行政费');
 const cardNames=ids=>ids.map(id=>cardProducts.find(p=>p.id===id)?.name||id).join(' / ');
 const feeDetail=fee=>fee.perPoint?t('每点 ${0}，上限 ${1}',[fee.perPoint,fee.maximum]):`${money(fee.amount,fee.currency)}${fee.exempt?.length?` ${t('（{0} 除外）',[fee.exempt.join(' / ')])}`:''}`;
-const money=(value,currency)=>`${currency==='HKD'?'HK$':'$'}${Number(value).toLocaleString('en-US',{minimumFractionDigits:value%1?2:0,maximumFractionDigits:2})}`;
+const money=(value,currency)=>`${currencySymbol(currency||'USD',{usd:'$'})}${Number(value).toLocaleString('en-US',{minimumFractionDigits:value%1?2:0,maximumFractionDigits:2})}`;
 // #193: one reading at the value resolved for its programme, with whose value it is. Hidden balances stay hidden.
 function ReadingValue({reading,card,hidden}){
  const values=usePointValues(),v=readingValue(reading,card,values,c=>cardEarnings(c,reading.capturedAt?.slice(0,10)||undefined));

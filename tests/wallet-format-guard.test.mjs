@@ -10,7 +10,7 @@ import {CARD_EDIT_FIELDS,mergeCardEdits} from '../src/cardEdits.js';
 // When you change one of these on purpose: raise WALLET_FORMAT_VERSION in src/walletDocument.js, add the migration
 // (a no-op is fine) and a comment line naming the issue, then update this pin in the same commit.
 const PINNED={
- version:14,
+ version:15,
  cardEditFields:['name','tail','bank','feeDate','hidden','bill','closed','openedOn','bonusOn'],
  sections:['bankReadings','cardEdits','cardMerges','cardProducts','changeLog','costLedger','favorites','manualBalances','offerReadings','paymentMarks','personalBenefits','plaidLinks','pointValues','reminderSettings','rewardReadings','walletCards'],
 };

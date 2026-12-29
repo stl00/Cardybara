@@ -29,6 +29,8 @@ const UNKNOWN=new Set([
  ...cardProducts.filter(p=>p.bank==='U.S. Bank'&&!p.id.includes('altitude-connect')).map(p=>p.id),
  // #1357: the Hong Kong issuers added with product identity only. #1358 read BOC HK, Hang Seng, Mox and Citi HK; CNCBI refused the page on 2026-12-24.
  ...cardProducts.filter(p=>p.bank==='CNCBI').map(p=>p.id),
+ // #1378: Amex UK added with product identity only; its fee is not read yet.
+ ...cardProducts.filter(p=>p.bank==='Amex UK').map(p=>p.id),
 ]);
 
 test('every catalogue card has one foreign transaction fee rule or is a named unknown',()=>{

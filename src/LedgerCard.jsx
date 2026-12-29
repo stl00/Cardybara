@@ -2,8 +2,9 @@ import React,{useState} from 'react';
 import {Flex,Segmented,Descriptions,Typography} from 'antd';
 import {t,useI18n} from './i18n';
 import {creditLedger} from './creditLedger';
+import {currencySymbol} from './currency.js';
 const {Text,Paragraph}=Typography;
-const cash=(n,c)=>`${({USD:'US$',HKD:'HK$',CAD:'CA$'})[c]||c} ${n.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2})}`;
+const cash=(n,c)=>`${currencySymbol(c)} ${n.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2})}`;
 /** One card's credit ledger for the card year or the calendar year, from the user's own marks. Amounts hide in hidden mode. */
 export default function LedgerCard({card,events,day,hidden=false,onSetFeeDate}){
  useI18n();
