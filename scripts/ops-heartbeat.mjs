@@ -171,7 +171,7 @@ export const GATEWAY_FILES=[
  'src/i18n/knowledge-rules.json','src/i18n/knowledge.json','src/i18n/onboarding.json','src/i18n/payments.json',
  'src/i18n/plaid.json','src/i18n/purchase.json','src/i18n/rewards.json','src/i18n/web.json','src/knowledge.js',
  'src/manualBanks.js','src/namedProduct.js','src/personalBenefits.js','src/planBounds.js','src/pointValues.js','src/pointsPooling.js',
- 'src/productCatalog.js','src/redemptionOptions.js','src/rewardAccounts.js','src/transferRoutes.js',
+ 'src/productCatalog.js','src/redemptionOptions.js','src/rewardAccounts.js','src/toolOutputs.js','src/toolRegistry.js','src/transferRoutes.js',
  'src/tripDates.js','src/walletAgent.js','src/walletRegistry.js','src/walletSummary.js',
 ];
 const FILE_SET=new Set(GATEWAY_FILES);
