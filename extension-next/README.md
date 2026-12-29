@@ -48,8 +48,9 @@ acceptance before changing the preview label or submitting to Chrome Web Store.
 
 
 Guided sign-in: refresh opens the bank website with an isolated-world Cardybara
-chip. Users sign in on the bank site themselves; this extension never fills or
-reads credentials. The chip watches for visible registered card tails, displays
+guide: a frame around the page and one bar with an animated capybara, in one of four
+states (your turn to sign in, reading, done, problem). Users sign in on the bank site
+themselves; this extension never fills or reads credentials. The guide watches for visible registered card tails, displays
 progress, attempts one automatic read after login, and offers explicit read,
 return-to-wallet and stop controls. Waiting login jobs end their current bank
 read without blocking the global queue. The guide can resume that bound bank

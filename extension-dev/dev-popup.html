@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>Cardybara Dev</title><link rel="stylesheet" href="popup.css"></head>
-<body><main>
-<header class="head"><div><h1 id="title"></h1><p class="sub" id="note"></p></div></header>
-<section class="panel stack"><div class="row"><button id="read-now" type="button" class="primary"></button></div><p class="muted" id="read-now-plan"></p><p class="status" id="status" role="status"></p></section>
-<section class="panel"><h2 id="banks-label"></h2><ul class="banks" id="banks"></ul></section>
-<footer class="foot"><strong id="checked"></strong><a id="wallet" href="https://cardybara.dev/#overview" target="_blank" rel="noopener"></a></footer>
+<body class="pick"><main>
+<header class="head"><img src="icons/48.png" alt="" width="40" height="40"><div><h1 id="title"></h1><p class="sub" id="note"></p></div></header>
+<section class="panel row" id="active" hidden><p class="status" id="active-text" role="status"></p><button id="stop" type="button" class="small danger"></button></section>
+<section class="panel"><ul class="banks" id="banks"></ul></section><p class="status" id="status" role="status"></p>
+<footer class="foot"><a id="wallet" href="https://cardybara.dev/#overview" target="_blank" rel="noopener"></a><select id="language" aria-label="Language"></select></footer>
 </main><script type="module" src="dev-popup.js"></script></body></html>

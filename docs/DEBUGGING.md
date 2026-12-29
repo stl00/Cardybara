@@ -30,13 +30,13 @@
 
 `npm run build:dev-extension` 把发布版代码加上 `extension-dev/` 构建到 `~/.cardybara/dev-connector`。这个路径不随 worktree 变化，owner 只需加载一次已解压的扩展。它只用于本地，不是发布候选。开发版没有钱包页面（#1112）：弹窗里的“打开钱包”和银行页引导条的“回到钱包”都打开 `https://cardybara.dev`。没有定时刷新：只有 owner 点击才会读取。
 
-**owner 读取走 PWA（#1165）：** 开发版的 id 由 `release.json` 的 `devConnectorKey` 固定（只是公钥，不是发布用的 key），`https://cardybara.dev` 认得它。打开“银行连接”页，点“连接银行”或“刷新所属银行”即可，范围限于 `release.json` 的 `banks`。弹窗的“现在读取”暂时保留，不再是给 owner 的入口；`banks` 以外的银行（例如 Citi US）也走 PWA，做法见下面的 Citi US 一节：本机 PWA 用 `CARDYBARA_ALL_BANKS=1` 构建，在 loopback 上打开。以前从 `~/.cardybara/dev-extension` 加载、没有固定 id 的开发版不会被改写：构建脚本不再写那个文件夹，也拒绝改写 id 不同的构建，否则旧扩展会自己重载成新 id，把扩展存储（钱包、读数、设置）留在旧 id 下。切换由 owner 手动做一次：先把只存在于旧扩展里的钱包迁到 PWA（#1118）或导出；再“加载已解压的扩展程序”选 `~/.cardybara/dev-connector`（会多出一个 Cardybara Dev，存储是空的）；确认 cardybara.dev 能找到它后，才移除旧扩展（移除会删掉它的存储）并删掉旧文件夹。
+**owner 读取走 PWA（#1165）：** 开发版的 id 由 `release.json` 的 `devConnectorKey` 固定（只是公钥，不是发布用的 key），`https://cardybara.dev` 认得它。打开“银行连接”页，点“连接银行”或“刷新所属银行”即可，范围限于 `release.json` 的 `banks`。弹窗的银行列表是另一个入口（#1597）；`banks` 以外的银行（例如 Citi US）也走 PWA，做法见下面的 Citi US 一节：本机 PWA 用 `CARDYBARA_ALL_BANKS=1` 构建，在 loopback 上打开。以前从 `~/.cardybara/dev-extension` 加载、没有固定 id 的开发版不会被改写：构建脚本不再写那个文件夹，也拒绝改写 id 不同的构建，否则旧扩展会自己重载成新 id，把扩展存储（钱包、读数、设置）留在旧 id 下。切换由 owner 手动做一次：先把只存在于旧扩展里的钱包迁到 PWA（#1118）或导出；再“加载已解压的扩展程序”选 `~/.cardybara/dev-connector`（会多出一个 Cardybara Dev，存储是空的）；确认 cardybara.dev 能找到它后，才移除旧扩展（移除会删掉它的存储）并删掉旧文件夹。
 
 - **谁读页面：** 只有插件自己的代码。没有 Claude 工具，也没有调试端口。开发版没有 content script，worker 不接受任何网络指令。能发起读取的页面只有 `externally_connectable` 列出的 `https://cardybara.dev` 和本机 loopback 页面（`dist/web` 预览，#1114），请求按发布包同一套规则校验。
-- **现在读取：** 弹窗里的“现在读取”按钮由 owner 点击，一次读取所有已连接的银行；owner 的读取入口已经是 PWA，这个按钮随 #1119 去掉。worker 只接受本扩展 `dev-popup.html` 发来的消息，弹窗这条路上其他页面和网络都无法触发（PWA 走上面的 bridge）；打开弹窗或重载只更新每家银行的状态，不会开始读取。Amex 一次读一个地区；`login_expired` 的银行仍要 owner 自己已登录的标签页；不登录、不读取代码。因为 owner 在场，读取照常在银行页面显示读取引导，插件自己打开的银行标签页读完也不关闭、不切走。读取中按钮不可用，弹窗显示每家银行的结果。发布包没有这个按钮。
-- **用哪个标签页：** 读取前先确认已登录的标签页，判断规则和卡片发现相同，所以卡片列在磁贴、链接或行里的页面也算。上次读取成功的银行，确认不了时会打开银行的普通入口，Amex US 的入口是登录页。
-- **弹窗说明原因：** 弹窗列出每家银行这次会不会读以及原因，用三种语言显示：`disconnected`、`no_tab`、`signed_out`、`other_region`、`no_cards_found`、`check_failed`、`amex_turn`、`ready`、`reading`。
-- **失败时：** 登录过期显示 `login_expired`，不提问，也不再打开登录页，owner 下次自己登录后再点“现在读取”。其他失败（验证、拒绝、加载错误、没有数据等）显示为失败，不会锁住这家银行，再点一次就重试。插件从不提交凭据。如果银行也拒绝插件，就标记为不支持，不再找别的办法。
+- **点银行即读（#1597）：** 弹窗是一张银行列表。owner 点一家，worker 就只读这一家：没有标签页或登录过期时，打开银行页面，由页面上的引导等 owner 自己登录，登录后自动开始读，不用再点。读取中或等待登录时，弹窗显示是哪家银行，并可停止。worker 只接受本扩展 `dev-popup.html` 发来的消息，弹窗这条路上其他页面和网络都无法触发（PWA 走上面的 bridge）；打开弹窗或重载不会开始读取。插件自己打开的银行标签页读完也不关闭、不切走。不登录、不读取代码。发布包暂时没有这张列表（#1119）。
+- **用哪个标签页：** 银行已有打开的标签页就用它，没有就打开银行的普通入口，Amex US 的入口是登录页。
+- **每家银行的状态：** 弹窗每行只显示上次的结果和时间。各家标签页的检查结果（`no_tab`、`signed_out`、`other_region`、`no_cards_found`、`check_failed`、`amex_turn`、`ready`、`reading`、`disconnected`）只记在本机状态里，供调试用。
+- **失败时：** 登录过期记为 `login_expired`，引导留在页面上等 owner 登录，15 分钟内登录就接着读。其他失败（验证、拒绝、加载错误、没有数据等）显示为失败，不会锁住这家银行，再点一次就重试。插件从不提交凭据。如果银行也拒绝插件，就标记为不支持，不再找别的办法。
 - **诊断：** 每次读取结束自动发到 `POST /api/dev/diagnostics`，存为 `.debug/plugin-diagnostics/latest.json` 和 `latest-run.json`，owner 不用导出。内容只有标签、取值形状和失败的步骤，以及各部分缺了哪些字段、为什么缺的计数，例如 `reward_not_seen`、`programme_unconfirmed` 或页面写了无需付款。这些计数不带卡号、名称或金额，每张卡只算一次。所有数字串都换成 `#`，服务器也拒收字符串里带数字的报告。本地服务没开时，报告留到下一次尝试再发（启动、打开弹窗、读取或每分钟的重载检查）。
 - **更新：** 重新运行构建命令即可。插件每分钟比对 `build-stamp.json`，发现新版本就在没有读取任务时自动重载，owner 不用打开扩展页。重载不会触发读取。升级后的第一次启动会清掉旧版定时刷新留下的设置。
 - **发布边界：** 这些功能都在 `extension-dev/`，发布包不打包这个目录。`audit-release.py` 发现相关文件名、标记或 manifest 项就会失败。
