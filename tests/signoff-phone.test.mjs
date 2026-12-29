@@ -132,7 +132,7 @@ test('the assistant: it comes after the last message of a long conversation, and
     await open(c, 'advisor');
     await c.evaluate(`(async()=>{const now=Date.now(),turns=Array.from({length:12},(_,i)=>({seq:i,role:i%2?'assistant':'user',content:'Synthetic message '+i+'. '+'More words here. '.repeat(12)}));
       const db=await new Promise((res,rej)=>{const r=indexedDB.open('cardybara-chats',1);r.onupgradeneeded=()=>r.result.createObjectStore('conversations',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
-      await new Promise((res,rej)=>{const tx=db.transaction('conversations','readwrite');tx.objectStore('conversations').put({schema:1,id:'synthetic-chat-1',title:'Synthetic',createdAt:now,updatedAt:now,turns,history:[],memory:{}});tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});db.close()})()`);
+      await new Promise((res,rej)=>{const tx=db.transaction('conversations','readwrite');tx.objectStore('conversations').put({schema:1,id:'synthetic-chat-1',title:'Synthetic',createdAt:now,updatedAt:now,turns,history:[],memory:{}});tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});db.close();localStorage.setItem('cardybara-chat-resume',JSON.stringify({at:now-60000,id:'synthetic-chat-1',failed:''}))})()`);
     await c.page('Page.reload');
     await c.until(`document.querySelectorAll('.chat-bubble').length===12`, 'the saved conversation');
     await c.pause(800);
