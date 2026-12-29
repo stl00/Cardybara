@@ -298,7 +298,7 @@ export function evaluate({hour,week,spend,usage,recent,push,pushRecent,accounts,
   const pct=100*spend.micros/spend.budgetMicros;
   out.push({signal:'budget',state:pct>=t.budgetPercent?'breach':'ok',figures:{usedPercent:round(pct),thresholdPercent:t.budgetPercent}});
  }else out.push({signal:'budget',state:'unknown',figures:{}});
- out.push(...clientUse(usage,t));
+ out.push(...clientUse(usage,spend,t));
  out.push(silence(recent,week,t));
  out.push(pushSender(push,pushRecent,t));
  out.push(accountRoutes(accounts,accountsLonger,t));
@@ -317,7 +317,10 @@ export function evaluate({hour,week,spend,usage,recent,push,pushRecent,accounts,
 // client or account id, so none can reach an incident body. `window` is the day, so an open incident is commented once a day.
 const TOTAL_LIMITS=['daily_budget','monthly_budget'];
 const OWN_LIMITS=Object.keys(LIMIT_CODES).filter(l=>!TOTAL_LIMITS.includes(l));
-function clientUse(usage,t){
+// Share of a monthly line at which it may refuse a call, whose worst case is reserved first. With nobody refused yet today a
+// spent month then reads unknown, not healthy, so an open incident is not closed at midnight and opened again each day.
+const SPENT_PERCENT=95;
+function clientUse(usage,spend,t){
  if(!usage)return ['budget_day','heavy_use','stopped','stopped_total'].map(signal=>({signal,state:'unknown',figures:{}}));
  const {date,day,accounts,lines}=usage,out=[],verdict=(signal,breach,figures)=>out.push({signal,state:breach?'breach':'ok',window:'day',figures:{day:date,...figures}});
  if(lines.dayBudgetMicros>0){
@@ -329,7 +332,9 @@ function clientUse(usage,t){
  verdict('heavy_use',clients+months>0,{clientsOverDailyThreshold:clients,accountsOverMonthlyThreshold:months,highestPercentOfDailyLine:round(share(day.top[0]||0,lines.clientDayMicros)),highestPercentOfMonthlyLine:round(share(accounts[0]||0,lines.accountMonthMicros)),thresholdPercent:t.heavyUsePercent});
  for(const [signal,limits] of [['stopped',OWN_LIMITS],['stopped_total',TOTAL_LIMITS]]){
   const counts=Object.fromEntries(limits.map(l=>[l,day.stopped[l]||0]));
-  verdict(signal,limits.some(l=>counts[l]>0),counts);
+  const spent=signal==='stopped'?share(accounts[0]||0,lines.accountMonthMicros)>=SPENT_PERCENT:!!spend&&spend.budgetMicros>0&&100*spend.micros/spend.budgetMicros>=SPENT_PERCENT;
+  if(spent&&!limits.some(l=>counts[l]>0))out.push({signal,state:'unknown',figures:{}});
+  else verdict(signal,limits.some(l=>counts[l]>0),counts);
  }
  return out;
 }
@@ -600,7 +605,7 @@ export async function runAlerts(env,{fetch=(...a)=>globalThis.fetch(...a),now=Da
    // The UTC day the last hour was in: the first check after midnight judges the whole day before, so its last hour is not missed.
    const date=new Date(now()-3600e3).toISOString().slice(0,10),today=new Date(now()).toISOString().slice(0,10);
    usage={...await callLedger(env,'usage',{today,date}),date,lines:{dayBudgetMicros:config.dailyBudgetMicros,clientDayMicros:config.clientDayMicros,accountMonthMicros:config.accountMonthMicros}};
-  }catch{say('usage_unreadable');usage=null;}
+  }catch{say('usage_unreadable');usage=null;if(!blind.length)blind.push('usage_unreadable');}
   if(env.ANALYTICS_SQL_TOKEN&&env.CF_ACCOUNT_ID){
    const failed=[];
    try{[hour,week,recent]=await Promise.all([sql(env,fetch,HOUR_SQL),sql(env,fetch,WEEK_SQL),sql(env,fetch,SILENCE_SQL)]);}catch{say('metrics_unreadable');failed.push(1);hour=week=recent=null;}

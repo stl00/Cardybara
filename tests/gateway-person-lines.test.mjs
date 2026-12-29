@@ -8,6 +8,7 @@ import {localGateway,memoryD1,memoryMail,memoryStorage} from '../gateway/src/loc
 import {ROUTES,UsageLedger,callLedger,accountClientId,LIMIT_CODES,SUMMARY_DAYS,TOP_CLIENTS} from '../gateway/src/gateway.js';
 import {evaluate,runAlerts,SIGNALS,LONG_WINDOW_COMMENT_MS} from '../gateway/src/alerts.js';
 import {clientUseLine} from '../gateway/src/weekly.js';
+import {providerResponse} from './helpers/agent-target.mjs';
 import {newSession} from '../gateway/src/accounts.js';
 
 const ORIGIN='https://app.cardybara.test',IP='203.0.113.9',OTHER_IP='198.51.100.7';
@@ -21,7 +22,10 @@ async function setup({vars={},input=1000}={}){
  const logs=[],points=[],upstream=[];const w={now:T0,input};
  const g=localGateway({vars:{ALLOWED_ORIGINS:ORIGIN,ACCOUNT_EMAIL_FROM:'Cardybara <no-reply@mail.cardybara.test>',...PRICES,...vars},
   bindings:{DB:db,EMAIL:memoryMail(),AGENT_METRICS:{writeDataPoint:p=>points.push(p)}},log:l=>logs.push(l),now:()=>w.now,
-  fetch:async(url,init)=>{upstream.push({url,init});return Response.json({choices:[{index:0,message:{role:'assistant',content:'ok'},finish_reason:'stop'}],usage:{prompt_tokens:w.input,completion_tokens:1}});}});
+  fetch:async(url,init)=>{
+   upstream.push({url,init});const message=await w.onUpstream?.()||{role:'assistant',content:'ok'};
+   return providerResponse({message,usage:{prompt_tokens:w.input,completion_tokens:1}},{stream:JSON.parse(init.body).stream});
+  }});
  const ask=async({token=null,ip=IP}={})=>{
   const r=await g.handle(new Request('https://gateway.test'+ROUTES.chat,{method:'POST',headers:{Origin:ORIGIN,'CF-Connecting-IP':ip,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({messages:[{role:'user',content:'synthetic question'}],max_tokens:10})}));
   return {status:r.status,error:(await r.json()).error||null};
@@ -194,4 +198,68 @@ test('the weekly line: spend, the highest day of one person and people stopped, 
  assert.equal(clientUseLine([day(1.5e6,[1e6,5e5],{client_day:1}),day(2e6,[1.25e6],{client_day:1,daily_budget:3})]),
   'Use per person: $3.50 in all over 2 of 7 days recorded, highest by one person in a day $1.25; people stopped, summed per day: client_requests 0, client_tokens 0, client_day 2, account_month 0, daily_budget 3, monthly_budget 0');
  assert.equal(clientUseLine([]),'Use per person: no day recorded');assert.equal(clientUseLine(null),'Use per person: n/a');
+});
+
+// --- The assistant's own route (/v1/chat), whose turn makes several model calls.
+const LOW_PRICES={PRICE_INPUT_USD_PER_MTOK:'0.6',PRICE_OUTPUT_USD_PER_MTOK:'2.4'};
+async function turn(t,token,onUpstream){
+ const {buildWalletSummary}=await import('../src/walletSummary.js'),{sseEvents}=await import('../src/cloudProtocol.js');
+ const day=new Date(t.w.now).toISOString().slice(0,10);
+ t.w.onUpstream=onUpstream;
+ const r=await t.handle(new Request('https://gateway.test'+ROUTES.agent,{method:'POST',headers:{Origin:ORIGIN,'CF-Connecting-IP':IP,'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({question:'synthetic question',history:[],memory:{},summary:buildWalletSummary({cards:[],day,language:'en-US'})})}));
+ assert.equal(r.status,200);const events=[];for await(const e of sseEvents(r.body))events.push(e);return events;
+}
+const toolCall={role:'assistant',content:'',tool_calls:[{id:'c1',type:'function',function:{name:'list_cards',arguments:'{}'}}]};
+test('/v1/chat counts every model call of a turn by account, and its stream says which line stopped it',async()=>{
+ const t=await setup({vars:{DAILY_REQUESTS_PER_CLIENT:'2',...LOW_PRICES}}),a=await t.signIn('user-a');let n=0;
+ await turn(t,a,()=>n++?null:toolCall);
+ assert.equal([...t.store()].find(([k])=>k.startsWith('d:2026-12-10:a'))[1].requests,2);assert.equal(t.keys('d:2026-12-10:c').length,0);
+ const error=(await turn(t,a)).find(e=>e.type==='error');
+ assert.deepEqual([error.code,error.limit],['daily_requests','client_requests']);
+ await new Promise(r=>setTimeout(r,20));assert.equal(JSON.parse(t.logs.at(-1)).limit,'client_requests');
+});
+test('an account deleted during a turn stays forgotten; a refused deletion keeps the counters',async()=>{
+ const t=await setup({vars:LOW_PRICES});
+ const send=(method,path,body,token)=>t.handle(new Request('https://gateway.test'+path,{method,headers:{Origin:ORIGIN,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)}));
+ const email='synthetic.user@example.test',password='synthetic-pass-0001';await send('POST',ROUTES.signUp,{email,password});
+ const {token}=await (await send('POST',ROUTES.verify,{email,code:/\b(\d{6})\b/.exec(t.env.EMAIL.sent.at(-1).text)[1]})).json();
+ const id=await accountClientId(t.env,t.db.tables.get('users')[0].id,'2026-12');
+ await t.ask({token});
+ assert.notEqual((await send('DELETE',ROUTES.account,{password:'synthetic-wrong-01'},token)).status,200);
+ assert.ok(t.store().has('a:2026-12:'+id),'refused, so nothing is forgotten');
+ let n=0;
+ await turn(t,token,async()=>{if(n++)return null;assert.equal((await send('DELETE',ROUTES.account,{password},token)).status,200);return toolCall;});
+ assert.ok(n>1,'the turn went on after the deletion');assert.ok(!JSON.stringify([...t.store()]).includes(id));
+});
+
+test('a call that chose its day before midnight and arrives after the prune counts in the new day',async()=>{
+ const storage=memoryStorage(),l=new UsageLedger({storage,now:()=>T0});
+ await l.reserve({...reserve,code:'cAAA',day:'2026-12-31',month:'2026-12',micros:900});
+ await l.reserve({...reserve,code:'cAAA',day:'2026-12-31',month:'2026-12',micros:900,maxClientDayMicros:1000});
+ await l.reserve({...reserve,code:'cBBB',day:'2027-01-01',month:'2027-01',micros:5});
+ const kept=structuredClone(storage.data.get('s:2026-12-31'));assert.deepEqual(kept.stopped,{client_day:1});
+ assert.equal((await l.reserve({...reserve,code:'cCCC',day:'2026-12-31',month:'2026-12',micros:7})).ok,true);
+ await l.usage({today:'2027-01-01',date:'2026-12-31'});await l.reserve({...reserve,code:'cBBB',day:'2027-01-02',month:'2027-01',micros:5});
+ assert.deepEqual(storage.data.get('s:2026-12-31'),kept);assert.equal(storage.data.get('m:2027-01').micros,17);
+ assert.ok(!/cCCC/.test(JSON.stringify([...storage.data])));
+});
+test('counters and an open reservation of the version before this one keep working',async()=>{
+ const storage=memoryStorage(),l=new UsageLedger({storage,now:()=>T0}),day='2026-12-10',month='2026-12';
+ await storage.put({pruned:day,['d:'+day+':cOLD']:{requests:3,tokens:30},['m:'+month]:{micros:500},['g:'+day]:{micros:500},'r:old':{dk:'d:'+day+':cOLD',mk:'m:'+month,gk:'g:'+day,tokens:10,micros:400,day}});
+ await l.settle({id:'old',tokens:4,micros:100});
+ assert.deepEqual(storage.data.get('d:'+day+':cOLD'),{requests:3,tokens:24,micros:0});assert.equal(storage.data.get('m:'+month).micros,200);
+ assert.equal((await l.reserve({...reserve,code:'cOLD',day,month,micros:50})).ok,true);assert.equal(storage.data.get('d:'+day+':cOLD').micros,50);
+});
+test('a spent month with nobody refused yet today reads unknown, so the open incident is not closed each midnight',()=>{
+ const all=(usage,spend)=>Object.fromEntries(evaluate({usage,spend}).map(r=>[r.signal,r.state]));
+ const spend={micros:49.9e6,budgetMicros:50e6};
+ assert.equal(all(use(),spend).stopped_total,'unknown');assert.equal(all(use({stopped:{monthly_budget:1}}),spend).stopped_total,'breach');
+ assert.equal(all(use(),{...spend,micros:40e6}).stopped_total,'ok');assert.equal(all(use({},[9.9e6]),spend).stopped,'unknown');
+});
+test('use per client that stays unreadable makes the check blind, though the month\'s total is readable',async()=>{
+ const t=await setup({vars:{GITHUB_TOKEN:'synthetic-github-token'}}),gh=github();gh.now=()=>t.w.now;
+ const real=t.env.USAGE;t.env.USAGE={idFromName:n=>real.idFromName(n),get:id=>{const stub=real.get(id);return {fetch:(url,init)=>String(url?.url||url).endsWith('/usage')?Promise.reject(Error('down')):stub.fetch(url,init)};}};
+ const logs=[];let r;for(let h=0;h<=6;h++){t.w.now=T0+h*3600e3;r=await runAlerts(t.env,{fetch:gh.fetch,now:()=>t.w.now,log:l=>logs.push(l)});}
+ assert.equal(r.results.find(x=>x.signal==='budget').state,'ok');assert.equal(r.results.find(x=>x.signal==='stopped').state,'unknown');
+ assert.match(gh.issues.find(i=>/blind$/.test(i.title)).body,/usage_unreadable/);assert.ok(logs.some(l=>l.includes('usage_unreadable')));
 });

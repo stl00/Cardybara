@@ -254,11 +254,11 @@ async function saltedId(env,purpose,text){
 /**
  * Whose counters a model call uses (#1584): the account of a live session, else the network address. The user comes only
  * from the session row, never from the client; a missing, forged or expired session counts by address and never fails the
- * chat. The session is read once per request. The log line says which of the two it was, never who.
+ * chat. The session is read again for every model call, so a turn that outlives its account does not bring back the
+ * counters its deletion removed. The log line says which of the two it was, never who.
  */
 async function countedClient(ctx,day){
- ctx.sessionUser||=accounts.sessionUser(ctx.env,accounts.bearer(ctx.request),accounts.sec(ctx.now()));
- const userId=await ctx.sessionUser;
+ const userId=await accounts.sessionUser(ctx.env,accounts.bearer(ctx.request),accounts.sec(ctx.now()));
  ctx.record.counted=userId?'account':'network';
  return userId?{code:await accountClientId(ctx.env,userId,day.slice(0,7)),account:true}:{code:await clientId(ctx.request,ctx.env,day),account:false};
 }
@@ -486,7 +486,7 @@ const deleteAccountWithPlaid=async args=>{
   await oauth.deleteUserAgents(args.env,userId);
   user=userId;
  }});
- // The assistant use counters go last, when no session can add to them any more. The account is already gone, so a ledger
+ // The assistant use counters go last, when no session is left to add to them. The account is already gone, so a ledger
  // that cannot be reached does not fail the deletion: the counters then go when the month ends, like everyone's.
  try{
   const day=today(args.now);
@@ -749,6 +749,10 @@ export class UsageLedger{
  }
  // The person's own lines come first, so someone at their line is never told that the service is full.
  async reserve({code,account=false,day,month,tokens,micros,maxRequests,maxTokens,maxClientDayMicros,maxAccountMonthMicros,maxMicros,maxDayMicros}){
+  // A call that chose its day just before midnight may arrive after the next day's prune: it counts in the new day, so no
+  // client id is written for a day that is over and that day's summary stays as it is.
+  const pruned=await this.storage.get('pruned');
+  if(pruned&&day<pruned){day=pruned;month=pruned.slice(0,7);}
   await this.pruneOnce(day);
   const dk=`d:${day}:${code}`,ak=account?`a:${month}:${code}`:null,mk=`m:${month}`,gk=`g:${day}`;
   const d=(await this.storage.get(dk))||{requests:0,tokens:0,micros:0},a=(ak&&await this.storage.get(ak))||{micros:0},m=(await this.storage.get(mk))||{micros:0},g=(await this.storage.get(gk))||{micros:0};
@@ -770,7 +774,7 @@ export class UsageLedger{
  }
  // The first call of a day prunes (an open reservation is a request whose worker never settled; its worst case is
  // already counted in the month and the day's budget).
- async pruneOnce(day){if(this.storage.list&&(await this.storage.get('pruned'))!==day)await this.prune(day);}
+ async pruneOnce(day){if(this.storage.list&&((await this.storage.get('pruned'))||'')<day)await this.prune(day);}
  async prune(day){
   const yesterday=new Date(Date.parse(day+'T00:00:00Z')-86400000).toISOString().slice(0,10);
   const all=async prefix=>[...(await this.storage.list({prefix})).entries()];
