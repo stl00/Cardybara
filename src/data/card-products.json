@@ -6696,6 +6696,41 @@
         "terms": "requires-permission"
       },
       "collection": "not-supported"
+    },
+    {
+      "id": "td-ca-td-aeroplan-visa-infinite-card",
+      "bank": "TD",
+      "region": "CA",
+      "name": "TD Aeroplan Visa Infinite Card",
+      "aliases": [
+        "TD Aeroplan Visa Infinite Card",
+        "TD Aeroplan Visa Infinite",
+        "TD Aeroplan",
+        "Aeroplan Visa Infinite Card",
+        "Aeroplan Visa Infinite",
+        "TD Aeroplan Visa Infinite Credit Card",
+        "道明 Aeroplan",
+        "道明Aeroplan",
+        "道明 Aeroplan Visa Infinite",
+        "加拿大道明 Aeroplan",
+        "多倫多道明 Aeroplan",
+        "多伦多道明 Aeroplan"
+      ],
+      "currencies": [],
+      "rewardPrograms": [],
+      "sourceUrl": "https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-infinite-card",
+      "checkedAt": "2026-12-29",
+      "verification": "issuer-listed",
+      "art": {
+        "file": "catalog-d9c739e56e3fa072.jpg",
+        "verification": "issuer-asset",
+        "sourceUrl": "https://www.td.com/content/dam/tdct/images/personal-banking/aeroplan-infinite-visa-card-fr-comp39-en.jpeg",
+        "pageUrl": "https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-infinite-card",
+        "foundIn": "issue #1406 (issuer product page, 255x160; the page's other image is a 750x510 lifestyle photo, not card art)",
+        "checkedAt": "2026-12-29",
+        "terms": "requires-permission"
+      },
+      "collection": "not-supported"
     }
   ]
 }

@@ -31,6 +31,8 @@ const UNKNOWN=new Set([
  ...cardProducts.filter(p=>p.bank==='CNCBI').map(p=>p.id),
  // #1378: Amex UK added with product identity only; its fee is not read yet.
  ...cardProducts.filter(p=>p.bank==='Amex UK').map(p=>p.id),
+ // #1406: TD added with product identity only; its fee is not read yet (#1407).
+ ...cardProducts.filter(p=>p.bank==='TD').map(p=>p.id),
 ]);
 
 test('every catalogue card has one foreign transaction fee rule or is a named unknown',()=>{
