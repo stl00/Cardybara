@@ -685,6 +685,18 @@ An outside agent the user chose (Claude, ChatGPT, ...) gets its own scoped, revo
 - **Who can see what.** The user sees their own agents in the export and the list. The agent sees only what its scopes allow once the MCP route exists; the consent screen's page shows the agent's self-declared name to the signed-in user, never another user's data. The operator sees, in the log line, the route, status, error code and a hash of the user id; never a token, code, email, password, client name or redirect URI. No analytics point is added.
 - **Not covered.** Browser-based agents calling the token route from a web page (no CORS preflight is answered: the agent's server calls it). The MCP route and the PWA screen for connected agents are other issues of #1392.
 
+### Tools for an outside agent (#1396)
+
+The tools are defined once, in `src/toolRegistry.js`; the model's `agentTools` is generated from it. For an outside agent
+`src/toolContext.js` builds the tool context from an account's wallet document, and `src/toolContract.js` runs a tool on it and
+returns `{tool, data, evidence}`. `data` holds only the fields on the allow-list of `src/toolOutputs.js`: a new field in a tool result
+is not sent until it is listed there, and `tests/tool-contract.test.mjs` fails until it is listed or named as withheld. `evidence` has
+the source links with their check dates and the fields whose value is unknown.
+
+No route uses this yet (#1398 adds it). Those modules load the card catalogue and the knowledge, so a route must import them
+dynamically, as `gateway.js` does `agent.js`; importing them when the script starts would break the startup limit.
+The caller passes the user's calendar day, because the Worker's own day (UTC) can be a different one.
+
 ## Plaid-linked credit cards (`/v2/plaid`)
 
 ### Plaid connection slots

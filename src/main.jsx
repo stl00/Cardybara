@@ -81,14 +81,15 @@ import OffersView from './OffersView';
 import {walletDay} from './personalBenefits.js';
 import {readOfferReadings} from './offerReadings.js';
 import {CARD_PRODUCTS_CHANGE,ProductSuggestionRunner,loadCardProductChoices,saveCardProductChoices,useCardProductChoices} from './CardProductPicker.jsx';
-import {applyCardProductChoices,choicesFromBackup,withCardProductChoice} from './cardProductChoice.js';
+import {choicesFromBackup,withCardProductChoice} from './cardProductChoice.js';
+import {walletAsShown} from './toolContext.js';
 import {applyCardEdits,withCardEdit,withoutCardEdits} from './cardEdits.js';
 import {CARD_EDITS_CHANGE,loadCardEdits,saveCardEdits,useCardEdits} from './CardEditor.jsx';
 import {SAVE_FAILED_EVENT,writeStored,writeStoredAll} from './walletStorage.js';
 import {CARD_EDITS_KEY} from './cardEdits.js';
 import {CARD_PRODUCT_KEY} from './cardProductChoice.js';
 import CardNameTitle from './CardNameTitle.jsx';
-import {presentCard,productDisplayName} from './cardName.js';
+import {productDisplayName} from './cardName.js';
 import PaymentAssistant,{UnjudgedBills,loadPaymentMarks,savePaymentMarks} from './PaymentAssistant.jsx';
 import ReminderSettings,{ReminderRunner} from './ReminderSettings.jsx';
 import {readWalletDocument,writeWalletDocument,replaceWalletDocument,isNewerWalletDocument,walletImportErrorKey,cleanStoredImport} from './walletDocument.js';
@@ -276,7 +277,7 @@ if(error)return <Result status="error" title={t("数据快照加载失败")} ext
 if(!data)return <div className="loading"><Spin size="large"/><Text type="secondary">{t("正在读取钱包快照…")}</Text></div>;
 // Plaid cards match the cards as the user sees them (an edited tail or bank counts); the fill still goes under the edits.
 const agentView=applyManualBalances(applyRewardReadings(applyAgentRecords(data,collectorState?.agentRecords||[]),readRewardReadings(globalThis.localStorage)),readManualBalances(globalThis.localStorage)),plaidPairs=plaidPairsOf(data);
-const recorded=applyPlaid(agentView,plaidCards,{pairs:plaidPairs}),displayed={...recorded,cards:applyCardProductChoices(applyCardEdits(recorded.cards,cardEdits),productChoices).map(c=>presentCard(c,language))};
+const recorded=applyPlaid(agentView,plaidCards,{pairs:plaidPairs}),displayed=walletAsShown(recorded,{edits:cardEdits,choices:productChoices,language});
 // Everything that counts a held card reads `held`; only the card list, card details and bank connections see hidden cards.
 const held=heldWallet(displayed);
 const detail=selectedDetail?displayed.cards.find(c=>c.id===selectedDetail.id)||null:null;
