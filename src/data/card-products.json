@@ -6654,6 +6654,39 @@
         "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
         "checkedAt": "2026-12-24"
       }
+    },
+    {
+      "id": "amex-uk-uk-preferred-rewards-gold-credit-card",
+      "bank": "Amex UK",
+      "region": "UK",
+      "name": "Preferred Rewards Gold Credit Card",
+      "aliases": [
+        "American Express Preferred Rewards Gold Credit Card",
+        "Preferred Rewards Gold Credit Card",
+        "Amex Preferred Rewards Gold",
+        "American Express Gold Credit Card",
+        "Amex Gold UK",
+        "Gold UK",
+        "英国金卡",
+        "英國金卡",
+        "英国运通金卡",
+        "英國運通金卡"
+      ],
+      "currencies": [],
+      "rewardPrograms": [],
+      "sourceUrl": "https://www.americanexpress.com/en-gb/credit-cards/gold-credit-card/",
+      "checkedAt": "2026-12-25",
+      "verification": "issuer-listed",
+      "art": {
+        "file": "catalog-f76df1b25b6b2a46.png",
+        "verification": "issuer-asset",
+        "sourceUrl": "https://icm.aexp-static.com/Internet/internationalcardshop/en_gb/images/cards/UK_AXP_Preferred_Rewards_Gold_Card.png",
+        "pageUrl": "https://www.americanexpress.com/en-gb/credit-cards/gold-credit-card/",
+        "foundIn": "issue #1378 (issuer page link)",
+        "checkedAt": "2026-12-25",
+        "terms": "requires-permission"
+      },
+      "collection": "not-supported"
     }
   ]
 }

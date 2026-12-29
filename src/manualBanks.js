@@ -5,6 +5,7 @@ import {PROVIDERS} from '../extension-next/providers.js';
 
 const us=(issuer,url)=>({issuer,region:'US',currency:'USD',url});
 const hk=(issuer,url)=>({issuer,region:'HK',currency:'HKD',url});
+const uk=(issuer,url)=>({issuer,region:'UK',currency:'GBP',url});
 // US and Hong Kong issuers the catalogue knows that have no bank adapter. The url is the bank's public sign-in page, or one that leads to it (checked 2026-12-03, #758; HSBC US 2026-12-17). The Hong Kong urls
 // are public card pages of each bank (checked 2026-12-22, #1357).
 export const MANUAL_BANKS={
@@ -21,6 +22,8 @@ export const MANUAL_BANKS={
  Mox:hk('Mox','https://mox.com/features/mox-credit/'),
  // Its own bank, never "Citi US": another issuer company, region and currency.
  'Citi HK':hk('Citi','https://www.citibank.com.hk/en/credit-cards/index.html'),
+ // The UK sign-in page is public and leads to the account; the bank is never read (#1378, checked 2026-12-25).
+ 'Amex UK':uk('Amex','https://www.americanexpress.com/en-gb/account/login'),
 };
 export const MANUAL_BANK_NAMES=Object.keys(MANUAL_BANKS);
 // Plaid's institution names for Barclays US ("Barclays - Cards", "Barclaycard US"). Link offers US institutions only.
