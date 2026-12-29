@@ -1,6 +1,6 @@
 # Layout rules
 
-For anyone who changes a screen in `src/`. The base is Ant Design (default theme) and Ant Design X for the assistant; these rules say how Cardybara uses them on a phone. `tests/phone-layout.test.mjs` checks the ones marked **(tested)**; `scripts/density-check.mjs` caps how much a first screen holds.
+For anyone who changes a screen in `src/`. The base is Ant Design with the app's own colours (`src/theme.js`; capybara brown, owner 2026-12-29) and Ant Design X for the assistant; these rules say how Cardybara uses them on a phone. `tests/phone-layout.test.mjs` checks the ones marked **(tested)**; `scripts/density-check.mjs` caps how much a first screen holds.
 
 Look things up instead of guessing: `npx -y @ant-design/cli design.md` (design language), `antd doc <component>`, `antd token <component>`, or the same tool as an MCP server (`antd mcp`).
 
@@ -18,6 +18,10 @@ Look things up instead of guessing: `npx -y @ant-design/cli design.md` (design l
 - A short label and its figure are one row, not a card.
 - A row's ⋯ sits on the row's last line of text, not on a line of its own.
 - Wrapping is right for sentences and long names. It is a bug for headings, buttons, chips, table headers and short labels.
+
+## Colour
+- Colours come from antd tokens (`var(--ant-color-…)`) or the `--cb-` variables, never a hex in a component. `tests/theme-contrast.test.mjs` keeps text on them readable.
+- Brown is for the main action, the selection and links. Red is only for overdue and errors. Orange stays on the capybara.
 
 ## Shapes and space
 - Use the 4 px grid: 4, 8, 12, 16, 24.

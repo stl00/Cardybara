@@ -150,7 +150,7 @@ test('the storage-persistence answer is recorded, and a granted answer is not ov
 function folder(edit = () => {}) {
   const dir = mkdtempSync(join(tmpdir(), 'cardybara-web-check-'));
   const files = {
-    'index.html': '<!doctype html><meta name="theme-color" content="#1677ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><script type="module" src="/assets/a.js"></script><div id="root"></div>',
+    'index.html': '<!doctype html><meta name="theme-color" content="#6b4529" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#211c18" media="(prefers-color-scheme: dark)"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><script type="module" src="/assets/a.js"></script><div id="root"></div>',
     'manifest.webmanifest': JSON.stringify(webManifest()),
     'cardybara.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',
     'apple-touch-icon.png': 'png',

@@ -11,7 +11,7 @@ import {connectorId, devConnectorId} from './connector-id.mjs';
 
 export const WEB_OUT = 'dist/web';
 const IMAGES = new Set(['.png', '.jpg', '.jpeg', '.svg', '.webp', '.ico']);
-export const THEME = {light: '#1677ff', dark: '#141414'};
+export const THEME = {light: '#6b4529', dark: '#211c18'};
 
 // CARDYBARA_GATEWAY_ORIGIN: the gateway's https origin, nothing more. Unset means no other origin is allowed.
 export function gatewayOrigin(env = process.env) {
