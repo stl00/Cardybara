@@ -183,7 +183,8 @@ export async function agentRoute(ctx){
    }
   }catch(e){
    const code=errorCode(e);ctx.record.error=code;
-   await emit({type:'error',code});
+   if(e instanceof Refusal&&e.extra?.limit)ctx.record.limit=e.extra.limit;
+   await emit({type:'error',code,...(e instanceof Refusal&&e.extra?.limit?{limit:e.extra.limit}:{})});
   }finally{await writer.close().catch(()=>{});}
  })();
  ctx.deferLog(run);

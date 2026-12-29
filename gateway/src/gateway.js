@@ -5,7 +5,8 @@
 //
 // Treat it as public internet:
 // - there is no invite code (owner decision 2026-11-16): a client is its network address, kept only as a salted hash
-//   that changes every UTC day (clientId), never the address itself;
+//   that changes every UTC day (clientId), never the address itself; a signed-in user's assistant use is counted by
+//   account instead, under a salted hash that changes every month (accountClientId, #1584), never the account id;
 // - the request body is size-capped, and only allow-listed fields and models are forwarded;
 // - every request reserves its worst-case tokens and cost in one Durable Object before it reaches the
 //   provider, so parallel requests cannot overrun a per-client daily cap or the global monthly budget;
@@ -72,6 +73,8 @@ export const ERRORS={
 };
 
 const number=(value,fallback,{min=0,integer=false}={})=>{const n=Number(value??fallback);return Number.isFinite(n)&&n>=min&&(!integer||Number.isInteger(n))?n:null;};
+/** A dollar var in micro-USD, or null when it is not a number of dollars. */
+const micros=(value,fallback)=>{const usd=number(value,fallback);return usd==null?null:Math.round(usd*1e6);};
 export function readConfig(env){
  const c={
   providerUrl:env.PROVIDER_URL||'https://api.deepseek.com/chat/completions',
@@ -88,6 +91,10 @@ export function readConfig(env){
   monthlyBudgetMicros:number(env.MONTHLY_BUDGET_USD,10)==null?null:Math.round(number(env.MONTHLY_BUDGET_USD,10)*1e6),
   // All clients together per UTC day; unset, it is the monthly budget / 30 (withSettings works it out).
   dailyBudgetMicros:env.DAILY_BUDGET_USD==null||env.DAILY_BUDGET_USD===''?undefined:number(env.DAILY_BUDGET_USD,0)==null?null:Math.round(number(env.DAILY_BUDGET_USD,0)*1e6),
+  // Spend lines per person (#1584): one client (an account, or a network address when signed out) per UTC day, and one
+  // account per calendar month. A network address has no monthly line, because its id is deleted every day.
+  clientDayMicros:micros(env.DAILY_USD_PER_CLIENT,2),
+  accountMonthMicros:micros(env.MONTHLY_USD_PER_ACCOUNT,10),
   // Web Push writes (PUT and DELETE) per client per UTC day, and devices stored in all.
   pushWrites:number(env.PUSH_WRITES_PER_CLIENT,20,{integer:true}),
   maxPushDevices:number(env.MAX_PUSH_DEVICES,5000,{integer:true}),
@@ -104,13 +111,13 @@ export function readConfig(env){
   &&(env.RATE_LIMITER||env.ALLOW_HTTP_PROVIDER==='1')
   // The client-id salt is a required secret; only a local run (LOCAL_DEV=1) may fall back to the provider key.
   &&(validSalt(env.CLIENT_SALT)||env.LOCAL_DEV==='1')
-  &&[c.maxBodyBytes,c.maxOutputTokens,c.dailyRequests,c.dailyTokens,c.monthlyBudgetMicros,c.dailyBudgetMicros,c.pushWrites,c.maxPushDevices,c.priceInput,c.priceOutput,c.timeoutMs].every(v=>v!==null));
+  &&[c.maxBodyBytes,c.maxOutputTokens,c.dailyRequests,c.dailyTokens,c.monthlyBudgetMicros,c.dailyBudgetMicros,c.clientDayMicros,c.accountMonthMicros,c.pushWrites,c.maxPushDevices,c.priceInput,c.priceOutput,c.timeoutMs].every(v=>v!==null));
  return c;
 }
 
 const validSalt=v=>typeof v==='string'&&v.length>=16;
-// Caps the owner can change without a deploy: the KV key `settings` holds {dailyRequests, dailyTokens} (per client)
-// and monthlyBudgetUsd, dailyBudgetUsd (all clients); each present, valid value replaces the var of the same cap.
+// Caps the owner can change without a deploy: the KV key `settings` holds {dailyRequests, dailyTokens, dailyUsdPerClient}
+// (per client), monthlyUsdPerAccount, and monthlyBudgetUsd, dailyBudgetUsd (all clients); each present, valid value replaces the var of the same cap.
 // Without the KV binding the vars apply. A daily budget set nowhere is the monthly budget / 30.
 export const SETTINGS_KEY='settings';
 export async function withSettings(base,env){
@@ -123,6 +130,8 @@ export async function withSettings(base,env){
   const usd=v=>typeof v==='number'&&v>=0&&Number.isFinite(v);
   if(usd(s.monthlyBudgetUsd))c.monthlyBudgetMicros=Math.round(s.monthlyBudgetUsd*1e6);
   if(usd(s.dailyBudgetUsd))c.dailyBudgetMicros=Math.round(s.dailyBudgetUsd*1e6);
+  if(usd(s.dailyUsdPerClient))c.clientDayMicros=Math.round(s.dailyUsdPerClient*1e6);
+  if(usd(s.monthlyUsdPerAccount))c.accountMonthMicros=Math.round(s.monthlyUsdPerAccount*1e6);
  }
  if(c.dailyBudgetMicros===undefined)c.dailyBudgetMicros=Math.floor(c.monthlyBudgetMicros/30);
  return c;
@@ -216,6 +225,8 @@ function respond(status,value,cors){
  return new Response(value==null?null:JSON.stringify(value),{status,headers:{...(value==null?{}:{'Content-Type':'application/json; charset=utf-8'}),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...cors}});
 }
 const today=now=>new Date(now).toISOString().slice(0,10);
+/** Every line a model call can reach, with the error code older clients know for it. The first four are a person's own. */
+export const LIMIT_CODES={client_requests:'daily_requests',client_tokens:'daily_tokens',client_day:'daily_tokens',account_month:'monthly_budget',daily_budget:'monthly_budget',monthly_budget:'monthly_budget'};
 export class Refusal extends Error{constructor(code,extra={}){super(code);this.extra=extra;}}
 
 // --- Middleware. Each takes the request context and either fills it in or throws a Refusal with an error code.
@@ -228,11 +239,28 @@ export class Refusal extends Error{constructor(code,extra={}){super(code);this.e
  * itself is never stored; the id changes every day, so a day's counters cannot be linked to another day's or turned
  * back into an address without the secret. Never logged.
  */
-export async function clientId(request,env,day){
+export async function clientId(request,env,day){return 'c'+await saltedId(env,'cardybara-client-v1:',day+'|'+clientKey(request));}
+/**
+ * The counter id of a signed-in account: the same salted hash over the calendar month and the user id, so one month's
+ * counters cannot be linked to another month's or turned back into an account without the secret. Never logged.
+ */
+export async function accountClientId(env,userId,month){return 'a'+await saltedId(env,'cardybara-account-client-v1:',month+'|'+userId);}
+async function saltedId(env,purpose,text){
  const secret=validSalt(env.CLIENT_SALT)?env.CLIENT_SALT:env.LOCAL_DEV==='1'?'local:'+(env.PROVIDER_KEY||''):null;
  if(secret==null)throw new Refusal('gateway_not_configured');
- const key=await crypto.subtle.importKey('raw',encoder.encode('cardybara-client-v1:'+secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
- return 'c'+hex(new Uint8Array(await crypto.subtle.sign('HMAC',key,encoder.encode(day+'|'+clientKey(request))))).slice(0,32);
+ const key=await crypto.subtle.importKey('raw',encoder.encode(purpose+secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ return hex(new Uint8Array(await crypto.subtle.sign('HMAC',key,encoder.encode(text)))).slice(0,32);
+}
+/**
+ * Whose counters a model call uses (#1584): the account of a live session, else the network address. The user comes only
+ * from the session row, never from the client; a missing, forged or expired session counts by address and never fails the
+ * chat. The session is read once per request. The log line says which of the two it was, never who.
+ */
+async function countedClient(ctx,day){
+ ctx.sessionUser||=accounts.sessionUser(ctx.env,accounts.bearer(ctx.request),accounts.sec(ctx.now()));
+ const userId=await ctx.sessionUser;
+ ctx.record.counted=userId?'account':'network';
+ return userId?{code:await accountClientId(ctx.env,userId,day.slice(0,7)),account:true}:{code:await clientId(ctx.request,ctx.env,day),account:false};
 }
 /** A JSON request body within the size cap (MAX_BODY_BYTES unless a route gives its own). */
 export async function readJson(ctx,limit=ctx.config.maxBodyBytes){
@@ -241,21 +269,21 @@ export async function readJson(ctx,limit=ctx.config.maxBodyBytes){
  try{return JSON.parse(text);}catch{throw new Refusal('bad_request');}
 }
 /**
- * Reserves one model call's worst case against the client's daily caps and the global monthly budget, before
+ * Reserves one model call's worst case against the person's own lines and the budgets for everyone, before
  * anything reaches the provider. Returns settle(spent): {tokens,micros} replaces the worst case; settle(null)
  * keeps it (no usage numbers).
  */
 export async function reserve(ctx,worst){
  const c=await withSettings(ctx.config,ctx.env),day=today(ctx.now());let reservation;
- const code=await clientId(ctx.request,ctx.env,day);
- try{reservation=await callLedger(ctx.env,'reserve',{code,day,month:day.slice(0,7),tokens:worst.tokens,micros:worst.micros,maxRequests:c.dailyRequests,maxTokens:c.dailyTokens,maxMicros:c.monthlyBudgetMicros,maxDayMicros:c.dailyBudgetMicros});}
+ const {code,account}=await countedClient(ctx,day);
+ try{reservation=await callLedger(ctx.env,'reserve',{code,account,day,month:day.slice(0,7),tokens:worst.tokens,micros:worst.micros,maxRequests:c.dailyRequests,maxTokens:c.dailyTokens,maxClientDayMicros:c.clientDayMicros,maxAccountMonthMicros:c.accountMonthMicros,maxMicros:c.monthlyBudgetMicros,maxDayMicros:c.dailyBudgetMicros});}
  catch{throw new Refusal('gateway_busy');}
  if(!reservation.ok){
-  // Clients see the codes extension builds have always known: daily_requests / daily_tokens for the client's own
-  // caps, monthly_budget for either budget. The log line's `limit` says exactly which cap it was.
-  const limit={daily_requests:'client_requests',daily_tokens:'client_tokens',monthly_budget:'monthly_budget',daily_budget:'daily_budget'}[reservation.reason];
-  if(!limit)throw new Refusal('gateway_busy');
-  throw new Refusal(reservation.reason==='daily_budget'?'monthly_budget':reservation.reason,{limit});
+  // Clients see the codes extension builds have always known: daily_requests / daily_tokens for a line that is over
+  // tomorrow, monthly_budget for the rest. `limit`, in the answer and the log line, says exactly which line it was.
+  const code=Object.hasOwn(LIMIT_CODES,reservation.limit)?LIMIT_CODES[reservation.limit]:null;
+  if(!code)throw new Refusal('gateway_busy');
+  throw new Refusal(code,{limit:reservation.limit});
  }
  let settled=false;
  return async spent=>{
@@ -450,16 +478,28 @@ function accountRoute(op,{body=true,plaid:needsPlaid=false,sameOrigin=false}={})
 // Plaid handlers take a clock function (args.clock) and the request context's deferLog for webhook work.
 const plaidOp=op=>args=>op({...args,now:args.clock,deferLog:args.ctx.deferLog});
 /** DELETE /v2/account also removes the user's Plaid Items at Plaid (/item/remove), after the password check. */
-const deleteAccountWithPlaid=args=>accounts.deleteAccount({...args,beforeDelete:async userId=>{
- const r=await plaid.removeAllItems({env:args.env,fetch:args.fetch,audit:args.audit,now:args.clock},userId);
- if(r.failed)args.audit.plaidRemoveFailed=r.failed;
- await oauth.deleteUserAgents(args.env,userId);
-}});
+const deleteAccountWithPlaid=async args=>{
+ let user=null;
+ const r=await accounts.deleteAccount({...args,beforeDelete:async userId=>{
+  const removed=await plaid.removeAllItems({env:args.env,fetch:args.fetch,audit:args.audit,now:args.clock},userId);
+  if(removed.failed)args.audit.plaidRemoveFailed=removed.failed;
+  await oauth.deleteUserAgents(args.env,userId);
+  user=userId;
+ }});
+ // The assistant use counters go last, when no session can add to them any more. The account is already gone, so a ledger
+ // that cannot be reached does not fail the deletion: the counters then go when the month ends, like everyone's.
+ try{
+  const day=today(args.now);
+  await callLedger(args.env,'forgetClient',{code:await accountClientId(args.env,user,day.slice(0,7)),day,month:day.slice(0,7)});
+ }catch{args.ctx.record.counters='kept_until_month_end';}
+ return r;
+};
 const revokeAgents=args=>userId=>oauth.deleteUserAgents(args.env,userId);
 /** GET /v2/account/export also lists the agents the user connected (names, scopes, times; never a token or hash). */
 const exportWithAgents=async args=>{
  const r=await accounts.exportAccount(args);
  r.body.agents=await oauth.listGrantsSafe(args.env,args.audit.userId);
+ r.body.assistantUse='stored (how much the assistant was used this month, under a keyed hash; deleted after the month ends)';
  return r;
 };
 /** GET /v2/account/agents and POST /v2/account/agents/revoke: the signed-in user's own connected agents. Work with the switch off too. */
@@ -637,7 +677,7 @@ export async function handle(request,env,deps={}){
  // The log line first, then the metrics data point (metrics.js): neither can make the other fail.
  const write=()=>{log(JSON.stringify(record));writeMetrics(ctx,now()-started);};
  const finish=response=>{record.status=response.status;if(deferred){const p=deferred.then(write);deps.waitUntil?deps.waitUntil(p):void p;}else write();return response;};
- const refuse=(code,extra={})=>{Object.assign(record,{error:code},extra);return finish(respond(ERRORS[code]||500,{error:{code}},code==='method_not_allowed'?{...cors,Allow:onPath.map(r=>r.method).join(', ')}:cors));};
+ const refuse=(code,extra={})=>{Object.assign(record,{error:code},extra);return finish(respond(ERRORS[code]||500,{error:{code,...(extra.limit?{limit:extra.limit}:{})}},code==='method_not_allowed'?{...cors,Allow:onPath.map(r=>r.method).join(', ')}:cors));};
  if(request.method==='OPTIONS'){
   if(!allowed||!route)return finish(respond(allowed?404:403,null,cors));
   return finish(respond(204,null,{...cors,'Access-Control-Allow-Methods':onPath.map(r=>r.method).join(', '),'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Max-Age':'600'}));
@@ -679,12 +719,23 @@ export async function handle(request,env,deps={}){
 /**
  * Usage counters in one Durable Object instance. Each operation runs to completion before the next starts
  * (an explicit queue on top of the runtime's input gates), so a check and its increment cannot interleave.
- * Keys: d:<day>:<client id> {requests,tokens}; p:<day>:<client id> {writes} (push); g:<day> {micros} (all clients);
- * m:<month> {micros}; r:<id> an open reservation; v:<device> {exp} a stored push device, and `devices` their count;
- * pruned: the last day pruned. A client id is only ever kept for its own UTC day: the first request of the next
- * day, or the alarm set for just after midnight UTC, deletes every earlier day's d: and p: keys and strips the
- * client's day key from older open reservations.
+ * Keys: d:<day>:<client id> {requests,tokens,micros,stopped?}; a:<month>:<account's client id> {micros};
+ * p:<day>:<client id> {writes} (push); g:<day> {micros} (all clients); m:<month> {micros}; s:<day> a past day's summary
+ * without ids (daySummary, kept SUMMARY_DAYS); r:<id> an open reservation; v:<device> {exp} a stored push device, and
+ * `devices` their count; pruned: the last day pruned. The id of a network address is only ever kept for its own UTC day,
+ * and the id of an account for its own calendar month: the first request of the next day, or the alarm set for just after
+ * midnight UTC, deletes every earlier day's d: and p: keys and every earlier month's a: keys, and strips those keys from
+ * older open reservations.
  */
+export const SUMMARY_DAYS=35;
+/** How many of a day's or month's highest totals a summary lists: a count that reaches it means "at least". */
+export const TOP_CLIENTS=20;
+const topMicros=rows=>rows.map(v=>v.micros||0).filter(n=>n>0).sort((a,b)=>b-a).slice(0,TOP_CLIENTS);
+/** One day's use without ids: spend of everyone, how many clients, the highest totals, and how many clients each line stopped. */
+function daySummary(rows,micros){
+ const stopped={};for(const v of rows)for(const limit of v.stopped||[])stopped[limit]=(stopped[limit]||0)+1;
+ return {micros,clients:rows.length,top:topMicros(rows),stopped};
+}
 export class UsageLedger{
  constructor(state){this.storage=state.storage;this.now=state.now||Date.now;this.queue=Promise.resolve();}
  /** Durable Object alarm: prunes when no request arrives after midnight. */
@@ -693,19 +744,28 @@ export class UsageLedger{
  async fetch(request){
   const op=new URL(request.url).pathname.slice(1);let args;
   try{args=await request.json();}catch{return new Response('bad',{status:400});}
-  if(!['reserve','settle','month','push','forget'].includes(op))return new Response('bad',{status:404});
+  if(!['reserve','settle','month','usage','days','push','forget','forgetClient'].includes(op))return new Response('bad',{status:404});
   try{return Response.json(await this.run(()=>this[op](args)));}catch{return new Response('bad',{status:500});}
  }
- async reserve({code,day,month,tokens,micros,maxRequests,maxTokens,maxMicros,maxDayMicros=Infinity}){
+ // The person's own lines come first, so someone at their line is never told that the service is full.
+ async reserve({code,account=false,day,month,tokens,micros,maxRequests,maxTokens,maxClientDayMicros,maxAccountMonthMicros,maxMicros,maxDayMicros}){
   await this.pruneOnce(day);
-  const dk=`d:${day}:${code}`,mk=`m:${month}`,gk=`g:${day}`;
-  const d=(await this.storage.get(dk))||{requests:0,tokens:0},m=(await this.storage.get(mk))||{micros:0},g=(await this.storage.get(gk))||{micros:0};
-  if(d.requests+1>maxRequests)return {ok:false,reason:'daily_requests'};
-  if(d.tokens+tokens>maxTokens)return {ok:false,reason:'daily_tokens'};
-  if(m.micros+micros>maxMicros)return {ok:false,reason:'monthly_budget'};
-  if(g.micros+micros>(maxDayMicros??Infinity))return {ok:false,reason:'daily_budget'};
+  const dk=`d:${day}:${code}`,ak=account?`a:${month}:${code}`:null,mk=`m:${month}`,gk=`g:${day}`;
+  const d=(await this.storage.get(dk))||{requests:0,tokens:0,micros:0},a=(ak&&await this.storage.get(ak))||{micros:0},m=(await this.storage.get(mk))||{micros:0},g=(await this.storage.get(gk))||{micros:0};
+  const spent=d.micros||0;
+  const limit=d.requests+1>maxRequests?'client_requests'
+   :d.tokens+tokens>maxTokens?'client_tokens'
+   :spent+micros>(maxClientDayMicros??Infinity)?'client_day'
+   :ak&&a.micros+micros>(maxAccountMonthMicros??Infinity)?'account_month'
+   :m.micros+micros>maxMicros?'monthly_budget'
+   :g.micros+micros>(maxDayMicros??Infinity)?'daily_budget':null;
+  if(limit){
+   // Marks the client's day once per line, so the alert check counts people who were stopped, not their retries.
+   if(!d.stopped?.includes(limit))await this.storage.put(dk,{...d,stopped:[...(d.stopped||[]),limit]});
+   return {ok:false,limit};
+  }
   const id=crypto.randomUUID();
-  await this.storage.put({[dk]:{requests:d.requests+1,tokens:d.tokens+tokens},[mk]:{micros:m.micros+micros},[gk]:{micros:g.micros+micros},['r:'+id]:{dk,mk,gk,tokens,micros,day}});
+  await this.storage.put({[dk]:{...d,requests:d.requests+1,tokens:d.tokens+tokens,micros:spent+micros},...(ak?{[ak]:{micros:a.micros+micros}}:{}),[mk]:{micros:m.micros+micros},[gk]:{micros:g.micros+micros},['r:'+id]:{dk,...(ak?{ak}:{}),mk,gk,tokens,micros,day}});
   return {ok:true,id};
  }
  // The first call of a day prunes (an open reservation is a request whose worker never settled; its worst case is
@@ -715,15 +775,27 @@ export class UsageLedger{
   const yesterday=new Date(Date.parse(day+'T00:00:00Z')-86400000).toISOString().slice(0,10);
   const all=async prefix=>[...(await this.storage.list({prefix})).entries()];
   const drop=async keys=>{for(let i=0;i<keys.length;i+=128)await this.storage.delete(keys.slice(i,i+128));};
-  // Client ids: only today's.
-  await drop((await all('d:')).filter(([k])=>k.slice(2,12)<day).map(([k])=>k));
+  // Each past day keeps a summary without ids, for the alert check and the weekly report. Its spend is read again while
+  // the day's total is still there, because a call may settle after midnight.
+  const past=(await all('d:')).filter(([k])=>k.slice(2,12)<day),totals=(await all('g:')).filter(([k])=>k.slice(2,12)<day);
+  for(const date of new Set([...past,...totals].map(([k])=>k.slice(2,12)))){
+   const rows=past.filter(([k])=>k.slice(2,12)===date).map(([,v])=>v),kept=await this.storage.get('s:'+date);
+   const micros=totals.find(([k])=>k==='g:'+date)?.[1].micros??kept?.micros??0;
+   await this.storage.put('s:'+date,rows.length||!kept?daySummary(rows,micros):{...kept,micros});
+  }
+  const oldest=new Date(Date.parse(day+'T00:00:00Z')-SUMMARY_DAYS*86400000).toISOString().slice(0,10);
+  await drop((await all('s:')).filter(([k])=>k.slice(2)<oldest).map(([k])=>k));
+  // Client ids: only today's, and an account's only for this month.
+  await drop(past.map(([k])=>k));
+  await drop((await all('a:')).filter(([k])=>k.slice(2,9)<day.slice(0,7)).map(([k])=>k));
   await drop((await all('p:')).filter(([k])=>k.slice(2,12)<day).map(([k])=>k));
   await drop((await all('g:')).filter(([k])=>k.slice(2,12)<yesterday).map(([k])=>k));
   const reservations=await all('r:');
   await drop(reservations.filter(([,v])=>(v?.day||'')<yesterday).map(([k])=>k));
-  // An open reservation from an earlier day keeps only what settling the month and day budget needs.
+  // An open reservation from an earlier day keeps only what settling the month and day budget needs, and the account's
+  // month while it lasts.
   const strip=reservations.filter(([,v])=>v?.dk&&(v.day||'')<day&&(v.day||'')>=yesterday);
-  for(const [k,v] of strip){const {dk,...rest}=v;await this.storage.put(k,rest);}
+  for(const [k,v] of strip){const {dk,ak,...rest}=v;await this.storage.put(k,{...rest,...(ak&&ak.slice(2,9)>=day.slice(0,7)?{ak}:{})});}
   // Push devices whose KV record has expired no longer hold a place.
   const nowSec=Math.floor(this.now()/1000),expired=(await all('v:')).filter(([,v])=>!(v?.exp>nowSec)).map(([k])=>k);
   if(expired.length){await drop(expired);const n=(await this.storage.get('devices'))||0;await this.storage.put('devices',Math.max(0,n-expired.length));}
@@ -733,13 +805,35 @@ export class UsageLedger{
  }
  /** Month-to-date spend in micro-USD (settled use plus open reservations' worst case), for the hourly alert check. */
  async month({month}){const m=(await this.storage.get('m:'+month))||{micros:0};return {micros:m.micros};}
+ /**
+  * Use without ids, for the hourly alert check: `date`'s summary (live while it is today, else as pruned) and the highest
+  * totals of this month's accounts. today is the current UTC day, so a quiet night is pruned here too.
+  */
+ async usage({today,date}){
+  await this.pruneOnce(today);
+  const rows=async prefix=>[...(await this.storage.list({prefix})).values()];
+  const day=date<today?(await this.storage.get('s:'+date))||daySummary([],0):daySummary(await rows(`d:${date}:`),(await this.storage.get('g:'+date))?.micros||0);
+  return {day,accounts:topMicros(await rows(`a:${today.slice(0,7)}:`))};
+ }
+ /** The kept summaries of the days from `from` up to, not including, `to`, for the weekly report. */
+ async days({today,from,to}){
+  await this.pruneOnce(today);
+  return {days:[...(await this.storage.list({prefix:'s:'})).entries()].filter(([k])=>k.slice(2)>=from&&k.slice(2)<to).map(([,v])=>v)};
+ }
+ /** The account was deleted: its day and month counters go, and an open reservation no longer names them. */
+ async forgetClient({code,day,month}){
+  const keys=[`d:${day}:${code}`,`a:${month}:${code}`];
+  await this.storage.delete(keys);
+  for(const [k,v] of await this.storage.list({prefix:'r:'}))if(keys.includes(v?.dk)||keys.includes(v?.ak)){const {dk,ak,...rest}=v;await this.storage.put(k,rest);}
+  return {ok:true};
+ }
  /** Replaces a reservation's worst case with what was actually spent. */
  async settle({id,tokens,micros,keep}){
   const r=await this.storage.get('r:'+id);if(!r)return {ok:false};
   if(keep){await this.storage.delete('r:'+id);return {ok:true};}
-  const d=r.dk?await this.storage.get(r.dk):null,m=(await this.storage.get(r.mk))||{micros:0},g=r.gk?await this.storage.get(r.gk):null;
-  // A day's counters pruned since the reservation (it settled after midnight) are not written back.
-  await this.storage.put({...(d?{[r.dk]:{...d,tokens:Math.max(0,d.tokens-r.tokens+tokens)}}:{}),...(g?{[r.gk]:{micros:Math.max(0,g.micros-r.micros+micros)}}:{}),[r.mk]:{micros:Math.max(0,m.micros-r.micros+micros)}});
+  const d=r.dk?await this.storage.get(r.dk):null,a=r.ak?await this.storage.get(r.ak):null,m=(await this.storage.get(r.mk))||{micros:0},g=r.gk?await this.storage.get(r.gk):null;
+  // Counters pruned since the reservation (it settled after midnight, or the account was deleted) are not written back.
+  await this.storage.put({...(d?{[r.dk]:{...d,tokens:Math.max(0,d.tokens-r.tokens+tokens),micros:Math.max(0,(d.micros||0)-r.micros+micros)}}:{}),...(a?{[r.ak]:{micros:Math.max(0,a.micros-r.micros+micros)}}:{}),...(g?{[r.gk]:{micros:Math.max(0,g.micros-r.micros+micros)}}:{}),[r.mk]:{micros:Math.max(0,m.micros-r.micros+micros)}});
   await this.storage.delete('r:'+id);
   return {ok:true};
  }

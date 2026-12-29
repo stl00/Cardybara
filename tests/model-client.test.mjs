@@ -157,3 +157,21 @@ test('the hosted assistant route: no credential, an event stream back, errors as
  await assert.rejects(()=>postAgent({question:'hi'}),/model_failed/);
  assert.equal(hostedError('answer_not_grounded'),'answer_not_grounded');assert.equal(hostedError('monthly_budget'),'hosted_over_cap');assert.equal(hostedError('anything else'),'model_failed');
 });
+test('#1584: a signed-in wallet sends its session with model requests only, so use is counted by account',async()=>{
+ const {postAgent,SESSION_STORE}=await import('../extension-next/model-client.js');
+ assert.equal(SESSION_STORE,(await import('../src/walletSync.js')).ACCOUNT_SESSION_KEY);
+ fakeChrome();const saved=Object.getOwnPropertyDescriptor(globalThis,'localStorage'),token='cbs_'+'A'.repeat(43);let stored=null;
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>k===SESSION_STORE?stored:null}});
+ try{
+  const auth=async()=>{
+   const requests=fakeGateway(url=>url.endsWith('/v1/invite')?[200,{status:'active'}]:[200,{choices:[{message:{content:'ok'}}]}]);
+   await completeChat({messages:[]});await testKey();
+   globalThis.fetch=async(url,options)=>{requests.push({url:String(url),options});return Response.json({error:{code:'daily_tokens',limit:'client_day'}},{status:429});};
+   await assert.rejects(()=>postAgent({question:'hi'}),/hosted_client_cap/);
+   return requests.map(r=>r.options.headers.Authorization);
+  };
+  stored=JSON.stringify({token,expiresAt:Date.now()/1000+3600,email:'synthetic.user@example.test'});
+  assert.deepEqual(await auth(),['Bearer '+token,undefined,'Bearer '+token]);
+  for(const v of [null,'not json',JSON.stringify({token,expiresAt:1}),JSON.stringify({token:'cbs_short'}),JSON.stringify({token:token+'\r\nX: 1'})]){stored=v;assert.deepEqual(await auth(),[undefined,undefined,undefined],String(v));}
+ }finally{if(saved)Object.defineProperty(globalThis,'localStorage',saved);else delete globalThis.localStorage;}
+});
