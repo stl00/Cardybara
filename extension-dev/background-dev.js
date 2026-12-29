@@ -1,6 +1,6 @@
 // Dev build only: the owner's Read now, redacted diagnostics and self-reload. Nothing here listens to
 // the network, so no local page or tool can start a refresh. localhost only receives the redacted report.
-import {ready,engine,next,publish} from './background.js';
+import {ready,engine,next,publish,addOffers} from './background.js';
 // Read now reads only the banks this build connects (all active banks unless release.json scopes the build).
 import {CONNECTABLE_BANKS,PROVIDERS,guidedPage} from './providers.js';
 import {discoverVisibleCards} from './discovery.js';
@@ -38,7 +38,7 @@ async function settleRun(){
  const state=await engine.load(),run=state.run,mine=(await chrome.storage.local.get(RUN))[RUN];
  if(!run?.scheduled||run.status==='running'||mine?.id!==run.id)return;
  // The guide can read again in the same run, above all after the owner signs in: a new attempt has a result of its own.
- const attempts=run.jobs.map(j=>j.attemptId).join(' ');if(mine.done&&mine.attempts===attempts)return;
+ const attempts=run.jobs.map(j=>j.attemptId).join(' ');if(mine.done&&(mine.attempts===undefined||mine.attempts===attempts))return;
  await saveRead(afterRun(await loadRead(),run,Date.now()));
  const pages={};for(const job of run.jobs)if((job.status!=='updated'||job.readError)&&Number.isInteger(job.tabId))pages[job.bank]=await pageShape(job);
  await deliver(buildReport({run,state,pages,build:'dev',now:Date.now()}));
@@ -84,7 +84,7 @@ const check=({start=false}={})=>serial(async()=>{
 // engine opens the bank's page, the guide there waits for the sign-in, and the read starts by itself afterwards.
 const readBank=bank=>serial(async()=>{
  if(!CONNECTABLE_BANKS.includes(bank))throw Error('bank_not_offered');
- await ready;await settleRun();const state=await engine.load();if(state.run?.status==='running')return 'running';
+ await ready;if(addOffers.busy(bank))throw Error('bank_busy');await settleRun();const state=await engine.load();if(state.run?.status==='running')return 'running';
  const id=crypto.randomUUID();
  await engine.start({type:'refresh',requestId:id,banks:[bank],cards:(state.discoveredCards||[]).filter(c=>c.bank===bank).map(refreshCard)},-1,{scheduled:true,manual:true});
  await chrome.storage.local.set({[RUN]:{id}});void next();return 'started';
@@ -109,7 +109,7 @@ chrome.runtime.onMessage.addListener((raw,sender,reply)=>{
  if(sender.id!==chrome.runtime.id||sender.url!==chrome.runtime.getURL('dev-popup.html')){reply({ok:false});return false;}
  // Following a run touches no tab: it only reads what is stored.
  if(raw.type==='dev-read-poll'){void popupState().then(state=>reply({ok:true,...state})).catch(()=>reply({ok:false}));return true;}
- if(raw.type==='dev-read-stop'){void engine.cancel(-1).then(async s=>{void publish(s);reply({ok:true,...await popupState()});}).catch(()=>reply({ok:false}));return true;}
+ if(raw.type==='dev-read-stop'){void engine.load().then(s=>engine.cancel(s.run?.owner??-1)).then(async s=>{void publish(s);reply({ok:true,...await popupState()});}).catch(()=>reply({ok:false}));return true;}
  if(raw.type==='dev-read-now'){void (raw.bank===undefined?check({start:true}):readBank(raw.bank)).then(async outcome=>reply({ok:true,outcome:outcome||'nothing',...await popupState()})).catch(()=>reply({ok:false}));return true;}
  void Promise.race([check(),new Promise(done=>setTimeout(done,3000))]).then(async()=>reply({ok:true,...await popupState()})).catch(()=>reply({ok:false}));
  return true;

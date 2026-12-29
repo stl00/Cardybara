@@ -16,5 +16,8 @@ test('the reading guide says whose turn it is, stays off the sign-in form and le
  assert.deepEqual(by['signin zh-CN 1280'].buttons,['停止','–'],'signing in needs no other click');
  assert.ok(by['reading zh-CN 1280'].moving.includes('stroll'),'the capybara walks while it reads');
  assert.deepEqual(by['reading reduced motion'].moving,[],'nothing moves when the user asked for less motion');
+ assert.equal(by['done after expiry'].title,'读完啦，5 张卡已更新','a result replaces the expired note');
+ assert.deepEqual([by['reading past the limit'].state,by['reading past the limit'].buttons[0]],['reading','停止'],'a read under way can still be stopped after the limit');
+ assert.equal(by['stop while a read starts'].title,'已经停下来了','the late answer does not bring the read back');assert.ok(by['stop while a read starts'].sent.includes('guide-stop'));
  assert.deepEqual(by['reading folded'].buttons,['+']);
 });

@@ -224,6 +224,9 @@ test('in a mock Chrome: Read now reads a signed-in tab, reports, retries a pendi
   const guided=type=>{const j=state().run.jobs[0];return say({type,requestId:'g1',runId:state().run.id,attemptId:j.attemptId},{id:'dev',frameId:0,url:href,tab:{id:j.tabId}});};
   read='updated';const again=await guided('guide-read');assert.equal(again.ok,true);assert.ok(Number.isInteger(again.guide.cards));
   await wait(()=>lastRead().banks.BOA.state==='ok');assert.equal((await say({type:'dev-read-poll'})).active,null);
+  // A read the wallet page started belongs to its tab; the popup shows it, so its Stop ends it too.
+  store['cardybara-state-v2']={...state(),run:{...state().run,id:'wallet-run',owner:77,status:'running',scheduled:undefined,jobs:state().run.jobs.map(j=>({...j,status:'capturing'}))}};
+  assert.equal((await say({type:'dev-read-poll'})).active.bank,'BOA');assert.equal((await say({type:'dev-read-stop'})).ok,true);assert.equal(state().run.status,'cancelled');
   // Stop in the popup also ends a read that waits for the sign-in.
   read='needs_login';const waiting=state().run.id;assert.equal((await say({type:'dev-read-now',bank:'BOA'})).outcome,'started');await wait(()=>state().run.id!==waiting);await finished();
   assert.equal((await say({type:'dev-read-stop'})).active,null);assert.equal(state().run.status,'cancelled');read='updated';await wait(()=>store['cardybara-dev-run'].done);calls.posts.length=0;

@@ -11,7 +11,7 @@ async function read(bank){
  for(const b of document.querySelectorAll('#banks button'))b.disabled=true;
  const r=await ask({type:'dev-read-now',bank});
  if(r?.ok&&r.outcome==='started'){window.close();return;}
- $('status').textContent=t.failed;void follow();
+ $('status').textContent=t.failed;shown='';void follow();
 }
 let shown='';
 function render({read:state,running,active,disabled=[]}){

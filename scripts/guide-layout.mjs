@@ -15,13 +15,21 @@ export const SCENARIOS=[];
 for(const lang of ['zh-CN','zh-TW','en-US'])for(const [name,state] of Object.entries(STATES))for(const width of [1280,400])SCENARIOS.push({name:`${name} ${lang} ${width}`,lang,width,height:720,...state});
 // A sign-in form at the very bottom, where the bar normally is: the bar goes to the top.
 SCENARIOS.push({name:'signin low form',lang:'zh-CN',width:1280,height:720,status:'needs_login',login:640});
+// The Log in button under the fields, and a step that asks only for a user name, matter as much as the password field.
+SCENARIOS.push({name:'signin low button',lang:'zh-CN',width:1280,height:720,status:'needs_login',login:500,button:618});
+SCENARIOS.push({name:'signin user name only',lang:'zh-CN',width:1280,height:720,status:'needs_login',login:500,button:618,field:'text'});
+SCENARIOS.push({name:'signin after resize',lang:'zh-CN',width:1280,height:720,status:'needs_login',login:450,button:618,late:true});
+// The 15-minute limit passes, then the result arrives.
+SCENARIOS.push({name:'done after expiry',lang:'zh-CN',width:1280,height:720,status:'needs_login',expired:true,then:{status:'updated',received:5}});
+SCENARIOS.push({name:'reading past the limit',lang:'zh-CN',width:1280,height:720,status:'capturing',expired:true});
+SCENARIOS.push({name:'stop while a read starts',lang:'zh-CN',width:1280,height:720,status:'needs_confirmation',clicks:['[data-read]','[data-stop]']});
 SCENARIOS.push({name:'reading reduced motion',lang:'zh-CN',width:1280,height:720,status:'capturing',cards:5,reduced:true});
 SCENARIOS.push({name:'reading folded',lang:'zh-CN',width:1280,height:720,status:'capturing',cards:5,fold:true});
 
-const page=s=>`<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;font:16px system-ui;background:#fff;color:#222}header{background:#e8ecf2;padding:22px 40px}form,.cards{position:absolute;left:50%;top:${s.login||200}px;width:320px;margin-left:-160px}input{display:block;width:100%;box-sizing:border-box;height:40px}</style></head><body><header>Synthetic bank</header>${s.login?'<form><input type="password" aria-label="Password"></form>':'<div class="cards">Sample card</div>'}
+const page=s=>`<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;font:16px system-ui;background:#fff;color:#222}header{background:#e8ecf2;padding:22px 40px}form,.cards{position:absolute;left:50%;top:${s.login||200}px;width:320px;margin-left:-160px}input{display:block;width:100%;box-sizing:border-box;height:40px}</style></head><body><header>Synthetic bank</header>${s.login?`<form onsubmit="return false"><input type="${s.field||'password'}" aria-label="Sign in">${s.button?`<button type="button" style="position:absolute;left:0;width:100%;height:44px;top:${s.late?60:s.button-s.login}px">Log in</button>`:''}</form>`:'<div class="cards">Sample card</div>'}
 <script>const real=Element.prototype.attachShadow;Element.prototype.attachShadow=function(o){return window.guideRoot=real.call(this,{...o,mode:'open'});};window.sent=[];
-window.chrome={runtime:{sendMessage:async m=>{sent.push(m.type);return {ok:true,guide:{status:${JSON.stringify(s.status)},received:${s.received||0},cards:${s.cards||0},attemptId:'a',runId:'r'}};}}};</script>
-<script src="/guide.js"></script><script>CardyGuide.mount({bank:'Amex US',lang:${JSON.stringify(s.lang)},status:${JSON.stringify(s.status)},received:${s.received||0},cards:${s.cards||0},runId:'r',attemptId:'a',tails:['1234'],page:null,expiresAt:Date.now()+900000});</script></body></html>`;
+window.chrome={runtime:{sendMessage:async m=>{sent.push(m.type);if(m.type==='guide-read'){await new Promise(r=>setTimeout(r,120));return {ok:true,guide:{status:'navigating',attemptId:'b',runId:'r'}};}return {ok:true,guide:{status:${JSON.stringify(s.status)},received:${s.received||0},cards:${s.cards||0},attemptId:'a',runId:'r'}};}}};</script>
+<script src="/guide.js"></script><script>window.config={bank:'Amex US',lang:${JSON.stringify(s.lang)},status:${JSON.stringify(s.status)},received:${s.received||0},cards:${s.cards||0},runId:'r',attemptId:'a',tails:['1234'],page:null,expiresAt:Date.now()+(${s.expired?-1:900000})};CardyGuide.mount(config);</script></body></html>`;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
 export async function measure({shots,only}={}){
@@ -36,13 +44,16 @@ export async function measure({shots,only}={}){
    await send('Emulation.setDeviceMetricsOverride',{width:s.width,height:s.height,deviceScaleFactor:1,mobile:false},sessionId);
    await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:s.reduced?'reduce':'no-preference'}]},sessionId);
    await send('Page.navigate',{url:`http://127.0.0.1:${port}/s${i}`},sessionId);
-   const expression=`(async()=>{for(let n=0;n<200&&!(document.readyState==='complete'&&window.guideRoot&&sent.length);n++)await new Promise(r=>setTimeout(r,20));await new Promise(r=>setTimeout(r,150));
+   const expression=`(async()=>{for(let n=0;n<200&&!(document.readyState==='complete'&&window.guideRoot&&(sent.length||${!!s.expired}));n++)await new Promise(r=>setTimeout(r,20));await new Promise(r=>setTimeout(r,150));
     const root=guideRoot,q=x=>root.querySelector(x),box=e=>{const r=e.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
+    for(const x of ${JSON.stringify(s.clicks||[])})root.querySelector(x).click();if(${!!s.clicks})await new Promise(r=>setTimeout(r,300));
+    if(${!!s.late}){document.querySelector('form button').style.top=${(s.button||0)-(s.login||0)}+'px';dispatchEvent(new Event('resize'));await new Promise(r=>setTimeout(r,80));}
+    if(${!!s.then}){CardyGuide.mount({...config,...${JSON.stringify(s.then||{})}});await new Promise(r=>setTimeout(r,80));}
     if(${!!s.fold})q('[data-fold]').click();
-    const bar=box(q('.bar')),capy=box(q('.capy')),form=document.querySelector('input'),f=form&&box(form),meets=(a,b)=>!!b&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+    const bar=box(q('.bar')),capy=box(q('.capy')),parts=[...document.querySelectorAll('input,form button')].map(box),meets=(a,b)=>!!b&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
     const line=e=>e.getClientRects().length?Math.round(e.getBoundingClientRect().height/parseFloat(getComputedStyle(e).lineHeight)):0;
     const buttons=[...root.querySelectorAll('nav button')].filter(b=>b.getClientRects().length);
-    return {state:q('.wrap').dataset.state,mood:q('.wrap').dataset.mood,title:q('[data-phase]').textContent,hint:q('[data-progress]').textContent,titleLines:line(q('[data-phase]')),buttons:buttons.map(b=>b.textContent),inside:[bar,capy].every(b=>b.left>=0&&b.top>=0&&b.right<=innerWidth&&b.bottom<=innerHeight),coversForm:meets(bar,f)||meets(capy,f),
+    return {state:q('.wrap').dataset.state,mood:q('.wrap').dataset.mood,title:q('[data-phase]').textContent,hint:q('[data-progress]').textContent,titleLines:line(q('[data-phase]')),buttons:buttons.map(b=>b.textContent),inside:[bar,capy].every(b=>b.left>=0&&b.top>=0&&b.right<=innerWidth&&b.bottom<=innerHeight),coversForm:parts.some(f=>meets(bar,f)||meets(capy,f)),sent,
      through:document.elementFromPoint(innerWidth/2,${(s.login||200)+10})?.id!=='cardybara-bank-guide',overflow:q('.bar').scrollWidth>q('.bar').clientWidth+1,moving:[...new Set(root.getAnimations().filter(a=>a.playState==='running').map(a=>a.animationName))].sort()};})()`;
    const {result,exceptionDetails}=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true},sessionId);if(exceptionDetails)throw Error(s.name+': '+(exceptionDetails.exception?.description||exceptionDetails.text));
    results.push({name:s.name,...result.value});

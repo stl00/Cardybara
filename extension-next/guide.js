@@ -18,7 +18,8 @@ function cardyGuidePageReady(config,doc=document){
 }
 // What the bar says (#1596). Every engine status lands in one of four states, so the user always knows whose turn it is:
 // signin (theirs), reading (ours), done, problem. No engine word is shown. Pure, so every status can be tested.
-const CARDY_GUIDE_WORDS={
+// var, not const: the file is injected again on every update, and a second const of the same name would throw.
+var CARDY_GUIDE_WORDS={
  'zh-CN':{signin:'请在这里登录 {0}',signinHint:'登录后我会自动开始读，密码只交给银行',confirm:'去手机上确认一下',confirmHint:'{0} 在等你确认，确认后我接着读',reading:'Cardybara 正在读 {0}',readingHint:'只看不改，请先别动这个页面',readingCards:'共 {1} 张卡 · 只看不改，请先别动这个页面',done:'读完啦',doneCards:'读完啦，{1} 张卡已更新',doneHint:'可以关掉这个页面了',partial:'读完了，有几项没读到',partialHint:'没读到的保留原来的数据',
   notfound:'这个页面上没找到卡片',notfoundHint:'打开能看到所有卡的首页，再读一次',slow:'这次没读成',slowHint:'原来的数据没有改动，再试一次就好',moved:'页面换了，我先停下来',stopped:'已经停下来了',stoppedHint:'原来的数据没有改动',expired:'等太久，我先休息了',lost:'我和插件断开了',restartHint:'从插件或钱包里重新点一次就好',notyet:'还没看到你的卡片，登录后打开卡片首页',busy:'我还在读另一家，等一下再点',
   read:'我登录好了',retry:'再读一次',wallet:'回到钱包',stop:'停止',fold:'收起',unfold:'展开',close:'关闭',label:'Cardybara 读取引导'},
@@ -34,7 +35,7 @@ function cardyGuideLanguage(chosen,languages=[]){
  if(Object.hasOwn(CARDY_GUIDE_WORDS,chosen||''))return chosen;
  const zh=languages.find(l=>/^zh/i.test(l));return zh?/^zh-(?:TW|HK|MO|Hant)/i.test(zh)?'zh-TW':'zh-CN':'en-US';
 }
-const cardyBankName=bank=>({BOA:'Bank of America','SC HK':'Standard Chartered'})[bank]||String(bank).replace(/ (?:US|HK|CA)$/,'');
+var cardyBankName=bank=>({BOA:'Bank of America','SC HK':'Standard Chartered'})[bank]||String(bank).replace(/ (?:US|HK|CA)$/,'');
 function cardyGuideView({status,bank,received=0,cards=0,login=false,ended=null},t){
  const fill=s=>s.replaceAll('{0}',cardyBankName(bank)).replaceAll('{1}',String(status==='updated'?received:cards));
  const view=(state,mood,title,hint,buttons)=>({state,mood,title:fill(t[title]),hint:fill(t[hint]),buttons});
@@ -54,15 +55,15 @@ function cardyGuideView({status,bank,received=0,cards=0,login=false,ended=null},
 }
 // The capybara of the logo (src/PetDrawing.jsx), with moods of its own: it sits while the user signs in, walks along the
 // bar in reading glasses while it reads, hops when done and tilts its head when lost.
-const CARDY_CAPY=`<svg viewBox="0 0 112 100" aria-hidden="true"><g fill="none" stroke="#493B31" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><g class="body">
+var CARDY_CAPY=`<svg viewBox="0 0 112 100" aria-hidden="true"><g fill="none" stroke="#493B31" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><g class="body">
 <path class="leg b" d="M80 78v12h9" fill="#D3AE7F"/><path class="leg a" d="M58 78v12h9" fill="#D3AE7F"/><path d="M46 62c5-15 25-20 39-13 15 7 20 23 13 35-3 4-8 6-13 6H44Z" fill="#D3AE7F"/>
 <g class="head"><g transform="translate(-11 11) scale(.92)"><path class="ear" d="M39 26c-6 0-8-8-3-9 4-1 6 2 7 5M74 30c9 1 12-10 5-12-5-1-9 2-11 7" fill="#94694A"/><path d="M33 38c2-12 11-19 24-19 16 0 26 9 27 23 1 5 1 8 0 13-2 13-12 19-31 19S21 68 21 56c0-8 6-12 12-18Z" fill="#D3AE7F"/><path d="M29 60c0-10 7.400-15.500 18-15.500S65 50 65 60c0 8.800-7.400 11.500-18 11.500S29 68.800 29 60Z" fill="#8A6044"/><path d="M46 54.500v8m-6-10 6 2 6-2" stroke-width="2.8"/>
 <g class="eyes open"><path d="M38 38h4.500m20 0h5"/></g><g class="eyes smile"><path d="M36.500 39.500q3.500-5 7 0m17.500 0q3.500-5 7 0"/></g><g class="eyes glasses"><circle cx="39" cy="38" r="8" fill="#fff8f0"/><circle cx="65" cy="38" r="8" fill="#fff8f0"/><path d="M47 38h10"/><g class="pupils"><path d="M39 37v2M65 37v2" stroke-width="4.6"/></g></g>
 <g class="orange" transform="translate(57 19) scale(.86)"><path d="M-9-7c0-6 4-9 9-9s9 3 9 9-4 8-9 8-9-2-9-8Z" fill="#F0A24A"/><path d="M0-16c1-5 6-6 10-4-1 4-5 6-10 4Z" fill="#8DA36B"/></g></g></g></g></g>
 <path class="heart" d="M98 14c-10-9-15 4 0 12 15-8 10-21 0-12Z" fill="#eb8d8d"/><text class="ask" x="92" y="24" font-family="system-ui,sans-serif" font-size="26" font-weight="700" fill="#6b4529" stroke="#fff8f0" stroke-width="5" paint-order="stroke">?</text></svg>`;
-const CARDY_GUIDE_CSS=`:host{all:initial}*{box-sizing:border-box}[hidden]{display:none!important}
+var CARDY_GUIDE_CSS=`:host{all:initial}*{box-sizing:border-box}[hidden]{display:none!important}
 .frame{position:fixed;inset:0;border:4px solid #8a5c39;pointer-events:none;border-radius:2px}[data-state=done] .frame,.small .frame{display:none}[data-state=reading] .frame{animation:glow 2.4s ease-in-out infinite}
-.dock{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(560px,calc(100vw - 40px));pointer-events:none;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif}.dock.top{bottom:auto;top:96px}
+.dock{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(560px,calc(100vw - 40px));pointer-events:none;font:14px/1.45 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}.dock.top{bottom:auto;top:96px}
 .bar{pointer-events:auto;display:flex;align-items:center;gap:12px;background:#6b4529;color:#fff8f0;border-radius:16px;padding:12px 12px 12px 18px;box-shadow:0 8px 28px rgba(30,22,16,.28)}
 .text{flex:1;min-width:0}.title{font-size:16px;font-weight:600}.hint{color:#f3e7da;font-size:13px}nav{display:flex;gap:8px;align-items:center;flex:none}
 button{font:inherit;font-weight:500;cursor:pointer;white-space:nowrap;border-radius:10px;padding:7px 12px;border:1px solid #dcc4ab;background:transparent;color:#fff8f0}button:hover{background:#8a5c39}button.primary{background:#fff8f0;color:#4d301b;border-color:#fff8f0}button.primary:hover{background:#f3e7da}button:disabled{opacity:.55;cursor:default}button:focus-visible{outline:2px solid #fff8f0;outline-offset:2px}button.icon{border-color:transparent;padding:7px 9px}
@@ -76,10 +77,22 @@ button{font:inherit;font-weight:500;cursor:pointer;white-space:nowrap;border-rad
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}`;
 (()=>{
  if(self.CardyGuide?.build==='new-user-2')return;
- let config,host,root,timer,observer,t,info={},ended=null,note='',stopped=false,pending=false,autoAttempted=false,stopWanted=false,syncing=false;
+ let config,host,root,timer,observer,t,info={},ended=null,note='',stopped=false,pending=false,autoAttempted=false,stopWanted=false,syncing=false,closed='',placing=0,listening=false;
  const $=s=>root.querySelector(s);
  const visible=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
  const passwords=()=>[...document.querySelectorAll('input[type=password]')].filter(visible);
+ // What the user needs to sign in: every field they type in, and the buttons in line with one and at most 320px away.
+ const signInParts=()=>{
+  const at=e=>e.getBoundingClientRect(),fields=[...document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button])')].filter(visible).map(at);
+  return [...fields,...(fields.length?[...document.querySelectorAll('button,input[type=submit],input[type=button],[role=button]')].filter(visible).map(at).filter(b=>fields.some(f=>b.left<f.right&&b.right>f.left&&b.top-f.bottom<320&&f.top-b.bottom<320)):[])];
+ };
+ // The bar goes to the end of the page where it covers least of that. The capybara stands on the bar, so it counts too.
+ function place(){
+  placing=0;if(!host?.isConnected)return;const dock=$('.dock'),box=$('.bar').getBoundingClientRect(),parts=signInParts();
+  const covered=top=>parts.filter(r=>r.bottom>top-74&&r.top<top+box.height+8&&r.right>box.left&&r.left<box.right).length;
+  dock.classList.toggle('top',covered(96)<covered(innerHeight-20-box.height));
+ }
+ const replace=()=>{if(host?.isConnected)placing||=requestAnimationFrame(place);};
  const pageReady=()=>cardyGuidePageReady(config);
  async function command(type){return chrome.runtime.sendMessage({type,requestId:crypto.randomUUID(),runId:config.runId,attemptId:config.attemptId});}
  const set=(el,text)=>{if(el.textContent!==text)el.textContent=text;};
@@ -91,22 +104,27 @@ button{font:inherit;font-weight:500;cursor:pointer;white-space:nowrap;border-rad
   const read=$('[data-read]'),retry=view.buttons.includes('retry');
   read.hidden=!retry&&!view.buttons.includes('read');set(read,retry?t.retry:t.read);read.disabled=pending;
   $('[data-wallet]').hidden=!view.buttons.includes('wallet');$('[data-stop]').hidden=!view.buttons.includes('stop');$('[data-close]').hidden=!view.buttons.includes('close');$('[data-fold]').hidden=view.buttons.includes('close');
-  // Never on top of the sign-in form: the bar moves to the other end of the page. The capybara stands on the bar.
-  const dock=$('.dock'),bar=$('.bar').getBoundingClientRect(),hit=(box,top)=>fields.some(f=>{const r=f.getBoundingClientRect();return r.bottom>top-90&&r.top<top+box.height+8&&r.right>box.left&&r.left<box.right;});
-  const low=innerHeight-20-bar.height;dock.classList.toggle('top',hit(bar,low)&&!hit(bar,96));
+  place();
  }
  function say(text){note=text;paint();}
  async function readPage(manual=false){
   if((stopped&&!manual)||pending||stopWanted)return;
   if(!pageReady()&&!(manual&&!config.tails.length&&!passwords().length)){say(t.notyet);return;}
   pending=true;note='';paint();
-  try{const r=await command('guide-read');if(!r?.ok){if(manual)note=t.busy;return;}config.attemptId=r.guide.attemptId;info={...info,...r.guide};autoAttempted=true;}catch{end('lost');}finally{pending=false;paint();if(stopWanted)await command('guide-stop').catch(()=>{});}
+  try{const r=await command('guide-read');if(!r?.ok){if(manual)note=t.busy;return;}config.attemptId=r.guide.attemptId;autoAttempted=true;if(!stopWanted)info={...info,...r.guide};}catch{end('lost');}finally{pending=false;paint();if(stopWanted)await command('guide-stop').catch(()=>{});}
  }
  function stopWatching(){stopped=true;clearInterval(timer);observer?.disconnect();}
+ function watch(){
+  stopped=false;clearInterval(timer);observer?.disconnect();
+  // Only watch DOM readiness; never watch key presses or form values.
+  observer=new MutationObserver(()=>{replace();if(!pending&&!stopped&&!autoAttempted&&pageReady())void sync();});observer.observe(document.documentElement,{childList:true,subtree:true});
+  timer=setInterval(sync,3000);
+ }
  function end(why){ended=why;note='';stopWatching();paint();}
  async function sync(){
   if(!host?.isConnected){stopWatching();return;}if(stopped||pending||syncing)return;
-  if(Date.now()>config.expiresAt){end('expired');return;}
+  // The limit is on waiting for the user; a read that is under way runs to its own end.
+  if(Date.now()>config.expiresAt&&!['queued','opening','navigating','capturing'].includes(info.status)){end('expired');return;}
   syncing=true;const requestAttempt=config.attemptId;
   try{const r=await command('guide-state');if(!r?.ok){if(requestAttempt!==config.attemptId)return;end('stopped');return;}config.attemptId=r.guide.attemptId;if(r.guide.status!==info.status)note='';paint(r.guide);
    if(['cancelled','interrupted','cleared','disconnected','tab_closed','updated','partial'].includes(r.guide.status)){stopWatching();return;}
@@ -114,7 +132,8 @@ button{font:inherit;font-weight:500;cursor:pointer;white-space:nowrap;border-rad
   }catch{end('lost');}finally{syncing=false;}
  }
  function mount(next){
-  if(host?.isConnected){if(config.runId===next.runId&&config.attemptId===next.attemptId){config={...config,...next};if(next.status!==info.status)note='';paint(next);return;}clearInterval(timer);observer?.disconnect();host.remove();pending=false;}
+  if(closed===next.runId+next.attemptId)return;
+  if(host?.isConnected){if(config.runId===next.runId&&config.attemptId===next.attemptId){if(stopWanted)return;config={...config,...next};if(next.status!==info.status)note='';if(ended){ended=null;if(!['updated','partial'].includes(next.status))watch();}paint(next);return;}clearInterval(timer);observer?.disconnect();host.remove();pending=false;}
   document.querySelectorAll('#cardybara-bank-guide').forEach(el=>el.remove());
   config=next;t=CARDY_GUIDE_WORDS[cardyGuideLanguage(next.lang,navigator.languages)];info={};ended=null;note='';stopped=false;autoAttempted=false;stopWanted=false;host=document.createElement('div');host.id='cardybara-bank-guide';host.style.cssText='all:initial;position:fixed;inset:0;z-index:2147483647;display:block;pointer-events:none;';root=host.attachShadow({mode:'closed'});
   root.innerHTML=`<style>${CARDY_GUIDE_CSS}</style><div class="wrap"><div class="frame"></div><section class="dock"><div class="capy">${CARDY_CAPY}</div><div class="bar"><div class="text" role="status" aria-live="polite"><div class="title" data-phase></div><div class="hint" data-progress></div></div><nav><button class="primary" data-read></button><button class="primary" data-wallet></button><button data-stop></button><button class="icon" data-fold aria-expanded="true">–</button><button class="icon" data-close>✕</button></nav></div></section></div>`;
@@ -122,12 +141,12 @@ button{font:inherit;font-weight:500;cursor:pointer;white-space:nowrap;border-rad
   document.documentElement.append(host);paint(next);
   $('[data-fold]').onclick=e=>{const small=$('.wrap').classList.toggle('small');e.currentTarget.textContent=small?'+':'–';e.currentTarget.setAttribute('aria-expanded',String(!small));e.currentTarget.setAttribute('aria-label',small?t.unfold:t.fold);paint();};
   $('[data-read]').onclick=()=>readPage(true);
-  $('[data-wallet]').onclick=()=>command('guide-wallet').catch(()=>end('lost'));
-  $('[data-close]').onclick=()=>{stopWatching();host.remove();};
+  // A run that was replaced, or a reloaded extension, no longer answers: the wallet still opens.
+  $('[data-wallet]').onclick=async()=>{const r=await command('guide-wallet').catch(()=>null);if(!r?.ok)open('https://cardybara.dev/#connections','_blank','noopener');};
+  $('[data-close]').onclick=()=>{closed=config.runId+config.attemptId;stopWatching();host.remove();};
   $('[data-stop]').onclick=async()=>{stopWanted=true;stopWatching();if(!pending)await command('guide-stop').catch(()=>{});note='';paint({status:'cancelled'});};
-  // Only watch DOM readiness; never watch key presses or form values.
-  observer=new MutationObserver(()=>{if(!pending&&!stopped&&!autoAttempted&&pageReady())void sync();});observer.observe(document.documentElement,{childList:true,subtree:true});
-  timer=setInterval(sync,3000);void sync();
+  if(!listening){listening=true;addEventListener('scroll',replace,{passive:true,capture:true});addEventListener('resize',replace,{passive:true});}
+  watch();void sync();
  }
  self.CardyGuide={mount,build:'new-user-2'};
 })();
