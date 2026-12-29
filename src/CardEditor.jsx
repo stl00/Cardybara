@@ -12,11 +12,20 @@ import {loadCardProductChoices,saveCardProductChoices} from './CardProductPicker
 import {anniversaryCredits,walletDay} from './personalBenefits.js';
 import {datesPatch,localToday} from './closedCardForm.js';
 import {writeStored} from './walletStorage.js';
+import {CHANGE_LOG_EVENT,readChangeLog} from './changeLog.js';
+import {valueSource} from './changeReview.js';
+import {WrittenBy} from './ChangeReview.jsx';
 const {Text,Paragraph}=Typography;
 export const CARD_EDITS_CHANGE='cardybara-card-edits-change';
 const CHANGE=CARD_EDITS_CHANGE;
 export function loadCardEdits(){try{return readCardEdits(localStorage)}catch{return []}}
 export function saveCardEdits(edits){if(!writeStored(CARD_EDITS_KEY,edits))return false;window.dispatchEvent(new Event(CHANGE));return true;}
+/** The log of changes written through change sets, kept current (#1394): Edit card names who wrote a value. */
+export function useChangeLog(){
+ const read=()=>{try{return readChangeLog(localStorage)}catch{return {schema:1,sets:[]}}},[log,setLog]=useState(read);
+ useEffect(()=>{const load=()=>setLog(read());window.addEventListener(CHANGE_LOG_EVENT,load);window.addEventListener('storage',load);return()=>{window.removeEventListener(CHANGE_LOG_EVENT,load);window.removeEventListener('storage',load)}},[]);
+ return log;
+}
 export function useCardEdits(){
  const [edits,setEdits]=useState(loadCardEdits);
  useEffect(()=>{const load=()=>setEdits(loadCardEdits());window.addEventListener(CHANGE,load);window.addEventListener('storage',load);return()=>{window.removeEventListener(CHANGE,load);window.removeEventListener('storage',load)}},[]);
@@ -56,6 +65,7 @@ const UserTag=()=><Tag color="blue" style={{marginInlineStart:6}}>{t('你设置�
 /** In card details: the card's own facts the user can correct, its annual fee date, and the edit form. */
 export function CardEditSection({card,cards,onSave,onManualEdit,openFeeDate=false,openBill:billRequest=0}){
  useI18n();const {message}=App.useApp(),[open,setOpen]=useState(false),[form]=Form.useForm(),[busy,setBusy]=useState(false);
+ const log=useChangeLog(),by=(kind,now)=><WrittenBy from={valueSource(log,card.id,kind,now)}/>;
  const manual=card.identitySource!=='bank-page',set=f=>card.userSet?.includes(f),day=walletDay(),credits=anniversaryCredits(card,day);
  const period=anniversaryPeriod(card.feeDate,day),banks=manual?regionBanks(card.detected?.bank??card.bank):[];
  const save=patch=>{try{if(!saveCardEdits(withCardEdit(loadCardEdits(),card,patch)))return false;onSave?.();return true;}catch{message.error(t('保存失败，刚才的设置没有生效。'));return false;}};
@@ -104,11 +114,11 @@ export function CardEditSection({card,cards,onSave,onManualEdit,openFeeDate=fals
   <Descriptions size="small" column={1} title={t('卡片信息')} extra={<Button size="small" onClick={edit}>{t('编辑卡片信息')}</Button>} items={[
    {key:'name',label:t('显示名称'),children:<Flex align="center" wrap gap={4}><Text>{card.name}</Text>{!manual&&set('name')&&<UserTag/>}{resetLink('name')}</Flex>},
    {key:'tail',label:t('尾号'),children:<Flex align="center" wrap gap={4}><Text>{card.tail?`•••• ${card.tail}`:t('待识别')}</Text>{!manual&&set('tail')&&<><UserTag/><Text type="secondary">{t('银行显示：{0}',[card.detected.tail?`•••• ${card.detected.tail}`:t('待识别')])}</Text></>}{resetLink('tail')}</Flex>},
-   {key:'opened',label:t('开卡日期'),children:card.openedOn?<Text>{card.openedOn}</Text>:<Text type="secondary">{t('未设置')}</Text>},
-   {key:'bonus',label:t('开卡奖励入账日'),children:card.bonusOn?<Text>{card.bonusOn}</Text>:<Text type="secondary">{t('未设置')}</Text>},
-   ...(card.closed?[{key:'closed',label:t('销卡日期'),children:card.closed.on?<Text>{card.closed.on}</Text>:<Text type="secondary">{t('日期不记得')}</Text>}]:[]),
+   {key:'opened',label:t('开卡日期'),children:card.openedOn?<Flex align="center" wrap gap={4}><Text>{card.openedOn}</Text>{by('opened_on',card.openedOn)}</Flex>:<Text type="secondary">{t('未设置')}</Text>},
+   {key:'bonus',label:t('开卡奖励入账日'),children:card.bonusOn?<Flex align="center" wrap gap={4}><Text>{card.bonusOn}</Text>{by('bonus_on',card.bonusOn)}</Flex>:<Text type="secondary">{t('未设置')}</Text>},
+   ...(card.closed?[{key:'closed',label:t('销卡日期'),children:<Flex align="center" wrap gap={4}>{card.closed.on?<Text>{card.closed.on}</Text>:<Text type="secondary">{t('日期不记得')}</Text>}{by('closed',{on:card.closed.on??null})}</Flex>}]:[]),
    {key:'region',label:t('地区'),children:<RegionLabel region={card.region}/>},
-   {key:'fee',label:t('年费日'),children:<Flex align="center" wrap gap={4}>{card.feeDate?<><Text>{feeDateText(card.feeDate)}</Text><UserTag/></>:<><Text type="secondary">{t('未设置')}</Text><Button className="fee-date-set" size="small" type="link" onClick={edit}>{t('去设置')}</Button></>}</Flex>},
+   {key:'fee',label:t('年费日'),children:<Flex align="center" wrap gap={4}>{card.feeDate?<><Text>{feeDateText(card.feeDate)}</Text><UserTag/>{by('fee_date',card.feeDate)}</>:<><Text type="secondary">{t('未设置')}</Text><Button className="fee-date-set" size="small" type="link" onClick={edit}>{t('去设置')}</Button></>}</Flex>},
   ]}/>
   <Descriptions className="manual-bill-section" size="small" column={1} title={t('账单信息')} extra={<Button size="small" className="manual-bill-edit" onClick={openBill}>{t('手动填写账单')}</Button>} items={[
    {key:'statement',label:t('账单金额'),children:<Flex align="center" wrap gap={4}>{money(card.statement)}{mine('statement')}</Flex>},
