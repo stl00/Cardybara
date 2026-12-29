@@ -76,8 +76,8 @@ export function isEditing(doc = globalThis.document) {
 
 const NOTICE_STYLE = `#${UPDATE_NOTICE_ID}{position:fixed;z-index:2000;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;right:8px;max-width:440px;margin:0 auto;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:4px 4px 4px 16px;border-radius:8px;background:#fff;color:rgba(0,0,0,.88);box-shadow:0 6px 16px rgba(0,0,0,.08),0 3px 6px -4px rgba(0,0,0,.12),0 9px 28px 8px rgba(0,0,0,.05);font:14px/1.5714 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif}
 #${UPDATE_NOTICE_ID} span{flex:1;min-width:0}
-#${UPDATE_NOTICE_ID} button{flex:none;min-height:44px;min-width:44px;padding:0 12px;border:0;border-radius:6px;background:transparent;color:#1677ff;font:inherit;cursor:pointer}
-@media (prefers-color-scheme:dark){#${UPDATE_NOTICE_ID}{background:#1f1f1f;color:rgba(255,255,255,.85);box-shadow:0 6px 16px rgba(0,0,0,.32)}#${UPDATE_NOTICE_ID} button{color:#65a9f3}}`;
+#${UPDATE_NOTICE_ID} button{flex:none;min-height:44px;min-width:44px;padding:0 12px;border:0;border-radius:6px;background:transparent;color:#6b4529;font:inherit;cursor:pointer}
+@media (prefers-color-scheme:dark){#${UPDATE_NOTICE_ID}{background:#2b2520;color:rgba(255,255,255,.85);box-shadow:0 6px 16px rgba(0,0,0,.32)}#${UPDATE_NOTICE_ID} button{color:#bb9472}}`;
 
 // The notice is plain DOM: it runs outside the wallet, which may be the part that failed to load. Shown once.
 export function showUpdateNotice({doc = globalThis.document, language = noticeLanguage(), reload = () => globalThis.location.reload()} = {}) {

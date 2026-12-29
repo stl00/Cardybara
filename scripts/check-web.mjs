@@ -159,6 +159,8 @@ export function checkWeb(dir, {gateway = null} = {}) {
     if (!/<link[^>]+rel="manifest"[^>]+href="\/manifest\.webmanifest"/.test(html)) add('index.html does not link the manifest');
     if (!/<link[^>]+rel="apple-touch-icon"[^>]+href="\/apple-touch-icon\.png"/.test(html)) add('index.html does not link the apple-touch-icon');
     if (!/name="theme-color"[^>]+media="\(prefers-color-scheme: dark\)"/.test(html) || !/name="theme-color"[^>]+media="\(prefers-color-scheme: light\)"/.test(html)) add('index.html lacks light and dark theme-color');
+    // Browsers take the first match, so one without a media query hides the dark one.
+    if ((html.match(/<meta[^>]+name="theme-color"[^>]*>/g) || []).some(tag => !/media=/.test(tag))) add('index.html has a theme-color without a media query');
     if (/<script(?![^>]*\bsrc=)[^>]*>[^<]/.test(html)) add('index.html has an inline script, which the Content-Security-Policy forbids');
   }
 

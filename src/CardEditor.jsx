@@ -52,7 +52,7 @@ export function FeeDateInput({value,onChange,id}){
 }
 /** A fee date is optional, but a partly filled or impossible one is an error rather than a guess. */
 export const feeDateRule={validator:(_,value)=>!value||cleanFeeDate(value)?Promise.resolve():Promise.reject(Error(t('请填写有效的月份和日期；年份可以不填。')))};
-const UserTag=()=><Tag color="blue" style={{marginInlineStart:6}}>{t('你设置的')}</Tag>;
+const UserTag=()=><Tag color="processing" style={{marginInlineStart:6}}>{t('你设置的')}</Tag>;
 /** In card details: the card's own facts the user can correct, its annual fee date, and the edit form. */
 export function CardEditSection({card,cards,onSave,onManualEdit,openFeeDate=false,openBill:billRequest=0}){
  useI18n();const {message}=App.useApp(),[open,setOpen]=useState(false),[form]=Form.useForm(),[busy,setBusy]=useState(false);
@@ -96,7 +96,7 @@ export function CardEditSection({card,cards,onSave,onManualEdit,openFeeDate=fals
   if(save({bill})){setBillOpen(false);message.success(t(bill?'账单信息已保存。':'已清除你填写的账单信息。'));}
  };
  const clearBill=()=>{if(save({bill:null})){setBillOpen(false);message.success(t('已清除你填写的账单信息。'));}};
- const mine=key=>key in mb&&<Tag color="blue" className="manual-bill-tag" style={{marginInlineStart:6}}>{t('你填写的 · {0}',[String(mb[key]).slice(0,10)])}</Tag>;
+ const mine=key=>key in mb&&<Tag color="processing" className="manual-bill-tag" style={{marginInlineStart:6}}>{t('你填写的 · {0}',[String(mb[key]).slice(0,10)])}</Tag>;
  const money=v=>v==null?<Text type="secondary">{t('未知')}</Text>:<Text>{card.currency?`${card.currency} `:''}{Number(v).toLocaleString()}</Text>;
  const tailTaken=(bank,tail)=>cards.some(c=>c.id!==card.id&&c.bank===bank&&(c.tail===tail||c.detected?.tail===tail));
  const resetLink=field=>!manual&&set(field)&&<Button size="small" type="link" onClick={()=>reset(field)}>{t('恢复银行显示的值')}</Button>;

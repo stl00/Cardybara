@@ -91,9 +91,10 @@ function world({hour={turns:100,errors:0,repaired:0,fallbacks:0},week={turns:100
  return w;
 }
 async function alertEnv({spentUsd=0,settings,vars={},at=NOW}={}){
- const day=new Date(at).toISOString().slice(0,10);
+ // Spent two days earlier but counted in this month, so only the monthly budget is judged on it (#1585 judges the day).
+ const day=new Date(at-2*86400e3).toISOString().slice(0,10),month=new Date(at).toISOString().slice(0,7);
  const g=localGateway({vars:{GITHUB_TOKEN:'synthetic-github-token',ANALYTICS_SQL_TOKEN:'synthetic-sql-token',CF_ACCOUNT_ID:'synthetic-account',CF_VERSION_METADATA:{id:'ver-test-1'},...vars}});
- if(spentUsd)await callLedger(g.env,'reserve',{code:'t01',day,month:day.slice(0,7),tokens:1,micros:spentUsd*1e6,maxRequests:10,maxTokens:10,maxMicros:1e12});
+ if(spentUsd)await callLedger(g.env,'reserve',{code:'t01',day,month,tokens:1,micros:spentUsd*1e6,maxRequests:10,maxTokens:10,maxMicros:1e12});
  if(settings)await g.env.INVITES.put(SETTINGS_KEY,JSON.stringify(settings));
  return g.env;
 }

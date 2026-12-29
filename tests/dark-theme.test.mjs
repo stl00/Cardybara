@@ -39,8 +39,9 @@ test('inline surfaces in the wallet do not hard-code light colours',async()=>{
 });
 
 test('the theme comes from the system and reaches confirmation dialogs',async()=>{
- const i18n=await read('src/i18n.jsx'),html=await read('index.html');
- assert.match(i18n,/theme\.darkAlgorithm/);
+ const i18n=await read('src/i18n.jsx'),colours=await read('src/theme.js'),html=await read('index.html');
+ assert.match(colours,/DARK_THEME = \{algorithm:theme\.darkAlgorithm/);
+ assert.match(i18n,/import \{LIGHT_THEME, DARK_THEME\} from '\.\/theme'/);
  assert.match(i18n,/useSyncExternalStore\(subscribeSystemDark, systemPrefersDark(, \(\) => false)?\)/);
  assert.match(i18n,/theme=\{withPhoneSwitch\(dark \? DARK_THEME : LIGHT_THEME, phone\)\}/);
  assert.match(html,/<meta name="color-scheme" content="light dark">/);
