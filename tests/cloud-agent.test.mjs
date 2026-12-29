@@ -155,7 +155,7 @@ test('a failed grounding check is repaired without streaming, and the log line c
  assert.deepEqual(r.trace.filter(t=>['grounding','repair'].includes(t.type)).map(t=>[t.type,t.passed]),[['grounding',false],['repair',true]]);
  await settle();
  const line=JSON.parse(logs.at(-1));
- assert.deepEqual(Object.keys(line).sort(),['answered','at','completion_tokens','model_calls','prompt_tokens','rounds_replayed','route','status','wallet_results']);
+ assert.deepEqual(Object.keys(line).sort(),['answered','at','completion_tokens','counted','model_calls','prompt_tokens','rounds_replayed','route','status','wallet_results']);
  for(const text of ['CSR','年费','Sapphire'])assert.ok(!logs.join('\n').includes(text),'the log carries '+text);
 });
 

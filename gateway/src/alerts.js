@@ -2,12 +2,12 @@
 // Worker, not a second one: it needs the UsageLedger and KV bindings, which a second Worker could reach only through
 // cross-script Durable Object bindings, and it shares the version id it reports).
 //
-// It reads the last hours of the metrics dataset through the Analytics Engine SQL API, the month-to-date spend from the
-// UsageLedger, and compares them with thresholds (defaults below, overridable in KV `settings.alerts`). A breach opens
+// It reads the last hours of the metrics dataset through the Analytics Engine SQL API, the month-to-date spend and the
+// day's use per client (numbers without ids) from the UsageLedger, and compares them with thresholds (defaults below, overridable in KV `settings.alerts`). A breach opens
 // one GitHub issue per signal (labels agent-incident and P1) or comments on the open one; the next healthy check
 // comments and closes it. Issue bodies hold aggregates only: never a client id, a question or a per-turn number.
 // docs/GATEWAY.md ("Alerts and switches") describes the signals and the flow.
-import {readConfig,withSettings,callLedger,SETTINGS_KEY} from './gateway.js';
+import {readConfig,withSettings,callLedger,SETTINGS_KEY,LIMIT_CODES} from './gateway.js';
 import {PURGE_PER_TABLE,PURGED_TABLES} from './purge.js';
 import {commitLabel} from './release.js';
 import {countItems,itemsCountable,slotSettings} from './plaid.js';
@@ -17,6 +17,10 @@ import {HEALTH_OUTCOMES} from '../../extension-next/health-core.js';
 export const DEFAULT_THRESHOLDS={
  // Month-to-date spend as a percentage of the monthly budget.
  budgetPercent:80,
+ // Spend of everyone in the UTC day as a percentage of the daily budget (#1585).
+ budgetDayPercent:80,
+ // Heavy use (#1585): a client's day, or an account's month, reaches this percentage of its own spend line.
+ heavyUsePercent:50,
  // Error rate over the last hour, as a percentage, with at least minTurns turns in that hour.
  errorPercent:5,
  // Repair or fallback rate of the last hour (or of 24 hours, 7 days or 28 days when the hour is quiet, #823), as a
@@ -66,11 +70,11 @@ export const DEFAULT_THRESHOLDS={
 };
 // Upper bounds of settings.alerts values; any other key is at most 100.
 const THRESHOLD_MAX={minTurns:100000,minHourlyTurns:100000,mailMonthlyIncluded:100000,plaidItemLimit:100000,latencyP95FloorMs:600000,abuseHourly:1000000,bankReadMinReads:100000};
-export const SIGNALS=['budget','errors','repair','fallback','latency','silence','push','accounts','purge','mail','plaid_slots','abuse','sync_refused','bank_reads','blind'];
+export const SIGNALS=['budget','budget_day','heavy_use','stopped','stopped_total','errors','repair','fallback','latency','silence','push','accounts','purge','mail','plaid_slots','abuse','sync_refused','bank_reads','blind'];
 export const LABELS=['agent-incident','P1'];
 export const DOCS_URL='https://github.com/stl00/Cardybara/blob/main/docs/GATEWAY.md#alerts-and-switches';
 const TITLE='Assistant alert: ';
-const MEANING={budget:'monthly budget used',errors:'error rate, last hour (or 24 hours or 7 days when the hour is too quiet)',repair:'repair rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',fallback:'fallback rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',latency:'p95 answer duration vs the p95 of its baseline, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days when the hour is too quiet)',silence:'no turns recorded, last 3 hours',push:'push sender stalled, last hour',accounts:'server errors on account, Plaid and web push subscription routes, last hour (or 24 hours or 7 days when the hour is too quiet)',purge:'hourly purge of expired account rows failing (last 3 hours) or falling behind (last 24 hours)',mail:'sign-in code mails sent this month (UTC) vs the included monthly Email Sending quota',plaid_slots:'Plaid Items used (every Item created, removed ones included, as the trial counts them) vs the plan\'s Item limit, or a plaid_limit refusal in the last 24 hours',abuse:'sign-in and code refusals or rate limiting on the account routes, or a forged Plaid webhook, last hour',sync_refused:'wallet sync pushes refused as invalid_document (the gateway\'s wallet schema is behind a client: undeployed gateway change) or too_large (a wallet over WALLET_MAX_BYTES), last hour (or 24 hours or 7 days when the hour has no pushes)',bank_reads:'a bank\'s share of structure_changed and partial reads, last 24 hours (the connector\'s read-health reports; the bank page probably changed)',blind:'alert check could not read its sources'};
+const MEANING={budget:'monthly budget used',budget_day:'daily budget used by everyone together, this UTC day',heavy_use:'people who used a large share of their own daily or monthly line',stopped:'people stopped at their own line, this UTC day',stopped_total:'people stopped because everyone together reached the daily or monthly budget, this UTC day: ordinary users are affected',errors:'error rate, last hour (or 24 hours or 7 days when the hour is too quiet)',repair:'repair rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',fallback:'fallback rate vs its prior mean, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days, 28 days vs 84 days when the hour is too quiet)',latency:'p95 answer duration vs the p95 of its baseline, last hour vs 7 days (or 24 hours vs 7 days, 7 days vs 28 days when the hour is too quiet)',silence:'no turns recorded, last 3 hours',push:'push sender stalled, last hour',accounts:'server errors on account, Plaid and web push subscription routes, last hour (or 24 hours or 7 days when the hour is too quiet)',purge:'hourly purge of expired account rows failing (last 3 hours) or falling behind (last 24 hours)',mail:'sign-in code mails sent this month (UTC) vs the included monthly Email Sending quota',plaid_slots:'Plaid Items used (every Item created, removed ones included, as the trial counts them) vs the plan\'s Item limit, or a plaid_limit refusal in the last 24 hours',abuse:'sign-in and code refusals or rate limiting on the account routes, or a forged Plaid webhook, last hour',sync_refused:'wallet sync pushes refused as invalid_document (the gateway\'s wallet schema is behind a client: undeployed gateway change) or too_large (a wallet over WALLET_MAX_BYTES), last hour (or 24 hours or 7 days when the hour has no pushes)',bank_reads:'a bank\'s share of structure_changed and partial reads, last 24 hours (the connector\'s read-health reports; the bank page probably changed)',blind:'alert check could not read its sources'};
 
 /** Defaults with each valid number of settings.alerts applied; an invalid one is ignored and named in `invalid`. */
 export function readThresholds(settings){
@@ -284,14 +288,17 @@ async function errorsLongerSql(env,fetch){
  * keys, or unreadable), refusals the plaid_limit answers of the last 24 hours or null when unreadable.
  * abuse is {codes:{code:count}, webhook} (or null when unreadable) for the abuse signal (#916).
  * syncRefused is {'1h','24h','7d'} of {pushes, invalid_document, too_large} (or null when unreadable) for sync_refused (#1065).
+ * usage is {date, day:{micros,clients,top,stopped}, accounts:[micros], lines:{dayBudgetMicros,clientDayMicros,accountMonthMicros}}
+ * (or null when unreadable) for budget_day, heavy_use, stopped and stopped_total (#1585).
  * latency is {'1h','24h','7d'} of {current,baseline} rows {turns, p95} (p95 in ms or null), or null when unreadable (#901).
  */
-export function evaluate({hour,week,spend,recent,push,pushRecent,accounts,errorsLonger,accountsLonger,rateLonger,purge,mail,plaid,latency,abuse,syncRefused,bankReads},t=DEFAULT_THRESHOLDS){
+export function evaluate({hour,week,spend,usage,recent,push,pushRecent,accounts,errorsLonger,accountsLonger,rateLonger,purge,mail,plaid,latency,abuse,syncRefused,bankReads},t=DEFAULT_THRESHOLDS){
  const out=[];
  if(spend&&spend.budgetMicros>0){
   const pct=100*spend.micros/spend.budgetMicros;
   out.push({signal:'budget',state:pct>=t.budgetPercent?'breach':'ok',figures:{usedPercent:round(pct),thresholdPercent:t.budgetPercent}});
  }else out.push({signal:'budget',state:'unknown',figures:{}});
+ out.push(...clientUse(usage,spend,t));
  out.push(silence(recent,week,t));
  out.push(pushSender(push,pushRecent,t));
  out.push(accountRoutes(accounts,accountsLonger,t));
@@ -304,6 +311,31 @@ export function evaluate({hour,week,spend,recent,push,pushRecent,accounts,errors
  out.push(errorRate(hour,errorsLonger,t));
  for(const [signal,key] of [['repair','repaired'],['fallback','fallbacks']])out.push(relativeRate(signal,key,hour,week,rateLonger,t));
  out.push(latencyRegression(latency,t));
+ return out;
+}
+// budget_day, heavy_use, stopped, stopped_total (#1585). Figures are counts and percentages: the ledger's summary holds no
+// client or account id, so none can reach an incident body. `window` is the day, so an open incident is commented once a day.
+const TOTAL_LIMITS=['daily_budget','monthly_budget'];
+const OWN_LIMITS=Object.keys(LIMIT_CODES).filter(l=>!TOTAL_LIMITS.includes(l));
+// Share of a monthly line at which it may refuse a call, whose worst case is reserved first. With nobody refused yet today a
+// spent month then reads unknown, not healthy, so an open incident is not closed at midnight and opened again each day.
+const SPENT_PERCENT=95;
+function clientUse(usage,spend,t){
+ if(!usage)return ['budget_day','heavy_use','stopped','stopped_total'].map(signal=>({signal,state:'unknown',figures:{}}));
+ const {date,day,accounts,lines}=usage,out=[],verdict=(signal,breach,figures)=>out.push({signal,state:breach?'breach':'ok',window:'day',figures:{day:date,...figures}});
+ if(lines.dayBudgetMicros>0){
+  const pct=100*day.micros/lines.dayBudgetMicros;
+  verdict('budget_day',pct>=t.budgetDayPercent,{usedPercent:round(pct),thresholdPercent:t.budgetDayPercent,clients:day.clients});
+ }else out.push({signal:'budget_day',state:'unknown',figures:{}});
+ const share=(n,line)=>line>0?100*n/line:0,heavy=(top,line)=>top.filter(n=>share(n,line)>=t.heavyUsePercent).length;
+ const clients=heavy(day.top,lines.clientDayMicros),months=heavy(accounts,lines.accountMonthMicros);
+ verdict('heavy_use',clients+months>0,{clientsOverDailyThreshold:clients,accountsOverMonthlyThreshold:months,highestPercentOfDailyLine:round(share(day.top[0]||0,lines.clientDayMicros)),highestPercentOfMonthlyLine:round(share(accounts[0]||0,lines.accountMonthMicros)),thresholdPercent:t.heavyUsePercent});
+ for(const [signal,limits] of [['stopped',OWN_LIMITS],['stopped_total',TOTAL_LIMITS]]){
+  const counts=Object.fromEntries(limits.map(l=>[l,day.stopped[l]||0]));
+  const spent=signal==='stopped'?share(accounts[0]||0,lines.accountMonthMicros)>=SPENT_PERCENT:!!spend&&spend.budgetMicros>0&&100*spend.micros/spend.budgetMicros>=SPENT_PERCENT;
+  if(spent&&!limits.some(l=>counts[l]>0))out.push({signal,state:'unknown',figures:{}});
+  else verdict(signal,limits.some(l=>counts[l]>0),counts);
+ }
  return out;
 }
 // Count names per window, so an incident body says which window decided and how many turns or requests it had.
@@ -521,7 +553,7 @@ export function incidentBody(result,version,at){
 const nameOf=r=>r.bank?r.signal+' '+r.bank:r.signal;
 const titleOf=r=>TITLE+nameOf(r);
 
-// A breach decided on the 24h, 7d or 28d window comments on its open incident at most once a day (#773): not when the
+// A breach decided on the day, 24h, 7d or 28d window comments on its open incident at most once a day (#773): not when the
 // issue was updated less than this long ago. 23 hours, not 24, so the drift of an hourly cron cannot skip a whole day.
 export const LONG_WINDOW_COMMENT_MS=23*3600*1000;
 
@@ -563,12 +595,17 @@ export async function runAlerts(env,{fetch=(...a)=>globalThis.fetch(...a),now=Da
   for(const key of invalid)say({ignored:'alerts.'+key});
   const config=await withSettings(base,env);
   const blind=[];
-  let spend=null,hour=null,week=null,recent=null,push=null,pushRecent=null,accounts=null,accountsLonger=null,errorsLonger=null,rateLonger=null,purge=null,mail=null,plaidRefusals=null,plaidItems=null,latency=null,abuse=null,syncRefused=null,bankReads=null;
+  let spend=null,usage=null,hour=null,week=null,recent=null,push=null,pushRecent=null,accounts=null,accountsLonger=null,errorsLonger=null,rateLonger=null,purge=null,mail=null,plaidRefusals=null,plaidItems=null,latency=null,abuse=null,syncRefused=null,bankReads=null;
   try{
    const month=new Date(now()).toISOString().slice(0,7);
    const {micros}=await callLedger(env,'month',{month});
    if(Number.isFinite(micros)&&config.monthlyBudgetMicros>0)spend={micros,budgetMicros:config.monthlyBudgetMicros};
   }catch{say('ledger_unreadable');blind.push('ledger_unreadable');}
+  try{
+   // The UTC day the last hour was in: the first check after midnight judges the whole day before, so its last hour is not missed.
+   const date=new Date(now()-3600e3).toISOString().slice(0,10),today=new Date(now()).toISOString().slice(0,10);
+   usage={...await callLedger(env,'usage',{today,date}),date,lines:{dayBudgetMicros:config.dailyBudgetMicros,clientDayMicros:config.clientDayMicros,accountMonthMicros:config.accountMonthMicros}};
+  }catch{say('usage_unreadable');usage=null;if(!blind.length)blind.push('usage_unreadable');}
   if(env.ANALYTICS_SQL_TOKEN&&env.CF_ACCOUNT_ID){
    const failed=[];
    try{[hour,week,recent]=await Promise.all([sql(env,fetch,HOUR_SQL),sql(env,fetch,WEEK_SQL),sql(env,fetch,SILENCE_SQL)]);}catch{say('metrics_unreadable');failed.push(1);hour=week=recent=null;}
@@ -594,7 +631,7 @@ export async function runAlerts(env,{fetch=(...a)=>globalThis.fetch(...a),now=Da
   // Plaid slots (#861): one aggregate count from D1, never a Plaid API call. Without a DB or Plaid keys it stays unknown.
   if(itemsCountable(env)){try{plaidItems=await countItems(env,{before:slotSettings(settings).before});}catch{say('plaid_items_unreadable');plaidItems=null;}}
   const plaid={items:plaidItems,refusals:plaidRefusals};
-  const results=evaluate({hour,week,spend,recent,push,pushRecent,accounts,accountsLonger,errorsLonger,rateLonger,purge,mail,plaid,latency,abuse,syncRefused,bankReads},thresholds);
+  const results=evaluate({hour,week,spend,usage,recent,push,pushRecent,accounts,accountsLonger,errorsLonger,rateLonger,purge,mail,plaid,latency,abuse,syncRefused,bankReads},thresholds);
   results.push(await blindVerdict(blind,{kv:env.INVITES,now:now(),thresholds,say}));
   const done=await applyIncidents(results,{gh:github(env,fetch),version:env.CF_VERSION_METADATA,at:new Date(now()).toISOString()});
   say({states:Object.fromEntries(results.map(r=>[nameOf(r),r.state])),done});

@@ -16,7 +16,7 @@ test('the invite-code commands are gone',async()=>{
 });
 test('set-caps writes the caps the gateway reads from KV, and raising one needs --yes',async()=>{
  const g=localGateway({vars:{ALLOWED_ORIGINS:ORIGIN}}),kv=g.env.INVITES;
- const defaults=deployedDefaults();assert.deepEqual(defaults,{dailyRequests:200,dailyTokens:300000,monthlyBudgetUsd:10,models:['deepseek-flash']});
+ const defaults=deployedDefaults();assert.deepEqual(defaults,{dailyRequests:200,dailyTokens:300000,dailyUsdPerClient:2,monthlyUsdPerAccount:10,monthlyBudgetUsd:10,models:['deepseek-flash']});
  await assert.rejects(()=>command(kv,['set-caps','--monthly-usd','1000'],{defaults}),/raises monthlyBudgetUsd from 10 to 1000.*--yes/);
  assert.equal(await kv.get('settings'),null,'nothing written without --yes');
  await command(kv,['set-caps','--monthly-usd','1000','--yes'],{defaults});assert.equal(JSON.parse(await kv.get('settings')).monthlyBudgetUsd,1000);
@@ -28,6 +28,11 @@ test('set-caps writes the caps the gateway reads from KV, and raising one needs 
  // The daily budget: raising it above monthly / 30 needs --yes too.
  await assert.rejects(()=>command(kv,['set-caps','--daily-usd','5'],{defaults}),/raises dailyBudgetUsd/);
  await command(kv,['set-caps','--daily-usd','0.05'],{defaults});assert.equal(JSON.parse(await kv.get('settings')).dailyBudgetUsd,0.05);
+ // The lines per person (#1584).
+ await assert.rejects(()=>command(kv,['set-caps','--client-daily-usd','3'],{defaults}),/raises dailyUsdPerClient from 2 to 3/);
+ await assert.rejects(()=>command(kv,['set-caps','--account-monthly-usd','11'],{defaults}),/raises monthlyUsdPerAccount from 10 to 11/);
+ await command(kv,['set-caps','--client-daily-usd','1','--account-monthly-usd','5'],{defaults});
+ assert.equal(JSON.parse(await kv.get('settings')).dailyUsdPerClient,1);assert.equal(JSON.parse(await kv.get('settings')).monthlyUsdPerAccount,5);
  for(const bad of [['set-caps'],['set-caps','--daily-requests','-1'],['set-caps','--monthly-usd','lots'],['set-caps','--daily-requests']])await assert.rejects(()=>command(kv,bad),Error,bad.join(' '));
 });
 test('the API backend talks only to the KV namespace it was given',async()=>{
