@@ -64,7 +64,13 @@ export async function runLiveCase(c,{chat,turn=runAgentTurn}){
   if(c.expectTool)checks.expectedTool=calls.some(x=>x.name===c.expectTool);
   // Either tool carries these terms, so either is a correct choice.
   if(c.expectTools)checks.expectedTool=calls.some(x=>c.expectTools.includes(x.name));
-  if(c.expectedArgs)checks.expectedArguments=calls.some(x=>x.name===c.expectTool&&Object.entries(c.expectedArgs).every(([k,v])=>x.args[k]===v));
+  if(c.expectedArgs){
+   const has=x=>x.name===c.expectTool&&Object.entries(c.expectedArgs).every(([k,v])=>x.args[k]===v);
+   // The model's own calls (#1330): code may complete a scope the model dropped, but that must not hide the model dropping it.
+   checks.expectedArguments=calls.some(has);
+   // The arguments the tool actually ran with, a separate check: the code guard has to deliver them too. A hosted turn hands back no messages, so its calls stand in.
+   const ran=Array.isArray(r.messages)?r.messages.slice(history.length).flatMap(m=>(m.tool_calls||[]).map(t=>({name:t.function.name,args:JSON.parse(t.function.arguments||'{}')}))):[];
+   checks.expectedExecutedArguments=(ran.length?ran:calls).some(has);}
   if(c.expectedWindow)checks.expectedWindow=calls.some(x=>{const w=x.name==='query_credits'&&resolveTripDates(x.args.when,context.day);return w?.ok&&w.start===c.expectedWindow.start&&w.end===c.expectedWindow.end;});
   if(c.expectAllTools)checks.expectedAllTools=c.expectAllTools.every(name=>calls.some(x=>x.name===name));
   // Tools this question must not reach for: the same trip is not priced a second time, and a budget-only question is not turned into a coverage one (#900).
