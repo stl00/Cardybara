@@ -2,8 +2,9 @@
 // Where the wallet is served from the extension itself, the popup shares its origin and reads the language picked
 // there; otherwise (a wallet on localhost) it follows the browser.
 export const LANGUAGES=['zh-CN','zh-TW','en-US'];
+export const LANGUAGE_NAMES={'zh-CN':'简体中文','zh-TW':'繁體中文','en-US':'English'};
 const LANGUAGE_KEY='cardybara-language';
-export function popupLanguage(stored=readStored(),browser=globalThis.navigator?.language||''){
+export function popupLanguage(stored=readStored(),browser=globalThis.navigator?.languages?.find(l=>/^zh/i.test(l))||globalThis.navigator?.language||''){
  if(LANGUAGES.includes(stored))return stored;
  return /^zh-(?:TW|HK|MO|Hant)/i.test(browser)?'zh-TW':/^zh/i.test(browser)?'zh-CN':/^en/i.test(browser)?'en-US':'zh-CN';
 }

@@ -31,6 +31,8 @@ await cp(join(root,'extension-dev'),work,{recursive:true});
 // The release package's bank scope (release.json), unless CARDYBARA_ALL_BANKS=1 keeps every bank for a bank workstream.
 await writeFile(join(work,SCOPE_FILE),scopeSource(process.env.CARDYBARA_ALL_BANKS==='1'?null:releaseConfig(new URL('../',import.meta.url))));
 await cp(join(root,'public/data.example.json'),join(work,'data.json'));
+// The bank marks beside each name in the popup (popup-i18n.js); without them every row falls back to an initial.
+await cp(join(root,'public/brand/banks'),join(work,'brand/banks'),{recursive:true,filter:p=>isDir(p)||walletFile.test(p)});
 await rm(join(work,'dashboard.js'),{force:true});
 // A file injected as is, so a strict page CSP cannot block it. Its last expression is the report.
 await writeFile(join(work,'dev-structure-report.js'),'('+structureReport+')('+redactStructureText+');\n');

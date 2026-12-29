@@ -82,6 +82,14 @@ export function queryKnowledge({productId,kind,category,scenarioId,programmeId,i
 export function getKnowledgeRule(id,options={}){return queryKnowledge({...options,includeInactive:true}).rules.find(r=>r.id===id)||null;}
 export function ruleRevisions(id){return copy(rules.filter(r=>r.id===id).sort((a,b)=>a.revision-b.revision));}
 export function knowledgeSources(ids){return copy(sources.filter(s=>ids.includes(s.id)));}
+/** The sources behind these rules' latest revisions, once each. */
+export function ruleSources(ids){
+ const wanted=new Set(ids),latest=new Map();
+ for(const r of rules)if(wanted.has(r.id)&&!(latest.get(r.id)?.revision>r.revision))latest.set(r.id,r);
+ return knowledgeSources([...latest.values()].flatMap(r=>r.evidence.sourceIds));
+}
+/** The recorded source at this address, with its check date, or null. */
+export function knowledgeSourceByUrl(url){return copy(sources.find(s=>s.url===url)||null);}
 export function groupKnowledge(result,by='category'){
  if(!['category','scenario','programme','kind'].includes(by))throw new TypeError('Unsupported grouping');
  const groups={};for(const r of result.rules){const keys=by==='scenario'?r.scenarioIds:by==='programme'?r.programmeIds:[r[by]];for(const key of keys){(groups[key]??=[]).push(copy(r));}}

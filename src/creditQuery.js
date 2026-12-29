@@ -1,5 +1,5 @@
 // The one credit query. Code filters, overlaps cycles with the dates, reads manual marks and joins terms; the model only explains the result.
-import {queryKnowledge,knowledgeSources,ruleText,isListedBenefit,isSpendUnlock,countQuota} from './knowledge.js';
+import {queryKnowledge,knowledgeSources,ruleSources,ruleText,isListedBenefit,isSpendUnlock,countQuota} from './knowledge.js';
 import {benefitPeriod,profileForCard} from './benefitRules.js';
 import {matchCardProduct} from './productCatalog.js';
 import {taskMark,isUnlockedMark,dismissedKeys,dismissKey,offCycleStatus,latestOf,ONE_OFF_PERIODS} from './personalBenefits.js';
@@ -57,7 +57,7 @@ function publicLimit(rule,asOf){
 }
 // Other-language titles: the rule's own text in that language (its English original, say), then the dictionary.
 const titlesOf=rule=>{const zh=rule.content.title,en=ruleText(rule,'en-US'),tw=ruleText(rule,'zh-TW');return {'zh-TW':tw.lang!=='zh-CN'&&tw.lang!=='en-US'?tw.title:translations['zh-TW']?.[zh]||zh,en:en.lang==='en-US'?en.title:translations['en-US']?.[zh]||null};};
-function describe(card,row,destination,asOf,use,brief,purchase){
+function describe(card,row,destination,asOf,use,brief,purchase,evidence){
  const {rule}=row,coupon=rule.terms.coupon,posting=coupon?.posting,zh=rule.content.title;
  const countries=coupon?.eligibleCountries||[];
  return {
@@ -79,7 +79,7 @@ function describe(card,row,destination,asOf,use,brief,purchase){
   ...(travelWideForHotel(rule,use)&&!creditCategoriesForRule(rule).includes('hotel')?{matchKind:'travel-wide'}:{}),
   // Decided from sourced fields only; without a purchase, channel and nights stay as needs.
   decision:creditApplicability(rule,purchase||{}),
-  reviewDue:rule.assessment.reviewDue,...(brief?{}:{sources:knowledgeSources(rule.evidence.sourceIds).map(s=>({title:s.title,url:s.url}))})
+  reviewDue:rule.assessment.reviewDue,...(brief&&!evidence?{}:{sources:knowledgeSources(rule.evidence.sourceIds).map(s=>({title:s.title,url:s.url}))}),...(evidence?{checkedAt:rule.evidence.checkedAt}:{})
  };
 }
 /**
@@ -115,7 +115,8 @@ export function creditNamesForCards(cards,day){
  return [...names.values()];
 }
 export const CREDIT_USES=CREDIT_CATEGORIES.map(c=>c.id);
-export function queryCredits({use,when,destination,reuseRememberedDates},{cards,events=[],day,trip,brief=false,purchase=null}){
+// `evidence` (an outside agent, toolContract.js) keeps each credit's sources in a brief listing and adds its check date.
+export function queryCredits({use,when,destination,reuseRememberedDates},{cards,events=[],day,trip,brief=false,purchase=null,evidence=false}){
  if(!isRealDate(day))throw TypeError('queryCredits needs the wallet day');
  // Without dates the question is about today, which is one day inside each current cycle.
  // Remembered dates keep their precision, so dates the user never stated are still reported as assumed.
@@ -135,7 +136,7 @@ export function queryCredits({use,when,destination,reuseRememberedDates},{cards,
    // The user asked to stop hearing about it: one row, no cycle and no status, so it can be neither used nor unused.
    if(dismissed.has(dismissKey(card.id,id))){
     const row=rows.find(r=>!r.outside)||rows[0];
-    if(row){const {publicLimit:_,perTransactionCap:_c,spendThreshold:_s,...item}=describe(card,{rule:row.rule},destination,row.overlap?.start||window.start,use,brief,purchase);groups.dismissedByUser.push({...item,status:'dismissed-by-user'});}
+    if(row){const {publicLimit:_,perTransactionCap:_c,spendThreshold:_s,...item}=describe(card,{rule:row.rule},destination,row.overlap?.start||window.start,use,brief,purchase,evidence);groups.dismissedByUser.push({...item,status:'dismissed-by-user'});}
     continue;
    }
    const statusOf=(period,span)=>{const task={key:JSON.stringify([card.id,id,span.start,span.end]),ruleId:id,revisionId:base?.revisionId,period},marked=taskMark(task,events,day);return {task,status:marked.status,marked};};
@@ -144,7 +145,7 @@ export function queryCredits({use,when,destination,reuseRememberedDates},{cards,
    // An unverified product version has no usable cycle, so one row says so however many cycles the dates cross.
    const firstUnverified=rows.find(r=>!r.outside&&unverified(r));
    for(const row of rows.filter(r=>r.outside||!unverified(r)||r===firstUnverified)){
-    const item=describe(card,row,destination,row.overlap?.start||row.from||window.start,use,brief,purchase);
+    const item=describe(card,row,destination,row.overlap?.start||row.from||window.start,use,brief,purchase,evidence);
     if(row.outside){groups.outsideDates.push({...item,reason:row.outside,datesOutside:{start:row.from,end:row.through},status:'not-applicable'});continue;}
     if(unverified(row)){groups.cycleUnknown.push({...item,reason:row.rule.terms.applicability?'account-version-unverified':'product-variant-unconfirmed',cycle:null,status:'unknown'});continue;}
     if(!row.period){
@@ -174,7 +175,7 @@ export function queryCredits({use,when,destination,reuseRememberedDates},{cards,
    }
    // A credit whose current cycle closes before the dates does not carry over to them. Monthly cycles always reset, so saying so adds only noise.
    const nowRule=lookup.active(productId,id,day),nowSpan=nowRule&&benefitPeriod(nowRule.terms,day,{feeDate:card.feeDate}),nowPeriod=nowSpan&&switchPeriod(switchRule(nowRule),nowSpan,card.feeDate),current=nowPeriod&&nowPeriod.end>=day?nowPeriod:null;
-   if(current&&current.end<window.start&&cycleRows.length&&nowRule.terms.period!=='calendar-month')groups.outsideDates.push({...describe(card,{rule:nowRule},destination,day,use,brief,purchase),reason:'current-cycle-ends-before-dates',cycle:{start:current.start,end:current.end},status:statusOf(current,nowSpan).status,datesCycleStarts:cycleRows[0].period.start});
+   if(current&&current.end<window.start&&cycleRows.length&&nowRule.terms.period!=='calendar-month')groups.outsideDates.push({...describe(card,{rule:nowRule},destination,day,use,brief,purchase,evidence),reason:'current-cycle-ends-before-dates',cycle:{start:current.start,end:current.end},status:statusOf(current,nowSpan).status,datesCycleStarts:cycleRows[0].period.start});
   }
  }
  const conditions=[...groups.markedUnused,...groups.unknownStatus,...groups.noFixedCycle,...groups.cycleUnknown].filter(x=>['required','link-card'].includes(x.enrollment)||x.channels||x.decision?.needs).map(x=>({card:x.card,cardRegion:x.cardRegion,title:x.title,enrollment:x.enrollment,channels:x.channels,...(x.minimumNights?{minimumNights:x.minimumNights}:{}),...(x.decision?.needs?{needs:x.decision.needs}:{})}));
@@ -245,7 +246,9 @@ function ledgerWalletTotals(ledgers,cards){
  }
  return [...by.values()];
 }
-export function queryCreditLedger({basis,yearPeriod='current'},{cards,events=[],day}){
+// The public terms behind a ledger's limits, once each: for an outside agent, which gets no other source for them.
+const ledgerSources=ledgers=>ruleSources(ledgers.flatMap(l=>[...(l.credits||[]),...(l.offCycle?.credits||[]),...(l.earlierProduct?.credits||[])].map(c=>c.ruleId))).map(({title,url,checkedAt})=>({title,url,checkedAt}));
+export function queryCreditLedger({basis,yearPeriod='current'},{cards,events=[],day,evidence=false}){
  if(!isRealDate(day))throw TypeError('queryCreditLedger needs the wallet day');
  if(!LEDGER_BASES.includes(basis))throw TypeError('invalid_ledger_basis');
  if(!LEDGER_PERIOD_CHOICES.includes(yearPeriod))throw TypeError('invalid_ledger_period');
@@ -262,6 +265,7 @@ export function queryCreditLedger({basis,yearPeriod='current'},{cards,events=[],
  const listed=new Set(rows.map(r=>r.card));
  return {
   tool:'query_credits',mode:'ledger',today:day,basis,yearPeriod,cards:rows,totalCards:rows.length,walletTotals:ledgerWalletTotals(ledgers,cards),
+  ...(evidence?{sources:ledgerSources(ledgers)}:{}),
   unmatchedCards:cards.filter(c=>!listed.has(c.name)).map(c=>c.name),
   meaning:{walletTotals:'Code-computed totals per currency over the cards listed (available, used, notCaptured, cards counted, offCycleUsed). Report them as given; never add them to each other, never add currencies, and do no maths. A card with no figures (no fee date for a card year) is not in them.',offCycle:'Four-year and one-off credits the user marked used inside the period, at their public limit. A separate line, the same as in the wallet ledger: not part of returned.used or available, so add nothing from it to those. Name them as additionally used in the period.',used:'Marked used by the user (the marked amount for a partial mark).',notCaptured:'The cycle has ended and the user made no mark. The wallet does not know whether it was used. Never call it used, and never call it missed.',unused:'The user marked it unused, or marked only part of it used, and the cycle has ended.',skipped:'The user chose not to use it that cycle.',open:'The cycle has not ended yet.',beforeCard:'The requested year is from before the card was opened; there is no ledger for it, not zero.',yearPeriod:'current is the card year or calendar year containing today; previous is the one before it. Each card\'s period gives its dates.',available:'Published per-cycle limits summed over every cycle that starts in the period (a monthly credit counts 12). On the calendar year, cycles that ended before the card was opened are left out.',earlierProduct:'Credits the user marked used under an earlier card type of this card, before a product change. Already included in returned.used and netOfFee; not in available, unused, notCaptured or open. Name them as part of what was captured, never as credits still available on the card.'},
   coverage:'Amounts come only from the user\'s manual marks; banks are not read for benefit use. Published limits are not remaining balances. A dismissed credit counts only the cycles the user marked used. Four-year and one-off credits count only in the period they were marked used (offCycle, a separate line); ongoing benefits and credits whose cycle is not stated are not counted. netOfFee is used (or available) minus the published annual fee, not the fee actually charged.'

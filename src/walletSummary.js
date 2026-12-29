@@ -56,6 +56,9 @@ export function toolCardName(card){
  return product&&/\p{Nd}/u.test(product)?product:assistantCardName(card);
 }
 
+/** Card records under the names tools use, so no last digits or other bank text with a digit reaches a tool result. */
+export const namedForTools=cards=>cards.map(c=>({...c,name:toolCardName(c)}));
+
 /** The wallet's cards in the summary, in its order: summaryCards(summary)[i] stands for summaryHeld(cards)[i]. */
 export function summaryHeld(cards){
  // A card of an unknown issuer goes along once the user gave it a card type, under that product's bank; its
