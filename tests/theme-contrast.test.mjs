@@ -14,7 +14,7 @@ const cssVar = (name, dark) => css.find(l => l.startsWith(dark ? '@media(prefers
 const contrast = (text, under) => { const [a, b] = [lum(over(text, under)), lum(parse(under).slice(0, 3))].sort((x, y) => y - x); return (a + .05) / (b + .05); };
 
 for (const [name, config] of [['light', LIGHT_THEME], ['dark', DARK_THEME]]) test(`${name}: text is at least 4.5:1 on its surface`, () => {
-  const t = theme.getDesignToken(config), {Button, Tag, Menu} = config.components, dark = name === 'dark';
+  const t = theme.getDesignToken(config), {Button, Tag, Menu, Dropdown, Badge, Checkbox, Radio} = config.components, dark = name === 'dark';
   const pairs = {
     'text on the page': [t.colorText, t.colorBgLayout], 'text on a card': [t.colorText, t.colorBgContainer],
     'secondary text on the page': [t.colorTextDescription, t.colorBgLayout], 'secondary text on a card': [t.colorTextDescription, t.colorBgContainer],
@@ -24,6 +24,8 @@ for (const [name, config] of [['light', LIGHT_THEME], ['dark', DARK_THEME]]) tes
     'selected menu item': [Menu?.itemSelectedColor ?? t.colorPrimary, t.controlItemBgActive],
     'faint label on a card': [t.colorTextTertiary, t.colorBgContainer],
     'solid red button': [Button.dangerColor ?? t.colorTextLightSolid, t.colorError], 'brown tag': [t.colorInfo, t.colorInfoBg],
+    'red menu item': [Dropdown?.colorTextLightSolid ?? t.colorTextLightSolid, t.colorError], 'count badge': [Badge?.colorTextLightSolid ?? t.colorTextLightSolid, t.colorError],
+    'checkbox mark': [Checkbox?.colorWhite ?? t.colorWhite, t.colorPrimary], 'radio dot': [Radio?.radioColor ?? t.colorWhite, t.colorPrimary],
     'faint chat text': [cssVar('text-faint', dark), t.colorBgContainer], 'muted chat text': [cssVar('text-muted', dark), t.colorBgContainer],
     'indicator': [cssVar('indicator', dark), t.colorBgContainer],
     'notice': [t.colorText, t.colorInfoBg], 'overdue on a card': [t.colorError, t.colorBgContainer], 'overdue tag': [t.colorError, t.colorErrorBg],
