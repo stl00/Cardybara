@@ -49,7 +49,7 @@ async function bankTabs(banks){
  for(const bank of banks){
   for(const tab of tabs.filter(t=>guidedPage(bank,t.url))){
    // A hung tab can't stall every later check.
-   const found=await Promise.race([chrome.scripting.executeScript({target:{tabId:tab.id},func:discoverVisibleCards,args:[bank,PROVIDERS[bank].locales]}),new Promise((_,no)=>setTimeout(()=>no(Error('timeout')),5000))]).catch(()=>[]);
+   const found=await Promise.race([chrome.scripting.executeScript({target:{tabId:tab.id},func:discoverVisibleCards,args:[bank,PROVIDERS[bank].locales,PROVIDERS[bank].page||null]}),new Promise((_,no)=>setTimeout(()=>no(Error('timeout')),5000))]).catch(()=>[]);
    const status=found[0]?.result?.status;
    seen[bank]=status==='found'?'found':['needs_login','ambiguous','no_data'].includes(status)?status:(seen[bank]||'failed');
    if(status==='found')break;

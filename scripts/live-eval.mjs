@@ -178,7 +178,7 @@ async function main(){
   if(dryRun){
    // The real transport and the real Worker code on in-memory bindings; the provider is canned. Only "an answer arrived" is judged.
    const {localGateway}=await import('../gateway/src/local.mjs'),{providerResponse}=await import('../tests/helpers/agent-target.mjs'),{context}=await import('../evals/fixtures.mjs');
-   const g=localGateway({vars:{ALLOWED_ORIGINS:EVAL_ORIGIN,DAILY_REQUESTS_PER_CLIENT:'1000000',DAILY_TOKENS_PER_CLIENT:'1000000000',MONTHLY_BUDGET_USD:'1000000'},now:()=>Date.parse(context.day+'T12:00:00Z'),
+   const g=localGateway({vars:{ALLOWED_ORIGINS:EVAL_ORIGIN,DAILY_REQUESTS_PER_CLIENT:'1000000',DAILY_TOKENS_PER_CLIENT:'1000000000',DAILY_USD_PER_CLIENT:'1000000',MONTHLY_BUDGET_USD:'1000000'},now:()=>Date.parse(context.day+'T12:00:00Z'),
     fetch:async(url,init)=>providerResponse({content:'Mock provider reply.'},{stream:JSON.parse(init.body).stream,signal:init.signal})});
    fetchImpl=(url,init)=>g.handle(new Request(url,init));base='https://gateway.test';
    const turn=hostedTurn({post:hostedPost({base,version,fetch:fetchImpl})});

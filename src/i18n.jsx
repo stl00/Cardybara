@@ -1,5 +1,5 @@
 import React, {createContext, useContext, useEffect, useRef, useState, useSyncExternalStore} from 'react';
-import {App, ConfigProvider, theme} from 'antd';
+import {App, ConfigProvider} from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import zhTW from 'antd/locale/zh_TW';
 import enUS from 'antd/locale/en_US';
@@ -7,13 +7,11 @@ import {activateLanguage, normalizeLanguage, initialLanguage, LANGUAGES} from '.
 import {subscribeSystemDark, systemPrefersDark} from './colorScheme';
 import {usePhone} from './usePhone';
 import {withPhoneSwitch} from './switchTheme';
+import {LIGHT_THEME, DARK_THEME} from './theme';
 export {t, tx, currentLanguage, ruleField, formatNumber, formatDateTime,formatReadDate} from './i18n-core';
 const locales = {'zh-CN':zhCN, 'zh-TW':zhTW, 'en-US':enUS};
 const LanguageContext = createContext(null);
 const STORAGE_KEY = 'cardybara-language';
-const LIGHT_THEME = {algorithm:theme.defaultAlgorithm};
-// The dark algorithm's selected-menu text reads at only 2.5:1 on its own highlight.
-const DARK_THEME = {algorithm:theme.darkAlgorithm, components:{Menu:{itemSelectedColor:'#65a9f3'}}};
 export function I18nProvider({children}) {
   // A detected language is not saved: only a saved or chosen one is, so the phone's setting keeps deciding until the user picks.
   const persist = useRef(false);

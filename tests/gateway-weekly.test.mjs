@@ -136,6 +136,15 @@ test('the 50-turn threshold line appears only in the week it is crossed',()=>{
  assert.match(reportBody(week,f(10,50),spend),/no budget/);
 });
 
+test('the use-per-person line comes from the ledger\'s day summaries, and an unreadable ledger op blanks only it (#1585)',async()=>{
+ const e=await env();
+ for(const [day,code,micros] of [['2026-11-22','cOUT',9e6],['2026-11-24','cAAA',1.5e6],['2026-11-24','cBBB',5e5],['2026-11-26','cAAA',1e6]])await callLedger(e,'reserve',{code,day,month:'2026-11',tokens:1,micros,maxRequests:10,maxTokens:10,maxMicros:1e12});
+ const w=world();await run(e,w);
+ assert.match(w.posts.at(-1),/Use per person: \$3\.00 in all over 2 of 7 days recorded, highest by one person in a day \$1\.50;/);assert.doesNotMatch(w.posts.join(),/cAAA|cBBB|cOUT/);
+ const real=e.USAGE,w2=world();e.USAGE={idFromName:n=>real.idFromName(n),get:id=>({fetch:(url,init)=>String(url?.url||url).endsWith('/days')?Promise.reject(Error('down')):real.get(id).fetch(url,init)})};
+ await run(e,w2);assert.match(w2.posts.at(-1),/Use per person: n\/a/);
+});
+
 test('the threshold-crossing week end to end',async()=>{
  const e=await env(),w=world({...normal,cumulative:[{turns:62}]});
  await run(e,w);
