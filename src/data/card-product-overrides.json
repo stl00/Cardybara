@@ -3696,7 +3696,16 @@
     "sourceUrl": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
     "checkedAt": "2026-12-22",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-74a2ea936b785493.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.citibank.com.hk/en/credit-cards/images/Citi_PremierMiles_Card.png",
+      "pageUrl": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+      "foundIn": "product page card image (alt: Citi PremierMiles Mastercard)",
+      "checkedAt": "2026-12-28",
+      "terms": "unverified"
+    }
   },
   {
     "id": "amex-hk-hk-american-express-business-card",

@@ -6653,6 +6653,15 @@
       "rewardSource": {
         "url": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
         "checkedAt": "2026-12-24"
+      },
+      "art": {
+        "file": "catalog-74a2ea936b785493.png",
+        "verification": "issuer-asset",
+        "sourceUrl": "https://www.citibank.com.hk/en/credit-cards/images/Citi_PremierMiles_Card.png",
+        "pageUrl": "https://www.citibank.com.hk/en/credit-cards/premiermiles-card/index.html",
+        "foundIn": "product page card image (alt: Citi PremierMiles Mastercard)",
+        "checkedAt": "2026-12-28",
+        "terms": "unverified"
       }
     },
     {
