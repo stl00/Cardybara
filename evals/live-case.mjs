@@ -64,7 +64,13 @@ export async function runLiveCase(c,{chat,turn=runAgentTurn}){
   if(c.expectTool)checks.expectedTool=calls.some(x=>x.name===c.expectTool);
   // Either tool carries these terms, so either is a correct choice.
   if(c.expectTools)checks.expectedTool=calls.some(x=>c.expectTools.includes(x.name));
-  if(c.expectedArgs)checks.expectedArguments=calls.some(x=>x.name===c.expectTool&&Object.entries(c.expectedArgs).every(([k,v])=>x.args[k]===v));
+  if(c.expectedArgs){
+   const has=x=>x.name===c.expectTool&&Object.entries(c.expectedArgs).every(([k,v])=>x.args[k]===v);
+   // The model's own calls (#1330): code may complete a scope the model dropped, but that must not hide the model dropping it.
+   checks.expectedArguments=calls.some(has);
+   // The arguments the tool actually ran with, a separate check: the code guard has to deliver them too. A hosted turn hands back no messages, so its calls stand in.
+   const ran=Array.isArray(r.messages)?r.messages.slice(history.length).flatMap(m=>(m.tool_calls||[]).map(t=>({name:t.function.name,args:JSON.parse(t.function.arguments||'{}')}))):[];
+   checks.expectedExecutedArguments=(ran.length?ran:calls).some(has);}
   if(c.expectedWindow)checks.expectedWindow=calls.some(x=>{const w=x.name==='query_credits'&&resolveTripDates(x.args.when,context.day);return w?.ok&&w.start===c.expectedWindow.start&&w.end===c.expectedWindow.end;});
   if(c.expectAllTools)checks.expectedAllTools=c.expectAllTools.every(name=>calls.some(x=>x.name===name));
   // Tools this question must not reach for: the same trip is not priced a second time, and a budget-only question is not turned into a coverage one (#900).
@@ -76,6 +82,8 @@ export async function runLiveCase(c,{chat,turn=runAgentTurn}){
   if(c.expectedTrip)checks.expectedTrip=r.memory.trip?.start===c.expectedTrip.start;
   if(c.answerPatterns)checks.coversNamedProgrammes=c.answerPatterns.every(pattern=>new RegExp(pattern,'i').test(r.answer));
   // Wording that would misstate the tool's totals, such as adding the not-captured amount to the used one.
+  // The share of cards a list-everything answer must name (#1529).
+  if(c.coversCards){const {patterns,min,ignore}=c.coversCards,said=ignore?r.answer.replace(new RegExp(ignore,'gi'),''):r.answer;checks.coversCards=patterns.filter(p=>new RegExp(p,'i').test(said)).length/patterns.length>=min;}
   // A case can set stripDenials when the forbidden wording is a claim: a clause that denies it ("不代表它一定没有保障", "does not mean it is not covered") is the answer we want, so it is removed before matching. An outright claim still fails.
   const claimed=c.stripDenials?r.answer.replace(/(?:并?不(?:代表|意味着|等于|能(?:据此|就此|因此)?说)|不是说|not necessarily|does not mean|doesn't mean|doesn’t mean)[^。\n.；;，,]*/gi,''):r.answer;
   if(c.forbidAnswerPatterns)checks.avoidsWrongTotals=!c.forbidAnswerPatterns.some(pattern=>new RegExp(pattern,'i').test(claimed));

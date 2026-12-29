@@ -24,6 +24,8 @@ export const SEPARATE = {
   'tests/web-chat.test.mjs': 'test:web',
   'tests/extension-sync.test.mjs': 'test:web',
   'tests/phone-sheets.test.mjs': 'test:web',
+  'tests/phone-layout.test.mjs': 'test:web',
+  'tests/signoff-phone.test.mjs': 'test:web',
   'tests/account-header.test.mjs': 'test:web',
   'tests/plaid-auto-add.test.mjs': 'test:web',
   'tests/pet-clearance.test.mjs': 'test:web',
@@ -38,6 +40,7 @@ export const SEPARATE = {
   'tests/connector-bridge-chrome.test.mjs': 'test:web',
   'tests/connector-bridge-citi-chrome.test.mjs': 'test:web',
   'tests/connector-sync-chrome.test.mjs': 'test:web',
+  'tests/web-live-check-chrome.test.mjs': 'test:web',
   // Agent model plumbing and multi-turn evals run with the agent evals.
   'tests/model-client.test.mjs': 'check:agent',
   'tests/agent-scripted-model.test.mjs': 'check:agent',

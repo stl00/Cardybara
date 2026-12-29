@@ -53,3 +53,17 @@ CSR 原 reserve.jpg 含底部蓝黑背景边；替换为 Chase 官网 card_sapph
 规则（2026-12-22 用户确认）：加入资料库的每张卡必须带发卡行自己公开的卡面图。来源规则不变：只用发卡行官网的图，不用第三方图、不借别的产品的图、不画替代图。发卡行公开页面没有可识别图片的新卡不加入；PR 要列出这张卡和原因，例外须用户决定。
 
 检查：tests/card-art-required.test.mjs。没有 art 的产品，除非 id 在 src/data/card-art-backlog.json，否则测试失败，信息点名产品和规则。backlog 是 2026-12-24 main 上没有 art 的 152 个 id（追踪在 #1345 到 #1354），只能缩不能加：已补上 art 或已不存在的条目必须删除，测试把清单固定为这批种子 id，新卡不能加进去。CLAUDE.md 中的一句规则另行提交（需用户批准）。
+
+## 2026-12-25 更新
+
+新增英国 Amex UK（#1378，epic #1377）：仅手动添加的银行，区域 UK、币种 GBP，只有一张卡 Preferred Rewards Gold Credit Card（别名“Amex Gold UK”“英国金卡”）。不读取账户；与 Amex US 金卡互不匹配。卡面图来自发卡行产品页 https://www.americanexpress.com/en-gb/credit-cards/gold-credit-card/ 所链的 icm.aexp-static.com 图片，核对日期 2026-12-25，来源记录见 `public/ASSET-SOURCES.md`。本批只录入产品身份，不含费用和回赠规则。中文名为通用叫法，不是发卡行原文。金额符号统一由 `src/currency.js` 提供（GBP 显示为 £）。
+
+## 2026-12-29 更新
+
+新增加拿大 TD（#1406，epic #1404）：仅手动添加的银行 `TD`，区域 CA、币种 CAD，登录页 https://easyweb.td.com/ ，只有一张卡 TD Aeroplan Visa Infinite Card（别名“TD Aeroplan”“道明 Aeroplan”）。不读取账户；美国 TD Bank 是另一家银行，不与它互相匹配；与 Chase Aeroplan 卡互不匹配。产品页 https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-infinite-card ，卡面图 255×160 来自该页，核对日期 2026-12-29（页面另一张 750×510 图是生活照，不是卡面），来源记录见 `public/ASSET-SOURCES.md`。银行标识用通用图标。本批只录入产品身份，不含费用和回赠规则（见 #1407）。中文名为通用叫法，不是发卡行原文。
+
+## 2026-12-29 更新：资料库发现的新卡自动带上卡面（#1427）
+
+每周导入前先运行 `python3 scripts/reservoir_art.py`，再运行 `scripts/import-reservoir.py`。前者只读本机已保存的发卡行公开页面，为新发现的卡写入 `listing`（发卡行页面上写着卡名的一行）和 `art`，并从发卡行自己的域名下载卡面图，存到本机资料库；后者把图片复制到 `public/assets`，同时补 `public/ASSET-SOURCES.md`、`public/card-art-sources.json`、产品目录和 overrides。
+
+允许的域名在 `src/data/card-art-hosts.json`，测试和两个脚本共用；脚本不会自己加域名，新发卡行要人工核对后再加。只有替代文字就是卡名、比例像一张卡的唯一一张图才会自动采用。图片没有名字或有多张时，脚本列出候选，由人看过后用 `--image <网址>` 指定；找不到就不加这张卡（#1355）。使用条款一律先记为 `unverified`。

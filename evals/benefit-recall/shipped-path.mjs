@@ -29,6 +29,9 @@ export async function askShipped(q,{cards,day,chat,judgeComplete,idOf}){
      searched=true;total+=result.totalMatches??result.rules?.length??0;
      if(result.unknownSubject&&!result.rules?.length&&judge.asked>0)emptiedByJudge=true;
      (result.rules||[]).slice(0,K).forEach((r,i)=>{const id=idOf.get(r.revision);if(id&&(!rank.has(id)||rank.get(id)>i+1))rank.set(id,i+1);});
+     // Past twelve matches the model reads the whole catalogue (#1529), so every rule in it counts as returned.
+     // With nothing else returned, the possibly related list is what it reads, so it counts as noise or recall too.
+     (result.catalogue?.cards||(result.rules?.length?[]:result.possiblyRelated?.cards)||[]).flatMap(c=>c.items||[]).forEach((x,i)=>{const id='rule.'+x.id;if(!rank.has(id)||rank.get(id)>i+1)rank.set(id,i+1);});
     }
    }catch(e){modelError=e.message||'tool_error';content=JSON.stringify({error:'invalid_tool_call'});}
    messages.push({role:'tool',tool_call_id:call.id,content});
