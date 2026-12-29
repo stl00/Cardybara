@@ -112,31 +112,15 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
     if (!external && !extension) server = await serve(dir);
     let origin = external || (server ? `http://127.0.0.1:${server.address().port}` : '');
     const extensionArgs = extension || connector ? ['--enable-unsafe-extension-debugging', '--disable-sync', '--disable-component-update'] : [];
-    const chromePath = await findChrome();
-    const launch = () => {
-      child = spawn(chromePath, ['--user-data-dir=' + join(work, 'profile'), '--remote-debugging-pipe', '--headless=new', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--force-color-profile=srgb', ...extensionArgs, ...SANDBOX_SAFE_ARGS, ...args, 'about:blank'], {stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
-      return cdpPipe(child);
-    };
-    // A Chrome that dies before it has opened its first page (an abort at start-up in a loaded sandbox: SIGABRT on
-    // Target.createTarget) is started once more; one that dies later, or twice, still fails the test.
+    child = spawn(await findChrome(), ['--user-data-dir=' + join(work, 'profile'), '--remote-debugging-pipe', '--headless=new', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--force-color-profile=srgb', ...extensionArgs, ...SANDBOX_SAFE_ARGS, ...args, 'about:blank'], {stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
+    const send = cdpPipe(child);
+    if (extension) origin = 'chrome-extension://' + (await send('Extensions.loadUnpacked', {path: extension})).id;
+    const connectorId = connector ? (await send('Extensions.loadUnpacked', {path: connector})).id : null;
+    if (onEvent) send.on(onEvent);
+    // Every uncaught exception, console.error and error-level browser log of the session, as `ctl.errors` (#610).
     const collected = errorCollector();
-    const open = async () => {
-      const send = launch();
-      if (extension) origin = 'chrome-extension://' + (await send('Extensions.loadUnpacked', {path: extension})).id;
-      const connectorId = connector ? (await send('Extensions.loadUnpacked', {path: connector})).id : null;
-      if (onEvent) send.on(onEvent);
-      // Every uncaught exception, console.error and error-level browser log of the session, as `ctl.errors` (#610).
-      send.on(collected.onEvent);
-      const {targetId} = await send('Target.createTarget', {url: 'about:blank'});
-      return {send, connectorId, targetId};
-    };
-    let opened;
-    try { opened = await open(); } catch (e) {
-      if (!/Chrome exited|Chrome failed to start/.test(e.message)) throw e;
-      collected.errors.length = 0;
-      opened = await open();
-    }
-    const {send, connectorId, targetId} = opened;
+    send.on(collected.onEvent);
+    const {targetId} = await send('Target.createTarget', {url: 'about:blank'});
     const {sessionId} = await send('Target.attachToTarget', {targetId, flatten: true});
     const page = (m, p) => send(m, p, sessionId);
     await page('Page.enable');
