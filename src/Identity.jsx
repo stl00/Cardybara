@@ -24,6 +24,7 @@ const banks={
  Mox:['mox.png','Mox','HK'],
  'Citi HK':['citi.png','香港花旗','HK'],
  'Amex UK':['amex.svg','American Express 英国','UK'],
+ TD:[null,'加拿大道明','CA'],
  Hilton:['hilton.png','Hilton Honors','US'],
  IHG:['ihg.ico','IHG One Rewards','US']
 };

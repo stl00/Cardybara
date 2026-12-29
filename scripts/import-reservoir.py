@@ -9,10 +9,11 @@ repo is public, so a batch item carries one short quote (at most 22 words and 30
 
 Run once a week:
 
+  python3 scripts/reservoir_art.py                                      # listing and card art of discovered cards
   python3 scripts/import-reservoir.py --stage-pages /tmp/pages          # writes the next batch-NN.json
   python3 scripts/curate-card-batch.py docs/knowledge/card-batches/batch-NN.json --pages /tmp/pages
 
-The first command lists what it skipped and why. `--dry-run` writes nothing (no batch, no state).
+The importer lists what it skipped and why. `--dry-run` writes nothing (no batch, no state).
 Records are picked when their `extractedAt` differs from the one recorded in <reservoir>/import-state.json
 (or is newer than `--since`).
 
@@ -26,10 +27,11 @@ card-product-overrides.json, `verification: issuer-listed`) only when the record
 carries issuer card art (owner rule 2026-12-22, #1355):
 
   "listing": {"source": <index into sources>, "quote": "<short text copied from that saved page that names the card>"}
-  "art": {"file": "catalog-<16 hex of sha256(sourceUrl)>.png|jpg", "sourceUrl": "...", "pageUrl": "...", "foundIn": "...", "terms": "unverified|requires-permission", "checkedAt": "YYYY-MM-DD"}
+  "art": {"file": "catalog-<16 hex of sha256(sourceUrl)>.png|jpg", "sourceUrl": "...", "pageUrl": "...", "foundIn": "...", "terms": "unverified|requires-permission", "checkedAt": "YYYY-MM-DD", "sha256": "<of the image, when it waits in <reservoir>/art>"}
 
-`listing.quote` must be found on the saved page text of that source, which must be `ok`. The art file must already be in
-public/assets (downloading art is a separate, reviewed step; ASSET-SOURCES.md and card-art-sources.json rows come with it).
+`listing.quote` must be found on the saved page text of that source, which must be `ok`. scripts/reservoir_art.py writes both.
+The page and the image must be on that issuer's hosts in src/data/card-art-hosts.json. The image is in public/assets already or
+waits in <reservoir>/art; a waiting one is copied there, with its rows in public/ASSET-SOURCES.md and public/card-art-sources.json.
 A discovered card missing either is skipped and reported; nothing is guessed.
 
 A card is skipped when: it already has rules (a changed page needs a new revision, not a new batch card);
@@ -44,6 +46,8 @@ import re
 import sys
 from pathlib import Path
 
+from reservoir_art import allowed, art_name, hosts_for, image_kind
+
 root = Path(__file__).resolve().parents[1]
 QUOTE_WORDS, QUOTE_CHARS = 22, 300
 UNITS = {'points-per-USD', 'points-per-HKD', 'points-per-CAD', 'miles-per-USD', 'miles-per-HKD', 'percent-cash-back'}
@@ -52,6 +56,7 @@ PERIOD_ZH = {'account-anniversary': '每个持卡年度', 'calendar-year': '每�
 SCENARIOS = (('dining', 'dining'), ('hotel', 'hotel-stay'), ('airline', 'airport'), ('lounge', 'airport'), ('travel', 'travel'), ('entertainment', 'entertainment'), ('shopping', 'shopping'), ('transport', 'ground-transport'))
 EARNING_CATEGORIES = (('dining', 'dining'), ('restaurant', 'dining'), ('travel', 'travel'), ('airline', 'airline'), ('hotel', 'hotel'), ('shopping', 'shopping'), ('entertainment', 'entertainment'))
 LANG = {'US': 'en-US', 'HK': 'en-HK', 'CA': 'en-CA'}
+ART_HEADING = '## Issuer card art, added by the reservoir import (#1427)'
 ADDITIONAL = re.compile(r'additional|supplementary|supp\b|extra card', re.I)
 
 
@@ -88,6 +93,46 @@ def slug(text):
     return re.sub(r'[^a-z0-9]+', '-', text.lower()).strip('-')[:40] or 'item'
 
 
+def art_bytes(art, res, root):
+    """The image, from public/assets or else waiting in the reservoir with the hash recorded at download; None when unusable."""
+    if not re.fullmatch(r'catalog-[0-9a-f]{16}\.(png|jpg)', art['file']):
+        return None
+    shipped, waiting = root / 'public/assets' / art['file'], res / 'art' / art['file']
+    data = shipped.read_bytes() if shipped.exists() else waiting.read_bytes() if waiting.exists() else b''
+    if not shipped.exists() and hashlib.sha256(data).hexdigest() != art.get('sha256'):
+        return None
+    kind = image_kind(data)
+    return data if kind and art['file'].endswith('.' + kind[0]) else None
+
+
+def record_art(products, root):
+    """Copy each product's image to public/assets and add the two source rows tests/card-art-sources.test.mjs requires."""
+    sources_file, notes_file = root / 'public/card-art-sources.json', root / 'public/ASSET-SOURCES.md'
+    sources, notes = json.loads(sources_file.read_text()), notes_file.read_text()
+    rows = []
+    for product, data in products:
+        art = product['art']
+        (root / 'public/assets' / art['file']).write_bytes(data)
+        sources[art['file']] = art['sourceUrl']
+        cells = [product['name'], f"assets/{art['file']}", art['pageUrl'], art['sourceUrl'], art['foundIn'], 'unmodified', art['checkedAt'], art['terms']]
+        if f"| assets/{art['file']} |" not in notes:
+            rows.append('| ' + ' | '.join(re.sub(r'[|\s]+', ' ', c) for c in cells) + ' |\n')
+    sources_file.write_text(json.dumps(sources, ensure_ascii=False, indent=2) + '\n')
+    if not rows:
+        return
+    if ART_HEADING not in notes:
+        intro = (f'{ART_HEADING}\n\nEach image was read without login from the issuer\'s own public page by `scripts/reservoir_art.py` (curl, no browser), from a host listed in '
+                 '`src/data/card-art-hosts.json`, and is stored unmodified as `catalog-<sha256(image URL)[:16]>`. Terms are `unverified` until a person reads them.\n\n'
+                 '| Product | File | Product page | Image | Found in | Stored | Checked | Terms |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n\n')
+        marks = '# Merchant and programme marks'
+        at = notes.find('\n' + marks) + 1
+        notes = notes[:at] + intro + notes[at:] if at else notes.rstrip('\n') + '\n\n' + intro
+    # Rows go to the end of that section's table.
+    start = notes.index(ART_HEADING)
+    end = notes.index('\n\n', notes.index('| --- |', start)) + 1
+    notes_file.write_text(notes[:end] + ''.join(rows) + notes[end:])
+
+
 def new_product(rec, res, root):
     """(product, None) when the record shows the issuer lists the card and has issuer art, else (None, reason)."""
     listing, art = rec.get('listing') or {}, rec.get('art') or {}
@@ -98,9 +143,12 @@ def new_product(rec, res, root):
     file = res / sources[i]['rawDir'] / sources[i]['textFile']
     if not file.exists() or clean(listing['quote']) not in clean(file.read_text(errors='replace')):
         return None, 'not in the catalogue; the listing quote is not on the saved issuer page'
-    if not all(art.get(k) for k in ('file', 'sourceUrl', 'pageUrl', 'foundIn', 'terms', 'checkedAt')) or not (root / 'public/assets' / art['file']).exists():
-        return None, 'not in the catalogue; listed by the issuer but no issuer card art in public/assets (owner rule 2026-12-22, #1355)'
-    if art['terms'] not in ('unverified', 'requires-permission') or art['file'].split('.')[0] != 'catalog-' + hashlib.sha256(art['sourceUrl'].encode()).hexdigest()[:16]:
+    hosts = hosts_for(rec['bank'], root)
+    if not hosts or not allowed(sources[i]['url'], hosts['page']):
+        return None, 'not in the catalogue; the listing page is not on a host of this issuer in src/data/card-art-hosts.json'
+    if not all(art.get(k) for k in ('file', 'sourceUrl', 'pageUrl', 'foundIn', 'terms', 'checkedAt')) or not art_bytes(art, res, root):
+        return None, 'not in the catalogue; listed by the issuer but no usable issuer card art (owner rule 2026-12-22, #1355)'
+    if art['terms'] not in ('unverified', 'requires-permission') or art['file'] != art_name(art['sourceUrl'], art['file'].split('.')[-1]) or not allowed(art['pageUrl'], hosts['page']) or not allowed(art['sourceUrl'], hosts['image']):
         return None, 'not in the catalogue; the art record does not follow the catalogue art rules'
     name = rec['name']
     return {'id': rec['id'], 'bank': rec['bank'], 'region': rec['region'], 'name': name, 'aliases': [name], 'currencies': [], 'rewardPrograms': [],
@@ -134,7 +182,7 @@ def main():
     checked = args.date
     review_after = (datetime.date.fromisoformat(checked) + datetime.timedelta(days=90)).isoformat()
     stage = Path(args.stage_pages) if args.stage_pages else None
-    cards, skipped, imported, added = [], [], {}, {}
+    cards, skipped, imported, added, art_data = [], [], {}, {}, {}
 
     for path in sorted((res / 'cards').glob('*.json')):
         rec = json.loads(path.read_text())
@@ -149,7 +197,12 @@ def main():
             if not product:
                 skipped.append((pid, why))
                 continue
+            taken = first([*products.values(), *added.values()], lambda p: isinstance(p.get('art'), dict) and p['art'].get('sourceUrl') == product['art']['sourceUrl'])
+            if taken:
+                skipped.append((pid, f"not in the catalogue; its art is already the art of {taken['id']}"))
+                continue
             added[pid] = product
+            art_data[pid] = art_bytes(rec['art'], res, root)
         if not product.get('art'):
             skipped.append((pid, 'no issuer card art (owner rule 2026-12-22, #1355)'))
             continue
@@ -273,6 +326,7 @@ def main():
             data = json.loads(f.read_text())
             (data['products'] if isinstance(data, dict) else data).extend(json.loads(json.dumps(new)))
             f.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
+        record_art([(p, art_data[p['id']]) for p in new], root)
         print('added to the catalogue (issuer-listed):', ', '.join(p['id'] for p in new))
     for card in cards:
         batch['cards'].append(card)
