@@ -86,7 +86,7 @@ export default function ProductPickerPanel({open,onClose,afterClose,onChoose,onO
        <ProductArt product={entry.product} label={entry.label}/>
        <span className="product-tile-name"><Highlight text={entry.label} query={query}/></span>
        {via&&<span className="product-tile-via"><Highlight text={via} query={query}/></span>}
-       <span className="product-tile-meta"><RegionFlag region={entry.region}/><span className="product-tile-bank">{bankName(entry.bank)}</span>{entry.business&&<Tag color="geekblue">{t('商务')}</Tag>}{badges[entry.id]}</span>
+       <span className="product-tile-meta"><RegionFlag region={entry.region}/><span className="product-tile-bank">{bankName(entry.bank)}</span>{entry.business&&<Tag color="processing">{t('商务')}</Tag>}{badges[entry.id]}</span>
       </button>;})}</div>
     </section>)}
    </div>
