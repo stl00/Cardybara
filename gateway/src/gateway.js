@@ -752,7 +752,11 @@ export class UsageLedger{
   // A call that chose its day just before midnight may arrive after the next day's prune: it counts in the new day, so no
   // client id is written for a day that is over and that day's summary stays as it is.
   const pruned=await this.storage.get('pruned');
-  if(pruned&&day<pruned){day=pruned;month=pruned.slice(0,7);}
+  if(pruned&&day<pruned){
+   // An account's id is salted with its month, so last month's id is not written into the new one.
+   if(month<pruned.slice(0,7)){code='late-'+crypto.randomUUID();account=false;}
+   day=pruned;month=pruned.slice(0,7);
+  }
   await this.pruneOnce(day);
   const dk=`d:${day}:${code}`,ak=account?`a:${month}:${code}`:null,mk=`m:${month}`,gk=`g:${day}`;
   const d=(await this.storage.get(dk))||{requests:0,tokens:0,micros:0},a=(ak&&await this.storage.get(ak))||{micros:0},m=(await this.storage.get(mk))||{micros:0},g=(await this.storage.get(gk))||{micros:0};
@@ -846,6 +850,7 @@ export class UsageLedger{
   * the global device places (refused when they are all taken). A DELETE gives the place back.
   */
  async push({code,day,action,device,exp,now,maxWrites,maxDevices}){
+  const pruned=await this.storage.get('pruned');if(pruned&&day<pruned)day=pruned;// as in reserve
   await this.pruneOnce(day);
   const pk=`p:${day}:${code}`,vk='v:'+device;
   const p=(await this.storage.get(pk))||{writes:0};

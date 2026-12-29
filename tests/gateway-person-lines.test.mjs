@@ -243,6 +243,15 @@ test('a call that chose its day before midnight and arrives after the prune coun
  assert.deepEqual(storage.data.get('s:2026-12-31'),kept);assert.equal(storage.data.get('m:2027-01').micros,17);
  assert.ok(!/cCCC/.test(JSON.stringify([...storage.data])));
 });
+test('a late call never writes last month\'s account id, or yesterday\'s push id, after the prune',async()=>{
+ const storage=memoryStorage(),l=new UsageLedger({storage,now:()=>T0});
+ await l.usage({today:'2027-01-01',date:'2026-12-31'});
+ const late=await l.reserve({...reserve,code:'aDEC',account:true,day:'2026-12-31',month:'2026-12',micros:7});
+ assert.equal(late.ok,true);assert.ok(!/aDEC/.test(JSON.stringify([...storage.data])));
+ await l.settle({id:late.id,tokens:1,micros:3});assert.equal(storage.data.get('m:2027-01').micros,3);
+ await l.push({code:'cPUSH',day:'2026-12-31',action:'put',device:'device-1',now:1,exp:9e12,maxWrites:5,maxDevices:5});
+ assert.deepEqual([...storage.data.keys()].filter(k=>k.startsWith('p:')),['p:2027-01-01:cPUSH']);
+});
 test('counters and an open reservation of the version before this one keep working',async()=>{
  const storage=memoryStorage(),l=new UsageLedger({storage,now:()=>T0}),day='2026-12-10',month='2026-12';
  await storage.put({pruned:day,['d:'+day+':cOLD']:{requests:3,tokens:30},['m:'+month]:{micros:500},['g:'+day]:{micros:500},'r:old':{dk:'d:'+day+':cOLD',mk:'m:'+month,gk:'g:'+day,tokens:10,micros:400,day}});
