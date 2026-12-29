@@ -145,7 +145,8 @@ export function taskMark(task,events,asOf=walletDay(),options){
 export function taskStatus(task,events,asOf,options){return taskMark(task,events,asOf,options).status;}
 // Optional fields of a mark (#1246). Older cached builds drop them and keep the mark.
 const unlockedOf=e=>e.unlocked===true?{unlocked:true}:{};
-export function validatePersonalEvent(e){
+/** `today` is the last day a use may be dated; a server, whose own day can be behind the user's, passes it. */
+export function validatePersonalEvent(e,{today=walletDay()}={}){
  if(!e||e.schema!==1||typeof e.id!=='string'||e.id.length>100||typeof e.key!=='string'||e.key.length>600||!statuses.has(e.status)||typeof e.at!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(e.at)||!Number.isFinite(Date.parse(e.at))||Date.parse(e.at)>Date.now()+300000)throw Error('invalid_personal_event');
  const key=JSON.parse(e.key);
  if(DISMISSAL.has(e.status)){if(!Array.isArray(key)||key.length!==2||key.some(x=>typeof x!=='string'||!x)||!key[1].startsWith('rule.')||e.usage!=null||e.revisionId!=null)throw Error('invalid_personal_dismissal');return {schema:1,id:e.id,key:e.key,status:e.status,at:e.at,revisionId:null};}
@@ -154,12 +155,12 @@ export function validatePersonalEvent(e){
   if(!ok||e.usage!=null||(e.revisionId!=null&&(typeof e.revisionId!=='string'||!e.revisionId.startsWith(rule+'@'))))throw Error('invalid_personal_key');
   const allowed=kind==='four-year'?['used','unknown','unused']:['used','skipped','unknown'];
   if(!allowed.includes(e.status))throw Error('invalid_personal_key');
-  if(kind==='four-year'&&e.status==='used'){if(!isRealDate(e.usedOn)||e.usedOn>walletDay())throw Error('invalid_used_on');}else if(e.usedOn!=null)throw Error('invalid_used_on');
+  if(kind==='four-year'&&e.status==='used'){if(!isRealDate(e.usedOn)||e.usedOn>today)throw Error('invalid_used_on');}else if(e.usedOn!=null)throw Error('invalid_used_on');
   return {schema:1,id:e.id,key:e.key,status:e.status,at:e.at,...(e.usedOn?{usedOn:e.usedOn}:{}),...unlockedOf(e),revisionId:typeof e.revisionId==='string'&&e.revisionId.length<300?e.revisionId:null};
  }
  if(!Array.isArray(key)||key.length!==4||key.some(x=>typeof x!=='string')||!key[1].startsWith('rule.')||!/^\d{4}-\d{2}-\d{2}$/.test(key[2])||!/^\d{4}-\d{2}-\d{2}$/.test(key[3])||key[2]>key[3])throw Error('invalid_personal_key');
  if(e.revisionId!=null&&(typeof e.revisionId!=='string'||!e.revisionId.startsWith(key[1]+'@')))throw Error('invalid_personal_revision');
- let usage;if(e.usage!=null){const u=e.usage;if(!['used','partial'].includes(e.status)||!u||!Number.isFinite(u.amount)||u.amount<0||!Number.isFinite(u.limit)||u.limit<=0||u.amount>u.limit||!(u.value===null||Number.isFinite(u.value)&&u.value>=0&&u.value<=u.amount)||!['USD','HKD','CAD','CNY','GBP'].includes(u.currency)||typeof u.title!=='string'||u.title.length>200||typeof u.date!=='string'||u.date<key[2]||u.date>key[3]||!/^\d{4}-\d{2}-\d{2}$/.test(u.date)||new Date(u.date+'T00:00:00Z').toISOString().slice(0,10)!==u.date||u.date>walletDay())throw Error('invalid_credit_usage');usage={amount:u.amount,value:u.value,limit:u.limit,currency:u.currency,title:u.title,date:u.date};}
+ let usage;if(e.usage!=null){const u=e.usage;if(!['used','partial'].includes(e.status)||!u||!Number.isFinite(u.amount)||u.amount<0||!Number.isFinite(u.limit)||u.limit<=0||u.amount>u.limit||!(u.value===null||Number.isFinite(u.value)&&u.value>=0&&u.value<=u.amount)||!['USD','HKD','CAD','CNY','GBP'].includes(u.currency)||typeof u.title!=='string'||u.title.length>200||typeof u.date!=='string'||u.date<key[2]||u.date>key[3]||!/^\d{4}-\d{2}-\d{2}$/.test(u.date)||new Date(u.date+'T00:00:00Z').toISOString().slice(0,10)!==u.date||u.date>today)throw Error('invalid_credit_usage');usage={amount:u.amount,value:u.value,limit:u.limit,currency:u.currency,title:u.title,date:u.date};}
  if(e.uses!=null&&!(Number.isInteger(e.uses)&&e.uses>=0&&e.uses<=100&&['unused','partial','used'].includes(e.status)))throw Error('invalid_quota_uses');
  return {schema:1,id:e.id,key:e.key,status:e.status,at:e.at,...(usage?{usage}:{}),...(e.uses!=null?{uses:e.uses}:{}),...unlockedOf(e),revisionId:typeof e.revisionId==='string'&&e.revisionId.length<300?e.revisionId:null};
 }
