@@ -83,3 +83,38 @@ test('the turn runs and records find_benefits with the completed region and card
  const sent=(r.messages||[]).flatMap(m=>m.tool_calls||[]).map(t=>JSON.parse(t.function.arguments));
  assert.equal(sent[0]?.region,'HK');assert.equal(sent[0]?.cardName,'The Platinum Card');
 });
+
+// #1330: the live check on find_benefits arguments reads the model's own calls and, separately, the calls that ran after code completion.
+import {runLiveCase} from '../evals/live-case.mjs';
+const argCall=args=>({id:'c1',type:'function',function:{name:'find_benefits',arguments:JSON.stringify(args)}});
+const scopeCase=()=>({id:'t',question:'q',expectTool:'find_benefits',expectedArgs:{region:'HK',cardName:'The Platinum Card'}});
+const scopeChecks=async(modelArgs,ranArgs)=>(await runLiveCase(scopeCase(),{
+ chat:async()=>({content:'',tool_calls:[argCall(modelArgs)]}),
+ turn:async({request})=>{await request({});return {answer:'ok',trace:[],tools:['find_benefits'],memory:{},messages:[{role:'assistant',tool_calls:[argCall(ranArgs)]}],context:{}};}})).checks;
+test('the live arguments check fails when the model dropped cardName even though code completed it',async()=>{
+ const checks=await scopeChecks({query:'x',programme:'Hilton'},{query:'x',programme:'Hilton',region:'HK',cardName:'The Platinum Card'});
+ assert.equal(checks.expectedArguments,false);
+ assert.equal(checks.expectedExecutedArguments,true);
+});
+test('the live arguments check passes both ways when the model named the card, and fails the executed one when the call that ran lacks it',async()=>{
+ const full={query:'x',region:'HK',cardName:'The Platinum Card'};
+ const ok=await scopeChecks(full,full);
+ assert.equal(ok.expectedArguments,true);assert.equal(ok.expectedExecutedArguments,true);
+ const lost=await scopeChecks(full,{query:'x',programme:'Hilton'});
+ assert.equal(lost.expectedArguments,true);assert.equal(lost.expectedExecutedArguments,false);
+});
+
+// #1330: a passing mention of another card must not pick that card.
+test('completeBenefitScope does not pick a card the question only mentions in passing',()=>{
+ const all=caseWallet({expectTool:'find_benefits'}).cards;
+ const pick=(name,region)=>all.find(c=>c.name===name&&c.region===region);
+ const cards=[pick('The Platinum Card','HK'),pick('Sapphire Reserve','US')];
+ assert.ok(cards.every(Boolean));
+ const bare={programme:'Hilton',query:'x'};
+ // Two held cards named: ambiguous, nothing is added.
+ assert.deepEqual(completeBenefitScope(bare,'Compare my Sapphire Reserve and my Hong Kong Platinum Card for Hilton status',cards),bare);
+ // A card the wallet does not hold, named in passing, adds nothing.
+ assert.deepEqual(completeBenefitScope(bare,'My friend has the Citi Strata Elite Card; how do I get Hilton status?',cards),bare);
+ // The model's own region wins over a card of another region.
+ assert.deepEqual(completeBenefitScope({...bare,region:'CA'},'How do I get Hilton status with my Hong Kong Platinum Card?',cards),{...bare,region:'CA'});
+});

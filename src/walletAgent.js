@@ -68,7 +68,8 @@ export function completeBenefitScope(args,question,cards){
  const q=normalized(question);
  let hits=heldCards(cards).filter(c=>[c.name,c.pageName,matchCardProduct(c).product?.name].some(n=>{const b=bareName(n);return b.length>=4&&q.includes(b);}));
  if(args.region)hits=hits.filter(c=>c.region===args.region);
- if(hits.length>1){const said=Object.entries(REGION_WORDS).filter(([,re])=>re.test(question)).map(([r])=>r);if(said.length===1)hits=hits.filter(c=>c.region===said[0]);}
+ // Region words only tell apart cards that share one name; two different cards named in one question stay ambiguous (a comparison, or a passing mention).
+ if(hits.length>1&&new Set(hits.map(c=>bareName(c.name))).size===1){const said=Object.entries(REGION_WORDS).filter(([,re])=>re.test(question)).map(([r])=>r);if(said.length===1)hits=hits.filter(c=>c.region===said[0]);}
  // Cards that share a product name differ only by region, so one name with one region is a single card.
  if(hits.length!==1)return args;
  const card=hits[0];
