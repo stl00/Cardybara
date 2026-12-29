@@ -17,6 +17,7 @@ import platform from './platform';
 import {turnJudge} from './judgeClient.js';
 import {runCloudTurn} from './cloudChat.js';
 import {chatStore,quietly,newConversationId} from './chatStore.js';
+import {readResume,writeResume,clearResume,withinWindow} from './chatResume.js';
 import {useBackLayer,confirmWithBack} from './backLayer.js';
 import {usePhone} from './usePhone.js';
 import {promptSuggestions} from './promptSuggestions.js';
@@ -25,10 +26,13 @@ import SignOff from './SignOff.jsx';
 const {Text}=Typography;
 // The conversation on screen. It is also written to this device's chat store after each completed turn (#1224), so a reload or a new session restores it.
 let session={history:[],turns:[]};
+// Whether this page load has already decided which chat opens (#1582), and the question whose send has not completed.
+let decided=false,unsent='';
 // Whether the wide-screen history panel is open, for as long as the page is.
 let panelOpen=true;
 const PROMPT_ICONS={credit:<ClockCircleOutlined/>,buy:<ShoppingOutlined/>,transfer:<SwapOutlined/>,lounge:<CoffeeOutlined/>,rental:<CarOutlined/>,hotel:<CrownOutlined/>,fee:<GlobalOutlined/>,perks:<GiftOutlined/>,add:<PlusOutlined/>};
-const resetSession=()=>{session={history:[],turns:[]}};
+const resetSession=()=>{session={history:[],turns:[]};unsent=''};
+const remember=(failed='')=>{unsent=failed;writeResume({id:session.id||null,failed})};
 const strings={
  'zh-CN':{title:'问问卡疲扒拉',sub:'聊聊这笔消费，或一起看看你的卡能做什么。',new:'新对话',input:'问问卡疲扒拉…',send:'发送',stop:'停止',intro:'你好，今天想怎么用你的卡？',notice:'由 DeepSeek 提供支持。对话及必要的卡名、公开权益、手动福利状态和手动输入的积分余额会发送给模型；不发送卡号或银行余额。对话保存在本机（最多 50 段、90 天），不上传，可随时在历史里删除。',connecting:'正在连接…',thinking:'正在整理回答…',choose_card:'正在比较你的卡…',find_benefits:'正在查找相关福利…',get_card_rules:'正在核对年费与转点规则…',query_credits:'正在核对 Credit…',list_cards:'正在查看持有卡片…',plan_flight:'正在规划机票…',plan_stay:'正在规划住宿…',plan_trip:'正在规划整趟行程的积分…',bilt_housing_points:'正在计算房租积分…',closed_cards:'正在查看已销的卡…',find_protections:'正在查看旅行与购物保障…',convert_points:'正在核算转点…',points_accounts:'正在查看积分余额…',error:'这次没有完成，AI 服务可能暂时不可用。可以重试；你的钱包没有被修改。',retry:'重试',cancelled:'已停止，可以重新发送。',tools:'已查阅钱包资料',limit:'这段对话较长，请开启新对话继续。',disclaimer:'请核对商户分类、登记条件和官方条款；积分估值因人而异。'},
  'zh-TW':{title:'問問卡疲扒拉',sub:'聊聊這筆消費，或一起看看你的卡能做什麼。',new:'新對話',input:'問問卡疲扒拉…',send:'傳送',stop:'停止',intro:'你好，今天想怎麼用你的卡？',notice:'由 DeepSeek 提供支援。對話及必要的卡名、公開權益、手動福利狀態和手動輸入的積分餘額會傳送給模型；不傳送卡號或銀行餘額。對話儲存在本機（最多 50 段、90 天），不上傳，可隨時在歷史裡刪除。',connecting:'正在連接…',thinking:'正在整理回答…',choose_card:'正在比較你的卡…',find_benefits:'正在尋找相關福利…',get_card_rules:'正在核對年費與轉點規則…',query_credits:'正在核對 Credit…',list_cards:'正在查看持有卡片…',plan_flight:'正在規劃機票…',plan_stay:'正在規劃住宿…',plan_trip:'正在規劃整趟行程的積分…',bilt_housing_points:'正在計算房租積分…',closed_cards:'正在查看已銷的卡…',find_protections:'正在查看旅行與購物保障…',convert_points:'正在核算轉點…',points_accounts:'正在查看積分餘額…',error:'這次未能完成，AI 服務可能暫時無法使用。可以重試；錢包沒有被修改。',retry:'重試',cancelled:'已停止，可以重新傳送。',tools:'已查閱錢包資料',limit:'這段對話較長，請開啟新對話繼續。',disclaimer:'請核對商戶分類、登記條件和官方條款；積分估值因人而異。'},
@@ -48,7 +52,7 @@ export default function ChatAdvisor({cards,events,day,balances}){
  const turnOn=async()=>{try{await setModelEnabled(true);setAiReady(null);setProbed(n=>n+1)}catch{location.hash='settings'}};
  useEffect(()=>{let alive=true;const probe=async()=>{try{let ready;if(hostedChannel()){ready=await isModelReady();const cloud=ready&&await hostedReady();if(alive)setHosted(!!cloud);
  // Turning the assistant off deletes the chat history on this device (#1224).
- if(!ready&&hostedChannel()){await quietly(()=>chatStore().clear());resetSession();if(alive){setTurns([]);setHist([])}}}else{const r=await fetch('/api/parser/status',{signal:AbortSignal.timeout(2500)});ready=r.ok&&(await r.json()).configured===true;}if(alive)setAiReady(!!ready);}catch{if(alive)setAiReady(false)}};void probe();return()=>{alive=false}},[probed]);
+ if(!ready&&hostedChannel()){await quietly(()=>chatStore().clear());clearResume();resetSession();if(alive){setTurns([]);setHist([])}}}else{const r=await fetch('/api/parser/status',{signal:AbortSignal.timeout(2500)});ready=r.ok&&(await r.json()).configured===true;}if(alive)setAiReady(!!ready);}catch{if(alive)setAiReady(false)}};void probe();return()=>{alive=false}},[probed]);
  const [turns,setTurns]=useState(session.turns),[question,setQuestion]=useState(''),[busy,setBusy]=useState(false),[progress,setProgress]=useState(''),[error,setError]=useState(''),[failed,setFailed]=useState('');const controller=useRef(null),bottom=useRef(null),mounted=useRef(true),thread=useRef(null),follow=useRef(true),sender=useRef(null);const [away,setAway]=useState(false),[copied,setCopied]=useState(-1),[histOpen,setHistOpen]=useState(false),[hist,setHist]=useState([]),[panel,setPanel]=useState(panelOpen),touched=useRef(false);
  const panelShown=wide&&panel&&hist.length>0,showPanel=on=>{panelOpen=on;setPanel(on)};
  useBackLayer(histOpen&&!panelShown,()=>setHistOpen(false));
@@ -56,17 +60,24 @@ export default function ChatAdvisor({cards,events,day,balances}){
  useEffect(()=>{if(panelShown)setHistOpen(false)},[panelShown]);
  const focusAfterClose=useRef(false);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;controller.current?.abort()}},[]);
- // Reopening the chat restores the latest saved conversation, unless this page already has one or the user has started another.
- useEffect(()=>{if(session.turns.length)return;void quietly(()=>chatStore().latest()).then(r=>{if(!r||!mounted.current||touched.current||session.turns.length)return;session={id:r.id,createdAt:r.createdAt,held:r.held,memory:r.memory,history:r.history,turns:r.turns};setTurns(session.turns)})},[]);
+ // Coming back within 30 minutes shows what was on screen (an empty new chat, or a question that failed, included); later, or after a reload past that, it is a new chat and older ones stay in History (#1582).
+ useEffect(()=>{
+  const r=readResume(),keep=decided;decided=true;
+  const unsentBack=q=>{if(q){unsent=q;setQuestion(q);setFailed(q);setError(s.error)}};
+  if(!withinWindow(r)){clearResume();if(session.turns.length||unsent){resetSession();setTurns([])}return}
+  if(keep){unsentBack(unsent);return}
+  if(!r.id){unsentBack(r.failed);return}
+  void quietly(()=>chatStore().load(r.id)).then(c=>{if(!c||!mounted.current||touched.current)return;session={id:c.id,createdAt:c.createdAt,held:c.held,memory:c.memory,history:c.history,turns:c.turns};setTurns(session.turns);unsentBack(r.failed)});
+ },[]);
  const loadHistory=()=>quietly(()=>chatStore().list(),[]).then(r=>{if(mounted.current)setHist(r)});
  useEffect(()=>{void loadHistory()},[]);
  const showHistory=()=>{if(wide&&hist.length)showPanel(true);else setHistOpen(true);void loadHistory()};
  // Not focused on a phone: iOS gives a field focused by code no keyboard, and the tab bar hides while the composer has focus.
- const newChat=()=>{touched.current=true;resetSession();resetView();if(histOpen){focusAfterClose.current=!phone;setHistOpen(false)}else if(!phone)sender.current?.focus()};
+ const newChat=()=>{touched.current=true;resetSession();remember();resetView();if(histOpen){focusAfterClose.current=!phone;setHistOpen(false)}else if(!phone)sender.current?.focus()};
  const resetView=()=>{voice.cancel();setTurns([]);setError('');setQuestion('');setFailed('');setDraft('');follow.current=true;setAway(false)};
- const openChat=async id=>{if(busy)return;const r=await quietly(()=>chatStore().load(id));if(!r||!mounted.current)return;touched.current=true;session={id:r.id,createdAt:r.createdAt,held:r.held,memory:r.memory,history:r.history,turns:r.turns};setTurns(session.turns);setError('');setFailed('');setHistOpen(false)};
- const removeChat=async id=>{if(busy&&id===session.id)return;await quietly(()=>chatStore().remove(id));if(id===session.id){touched.current=true;resetSession();resetView()}setHist(h=>h.filter(x=>x.id!==id))};
- const removeAll=async()=>{if(busy)return;await quietly(()=>chatStore().clear());touched.current=true;resetSession();resetView();setHist([])};
+ const openChat=async id=>{if(busy)return;const r=await quietly(()=>chatStore().load(id));if(!r||!mounted.current)return;touched.current=true;session={id:r.id,createdAt:r.createdAt,held:r.held,memory:r.memory,history:r.history,turns:r.turns};remember();setTurns(session.turns);setError('');setFailed('');setHistOpen(false)};
+ const removeChat=async id=>{if(busy&&id===session.id)return;await quietly(()=>chatStore().remove(id));if(id===session.id){touched.current=true;resetSession();remember();resetView()}setHist(h=>h.filter(x=>x.id!==id))};
+ const removeAll=async()=>{if(busy)return;await quietly(()=>chatStore().clear());clearResume();touched.current=true;resetSession();resetView();setHist([])};
  const askRemove=(title,content,run)=>confirmWithBack(modal,{title,content,centered:true,okText:t('删除'),cancelText:t('取消'),okButtonProps:{danger:true,className:'chat-delete-ok'},onOk:run});
  const toLatest=()=>{follow.current=true;setAway(false);thread.current?.scrollTo({top:thread.current.scrollHeight,behavior:'smooth'})};
  useEffect(()=>{if(follow.current)thread.current?.scrollTo({top:thread.current.scrollHeight,behavior:'smooth'})},[turns,busy,progress,draft]);
@@ -77,7 +88,7 @@ export default function ChatAdvisor({cards,events,day,balances}){
  const ask=async(value=question)=>{
   if(busy||!value.trim()||aiReady!==true)return;
   voice.cancel();
-  const q=value.trim();touched.current=true;follow.current=true;setAway(false);setBusy(true);setQuestion('');setError('');setFailed('');setDraft('');setProgress(s.connecting);controller.current=new AbortController();
+  const q=value.trim();touched.current=true;follow.current=true;setAway(false);setBusy(true);setQuestion('');setError('');setFailed('');setDraft('');setProgress(s.connecting);remember(q);controller.current=new AbortController();
   setTurns([...session.turns,{role:'user',content:q}]);
   // Earlier answers may name a card the user has hidden or unhidden since (#198): the model then starts from this question.
   const held=cards.map(c=>c.id).sort().join('|'),fresh=session.held!==undefined&&session.held!==held;
@@ -87,8 +98,8 @@ export default function ChatAdvisor({cards,events,day,balances}){
   try{const result=cloud?await runCloudTurn({...turn,onDelta:text=>{if(mounted.current)setDraft(d=>text===null?'':(d+text).slice(0,20000))}}):await runAgentTurn({...turn,request:async(payload,signal)=>{const bounded=AbortSignal.any([signal,AbortSignal.timeout(50000)]);return requestAdvisor('',payload,bounded);}});
    if(!mounted.current)return;session={held,memory:result.memory,history:result.messages,turns:[...session.turns,{role:'user',content:q},{role:'assistant',content:result.answer,tools:result.tools}],id:session.id||newConversationId(),createdAt:session.createdAt||Date.now()};setTurns(session.turns);
    // Saved once, after the turn completed (never per streamed delta); no extra model call, and the model still gets only `history` and the state.
-   const saved=session;await quietly(()=>chatStore().save(saved));await loadHistory();
-  }catch(e){if(mounted.current){setTurns(session.turns);setError(e.name==='AbortError'?s.cancelled:e.message==='model_auth_failed'?t('AI 服务拒绝了请求，请在设置里检查 AI 服务。'):e.message==='hosted_over_cap'?t('已达到托管服务的用量上限，请稍后再试。'):e.message==='hosted_client_cap'?t('今天从这个网络使用托管服务的次数已到上限，请明天再试。'):e.message==='tool_limit'?s.limit:e.message==='model_rate_limited'?t('AI 服务暂时繁忙，请稍后再问。'):e.message==='model_not_ready'?t('聊天助手已在设置里关闭，钱包其他功能不受影响。'):e.message==='answer_not_grounded'?(language==='en-US'?'I could not verify this answer against wallet data. Try a more specific question.':language==='zh-TW'?'這次回答未通過資料核對，請換個更具體的問法。':'这次回答未通过资料核对，请换个更具体的问法。'):s.error);setFailed(q);setQuestion(q)}}finally{if(mounted.current){setBusy(false);setProgress('');setDraft('')}}
+   const saved=session;await quietly(()=>chatStore().save(saved));remember();await loadHistory();
+  }catch(e){if(mounted.current){setTurns(session.turns);setError(e.name==='AbortError'?s.cancelled:e.message==='model_auth_failed'?t('AI 服务拒绝了请求，请在设置里检查 AI 服务。'):e.message==='hosted_over_cap'?t('已达到托管服务的用量上限，请稍后再试。'):e.message==='hosted_client_cap'?t('今天从这个网络使用托管服务的次数已到上限，请明天再试。'):e.message==='tool_limit'?s.limit:e.message==='model_rate_limited'?t('AI 服务暂时繁忙，请稍后再问。'):e.message==='model_not_ready'?t('聊天助手已在设置里关闭，钱包其他功能不受影响。'):e.message==='answer_not_grounded'?(language==='en-US'?'I could not verify this answer against wallet data. Try a more specific question.':language==='zh-TW'?'這次回答未通過資料核對，請換個更具體的問法。':'这次回答未通过资料核对，请换个更具体的问法。'):s.error);setFailed(q);setQuestion(q);remember(q)}}finally{if(mounted.current){setBusy(false);setProgress('');setDraft('')}}
  };
  const empty=!turns.length&&!busy;
  const suggested=useMemo(()=>empty?promptSuggestions({cards,events,day,language}):[],[empty,cards,events,day,language]);

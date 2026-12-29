@@ -45,6 +45,7 @@ export const DOCUMENT_STORAGE={
 export const DEVICE_ONLY={
  'cardybara-language':'display language',
  'cardybara-dev-connector-id':'a developer\'s connector id for a local preview, read on loopback pages only (#1114)',
+ 'cardybara-chat-resume':'which assistant chat was on screen, an unsent question and the time of the last activity (localStorage, chatResume.js): kept on this device only, cleared with the chat history; never synced (#1582)',
  'cardybara-chats':'the assistant\'s chat history (IndexedDB, chatStore.js): kept on this device only, at most 50 conversations and 90 days, deleted with the assistant switch; never synced (#1224)',
  'cardybara-voice-cloud-v1':'whether the user let this browser\'s speech service recognise voice input; each browser asks for itself',
  'cardybara-plaid-cards-v1':'cache of the Plaid-linked cards; the gateway holds them for the account and the wallet reads them again',
