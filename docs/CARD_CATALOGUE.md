@@ -52,7 +52,7 @@ CSR 原 reserve.jpg 含底部蓝黑背景边；替换为 Chase 官网 card_sapph
 
 规则（2026-12-22 用户确认）：加入资料库的每张卡必须带发卡行自己公开的卡面图。来源规则不变：只用发卡行官网的图，不用第三方图、不借别的产品的图、不画替代图。发卡行公开页面没有可识别图片的新卡不加入；PR 要列出这张卡和原因，例外须用户决定。
 
-检查：tests/card-art-required.test.mjs。没有 art 的产品，除非 id 在 src/data/card-art-backlog.json，否则测试失败，信息点名产品和规则。backlog 是 2026-12-24 main 上没有 art 的 152 个 id（追踪在 #1345 到 #1354），只能缩不能加：已补上 art 或已不存在的条目必须删除，测试把清单固定为这批种子 id，新卡不能加进去。CLAUDE.md 中的一句规则另行提交（需用户批准）。
+检查：tests/card-art-required.test.mjs。没有 art 的产品，除非 id 在 src/data/card-art-backlog.json，否则测试失败，信息点名产品和规则。backlog 是 2026-12-24 main 上没有 art 的 152 个 id（追踪在 #1345 到 #1354），只能缩不能加：已补上 art 或已不存在的条目必须删除，测试把清单固定为这批种子 id，新卡不能加进去。CLAUDE.md 的 Definition of done 已写入这条规则（用户 2026-12-29 批准）。
 
 ## 2026-12-25 更新
 
