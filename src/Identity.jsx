@@ -23,6 +23,7 @@ const banks={
  'Hang Seng':[null,'香港恒生','HK'],
  Mox:[null,'Mox','HK'],
  'Citi HK':['citi.png','香港花旗','HK'],
+ 'Amex UK':['amex.svg','American Express 英国','UK'],
  Hilton:['hilton.png','Hilton Honors','US'],
  IHG:['ihg.ico','IHG One Rewards','US']
 };

@@ -25,7 +25,7 @@ export const POINTS_TOOLS=Object.freeze(['points_accounts','convert_points']);
 export const ENTERED_POINTS_PARAM=Object.freeze({name:'points',value:'entered'});
 export const SUMMARY_SCHEMA=1;
 export const SUMMARY_LANGUAGES=['zh-CN','zh-TW','en-US'];
-const REGIONS=['US','HK','CA'];
+const REGIONS=['US','HK','CA','UK'];
 const BANKS=new Set(cardProducts.map(p=>p.bank));
 const productIds=new Set(cardProducts.map(p=>p.id));
 // Above the catalogue's size, so a wallet is never cut short; the evals hold every catalogued card.
