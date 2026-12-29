@@ -21,6 +21,7 @@ const issuerHosts={
  'HSBC HK':{page:['www.hsbc.com.hk'],image:['www.hsbc.com.hk']},
  'HSBC US':{page:['www.us.hsbc.com'],image:['www.us.hsbc.com']},
  'SC HK':{page:['www.sc.com'],image:['www.sc.com']},
+ 'Citi HK':{page:['www.citibank.com.hk'],image:['www.citibank.com.hk']},
  'Bilt':{page:['www.bilt.com'],image:['img.bilt.com']},
 };
 const magic={png:[0x89,0x50,0x4e,0x47],jpg:[0xff,0xd8,0xff]};
