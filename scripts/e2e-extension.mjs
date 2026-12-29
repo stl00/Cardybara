@@ -1064,7 +1064,7 @@ async function readCiti({cdp,evaluate,attach,sessions,until,pageText,state,bank,
 // The open Citi pages, on either Citi host.
 const citiTabs=async cdp=>(await cdp.send('Target.getTargets')).targetInfos.filter(t=>t.type==='page'&&CITI_HOSTS.includes(new URL(t.url||'about:blank').hostname));
 // The guide's phase while a Citi job waits for a sign-in: the login form is visible, or the job is at needs-login.
-export const CITI_LOGIN_PHASES=['请在银行官网自行登录','等待你登录银行'];
+export const CITI_LOGIN_PHASES=['请在这里登录 Citi','請在這裡登入 Citi','Sign in to Citi here'];
 // The reading guide's stop button and phase line in a DOM tree read with pierce (the guide's shadow root is closed).
 export function findGuide(root){
  const find=(n,attr)=>{if((n.attributes||[]).some((a,i)=>i%2===0&&a===attr))return n;for(const c of [...(n.children||[]),...(n.shadowRoots||[])]){const f=find(c,attr);if(f)return f;}return null;};

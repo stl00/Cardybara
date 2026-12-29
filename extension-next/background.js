@@ -48,7 +48,7 @@ function bridgePost(port,message){try{port.postMessage(bridgeSafe(message));}cat
 async function notify(s){
  if(s?.run&&ports.size){const m={channel:'cardybara-extension',type:'state',version:VERSION,state:bridgeState(await exposedState(s))};for(const port of ports)bridgePost(port,m);}
  if(s?.run&&!bridgedTab(s.run.owner))try{const tab=await bounded(chrome.tabs.get(s.run.owner),2000);if(isWallet(tab.url)){const m={channel:'cardybara-extension',type:'state',version:VERSION,state:await exposedState(s)};await bounded(tab.url.split('#')[0]===walletUrl()?chrome.runtime.sendMessage(m):chrome.tabs.sendMessage(tab.id,m),2000);}}catch{}}
-async function publish(s){if(s){await notify(s);for(const j of s.run?.jobs||[])if(j.tabId!=null)void showGuide({...j,runId:s.run.id});void next();}}
+export async function publish(s){if(s){await notify(s);for(const j of s.run?.jobs||[])if(j.tabId!=null)void showGuide({...j,runId:s.run.id});void next();}}
 export async function next(){
  await ready;const ctx=await engine.claim();if(!ctx)return;
  try{
@@ -113,12 +113,12 @@ async function loaded(tabId,url){
   await chrome.storage.local.remove('cardybara:last-capture-error');
  }catch(error){const known=['invalid_result','invalid_fields','invalid_amount','document_changed','missing_document','navigation_changed','operation_timeout','invalid_agent_scope','agent_storage_limit'];const code=known.find(k=>error?.message===k)||(String(error?.message).includes('CardyReader')?'missing_reader':'reader_exception');await chrome.storage.local.set({'cardybara:last-capture-error':{bank:ctx.bank,stage,code,name:['TypeError','ReferenceError','SyntaxError'].includes(error?.name)?error.name:'Error',at:new Date().toISOString()}});await publish(await engine.fail(ctx,'load_error',{stage,code}));}
 }
-function guideView(s,j){return {bank:j.bank,status:j.status,received:j.received||0,attemptId:j.attemptId,runId:s.run.id,phase:j.phase,sections:j.sections};}
+function guideView(s,j){return {bank:j.bank,status:j.status,received:j.received||0,cards:j.cards.length,attemptId:j.attemptId,runId:s.run.id,phase:j.phase,sections:j.sections};}
 async function showGuide(ctx){
  // A run nobody started by hand asks nothing of anyone: its state shows in the dev popup, and in the wallet when opened.
  try{const run=(await engine.load()).run;if(run?.scheduled&&!run.manual)return;if(['cancelled','interrupted','cleared','disconnected','tab_closed'].includes(ctx.status))return;const tab=await bounded(chrome.tabs.get(ctx.tabId));if(!guidedPage(ctx.bank,tab.url))return;
   const injected=await bounded(chrome.scripting.executeScript({target:{tabId:ctx.tabId},files:['guide.js']}));const documentId=injected[0]?.documentId;if(!documentId)return;
-  await bounded(chrome.scripting.executeScript({target:{tabId:ctx.tabId,documentIds:[documentId]},func:config=>self.CardyGuide.mount(config),args:[{bank:ctx.bank,page:PROVIDERS[ctx.bank].page||null,status:ctx.status,received:ctx.received||0,phase:ctx.phase,sections:ctx.sections,runId:ctx.runId,attemptId:ctx.attemptId,tails:ctx.cards.map(c=>c.tail),expiresAt:ctx.guideExpiresAt||Date.now()+900000}]}));
+  await bounded(chrome.scripting.executeScript({target:{tabId:ctx.tabId,documentIds:[documentId]},func:config=>self.CardyGuide.mount(config),args:[{bank:ctx.bank,lang:(await chrome.storage.local.get('cardybara-language'))['cardybara-language']||null,page:PROVIDERS[ctx.bank].page||null,status:ctx.status,received:ctx.received||0,cards:ctx.cards.length,phase:ctx.phase,sections:ctx.sections,runId:ctx.runId,attemptId:ctx.attemptId,tails:ctx.cards.map(c=>c.tail),expiresAt:ctx.guideExpiresAt||Date.now()+900000}]}));
  }catch{}
 }
 async function guideCommand(raw,sender){
@@ -133,7 +133,8 @@ async function guideCommand(raw,sender){
  return {ok:true,guide:guideView(state,j)};
 }
 let tabEvents=Promise.resolve();
-chrome.tabs.onUpdated.addListener((tabId,change,tab)=>{tabEvents=tabEvents.then(async()=>{await ready;const currentState=await engine.load(),guideJob=currentState.run?.jobs.find(j=>j.tabId===tabId);if(guideJob&&['loading','complete'].includes(change.status))void showGuide({...guideJob,runId:currentState.run.id});const ctx=await active(tabId);if(!ctx)return;if(change.url&&!guidedPage(ctx.bank,change.url)){await publish(await engine.fail(ctx,'navigation_changed'));return;}// An allowed bank SPA may load again or change its hash after initial complete.
+chrome.tabs.onUpdated.addListener((tabId,change,tab)=>{tabEvents=tabEvents.then(async()=>{await ready;const currentState=await engine.load(),guideJob=currentState.run?.jobs.find(j=>j.tabId===tabId);// A finished read already said so once; it does not follow the user around the bank's other pages.
+if(guideJob&&!['updated','partial'].includes(guideJob.status)&&['loading','complete'].includes(change.status))void showGuide({...guideJob,runId:currentState.run.id});const ctx=await active(tabId);if(!ctx)return;if(change.url&&!guidedPage(ctx.bank,change.url)){await publish(await engine.fail(ctx,'navigation_changed'));return;}// An allowed bank SPA may load again or change its hash after initial complete.
 // Restart its document generation within the existing deadline; reject old results/errors.
 if(ctx.enriching)return;
 if(change.status==='loading'){const state=await engine.loading(ctx);if(state){const current=await bounded(chrome.tabs.get(tabId));if(current.status==='complete')void loaded(tabId,current.url);}return;}if(change.status==='complete'&&ctx.loadStarted)void loaded(tabId,tab.url);}).catch(()=>{});});
