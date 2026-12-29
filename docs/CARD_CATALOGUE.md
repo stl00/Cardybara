@@ -61,3 +61,9 @@ CSR 原 reserve.jpg 含底部蓝黑背景边；替换为 Chase 官网 card_sapph
 ## 2026-12-29 更新
 
 新增加拿大 TD（#1406，epic #1404）：仅手动添加的银行 `TD`，区域 CA、币种 CAD，登录页 https://easyweb.td.com/ ，只有一张卡 TD Aeroplan Visa Infinite Card（别名“TD Aeroplan”“道明 Aeroplan”）。不读取账户；美国 TD Bank 是另一家银行，不与它互相匹配；与 Chase Aeroplan 卡互不匹配。产品页 https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-infinite-card ，卡面图 255×160 来自该页，核对日期 2026-12-29（页面另一张 750×510 图是生活照，不是卡面），来源记录见 `public/ASSET-SOURCES.md`。银行标识用通用图标。本批只录入产品身份，不含费用和回赠规则（见 #1407）。中文名为通用叫法，不是发卡行原文。
+
+## 2026-12-29 更新：资料库发现的新卡自动带上卡面（#1427）
+
+每周导入前先运行 `python3 scripts/reservoir_art.py`，再运行 `scripts/import-reservoir.py`。前者只读本机已保存的发卡行公开页面，为新发现的卡写入 `listing`（发卡行页面上写着卡名的一行）和 `art`，并从发卡行自己的域名下载卡面图，存到本机资料库；后者把图片复制到 `public/assets`，同时补 `public/ASSET-SOURCES.md`、`public/card-art-sources.json`、产品目录和 overrides。
+
+允许的域名在 `src/data/card-art-hosts.json`，测试和两个脚本共用；脚本不会自己加域名，新发卡行要人工核对后再加。只有替代文字就是卡名、比例像一张卡的唯一一张图才会自动采用。图片没有名字或有多张时，脚本列出候选，由人看过后用 `--image <网址>` 指定；找不到就不加这张卡（#1355）。使用条款一律先记为 `unverified`。

@@ -7,25 +7,9 @@ const read=p=>readFileSync(new URL(`../${p}`,import.meta.url));
 const overrides=JSON.parse(read('src/data/card-product-overrides.json'));
 const sources=JSON.parse(read('public/card-art-sources.json')),notes=read('public/ASSET-SOURCES.md').toString();
 // Hosts each issuer publishes its product pages and card images on. Art from any other host is not issuer art.
-const issuerHosts={
- 'Amex US':{page:['www.americanexpress.com'],image:['icm.aexp-static.com']},
- 'Amex HK':{page:['www.americanexpress.com'],image:['icm.aexp-static.com']},
- 'Amex CA':{page:['www.americanexpress.com'],image:['icm.aexp-static.com']},
- 'Amex UK':{page:['www.americanexpress.com'],image:['icm.aexp-static.com']},
- 'Citi US':{page:['www.citi.com'],image:['aemapi.citi.com']},
- 'Capital One':{page:['www.capitalone.com'],image:['ecm.capitalone.com']},
- // Discover is part of Capital One; its own page serves card art from Capital One's content host.
- 'Discover':{page:['www.discover.com'],image:['ecm.capitalone.com']},
- 'U.S. Bank':{page:['www.usbank.com'],image:['www.usbank.com']},
- 'Wells Fargo':{page:['creditcards.wellsfargo.com'],image:['creditcards.wellsfargo.com']},
- 'BOA':{page:['www.bankofamerica.com'],image:['www.bankofamerica.com']},
- 'HSBC HK':{page:['www.hsbc.com.hk'],image:['www.hsbc.com.hk']},
- 'HSBC US':{page:['www.us.hsbc.com'],image:['www.us.hsbc.com']},
- 'SC HK':{page:['www.sc.com'],image:['www.sc.com']},
- 'Citi HK':{page:['www.citibank.com.hk'],image:['www.citibank.com.hk']},
- 'Bilt':{page:['www.bilt.com'],image:['img.bilt.com']},
- 'TD':{page:['www.td.com'],image:['www.td.com']},
-};
+// Discover is part of Capital One; its own page serves card art from Capital One's content host.
+// scripts/reservoir_art.py and scripts/import-reservoir.py read the same file and never add a host to it.
+const issuerHosts=JSON.parse(read('src/data/card-art-hosts.json'));
 const magic={png:[0x89,0x50,0x4e,0x47],jpg:[0xff,0xd8,0xff]};
 const host=u=>new URL(u).host;
 const sourced=cardProducts.filter(p=>p.art?.pageUrl);
