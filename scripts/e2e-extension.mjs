@@ -1018,6 +1018,17 @@ async function readCiti({cdp,evaluate,attach,sessions,until,pageText,state,bank,
  const done=await until('the Citi US reading to finish',async()=>{const s=await state();const j=citiJob(s);return s?.run?.status&&s.run.status!=='running'&&j&&j.status!=='needs_login'?s:null;},STEP_MS*3);
  const job=citiJob(done);
  note('run',done.run.status,'job',job.status);
+ // The guide on the same page says so once the read ends (#1596).
+ if(['updated','partial'].includes(job.status)){
+  const doneGuide=await until('the reading guide to say the read is done',async()=>{
+   for(const t of (await citiTabs(cdp)).filter(t=>new URL(t.url).hostname==='online.citi.com')){
+    const {sessionId}=await cdp.send('Target.attachToTarget',{targetId:t.targetId,flatten:true});
+    try{const g=await readGuide({cdp,session:sessionId});if(g&&/^(?:读完|讀完|All done|Done)/.test(g.phase))return g;}finally{await cdp.send('Target.detachFromTarget',{sessionId}).catch(()=>{});}
+   }
+   return null;
+  });
+  note('the reading guide shows',doneGuide.phase);
+ }
  const cards=(done.discoveredCards||[]).filter(c=>c.bank==='Citi US'),byTail=Object.fromEntries(cards.map(c=>[c.tail,c]));
  const agent=(done.agentRecords||[]).filter(i=>i.bank==='Citi US');
  const value=(tail,key)=>agent.find(i=>i.cardId===byTail[tail]?.id&&i.kind==='card'&&i.key===key)?.value;

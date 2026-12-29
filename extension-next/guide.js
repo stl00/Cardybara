@@ -142,7 +142,7 @@ button{font:inherit;font-weight:500;cursor:pointer;white-space:nowrap;border-rad
   $('[data-fold]').onclick=e=>{const small=$('.wrap').classList.toggle('small');e.currentTarget.textContent=small?'+':'–';e.currentTarget.setAttribute('aria-expanded',String(!small));e.currentTarget.setAttribute('aria-label',small?t.unfold:t.fold);paint();};
   $('[data-read]').onclick=()=>readPage(true);
   // A run that was replaced, or a reloaded extension, no longer answers: the wallet still opens.
-  $('[data-wallet]').onclick=async()=>{const r=await command('guide-wallet').catch(()=>null);if(!r?.ok)open('https://cardybara.dev/#connections','_blank','noopener');};
+  $('[data-wallet]').onclick=async()=>{const r=await command('guide-wallet').catch(()=>null);if(!r?.ok)open('https://cardybara.dev/#connections','_blank','noopener,noreferrer');};
   $('[data-close]').onclick=()=>{closed=config.runId+config.attemptId;stopWatching();host.remove();};
   $('[data-stop]').onclick=async()=>{stopWanted=true;stopWatching();if(!pending)await command('guide-stop').catch(()=>{});note='';paint({status:'cancelled'});};
   if(!listening){listening=true;addEventListener('scroll',replace,{passive:true,capture:true});addEventListener('resize',replace,{passive:true});}

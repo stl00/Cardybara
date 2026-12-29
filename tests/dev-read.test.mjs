@@ -222,6 +222,9 @@ test('in a mock Chrome: Read now reads a signed-in tab, reports, retries a pendi
   assert.equal(calls.created.length,clicks+1);assert.equal(calls.created.at(-1).active,true,'the bank page opens in front');assert.deepEqual(state().run.jobs.map(j=>[j.bank,j.status]),[['BOA','needs_login']]);
   assert.deepEqual((await say({type:'dev-read-poll'})).active,{bank:'BOA',waiting:true});assert.equal(lastRead().banks.BOA.state,'login_expired');
   const guided=type=>{const j=state().run.jobs[0];return say({type,requestId:'g1',runId:state().run.id,attemptId:j.attemptId},{id:'dev',frameId:0,url:href,tab:{id:j.tabId}});};
+  // While it waits the guide follows the user to the next page; past its 15 minutes it no longer comes back.
+  const page=async()=>{const before=calls.files.filter(f=>f==='guide.js').length,t=tabs.find(x=>x.id===state().run.jobs[0].tabId);for(const f of L.updated)f(t.id,{status:'complete'},t);await new Promise(r=>setTimeout(r,60));return calls.files.filter(f=>f==='guide.js').length-before;};
+  assert.equal(await page(),1);const limit=state().run.jobs[0].guideExpiresAt;store['cardybara-state-v2'].run.jobs[0].guideExpiresAt=Date.now()-1;assert.equal(await page(),0);store['cardybara-state-v2'].run.jobs[0].guideExpiresAt=limit;
   read='updated';const again=await guided('guide-read');assert.equal(again.ok,true);assert.ok(Number.isInteger(again.guide.cards));
   await wait(()=>lastRead().banks.BOA.state==='ok');assert.equal((await say({type:'dev-read-poll'})).active,null);
   // A read the wallet page started belongs to its tab; the popup shows it, so its Stop ends it too.

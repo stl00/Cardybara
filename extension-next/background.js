@@ -133,8 +133,8 @@ async function guideCommand(raw,sender){
  return {ok:true,guide:guideView(state,j)};
 }
 let tabEvents=Promise.resolve();
-chrome.tabs.onUpdated.addListener((tabId,change,tab)=>{tabEvents=tabEvents.then(async()=>{await ready;const currentState=await engine.load(),guideJob=currentState.run?.jobs.find(j=>j.tabId===tabId);// A finished read already said so once; it does not follow the user around the bank's other pages.
-if(guideJob&&!['updated','partial'].includes(guideJob.status)&&['loading','complete'].includes(change.status))void showGuide({...guideJob,runId:currentState.run.id});const ctx=await active(tabId);if(!ctx)return;if(change.url&&!guidedPage(ctx.bank,change.url)){await publish(await engine.fail(ctx,'navigation_changed'));return;}// An allowed bank SPA may load again or change its hash after initial complete.
+chrome.tabs.onUpdated.addListener((tabId,change,tab)=>{tabEvents=tabEvents.then(async()=>{await ready;const currentState=await engine.load(),guideJob=currentState.run?.jobs.find(j=>j.tabId===tabId);// The guide follows the user to the next page only while it reads or still waits for them: not after a finished read, nor after the 15 minutes.
+if(guideJob&&!['updated','partial'].includes(guideJob.status)&&(['opening','navigating','capturing'].includes(guideJob.status)||Date.now()<=guideJob.guideExpiresAt)&&['loading','complete'].includes(change.status))void showGuide({...guideJob,runId:currentState.run.id});const ctx=await active(tabId);if(!ctx)return;if(change.url&&!guidedPage(ctx.bank,change.url)){await publish(await engine.fail(ctx,'navigation_changed'));return;}// An allowed bank SPA may load again or change its hash after initial complete.
 // Restart its document generation within the existing deadline; reject old results/errors.
 if(ctx.enriching)return;
 if(change.status==='loading'){const state=await engine.loading(ctx);if(state){const current=await bounded(chrome.tabs.get(tabId));if(current.status==='complete')void loaded(tabId,current.url);}return;}if(change.status==='complete'&&ctx.loadStarted)void loaded(tabId,tab.url);}).catch(()=>{});});
