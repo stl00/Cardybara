@@ -98,10 +98,11 @@ test('a pull to the end, a short pull and a sideways swipe show nothing', {timeo
     for (let y = 540; y >= 160; y -= 20) await touch('touchMove', 200, y);
     assert.equal(await height(c), 0, 'a swipe that began sideways');
     await touch('touchEnd');
-    // Tilted a little upward at first, on the assistant's row of examples: the row's own swipe, not a pull.
-    await open(c, 'advisor');
+    // Tilted a little upward at first, on a filter row: the row's own swipe, not a pull. The page is at its end, where a pull would count.
+    await open(c, 'credits');
+    await toEnd(c);
     // Events made in the page: Chrome swallows a real touch's first few pixels, which are the point here; iOS does not.
-    const tilted = await c.evaluate(`(()=>{const row=document.querySelector('.chat-prompts'),r=row.getBoundingClientRect(),y=r.top+r.height/2,t=row.querySelector('button');
+    const tilted = await c.evaluate(`(()=>{const row=document.querySelector('.credit-cycles'),r=row.getBoundingClientRect(),y=r.top+r.height/2,t=row.firstElementChild;
       const send=(type,x,y)=>{const p=new Touch({identifier:1,target:t,clientX:x,clientY:y}),e=new TouchEvent(type,{touches:type==='touchend'?[]:[p],changedTouches:[p],cancelable:true,bubbles:true});t.dispatchEvent(e);return e.defaultPrevented};
       send('touchstart',300,y);const stopped=[send('touchmove',300,y-2)];for(let x=290;x>=120;x-=10)stopped.push(send('touchmove',x,y-3));
       send('touchend',120,y-3);return {scrolls:[row,...row.querySelectorAll('*')].some(e=>e.scrollWidth>e.clientWidth+1),stopped:stopped.filter(Boolean).length}})()`);

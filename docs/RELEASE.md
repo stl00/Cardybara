@@ -99,6 +99,15 @@ The Pages project keeps earlier deployments, but do not use its dashboard rollba
 
 The workflow uses the Pages project `cardybara-app` and the `web` environment's `CLOUDFLARE_API_TOKEN` (Pages: Edit only) and `CLOUDFLARE_ACCOUNT_ID`. A production job fails if either secret is missing. Preview jobs skip deployment when either is missing. After a production deployment, the job checks that the homepage at `cardybara.dev` references the built JavaScript entry bundle and serves that bundle with the expected SHA-256.
 
+### The first seconds after a deploy
+
+For some seconds after an upload an edge can serve the new page and not yet its files (seen on 2026-12-28, #1556). Three rules keep that from outliving the deploy; `check:web` and `tests/web-update.test.mjs` guard them:
+- `404.html`, a copy of the page, makes Pages answer a missing file with 404 instead of the page and 200.
+- `/assets/*` is `no-cache`, never `immutable`, because the header also applies to a wrong answer, which browsers and Cloudflare then kept. On cardybara.dev the zone's Browser Cache TTL raises `no-cache` to 4 hours for scripts and images (pages.dev does not show this), so a wrong `200` could still stay in a browser that long; the worker's install does not use that copy.
+- The service worker installs only a complete set of files of its own build; otherwise the installed version keeps working and the next visit tries again.
+
+A first-time visitor who hits those seconds still sees a blank page until a reload. The live site check may log one failed visit for the same reason.
+
 ### Live site check
 
 `scripts/web-live-check.mjs` (#1527) opens https://cardybara.dev in headless Chrome at 375x812 with a synthetic two-card wallet in a new temporary profile. Overview, Wallet, Credits, Rewards, the assistant, Card library and Settings must render, then Overview again after a reload under the service worker, with no uncaught exception, `console.error` or error-level browser log. It does not sign in, sync, call the assistant or read real data; Chrome can resolve no other host.
