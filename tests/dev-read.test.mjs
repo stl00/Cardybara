@@ -158,6 +158,8 @@ test('in a mock Chrome: Read now reads a signed-in tab, reports, retries a pendi
     const doc='doc',name=o.func?.name;
     if(o.files){calls.files.push(o.files[0]);return [{documentId:doc,result:o.files[0]==='dev-structure-report.js'?{path:'/accounts-home/',rows:[{text:'Balance $#,###.##'}]}:undefined}];}
     if(name==='discoverVisibleCards')calls.probes=(calls.probes||0)+1;
+    // As in discovery.js: without the recipe's page data, Amex, Chase and Citi find no card on any page.
+    if(name==='discoverVisibleCards'&&/^(?:Amex |Chase$|Citi )/.test(o.args[0])&&!o.args[2]?.selectors)return [{documentId:doc,result:{status:'no_data',cards:[]}}];
     if(name==='discoverVisibleCards')return [{documentId:doc,result:read==='needs_login'?{status:'needs_login',cards:[]}:{status:'found',cards:[{tail:'3141',name:'Quokka'}]}}];
     if(name==='boaCards')return [{documentId:doc,result:o.args[0]==='list'?[]:[]}];
     if(name==='capturePage'){if(captureError)return [{documentId:doc,result:{error:captureError}}];const evidence='[C1] Current Balance $1.00';return [{documentId:doc,result:{pageHref:href,aliases:[{id:'C1',cardId:'discovered-boa-3141',currency:'USD'}],blocks:[{id:'B1',text:evidence}],observations:[],links:[],capturedAt:new Date().toISOString()}}];}
@@ -184,6 +186,9 @@ test('in a mock Chrome: Read now reads a signed-in tab, reports, retries a pendi
   assert.equal(await say({type:'dev-schedule-get'}),null,'the old schedule messages are gone');
   tabs=[{id:5,url:href,status:'complete',windowId:1,active:true}];
   const signedIn=await say({type:'dev-read-status'});assert.equal(signedIn.read.skips.BOA,'ready');assert.deepEqual(signedIn.read.readNow,['BOA'],'the popup says which signed-in banks Read now would take');await new Promise(r=>setTimeout(r,60));assert.equal(state()?.run,undefined,'opening the popup never starts a read');
+  // The check passes each bank's page data, as the read does; without it a signed-in Amex, Chase or Citi tab showed "No card found".
+  const own=tabs;tabs=['https://global.americanexpress.com/dashboard','https://secure.chase.com/web/auth/dashboard','https://online.citi.com/US/ag/dashboard'].map((url,i)=>({id:20+i,url,status:'complete',windowId:1}));
+  const skips=(await say({type:'dev-read-status'})).read.skips;assert.deepEqual([skips['Amex US'],skips.Chase,skips['Citi US']],['ready','ready','ready']);tabs=own;
   // Read now: only the popup may start it, and nothing else does.
   for(const sender of [{id:'dev',url:'chrome-extension://dev/index.html'},{id:'dev',url:'http://127.0.0.1:8776/'},{id:'other',url:'chrome-extension://dev/dev-popup.html'}])for(const type of ['dev-read-now','dev-read-status','dev-read-poll'])assert.equal((await say({type},sender))?.ok,false,type+' '+sender.url);
   assert.equal(state()?.run,undefined);

@@ -270,7 +270,7 @@ test('logs carry time, route, tokens and status — never bodies, codes, address
  const id=await clientId(post(ROUTES.chat),g.env,new Date().toISOString().slice(0,10));
  for(const secret of [CODE,IP,id,id.slice(1,13),PROVIDER_KEY,SECRET_TEXT,'synthetic answer','sys'])assert.ok(!all.includes(secret),'log leaks '+secret);
  const first=JSON.parse(g.logs[0]);
- assert.deepEqual(Object.keys(first).sort(),['at','completion_tokens','prompt_tokens','route','status']);
+ assert.deepEqual(Object.keys(first).sort(),['at','completion_tokens','counted','prompt_tokens','route','status']);assert.equal(first.counted,'network');
  assert.equal(first.status,200);assert.equal(first.prompt_tokens,10);assert.equal(first.completion_tokens,5);
  assert.equal(JSON.parse(g.logs[1]).status,200);assert.equal(JSON.parse(g.logs.at(-1)).error,'daily_requests');assert.equal(JSON.parse(g.logs.at(-1)).limit,'client_requests');
  // The Worker source has no other logging call.

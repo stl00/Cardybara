@@ -181,6 +181,18 @@ export async function session(env,token,now,audit){
  return {userId:row.user_id,hash};
 }
 
+/**
+ * The user id of a live session, or null: for counting assistant use only (gateway.js countedClient). Read-only, and it
+ * never throws: no token, a forged or expired one, or an unreadable database all mean "not signed in" there.
+ */
+export async function sessionUser(env,token,now){
+ if(!token||!accountsConfigured(env))return null;
+ try{
+  const row=await one(env.DB,'SELECT user_id, expires_at FROM sessions WHERE token_hash = ?',await sha256(token));
+  return row&&row.expires_at>now?row.user_id:null;
+ }catch{return null;}
+}
+
 const userByEmail=(env,email)=>one(env.DB,'SELECT id, email, verified, password_hash, password_salt, password_iterations FROM users WHERE email = ?',email);
 export const userById=(env,id)=>one(env.DB,'SELECT id, email, verified, password_hash, password_salt, password_iterations FROM users WHERE id = ?',id);
 async function setPassword(env,userId,value){

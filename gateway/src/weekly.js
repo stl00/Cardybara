@@ -14,7 +14,7 @@
 // ^[0-9a-f]{7,40}(-dirty)?$, client channels (extension, web, other), client builds of metrics.js CLIENT_BUILD, switch key
 // names, tool names of the switch rule and model names in ALLOWED_MODELS (an invalid switch shows as `invalid`) reach the body:
 // never a client id, question, answer, card or address. docs/GATEWAY.md ("Weekly report") describes it.
-import {readConfig,withSettings,callLedger,SETTINGS_KEY} from './gateway.js';
+import {readConfig,withSettings,callLedger,SETTINGS_KEY,LIMIT_CODES} from './gateway.js';
 import {readThresholds,itemsByStatus,cloudflareApi,githubApi,bankReadCounts} from './alerts.js';
 import {HEALTH_OUTCOMES} from '../../extension-next/health-core.js';
 import {countItems,itemsCountable,slotSettings} from './plaid.js';
@@ -328,6 +328,16 @@ const tokenPart=(usage,turns,minTurns)=>{
 export const tokensLine=(usage,turns,minTurns=20)=>'Tokens per turn (in / out): '+(!usage?'n/a':`${tokenPart(usage.week,turns?.week,minTurns)}; week before ${tokenPart(usage.before,turns?.before,minTurns)}`);
 const usd=micros=>'$'+(micros/1e6).toFixed(2);
 /**
+ * Use per person over the week (#1585), from the ledger's day summaries, which hold no ids. days: those summaries, or null when
+ * the ledger could not be read. A person stopped on two days counts twice, because a day's ids are not kept to compare.
+ */
+export function clientUseLine(days){
+ if(!days)return 'Use per person: n/a';
+ if(!days.length)return 'Use per person: no day recorded';
+ const sum=f=>days.reduce((a,d)=>a+f(d),0);
+ return `Use per person: ${usd(sum(d=>d.micros))} in all over ${days.length} of 7 days recorded, highest by one person in a day ${usd(Math.max(0,...days.map(d=>d.top[0]||0)))}; people stopped, summed per day: ${Object.keys(LIMIT_CODES).map(l=>`${l} ${n(sum(d=>d.stopped[l]||0))}`).join(', ')}`;
+}
+/**
  * The comment for one week. f: readFigures' result; spend: {micros, budgetMicros, month} (budgetMicros 0 when unset).
  * running: CF_VERSION_METADATA ({id, tag}) of the Worker that runs the report; describeVersion filters both.
  * Only numbers and the strings readFigures already filtered reach it. mailIncluded: the included mails a month (the
@@ -348,6 +358,7 @@ export function reportBody(week,f,spend,running,mailIncluded=3000,plaidItemLimit
  if(f.errorCodes.length)for(const e of f.errorCodes)lines.push(`- ${e.code}: ${n(e.count)}`);else lines.push('- none');
  const perTurn=spend.monthTurns>0?`, ${usd(spend.micros/spend.monthTurns)} per turn over ${n(spend.monthTurns)} month-to-date turns`:', per turn n/a (no month-to-date turns)';
  lines.push('',`Spend (UsageLedger, month to date ${spend.month}): ${usd(spend.micros)} of ${spend.budgetMicros>0?usd(spend.budgetMicros):'no'} budget${perTurn}`);
+ if('clientUse' in f)lines.push('',clientUseLine(f.clientUse));
  lines.push('',`Push sender: ${n(f.push.runs)} runs, ${n(f.push.sent)} sent, ${n(f.push.failed)} failed, ${n(f.push.expired)} expired`);
  const pg=f.purge||{runs:0,rows:{},failedRuns:0,cappedRuns:0};
  lines.push('',`Purge of expired account rows: ${n(pg.runs)} runs, rows deleted ${PURGED_TABLES.map(t=>`${t} ${n(pg.rows[t]||0)}`).join(', ')}; ${n(pg.failedRuns)} runs with a failed table, ${n(pg.cappedRuns)} runs at the per-table cap`);
@@ -418,6 +429,9 @@ export async function runWeeklyReport(env,{fetch=(...a)=>globalThis.fetch(...a),
    if(!Number.isFinite(micros))throw Error('ledger');
    spend={micros,budgetMicros:config.monthlyBudgetMicros>0?config.monthlyBudgetMicros:0,month,monthTurns:figures.monthTurns};
   }catch{say('ledger_unreadable');return {skipped:'ledger_unreadable'};}
+  // Use per person (#1585): read apart; a failure only blanks its line.
+  const date=ms=>new Date(ms).toISOString().slice(0,10);
+  try{figures.clientUse=(await callLedger(env,'days',{today:date(t),from:date(week.start),to:date(week.end)})).days;}catch{say('client_use_unreadable');figures.clientUse=null;}
   // Plaid Items held now (#861): one aggregate count from D1, never a Plaid API call; a failure only blanks that line.
   figures.plaidItems=null;
   // KV settings now: the alert thresholds and the switches (#882), parsed as a request would (parseSwitches against

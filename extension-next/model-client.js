@@ -93,20 +93,30 @@ export async function setModelEnabled(enabled){
  const {default:_,...record}=saved;
  await local().set({[KEY_STORE]:{...record,enabled:!!enabled}});return keyStatus();
 }
+// The wallet's own account session (src/walletSync.js ACCOUNT_SESSION_KEY, in the page's localStorage; the extension's
+// background has none). A model request carries it only so the gateway counts a signed-in user's use by account instead of
+// by network (#1584): the service needs no credential, and answers the same without it. A session that has run out is not sent.
+export const SESSION_STORE='cardybara-account-session-v1';
+function accountHeader(){
+ try{
+  const s=JSON.parse(globalThis.localStorage.getItem(SESSION_STORE));
+  if(!/^cbs_[A-Za-z0-9_-]{43}$/.test(s?.token)||(Number.isFinite(s.expiresAt)&&s.expiresAt*1000<=Date.now()))return {};
+  return {Authorization:'Bearer '+s.token};
+ }catch{return {};}
+}
 async function send(url,{method='POST',body,signal,timeout=45000}){
  if(new URL(url).origin!==GATEWAY_ORIGIN)throw Error('unexpected_model_destination');
  const signals=[AbortSignal.timeout(timeout),signal].filter(Boolean);
  let response;
- // No Authorization header: there is no credential to send.
- try{response=await fetch(withBuild(url),{method,headers:body?{'Content-Type':'application/json'}:{},...(body?{body:JSON.stringify(body)}:{}),credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.any(signals)});}
+ try{response=await fetch(withBuild(url),{method,headers:body?{'Content-Type':'application/json',...accountHeader()}:{},...(body?{body:JSON.stringify(body)}:{}),credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.any(signals)});}
  catch(error){if(signal?.aborted)throw error;throw Error('model_failed');}
  // Error codes only. The gateway's own error codes are a fixed list and are read from its body; anything else
  // becomes model_failed, so gateway or provider text never travels further.
  if(!response.ok)throw Error(await gatewayError(response));
  try{return await response.json();}catch{throw Error('model_failed');}
 }
-// daily_requests / daily_tokens: this network address used its daily share. monthly_budget: the service's own
-// daily or monthly budget is used up.
+// daily_requests / daily_tokens: this account, or this network when signed out, reached its own line for the day.
+// monthly_budget: the account's month, or the service's daily or monthly budget, is used up. The answer's `limit` says which.
 const GATEWAY_ERRORS={daily_requests:'hosted_client_cap',daily_tokens:'hosted_client_cap',monthly_budget:'hosted_over_cap',provider_rate_limited:'model_rate_limited',rate_limited:'model_rate_limited'};
 /** The code the wallet shows for a gateway error code, from a response or a streamed error event. */
 export const hostedError=code=>code==='too_large'?'tool_limit':['answer_not_grounded','tool_limit'].includes(code)?code:Object.hasOwn(GATEWAY_ERRORS,code)?GATEWAY_ERRORS[code]:'model_failed';
@@ -138,7 +148,7 @@ export async function completeJSON({system,user,maxTokens=600,signal}){
  try{const parsed=JSON.parse(message?.content||'');if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error();return parsed;}catch{throw Error('invalid_json');}
 }
 /**
- * The hosted assistant (stl00/Cardybara#210): posts one /v1/chat request (no credential) and returns the
+ * The hosted assistant (stl00/Cardybara#210): posts one /v1/chat request (no credential needed) and returns the
  * response body, a stream of server-sent events (src/cloudProtocol.js). Only the hosted service has this route.
  * Gateway errors become the same codes as for completions; a connection that fails becomes model_failed.
  */
@@ -150,7 +160,7 @@ export async function postAgent(body,{signal,timeout=30000,idle=200000,enteredPo
  // #1034: asks the gateway to have the points tools run here. A query parameter for the same reason as `build`.
  const agent=new URL(target.agent);if(enteredPoints)agent.searchParams.set('points','entered');
  let response;
- try{response=await fetch(withBuild(agent.href),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.any([stall.signal,signal].filter(Boolean))});}
+ try{response=await fetch(withBuild(agent.href),{method:'POST',headers:{'Content-Type':'application/json',...accountHeader()},body:JSON.stringify(body),credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.any([stall.signal,signal].filter(Boolean))});}
  catch(error){clearTimeout(timer);if(signal?.aborted)throw error;throw Error('model_failed');}
  clearTimeout(timer);
  if(!response.ok)throw Error(await gatewayError(response));
