@@ -1,0 +1,21 @@
+{
+  "Amex US": {"page": ["www.americanexpress.com"], "image": ["icm.aexp-static.com"]},
+  "Amex HK": {"page": ["www.americanexpress.com"], "image": ["icm.aexp-static.com"]},
+  "Amex CA": {"page": ["www.americanexpress.com"], "image": ["icm.aexp-static.com"]},
+  "Amex UK": {"page": ["www.americanexpress.com"], "image": ["icm.aexp-static.com"]},
+  "Citi US": {"page": ["www.citi.com"], "image": ["aemapi.citi.com"]},
+  "Capital One": {"page": ["www.capitalone.com"], "image": ["ecm.capitalone.com"]},
+  "Discover": {"page": ["www.discover.com"], "image": ["ecm.capitalone.com"]},
+  "U.S. Bank": {"page": ["www.usbank.com"], "image": ["www.usbank.com"]},
+  "Wells Fargo": {"page": ["creditcards.wellsfargo.com"], "image": ["creditcards.wellsfargo.com"]},
+  "BOA": {"page": ["www.bankofamerica.com"], "image": ["www.bankofamerica.com"]},
+  "HSBC HK": {"page": ["www.hsbc.com.hk"], "image": ["www.hsbc.com.hk"]},
+  "HSBC US": {"page": ["www.us.hsbc.com"], "image": ["www.us.hsbc.com"]},
+  "SC HK": {"page": ["www.sc.com"], "image": ["www.sc.com"]},
+  "Citi HK": {"page": ["www.citibank.com.hk"], "image": ["www.citibank.com.hk"]},
+  "Hang Seng": {"page": ["www.hangseng.com"], "image": ["www.hangseng.com"]},
+  "BOC HK": {"page": ["www.bochk.com"], "image": ["www.bochk.com"]},
+  "Mox": {"page": ["mox.com"], "image": ["mox.com"]},
+  "Bilt": {"page": ["www.bilt.com"], "image": ["img.bilt.com"]},
+  "TD": {"page": ["www.td.com"], "image": ["www.td.com"]}
+}
