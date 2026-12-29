@@ -59,6 +59,21 @@ const normalized=s=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,
 // carries exactly that name, say so and list the names, so the model repeats the call with the one listed name.
 const ambiguousCardName=(args,selected)=>args.cardName&&selected.length>1&&!selected.some(c=>normalized(c.name)===normalized(args.cardName))
  ?{ambiguousCardName:{named:args.cardName,matchedCards:selected.map(c=>c.name),note:'This cardName matches more than one held card, so the results cover all of them. If the user means one card, call find_benefits again with that card\'s full name copied exactly as list_cards shows it.'}}:{};
+// #1330: the live model filters find_benefits by programme alone (Hilton) and drops the card it was asked about. When the
+// question names exactly one held card (by name, narrowed by a region word), code adds the missing cardName and region.
+const REGION_WORDS={HK:/hong\s*kong|hongkong|\bhk\b|香港|港卡/i,CA:/canad|\bca\b|加拿大/i,US:/\bus\b|\busa\b|united\s*states|美国|美國|美卡/i};
+const bareName=s=>normalized(String(s||'').replace(/^the\s+/i,''));
+export function completeBenefitScope(args,question,cards){
+ if(!args||!args.programme||args.cardName&&args.region||typeof question!=='string')return args;
+ const q=normalized(question);
+ let hits=heldCards(cards).filter(c=>[c.name,c.pageName,matchCardProduct(c).product?.name].some(n=>{const b=bareName(n);return b.length>=4&&q.includes(b);}));
+ if(args.region)hits=hits.filter(c=>c.region===args.region);
+ if(hits.length>1){const said=Object.entries(REGION_WORDS).filter(([,re])=>re.test(question)).map(([r])=>r);if(said.length===1)hits=hits.filter(c=>c.region===said[0]);}
+ // Cards that share a product name differ only by region, so one name with one region is a single card.
+ if(hits.length!==1)return args;
+ const card=hits[0];
+ return {...args,...(args.cardName?{}:{cardName:card.name}),...(args.region?{}:{region:card.region})};
+}
 const selectedCards=(cards,args)=>cards.filter(c=>(!args.cardName||[c.name,c.pageName,matchCardProduct(c).product?.name].some(n=>n&&normalized(n).includes(normalized(args.cardName))))&&(!args.region||c.region===args.region));
 const programmeName=id=>knowledgeEntities.programmes.find(p=>p.id===id)?.name||null;
 // Text in the reader's language when the rule has it; the official original always rides along, with its quotes,

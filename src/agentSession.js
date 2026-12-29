@@ -1,4 +1,4 @@
-import {runWalletToolAsync,validateToolCall} from './walletAgent.js';
+import {runWalletToolAsync,validateToolCall,completeBenefitScope} from './walletAgent.js';
 import {heldCards,closedCards} from './heldCards.js';
 import {prepareAgentContext,statedPointValues,unclearPriceBasis,basisRequest} from './agentContext.js';
 import {validateState,reduceToolResult,diffState,endTurn,keepHeldTopics} from './conversationState.js';
@@ -83,6 +83,13 @@ export async function runAgentTurn({history,question,context,request,memory={},o
    const raw=JSON.parse(call.function.arguments||'{}');if(!raw.pointValues)return call;
    const kept=statedPointValues(raw.pointValues,question,state.lastPurchase?.pointValues),{pointValues,...rest}=raw;
    return {...call,function:{...call.function,arguments:JSON.stringify(kept?{...rest,pointValues:kept}:rest)}};
+  })};
+  // #1330: a programme filter that dropped the card the question names gets that card's region and name before the tool runs.
+  message={...message,tool_calls:message.tool_calls.map(call=>{
+   if(call.function.name!=='find_benefits')return call;
+   let raw;try{raw=JSON.parse(call.function.arguments||'{}');}catch{return call;}
+   const done=completeBenefitScope(raw,question,context.cards);
+   return done===raw?call:{...call,function:{...call.function,arguments:JSON.stringify(done)}};
   })};
   const remote=remoteTools?message.tool_calls.filter(call=>remoteTools.has(call.function.name)):[];
   // The extension runs these and posts back only their results; the state it needs for them is the remembered trip.

@@ -59,3 +59,27 @@ test('a named programme is added to region and cardName, never used instead of t
  const tool=agentTools.find(t=>t.function.name==='find_benefits');
  assert.match(tool.function.parameters.properties.programme.description,/never replaces region and cardName/);
 });
+
+// #1330 code guard: a programme-only find_benefits call gets the held card's region and name when the question names one card.
+import {completeBenefitScope} from '../src/walletAgent.js';
+test('a programme-only find_benefits call is completed with the card the question names',()=>{
+ const w=caseWallet({expectTool:'find_benefits'}),cards=w.cards;
+ const q='How do I register my Hong Kong Platinum Card for Hilton status?';
+ const got=completeBenefitScope({programme:'Hilton',query:'Hilton status'},q,cards);
+ assert.equal(got.region,'HK');assert.equal(got.cardName,'The Platinum Card');
+ const keep=completeBenefitScope({programme:'Hilton',query:'x',region:'CA',cardName:'Other'},q,cards);
+ assert.equal(keep.cardName,'Other');assert.equal(keep.region,'CA');
+ assert.deepEqual(completeBenefitScope({query:'Hilton'},q,cards),{query:'Hilton'});
+ assert.deepEqual(completeBenefitScope({programme:'Hilton',query:'x'},'How do I get Hilton status?',cards),{programme:'Hilton',query:'x'});
+});
+
+import {runAgentTurn} from '../src/agentSession.js';
+test('the turn runs and records find_benefits with the completed region and cardName',async()=>{
+ const w=caseWallet({expectTool:'find_benefits'});let n=0;
+ const request=async()=>({message:n++===0
+  ?{role:'assistant',content:'',tool_calls:[{id:'c1',type:'function',function:{name:'find_benefits',arguments:JSON.stringify({query:'Hilton status registration',programme:'Hilton'})}}]}
+  :{role:'assistant',content:'Register through the issuer page.'}});
+ const r=await runAgentTurn({history:[],question:'How do I register my Hong Kong Platinum Card for Hilton status?',context:w,request}).catch(e=>e);
+ const sent=(r.messages||[]).flatMap(m=>m.tool_calls||[]).map(t=>JSON.parse(t.function.arguments));
+ assert.equal(sent[0]?.region,'HK');assert.equal(sent[0]?.cardName,'The Platinum Card');
+});
