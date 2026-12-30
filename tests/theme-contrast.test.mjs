@@ -1,10 +1,12 @@
 // The brown theme (src/theme.js): text stays readable on every surface it sits on, light and dark, and no blue is left.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {readFileSync, readdirSync} from 'node:fs';
 import {theme} from 'antd';
 import {LIGHT_THEME, DARK_THEME} from '../src/theme.js';
 import {THEME} from '../scripts/web-build.mjs';
+import {linkPage} from '../gateway/src/plaidPage.js';
 
 const parse = c => /^#\w{3}$/.test(c) ? parse('#' + [...c.slice(1)].map(x => x + x).join('')) : c.startsWith('#') ? [...[1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), 1] : (n => [n[0], n[1], n[2], n[3] ?? 1])(c.match(/[\d.]+/g).map(Number));
 const over = (top, under) => { const [r, g, b, a] = parse(top), u = parse(under); return [r, g, b].map((v, i) => v * a + u[i] * (1 - a)); };
@@ -51,4 +53,26 @@ test('the browser chrome uses the theme, and no default blue is left in the app'
   assert.equal(THEME.dark, DARK_THEME.token.colorBgContainer);
   for (const file of ['index.html', 'src/style.css', 'src/theme.js', 'src/i18n.jsx', 'web/shell.js', 'scripts/web-build.mjs'])
     assert.doesNotMatch(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), /#(1677ff|65a9f3|1668dc|4096ff|0958d9)/i, file);
+});
+
+// The gateway serves the Plaid Link page itself, without antd, so its colours are written out there.
+test('the Plaid Link page has the colours of the wallet and stays readable', async () => {
+  const html = await linkPage().text(), [light, dark] = [...html.matchAll(/:root\{([^}]*--bg:[^}]*)\}/g)].map(m => Object.fromEntries([...m[1].matchAll(/--([\w-]+):([^;]+)/g)].map(x => [x[1], x[2].trim()])));
+  for (const [name, v, config] of [['light', light, LIGHT_THEME], ['dark', {...light, ...dark}, DARK_THEME]]) {
+    const t = theme.getDesignToken(config), hex = c => c.toLowerCase().replace(/^#(\w)(\w)(\w)$/, '#$1$1$2$2$3$3');
+    for (const [key, token] of Object.entries({bg: 'colorBgLayout', card: 'colorBgContainer', line: 'colorBorderSecondary', accent: 'colorPrimary', 'accent-hover': 'colorPrimaryHover', tint: 'colorPrimaryBg', 'err-bg': 'colorErrorBg', 'err-line': 'colorErrorBorder'}))
+      assert.equal(hex(v[key]), hex(t[token]), `${name} --${key} is ${token}`);
+    for (const [text, under] of [['fg', 'card'], ['muted', 'card'], ['muted', 'bg'], ['muted', 'info-bg'], ['accent', 'card'], ['accent', 'tint'], ['on-accent', 'accent'], ['on-accent', 'accent-hover'], ['ok', 'ok-bg'], ['err', 'err-bg'], ['fg', 'info-bg']])
+      assert.ok(contrast(v[text], v[under]) >= 4.5, `${name} ${text} on ${under}: ${contrast(v[text], v[under]).toFixed(2)}`);
+  }
+});
+
+// A rebrand that stops at the wallet leaves the other pages behind, as #1513 and #1580 did. A page may keep the old blue only
+// by being named here (the ones left: #1612); docs/UI.md, "Brand surfaces", lists every surface to go through.
+test('the old blue is left only where it is known', () => {
+  const root = new URL('../', import.meta.url), logo = /<rect x="3" y="17"[^>]*>|<path d="M3 31h61"[^>]*>/g;
+  const files = execFileSync('git', ['ls-files', 'gateway', 'src', 'web', 'site', 'extension-next', 'index.html'], {cwd: root, encoding: 'utf8'}).split('\n').filter(f => /\.(m?js|jsx|css|html|svg)$/.test(f));
+  assert.ok(files.length > 50);
+  const left = files.filter(f => /#(1677ff|65a9f3|1668dc|4096ff|0958d9|3c89ff)/i.test(readFileSync(new URL(f, root), 'utf8').replace(logo, '')));
+  assert.deepEqual(left, ['extension-next/popup.css', 'site/index.html', 'site/share/templates/share.css']);
 });
