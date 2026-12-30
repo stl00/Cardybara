@@ -1,7 +1,6 @@
 // Shows the on-page reading guide (extension-next/guide.js) over a synthetic sign-in page in headless Chrome: no extension
 // install, no bank. Run: node scripts/guide-layout.mjs [--shots <dir>]  (prints one JSON line per scenario)
 import {spawn} from 'node:child_process';
-import {once} from 'node:events';
 import {createServer} from 'node:http';
 import {mkdtemp,readFile,writeFile,mkdir,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -9,6 +8,7 @@ import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {findChrome} from './dev-collector/chrome-launcher.mjs';
 import {cdpPipe} from './popup-layout.mjs';
+import {CHROME_GROUP, stopChrome} from './stop-chrome.mjs';
 
 const STATES={signin:{status:'needs_login',login:200},confirm:{status:'needs_confirmation'},reading:{status:'capturing',cards:5},done:{status:'updated',received:5,cards:5},partial:{status:'partial'},notfound:{status:'no_data'},moved:{status:'navigation_changed'},slow:{status:'timeout'}};
 export const SCENARIOS=[];
@@ -37,7 +37,7 @@ export async function measure({shots,only}={}){
  let child;const results=[],server=createServer((req,res)=>{const at=req.url.match(/^\/s(\d+)$/);if(req.url==='/guide.js')res.writeHead(200,{'content-type':'text/javascript'}).end(guide);else if(at)res.writeHead(200,{'content-type':'text/html'}).end(page(list[at[1]]));else res.writeHead(404).end();});
  try{
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;
-  child=spawn(await findChrome(),['--user-data-dir='+join(work,'profile'),'--remote-debugging-pipe','--headless=new','--no-first-run','--no-default-browser-check','--hide-scrollbars',...(process.platform==='linux'?['--no-sandbox']:[]),'about:blank'],{stdio:['ignore','ignore','ignore','pipe','pipe']});
+  child=spawn(await findChrome(),['--user-data-dir='+join(work,'profile'),'--remote-debugging-pipe','--headless=new','--no-first-run','--no-default-browser-check','--hide-scrollbars',...(process.platform==='linux'?['--no-sandbox']:[]),'about:blank'],{...CHROME_GROUP,stdio:['ignore','ignore','ignore','pipe','pipe']});
   const send=cdpPipe(child),{targetId}=await send('Target.createTarget',{url:'about:blank'}),{sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
   await send('Page.enable',{},sessionId);await send('Runtime.enable',{},sessionId);if(shots)await mkdir(shots,{recursive:true});
   for(const [i,s] of list.entries()){
@@ -60,7 +60,7 @@ export async function measure({shots,only}={}){
    if(shots){await wait(700);const {data}=await send('Page.captureScreenshot',{format:'png'},sessionId);await writeFile(join(shots,s.name.replaceAll(' ','-')+'.png'),Buffer.from(data,'base64'));}
   }
  }finally{
-  if(child&&child.exitCode===null&&child.signalCode===null){const exited=once(child,'exit').catch(()=>{});child.kill();await Promise.race([exited,wait(5000)]);}
+  await stopChrome(child);
   server.close();await rm(work,{recursive:true,force:true,maxRetries:5,retryDelay:200});
  }
  return results;
