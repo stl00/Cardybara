@@ -19,4 +19,5 @@ Not run / still unknown:
 
 - [ ] UI strings added in zh-CN, zh-TW and en
 - [ ] No real amounts, card numbers, screenshots, wallet data, keys or personal paths in the diff, description or test fixtures
+- [ ] Every known gap left by this change has an open issue, named here (or: none)
 - [ ] Bank access remains read-only, except adding a card-linked offer the user chose

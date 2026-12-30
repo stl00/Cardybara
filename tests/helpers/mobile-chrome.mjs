@@ -1,13 +1,13 @@
 // A small Chrome DevTools driver for the phone-width tests: dist/web served from loopback in headless Chrome at
 // 375x812 (mobile emulation), synthetic state only, no bank and no network beyond 127.0.0.1.
 import {spawn} from 'node:child_process';
-import {once} from 'node:events';
 import {mkdtemp, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {WEB_DIR, serve, errorCollector} from '../../scripts/web-chrome.mjs';
 import {findChrome, SANDBOX_SAFE_ARGS} from '../../scripts/dev-collector/chrome-launcher.mjs';
 import {holdFileSlot} from './chrome-slot.mjs';
+import {CHROME_GROUP, stopChrome} from '../../scripts/stop-chrome.mjs';
 
 export {WEB_DIR};
 export const PHONE = {width: 375, height: 812};
@@ -112,7 +112,7 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
     if (!external && !extension) server = await serve(dir);
     let origin = external || (server ? `http://127.0.0.1:${server.address().port}` : '');
     const extensionArgs = extension || connector ? ['--enable-unsafe-extension-debugging', '--disable-sync', '--disable-component-update'] : [];
-    child = spawn(await findChrome(), ['--user-data-dir=' + join(work, 'profile'), '--remote-debugging-pipe', '--headless=new', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--force-color-profile=srgb', ...extensionArgs, ...SANDBOX_SAFE_ARGS, ...args, 'about:blank'], {stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
+    child = spawn(await findChrome(), ['--user-data-dir=' + join(work, 'profile'), '--remote-debugging-pipe', '--headless=new', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--force-color-profile=srgb', ...extensionArgs, ...SANDBOX_SAFE_ARGS, ...args, 'about:blank'], {...CHROME_GROUP, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
     const send = cdpPipe(child);
     if (extension) origin = 'chrome-extension://' + (await send('Extensions.loadUnpacked', {path: extension})).id;
     const connectorId = connector ? (await send('Extensions.loadUnpacked', {path: connector})).id : null;
@@ -228,7 +228,7 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
     };
     return await fn(ctl);
   } finally {
-    if (child && child.exitCode === null && child.signalCode === null) { const exited = once(child, 'exit').catch(() => {}); child.kill(); await Promise.race([exited, wait(5000)]); }
+    await stopChrome(child);
     server?.closeAllConnections?.();
     server?.close();
     await rm(work, {recursive: true, force: true, maxRetries: 5, retryDelay: 200});
