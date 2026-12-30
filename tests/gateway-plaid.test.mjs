@@ -475,6 +475,14 @@ test('metrics: an unknown Plaid error code is written as other; a throwing bindi
  assert.equal((await t.call('GET',ROUTES.plaidCards,undefined,{token})).status,200);
 });
 
+// The Worker inlines the logo, so a redrawn public/cardybara.svg must reach the Link page too.
+test('the Link page shows the current logo',async()=>{
+ const drawing=svg=>svg.trim().replace(/^<svg[^>]*>/,'').replace(/<title>[^<]*<\/title>/,'').replace(/<\/svg>$/,'');
+ const {linkPage}=await import('../gateway/src/plaidPage.js');
+ const mark=/<svg class="mark"[^>]*>[\s\S]*?<\/svg>/.exec(await linkPage().text())[0];
+ assert.equal(drawing(mark),drawing(readFileSync(new URL('../public/cardybara.svg',import.meta.url),'utf8')));
+});
+
 // #862: the Link page run in a stub browser. `search` is the page URL's query, `stored` the localStorage value (or null).
 async function runLinkPage({search='',hash='',stored=null,language='en-US',complete='linked',origins=[]}={}){
  const vm=await import('node:vm');
