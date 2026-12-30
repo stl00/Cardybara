@@ -24,7 +24,7 @@ Look things up instead of guessing: `npx -y @ant-design/cli design.md` (design l
 - Brown is for the main action, the selection and links. Red is only for overdue and errors. Orange stays on the capybara.
 
 ## Words
-- The browser add-on that reads bank pages is 插件 (zh-CN and zh-TW) and "Chrome extension" in English, "extension" after the first mention. Users never read 连接器, 連接器, 連結器 or "connector"; code names, file names, message types and developer docs keep them. **(tested: `tests/plugin-wording.test.mjs`)**
+- The browser add-on that reads bank pages is 插件 (zh-CN and zh-TW) and "Chrome extension" in English, "extension" after the first mention. Users never read 连接器, 連接器, 連結器, "connector", 扩展 or 擴充功能 (扩展程序 only where it quotes Chrome's own page or button); code names, file names, message types and developer docs keep them. **(tested: `tests/plugin-wording.test.mjs`)**
 - Where Plaid and the extension appear together, each is called by its own name.
 
 ## Shapes and space

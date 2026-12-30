@@ -53,7 +53,7 @@ test('on an extension page the platform is the extension one and keeps its calls
  });
 });
 
-const NO_BANK=/连接银行|连接第一家银行|刷新全部银行|刷新银行|刷新所属银行|管理银行|银行连接|开始使用 Cardybara|安装扩展|下载 Cardybara/;
+const NO_BANK=/连接银行|连接第一家银行|刷新全部银行|刷新银行|刷新所属银行|管理银行|银行连接|开始使用 Cardybara|安装扩展|安装插件|下载 Cardybara/;
 const rendering={};
 async function render(initial,key='web'){
  rendering[key]??=await bundle(`import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';import {I18nProvider} from './src/i18n.jsx';import {CostProvider} from './src/CostTrackingUI';import {PersonalProvider} from './src/PersonalWallet.jsx';import {Dashboard} from './src/main.jsx';

@@ -36,7 +36,7 @@ test('the site no longer says it was tested on desktop Chrome only',()=>{
 });
 
 test('the beta section says which channel to pick in both languages and keeps the extension steps',()=>{
-  assert.match(beta,/<span class="zh">[^<]*<b>怎么选：<\/b>[^<]*手机[^<]*网页版[^<]*扩展/);
+  assert.match(beta,/<span class="zh">[^<]*<b>怎么选：<\/b>[^<]*手机[^<]*网页版[^<]*插件/);
   assert.match(beta,/<span class="en">[^<]*<b>Which to pick:<\/b>[^<]*phone[^<]*web wallet[^<]*extension/);
   assert.match(beta,/chrome:\/\/extensions/);
   assert.match(beta,/Plaid/);
