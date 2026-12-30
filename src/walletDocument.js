@@ -1,11 +1,12 @@
 import {rematchCards,rematchRemovals} from './manualBanks.js';
 import {WALLET_CARDS_KEY,WALLET_REMOVED_KEY,mergeWalletCards,liftRemoval} from './walletRegistry.js';
+import {joinCards} from './cardMerge.js';
 import {CARD_EDITS_KEY,readCardEdits,mergeCardEdits} from './cardEdits.js';
 import {CARD_PRODUCT_KEY,readCardProductChoices,mergeCardProductChoices} from './cardProductChoice.js';
 import {PAYMENT_MARKS_KEY,readPaymentMarks,mergePaymentMarks} from './paymentStates.js';
 import {POINT_VALUES_KEY,readPointValueOverrides,storedPointValues,mergePointValues} from './pointValues.js';
 import {REMINDER_SETTINGS_KEY,readSettings,normalizeSettings} from './reminders.js';
-import {MERGE_DECLINED_KEY,MERGE_STATE_KEY,readDeclined,mergeDeclinedPairs} from './cardMergeFlow.js';
+import {MERGE_DECLINED_KEY,MERGE_STATE_KEY,readDeclined,mergeDeclinedPairs} from './cardMergePairs.js';
 import {validateCostBackup} from './costStore.js';
 import {LIVE_KEY} from './live.js';
 import {FORBIDDEN_KEYS} from '../gateway/src/walletSchema.js';
@@ -240,9 +241,9 @@ export async function writeWalletDocument(raw,{storage,importBenefitEvents,impor
  validateCostBackup(doc.costLedger);
  const declined=mergeDeclinedPairs(readDeclined(storage),doc.cardMerges);
  const links=mergePlaidLinks(readPlaidLinks(storage),doc.plaidLinks);
- const registry=mergeWalletCards({cards:parse(storage,WALLET_CARDS_KEY,[]),connections:[]},doc.walletCards.cards).cards;
  const edits=mergeCardEdits(readCardEdits(storage),doc.cardEdits);
  const choices=mergeCardProductChoices(readCardProductChoices(storage),doc.cardProducts);
+ const {registry}=joinCards(parse(storage,WALLET_CARDS_KEY,[]),doc.walletCards.cards,{choices,declined});
  const marks=mergePaymentMarks(readPaymentMarks(storage),doc.paymentMarks);
  const values=mergePointValues(readPointValueOverrides(storage),doc.pointValues);
  // A backup without this section (an older export) must leave this device's reminders alone.

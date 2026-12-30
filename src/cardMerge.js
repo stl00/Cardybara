@@ -1,34 +1,34 @@
-import {matchCardProduct} from './productCatalog.js';
+import {isBankPage,isDeclined,cardMatcher,productOf,sameDigits} from './sameCard.js';
+import {mergeWalletCards} from './walletRegistry.js';
+export {productOf};
 // A bank-read card and a manual card of the same product are one card (stl00/Cardybara#417). The bank's readings
 // (balance, statement, minimum, due date) stay with the bank-read card; what the user set by hand is moved onto it:
 // fee date, bill typed in, display name, hidden flag, product choice, and every cost and benefit record that names
 // the manual card's id. Pure functions: callers store the result and keep the undo record for one sync cycle.
-const sameTail=(a,b)=>typeof a==='string'&&a&&a===b;
-/** The product a card is, by the user's choice or by recognition; null when neither names exactly one. */
-export function productOf(card,choices=[]){
- const picked=choices.find(c=>c.cardId===card.id)?.productId;
- if(picked)return picked;
- const m=matchCardProduct({...card,productId:undefined});
- return m.status==='matched'?m.product.id:null;
-}
 const manualTail=c=>c.tail||'';
 const bankTail=c=>c.tail||c.detected?.tail||'';
 /**
- * Pairs each bank-read card with a manual card. Rules: same bank, same recognised product, and the same last digits.
+ * Pairs each bank-read card with a manual card. Rules: same bank, same recognised product, and the same last digits
+ * (sameCard.js: a four-digit manual card is the bank page's five-digit one, #1614). With four digits against five, one
+ * side's product may be unknown: the connector reads into the card the page names, so the manual card must join it. If
+ * both products are known and differ, the pair is `ambiguous` with `differs`. A better pair for either card wins.
  * A manual card always has digits (`newWalletCard` requires 4-5, stl00/Cardybara#460), so a card without them never
  * matches. A pair the user undid (`declined`) is never offered again. A bank card with one candidate merges; with
  * several (stored data that holds two manual cards of one bank and digits, such as an older backup) it is
  * `ambiguous` and the caller asks once. A manual card claimed by two bank cards is ambiguous for both. Nothing is guessed.
  */
 export function planCardMerges({manual,bank,choices=[],declined=[]}){
- const isDeclined=(m,b)=>declined.some(d=>d.manualId===m.id&&d.bankId===b.id);
- const candidates=new Map();
- for(const b of bank){
-  const product=productOf(b);
-  if(!product)continue;
-  const list=manual.filter(m=>m.identitySource!=='bank-page'&&m.id!==b.id&&m.bank===b.bank&&productOf(m,choices)===product
-   &&sameTail(manualTail(m),bankTail(b))&&!isDeclined(m,b));
-  if(list.length)candidates.set(b.id,list);
+ const SAME=0,UNKNOWN=1,DIFFERS=2,pairs=[];
+ for(const b of bank)for(const m of manual){
+  if(isBankPage(m)||m.id===b.id||m.bank!==b.bank||!sameDigits(manualTail(m),bankTail(b))||isDeclined(m,b,declined))continue;
+  const pm=productOf(m,choices),pb=productOf(b,choices);
+  if(pm&&pm===pb)pairs.push({m,b,rank:SAME});
+  else if(manualTail(m)!==bankTail(b))pairs.push({m,b,rank:pm&&pb?DIFFERS:UNKNOWN});
+ }
+ const candidates=new Map(),settled=new Set(),differs=[];
+ for(const rank of [SAME,UNKNOWN,DIFFERS]){
+  const left=pairs.filter(p=>p.rank===rank&&!settled.has(p.m.id)&&!settled.has(p.b.id));
+  for(const {m,b} of left){settled.add(m.id);settled.add(b.id);if(rank===DIFFERS)differs.push({m,b});else candidates.set(b.id,[...(candidates.get(b.id)||[]),m]);}
  }
  const claims=new Map();
  for(const list of candidates.values())for(const m of list)claims.set(m.id,(claims.get(m.id)||0)+1);
@@ -37,7 +37,22 @@ export function planCardMerges({manual,bank,choices=[],declined=[]}){
   if(list.length===1&&claims.get(list[0].id)===1)merges.push({manualId:list[0].id,bankId});
   else ambiguous.push({bankId,manualIds:list.map(m=>m.id)});
  }
+ for(const bankId of new Set(differs.map(p=>p.b.id)))ambiguous.push({bankId,manualIds:differs.filter(p=>p.b.id===bankId).map(p=>p.m.id),differs:true});
  return {merges,ambiguous};
+}
+/**
+ * Adds `cards` (found by the connector, or from a backup) to the registry. `shown` is one row per card. `registry` is
+ * what to store: it also holds a new row whose card is already there when the merge flow will fold the two or ask about
+ * them, so the records of the row that goes move to the one that stays. Any other second row is left out, because sync
+ * would only remove it again (#1614).
+ */
+export function joinCards(registry,cards,opts={}){
+ const shown=mergeWalletCards({cards:registry},cards,opts).cards,same=cardMatcher([...shown,...cards],opts);
+ const left=cards.filter(c=>!shown.some(s=>s.id===c.id||(isBankPage(s)===isBankPage(c)&&same(s,c)))).flatMap(c=>mergeWalletCards({cards:[]},[c]).cards);
+ if(!left.length)return {shown,registry:shown};
+ const all=[...shown,...left],plan=planCardMerges({manual:all.filter(c=>!isBankPage(c)),bank:all.filter(isBankPage),...opts});
+ const paired=new Set([...plan.merges.flatMap(m=>[m.manualId,m.bankId]),...plan.ambiguous.flatMap(a=>[a.bankId,...a.manualIds])]);
+ return {shown,registry:[...shown,...left.filter(c=>paired.has(c.id))].slice(0,40)};
 }
 /** Moves the first element of a JSON-array key ([cardId, ...]) from one card id to another; other keys are unchanged. */
 export function remapKey(key,from,to){

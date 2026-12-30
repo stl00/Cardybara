@@ -4,7 +4,7 @@
 // Nothing here touches a browser API, and nothing in the Worker may import it when the script starts: it loads the card
 // catalogue and the knowledge (docs/GATEWAY.md, "Startup and plan").
 import {migrateWalletDocument} from './walletDocument.js';
-import {mergeWalletCards,withoutRemoved} from './walletRegistry.js';
+import {mergeWalletCards,withFoldedRows,withoutRemoved} from './walletRegistry.js';
 import {CARD_EDITS_KEY,readCardEdits,applyCardEdits} from './cardEdits.js';
 import {CARD_PRODUCT_KEY,readCardProductChoices,applyCardProductChoices} from './cardProductChoice.js';
 import {POINT_VALUES_KEY,readPointValueOverrides} from './pointValues.js';
@@ -31,7 +31,8 @@ const stored=(key,value)=>({getItem:k=>k===key?JSON.stringify(value):null});
 export function walletToolContext(raw,{day,language='zh-CN'}={}){
  if(!isRealDate(day))throw Error('invalid_day');
  const doc=migrateWalletDocument(raw),{cards:registry,removed}=doc.walletCards;
- const base=mergeWalletCards(withoutRemoved({...doc,cards:Array.isArray(doc.cards)?doc.cards:[]},removed),registry);
+ const opts={choices:doc.cardProducts.choices,declined:doc.cardMerges.declined};
+ const base=mergeWalletCards(withFoldedRows(withoutRemoved({...doc,cards:Array.isArray(doc.cards)?doc.cards:[]},removed,registry),registry,opts),registry,opts);
  const read=applyManualBalances(applyRewardReadings(base,doc.rewardReadings),doc.manualBalances);
  const shown=walletAsShown(read,{edits:readCardEdits(stored(CARD_EDITS_KEY,doc.cardEdits.edits)),choices:readCardProductChoices(stored(CARD_PRODUCT_KEY,doc.cardProducts.choices)),language});
  return {

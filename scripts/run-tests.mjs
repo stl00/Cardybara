@@ -33,6 +33,7 @@ export const SEPARATE = {
   'tests/readings-phone.test.mjs': 'test:web',
   'tests/offers-view.test.mjs': 'test:web',
   'tests/card-merge-phone.test.mjs': 'test:web',
+  'tests/same-card-page.test.mjs': 'test:web',
   'tests/friction-phone.test.mjs': 'test:web',
   'tests/push-after-sync-phone.test.mjs': 'test:web',
   'tests/web-update.test.mjs': 'test:web',

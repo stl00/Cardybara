@@ -1,6 +1,6 @@
 // #1057: a card typed in by hand on the phone and the same card the desktop read are one card after one sync.
-// The sync merge (walletSync dedupeRegistry) already folds them into one card, keeping the hand-typed row and
-// the desktop's readings, and keeps a declined pair as two cards. This locks that in. Two fresh phone-width
+// The sync merge (walletSync settleRegistry) folds them into one card as the page's own card merge does (#1614): the
+// bank-read row stays with the desktop's readings, and what was typed by hand moves onto it, and keeps a declined pair as two cards. This locks that in. Two fresh phone-width
 // profiles (the #452 / readings-phone harness) in real headless Chrome against the gateway's own account code.
 // Profile A is the desktop: a bank-read card with readings. Profile B is the phone: the same bank, product and digits
 // typed in by hand, with a display name and a fee date set by hand. Synthetic data only.
@@ -130,8 +130,8 @@ test('phone: a hand-typed card and the desktop bank-read card of the same digits
   const r = await scenario({desktop: {cards: [BANK_CARD], live: READINGS}, phone: {cards: [MANUAL], edits: PHONE_EDITS}});
   assert.equal(r.cards.length, 1, 'one card: ' + JSON.stringify(r.cards));
   assert.ok(r.cards[0].includes('Phone Name'), 'the name set by hand on the phone: ' + r.cards[0]);
-  assert.deepEqual(r.registry, ['manual-1'], 'sync keeps the hand-typed card (dedupeRegistry) and the bank-read copy is folded into it');
-  assert.deepEqual(r.edits.find(e => e.cardId === 'manual-1')?.feeDate, {month: 3, day: 15}, 'the fee date set on the phone stays');
+  assert.deepEqual(r.registry, ['bank-1'], 'sync keeps the same row as the card merge, and the hand-typed one is folded into it');
+  assert.deepEqual(r.edits.find(e => e.cardId === 'bank-1')?.feeDate, {month: 3, day: 15}, 'the fee date set on the phone stays');
   assert.ok(r.balance.includes('250.50'), "the desktop's reading shows: " + r.balance);
   assert.deepEqual(r.errors, []);
 });
@@ -139,7 +139,6 @@ test('phone: a hand-typed card and the desktop bank-read card of the same digits
 test('phone: a pair declined on the desktop is not merged on the phone after sync', {timeout: 150000, skip}, async () => {
   const declined = [{manualId: 'manual-1', bankId: 'bank-1'}];
   const r = await scenario({desktop: {cards: [BANK_CARD, MANUAL], live: READINGS, declined}, phone: {}});
-  // The page shows one row for two cards of the same digits, so the stored registry is what tells a merge apart.
   assert.deepEqual([...r.registry].sort(), ['bank-1', 'manual-1']);
   assert.deepEqual(r.errors, []);
 });
