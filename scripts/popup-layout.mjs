@@ -2,13 +2,13 @@
 // Chrome caps a popup at 800×600 and scrolls the whole window past that, so every scenario here must fit.
 // Run: node scripts/popup-layout.mjs [--shots <dir>]  (prints one JSON line per scenario)
 import {spawn} from 'node:child_process';
-import {once} from 'node:events';
 import {createServer} from 'node:http';
 import {mkdtemp,readFile,writeFile,mkdir,rm,cp} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,extname,dirname,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {findChrome} from './dev-collector/chrome-launcher.mjs';
+import {CHROME_GROUP, stopChrome} from './stop-chrome.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 export const POPUP_MAX={width:800,height:600};
@@ -76,7 +76,7 @@ export async function measure({shots}={}){
  let server,child;const results=[];
  try{
   await stage(site);server=await serve(site);const port=server.address().port;
-  child=spawn(await findChrome(),['--user-data-dir='+join(work,'profile'),'--remote-debugging-pipe','--headless=new','--no-first-run','--no-default-browser-check','--hide-scrollbars','--force-color-profile=srgb',...(process.platform==='linux'?['--no-sandbox']:[]),'about:blank'],{stdio:['ignore','ignore','ignore','pipe','pipe']});
+  child=spawn(await findChrome(),['--user-data-dir='+join(work,'profile'),'--remote-debugging-pipe','--headless=new','--no-first-run','--no-default-browser-check','--hide-scrollbars','--force-color-profile=srgb',...(process.platform==='linux'?['--no-sandbox']:[]),'about:blank'],{...CHROME_GROUP,stdio:['ignore','ignore','ignore','pipe','pipe']});
   const send=cdpPipe(child);
   const {targetId}=await send('Target.createTarget',{url:'about:blank'});
   const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
@@ -103,7 +103,7 @@ export async function measure({shots}={}){
    }
   }
  }finally{
-  if(child&&child.exitCode===null&&child.signalCode===null){const exited=once(child,'exit').catch(()=>{});child.kill();await Promise.race([exited,wait(5000)]);}
+  await stopChrome(child);
   server?.close();await rm(work,{recursive:true,force:true,maxRetries:5,retryDelay:200});
  }
  return results;
