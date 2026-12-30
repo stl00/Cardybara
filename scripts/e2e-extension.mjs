@@ -75,6 +75,7 @@ import {connectorId,idFromKey} from './connector-id.mjs';
 import {APP_HOST,NO_HANDOVER,NOT_CONFIRMED,OLD_INSTALL_GONE,checkAfterReplacement,handOver,hasHandover,pwaHandler} from './e2e-handover.mjs';
 import {localGateway} from '../gateway/src/local.mjs';
 import {providerResponse} from '../tests/helpers/agent-target.mjs';
+import {CHROME_GROUP,stopChrome} from './stop-chrome.mjs';
 
 const root=fileURLToPath(new URL('..',import.meta.url));
 let STEP_MS=Number(process.env.CARDYBARA_E2E_STEP_MS||30000);
@@ -290,7 +291,7 @@ async function launch(profile,bank){
   `--host-rules=MAP ${BANK_HOST} 127.0.0.1:${bank.port}, MAP ${MODEL_HOST} 127.0.0.1:${bank.port}, MAP ${GATEWAY_HOST} 127.0.0.1:${bank.port}, MAP ${APP_HOST} 127.0.0.1:${bank.port}, ${CITI_HOSTS.map(h=>`MAP ${h} 127.0.0.1:${bank.port}`).join(', ')}, MAP * ~NOTFOUND`,
   '--ignore-certificate-errors-spki-list='+bank.spki,
   ...(process.platform==='linux'?['--no-sandbox']:[]),'about:blank'];
- const child=spawn(await findChrome(),args,{stdio:['ignore','ignore','pipe','pipe','pipe']});
+ const child=spawn(await findChrome(),args,{...CHROME_GROUP,stdio:['ignore','ignore','pipe','pipe','pipe']});
  child.stdio[2].on('data',d=>{for(const l of d.toString().split('\n'))if(l.trim())log.push('[chrome] '+l);});
  child.on('error',e=>note('chrome spawn error',e.message));
  return {child,cdp:pipeCdp(child,{timeoutMs:()=>STEP_MS})};
@@ -868,7 +869,7 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
  }finally{
   await mkdir(out,{recursive:true}).catch(()=>{});
   await writeFile(join(out,'e2e.log'),log.join('\n')+'\n').catch(()=>{});
-  if(browser){await browser.cdp.send('Browser.close').catch(()=>{});await sleep(300);browser.child.kill('SIGKILL');}
+  if(browser){await browser.cdp.send('Browser.close').catch(()=>{});await sleep(300);await stopChrome(browser.child);}
   await bank?.close();
   await rm(work,{recursive:true,force:true,maxRetries:5,retryDelay:200}).catch(()=>{});
  }
