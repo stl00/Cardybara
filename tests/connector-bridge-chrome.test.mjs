@@ -236,11 +236,11 @@ test('with the connector, every desktop page shows the connected mark; it opens 
     }
     await c.evaluate(`document.querySelector('.app-header .connector-mark').click()`);
     await c.until(connectorReady, 'the mark opens Connections', 20000);
-    assert.equal(await c.evaluate(`document.querySelector('.page-connections').innerText.includes('连接器已连接')`), true);
+    assert.equal(await c.evaluate(`document.querySelector('.page-connections').innerText.includes('插件已连接')`), true);
     const reads = await c.evaluate(`Object.fromEntries([...document.querySelectorAll('.page-connections .connector-reads-row')].map(r=>[r.dataset.read,r.dataset.on]))`);
     assert.deepEqual(reads, {statement: 'yes', points: 'yes', offers: 'no'}, 'offers read "not yet" on this build');
     assert.match(await c.evaluate(`document.querySelector('.page-connections .connector-reads').innerText`), /暂未支持/, 'offers read "not yet"; the read-only note sits behind the info tip');
-    assert.doesNotMatch(await c.evaluate(`document.querySelector('.page-connections').innerText`), /Chrome 扩展/, 'one word: connector');
+    assert.doesNotMatch(await c.evaluate(`document.querySelector('.page-connections').innerText`), /扩展|连接器/, 'one word: 插件');
     await shot(c, 'desktop-connector-mark');
     assert.deepEqual(c.errors.filter(e => !/favicon|ERR_NAME_NOT_RESOLVED|net::/.test(e)), [], 'no page errors');
   }, opts(env, {origin: APP_ORIGIN, connector: env.ext}));
@@ -263,7 +263,7 @@ test('negative controls: no connector, or the PWA on another origin, leave colle
     assert.equal(await c.evaluate(hasConnections), false, what + ': no bank connections without the connector');
     assert.equal(await c.evaluate(`document.querySelectorAll('.page-connections .connector-entry').length`), 1, 'one entry');
     const entry = await c.evaluate(`document.querySelector('.connector-install').innerText`);
-    assert.match(entry, /桌面 Chrome 扩展/); assert.match(entry, /余额、账单金额、最低还款、还款日和积分/); assert.match(entry, /只读/); assert.match(entry, /还没有应用商店版本/);
+    assert.match(entry, /卡疲扒拉插件装在电脑版 Chrome 里/); assert.match(entry, /余额、账单金额、最低还款、还款日和积分/); assert.match(entry, /只读/); assert.match(entry, /还没有应用商店版本/);
     assert.equal(await c.evaluate(`document.querySelector('.connector-install a.connector-install-guide').href`), INSTALL_GUIDE, 'the install guide, no store URL');
     assert.equal(await c.evaluate(`document.querySelector('.connector-install a.connector-install-guide').target`), '_blank');
     assert.deepEqual(await c.evaluate(deadControls('.connector-entry')), [], 'no dead or disabled control');
@@ -298,7 +298,7 @@ test('on a phone, Settings says bank reading needs the connector on a computer, 
     await c.evaluate('location.hash="settings"');
     await c.until(`!!document.querySelector('.page-settings .connector-desktop-hint')`, 'the desktop hint in Settings', 20000);
     const hint = await c.evaluate(`document.querySelector('.connector-desktop-hint').innerText`);
-    assert.match(hint, /读取银行页面需要电脑上的连接器/); assert.match(hint, /只读取余额、账单金额、最低还款、还款日和积分/);
+    assert.match(hint, /读取银行页面需要电脑上的插件/); assert.match(hint, /只读取余额、账单金额、最低还款、还款日和积分/);
     assert.doesNotMatch(hint, /Chrome/, 'the phone hint names no browser product');
     // Beside Plaid, when this build offers Plaid: the hint is the next card after it.
     const plaid = await c.evaluate(`(()=>{const p=document.querySelector('.page-settings .plaid-cards');if(!p)return null;return p.nextElementSibling?.classList.contains('connector-desktop-hint');})()`);

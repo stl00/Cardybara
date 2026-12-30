@@ -610,7 +610,15 @@
     "region": "US",
     "name": "Spark Cash Plus Card",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-21c9a78a3664c104.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/spark-cash-plus2.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/compare/",
+      "foundIn": "compare page img alt='Capital One Spark Cash Plus card art'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "amex-us-us-delta-skymiles-gold-card",
@@ -1566,7 +1574,15 @@
     "region": "US",
     "name": "Platinum Card from American Express Exclusively for Charles Schwab",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-3b9124fec4272952.jpg",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/cards/2025-09-18-updated-card-art/CHG_PlatCharles_Metal_US_240x152.jpg",
+      "pageUrl": "https://www.americanexpress.com/en-us/company/legal/cardmember-agreements/",
+      "foundIn": "img alt 'The Platinum Card from American Express Exclusively for Charles Schwab'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "chase-us-united-business-card",
@@ -2103,37 +2119,91 @@
     "id": "boa-us-bank-of-america-travel-rewards-credit-card",
     "sourceUrl": "https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/",
     "checkedAt": "2026-11-24",
-    "verification": "issuer-listed"
+    "verification": "issuer-listed",
+    "art": {
+      "file": "catalog-349de557ee008a2d.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.bankofamerica.com/content/images/ContextualSiteGraphics/CreditCardArt/en_US/Approved_PCM/8blm_trvsigcm_v_250x158.png",
+      "pageUrl": "https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/",
+      "foundIn": "og:image + schema.org CreditCard image",
+      "checkedAt": "2026-12-30",
+      "terms": "unverified"
+    }
   },
   {
     "id": "boa-us-bank-of-america-premium-rewards-elite-credit-card",
     "sourceUrl": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-elite-credit-card/",
     "checkedAt": "2026-11-24",
-    "verification": "issuer-listed"
+    "verification": "issuer-listed",
+    "art": {
+      "file": "catalog-057bdf7d576c77c7.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.bankofamerica.com/content/images/ContextualSiteGraphics/CreditCardArt/en_US/Approved_PCM/8cud_premrewelite_v_250x158.png",
+      "pageUrl": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-elite-credit-card/",
+      "foundIn": "og:image + schema.org CreditCard image",
+      "checkedAt": "2026-12-30",
+      "terms": "unverified"
+    }
   },
   {
     "id": "boa-us-bankamericard-credit-card",
     "sourceUrl": "https://www.bankofamerica.com/credit-cards/products/bankamericard-credit-card/",
     "checkedAt": "2026-11-24",
-    "verification": "issuer-listed"
+    "verification": "issuer-listed",
+    "art": {
+      "file": "catalog-4ccc6e30c89e9245.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.bankofamerica.com/content/images/ContextualSiteGraphics/CreditCardArt/en_US/Approved_PCM/8cae_nrwcm_mc_250x158.png",
+      "pageUrl": "https://www.bankofamerica.com/credit-cards/products/bankamericard-credit-card/",
+      "foundIn": "og:image + schema.org CreditCard image",
+      "checkedAt": "2026-12-30",
+      "terms": "unverified"
+    }
   },
   {
     "id": "boa-us-business-advantage-customized-cash-rewards-mastercard",
     "sourceUrl": "https://business.bankofamerica.com/en/credit-cards/business-advantage-customized-cash-rewards",
     "checkedAt": "2026-11-24",
-    "verification": "issuer-listed"
+    "verification": "issuer-listed",
+    "art": {
+      "file": "catalog-8fadf1e702e9bee2.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://business.bankofamerica.com/content/dam/consumer/credit-cards/customized_cash_rewards_1200x756.png",
+      "pageUrl": "https://business.bankofamerica.com/en/credit-cards/business-advantage-customized-cash-rewards",
+      "foundIn": "schema.org CreditCard image",
+      "checkedAt": "2026-12-30",
+      "terms": "unverified"
+    }
   },
   {
     "id": "boa-us-business-advantage-unlimited-cash-rewards-mastercard",
     "sourceUrl": "https://business.bankofamerica.com/en/credit-cards/business-advantage-unlimited-cash-rewards",
     "checkedAt": "2026-11-24",
-    "verification": "issuer-listed"
+    "verification": "issuer-listed",
+    "art": {
+      "file": "catalog-ad4ddab3d61ea689.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://business.bankofamerica.com/content/dam/consumer/credit-cards/unlimited_cash_rewards_1200x756.png",
+      "pageUrl": "https://business.bankofamerica.com/en/credit-cards/business-advantage-unlimited-cash-rewards",
+      "foundIn": "schema.org CreditCard image",
+      "checkedAt": "2026-12-30",
+      "terms": "unverified"
+    }
   },
   {
     "id": "boa-us-business-advantage-travel-rewards-world-mastercard",
     "sourceUrl": "https://business.bankofamerica.com/en/credit-cards/business-advantage-travel-rewards",
     "checkedAt": "2026-11-24",
-    "verification": "issuer-listed"
+    "verification": "issuer-listed",
+    "art": {
+      "file": "catalog-f07dc4c04c8fd83e.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://business.bankofamerica.com/content/dam/consumer/credit-cards/travel_rewards_1200x756.png",
+      "pageUrl": "https://business.bankofamerica.com/en/credit-cards/business-advantage-travel-rewards",
+      "foundIn": "schema.org CreditCard image",
+      "checkedAt": "2026-12-30",
+      "terms": "unverified"
+    }
   },
   {
     "id": "boa-us-air-france-klm-visa-signature-credit-card",
@@ -2146,14 +2216,32 @@
     "sourceUrl": "https://www.capitalone.com/credit-cards/quicksilver/",
     "checkedAt": "2026-11-24",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-cfc93022246e4783.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/qs_cardart_prim_1290x812.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/quicksilver/",
+      "foundIn": "product page hero img (same face as img alt Quicksilver Rewards); face says QUICKSILVER",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "capital-one-us-savorone-rewards-credit-card",
     "sourceUrl": "https://www.capitalone.com/credit-cards/savorone/",
     "checkedAt": "2026-11-24",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-6145e9a46a0178a7.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/savorone-2025-cardart.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/savorone/",
+      "foundIn": "img alt='SavorOne Rewards' and og:image",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "capital-one-us-ventureone-rewards-credit-card",
@@ -2168,7 +2256,16 @@
       "url": "https://www.capitalone.com/credit-cards/ventureone/",
       "checkedAt": "2026-11-24"
     },
-    "transferProgrammeId": "programme.capital-one-miles"
+    "transferProgrammeId": "programme.capital-one-miles",
+    "art": {
+      "file": "catalog-87936ca7a88c25af.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/ventureone_cardart_prim_323x203.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/ventureone/",
+      "foundIn": "product page art (img alt='VentureOne Rewards' uses its mobile rendition)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "capital-one-us-venture-business-credit-card",
@@ -2183,84 +2280,200 @@
       "url": "https://www.capitalone.com/small-business/credit-cards/venture-business/",
       "checkedAt": "2026-11-24"
     },
-    "transferProgrammeId": "programme.capital-one-miles"
+    "transferProgrammeId": "programme.capital-one-miles",
+    "art": {
+      "file": "catalog-cf614c96fdbe1b5a.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/image-optimization/compressed-vb-card-art.png",
+      "pageUrl": "https://www.capitalone.com/small-business/credit-cards/venture-business/",
+      "foundIn": "img alt='Venture Business card'; face says VENTURE BUSINESS",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "wells-fargo-us-active-cash-card",
     "sourceUrl": "https://creditcards.wellsfargo.com/active-cash-credit-card/",
     "checkedAt": "2026-11-24",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-b8e12afd602fca2e.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://creditcards.wellsfargo.com/rv/next/images/cards/active-cash.webp?v=fb85c99",
+      "pageUrl": "https://creditcards.wellsfargo.com/active-cash-credit-card/",
+      "foundIn": "img alt='Wells Fargo Active Cash® Card' on the product page",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "wells-fargo-us-autograph-card",
     "sourceUrl": "https://creditcards.wellsfargo.com/autograph-visa-credit-card/",
     "checkedAt": "2026-11-24",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-3012d7e2ef744ff5.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://creditcards.wellsfargo.com/rv/next/images/cards/autograph.webp?v=fb85c99",
+      "pageUrl": "https://creditcards.wellsfargo.com/autograph-visa-credit-card/",
+      "foundIn": "img alt='Wells Fargo Autograph® Card' on the product page",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "wells-fargo-us-reflect-card",
     "sourceUrl": "https://creditcards.wellsfargo.com/reflect-visa-credit-card/",
     "checkedAt": "2026-11-24",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-76740d68bb2536e8.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://creditcards.wellsfargo.com/rv/next/images/cards/reflect.webp?v=fb85c99",
+      "pageUrl": "https://creditcards.wellsfargo.com/reflect-visa-credit-card/",
+      "foundIn": "img alt='Wells Fargo Reflect® Card' on the product page",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "discover-us-discover-it-miles-credit-card",
     "sourceUrl": "https://www.discover.com/credit-cards/travel/",
     "checkedAt": "2026-11-24",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-c33fc4325d9ceb8b.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/dfs-card/products/itmiles_card.png",
+      "pageUrl": "https://www.discover.com/credit-cards/",
+      "foundIn": "img alt='Discover it Miles Travel Credit Card blue design' (rdesktop rendition in img)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "discover-us-discover-it-chrome-gas-restaurants-credit-card",
     "sourceUrl": "https://www.discover.com/credit-cards/cash-back/chrome/",
     "checkedAt": "2026-11-24",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-87462ce8c91efb8c.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/dfs-card/products/itchrome_card.png",
+      "pageUrl": "https://www.discover.com/credit-cards/",
+      "foundIn": "img alt='Discover it Chrome Gas and Restaurants Credit Card'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "discover-us-discover-it-balance-transfer-credit-card",
     "sourceUrl": "https://www.discover.com/credit-cards/balance-transfer-credit-cards/cash-back-bt-card/",
     "checkedAt": "2026-11-24",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-8e7cb363ed8c0ed4.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/dfs-card/products/discover-it-cash-bt-navbar.png",
+      "pageUrl": "https://www.discover.com/credit-cards/balance-transfer-credit-cards/cash-back-bt-card/",
+      "foundIn": "page data imageUrl labelled 'Discover it Balance Transfer Credit Card'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 620,
+        "canvasHeight": 382,
+        "x": 64,
+        "y": 2,
+        "width": 486,
+        "height": 306
+      }
+    }
   },
   {
     "id": "us-bank-us-smartly-visa-signature-card",
     "sourceUrl": "https://www.usbank.com/credit-cards/bank-smartly-visa-signature-credit-card.html",
     "checkedAt": "2026-11-24",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-f2c4c28dd7be3239.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/photo-bank-smartly-card-art.png",
+      "pageUrl": "https://www.usbank.com/credit-cards.html",
+      "foundIn": "img alt='Bank Smartly® Visa Signature® Card'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "us-bank-us-altitude-connect-visa-signature-card",
     "sourceUrl": "https://www.usbank.com/credit-cards/altitude-connect-visa-signature-credit-card.html",
     "checkedAt": "2026-11-24",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-1c448854467b43f1.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/photo-altitude-connect-consumer.png",
+      "pageUrl": "https://www.usbank.com/credit-cards.html",
+      "foundIn": "img alt='Altitude® Connect Visa Signature® Card'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "us-bank-us-shield-visa-card",
     "sourceUrl": "https://www.usbank.com/credit-cards/shield-visa-credit-card.html",
     "checkedAt": "2026-11-24",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-d658b0240e2d2b5f.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/shield-credit-card-transparent.png",
+      "pageUrl": "https://www.usbank.com/credit-cards.html",
+      "foundIn": "img alt='U.S. Bank Shield Visa Card'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "us-bank-us-triple-cash-rewards-visa-business-card",
     "sourceUrl": "https://www.usbank.com/business-banking/business-credit-cards/business-triple-cash-back-credit-card.html",
     "checkedAt": "2026-11-24",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-82d51ec6d66173ce.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/business-triple-cash-credit-card.webp",
+      "pageUrl": "https://www.usbank.com/business-banking/business-credit-cards/business-triple-cash-back-credit-card.html",
+      "foundIn": "banner img alt='U.S. Bank Triple Cash Rewards Visa® Business Card'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "us-bank-us-business-altitude-connect-visa-signature-card",
     "sourceUrl": "https://www.usbank.com/business-banking/business-credit-cards/business-altitude-connect-credit-card.html",
     "checkedAt": "2026-11-24",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-3cc6bb0e090c3030.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/business-altitude-connect-credit-card.webp",
+      "pageUrl": "https://www.usbank.com/business-banking/business-credit-cards/business-altitude-connect-credit-card.html",
+      "foundIn": "banner img alt='...Altitude® Connect Visa Signature® Credit Card'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "capital-one-us-ventureone-business-credit-card",
@@ -2282,70 +2495,160 @@
     "sourceUrl": "https://www.capitalone.com/credit-cards/platinum/",
     "checkedAt": "2026-11-25",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-a2c021e882f58b8a.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/plat_cardart_prim_323x203.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/platinum/",
+      "foundIn": "product page art (img alt='Platinum' uses its mobile rendition)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "wells-fargo-us-signify-business-cash-card",
     "sourceUrl": "https://www.wellsfargo.com/biz/business-credit/credit-cards/signify-business-cash-credit-card-terms-conditions/",
     "checkedAt": "2026-11-25",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-d77b5c4f8d941648.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://creditcards.wellsfargo.com/rv/next/images/cards/signify.webp?v=fb85c99",
+      "pageUrl": "https://creditcards.wellsfargo.com/business-credit-cards/signify-business-cash-credit-card/",
+      "foundIn": "img alt='Wells Fargo Signify Business Cash® Card' on the product page",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "us-bank-us-business-essentials-visa-card",
     "sourceUrl": "https://www.usbank.com/business-banking/business-credit-cards/business-essentials-credit-card.html",
     "checkedAt": "2026-11-25",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-10e134492670ab66.jpg",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/dam/en/images/illustrations/card-art/credit-cards/illustration-bank-business-essentials-visa-credit-card.webp/_jcr_content/renditions/cq5dam.web.1280.1280.jpeg?ch_ck=1787148217000",
+      "pageUrl": "https://www.usbank.com/business-banking/business-credit-cards/business-essentials-credit-card.html",
+      "foundIn": "og:image of the product page (JPEG rendition, 400x252)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "us-bank-us-business-essentials-plus-visa-signature-card",
     "sourceUrl": "https://www.usbank.com/business-banking/business-credit-cards/business-essentials-plus-credit-card.html",
     "checkedAt": "2026-11-25",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-d18b5d670eebee9b.jpg",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/dam/en/images/illustrations/card-art/credit-cards/illustration-bank-business-essentials-plus-visa-credit-card.webp/_jcr_content/renditions/cq5dam.web.1280.1280.jpeg?ch_ck=1788366748000",
+      "pageUrl": "https://www.usbank.com/business-banking/business-credit-cards/business-essentials-plus-credit-card.html",
+      "foundIn": "og:image of the product page (JPEG rendition, 400x252)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "us-bank-us-business-shield-visa-card",
     "sourceUrl": "https://www.usbank.com/business-banking/business-credit-cards/business-shield-credit-card.html",
     "checkedAt": "2026-11-25",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-7fc475b9e0c4272d.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/business-shield-credit-card.webp",
+      "pageUrl": "https://www.usbank.com/business-banking/business-credit-cards/business-shield-credit-card.html",
+      "foundIn": "banner img alt='U.S. Bank Business Shield® Credit Card'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "capital-one-us-spark-2-cash-credit-card",
     "sourceUrl": "https://www.capitalone.com/small-business/credit-cards/spark-cash/",
     "checkedAt": "2026-11-25",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-664fd541316c0e76.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/cash_new_2021_optimized.png",
+      "pageUrl": "https://www.capitalone.com/small-business/credit-cards/spark-cash/",
+      "foundIn": "img alt='Spark 2% Cash card'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "capital-one-us-spark-1-5-cash-select-credit-card",
     "sourceUrl": "https://www.capitalone.com/small-business/credit-cards/spark-cash-select/",
     "checkedAt": "2026-11-25",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-885459970c9d9c51.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/spark-cash-plus.png",
+      "pageUrl": "https://www.capitalone.com/small-business/credit-cards/spark-cash-select/",
+      "foundIn": "img alt='Spark 1.5% Cash Select card'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "capital-one-us-spark-1-classic-credit-card",
     "sourceUrl": "https://www.capitalone.com/small-business/credit-cards/spark-classic/",
     "checkedAt": "2026-11-25",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-acb2acc1448800d1.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/classic_new_2021_optimized.png",
+      "pageUrl": "https://www.capitalone.com/small-business/credit-cards/spark-classic/",
+      "foundIn": "img alt='Spark Classic card'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "capital-one-us-quicksilverone-rewards-credit-card",
     "sourceUrl": "https://www.capitalone.com/credit-cards/quicksilverone/",
     "checkedAt": "2026-11-25",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-0af461f8594f9e22.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/qs1_cardart_prim_1290x812.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/quicksilverone/",
+      "foundIn": "product page hero img; face says QUICKSILVER ONE",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "capital-one-us-quicksilver-rewards-for-good-credit",
     "sourceUrl": "https://www.capitalone.com/credit-cards/quicksilver-good-credit/",
     "checkedAt": "2026-11-25",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-001b37bd22303d39.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/quicksilver_cardart.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/quicksilver-good-credit/",
+      "foundIn": "card image on this product's own page",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "capital-one-us-ventureone-rewards-for-good-credit",
@@ -2359,6 +2662,15 @@
     "rewardSource": {
       "url": "https://www.capitalone.com/credit-cards/ventureone-good-credit/",
       "checkedAt": "2026-11-25"
+    },
+    "art": {
+      "file": "catalog-08877143585cc105.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/ventureone_cardart_prim_323x203/mobile.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/ventureone-good-credit/",
+      "foundIn": "card image on this product's own page",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
     }
   },
   {
@@ -2366,7 +2678,16 @@
     "sourceUrl": "https://www.capitalone.com/credit-cards/savor-good-credit/",
     "checkedAt": "2026-11-25",
     "verification": "issuer-listed",
-    "collection": "not-supported"
+    "collection": "not-supported",
+    "art": {
+      "file": "catalog-5a08d576684ca7a2.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/new-savor-card-art/mobile.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/savor-good-credit/",
+      "foundIn": "card image on this product's own page",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "barclays-us-jetblue-card",
@@ -2390,7 +2711,23 @@
     "region": "US",
     "name": "JetBlue Card",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-1f190ab12dfb6d2a.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/JBM_card_NoFee_WM_Flat_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: JetBlue Card)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 146
+      }
+    }
   },
   {
     "id": "barclays-us-jetblue-plus-card",
@@ -2415,7 +2752,23 @@
     "region": "US",
     "name": "JetBlue Plus Card",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-27d78c12a7142c23.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/JBE_card_Plus_WE_Flat_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: JetBlue Plus Card)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 145
+      }
+    }
   },
   {
     "id": "barclays-us-jetblue-premier-card",
@@ -2440,7 +2793,23 @@
     "region": "US",
     "name": "JetBlue Premier Card",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-c7453d5d183343a0.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/JBP_CD_card_Premier_WE_Flat_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: JetBlue Premier Card)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 145
+      }
+    }
   },
   {
     "id": "barclays-us-jetblue-business-card",
@@ -2464,7 +2833,23 @@
     "region": "US",
     "name": "JetBlue Business Card",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-dec59978e4e956ea.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/BJT_card_BC_WE_Flat_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: JetBlue Business Card)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 146
+      }
+    }
   },
   {
     "id": "barclays-us-wyndham-rewards-earner-card",
@@ -2488,7 +2873,23 @@
     "region": "US",
     "name": "Wyndham Rewards Earner Card",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-b9f7f60d36226740.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/WYD-WYZ-Rewards-Earner-VS_noBleed_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: Wyndham Rewards Earner Card)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 145
+      }
+    }
   },
   {
     "id": "barclays-us-wyndham-rewards-earner-plus-card",
@@ -2512,7 +2913,23 @@
     "region": "US",
     "name": "Wyndham Rewards Earner Plus Card",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-92ef4c2af49c5a96.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/WYF-Earner-Plus_VS_noBleed_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: Wyndham Rewards Earner Plus Card)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 145
+      }
+    }
   },
   {
     "id": "barclays-us-wyndham-rewards-earner-premier-card",
@@ -2536,7 +2953,23 @@
     "region": "US",
     "name": "Wyndham Rewards Earner Premier Card",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-0c2b53d22ee41bc6.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/WYP_EarnerPremier_VS_noBleed_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: Wyndham Rewards Earner Card; the face reads Earner Premier)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 145
+      }
+    }
   },
   {
     "id": "barclays-us-wyndham-rewards-earner-business-card",
@@ -2560,7 +2993,23 @@
     "region": "US",
     "name": "Wyndham Rewards Earner Business Card",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-585b56f44f0d4a20.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/BWY-Earner-Business-Card_VS_noBleed_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: Wyndham Rewards Earner Business Card)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 145
+      }
+    }
   },
   {
     "id": "barclays-us-emirates-skywards-premium-world-elite-mastercard",
@@ -2585,7 +3034,23 @@
     "region": "US",
     "name": "Emirates Skywards Premium World Elite Mastercard",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-549f48b6b9f7073d.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/EKE_card_EmiratesRewards_Compare_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: Emirates Skywards Premium World Elite Mastercard)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 145
+      }
+    }
   },
   {
     "id": "barclays-us-emirates-skywards-rewards-world-elite-mastercard",
@@ -2609,7 +3074,23 @@
     "region": "US",
     "name": "Emirates Skywards Rewards World Elite Mastercard",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-fc9bfac41a5dd8e7.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/EKS_card_EmiratesRewards_Compare_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: Emirates Skywards Rewards World Elite Mastercard)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 145
+      }
+    }
   },
   {
     "id": "barclays-us-miles-more-world-elite-mastercard",
@@ -2628,7 +3109,23 @@
     "region": "US",
     "name": "Miles & More World Elite Mastercard",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-e76efcc44b9b6645.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/LFT_DFW1ZLF1.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: Lufthansa Miles & More World Elite Mastercard)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 958,
+        "canvasHeight": 654,
+        "x": 0,
+        "y": 0,
+        "width": 958,
+        "height": 604
+      }
+    }
   },
   {
     "id": "barclays-us-frontier-airlines-world-mastercard",
@@ -2646,7 +3143,23 @@
     "region": "US",
     "name": "Frontier Airlines World Mastercard",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-c600a7db1dcf6e59.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/adobe-dam/frontier/FTF_card_rRGB_Fee_MC_NoBleed.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: FRONTIER Airlines World Mastercard)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 145
+      }
+    }
   },
   {
     "id": "barclays-us-breeze-easy-visa-credit-card",
@@ -2663,7 +3176,23 @@
     "region": "US",
     "name": "Breeze Easy Visa Credit Card",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-c6ca2f56afeb6879.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/credit-card/breeze/card/BRZ_Vanity_Card_431x288.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/credit-card/breeze-airways/visa-visa-signature-preferred/partner-banner/5f15fb3e-9f12-43ac-a830-ece6522db51d/",
+      "foundIn": "landing page card image (alt: Breeze Card Art)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 431,
+        "canvasHeight": 288,
+        "x": 0,
+        "y": 8,
+        "width": 431,
+        "height": 272
+      }
+    }
   },
   {
     "id": "barclays-us-aarp-travel-rewards-mastercard",
@@ -2680,7 +3209,23 @@
     "region": "US",
     "name": "AARP Travel Rewards Mastercard",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-f05a78511c9bc7fd.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/credit-card/aarp/card-art/ART_LP_Card_Travel_320x205.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: The AARP Travel Rewards Mastercard from Barclays)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 145
+      }
+    }
   },
   {
     "id": "barclays-us-aarp-essential-rewards-mastercard",
@@ -2697,7 +3242,23 @@
     "region": "US",
     "name": "AARP Essential Rewards Mastercard",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-a6fe903570c16f55.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/credit-card/aarp/card-art/ARE_LP_C_Card_Essential_320x205.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: AARP Essential Rewards Mastercard from Barclays)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 145
+      }
+    }
   },
   {
     "id": "barclays-us-upromise-world-mastercard",
@@ -2714,7 +3275,23 @@
     "region": "US",
     "name": "Upromise World Mastercard",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-ebfee058415fd34f.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/UPR_card_rRGB_Upromise_WM_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: Upromise Mastercard)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 146
+      }
+    }
   },
   {
     "id": "barclays-us-gm-rewards-mastercard",
@@ -2731,7 +3308,23 @@
     "region": "US",
     "name": "GM Rewards Mastercard",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-94fb952d13cb3f99.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/credit-card/gm/gm-consumer/GMR_Card_Rewards_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: GM Rewards Mastercard)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 145
+      }
+    }
   },
   {
     "id": "barclays-us-gm-business-mastercard",
@@ -2748,7 +3341,23 @@
     "region": "US",
     "name": "GM Business Mastercard",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-744ba6b75aa6a914.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/GMB_CD_Flat_Card_Art_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: GM Business Mastercard)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 145
+      }
+    }
   },
   {
     "id": "barclays-us-carnival-rewards-mastercard",
@@ -2783,7 +3392,23 @@
     "region": "US",
     "name": "Barnes & Noble Mastercard",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-56185211842033e8.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/BN1_card_BarnesNoble_MC_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: Barnes & Noble Mastercard)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 146
+      }
+    }
   },
   {
     "id": "barclays-us-capital-vacations-world-mastercard",
@@ -2800,7 +3425,23 @@
     "region": "US",
     "name": "Capital Vacations World Mastercard",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-2e918d8ae5f7fb1f.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/CAP_card_CapitalVaca_PM_WM_Flat_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: Capital Vacations World Mastercard)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 145
+      }
+    }
   },
   {
     "id": "barclays-us-rci-elite-rewards-world-mastercard",
@@ -2817,7 +3458,23 @@
     "region": "US",
     "name": "RCI Elite Rewards World Mastercard",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-e2632569315eaa3b.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/RCI_CD_card_RCI_PM_WM_Flat_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: RCI Elite Rewards World Mastercard)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 145
+      }
+    }
   },
   {
     "id": "barclays-us-gap-encore-mastercard",
@@ -2834,7 +3491,23 @@
     "region": "US",
     "name": "Gap Encore Mastercard",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-33c3ef9c1101b7a0.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/GP_Encore_CD_Flat_Card_Art_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: Gap Good Encore Mastercard)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 145
+      }
+    }
   },
   {
     "id": "barclays-us-old-navy-encore-mastercard",
@@ -2851,7 +3524,23 @@
     "region": "US",
     "name": "Old Navy Encore Mastercard",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-d32515ac96afe708.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/ON_Encore_CD_Flat_Card_Art_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: Encore Mastercard; the face reads Old Navy)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 145
+      }
+    }
   },
   {
     "id": "barclays-us-banana-republic-encore-mastercard",
@@ -2868,7 +3557,23 @@
     "region": "US",
     "name": "Banana Republic Encore Mastercard",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-11a518b5c64c0355.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/BR_Encore_CD_Flat_New_Card_Art_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: Banana Republic Encore Mastercard)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 145
+      }
+    }
   },
   {
     "id": "barclays-us-athleta-encore-mastercard",
@@ -2885,7 +3590,23 @@
     "region": "US",
     "name": "Athleta Encore Mastercard",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-b90c1a40c5560b66.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/AT_Encore_CD_Flat_Card_Art_230x157.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/",
+      "foundIn": "card overview grid image (alt: Athleta Encore Mastercard)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 230,
+        "canvasHeight": 157,
+        "x": 0,
+        "y": 0,
+        "width": 230,
+        "height": 145
+      }
+    }
   },
   {
     "id": "barclays-us-xbox-mastercard",
@@ -2901,7 +3622,23 @@
     "region": "US",
     "name": "Xbox Mastercard",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-2bee788606e5eade.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-angled/XBO_card_Xbox_MC_Angle_359x246.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/xbox-mastercard/",
+      "foundIn": "page hero card image (alt: Xbox Mastercard)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 359,
+        "canvasHeight": 246,
+        "x": 17,
+        "y": 9,
+        "width": 294,
+        "height": 230
+      }
+    }
   },
   {
     "id": "barclays-us-barclays-view-mastercard",
@@ -2918,7 +3655,15 @@
     "region": "US",
     "name": "Barclays View Mastercard",
     "currencies": [],
-    "art": null
+    "art": {
+      "file": "catalog-2f9c753ab732d868.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/adobe-dam/barclays-view/card_VIE-230x144.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/cards/barclaysview/",
+      "foundIn": "page hero card image (alt: Barclays View Credit Card)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "barclays-us-aadvantage-aviator-red-world-elite-mastercard",
@@ -3035,7 +3780,15 @@
     ],
     "currencies": [],
     "rewardPrograms": [],
-    "art": null,
+    "art": {
+      "file": "catalog-5c61aa2cdfd9f1f5.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/credit-card/holland/card-art/HAL_LP_Card_238x150.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/credit-card/holland/visa-signature/co-brand-partner-site/557e9128-96a5-45f1-9685-76ff5f739cdc/",
+      "foundIn": "landing page card image",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    },
     "sourceUrl": "https://cards.barclaycardus.com/banking/contact-us/",
     "checkedAt": "2026-11-27",
     "verification": "issuer-listed",
@@ -3054,7 +3807,23 @@
     ],
     "currencies": [],
     "rewardPrograms": [],
-    "art": null,
+    "art": {
+      "file": "catalog-201bea092ae7ba88.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/credit-card/princess/card-art/PCL_LP_Card_wShadow_570x384.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/credit-card/princess/child/princess_cruises_rewards_visa_card/",
+      "foundIn": "landing page card image (alt: Princess Rewards Visa Card)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 570,
+        "canvasHeight": 384,
+        "x": 19,
+        "y": 21,
+        "width": 541,
+        "height": 343
+      }
+    },
     "sourceUrl": "https://cards.barclaycardus.com/banking/contact-us/",
     "checkedAt": "2026-11-27",
     "verification": "issuer-listed",
@@ -3090,7 +3859,23 @@
     ],
     "currencies": [],
     "rewardPrograms": [],
-    "art": null,
+    "art": {
+      "file": "catalog-8245c2d166ca019c.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/credit-card/priceline/card-art/PRV_LP_G_Card_Priceline_VS_360x230_112321.png",
+      "pageUrl": "https://cards.barclaycardus.com/banking/credit-card/priceline/child/priceline-lp-control/",
+      "foundIn": "landing page card image (alt: Priceline Card Art); two VIP Rewards cards, cropped to the whole front one",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 360,
+        "canvasHeight": 230,
+        "x": 0,
+        "y": 83,
+        "width": 232,
+        "height": 147
+      }
+    },
     "sourceUrl": "https://cards.barclaycardus.com/banking/about-us/newsroom/barclays-and-priceline-introduce-the-priceline-vip-rewards-visa-card/",
     "checkedAt": "2026-11-27",
     "verification": "issuer-listed",
@@ -3279,6 +4064,15 @@
       "sourceUrl": "https://www.citi.com/credit-cards/home-depot-pro-xtra-credit-card",
       "checkedAt": "2026-12-06",
       "quote": "Already have a card? Sign on to manage your account"
+    },
+    "art": {
+      "file": "catalog-ddbefcf41a4271f3.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://aemapi.citi.com/content/dam/cfs/uspb/usmkt/cards/en/static/images/home-depot-pro-xtra-credit-card/home-depot-pro-xtra-credit-card_306x192.webp",
+      "pageUrl": "https://www.citi.com/credit-cards/home-depot-pro-xtra-credit-card",
+      "foundIn": "schema.org card image (WebP; stored as PNG)",
+      "checkedAt": "2026-12-30",
+      "terms": "unverified"
     }
   },
   {
@@ -3367,7 +4161,15 @@
     "sourceUrl": "https://www.americanexpress.com/content/dam/amex/us/staticassets/pdf/cardmember-agreements/simply-cash-plus-card/SimplyCashPlusBusiness_03-31-2019.pdf",
     "checkedAt": "2026-12-06",
     "verification": "issuer-listed",
-    "art": null
+    "art": {
+      "file": "catalog-5c5f5c95f8137dab.jpg",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/blue-simplycash/card-simply-cash-plus.jpg",
+      "pageUrl": "https://www.americanexpress.com/us/credit-cards/features-benefits/blue-simply-cash/",
+      "foundIn": "img in the 'SimplyCash Plus Business Credit Card' block",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
   },
   {
     "id": "amex-us-us-starwood-preferred-guest-luxury-card",
@@ -3817,5 +4619,616 @@
       "terms": "requires-permission"
     },
     "collection": "not-supported"
+  },
+  {
+    "id": "boa-us-bank-of-america-premium-rewards-credit-card",
+    "art": {
+      "file": "catalog-03d3bae43dd0b653.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.bankofamerica.com/content/images/ContextualSiteGraphics/CreditCardArt/en_US/Approved_PCM/8CAL_prmsigcm_v_250_158.png",
+      "pageUrl": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-credit-card/",
+      "foundIn": "og:image + schema.org CreditCard image",
+      "checkedAt": "2026-12-30",
+      "terms": "unverified"
+    }
+  },
+  {
+    "id": "boa-us-susan-g-komen-customized-cash-rewards-credit-card",
+    "art": {
+      "file": "catalog-2244abe4de490b20.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.bankofamerica.com/content/images/ContextualSiteGraphics/CreditCardArt/en_US/Approved_PCM/qvys_sigcm_v_250.png",
+      "pageUrl": "https://www.bankofamerica.com/credit-cards/products/susan-komen-credit-card/",
+      "foundIn": "schema.org CreditCard image",
+      "checkedAt": "2026-12-30",
+      "terms": "unverified"
+    }
+  },
+  {
+    "id": "amex-us-us-corporate-green-card",
+    "art": {
+      "file": "catalog-c7167a050de551d1.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://icm.aexp-static.com/Internet/Acquisition/US_en/AppContent/OneSite/corporate/category/cardarts/corporate-green.png",
+      "pageUrl": "https://www.americanexpress.com/en-us/business/corporate/more-corporate-cards/green-card/",
+      "foundIn": "own product page og:image + schema.org CreditCard image",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "amex-us-us-corporate-gold-card",
+    "art": {
+      "file": "catalog-dc2ba32b7b80a488.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://icm.aexp-static.com/Internet/Acquisition/US_en/AppContent/OneSite/corporate/category/cardarts/corporate-gold.png",
+      "pageUrl": "https://www.americanexpress.com/en-us/business/corporate/more-corporate-cards/gold-card/",
+      "foundIn": "own product page og:image + schema.org CreditCard image",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "amex-us-us-corporate-platinum-card",
+    "art": {
+      "file": "catalog-f8191a8290dfecf1.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://icm.aexp-static.com/Internet/Acquisition/US_en/AppContent/OneSite/corporate/category/cardarts/corporate-platinum.png",
+      "pageUrl": "https://www.americanexpress.com/en-us/business/corporate/more-corporate-cards/platinum-card/",
+      "foundIn": "own product page og:image + schema.org CreditCard image",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "amex-us-us-corporate-purchasing-card",
+    "art": {
+      "file": "catalog-6f17bb443a649b5e.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://icm.aexp-static.com/Internet/Acquisition/US_en/AppContent/OneSite/corporate/category/cardarts/corporate-purchasing.png",
+      "pageUrl": "https://www.americanexpress.com/en-us/business/corporate/more-corporate-cards/purchasing-card/",
+      "foundIn": "own product page og:image + schema.org CreditCard image",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "amex-us-us-corporate-meeting-card",
+    "art": {
+      "file": "catalog-467c56d52ce78a03.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://icm.aexp-static.com/Internet/Acquisition/US_en/AppContent/OneSite/corporate/category/cardarts/corporate-meeting.png",
+      "pageUrl": "https://www.americanexpress.com/en-us/business/corporate/more-corporate-cards/meeting-card/",
+      "foundIn": "own product page og:image + schema.org CreditCard image",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "amex-us-us-corporate-cashback-card",
+    "art": {
+      "file": "catalog-eeb2c5fcca9f8e30.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://icm.aexp-static.com/Internet/Acquisition/US_en/AppContent/OneSite/corporate/category/cardarts/corporate-blue-angled.png",
+      "pageUrl": "https://www.americanexpress.com/en-us/business/corporate/cashback-card/",
+      "foundIn": "img alt 'American Express Corporate Cashback Card' (angled view)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 1088,
+        "canvasHeight": 672,
+        "x": 233,
+        "y": 8,
+        "width": 776,
+        "height": 604
+      }
+    }
+  },
+  {
+    "id": "capital-one-us-t-mobile-visa-card",
+    "art": {
+      "file": "catalog-7900c01c4a3e38db.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/pages/t-mobile-set/t-mobile-card-art.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/t-mobile/",
+      "foundIn": "og:image, alt T-Mobile Visa Credit Card",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "capital-one-us-rei-co-op-mastercard",
+    "art": {
+      "file": "catalog-9aea324ade8f4a4d.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/card-art-240x151.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/compare/",
+      "foundIn": "compare page img alt='Capital One REI Co-op Master credit card art'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "capital-one-us-bj-s-one-mastercard",
+    "art": {
+      "file": "catalog-3ec859f5c51a87e0.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/www-bj-one-mc-240x151.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/compare/",
+      "foundIn": "compare page img alt='Capital One BJ’s One Mastercard credit card art'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "capital-one-us-bj-s-one-plus-mastercard",
+    "art": {
+      "file": "catalog-45c4084846ef0af4.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/www-bj-one-plus-mc-240x151.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/compare/",
+      "foundIn": "compare page img alt='Capital One BJ’s One plus Mastercard credit card art'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "capital-one-us-kohl-s-rewards-visa-card",
+    "art": {
+      "file": "catalog-e754b81f961b7f16.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/kohls_visa_sig_master_rgb_300x189.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/compare/",
+      "foundIn": "compare page img alt='Kohl’s Rewards Visa ... credit card art'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "capital-one-us-pottery-barn-key-rewards-visa-card",
+    "art": {
+      "file": "catalog-91bb914b49f4db23.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/pb_ca_cb_rgb.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/compare/",
+      "foundIn": "compare page img alt='Capital One Pottery Barn Key Rewards Visa credit card art'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "capital-one-us-williams-sonoma-key-rewards-visa-card",
+    "art": {
+      "file": "catalog-0d3435b57b03768a.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/ws_ca_cb_rgb_card_art.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/compare/",
+      "foundIn": "compare page img alt='Capital One Williams Sonoma Key Rewards Visa card art'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "capital-one-us-west-elm-key-rewards-visa-card",
+    "art": {
+      "file": "catalog-8e17ce74f32ba14e.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/we_ca_cb_rgb.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/compare/",
+      "foundIn": "compare page img alt='Capital One West Elm Key Rewards Visa card art'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "capital-one-us-key-rewards-visa-card",
+    "art": {
+      "file": "catalog-fecae25f456f338f.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/kr_ca_cb_rgb.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/compare/",
+      "foundIn": "compare page img alt='Capital One Key Rewards Visa credit card art'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "capital-one-us-cabela-s-club-card",
+    "art": {
+      "file": "catalog-3eb1100e6e64617c.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/cabelas_card_art_2023.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/compare/",
+      "foundIn": "compare page art, alt Cabela's Club Mastercard (mobile rendition in img)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "capital-one-us-bass-pro-shops-club-card",
+    "art": {
+      "file": "catalog-10ea8705443ae1d8.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/bass_pro_cardart.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/compare/",
+      "foundIn": "compare page img alt='Bass Pro Shops Club Mastercard ... credit card art'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "capital-one-us-bass-pro-shops-and-cabela-s-club-business-card",
+    "art": {
+      "file": "catalog-6dd962eb3382fb85.jpg",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/smallbusinesscard_club_120120.jpg",
+      "pageUrl": "https://www.capitalone.com/credit-cards/compare/",
+      "foundIn": "compare page art, alt Bass Pro Shops Cabela's Mastercard Business (mobile rendition in img)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "discover-us-nhl-discover-it-credit-card",
+    "art": {
+      "file": "catalog-0f0ed02f42648ab0.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/dfs-card/products/itnhlshield_card.png",
+      "pageUrl": "https://www.discover.com/credit-cards/",
+      "foundIn": "img alt='NHL® Discover it Credit Card'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "discover-us-discover-it-student-cash-back-credit-card",
+    "art": {
+      "file": "catalog-dc5edf6a4e2f4db7.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/dfs-card/products/itiridescent_card.png",
+      "pageUrl": "https://www.discover.com/credit-cards/",
+      "foundIn": "img alt='Discover it Student Cash Back Credit Card'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "capital-one-us-platinum-secured-credit-card",
+    "art": {
+      "file": "catalog-035ec3e0706f4599.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/plat_cardart_prim_323x203/mobile.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/platinum-secured/",
+      "foundIn": "card image on this product's own page",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "discover-us-discover-it-cash-back-for-good-credit",
+    "art": {
+      "file": "catalog-211315a737351333.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/dfs-card/products/itblue_card/rdesktop.png",
+      "pageUrl": "https://www.discover.com/credit-cards/",
+      "foundIn": "overview carousel image with this product's name as alt",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "discover-us-discover-it-chrome-for-good-credit",
+    "art": {
+      "file": "catalog-29cae80f87fa540c.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/dfs-card/products/itchrome_card/rdesktop.png",
+      "pageUrl": "https://www.discover.com/credit-cards/",
+      "foundIn": "overview carousel image with this product's name as alt",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "discover-us-discover-it-student-chrome-credit-card",
+    "art": {
+      "file": "catalog-b1ee1b98c4ee2cab.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/dfs-card/products/cardart-cash-chrome-shadow.png",
+      "pageUrl": "https://www.discover.com/credit-cards/student-credit-card/chrome-card/",
+      "foundIn": "card image on this product's own page",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 620,
+        "canvasHeight": 382,
+        "x": 64,
+        "y": 2,
+        "width": 484,
+        "height": 305
+      }
+    }
+  },
+  {
+    "id": "discover-us-discover-it-miles-for-good-credit",
+    "art": {
+      "file": "catalog-59172b6f4aa4045a.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/dfs-card/products/itmiles_card/rdesktop.png",
+      "pageUrl": "https://www.discover.com/credit-cards/",
+      "foundIn": "overview carousel image with this product's name as alt",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "sharedFace": "discover-us-discover-it-miles-credit-card"
+    }
+  },
+  {
+    "id": "capital-one-us-quicksilver-secured-rewards-credit-card",
+    "art": {
+      "file": "catalog-001b37bd22303d39.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/quicksilver_cardart.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/quicksilver-secured/",
+      "foundIn": "card image on this product's own page",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "sharedFace": "capital-one-us-quicksilver-rewards-for-good-credit"
+    }
+  },
+  {
+    "id": "capital-one-us-quicksilver-rewards-for-students",
+    "art": {
+      "file": "catalog-001b37bd22303d39.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/quicksilver_cardart.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/quicksilver-student/",
+      "foundIn": "card image on this product's own page",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "sharedFace": "capital-one-us-quicksilver-rewards-for-good-credit"
+    }
+  },
+  {
+    "id": "capital-one-us-savor-rewards-for-students",
+    "art": {
+      "file": "catalog-5a08d576684ca7a2.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/card/products/new-savor-card-art/mobile.png",
+      "pageUrl": "https://www.capitalone.com/credit-cards/savor-student/",
+      "foundIn": "card image on this product's own page",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "sharedFace": "capital-one-us-savor-rewards-for-good-credit"
+    }
+  },
+  {
+    "id": "discover-us-discover-it-secured-cash-back-credit-card",
+    "art": {
+      "file": "catalog-bb0875740b89ae55.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/dfs-card/products/cardart-cashit-with-shadow.png",
+      "pageUrl": "https://www.discover.com/credit-cards/secured-credit-card/",
+      "foundIn": "card image on this product's own page",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 620,
+        "canvasHeight": 382,
+        "x": 65,
+        "y": 2,
+        "width": 483,
+        "height": 305
+      },
+      "sharedFace": "discover-us-discover-it-cash-back-credit-card"
+    }
+  },
+  {
+    "id": "us-bank-us-altitude-go-secured-visa-card",
+    "art": {
+      "file": "catalog-1d225d7afa858ccf.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/altitude-go-secured-credit-card.png",
+      "pageUrl": "https://www.usbank.com/credit-cards/altitude-go-secured-visa-credit-card.html",
+      "foundIn": "banner img alt='U.S. Bank Altitude Go Visa Secured Card Image'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "us-bank-us-cash-plus-secured-visa-card",
+    "art": {
+      "file": "catalog-25582ff4965ddf93.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/cash-plus-secured-lg.png",
+      "pageUrl": "https://www.usbank.com/credit-cards/cash-plus-secured-visa-credit-card.html",
+      "foundIn": "banner img on the product page; /credit-cards.html alt='Cash+® Secured Visa® Card'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "us-bank-us-secured-visa-card",
+    "art": {
+      "file": "catalog-6849d87a870021a7.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/photo-classic-secured-visa-vertical-2x3.png",
+      "pageUrl": "https://www.usbank.com/credit-cards/secured-visa-credit-card.html",
+      "foundIn": "banner img alt='U.S. Bank Secured Visa Credit Card image'",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "us-bank-us-skypass-skyblue-visa-card",
+    "art": {
+      "file": "catalog-b1a62431b6891c19.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/kal-NAF-credit-card.png",
+      "pageUrl": "https://www.usbank.com/credit-cards/co-branded-credit-cards.html",
+      "foundIn": "co-brand tile: image directly above 'Skypass SkyBlue Visa® Card' (alt empty)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "us-bank-us-skypass-visa-signature-card",
+    "art": {
+      "file": "catalog-ae8ea38fb031d064.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/kal-SIG-credit-card.png",
+      "pageUrl": "https://www.usbank.com/credit-cards/co-branded-credit-cards.html",
+      "foundIn": "co-brand tile: image directly above 'Skypass Visa Signature® Card' (alt empty)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "us-bank-us-skypass-select-visa-signature-card",
+    "art": {
+      "file": "catalog-ef4426f4380d780c.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/kal-SELECT-credit-card.png",
+      "pageUrl": "https://www.usbank.com/credit-cards/co-branded-credit-cards.html",
+      "foundIn": "co-brand tile: image directly above 'Skypass Select Visa Signature® Card' (alt empty)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "us-bank-us-h-d-visa-signature-card",
+    "art": {
+      "file": "catalog-e15d638464643a86.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/cobrand-hdv-sig-heritage-visa.webp",
+      "pageUrl": "https://www.usbank.com/credit-cards/co-branded-credit-cards.html",
+      "foundIn": "co-brand tile: image directly above 'H-D™ Visa Signature® Card' (alt empty)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "us-bank-us-harley-davidson-h-o-g-elite-visa-signature-card",
+    "art": {
+      "file": "catalog-d0fb8a7762a88159.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/cobrand-hdv-hog-elite-visa.webp",
+      "pageUrl": "https://www.usbank.com/credit-cards/co-branded-credit-cards.html",
+      "foundIn": "co-brand tile: image directly above 'Harley Davidson® H.O.G™ Elite Visa Signature® Card' (alt empty)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "us-bank-us-state-farm-premier-cash-rewards-visa-card",
+    "art": {
+      "file": "catalog-ecf2b75b40d6ff31.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/state-farm-premier-cash-rewards-credit-card.webp",
+      "pageUrl": "https://www.usbank.com/credit-cards/co-branded-credit-cards.html",
+      "foundIn": "co-brand tile: image directly above 'State Farm® Premier Cash Rewards Visa® Card' (alt empty)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "us-bank-us-state-farm-good-neighbor-visa-card",
+    "art": {
+      "file": "catalog-73a698a2522a2ef0.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/state-farm-good-neighbor-visa-credit-card.webp",
+      "pageUrl": "https://www.usbank.com/credit-cards/co-branded-credit-cards.html",
+      "foundIn": "co-brand tile: image directly above 'State Farm® Good Neighbor Visa® Card' (alt empty)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "us-bank-us-prime-business-world-elite-mastercard",
+    "art": {
+      "file": "catalog-30b83de4ca996761.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/dam/en/images/photos/business-banking/photo-amazom-prime-card-7x5.webp",
+      "pageUrl": "https://www.usbank.com/business-banking/business-credit-cards/amazon-business-credit-cards.html",
+      "foundIn": "column header image above 'Prime Business Card' (alt empty)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "us-bank-us-amazon-business-world-elite-mastercard",
+    "art": {
+      "file": "catalog-b5da6a5c6cc79788.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://www.usbank.com/dam/en/images/photos/business-banking/photo-amazom-business-card-7x5.webp",
+      "pageUrl": "https://www.usbank.com/business-banking/business-credit-cards/amazon-business-credit-cards.html",
+      "foundIn": "column header image above 'Amazon Business Card' (alt empty)",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission"
+    }
+  },
+  {
+    "id": "wells-fargo-us-one-key-card",
+    "art": {
+      "file": "catalog-b7f81e7da84966bb.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://creditcards.wellsfargo.com/rv/next/images/cards/one-key.webp?v=fb85c99",
+      "pageUrl": "https://creditcards.wellsfargo.com/",
+      "foundIn": "img alt='Wells Fargo One Key® Card' on the card overview page",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 237,
+        "canvasHeight": 362,
+        "x": 9,
+        "y": 3,
+        "width": 225,
+        "height": 356
+      }
+    },
+    "sourceUrl": "https://creditcards.wellsfargo.com/one-key-credit-card/",
+    "checkedAt": "2026-12-30"
+  },
+  {
+    "id": "wells-fargo-us-choice-privileges-mastercard",
+    "art": {
+      "file": "catalog-14d0ba75c2cdf203.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://creditcards.wellsfargo.com/rv/next/images/cards/choice-privileges.webp?v=fb85c99",
+      "pageUrl": "https://creditcards.wellsfargo.com/",
+      "foundIn": "img alt='Choice Privileges® Mastercard®' on the card overview page",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 482,
+        "canvasHeight": 310,
+        "x": 3,
+        "y": 4,
+        "width": 476,
+        "height": 301
+      }
+    },
+    "sourceUrl": "https://creditcards.wellsfargo.com/choice-hotel-privileges-mastercard/",
+    "checkedAt": "2026-12-30"
+  },
+  {
+    "id": "wells-fargo-us-choice-privileges-select-mastercard",
+    "art": {
+      "file": "catalog-0909ef81848881d0.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://creditcards.wellsfargo.com/rv/next/images/cards/choice-privileges-select.webp?v=fb85c99",
+      "pageUrl": "https://creditcards.wellsfargo.com/",
+      "foundIn": "img alt='Choice Privileges® Select Mastercard®' on the card overview page",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "crop": {
+        "canvasWidth": 476,
+        "canvasHeight": 300,
+        "x": 3,
+        "y": 2,
+        "width": 469,
+        "height": 296
+      }
+    },
+    "sourceUrl": "https://creditcards.wellsfargo.com/choice-hotels-privileges-select-mastercard/",
+    "checkedAt": "2026-12-30"
   }
 ]
