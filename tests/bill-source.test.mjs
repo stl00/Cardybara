@@ -47,8 +47,8 @@ const HELD={
 const EXPECT={
  complete:['bank','bank','plaid'],'due only':['bank','fill','plaid'],'amounts and due':['bank','fill','plaid'],
  'amounts and statement date':['bank','fill','plaid'],'yearless due':['bank','fill','plaid'],
- // Nothing dates the page's amounts, so they stay alone; July's statement closed after they were read, so it is later.
- 'undated amounts':['bank','bank','plaid'],absent:['plaid','plaid','plaid'],
+ // Nothing dates the page's amounts but the day they were read: five days after June's statement closed.
+ 'undated amounts':['bank','fill','plaid'],absent:['plaid','plaid','plaid'],
 };
 for(const [name,held] of Object.entries(HELD))for(const [i,[cycleName,cycle]] of [['older',MAY],['same',JUN],['newer',JUL]].entries())for(const order of ['plug-in first','Plaid first']){
  test(`plug-in ${name}, Plaid ${cycleName} cycle, ${order}`,()=>{
@@ -57,7 +57,6 @@ for(const [name,held] of Object.entries(HELD))for(const [i,[cycleName,cycle]] of
   const card=page(held,read),p=plaid(cycle,plaidRead),want=EXPECT[name][i];
   if(cycle===JUL&&order==='Plaid first')for(const k of Object.keys(card.fieldDates))card.fieldDates[k]=at(plaidRead).replace('T15','T18');
   const out=apply(card,p);
-  if(cycle===JUL&&order==='Plaid first'&&name==='undated amounts')return assert.deepEqual(billOf(out),held,'read after the statement closed: nothing proves an order');
   const {due,...rest}=asBill(cycle);
   assert.deepEqual(billOf(out),want==='bank'?held:want==='plaid'?asBill(cycle):{...rest,...(held.duePartial?{}:{due}),...held});
   assert.deepEqual(fromPlaid(out),BILL.filter(k=>out[k]!=null&&(want==='plaid'||want==='fill'&&!(k in held))));
@@ -79,17 +78,82 @@ test('a date an earlier page read left behind does not decide the cycle',()=>{
  assert.equal(apply(stale,plaid(MAY)).due,'2026-07-10');
  // The statement date is fresh; the due date is from May's page.
  const staleDue=page({statement:300,due:'2026-06-10',statementDate:'2026-06-15'},'2026-06-16',{due:'2026-05-16'});
- assert.deepEqual(billOf(apply(staleDue,plaid(MAY))),billOf(staleDue));
- // An amount left from the bill before is not completed with this bill's figures.
- const staleAmount=page({statement:200,due:'2026-07-10'},'2026-06-16',{statement:'2026-05-16'});
- assert.deepEqual(billOf(apply(staleAmount,plaid(JUN))),{statement:200,due:'2026-07-10'});
+ assert.deepEqual(billOf(apply(staleDue,plaid(MAY))),{statement:300,statementDate:'2026-06-15'},'a due date before the closing day is not this bill\'s');
+});
+
+test('figures a partial read left from the bill before never stand beside this bill',()=>{
+ const may='2026-05-16',june=asBill(JUN);
+ const leftovers=[
+  page({statement:200,minimum:25,due:'2026-07-10'},'2026-06-16',{statement:may,minimum:may}),
+  page({statement:300,minimum:35,due:'2026-06-10',statementDate:'2026-06-15'},'2026-06-16',{due:may}),
+  page({statement:200,minimum:25,due:'2026-06-10',statementDate:'2026-06-15'},may,{statementDate:'2026-06-16'}),
+  page({statement:300,minimum:35,due:'2026-06-10'},'2026-06-18',{due:may}),
+ ];
+ for(const card of leftovers)assert.deepEqual(billOf(apply(card,plaid(JUN))),june);
+ assert.deepEqual(billOf(apply(leftovers[0],plaid({...JUN,statementDate:null}))),NEW,'also without a closing day');
+ assert.deepEqual(billOf(apply(leftovers[0],plaid(MAY))),{due:'2026-07-10'},'last month\'s amounts are not this bill\'s');
+ // Superseded readings do not stop a fill.
+ assert.deepEqual(billOf(apply(page({due:'2026-07-10',paymentStatus:'No payment due'},'2026-06-20',{paymentStatus:'2026-05-25'}),plaid(JUN))),june);
+ assert.equal(apply(page({due:'2026-06-10',duePartial:'Jul 10'},'2026-06-20',{due:may}),plaid(JUN)).statement,300);
+});
+
+test('a page that gives only a newer statement date leaves the bill unread, not last month\'s',()=>{
+ const card=page({statementDate:'2026-06-15'});
+ assert.deepEqual(billOf(apply(card,plaid(MAY))),{statementDate:'2026-06-15'});
+ for(const cycle of [JUN,JUL])assert.deepEqual(billOf(apply(card,plaid(cycle))),asBill(cycle));
+});
+
+test('dates from two bills ago do not let a bill between them replace a newer amount',()=>{
+ const card=page({statement:400,due:'2026-06-10',statementDate:'2026-05-15'},'2026-07-20',{due:'2026-05-16',statementDate:'2026-05-16'});
+ assert.deepEqual(billOf(apply(card,plaid(JUN,'2026-07-21'))),{statement:400});
+ const together=page({statement:200,due:'2026-06-10',statementDate:'2026-05-15'},'2026-07-20');
+ assert.equal(apply(together,plaid(MAY,'2026-07-21')).due,'2026-06-10','read together they are one bill, as on a card with no new statement');
+});
+
+test('a read with only an amount does not take the due date and its reminder away',()=>{
+ for(const held of [{statement:300},{minimum:35},{minimum:0},{statement:300,minimum:35}]){
+  const out=apply(page(held,'2026-07-04'),plaid(JUN,'2026-07-05')),view=paymentView([out],[],'2026-07-05');
+  assert.equal(out.due,'2026-07-10');assert.equal(view.action,1,JSON.stringify(held));
+ }
+});
+
+test('the days around a closing day, for a page without a date',()=>{
+ const held={statement:301},all=asBill(JUN),fill={...all,statement:301};
+ // Closed on 15 June; the page can be a day late; the next statement closes on 13 July at the earliest.
+ for(const [read,want] of [['2026-06-14',all],['2026-06-15',all],['2026-06-16',all],['2026-06-17',fill],['2026-07-12',fill],['2026-07-13',held]])
+  assert.deepEqual(billOf(apply(page(held,read),plaid(JUN,'2026-07-14'))),want,read);
+ // Only a due date: closed 25 days before it at the usual, 21 at the latest.
+ const p=plaid({...JUN,statementDate:null},'2026-07-14'),{statementDate,...undated}=all;
+ for(const [read,want] of [['2026-06-16',undated],['2026-06-17',held],['2026-06-20',held],['2026-06-21',{...undated,statement:301}],['2026-07-10',{...undated,statement:301}],['2026-07-11',held]])
+  assert.deepEqual(billOf(apply(page(held,read),p)),want,read);
+});
+
+test('an amount read near the closing day, apart from the date, is not completed',()=>{
+ const card=page({statement:301,due:'2026-07-10'},'2026-06-20',{statement:'2026-06-16'});
+ assert.deepEqual(billOf(apply(card,plaid(JUN))),{statement:301,due:'2026-07-10'});
+});
+
+test('seven days apart is one cycle, eight is not',()=>{
+ const held={statement:301,due:'2026-07-10'};
+ assert.equal(apply(page(held),plaid({statementBalance:300,dueDate:'2026-07-17'})).statement,301);
+ assert.equal(apply(page(held),plaid({statementBalance:300,dueDate:'2026-07-18'})).statement,300);
+ assert.equal(apply(page(held),plaid({statementBalance:300,dueDate:'2026-07-02'})).statement,301);
 });
 
 test('a statement date on one side and only a due date on the other',()=>{
  const held={statement:301,statementDate:'2026-06-15'};
- assert.deepEqual(billOf(apply(page(held),plaid({...JUN,statementDate:null}))),held,'could be the same bill, so nothing is mixed');
+ assert.deepEqual(billOf(apply(page(held),plaid({...JUN,statementDate:null}))),{...asBill(JUN),...held},'25 days after closing can only be that bill');
  assert.deepEqual(billOf(apply(page(held),plaid({...MAY,statementDate:null}))),held);
  assert.equal(apply(page(held),plaid({...JUL,statementDate:null},'2026-07-16')).due,'2026-08-10');
+});
+
+test('49 days after a closing day is the next bill, 48 is not, and both ways round',()=>{
+ const held={statement:301,statementDate:'2026-06-15'},on=dueDate=>billOf(apply(page(held),plaid({statementBalance:999,dueDate})));
+ assert.equal(on('2026-08-03').statement,999);assert.deepEqual(on('2026-08-02'),{...held,due:'2026-08-02'});
+ assert.deepEqual(on('2026-07-06'),{...held,due:'2026-07-06'});assert.deepEqual(on('2026-07-05'),held,'20 days: not certain');
+ const dueOnly={statement:301,due:'2026-07-10'},closed=statementDate=>billOf(apply(page(dueOnly,'2026-06-20'),plaid({statementBalance:999,statementDate})));
+ assert.deepEqual(closed('2026-05-15'),dueOnly);assert.deepEqual(closed('2026-06-15'),{...dueOnly,statementDate:'2026-06-15'});
+ assert.deepEqual(closed('2026-07-15'),{statement:999,statementDate:'2026-07-15'});
 });
 
 test('a year end: a yearless January due date is after a December one',()=>{
@@ -104,6 +168,11 @@ test('a bank answer that nothing is due stays until Plaid has a later statement'
   const out=apply(paid,p);
   assert.ok(latestNoPayment(out));assert.deepEqual(billOf(out),billOf(paid),'nothing is filled into it');
  }
+ const early=day=>page({paymentStatus:'No payment due'},day);
+ for(const p of [plaid(JUN,'2026-06-25'),plaid({...JUN,statementDate:null},'2026-06-25')]){
+  assert.ok(latestNoPayment(apply(early('2026-06-17'),p)),'paid early');
+  assert.equal(apply(early('2026-06-16'),p).due,'2026-07-10','the page may not have shown the new statement yet');
+ }
  for(const p of [plaid(JUL,'2026-07-16'),plaid({...JUL,statementDate:null},'2026-07-16')]){
   const out=apply(paid,p);
   assert.equal(latestNoPayment(out),false);assert.equal(out.paymentStatus,undefined);assert.equal(cardDue(out).date,'2026-08-10','the next bill is not hidden');
@@ -116,6 +185,13 @@ test('live amounts still take the newest read, whichever source the bill came fr
  assert.deepEqual([out.balance,out.available,out.due],[950,100,'2026-07-10']);
  assert.deepEqual([out.fieldSources.balance.method,out.fieldSources.available.method,out.fieldSources.due.method],['plaid','rules-evidence-validated','rules-evidence-validated']);
  assert.equal(out.fieldDates.balance,at('2026-06-17'));
+});
+
+test('what an earlier pass took from Plaid is not taken for the page\'s reading',()=>{
+ const filled=apply(page({due:'2026-07-10'},'2026-06-20'),plaid(JUN));
+ assert.deepEqual(fromPlaid(filled),['statement','minimum','statementDate']);
+ assert.deepEqual(billOf(apply(filled,plaid(MAY))),{due:'2026-07-10'});
+ assert.deepEqual(billOf(apply(apply(page({}),plaid(JUN)),plaid({...JUN,minimumPayment:null}))),{statement:300,due:'2026-07-10',statementDate:'2026-06-15'});
 });
 
 test('a Plaid card with no bill leaves the card\'s bill alone; a typed bill is still laid on top',()=>{
@@ -162,15 +238,13 @@ test('over generated readings: one source or one proven cycle, no order of arriv
    seen.mixed++;
    for(const k of bank)assert.equal(cycleOf[k],j,'mixed fields share one cycle: '+k+' '+say());
   }else seen[mine.length?'plaid':'bank']++;
-  if(bank.length)assert.deepEqual(bank.sort(),Object.keys(billOf(card)).sort(),'the page\'s bill is kept whole');
-  // The page's bill, all of one cycle and dated, never gives way to an older or equal one, nor hides a later one Plaid dates too.
-  const cycles=new Set(Object.values(cycleOf)),figures=['statement','minimum','due','duePartial'].some(k=>k in cycleOf);
-  if(figures&&cycles.size===1&&['statementBalance','minimumPayment','dueDate'].some(k=>p[k]!=null)){
-   const [i]=cycles;
-   // A page without a date, read as its statement closed, can be taken for the bill before a Plaid one that gives only its due date.
-   const dated=['due','duePartial','statementDate'].some(k=>k in cycleOf);
-   if(j<i||j===i&&(dated||p.statementDate))assert.ok(bank.length,'an older or equal Plaid bill does not replace it '+say());
-   if(j>i&&('statementDate' in cycleOf&&p.statementDate||('due' in cycleOf||'duePartial' in cycleOf)&&p.dueDate))assert.equal(bank.length,0,'a later one does '+say());
+  const figures=['statement','minimum','due','duePartial'].filter(k=>k in cycleOf),newest=Math.max(...Object.values(cycleOf));
+  const plaidBill=['statementBalance','minimumPayment','dueDate'].some(k=>p[k]!=null);
+  for(const k of bank)assert.equal(out[k],card[k],'the page\'s own value');
+  if(plaidBill&&figures.length){
+   // Plaid's bill never replaces a newer one, and with its closing day known it is not hidden by an older one.
+   if(j<newest)assert.equal(mine.length,0,'an older Plaid bill gives nothing '+say());
+   if(p.statementDate&&j>=newest)for(const k of bank)assert.equal(cycleOf[k],j,'no older reading beside or instead of it: '+k+' '+say());
   }
   for(const other of ['2026-08-01','2027-06-01'])assert.deepEqual(billOf(apply(card,{...p,readAt:unix(other)})),billOf(out),'the read order does not matter');
   assert.deepEqual(apply(out,p),out,'twice equals once');
