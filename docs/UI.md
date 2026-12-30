@@ -23,6 +23,10 @@ Look things up instead of guessing: `npx -y @ant-design/cli design.md` (design l
 - Colours come from antd tokens (`var(--ant-color-…)`) or the `--cb-` variables, never a hex in a component. `tests/theme-contrast.test.mjs` keeps text on them readable.
 - Brown is for the main action, the selection and links. Red is only for overdue and errors. Orange stays on the capybara.
 
+## Words
+- The browser add-on that reads bank pages is 插件 (zh-CN and zh-TW) and "Chrome extension" in English, "extension" after the first mention. Users never read 连接器, 連接器, 連結器 or "connector"; code names, file names, message types and developer docs keep them. **(tested: `tests/plugin-wording.test.mjs`)**
+- Where Plaid and the extension appear together, each is called by its own name.
+
 ## Shapes and space
 - Use the 4 px grid: 4, 8, 12, 16, 24.
 - Touch targets are at least 44x44 px. Set both sides: `min-height` alone turns a round button into an oval. **(tested)**

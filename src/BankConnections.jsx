@@ -23,14 +23,14 @@ function ConnectorReads({state}){
  const reads=connectorReads(state);
  const rows=[['statement','余额、账单金额、最低还款、还款日'],['points','积分'],['offers','卡内优惠列表']];
  return <div className="connector-reads" style={{marginTop:12}}>
-  <Text type="secondary">{t('连接器能读取')}</Text><InfoTip title={t('只读：不付款、不转账、不添加或激活优惠，也不改银行设置。')}/>
+  <Text type="secondary">{t('插件能读取')}</Text><InfoTip title={t('只读：不付款、不转账、不添加或激活优惠，也不改银行设置。')}/>
   {rows.map(([kind,label])=><div className="connector-reads-row" data-read={kind} data-on={reads[kind]?'yes':'no'} key={kind}><Text>{t(label)}</Text><Text type="secondary">{reads[kind]?t('已支持'):t('暂未支持')}</Text></div>)}
  </div>;
 }
 export default function BankConnections({data,connected,status=connected?'connected':'none',collectorConnected,collectorState,sendCollector,bankState,isBusy,refreshBank,urls,onSetup,onRestore,refreshing,onFocus,localService=false}){
  useI18n();
  const guides={needs_login:'请在银行官网登录，然后在引导条点击“读取本页”。',needs_confirmation:'请在银行 App 完成确认，再读取页面。',no_data:'未识别到金额。请打开具体卡片详情后重试。',ambiguous:'账户或币种不明确，暂未更新金额。',load_error:'银行页面没有正常加载，请在官网检查后重试。',timeout:'读取超时，已保留之前的数据。'};
- return <><div className="connection-intro"><Flex align="center" justify="space-between" wrap gap={16}><Space><span className={`connection-indicator ${connected?'ready':''}`}><CheckCircleOutlined/></span><div><Text strong>{connected?t('连接器已连接'):t('连接器还没有连接')}</Text><InfoTip title={t('你在银行官网登录，卡疲扒拉读取当前页面。')}/></div></Space><Button onClick={onSetup} icon={<LinkOutlined/>}>{connected?t('查看使用说明'):t('安装连接器')}</Button></Flex>{status==='older'&&<Alert type="warning" showIcon title={t('连接器版本较旧，请更新到最新版本后再读取。')} style={{marginTop:12}}/>}<ConnectorReads state={collectorState}/></div>
+ return <><div className="connection-intro"><Flex align="center" justify="space-between" wrap gap={16}><Space><span className={`connection-indicator ${connected?'ready':''}`}><CheckCircleOutlined/></span><div><Text strong>{connected?t('插件已连接'):t('插件还没有连接')}</Text><InfoTip title={t('你在银行官网登录，卡疲扒拉读取当前页面。')}/></div></Space><Button onClick={onSetup} icon={<LinkOutlined/>}>{connected?t('查看使用说明'):t('安装插件')}</Button></Flex>{status==='older'&&<Alert type="warning" showIcon title={t('插件版本较旧，请更新到最新版本后再读取。')} style={{marginTop:12}}/>}<ConnectorReads state={collectorState}/></div>
  <Row gutter={[20,20]}>{visibleConnections(data).map(connection=>{
   const cards=data.cards.filter(card=>card.bank===connection.bank);
   const rawJob=collectorState?.run?.jobs.find(job=>job.bank===connection.bank);
