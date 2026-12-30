@@ -52,10 +52,10 @@ function dropPassedDates(card,drop){
  }
 }
 
-/** How the bill due on `due` stands to the statement closed on `closed`: 'same', 'later', 'earlier', or null when it could be either. Plaid's issue day can be a few days late, so the last days before "later" are not certain. */
+/** How the bill due on `due` stands to the statement closed on `closed`: 'same', 'later', 'earlier', or null when it could be either. The closing day can be Plaid's issue day, up to a week off, and the bill before is due by about the closing day. */
 function dueAgainstClosing(due,closed){
  const days=gap(closed,due);
- return days>=MIN_CYCLE_DAYS+MIN_GRACE_DAYS?'later':days>=MIN_GRACE_DAYS&&days<MIN_CYCLE_DAYS+MIN_GRACE_DAYS-SAME_CYCLE_DAYS?'same':days<=0?'earlier':null;
+ return days>=MIN_CYCLE_DAYS+MIN_GRACE_DAYS?'later':days>=MIN_GRACE_DAYS-SAME_CYCLE_DAYS&&days<MIN_CYCLE_DAYS+MIN_GRACE_DAYS-SAME_CYCLE_DAYS?'same':days<=0?'earlier':null;
 }
 /** Plaid's dates. Some banks give the next due date with the last statement: such a due date does not say which bill this is. */
 function plaidCycle(p){
@@ -64,7 +64,7 @@ function plaidCycle(p){
 }
 
 /** The days on which a page can only have shown Plaid's statement. Without its closing day, what every grace period allows. */
-const openDays=p=>p.closed?[plusDays(p.closed,POSTING_DAYS),plusDays(p.closed,MIN_CYCLE_DAYS-1-POSTING_DAYS)]:p.due?[plusDays(p.due,POSTING_DAYS-MIN_GRACE_DAYS),p.due]:null;
+const openDays=p=>p.closed?[plusDays(p.closed,POSTING_DAYS),earliest(plusDays(p.closed,MIN_CYCLE_DAYS-1-POSTING_DAYS),p.due)]:p.due?[plusDays(p.due,POSTING_DAYS-MIN_GRACE_DAYS),p.due]:null;
 
 /** 'plaid' when Plaid's bill is of a later cycle, 'same', 'bank' when the page's is later, or null when nothing proves an order. */
 function laterCycle(bank,plaid,bankDay){
@@ -72,6 +72,7 @@ function laterCycle(bank,plaid,bankDay){
  if(days!=null)return Math.abs(days)<=SAME_CYCLE_DAYS?'same':days>0?'plaid':'bank';
  if(bank.closed&&plaid.due)return {same:'same',later:'plaid',earlier:'bank'}[dueAgainstClosing(plaid.due,bank.closed)]||null;
  if(bank.due&&plaid.closed){const order=dueAgainstClosing(bank.due,plaid.closed);if(order)return {same:'same',later:'bank',earlier:'plaid'}[order];}
+ if(bank.closed||bank.due)return null;
  // The page's bill has no date: the day it was read says which statement it can have shown. In doubt about a day or two
  // after closing, Plaid's bill is taken: it is the same or the next one, and a bill must not stay hidden.
  const open=openDays(plaid);if(!open||!bankDay)return null;
@@ -80,16 +81,15 @@ function laterCycle(bank,plaid,bankDay){
 }
 
 /**
- * Drops what the page showed for an earlier bill: anything read before this cycle's statement closed, and a due date no
- * later than that. Of two sources' dates for one cycle the earlier counts, and what was read together with the page's own
- * date of the cycle (`dated`, read times) always stays.
+ * Drops what the page showed for an earlier bill: anything read before `start`, the first day the page is sure to have
+ * shown this one, and a due date no later than its closing day. What was read together with the page's own date of the
+ * cycle (`dated`, read times) always stays.
  */
-function dropEarlierBill(card,{closed,due},dated,drop){
- const start=closed||(due?plusDays(due,-MAX_CYCLE_DAYS):null);if(!start)return;
+function dropEarlierBill(card,start,closed,dated,drop){
  for(const k of BILL_FIELDS){
   if(card[k]==null||togetherWith(readTime(card,k),dated))continue;
   const read=readDayOf(readTime(card,k));
-  if(read&&read<start||closed&&k==='due'&&day(card.due)&&card.due<=closed)drop(card,k);
+  if(read&&start&&read<start||closed&&k==='due'&&day(card.due)&&card.due<=closed)drop(card,k);
  }
 }
 
@@ -133,8 +133,11 @@ export function withOneBill(card,p,readAt){
   if(later!=='plaid'){
    const dated=[cycle.closed&&'statementDate',cycle.due&&cardDue(bank).field].filter(Boolean).map(k=>readTime(bank,k));
    // A page without a date was last read after Plaid's statement closed, or Plaid's bill would be the later one.
-   const span=later==='same'?{closed:earliest(cycle.closed,plaid.closed),due:earliest(cycle.due,plaid.due)}:dated.length?cycle:plaid;
-   dropEarlierBill(bank,span,dated,drop);
+   // Of two sources' dates for one cycle the earlier counts.
+   const {closed,due}=later==='same'?{closed:earliest(cycle.closed,plaid.closed),due:earliest(cycle.due,plaid.due)}:dated.length?cycle:plaid;
+   // Without a closing day: Plaid has this same bill, so a doubtful figure can go; otherwise only one that is surely older.
+   const start=closed?plusDays(closed,POSTING_DAYS):due?plusDays(due,later==='same'?POSTING_DAYS-MIN_GRACE_DAYS:-MAX_CYCLE_DAYS):null;
+   dropEarlierBill(bank,start,closed,dated,drop);
   }
   figures=figuresOf(bank);
  }
