@@ -7,6 +7,7 @@ import {mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {findChrome, SANDBOX_SAFE_ARGS} from './dev-collector/chrome-launcher.mjs';
+import {CHROME_GROUP, stopChrome} from './stop-chrome.mjs';
 
 // CI gets room for a cold disk; locally a Chrome that hangs this long is skipped rather than waited on.
 const LIMIT_MS = process.env.GITHUB_ACTIONS ? 120000 : 30000;
@@ -16,7 +17,7 @@ async function warmChrome({limitMs = LIMIT_MS} = {}) {
   if (!chrome) return {skipped: 'no Chrome on this machine'};
   const work = await mkdtemp(join(tmpdir(), 'cardybara-warm-'));
   const t0 = Date.now();
-  const child = spawn(chrome, ['--user-data-dir=' + join(work, 'profile'), '--remote-debugging-pipe', '--headless=new', '--no-first-run', '--no-default-browser-check', ...SANDBOX_SAFE_ARGS, 'about:blank'], {stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
+  const child = spawn(chrome, ['--user-data-dir=' + join(work, 'profile'), '--remote-debugging-pipe', '--headless=new', '--no-first-run', '--no-default-browser-check', ...SANDBOX_SAFE_ARGS, 'about:blank'], {...CHROME_GROUP, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
   try {
     return await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(Error(`Chrome gave no DevTools answer in ${limitMs / 1000} s`)), limitMs);
@@ -29,7 +30,7 @@ async function warmChrome({limitMs = LIMIT_MS} = {}) {
     });
   } finally {
     child.removeAllListeners('exit');
-    child.kill('SIGKILL');
+    await stopChrome(child);
     await rm(work, {recursive: true, force: true, maxRetries: 5, retryDelay: 200}).catch(() => {});
   }
 }
