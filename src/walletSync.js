@@ -11,8 +11,8 @@
 // Merging is three-way against the document this device last synced (`base`), so an edit on either side is kept and
 // a deletion on one side is honoured when the other side did not touch the same thing. Where both sides changed the
 // same thing, the module's own rule decides:
-//  - registry cards: by id, field by field; a manual row wins over a bank-read copy of the same bank and tail, and two
-//    rows for one bank and tail become one (no duplicate card); a card removed on either side stays removed;
+//  - registry cards: by id, field by field; rows of one card become one row, the same one the page's card merge keeps
+//    (settleRegistry), and the records of the other follow it; a card removed on either side stays removed;
 //  - card edits (the overlay on bank cards) and card types: by card id, field by field, the newer side on a tie;
 //  - payment marks and point values: by key, the later `at` (their backup rule);
 //  - benefit and cost events: a union by id; a folded card's records move to the card that stayed (#1100);
@@ -38,7 +38,8 @@ import {mergeManualBalances} from './manualBalances.js';
 import {mergeChangeLogs} from './changeLog.js';
 // plaidCards.js reaches this module back through plaidClient.js, so only its hoisted functions are used here.
 import {normalizePlaidLinks} from './plaidCards.js';
-import {remapLedgers} from './cardMerge.js';
+import {applyCardMerge,planCardMerges,remapKey,remapLedgers} from './cardMerge.js';
+import {cardMatcher,isBankPage,productOf,sameDigits} from './sameCard.js';
 import {checkFeeOverlap,latestCosts} from './costTracking.js';
 
 export const SYNC_STATE_KEY='cardybara-sync-v1';
@@ -141,9 +142,17 @@ function mergeKeyed(base,local,remote,keyOf,resolve){
 }
 const later=(a,b)=>Date.parse(b.at)>Date.parse(a.at)?b:a;
 const unionPairs=(local,remote)=>{const m=new Map();for(const p of [...(remote||[]),...(local||[])])m.set(p.manualId+'\n'+p.bankId,p);return [...m.values()];};
-// One event per id. This device's copy wins, unless only the other one names a card the merged wallet holds: a fold moved
-// it there, and this copy still names the dropped id.
-const union=(local,remote,cardOf,held)=>{const m=new Map((remote||[]).map(e=>[e.id,e]));for(const e of local||[]){const o=m.get(e.id);if(!o||held.has(cardOf(e))||!held.has(cardOf(o)))m.set(e.id,e);}return [...m.values()];};
+// One event per id. The copy that changed since the last sync wins (a merge, or its undo, moved it to another card). When
+// both did, or there is no last sync, this device's copy wins, unless only the other one names a card the merged wallet
+// holds: a fold moved it there, and this copy still names the dropped id.
+const union=(base,local,remote,cardOf,held)=>{
+ const m=new Map((remote||[]).map(e=>[e.id,e])),b=new Map((base||[]).map(e=>[e.id,e]));
+ for(const e of local||[]){
+  const o=m.get(e.id),was=b.get(e.id),l=held.has(cardOf(e)),r=!!o&&held.has(cardOf(o));
+  if(!o||(l!==r?l:!was||!same(e,was)))m.set(e.id,e);
+ }
+ return [...m.values()];
+};
 const benefitCard=e=>{try{return JSON.parse(e.key)[0]}catch{return null}};
 /**
  * Moves the cost and benefit records of folded cards to the card that stayed, keys included. Fee records that would
@@ -167,25 +176,79 @@ const SECTIONS=new Set(['formatVersion','walletCards','cardEdits','cardProducts'
 const snapshotOf=doc=>Object.fromEntries(Object.entries(doc).filter(([k])=>!SECTIONS.has(k)));
 
 /**
- * One registry card per bank and tail: a manual row wins over a bank-read copy, otherwise the first (this device's)
- * row stays. Returns the kept cards and a map from each dropped id to the id that replaced it.
+ * One registry card per bank and digits (sameCard.js), for the rows the card merge (cardMerge.js) does not settle: two
+ * manual rows, two bank-page rows, or a manual and a bank-page row of equal digits whose products are not known to be the
+ * same. There a manual row wins over a bank-read copy, otherwise the first (this device's) row stays. A pair the user
+ * declined stays two cards. Returns the kept cards and a map from each dropped id to the id that replaced it.
  */
-// The same card by its digits: equal, or a four-digit tail against the last four of a five-digit one (an Amex US page
-// shows five, Plaid's mask has four). Two five-digit tails that differ stay two cards (#580).
-const sameDigits=(a,b)=>!!a&&!!b&&(a===b||(a.length!==b.length&&Math.min(a.length,b.length)===4&&a.slice(-4)===b.slice(-4)));
-// A pair the user declined in the merge flow (`cardMerges.declined`, manual id + bank id) is two products and stays two cards.
-export function dedupeRegistry(cards,declined=[]){
- const kept=[],moved=new Map();
- const isDeclined=(a,b)=>declined.some(d=>(d.manualId===a.id&&d.bankId===b.id)||(d.manualId===b.id&&d.bankId===a.id));
+export function dedupeRegistry(cards,opts={}){
+ const kept=[],moved=new Map(),match=cardMatcher(cards,opts);
+ const sameProduct=(a,b)=>{const p=productOf(a,opts.choices);return !!p&&p===productOf(b,opts.choices);};
+ const same=(a,b)=>match(a,b)&&(isBankPage(a)===isBankPage(b)||(a.tail===b.tail&&!sameProduct(a,b)));
  for(const c of cards){
-  const i=kept.findIndex(o=>o.id===c.id||(o.bank===c.bank&&sameDigits(c.tail,o.tail)&&!isDeclined(o,c)));
+  const i=kept.findIndex(o=>o.id===c.id||same(o,c));
   if(i<0){kept.push(c);continue;}
   const o=kept[i];
   if(o.id===c.id)continue;
-  if(o.identitySource==='bank-page'&&c.identitySource!=='bank-page'){kept[i]=c;moved.set(o.id,c.id);}
+  if(isBankPage(o)&&!isBankPage(c)){kept[i]=c;moved.set(o.id,c.id);}
   else moved.set(c.id,o.id);
  }
  return {cards:kept,moved};
+}
+/** `stale` without what a merge of `pair` copied to its bank card; `own` holds both cards' readings after the undo. */
+function withoutCopy(stale,own,{manualId,bankId},merge){
+ const of=(s,from,to)=>merge(s,null,id=>id===from?to:null),copy=of(own,manualId,bankId),held=of(stale,bankId,bankId);
+ if(!stale?.banks)return stableJson(held)===stableJson(merge(of(own,bankId,bankId),copy,id=>id))?merge(stale,null,id=>id===bankId?null:id):stale;
+ // Bank readings are kept per field: the copied ones go, a field read since stays.
+ const at=(p,k)=>p?.fieldCapturedAt?.[k]??p?.capturedAt;
+ return {...stale,banks:Object.fromEntries(Object.entries(stale.banks).map(([bank,e])=>{
+  const from=copy.banks[bank]?.patches[0];
+  if(!from)return [bank,e];
+  return [bank,{...e,patches:e.patches.flatMap(p=>{
+   if(p.id!==bankId)return [p];
+   const keep=Object.keys(p.fields).filter(k=>!(same(p.fields[k],from.fields[k])&&at(p,k)===at(from,k)));
+   const only=o=>o&&Object.fromEntries(keep.filter(k=>k in o).map(k=>[k,o[k]]));
+   return keep.length?[{...p,fields:only(p.fields),...(p.fieldCapturedAt?{fieldCapturedAt:only(p.fieldCapturedAt)}:{}),...(p.fieldSources?{fieldSources:only(p.fieldSources)}:{})}]:[];
+  })}];
+ }))};
+}
+/**
+ * The registry after a sync, by the page's own rules, so both keep the same row (#1614): first the card merge with its
+ * plan and its handling of edits and card types, then dedupeRegistry for the rest, then the merge again for a pair that
+ * folding made plain. `dropped` are manual rows one side no longer has: when they were merged into a card held here,
+ * what the other side changed on them since (`changed`, by card id) follows too.
+ */
+function settleRegistry({cards,edits,choices,declined,dropped,changed}){
+ let state={registry:cards,edits,choices,costEvents:[],benefitEvents:[]};
+ const moved=new Map();
+ const merge=(manual,bank)=>{
+  for(const {manualId,bankId} of planCardMerges({manual,bank,choices:state.choices,declined}).merges){
+   const row=state.registry.find(c=>c.id===bankId);if(!row)continue;
+   state=applyCardMerge(state,manualId,row,0).state;moved.set(manualId,bankId);
+  }
+ };
+ const plan=()=>merge(state.registry,state.registry.filter(isBankPage));
+ plan();
+ const folded=dedupeRegistry(state.registry,{choices:state.choices,declined});
+ // A row for a card that was folded into another follows it, unless the kept card has its own.
+ const follow=rows=>{const out=new Map();for(const x of rows){let id=x.cardId;while(folded.moved.has(id))id=folded.moved.get(id);if(!out.has(id)||x.cardId===id)out.set(id,{...x,cardId:id});}return [...out.values()];};
+ for(const [from,to] of folded.moved)moved.set(from,to);
+ state={...state,registry:folded.cards,edits:follow(state.edits),choices:follow(state.choices)};
+ plan();
+ const held=new Set(state.registry.map(c=>c.id));
+ for(const old of dropped){
+  if(held.has(old.id)||moved.has(old.id))continue;
+  const page=state.registry.filter(isBankPage),to=planCardMerges({manual:[old],bank:page,choices:state.choices,declined}).merges[0]?.bankId;
+  if(!to)continue;
+  // The merge carried over what it held when the two sides last agreed (`before`): that is no newer than a change here.
+  const {edit,choice,wins,before}=changed(old.id),own=state.edits.find(e=>e.cardId===to),rest=l=>l.filter(x=>x.cardId!==old.id&&x.cardId!==to);
+  const takes=(mine,was)=>wins||mine===undefined||same(mine,was);
+  const next={...own,...Object.fromEntries(Object.entries(edit).filter(([k])=>takes(own?.[k],before.edit?.[k]))),cardId:to},chosen=state.choices.find(c=>c.cardId===to);
+  const type=choice&&takes(chosen?.productId,before.choice?.productId)?{...choice,cardId:to}:chosen;
+  state={...state,edits:[...rest(state.edits),...(Object.keys(next).length>1?[next]:[])],choices:[...rest(state.choices),...(type?[type]:[])]};
+  moved.set(old.id,to);
+ }
+ return {cards:state.registry,edits:state.edits,choices:state.choices,moved};
 }
 
 /**
@@ -202,31 +265,65 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
  const removed=mergeKeyed(...sec('walletCards','removed'),r=>r.id,newer);
  const gone=new Set(removed.map(r=>r.id));
  const declined=unionPairs(local.cardMerges?.declined,remote.cardMerges?.declined);
- const registry=dedupeRegistry(mergeKeyed(...sec('walletCards','cards'),c=>c.id,tie).filter(c=>!gone.has(c.id)),declined);
+ const all=mergeKeyed(...sec('walletCards','cards'),c=>c.id,tie),picked=mergeKeyed(...sec('cardProducts','choices'),c=>c.cardId,newer);
+ // A card removed on one side while the other merged it into its bank-page row is that row: it goes too. Only a side that
+ // has the new row, and no longer has the card without having removed it, merged them; any other row stays.
+ const wasHeld=B.walletCards?.cards||[],wasPicked=B.cardProducts?.choices||[];
+ for(const [side,other] of [[local,remote],[remote,local]]){
+  const has=(l,id)=>!!l?.some(x=>x.id===id),{cards:held=[],removed:off=[]}=side.walletCards||{};
+  const merged=wasHeld.filter(c=>!isBankPage(c)&&!has(held,c.id)&&!has(off,c.id)&&has(other.walletCards?.removed,c.id));
+  const pages=held.filter(isBankPage),fresh=pages.filter(c=>!has(wasHeld,c.id));
+  const choices=[...picked,...wasPicked.filter(c=>!picked.some(p=>p.cardId===c.cardId))];
+  // An older bank-page row with the same digits may be the one it went into: then nothing is taken along.
+  const sure=merged.filter(m=>!pages.some(p=>has(wasHeld,p.id)&&p.bank===m.bank&&sameDigits(p.tail,m.tail)));
+  if(sure.length)for(const {bankId} of planCardMerges({manual:sure,bank:fresh,choices,declined}).merges)gone.add(bankId);
+ }
+ const cards=all.filter(c=>!gone.has(c.id)),present=new Set(cards.map(c=>c.id));
+ // What one side changed on a card since `base`; `wins` when that side is the newer one.
+ const changed=id=>{
+  const of=(doc,name,field)=>doc?.[name]?.[field]?.find(x=>x.cardId===id),mine=(local.walletCards?.cards||[]).some(c=>c.id===id),doc=mine?local:remote;
+  const edit=of(doc,'cardEdits','edits'),old=of(B,'cardEdits','edits'),choice=of(doc,'cardProducts','choices'),chosen=of(B,'cardProducts','choices');
+  return {edit:Object.fromEntries(Object.entries(edit||{}).filter(([k,v])=>k!=='cardId'&&!same(v,old?.[k]))),choice:choice&&!same(choice,chosen)?choice:null,wins:mine===!!localNewer,before:{edit:old,choice:chosen}};
+ };
+ const dropped=[...new Map(sec('walletCards','cards').flatMap(l=>l||[]).filter(c=>!isBankPage(c)&&!present.has(c.id)&&!gone.has(c.id)).map(c=>[c.id,c])).values()];
+ const registry=settleRegistry({cards,dropped,declined,edits:mergeKeyed(...sec('cardEdits','edits'),e=>e.cardId,tie),choices:picked,changed});
+ // The server's order, so two devices never push only their own order at each other.
+ const place=new Map((remote.walletCards?.cards||[]).map((c,i)=>[c.id,i])),at=c=>place.get(c.id)??place.size;
+ registry.cards=[...registry.cards].sort((a,b)=>at(a)-at(b));
+ const inOrder=(rows,theirs,key)=>{const p=new Map((theirs||[]).map((x,i)=>[key(x),i]));return [...rows].sort((a,b)=>(p.get(key(a))??p.size)-(p.get(key(b))??p.size));};
  // A card can be folded into one that is itself folded later, so follow the chain.
  const moveId=id=>{while(registry.moved.has(id))id=registry.moved.get(id);return id;};
  // A row for a card that was folded into another follows it, unless the kept card has its own.
- const follow=(rows,key='cardId')=>{const out=new Map();for(const x of rows){const id=moveId(x[key]);if(!out.has(id)||x[key]===id)out.set(id,{...x,[key]:id});}return [...out.values()];};
+ const follow=rows=>{const out=new Map();for(const x of rows){const id=moveId(x.cardId);if(!out.has(id)||x.cardId===id)out.set(id,{...x,cardId:id});}return [...out.values()];};
 
- const edits=follow(mergeKeyed(...sec('cardEdits','edits'),e=>e.cardId,tie));
- const choices=follow(mergeKeyed(...sec('cardProducts','choices'),c=>c.cardId,newer));
- const marks=mergeKeyed(...sec('paymentMarks','marks'),m=>m.key,later);
- const values=mergeKeyed(...sec('pointValues','values'),v=>v.id,later);
- const favorites=[...new Set(mergeKeyed(B.favorites,local.favorites||[],remote.favorites||[],x=>x,newer).map(moveId))];
- const links=normalizePlaidLinks(follow(mergeKeyed(...sec('plaidLinks','links'),l=>l.key,newer)).filter(l=>!gone.has(l.cardId)));
+ const edits=inOrder(registry.edits,remote.cardEdits?.edits,x=>x.cardId),choices=inOrder(registry.choices,remote.cardProducts?.choices,x=>x.cardId);
+ const byKey=new Map();
+ for(const m of mergeKeyed(...sec('paymentMarks','marks'),m=>m.key,later)){const from=benefitCard(m),key=registry.moved.has(from)?remapKey(m.key,from,moveId(from)):m.key,row={...m,key};byKey.set(key,byKey.has(key)?later(byKey.get(key),row):row);}
+ const marks=inOrder(byKey.values(),remote.paymentMarks?.marks,m=>m.key);
+ const values=inOrder(mergeKeyed(...sec('pointValues','values'),v=>v.id,later),remote.pointValues?.values,v=>v.id);
+ const favorites=inOrder(new Set(mergeKeyed(B.favorites,local.favorites||[],remote.favorites||[],x=>x,newer).map(moveId)),remote.favorites,x=>x);
+ const links=inOrder(normalizePlaidLinks(follow(mergeKeyed(...sec('plaidLinks','links'),l=>l.key,newer)).filter(l=>!gone.has(l.cardId))),remote.plaidLinks?.links,l=>l.key);
  const settings=mergeFields(B.reminderSettings,local.reminderSettings||{},remote.reminderSettings||{},localNewer);
 
  let snapshot=pick3(base?snapshotOf(base):undefined,snapshotOf(local),snapshotOf(remote));
  if(snapshot===CONFLICT)snapshot=newer(snapshotOf(local),snapshotOf(remote));
 
  const held=new Set(registry.cards.map(c=>c.id));
- const records=moveRecords(union(local.costLedger?.events,remote.costLedger?.events,e=>e.cardId,held),
-  union(local.personalBenefits?.events,remote.personalBenefits?.events,benefitCard,held),registry.moved.keys(),moveId);
+ const records=moveRecords(union(B.costLedger?.events,local.costLedger?.events,remote.costLedger?.events,e=>e.cardId,held),
+  union(B.personalBenefits?.events,local.personalBenefits?.events,remote.personalBenefits?.events,benefitCard,held),registry.moved.keys(),moveId);
+
+ // Readings are a union, so a merge undone on one side since the last sync would come back from the other: there, the
+ // bank card's readings that are only the copy the merge made are left out.
+ const undone=(a,b)=>base?(a.cardMerges?.declined||[]).filter(p=>[b,B].every(d=>!d.cardMerges?.declined?.some(x=>x.manualId===p.manualId&&x.bankId===p.bankId))):[];
+ const mergeReadings=(name,merge,mapId)=>{
+  const strip=(stale,by)=>undone(by,stale).reduce((s,p)=>withoutCopy(s,by[name],p,merge),stale[name]);
+  return merge(strip(local,remote),strip(remote,local),mapId);
+ };
 
  return sortedLedgers({
   ...snapshot,
   formatVersion:WALLET_FORMAT_VERSION,
-  walletCards:{cards:registry.cards,removed},
+  walletCards:{cards:registry.cards,removed:inOrder(removed,remote.walletCards?.removed,r=>r.id)},
   cardEdits:{...local.cardEdits,schema:1,edits},
   cardProducts:{...local.cardProducts,schema:1,choices},
   paymentMarks:{...local.paymentMarks,schema:1,marks},
@@ -238,11 +335,11 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
   personalBenefits:{schema:1,events:records.benefit},
   costLedger:{schema:1,events:records.cost},
   // Bank amounts: the later reading of each field wins; a removed card's readings go with it and a folded card's follow it.
-  bankReadings:mergeBankReadings(local.bankReadings,remote.bankReadings,id=>gone.has(id)?null:moveId(id)),
+  bankReadings:mergeReadings('bankReadings',mergeBankReadings,id=>gone.has(id)?null:moveId(id)),
   // Point balances follow the same rule per card and programme.
-  rewardReadings:mergeRewardReadings(local.rewardReadings,remote.rewardReadings,id=>gone.has(id)?null:moveId(id)),
-  manualBalances:mergeManualBalances(local.manualBalances,remote.manualBalances,id=>gone.has(id)?null:moveId(id)),
-  offerReadings:mergeOfferReadings(local.offerReadings,remote.offerReadings,id=>gone.has(id)?null:moveId(id)),
+  rewardReadings:mergeReadings('rewardReadings',mergeRewardReadings,id=>gone.has(id)?null:moveId(id)),
+  manualBalances:mergeReadings('manualBalances',mergeManualBalances,id=>gone.has(id)?null:moveId(id)),
+  offerReadings:mergeReadings('offerReadings',mergeOfferReadings,id=>gone.has(id)?null:moveId(id)),
   // What was changed stays in the log after a card is removed; a folded card's changes follow it.
   changeLog:mergeChangeLogs(local.changeLog,remote.changeLog,{mapId:moveId,held}),
  });
@@ -272,8 +369,8 @@ export function createAccountTransport({gateway,token,fetchFn=(...a)=>globalThis
 
 // ---- engine ------------------------------------------------------------------------------------------------------
 /**
- * The sync engine. `readLocal()` returns this device's document; `applyLocal(doc)` replaces this device's stores with
- * it. `isOn()` is checked before every request. Status codes for `onStatus`: syncing, synced, offline, signed_out,
+ * The sync engine. `readLocal()` returns this device's document; `applyLocal(doc, from)` replaces this device's stores with
+ * it; `from` is the document this round read. `isOn()` is checked before every request. Status codes for `onStatus`: syncing, synced, offline, signed_out,
  * newer (the server copy comes from a newer build: nothing is written here until a reload), too_large and
  * invalid_document (the server refused this device's document: no automatic run follows; a sync the user asks for tries
  * an invalid_document again, since a gateway deploy can fix it), error.
@@ -295,7 +392,7 @@ export function createWalletSync({transport,readLocal,applyLocal,storage,isOn,no
   noteEmptyAccount(storage,!remoteDoc?.walletCards?.cards?.length);
   const localNewer=st.changedAt!=null&&(remote.updatedAt==null||st.changedAt>=remote.updatedAt*1000);
   const merged=remoteDoc?mergeWalletDocuments({base:st.base,local,remote:remoteDoc,localNewer}):local;
-  if(!same(merged,local))await applyLocal(merged);
+  if(!same(merged,local))await applyLocal(merged,local);
   if(remoteDoc&&same(merged,remoteDoc)){save({revision:remote.revision,base:merged,changedAt:null,syncedAt:now()});return true;}
   const r=await transport.put({baseRevision:remote.revision||0,formatVersion:WALLET_FORMAT_VERSION,document:compactWalletWire(merged)});
   if(r.ok){save({revision:r.revision,base:merged,changedAt:null,syncedAt:now()});return true;}
@@ -358,7 +455,7 @@ export function startWalletSync({gateway,storage=globalThis.localStorage,win=glo
  if(!isOn())return ()=>{};
  // The stores' own change events fire while a pulled copy is applied; those are not local edits.
  let applying=false;
- const apply=async merged=>{applying=true;try{await applyLocal(merged);}finally{applying=false;}};
+ const apply=async(merged,from)=>{applying=true;try{await applyLocal(merged,from);}finally{applying=false;}};
  const hidden=()=>!!doc&&doc.visibilityState==='hidden';
  // One timer for the next unprompted sync: the periodic pull after a good run, the retry after a failed one.
  let next=null,failures=0,stopped=false;

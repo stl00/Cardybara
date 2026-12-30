@@ -48,9 +48,9 @@ test('the Plaid auto-add toast links to what was added, and the web chat turns A
 // a card's bank and digits are its identity. These show what a digitless manual card would do today.
 const digitless = id => ({id, bank: 'Chase', region: 'US', currency: 'USD', name: 'Chase card', tail: '', identitySource: 'manual'});
 
-test('removing one digitless card would remove every digitless card of that bank', () => {
+test('removing one digitless card leaves the others: no digits never match (#1614)', () => {
   const registry = [digitless('first'), digitless('second')];
-  assert.deepEqual(removeWalletCard(registry, [], registry[0]).registry, []);
+  assert.deepEqual(removeWalletCard(registry, [], registry[0]).registry.map(c => c.id), ['second']);
 });
 
 test('one digitless card would stop the whole bank refresh, cards with digits included', () => {
