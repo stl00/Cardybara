@@ -23,6 +23,18 @@ Look things up instead of guessing: `npx -y @ant-design/cli design.md` (design l
 - Colours come from antd tokens (`var(--ant-color-…)`) or the `--cb-` variables, never a hex in a component. `tests/theme-contrast.test.mjs` keeps text on them readable.
 - Brown is for the main action, the selection and links. Red is only for overdue and errors. Orange stays on the capybara.
 
+## Brand surfaces
+A change to the logo, the colours or the name goes through every surface below, not only the wallet. The PR says for each one: changed, not affected, or left for a named issue. "Unchanged" without an issue is a review finding: the Plaid page kept the old logo and the old blue that way (#1513, #1580).
+
+| Surface | Where | Goes live |
+| --- | --- | --- |
+| Wallet and its icons | `src/`, `public/`, `web/`, `index.html` | by itself from `main` |
+| Pages the gateway serves: Plaid Link, agent consent | `gateway/src/plaidPage.js`, `gateway/src/oauth.js` | only with a gateway deploy (`docs/GATEWAY.md`) |
+| Connector: popup, bank guide, icons | `extension-next/` | with a connector release |
+| Product site and share images | `site/` | by hand, with the owner's go-ahead |
+
+The logo and the colours of the Plaid page are compared with the wallet's, and the old blue may stay only in files named in `tests/theme-contrast.test.mjs`. **(tested)** Merged is not live: open the live page before calling it done.
+
 ## Shapes and space
 - Use the 4 px grid: 4, 8, 12, 16, 24.
 - Touch targets are at least 44x44 px. Set both sides: `min-height` alone turns a round button into an oval. **(tested)**
