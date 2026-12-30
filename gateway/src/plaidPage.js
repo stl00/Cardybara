@@ -146,10 +146,12 @@ button.addEventListener('click',()=>{if(handler)handler.open();});
 start();
 })();`;
 
-const STYLE=`:root{color-scheme:light dark;--bg:#f3f5f9;--fg:#1f1f1f;--muted:#5c6370;--line:#e6e9ef;--accent:#1677ff;--accent-hover:#0958d9;--tint:#e8f1ff;
- --ok:#237804;--ok-bg:#f0faeb;--ok-line:#b7eb8f;--err:#a8071a;--err-bg:#fff2f0;--err-line:#ffccc7;--info-bg:#f5f6f8;--card:#fff;--shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.08)}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--fg:#f0f2f5;--muted:#a3a9b4;--line:#2a2f38;--card:#181b21;--tint:#14243d;--accent:#3c89ff;--accent-hover:#5a9cff;
- --ok:#73d13d;--ok-bg:#162312;--ok-line:#274916;--err:#ff7875;--err-bg:#2a1215;--err-line:#58181c;--info-bg:#1f232a;--shadow:0 8px 24px rgba(0,0,0,.4)}}
+// Capybara brown, as the wallet shows it: the values antd makes from src/theme.js. tests/theme-contrast.test.mjs compares
+// the surfaces, the main colour and the error background, and checks that all text is readable.
+const STYLE=`:root{color-scheme:light dark;--bg:#f8f4ee;--fg:#1e1610;--muted:#73675c;--line:#ebe3d9;--accent:#6b4529;--accent-hover:#785a41;--on-accent:#fff;--tint:#f3e7da;
+ --ok:#237804;--ok-bg:#f0faeb;--ok-line:#b7eb8f;--err:#c2261c;--err-bg:#fdecea;--err-line:#f3b8b2;--info-bg:#f5eee6;--card:#fff;--shadow:0 1px 2px rgba(30,22,16,.04),0 8px 24px rgba(30,22,16,.08)}
+@media (prefers-color-scheme:dark){:root{--bg:#161310;--fg:#fff8f0;--muted:#b2a79c;--line:#352d27;--card:#211c18;--tint:#392b20;--accent:#bb9472;--accent-hover:#d1b89f;--on-accent:#2a1a0d;
+ --ok:#73d13d;--ok-bg:#162312;--ok-line:#274916;--err:#ff7f75;--err-bg:#2c1b1b;--err-line:#5b3431;--info-bg:#2b2520;--shadow:0 8px 24px rgba(0,0,0,.4)}}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;
  background:radial-gradient(1200px 480px at 50% -10%,var(--tint),transparent 70%),var(--bg);color:var(--fg);
@@ -166,7 +168,7 @@ h1{font-size:24px;line-height:1.25;margin:0 0 8px;letter-spacing:-.01em}
 .trust li{display:flex;align-items:flex-start;gap:10px}
 .trust svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--ok)}
 button{display:flex;width:100%;height:48px;align-items:center;justify-content:center;font:inherit;font-weight:600;font-size:16px;border:0;border-radius:12px;
- background:var(--accent);color:#fff;cursor:pointer;transition:background .15s,transform .05s}
+ background:var(--accent);color:var(--on-accent);cursor:pointer;transition:background .15s,transform .05s}
 button:hover:not(:disabled){background:var(--accent-hover)}button:active:not(:disabled){transform:translateY(1px)}
 button:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 40%,transparent);outline-offset:2px}
 button:disabled{opacity:.55;cursor:default}button[hidden]{display:none}
