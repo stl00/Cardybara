@@ -369,8 +369,8 @@ export function createAccountTransport({gateway,token,fetchFn=(...a)=>globalThis
 
 // ---- engine ------------------------------------------------------------------------------------------------------
 /**
- * The sync engine. `readLocal()` returns this device's document; `applyLocal(doc)` replaces this device's stores with
- * it. `isOn()` is checked before every request. Status codes for `onStatus`: syncing, synced, offline, signed_out,
+ * The sync engine. `readLocal()` returns this device's document; `applyLocal(doc, from)` replaces this device's stores with
+ * it; `from` is the document this round read. `isOn()` is checked before every request. Status codes for `onStatus`: syncing, synced, offline, signed_out,
  * newer (the server copy comes from a newer build: nothing is written here until a reload), too_large and
  * invalid_document (the server refused this device's document: no automatic run follows; a sync the user asks for tries
  * an invalid_document again, since a gateway deploy can fix it), error.
@@ -392,7 +392,7 @@ export function createWalletSync({transport,readLocal,applyLocal,storage,isOn,no
   noteEmptyAccount(storage,!remoteDoc?.walletCards?.cards?.length);
   const localNewer=st.changedAt!=null&&(remote.updatedAt==null||st.changedAt>=remote.updatedAt*1000);
   const merged=remoteDoc?mergeWalletDocuments({base:st.base,local,remote:remoteDoc,localNewer}):local;
-  if(!same(merged,local))await applyLocal(merged);
+  if(!same(merged,local))await applyLocal(merged,local);
   if(remoteDoc&&same(merged,remoteDoc)){save({revision:remote.revision,base:merged,changedAt:null,syncedAt:now()});return true;}
   const r=await transport.put({baseRevision:remote.revision||0,formatVersion:WALLET_FORMAT_VERSION,document:compactWalletWire(merged)});
   if(r.ok){save({revision:r.revision,base:merged,changedAt:null,syncedAt:now()});return true;}
@@ -455,7 +455,7 @@ export function startWalletSync({gateway,storage=globalThis.localStorage,win=glo
  if(!isOn())return ()=>{};
  // The stores' own change events fire while a pulled copy is applied; those are not local edits.
  let applying=false;
- const apply=async merged=>{applying=true;try{await applyLocal(merged);}finally{applying=false;}};
+ const apply=async(merged,from)=>{applying=true;try{await applyLocal(merged,from);}finally{applying=false;}};
  const hidden=()=>!!doc&&doc.visibilityState==='hidden';
  // One timer for the next unprompted sync: the periodic pull after a good run, the retry after a failed one.
  let next=null,failures=0,stopped=false;

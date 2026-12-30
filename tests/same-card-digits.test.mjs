@@ -49,7 +49,7 @@ function device(srv,registry=[]){
  const rules=()=>({choices:get(CARD_PRODUCT_KEY),declined:readDeclined(storage)});
  set(WALLET_CARDS_KEY,registry);
  if(srv)setSyncOn(storage,true);
- const engine=srv&&createWalletSync({transport:srv.transport,readLocal:read,applyLocal:d=>replaceWalletDocument(d,write),storage,isOn:()=>true,timers:{set:()=>0,clear(){}}});
+ const engine=srv&&createWalletSync({transport:srv.transport,readLocal:read,applyLocal:(d,from)=>replaceWalletDocument(d,{...write,from}),storage,isOn:()=>true,timers:{set:()=>0,clear(){}}});
  const d={storage,io,ledger,get,set,read,write,registry:()=>get(WALLET_CARDS_KEY),
   shown:()=>mergeWalletCards({cards:[]},d.registry(),rules()).cards,
   async connector(found){
@@ -385,4 +385,16 @@ test('two devices that each remove a card settle on one order',async()=>{
  const srv=server(),one=device(srv,[manual(A,'a','1111'),manual(A,'b','2222'),manual(A,'c','3333')]),two=device(srv);await one.sync();await two.sync();
  takeOff(one,'a');takeOff(two,'b');for(let n=0;n<2;n++){await one.sync();await two.sync();}
  const revision=srv.revision;await one.sync();await two.sync();assert.equal(srv.revision,revision);assert.deepEqual(ids(one.registry()),['c']);
+});
+
+test('a reading that arrives while a sync runs stays, whatever was read before or after it',async()=>{
+ const srv=server(),d=device(srv,[manual(A,'x','1111'),manual(A,'y','2222')]),other=device(srv),at=s=>`2026-12-05T10:00:${s}.000Z`;
+ const patch=(id,s,fields)=>({id,capturedAt:at(s),fields,fieldCapturedAt:Object.fromEntries(Object.keys(fields).map(k=>[k,at(s)]))});
+ d.set(LIVE_KEY,{[A.bank]:{status:'complete',attemptedAt:at('00'),patches:[patch('x','01',{balance:1}),patch('y','12',{balance:2})]}});
+ await d.sync();await other.sync();other.set(FAVORITES,['y']);await other.sync();
+ const get=srv.transport.get;
+ srv.transport.get=async()=>{srv.transport.get=get;const l=d.get(LIVE_KEY),p=l[A.bank].patches.find(x=>x.id==='x');p.fields.statement=77;p.fieldCapturedAt.statement=at('05');d.set(LIVE_KEY,l);return get();};
+ await d.sync();assert.deepEqual(d.get(FAVORITES),['y']);
+ for(let n=0;n<2;n++){await d.sync();await other.sync();}
+ for(const dev of [d,other])assert.deepEqual(readBankReadings(dev.storage).banks[A.bank].patches.find(p=>p.id==='x').fields,{balance:1,statement:77});
 });
