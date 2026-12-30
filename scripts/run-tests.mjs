@@ -37,6 +37,7 @@ export const SEPARATE = {
   'tests/friction-phone.test.mjs': 'test:web',
   'tests/push-after-sync-phone.test.mjs': 'test:web',
   'tests/web-update.test.mjs': 'test:web',
+  'tests/wallet-check-chrome.test.mjs': 'test:web',
   'tests/sign-in-elsewhere-phone.test.mjs': 'test:web',
   'tests/first-launch-language-phone.test.mjs': 'test:web',
   'tests/connector-bridge-chrome.test.mjs': 'test:web',

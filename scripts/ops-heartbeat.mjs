@@ -172,7 +172,7 @@ export const GATEWAY_FILES=[
  'src/i18n/plaid.json','src/i18n/purchase.json','src/i18n/rewards.json','src/i18n/web.json','src/knowledge.js',
  'src/manualBanks.js','src/namedProduct.js','src/personalBenefits.js','src/planBounds.js','src/pointValues.js','src/pointsPooling.js',
  'src/productCatalog.js','src/redemptionOptions.js','src/rewardAccounts.js','src/sameCard.js','src/toolOutputs.js','src/toolRegistry.js','src/transferRoutes.js',
- 'src/tripDates.js','src/walletAgent.js','src/walletRegistry.js','src/walletSummary.js',
+ 'src/tripDates.js','src/walletAgent.js','src/walletCheckReport.js','src/walletRegistry.js','src/walletSummary.js',
 ];
 const FILE_SET=new Set(GATEWAY_FILES);
 export const isGatewayFile=f=>typeof f==='string'&&(f.startsWith(GATEWAY_DIR)||FILE_SET.has(f));
