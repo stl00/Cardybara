@@ -43,6 +43,8 @@ const walletDayOf = ms => new Intl.DateTimeFormat('en-CA', {timeZone: 'America/C
 // The desktop read the bank 30 days ago; Plaid's own read is older still, so the desktop amounts must win over it.
 const BANK_READ = NOW - 30 * DAY, PLAID_READ = NOW - 40 * DAY;
 const BANK_DAY = walletDayOf(BANK_READ), PLAID_DAY = walletDayOf(PLAID_READ), PLAID_DUE = walletDayOf(NOW - 10 * DAY);
+// Plaid's closing day proves that both reads are of one statement; without it the due date is not put beside the desktop's amounts (#1615).
+const PLAID_CLOSED = walletDayOf(NOW - 41 * DAY);
 
 const BANK_CARD = {id: 'bank-1', bank: 'Chase', name: 'Synthetic Bank Card', tail: '1111', region: 'US', currency: 'USD', identitySource: 'bank-page'};
 const READINGS = {Chase: mergeBankResult(undefined, {bank: 'Chase', status: 'updated', attemptedAt: new Date(BANK_READ).toISOString(),
@@ -50,7 +52,7 @@ const READINGS = {Chase: mergeBankResult(undefined, {bank: 'Chase', status: 'upd
 const TWIN = newWalletCard({bank: 'Chase', name: 'Synthetic Plaid Name', tail: '1111'}, 'plaid-1');
 const PLAID = {items: [{itemId: 'item_1', institution: 'Chase', status: 'ok', historicalComplete: true}],
   cards: [{itemId: 'item_1', accountId: 'acc_1', institution: 'Chase', name: 'Synthetic Plaid Name', mask: '1111', subtype: 'credit card', currency: 'USD',
-    balance: 999.99, available: null, limit: null, statementBalance: 888.88, statementDate: null, minimumPayment: 77, dueDate: PLAID_DUE, aprs: [], readAt: Math.floor(PLAID_READ / 1000)}]};
+    balance: 999.99, available: null, limit: null, statementBalance: 888.88, statementDate: PLAID_CLOSED, minimumPayment: 77, dueDate: PLAID_DUE, aprs: [], readAt: Math.floor(PLAID_READ / 1000)}]};
 
 // The wallet, the account routes and the Plaid card list on one loopback origin.
 async function startServer() {
