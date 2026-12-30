@@ -64,7 +64,13 @@ function plaidCycle(p){
 }
 
 /** The days on which a page can only have shown Plaid's statement. Without its closing day, what every grace period allows. */
-const openDays=p=>p.closed?[plusDays(p.closed,POSTING_DAYS),earliest(plusDays(p.closed,MIN_CYCLE_DAYS-1-POSTING_DAYS),p.due)]:p.due?[plusDays(p.due,POSTING_DAYS-MIN_GRACE_DAYS),p.due]:null;
+const openDays=p=>p.closed?[plusDays(p.closed,POSTING_DAYS),plusDays(p.closed,MIN_CYCLE_DAYS-1-POSTING_DAYS)]:p.due?[plusDays(p.due,POSTING_DAYS-MIN_GRACE_DAYS),p.due]:null;
+
+/** The last day on which a page can still have shown Plaid's bill, or '' when Plaid gives no due date to keep. */
+function lastDayOf(p){
+ const due=day(p.dueDate),closed=day(p.statementDate)||due&&plusDays(due,-MIN_GRACE_DAYS);
+ return due?[due,plusDays(closed,MAX_CYCLE_DAYS+POSTING_DAYS)].sort().at(-1):'';
+}
 
 /** 'plaid' when Plaid's bill is of a later cycle, 'same', 'bank' when the page's is later, or null when nothing proves an order. */
 function laterCycle(bank,plaid,bankDay){
@@ -119,14 +125,16 @@ export function withOneBill(card,p,readAt){
  const bank={...card,fieldDates:{...card.fieldDates},fieldSources:{...card.fieldSources}};
  const drop=(c,k)=>{delete c[k];delete c.fieldDates[k];delete c.fieldSources[k];};
  const take=(c,k)=>{const v=p[FROM_PLAID[k]];if(v==null)return;c[k]=v;c.fieldDates[k]=readAt;c.fieldSources[k]={method:'plaid'};};
+ const takeWhole=()=>{for(const k of BILL_FIELDS){drop(bank,k);if(FROM_PLAID[k])take(bank,k);}};
  // What an earlier pass took from Plaid is not the page's reading.
  for(const k of BILL_FIELDS)if(bank.fieldSources[k]?.method==='plaid')drop(bank,k);
  if(!['statement','minimum','due'].some(k=>p[FROM_PLAID[k]]!=null))return bank;
  const plaid=plaidCycle(p);
  dropPassedDates(bank,drop);
- let figures=figuresOf(bank),later='plaid';
+ let figures=figuresOf(bank),later='plaid',bankDay=null;
  if(figures.length||bank.statementDate!=null){
-  const cycle=bankCycle(bank),bankDay=figures.map(k=>readDayOf(readTime(bank,k))).filter(Boolean).sort().at(-1);
+  const cycle=bankCycle(bank);
+  bankDay=figures.map(k=>readDayOf(readTime(bank,k))).filter(Boolean).sort().at(-1);
   later=laterCycle(cycle,plaid,bankDay);
   // Where the bank says nothing is due, Plaid's figures for that cycle would bring the settled bill back.
   if(latestNoPayment(bank)&&later!=='plaid')return bank;
@@ -142,9 +150,12 @@ export function withOneBill(card,p,readAt){
   figures=figuresOf(bank);
  }
  if(later==='plaid'||later!=='bank'&&!figures.length){
-  for(const k of BILL_FIELDS){drop(bank,k);if(FROM_PLAID[k])take(bank,k);}
+  takeWhole();
  }else if(later==='same'&&provenSameCycle(bank,plaid,figures)){
   for(const k of Object.keys(FROM_PLAID))if(bank[k]==null&&!(k==='due'&&(bank.duePartial!=null||!plaid.due)))take(bank,k);
  }
+ // A bill without a due date reminds nobody. Unless the page's bill is proven later, Plaid's whole bill is shown instead,
+ // until the page was read on a day when the next statement must have been out.
+ if(later!=='bank'&&!cardDue(bank)&&!latestNoPayment(bank)&&(!bankDay||bankDay<=lastDayOf(p)))takeWhole();
  return bank;
 }
