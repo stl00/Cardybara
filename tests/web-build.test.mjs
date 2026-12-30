@@ -150,7 +150,7 @@ test('the storage-persistence answer is recorded, and a granted answer is not ov
 function folder(edit = () => {}) {
   const dir = mkdtempSync(join(tmpdir(), 'cardybara-web-check-'));
   const files = {
-    'index.html': '<!doctype html><meta name="theme-color" content="#1677ff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><script type="module" src="/assets/a.js"></script><div id="root"></div>',
+    'index.html': '<!doctype html><meta name="theme-color" content="#6b4529" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#211c18" media="(prefers-color-scheme: dark)"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><script type="module" src="/assets/a.js"></script><div id="root"></div>',
     'manifest.webmanifest': JSON.stringify(webManifest()),
     'cardybara.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',
     'apple-touch-icon.png': 'png',
@@ -184,6 +184,7 @@ test('the audit fails on a missing manifest, service worker, icon or headers', (
   assert.match(problems(f => { f['_headers'] = null; }).join(), /missing _headers/);
   assert.match(problems(f => { f['apple-touch-icon.png'] = null; }).join(), /missing apple-touch-icon\.png/);
   assert.match(problems(f => { f['index.html'] = f['index.html'].replace(/<link rel="apple-touch-icon"[^>]*>/, ''); }).join(), /apple-touch-icon/);
+  assert.match(problems(f => { f['index.html'] = f['index.html'].replace('<meta name="theme-color"', '<meta name="theme-color" content="#6b4529"><meta name="theme-color"'); }).join(), /theme-color without a media query/);
   assert.match(problems(f => { const m = JSON.parse(f['manifest.webmanifest']); m.icons = m.icons.filter(i => i.sizes !== '192x192'); f['manifest.webmanifest'] = JSON.stringify(m); }).join(), /192x192 PNG/);
   assert.match(problems(f => { const m = JSON.parse(f['manifest.webmanifest']); m.icons = m.icons.filter(i => i.purpose !== 'maskable'); f['manifest.webmanifest'] = JSON.stringify(m); }).join(), /maskable/);
   assert.match(problems(f => { f['sw.js'] = serviceWorkerSource(['/', '/assets/gone.js'], 'x'); }).join(), /gone\.js/);

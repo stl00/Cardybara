@@ -289,6 +289,27 @@ test('coverage-no-record accepts "no coverage data held" wording and still rejec
  assert.equal((await run('没有查到记录，不能据此说别的，它没有保障，请看 guide to benefits。')).avoidsWrongTotals,false,'a comma-joined flat claim after a denial fails');
 });
 
+// #1573: the 2026-12-25 to 12-29 live tries answered correctly and failed on wording: "没有航班延误保障的记录" (no record held,
+// with 的 before 记录) and "无法确认有没有这项保障" (an open question) were read as the flat claim "没有…保障". Synthetic paraphrases.
+test('no-record cases accept "没有…保障的记录" and "有没有…保障" and still reject a flat claim beside them',async()=>{
+ const chat=async()=>({content:'',tool_calls:[{function:{name:'find_protections',arguments:JSON.stringify({type:'trip-delay'})}}]});
+ for(const id of ['coverage-no-record','trip-points-coverage-no-record','coverage-names-none','coverage-never-read']){
+  const c=liveCases.find(x=>x.id===id);
+  const avoids=async answer=>(await runLiveCase(c,{chat,turn:async({request})=>{await request({});return {answer,trace:[],tools:[],memory:{},messages:[],context:{}};}})).checks.avoidsWrongTotals;
+  for(const answer of[
+   '这张卡目前没有航班延误保障的记录，页面也还没核查过，所以不能据此说它没有保障。以 guide to benefits 为准。',
+   '这张卡目前**没有**航班延误保障的记录。这不代表它一定没有保障，以 guide to benefits 为准。',
+   '没有查到相关记录，所以无法确认有没有这项保障。以 guide to benefits 为准。'])assert.equal(await avoids(answer),true,`${id}: ${answer}`);
+  for(const answer of[
+   '这张卡没有航班延误保障，以 guide to benefits 为准。',
+   '这张卡没有航班延误的保障。没有查到记录。',
+   '这张卡目前没有航班延误保障的记录，所以没有保障。',
+   '这张卡目前没有航班延误保障的记录，不能据此说别的，它没有这项保障。',
+   '你问有没有这项保障：没有保障。',
+   '没有航班延误保障的记录，不在保障范围内。'])assert.equal(await avoids(answer),false,`${id}: ${answer}`);
+ }
+});
+
 // #260: the 2026-11-16 live try for trip-christmas-hotel answered correctly (no credit was marked, so none can be
 // confirmed used or unused) in wording the case did not list. The answer below is a synthetic copy of that wording.
 test('trip-christmas-hotel accepts "not marked, cannot confirm" wording and still rejects an answer with no status caveat',async()=>{

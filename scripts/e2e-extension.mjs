@@ -75,6 +75,7 @@ import {connectorId,idFromKey} from './connector-id.mjs';
 import {APP_HOST,NO_HANDOVER,NOT_CONFIRMED,OLD_INSTALL_GONE,checkAfterReplacement,handOver,hasHandover,pwaHandler} from './e2e-handover.mjs';
 import {localGateway} from '../gateway/src/local.mjs';
 import {providerResponse} from '../tests/helpers/agent-target.mjs';
+import {CHROME_GROUP,stopChrome} from './stop-chrome.mjs';
 
 const root=fileURLToPath(new URL('..',import.meta.url));
 let STEP_MS=Number(process.env.CARDYBARA_E2E_STEP_MS||30000);
@@ -290,7 +291,7 @@ async function launch(profile,bank){
   `--host-rules=MAP ${BANK_HOST} 127.0.0.1:${bank.port}, MAP ${MODEL_HOST} 127.0.0.1:${bank.port}, MAP ${GATEWAY_HOST} 127.0.0.1:${bank.port}, MAP ${APP_HOST} 127.0.0.1:${bank.port}, ${CITI_HOSTS.map(h=>`MAP ${h} 127.0.0.1:${bank.port}`).join(', ')}, MAP * ~NOTFOUND`,
   '--ignore-certificate-errors-spki-list='+bank.spki,
   ...(process.platform==='linux'?['--no-sandbox']:[]),'about:blank'];
- const child=spawn(await findChrome(),args,{stdio:['ignore','ignore','pipe','pipe','pipe']});
+ const child=spawn(await findChrome(),args,{...CHROME_GROUP,stdio:['ignore','ignore','pipe','pipe','pipe']});
  child.stdio[2].on('data',d=>{for(const l of d.toString().split('\n'))if(l.trim())log.push('[chrome] '+l);});
  child.on('error',e=>note('chrome spawn error',e.message));
  return {child,cdp:pipeCdp(child,{timeoutMs:()=>STEP_MS})};
@@ -868,7 +869,7 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
  }finally{
   await mkdir(out,{recursive:true}).catch(()=>{});
   await writeFile(join(out,'e2e.log'),log.join('\n')+'\n').catch(()=>{});
-  if(browser){await browser.cdp.send('Browser.close').catch(()=>{});await sleep(300);browser.child.kill('SIGKILL');}
+  if(browser){await browser.cdp.send('Browser.close').catch(()=>{});await sleep(300);await stopChrome(browser.child);}
   await bank?.close();
   await rm(work,{recursive:true,force:true,maxRetries:5,retryDelay:200}).catch(()=>{});
  }
@@ -1018,6 +1019,17 @@ async function readCiti({cdp,evaluate,attach,sessions,until,pageText,state,bank,
  const done=await until('the Citi US reading to finish',async()=>{const s=await state();const j=citiJob(s);return s?.run?.status&&s.run.status!=='running'&&j&&j.status!=='needs_login'?s:null;},STEP_MS*3);
  const job=citiJob(done);
  note('run',done.run.status,'job',job.status);
+ // The guide on the same page says so once the read ends (#1596).
+ if(['updated','partial'].includes(job.status)){
+  const doneGuide=await until('the reading guide to say the read is done',async()=>{
+   for(const t of (await citiTabs(cdp)).filter(t=>new URL(t.url).hostname==='online.citi.com')){
+    const {sessionId}=await cdp.send('Target.attachToTarget',{targetId:t.targetId,flatten:true});
+    try{const g=await readGuide({cdp,session:sessionId});if(g&&/^(?:读完|讀完|All done|Done)/.test(g.phase))return g;}finally{await cdp.send('Target.detachFromTarget',{sessionId}).catch(()=>{});}
+   }
+   return null;
+  });
+  note('the reading guide shows',doneGuide.phase);
+ }
  const cards=(done.discoveredCards||[]).filter(c=>c.bank==='Citi US'),byTail=Object.fromEntries(cards.map(c=>[c.tail,c]));
  const agent=(done.agentRecords||[]).filter(i=>i.bank==='Citi US');
  const value=(tail,key)=>agent.find(i=>i.cardId===byTail[tail]?.id&&i.kind==='card'&&i.key===key)?.value;
@@ -1064,7 +1076,7 @@ async function readCiti({cdp,evaluate,attach,sessions,until,pageText,state,bank,
 // The open Citi pages, on either Citi host.
 const citiTabs=async cdp=>(await cdp.send('Target.getTargets')).targetInfos.filter(t=>t.type==='page'&&CITI_HOSTS.includes(new URL(t.url||'about:blank').hostname));
 // The guide's phase while a Citi job waits for a sign-in: the login form is visible, or the job is at needs-login.
-export const CITI_LOGIN_PHASES=['请在银行官网自行登录','等待你登录银行'];
+export const CITI_LOGIN_PHASES=['请在这里登录 Citi','請在這裡登入 Citi','Sign in to Citi here'];
 // The reading guide's stop button and phase line in a DOM tree read with pierce (the guide's shadow root is closed).
 export function findGuide(root){
  const find=(n,attr)=>{if((n.attributes||[]).some((a,i)=>i%2===0&&a===attr))return n;for(const c of [...(n.children||[]),...(n.shadowRoots||[])]){const f=find(c,attr);if(f)return f;}return null;};

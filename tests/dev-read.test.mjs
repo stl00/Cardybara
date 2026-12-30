@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {mkdtempSync,readFileSync,writeFileSync,readdirSync,rmSync} from 'node:fs';
+import {existsSync,mkdtempSync,readFileSync,writeFileSync,readdirSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import http from 'node:http';
-import {afterRun,buildReport,classifyJob,decideBanks,defaultState,planBanks,POPUP_WORDS,SKIP_REASONS,validReport} from '../extension-dev/read-core.js';
+import {afterRun,buildReport,classifyJob,decideBanks,defaultState,planBanks,SKIP_REASONS,validReport} from '../extension-dev/read-core.js';
 const root=fileURLToPath(new URL('..',import.meta.url));
 const found=banks=>Object.fromEntries((banks||[]).map(b=>[b,'found']));
 const plan=(state,{signedIn,...extra}={})=>planBanks({state,activeBanks:['Chase','BOA','Amex US','Amex HK'],withCards:[],tabs:found(signedIn),...extra});
@@ -32,7 +32,6 @@ test('every check says why each bank will or will not be read',()=>{
  assert.equal(why(bank(),'BOA',{tabs:found(['BOA']),disabled:['BOA']}),'disconnected');
  assert.equal(why(bank(),'BOA',{tabs:found(['BOA'])}),'ready');
  for(const reason of Object.values(decideBanks({state:bank(),activeBanks:['Chase','BOA','Amex US','Amex HK'],withCards:[],tabs:found(['Amex US','Amex HK'])})))assert.ok(SKIP_REASONS.includes(reason),reason);
- for(const lang of Object.keys(POPUP_WORDS))for(const reason of SKIP_REASONS)assert.ok(POPUP_WORDS[lang][reason],lang+' '+reason);
 });
 test('Amex regions never run together, and nothing in the rules mentions a schedule',()=>{
  assert.deepEqual(plan(bank(),{signedIn:['Amex US','Amex HK','Chase']}),['Chase','Amex US']);
@@ -111,6 +110,8 @@ test('the parity check fails when the dev build runs different code from the rel
   const built=spawnSync(process.execPath,['scripts/build-dev-extension.mjs','--no-wallet'],{cwd:root,encoding:'utf8',env:{...process.env,CARDYBARA_DEV_EXTENSION_DIR:join(dir,'ext')}});assert.equal(built.status,0,built.stderr);
   const manifest=JSON.parse(readFileSync(join(dir,'ext/manifest.json'),'utf8')),release={...manifest,permissions:manifest.permissions,host_permissions:manifest.host_permissions.filter(h=>!h.startsWith('http:')),externally_connectable:{matches:manifest.externally_connectable.matches.filter(h=>!h.startsWith('http:'))}};
   writeFileSync(join(dir,'m.json'),JSON.stringify(release));
+  // The popup draws each bank's own mark (#1597): a build without the files showed only initials.
+  for(const file of new Set(readFileSync(join(root,'extension-next/popup-i18n.js'),'utf8').match(/const MARKS=\{.*\}/)[0].match(/[\w-]+\.(?:svg|png|ico)/g)))assert.ok(existsSync(join(dir,'ext/brand/banks',file)),file);
   // A package holding every shared file, as the real one does.
   const make=(name,source)=>spawnSync('python3',['-c',"import sys,zipfile,pathlib\nz=zipfile.ZipFile(sys.argv[1],'w')\nroot=pathlib.Path(sys.argv[4])\nfor f in root.rglob('*'):\n if f.is_file() and f.name not in ['manifest.json','reader.js','background-dev.js','read-core.js','dev-popup.html','dev-popup.js','dev-build-info.js','build-stamp.json','dev-structure-report.js']:z.write(f,f.relative_to(root).as_posix())\nz.writestr('manifest.json',open(sys.argv[2]).read());z.writestr('reader.js',open(sys.argv[3]).read());z.close()",join(dir,name),join(dir,'m.json'),source,join(dir,'ext')]);
   const check=(zip,dev=join(dir,'ext'))=>spawnSync('python3',['scripts/check-dev-parity.py','--dev-dir='+dev,'--package-file='+join(dir,zip)],{cwd:root,encoding:'utf8'});
@@ -158,6 +159,8 @@ test('in a mock Chrome: Read now reads a signed-in tab, reports, retries a pendi
     const doc='doc',name=o.func?.name;
     if(o.files){calls.files.push(o.files[0]);return [{documentId:doc,result:o.files[0]==='dev-structure-report.js'?{path:'/accounts-home/',rows:[{text:'Balance $#,###.##'}]}:undefined}];}
     if(name==='discoverVisibleCards')calls.probes=(calls.probes||0)+1;
+    // As in discovery.js: without the recipe's page data, Amex, Chase and Citi find no card on any page.
+    if(name==='discoverVisibleCards'&&/^(?:Amex |Chase$|Citi )/.test(o.args[0])&&!o.args[2]?.selectors)return [{documentId:doc,result:{status:'no_data',cards:[]}}];
     if(name==='discoverVisibleCards')return [{documentId:doc,result:read==='needs_login'?{status:'needs_login',cards:[]}:{status:'found',cards:[{tail:'3141',name:'Quokka'}]}}];
     if(name==='boaCards')return [{documentId:doc,result:o.args[0]==='list'?[]:[]}];
     if(name==='capturePage'){if(captureError)return [{documentId:doc,result:{error:captureError}}];const evidence='[C1] Current Balance $1.00';return [{documentId:doc,result:{pageHref:href,aliases:[{id:'C1',cardId:'discovered-boa-3141',currency:'USD'}],blocks:[{id:'B1',text:evidence}],observations:[],links:[],capturedAt:new Date().toISOString()}}];}
@@ -184,6 +187,9 @@ test('in a mock Chrome: Read now reads a signed-in tab, reports, retries a pendi
   assert.equal(await say({type:'dev-schedule-get'}),null,'the old schedule messages are gone');
   tabs=[{id:5,url:href,status:'complete',windowId:1,active:true}];
   const signedIn=await say({type:'dev-read-status'});assert.equal(signedIn.read.skips.BOA,'ready');assert.deepEqual(signedIn.read.readNow,['BOA'],'the popup says which signed-in banks Read now would take');await new Promise(r=>setTimeout(r,60));assert.equal(state()?.run,undefined,'opening the popup never starts a read');
+  // The check passes each bank's page data, as the read does; without it a signed-in Amex, Chase or Citi tab showed "No card found".
+  const own=tabs;tabs=['https://global.americanexpress.com/dashboard','https://secure.chase.com/web/auth/dashboard','https://online.citi.com/US/ag/dashboard'].map((url,i)=>({id:20+i,url,status:'complete',windowId:1}));
+  const skips=(await say({type:'dev-read-status'})).read.skips;assert.deepEqual([skips['Amex US'],skips.Chase,skips['Citi US']],['ready','ready','ready']);tabs=own;
   // Read now: only the popup may start it, and nothing else does.
   for(const sender of [{id:'dev',url:'chrome-extension://dev/index.html'},{id:'dev',url:'http://127.0.0.1:8776/'},{id:'other',url:'chrome-extension://dev/dev-popup.html'}])for(const type of ['dev-read-now','dev-read-status','dev-read-poll'])assert.equal((await say({type},sender))?.ok,false,type+' '+sender.url);
   assert.equal(state()?.run,undefined);
@@ -209,6 +215,24 @@ test('in a mock Chrome: Read now reads a signed-in tab, reports, retries a pendi
   serverUp=false;const down=state().run.id;calls.posts.length=0;assert.equal((await say({type:'dev-read-now'})).outcome,'started');await wait(()=>state().run.id!==down);await finished();
   assert.equal(calls.posts.length,0);assert.equal(store['cardybara-dev-pending-report'].length,1,'the report waits for the server');
   serverUp=true;await alarm('cardybara-dev-reload');assert.equal(calls.posts.length,1);assert.equal(store['cardybara-dev-pending-report'],undefined,'it is sent once the server is back');
+  // One click on a bank (#1597): no tab open and signed out. The page opens, the guide waits, and the read after the sign-in
+  // replaces the first result. A bank this build does not offer, or another sender, starts nothing.
+  assert.equal((await say({type:'dev-read-now',bank:'Nope'})).ok,false);assert.equal((await say({type:'dev-read-stop'},{id:'dev',url:'chrome-extension://dev/index.html'})).ok,false);
+  read='needs_login';tabs=[];const clicks=calls.created.length,clicked=state().run.id;assert.equal((await say({type:'dev-read-now',bank:'BOA'})).outcome,'started');await wait(()=>state().run.id!==clicked);await finished();
+  assert.equal(calls.created.length,clicks+1);assert.equal(calls.created.at(-1).active,true,'the bank page opens in front');assert.deepEqual(state().run.jobs.map(j=>[j.bank,j.status]),[['BOA','needs_login']]);
+  assert.deepEqual((await say({type:'dev-read-poll'})).active,{bank:'BOA',waiting:true});assert.equal(lastRead().banks.BOA.state,'login_expired');
+  const guided=type=>{const j=state().run.jobs[0];return say({type,requestId:'g1',runId:state().run.id,attemptId:j.attemptId},{id:'dev',frameId:0,url:href,tab:{id:j.tabId}});};
+  // While it waits the guide follows the user to the next page; past its 15 minutes it no longer comes back.
+  const page=async()=>{const before=calls.files.filter(f=>f==='guide.js').length,t=tabs.find(x=>x.id===state().run.jobs[0].tabId);for(const f of L.updated)f(t.id,{status:'complete'},t);await new Promise(r=>setTimeout(r,60));return calls.files.filter(f=>f==='guide.js').length-before;};
+  assert.equal(await page(),1);const limit=state().run.jobs[0].guideExpiresAt;store['cardybara-state-v2'].run.jobs[0].guideExpiresAt=Date.now()-1;assert.equal(await page(),0);store['cardybara-state-v2'].run.jobs[0].guideExpiresAt=limit;
+  read='updated';const again=await guided('guide-read');assert.equal(again.ok,true);assert.ok(Number.isInteger(again.guide.cards));
+  await wait(()=>lastRead().banks.BOA.state==='ok');assert.equal((await say({type:'dev-read-poll'})).active,null);
+  // A read the wallet page started belongs to its tab; the popup shows it, so its Stop ends it too.
+  store['cardybara-state-v2']={...state(),run:{...state().run,id:'wallet-run',owner:77,status:'running',scheduled:undefined,jobs:state().run.jobs.map(j=>({...j,status:'capturing'}))}};
+  assert.equal((await say({type:'dev-read-poll'})).active.bank,'BOA');assert.equal((await say({type:'dev-read-stop'})).ok,true);assert.equal(state().run.status,'cancelled');
+  // Stop in the popup also ends a read that waits for the sign-in.
+  read='needs_login';const waiting=state().run.id;assert.equal((await say({type:'dev-read-now',bank:'BOA'})).outcome,'started');await wait(()=>state().run.id!==waiting);await finished();
+  assert.equal((await say({type:'dev-read-stop'})).active,null);assert.equal(state().run.status,'cancelled');read='updated';await wait(()=>store['cardybara-dev-run'].done);calls.posts.length=0;
   // Reload on a new build never reads.
   const last=state().run.id;await alarm('cardybara-dev-reload');assert.equal(calls.reloads,0,'the same build does nothing');
   stamp='rebuilt';await alarm('cardybara-dev-reload');assert.equal(calls.reloads,1);await alarm('cardybara-dev-reload');assert.equal(calls.reloads,1,'one try per build');assert.equal(state().run.id,last,'a new build never starts a read');

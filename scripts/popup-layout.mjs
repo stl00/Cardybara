@@ -2,13 +2,13 @@
 // Chrome caps a popup at 800×600 and scrolls the whole window past that, so every scenario here must fit.
 // Run: node scripts/popup-layout.mjs [--shots <dir>]  (prints one JSON line per scenario)
 import {spawn} from 'node:child_process';
-import {once} from 'node:events';
 import {createServer} from 'node:http';
 import {mkdtemp,readFile,writeFile,mkdir,rm,cp} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,extname,dirname,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {findChrome} from './dev-collector/chrome-launcher.mjs';
+import {CHROME_GROUP, stopChrome} from './stop-chrome.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 export const POPUP_MAX={width:800,height:600};
@@ -18,7 +18,7 @@ const H=3600000;
 // Eight banks, every status the dev popup can show at once, with a last result on most rows.
 const DEV_SKIPS={'Amex US':'ready','Amex HK':'amex_turn',Chase:'ready',BOA:'ready','HSBC HK':'signed_out','SC HK':'no_tab','Citi US':'check_failed','Amex CA':'other_region'};
 const DEV_BANKS={'Amex US':{state:'ok',finishedAt:NOW-2*H},'Amex HK':{state:'login_expired',finishedAt:NOW-5*H},Chase:{state:'ok',finishedAt:NOW-30*H},BOA:{state:'failed',reason:'no_data',finishedAt:NOW-3*H},'HSBC HK':{state:'login_expired',finishedAt:NOW-26*H},'SC HK':{state:'ok',finishedAt:NOW-50*H},'Citi US':{state:'failed',finishedAt:NOW-H},'Amex CA':{}};
-const devState={ok:true,running:false,read:{lastCheckAt:NOW-10*60000,readNow:['Amex US','Chase','BOA','Citi US'],skips:DEV_SKIPS,banks:DEV_BANKS}};
+const devState={ok:true,running:false,disabled:['Amex CA'],active:{bank:'Amex US',waiting:true},read:{lastCheckAt:NOW-10*60000,readNow:['Amex US','Chase','BOA','Citi US'],skips:DEV_SKIPS,banks:DEV_BANKS}};
 // The release popup with a run over every active bank, each in a different phase.
 const JOBS=[['Amex US','updated'],['Amex HK','needs_login'],['Chase','capturing'],['BOA','partial'],['HSBC HK','needs_confirmation'],['SC HK','load_error'],['Citi US','queued']];
 const releaseState={ok:true,state:{runtimeBuild:'stale-build',disabled:['Citi US'],run:{status:'running',jobs:JOBS.map(([bank,status])=>({bank,status}))}}};
@@ -56,7 +56,7 @@ function serve(dir){
  return new Promise(r=>server.listen(0,'127.0.0.1',()=>r(server)));
 }
 // Every request fails, instead of hanging, when Chrome exits or does not answer in time.
-function cdpPipe(child){
+export function cdpPipe(child){
  let next=0,buffer=Buffer.alloc(0),gone=null;const pending=new Map();
  const fail=reason=>{gone=gone||reason;for(const [id,p] of pending){pending.delete(id);p.reject(Error(`${p.method}: ${gone}`));}};
  child.on('error',e=>fail('Chrome failed to start ('+e.message+')'));child.on('exit',(code,signal)=>fail(`Chrome exited (${signal||code})`));
@@ -76,7 +76,7 @@ export async function measure({shots}={}){
  let server,child;const results=[];
  try{
   await stage(site);server=await serve(site);const port=server.address().port;
-  child=spawn(await findChrome(),['--user-data-dir='+join(work,'profile'),'--remote-debugging-pipe','--headless=new','--no-first-run','--no-default-browser-check','--hide-scrollbars','--force-color-profile=srgb',...(process.platform==='linux'?['--no-sandbox']:[]),'about:blank'],{stdio:['ignore','ignore','ignore','pipe','pipe']});
+  child=spawn(await findChrome(),['--user-data-dir='+join(work,'profile'),'--remote-debugging-pipe','--headless=new','--no-first-run','--no-default-browser-check','--hide-scrollbars','--force-color-profile=srgb',...(process.platform==='linux'?['--no-sandbox']:[]),'about:blank'],{...CHROME_GROUP,stdio:['ignore','ignore','ignore','pipe','pipe']});
   const send=cdpPipe(child);
   const {targetId}=await send('Target.createTarget',{url:'about:blank'});
   const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
@@ -103,7 +103,7 @@ export async function measure({shots}={}){
    }
   }
  }finally{
-  if(child&&child.exitCode===null&&child.signalCode===null){const exited=once(child,'exit').catch(()=>{});child.kill();await Promise.race([exited,wait(5000)]);}
+  await stopChrome(child);
   server?.close();await rm(work,{recursive:true,force:true,maxRetries:5,retryDelay:200});
  }
  return results;

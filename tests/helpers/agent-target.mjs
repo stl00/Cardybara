@@ -36,7 +36,7 @@ export function providerResponse(reply,{stream,signal}){
 /** A gateway whose provider answers with request(payload, signal), plus the extension transport to it. */
 export async function cloudGateway({request,vars={},log=()=>{},now}={}){
  const observed=[],providerRequests=[],agentRequests=[];let lastPayload=null,thrown=null;
- const g=localGateway({vars:{ALLOWED_ORIGINS:ORIGIN,DAILY_REQUESTS_PER_CLIENT:'1000000',DAILY_TOKENS_PER_CLIENT:'1000000000',MONTHLY_BUDGET_USD:'1000000',...vars},log,now,observe:p=>observed.push(structuredClone(p)),
+ const g=localGateway({vars:{ALLOWED_ORIGINS:ORIGIN,DAILY_REQUESTS_PER_CLIENT:'1000000',DAILY_TOKENS_PER_CLIENT:'1000000000',DAILY_USD_PER_CLIENT:'1000000',MONTHLY_BUDGET_USD:'1000000',...vars},log,now,observe:p=>observed.push(structuredClone(p)),
   fetch:async(url,init)=>{
    const body=JSON.parse(init.body);providerRequests.push(body);
    const payload=observed.shift();

@@ -146,10 +146,12 @@ button.addEventListener('click',()=>{if(handler)handler.open();});
 start();
 })();`;
 
-const STYLE=`:root{color-scheme:light dark;--bg:#f3f5f9;--fg:#1f1f1f;--muted:#5c6370;--line:#e6e9ef;--accent:#1677ff;--accent-hover:#0958d9;--tint:#e8f1ff;
- --ok:#237804;--ok-bg:#f0faeb;--ok-line:#b7eb8f;--err:#a8071a;--err-bg:#fff2f0;--err-line:#ffccc7;--info-bg:#f5f6f8;--card:#fff;--shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.08)}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--fg:#f0f2f5;--muted:#a3a9b4;--line:#2a2f38;--card:#181b21;--tint:#14243d;--accent:#3c89ff;--accent-hover:#5a9cff;
- --ok:#73d13d;--ok-bg:#162312;--ok-line:#274916;--err:#ff7875;--err-bg:#2a1215;--err-line:#58181c;--info-bg:#1f232a;--shadow:0 8px 24px rgba(0,0,0,.4)}}
+// Capybara brown, as the wallet shows it: the values antd makes from src/theme.js. tests/theme-contrast.test.mjs compares
+// the surfaces, the main colour and the error background, and checks that all text is readable.
+const STYLE=`:root{color-scheme:light dark;--bg:#f8f4ee;--fg:#1e1610;--muted:#73675c;--line:#ebe3d9;--accent:#6b4529;--accent-hover:#785a41;--on-accent:#fff;--tint:#f3e7da;
+ --ok:#237804;--ok-bg:#f0faeb;--ok-line:#b7eb8f;--err:#c2261c;--err-bg:#fdecea;--err-line:#f3b8b2;--info-bg:#f5eee6;--card:#fff;--shadow:0 1px 2px rgba(30,22,16,.04),0 8px 24px rgba(30,22,16,.08)}
+@media (prefers-color-scheme:dark){:root{--bg:#161310;--fg:#fff8f0;--muted:#b2a79c;--line:#352d27;--card:#211c18;--tint:#392b20;--accent:#bb9472;--accent-hover:#d1b89f;--on-accent:#2a1a0d;
+ --ok:#73d13d;--ok-bg:#162312;--ok-line:#274916;--err:#ff7f75;--err-bg:#2c1b1b;--err-line:#5b3431;--info-bg:#2b2520;--shadow:0 8px 24px rgba(0,0,0,.4)}}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;
  background:radial-gradient(1200px 480px at 50% -10%,var(--tint),transparent 70%),var(--bg);color:var(--fg);
@@ -166,7 +168,7 @@ h1{font-size:24px;line-height:1.25;margin:0 0 8px;letter-spacing:-.01em}
 .trust li{display:flex;align-items:flex-start;gap:10px}
 .trust svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--ok)}
 button{display:flex;width:100%;height:48px;align-items:center;justify-content:center;font:inherit;font-weight:600;font-size:16px;border:0;border-radius:12px;
- background:var(--accent);color:#fff;cursor:pointer;transition:background .15s,transform .05s}
+ background:var(--accent);color:var(--on-accent);cursor:pointer;transition:background .15s,transform .05s}
 button:hover:not(:disabled){background:var(--accent-hover)}button:active:not(:disabled){transform:translateY(1px)}
 button:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 40%,transparent);outline-offset:2px}
 button:disabled{opacity:.55;cursor:default}button[hidden]{display:none}
@@ -183,6 +185,9 @@ footer{margin-top:18px;font-size:12.5px;color:var(--muted);text-align:center}
 @media (prefers-reduced-motion:reduce){#status.busy::before{animation-duration:2.4s}button{transition:none}}
 @media (max-width:480px){body{justify-content:flex-start;padding:16px 12px}main{padding:24px 20px 22px;border-radius:16px}h1{font-size:22px}}`;
 
+// The logo's drawing, the same as public/cardybara.svg: the Worker serves no files, so it is inlined. A test compares the two.
+const MARK=`<rect x="3" y="17" width="61" height="44" rx="12" fill="#1677FF"/><path d="M3 31h61" stroke="#4096FF" stroke-width="7"/><rect x="8" y="42" width="9" height="11" rx="2.5" fill="#B7D7FF"/><path d="M11 42v11m-3-6h9" stroke="#6BA6F2" stroke-width="1"/><g transform="translate(3.5 5.2) scale(0.72)"><g stroke="#493B31" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M39 26c-6 0-8-8-3-9 4-1 6 2 7 5M74 30c9 1 12-10 5-12-5-1-9 2-11 7" fill="#94694A"/><path d="M33 38c2-12 11-19 24-19 16 0 26 9 27 23 1 5 1 8 0 13-2 13-12 19-31 19S21 68 21 56c0-8 6-12 12-18Z" fill="#D3AE7F"/><path d="M29 60c0-10 7.4-15.5 18-15.5S65 50 65 60c0 8.800-7.400 11.500-18 11.500S29 68.800 29 60Z" fill="#8A6044"/><path d="M46 54.500v8m-6-10 6 2 6-2" stroke-width="2.8"/><path d="M38 38h4.500m20 0h5"/><g transform="translate(57 19) scale(.86)"><path d="M-9-7c0-6 4-9 9-9s9 3 9 9-4 8-9 8-9-2-9-8Z" fill="#F0A24A"/><path d="M0-16c1-5 6-6 10-4-1 4-5 6-10 4Z" fill="#8DA36B"/></g></g></g>`;
+
 /** The Link page as a Response with its own strict CSP. `returnOrigins`: the web origins it may send the user back to. */
 export function linkPage({returnOrigins=[]}={}){
  const n=nonce();
@@ -190,7 +195,7 @@ export function linkPage({returnOrigins=[]}={}){
  const script=SCRIPT.replace('__RETURN_ORIGINS__',JSON.stringify(returnOrigins.filter(o=>typeof o==='string')).replace(/</g,'\\u003c'));
  const html=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer"><title>Cardybara · Plaid</title><style nonce="${n}">${STYLE}</style></head>
-<body><main><header class="brand"><svg class="mark" viewBox="0 0 68 68" fill="none" aria-hidden="true"><rect x="3" y="17" width="61" height="44" rx="12" fill="#1677FF"/><path d="M3 31h61" stroke="#4096FF" stroke-width="7"/><rect x="9" y="42" width="9" height="11" rx="2.5" fill="#B7D7FF"/><path d="M12 42v11m-3-6h9" stroke="#6BA6F2" stroke-width="1"/><g transform="translate(8 0) scale(.86)"><g stroke="#493B31" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 40V25c0-10 7-16 17-16 9 0 15 5 17 13l7 5c3 2 4 5 4 9v9c0 7-5 12-13 12H30c-8 0-13-5-13-12Z" fill="#DCC5A6"/><path d="M20 17c-6-9-13-5-10 3l7 5" fill="#C2A17C"/><path d="M38 11c2-9 11-8 11 1v6" fill="#C2A17C"/><path d="M30 28h6m15 8h1m-12 9h12"/><path d="M22 53v5m19-2v3"/></g></g></svg><span>Cardybara</span></header>
+<body><main><header class="brand"><svg class="mark" viewBox="0 0 68 68" fill="none" aria-hidden="true">${MARK}</svg><span>Cardybara</span></header>
 <h1 id="title"></h1><p id="lead"></p>
 <ol class="steps"><li><b>1</b><span id="s1"></span></li><li><b>2</b><span id="s2"></span></li><li><b>3</b><span id="s3"></span></li></ol>
 <ul class="trust"><li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span id="p1"></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="p2"></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><span id="only"></span></li></ul>

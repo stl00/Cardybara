@@ -1,13 +1,13 @@
 // Dev build only: the owner's Read now, redacted diagnostics and self-reload. Nothing here listens to
 // the network, so no local page or tool can start a refresh. localhost only receives the redacted report.
-import {ready,engine,next} from './background.js';
+import {ready,engine,next,publish,addOffers} from './background.js';
 // Read now reads only the banks this build connects (all active banks unless release.json scopes the build).
 import {CONNECTABLE_BANKS,PROVIDERS,guidedPage} from './providers.js';
 import {discoverVisibleCards} from './discovery.js';
 import {DEV_STAMP} from './dev-build-info.js';
 import {STATE_KEY as READ_KEY,OBSOLETE_KEYS,defaultState,afterRun,decideBanks,planBanks,buildReport} from './read-core.js';
 import {STATE_KEY} from './engine.js';
-import {refreshCard} from './protocol.js';
+import {refreshCard,runActive,guideOpen} from './protocol.js';
 
 const RELOAD='cardybara-dev-reload',REPORT_URL='http://127.0.0.1:8776/api/dev/diagnostics',PENDING='cardybara-dev-pending-report',RUN='cardybara-dev-run';
 let queue=Promise.resolve();
@@ -36,11 +36,13 @@ async function pageShape(job){
 // front, and the guide stays where they can see it.
 async function settleRun(){
  const state=await engine.load(),run=state.run,mine=(await chrome.storage.local.get(RUN))[RUN];
- if(!run?.scheduled||run.status==='running'||mine?.id!==run.id||mine.done)return;
+ if(!run?.scheduled||run.status==='running'||mine?.id!==run.id)return;
+ // The guide can read again in the same run, above all after the owner signs in: a new attempt has a result of its own.
+ const attempts=run.jobs.map(j=>j.attemptId).join(' ');if(mine.done&&(mine.attempts===undefined||mine.attempts===attempts))return;
  await saveRead(afterRun(await loadRead(),run,Date.now()));
  const pages={};for(const job of run.jobs)if((job.status!=='updated'||job.readError)&&Number.isInteger(job.tabId))pages[job.bank]=await pageShape(job);
  await deliver(buildReport({run,state,pages,build:'dev',now:Date.now()}));
- await chrome.storage.local.set({[RUN]:{...mine,done:true}});
+ await chrome.storage.local.set({[RUN]:{...mine,done:true,attempts}});
 }
 const finishRun=()=>serial(settleRun);
 // What the plugin's own read-only check sees in each bank's tabs. A signed-in tab wins over any other.
@@ -49,7 +51,7 @@ async function bankTabs(banks){
  for(const bank of banks){
   for(const tab of tabs.filter(t=>guidedPage(bank,t.url))){
    // A hung tab can't stall every later check.
-   const found=await Promise.race([chrome.scripting.executeScript({target:{tabId:tab.id},func:discoverVisibleCards,args:[bank,PROVIDERS[bank].locales]}),new Promise((_,no)=>setTimeout(()=>no(Error('timeout')),5000))]).catch(()=>[]);
+   const found=await Promise.race([chrome.scripting.executeScript({target:{tabId:tab.id},func:discoverVisibleCards,args:[bank,PROVIDERS[bank].locales,PROVIDERS[bank].page||null]}),new Promise((_,no)=>setTimeout(()=>no(Error('timeout')),5000))]).catch(()=>[]);
    const status=found[0]?.result?.status;
    seen[bank]=status==='found'?'found':['needs_login','ambiguous','no_data'].includes(status)?status:(seen[bank]||'failed');
    if(status==='found')break;
@@ -78,22 +80,37 @@ const check=({start=false}={})=>serial(async()=>{
  await engine.start({type:'refresh',requestId:id,banks,cards:known.filter(c=>banks.includes(c.bank)).map(refreshCard)},-1,{scheduled:true,manual:true});
  void next();return 'started';
 });
-const popupState=async()=>({read:await loadRead(),running:(await engine.load()).run?.status==='running'});
+// One bank the owner clicked in the popup (#1597). The click is the go-ahead, so no tab has to be signed in or even open: the
+// engine opens the bank's page, the guide there waits for the sign-in, and the read starts by itself afterwards.
+const readBank=bank=>serial(async()=>{
+ if(!CONNECTABLE_BANKS.includes(bank))throw Error('bank_not_offered');
+ await ready;if(addOffers.busy(bank))throw Error('bank_busy');await settleRun();const state=await engine.load();if(state.run?.status==='running')return 'running';
+ const id=crypto.randomUUID();
+ await engine.start({type:'refresh',requestId:id,banks:[bank],cards:(state.discoveredCards||[]).filter(c=>c.bank===bank).map(refreshCard)},-1,{scheduled:true,manual:true});
+ await chrome.storage.local.set({[RUN]:{id}});void next();return 'started';
+});
+const popupState=async()=>{
+ const state=await engine.load(),run=state.run,now=Date.now();
+ // The bank being read, or the one whose page still waits for the owner's sign-in.
+ const job=runActive(run,now)?run.jobs.find(j=>['queued','opening','navigating','capturing'].includes(j.status))||run.jobs.find(j=>guideOpen(run,j,now)):null;
+ return {read:await loadRead(),running:run?.status==='running',disabled:state.disabled||[],active:job?{bank:job.bank,waiting:run.status!=='running'}:null};
+};
 // An unpacked extension reads this file from disk, so a new build is noticed with no network and no page. It never reads a bank or starts a refresh.
 const reloadIfRebuilt=()=>serial(async()=>{
  const stamp=await fetch(chrome.runtime.getURL('build-stamp.json'),{cache:'no-store'}).then(r=>r.json()).then(j=>j.stamp).catch(()=>null);if(!stamp||stamp===DEV_STAMP)return;
- const state=await engine.load(),mine=(await chrome.storage.local.get(RUN))[RUN];if(state.run?.status==='running'||(state.run?.scheduled&&mine?.id===state.run.id&&!mine.done))return;
+ const state=await engine.load(),mine=(await chrome.storage.local.get(RUN))[RUN];if(runActive(state.run)||(state.run?.scheduled&&mine?.id===state.run.id&&!mine.done))return;
  const {devReloadTried}=await chrome.storage.local.get('devReloadTried');if(devReloadTried===stamp)return;
  await chrome.storage.local.set({devReloadTried:stamp});chrome.runtime.reload();
 });
 chrome.alarms.onAlarm.addListener(alarm=>{if(alarm.name===RELOAD)void reloadIfRebuilt().then(()=>serial(()=>deliver())).catch(()=>{});});
 chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&changes[STATE_KEY]?.newValue?.run?.scheduled&&changes[STATE_KEY].newValue.run.status!=='running')void finishRun().catch(()=>{});});
 chrome.runtime.onMessage.addListener((raw,sender,reply)=>{
- if(!['dev-read-status','dev-read-poll','dev-read-now'].includes(raw?.type))return false;
+ if(!['dev-read-status','dev-read-poll','dev-read-now','dev-read-stop'].includes(raw?.type))return false;
  if(sender.id!==chrome.runtime.id||sender.url!==chrome.runtime.getURL('dev-popup.html')){reply({ok:false});return false;}
  // Following a run touches no tab: it only reads what is stored.
  if(raw.type==='dev-read-poll'){void popupState().then(state=>reply({ok:true,...state})).catch(()=>reply({ok:false}));return true;}
- if(raw.type==='dev-read-now'){void check({start:true}).then(async outcome=>reply({ok:true,outcome:outcome||'nothing',...await popupState()})).catch(()=>reply({ok:false}));return true;}
+ if(raw.type==='dev-read-stop'){void engine.load().then(s=>engine.cancel(s.run?.owner??-1)).then(async s=>{void publish(s);reply({ok:true,...await popupState()});}).catch(()=>reply({ok:false}));return true;}
+ if(raw.type==='dev-read-now'){void (raw.bank===undefined?check({start:true}):readBank(raw.bank)).then(async outcome=>reply({ok:true,outcome:outcome||'nothing',...await popupState()})).catch(()=>reply({ok:false}));return true;}
  void Promise.race([check(),new Promise(done=>setTimeout(done,3000))]).then(async()=>reply({ok:true,...await popupState()})).catch(()=>reply({ok:false}));
  return true;
 });

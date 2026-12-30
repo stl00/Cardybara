@@ -11,7 +11,7 @@ import {connectorId, devConnectorId} from './connector-id.mjs';
 
 export const WEB_OUT = 'dist/web';
 const IMAGES = new Set(['.png', '.jpg', '.jpeg', '.svg', '.webp', '.ico']);
-export const THEME = {light: '#1677ff', dark: '#141414'};
+export const THEME = {light: '#6b4529', dark: '#211c18'};
 
 // CARDYBARA_GATEWAY_ORIGIN: the gateway's https origin, nothing more. Unset means no other origin is allowed.
 export function gatewayOrigin(env = process.env) {
@@ -176,7 +176,8 @@ export function webAppPlugin({root, env = process.env}) {
     configResolved(config) { outDir = config.build.outDir.startsWith('/') ? config.build.outDir : join(config.root, config.build.outDir); },
     transformIndexHtml: {
       order: 'pre',
-      handler: () => [
+      // The page's own theme-color has no media query, and browsers take the first match, so it would hide the dark one.
+      handler: html => ({html: html.replace(/<meta name="theme-color"[^>]*>/, ''), tags: [
         {tag: 'meta', attrs: {name: 'theme-color', content: THEME.light, media: '(prefers-color-scheme: light)'}, injectTo: 'head'},
         {tag: 'meta', attrs: {name: 'theme-color', content: THEME.dark, media: '(prefers-color-scheme: dark)'}, injectTo: 'head'},
         {tag: 'link', attrs: {rel: 'manifest', href: '/manifest.webmanifest'}, injectTo: 'head'},
@@ -184,7 +185,7 @@ export function webAppPlugin({root, env = process.env}) {
         {tag: 'link', attrs: {rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png'}, injectTo: 'head'},
         {tag: 'meta', attrs: {name: 'apple-mobile-web-app-title', content: 'Cardybara'}, injectTo: 'head'},
         {tag: 'script', attrs: {type: 'module', src: '/web/shell.js'}, injectTo: 'head-prepend'},
-      ],
+      ]}),
     },
     async closeBundle() {
       // Static files the wallet links to by path. public/ is not copied wholesale: it can hold a local data.json

@@ -23,8 +23,7 @@ For the build described in [release-notes/beta-1.md](release-notes/beta-1.md). T
 
 ### 4. 用卡助手（不需要邀请码）
 用卡助手装好就能用，不需要邀请码，也不用设置：左侧打开“用卡助手”就能提问，回答边生成边显示。
-- 为了控制费用，每个网络每天有使用上限，用完后会提示“今天从这个网络使用托管服务的次数已到上限”，第二天恢复。同一个网络（例如家里或公司）的人共用这个上限。
-- 服务只保留网络地址加盐后的哈希值，用来计算当天的用量，保留一天；不保存网络地址本身。
+- 为了防止滥用，服务会统计用量：没登录时按网络地址统计，保留一天；登录后按账号统计，月底后删除。两者都只存加盐后的哈希值，不保存网络地址本身。
 - 不想用 AI 的话，在“设置”的“AI 服务”里关掉“在本扩展里使用 AI”，钱包其他功能不受影响。
 - 以前的测试版要求输入邀请码；更新后不再需要，旧的邀请码会自动从扩展里删除。
 
@@ -74,8 +73,7 @@ The first time, the wallet is empty: the top of the page says **Welcome to your 
 
 ### 4. The assistant (no invite code needed)
 The assistant works out of the box, with no invite code and nothing to set up: open **Card assistant** on the left and ask a question; the answer appears as it is written.
-- To keep costs down, each network has a daily limit. When it is used up the chat says this network has reached today's limit; it resets the next day. People on the same network (a household or an office) share it.
-- The service keeps only a salted hash of your network address, to count that day's use, for one day; it never stores the address itself.
+- To prevent abuse the service counts use: by network address when signed out, kept for one day; by account when signed in, deleted after the month ends. Both are stored only as a salted hash; the address itself is never stored.
 - To stop using AI, turn off **Use AI in this extension** under **Settings → AI service**; the rest of the wallet works as usual.
 - Earlier beta builds asked for an invite code; after updating none is needed, and an old code is removed from the extension automatically.
 

@@ -1,13 +1,13 @@
 // Drives dist/web in real headless Chrome at phone width, with synthetic state only: no bank, no network beyond
 // loopback. Used by tests/web-app.test.mjs and runnable alone: node scripts/web-chrome.mjs [--shot file.png]
 import {spawn} from 'node:child_process';
-import {once} from 'node:events';
 import {createServer} from 'node:http';
 import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {extname, join, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {findChrome, SANDBOX_SAFE_ARGS} from './dev-collector/chrome-launcher.mjs';
+import {CHROME_GROUP, stopChrome} from './stop-chrome.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 export const WEB_DIR = join(root, 'dist/web');
@@ -116,7 +116,7 @@ export async function run({shot, dir = WEB_DIR} = {}) {
   try {
     server = await serve(dir);
     const origin = `http://127.0.0.1:${server.address().port}`;
-    child = spawn(await findChrome(), ['--user-data-dir=' + join(work, 'profile'), '--remote-debugging-pipe', '--headless=new', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--force-color-profile=srgb', ...SANDBOX_SAFE_ARGS, 'about:blank'], {stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
+    child = spawn(await findChrome(), ['--user-data-dir=' + join(work, 'profile'), '--remote-debugging-pipe', '--headless=new', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--force-color-profile=srgb', ...SANDBOX_SAFE_ARGS, 'about:blank'], {...CHROME_GROUP, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
     const send = cdpPipe(child);
     const collected = errorCollector();
     send.on(collected.onEvent);
@@ -148,7 +148,7 @@ export async function run({shot, dir = WEB_DIR} = {}) {
     if (shot) await writeFile(shot, Buffer.from((await page('Page.captureScreenshot', {format: 'png'})).data, 'base64'));
     return {online, ready, registrations, controlled, offline, errors: collected.errors};
   } finally {
-    if (child && child.exitCode === null && child.signalCode === null) { const exited = once(child, 'exit').catch(() => {}); child.kill(); await Promise.race([exited, wait(5000)]); }
+    await stopChrome(child);
     server?.closeAllConnections?.();
     server?.close();
     await rm(work, {recursive: true, force: true, maxRetries: 5, retryDelay: 200});

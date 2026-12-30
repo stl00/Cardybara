@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {POPUP_WORDS,SKIP_REASONS,STATUS_TONES,RESULT_STATES,bankRow} from '../extension-dev/read-core.js';
+import {POPUP_WORDS,RESULT_STATES,bankRow} from '../extension-dev/read-core.js';
 import {RELEASE_WORDS,LANGUAGES,popupLanguage,bankName} from '../extension-next/popup-i18n.js';
 
 const keys=(o,prefix='')=>Object.entries(o).flatMap(([k,v])=>v&&typeof v==='object'?keys(v,prefix+k+'.'):[prefix+k]).sort();
@@ -13,25 +13,15 @@ test('both popups have every string in all three wallet languages',()=>{
   const reference=keys(words['zh-CN']);
   for(const lang of LANGUAGES){assert.deepEqual(keys(words[lang]),reference,lang);for(const k of reference)assert.ok(k.split('.').reduce((o,p)=>o[p],words[lang]).trim(),lang+' '+k);}
  }
- for(const reason of SKIP_REASONS)assert.ok(STATUS_TONES[reason],'tone for '+reason);
- for(const lang of LANGUAGES)for(const tone of new Set(Object.values(STATUS_TONES)))assert.ok(POPUP_WORDS[lang]['tone_'+tone],lang+' '+tone);
 });
 
-test('a bank row says each thing once',()=>{
+test('a bank row shows its last result, or that it is disconnected, and nothing else',()=>{
  for(const lang of LANGUAGES){
-  const words=POPUP_WORDS[lang],details=SKIP_REASONS.map(r=>words[r]);
-  assert.equal(new Set(details).size,details.length,lang+': two reasons share a sentence');
-  for(const reason of SKIP_REASONS)for(const state of [undefined,...RESULT_STATES]){
-   const read={skips:{BOA:reason},banks:{BOA:state?{state,finishedAt:2000}:{}}};
-   const row=bankRow(read,'BOA',words,time),parts=[row.tag,row.detail,row.last].filter(Boolean);
-   assert.equal(new Set(parts).size,parts.length,`${lang} ${reason} ${state}`);
-   const bare=row.last.replace('T2000','').trim();
-   if(bare){assert.ok(!row.detail.includes(bare),`${lang} ${reason} ${state}: ${row.detail} / ${row.last}`);assert.ok(!bare.includes(row.detail));}
-   assert.ok(!row.detail.includes('{0}'),`${lang} ${reason}`);
-  }
+  const words=POPUP_WORDS[lang];
+  for(const state of RESULT_STATES){const row=bankRow({banks:{BOA:{state,finishedAt:2000}}},'BOA',words,time);assert.match(row.info,/T2000/);assert.ok(!row.info.includes('{0}'));assert.equal(row.off,false);}
+  assert.equal(bankRow({banks:{}},'BOA',words,time).info,'','never read: the name alone');
+  assert.deepEqual(bankRow({banks:{BOA:{state:'ok',finishedAt:2000}}},'BOA',words,time,['BOA']),{bank:'BOA',off:true,info:words.disconnected});
  }
- for(const reason of ['no_tab','signed_out','other_region'])assert.equal(bankRow({skips:{BOA:reason},banks:{}},'BOA',POPUP_WORDS['zh-CN'],time).action,'open');
- for(const reason of ['ready','amex_turn','disconnected','check_failed'])assert.equal(bankRow({skips:{BOA:reason},banks:{}},'BOA',POPUP_WORDS['zh-CN'],time).action,null);
 });
 
 test('the popups follow the wallet language, then the browser',()=>{

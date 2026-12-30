@@ -3,8 +3,10 @@
 // any more (owner decision 2026-11-16); this was scripts/gateway-codes.mjs.
 //
 //   node scripts/gateway-settings.mjs caps                      # show the caps in KV
-//   node scripts/gateway-settings.mjs set-caps [--daily-requests N] [--daily-tokens N] [--monthly-usd X] [--daily-usd X] [--yes]
-//                                  (daily caps are per client; raising any cap above its current value needs --yes)
+//   node scripts/gateway-settings.mjs set-caps [--daily-requests N] [--daily-tokens N] [--client-daily-usd X]
+//                                  [--account-monthly-usd X] [--monthly-usd X] [--daily-usd X] [--yes]
+//                                  (requests, tokens and --client-daily-usd are per client per day; --monthly-usd and
+//                                  --daily-usd are for everyone together; raising any cap above its current value needs --yes)
 //   node scripts/gateway-settings.mjs switches                  # show the KV switches
 //   node scripts/gateway-settings.mjs set-switch disabledTools <tool,tool>|forceModel <model>|assistantOff on|off
 //   node scripts/gateway-settings.mjs clear-switch disabledTools|forceModel|assistantOff
@@ -40,7 +42,7 @@ export function wranglerKV({config=resolve(fileURLToPath(new URL('..',import.met
 export function deployedDefaults(file=resolve(fileURLToPath(new URL('..',import.meta.url)),'gateway/wrangler.jsonc')){
  try{
   const vars=JSON.parse(readFileSync(file,'utf8').replace(/^\s*\/\/.*$/gm,'')).vars||{};
-  return {dailyRequests:Number(vars.DAILY_REQUESTS_PER_CLIENT),dailyTokens:Number(vars.DAILY_TOKENS_PER_CLIENT),monthlyBudgetUsd:Number(vars.MONTHLY_BUDGET_USD),models:String(vars.ALLOWED_MODELS||'').split(',').map(m=>m.trim()).filter(Boolean)};
+  return {dailyRequests:Number(vars.DAILY_REQUESTS_PER_CLIENT),dailyTokens:Number(vars.DAILY_TOKENS_PER_CLIENT),dailyUsdPerClient:Number(vars.DAILY_USD_PER_CLIENT),monthlyUsdPerAccount:Number(vars.MONTHLY_USD_PER_ACCOUNT),monthlyBudgetUsd:Number(vars.MONTHLY_BUDGET_USD),models:String(vars.ALLOWED_MODELS||'').split(',').map(m=>m.trim()).filter(Boolean)};
  }catch{return {};}
 }
 const whole=(v,flag)=>{if(v==null)return undefined;if(!/^\d+$/.test(v))throw Error(flag+' must be a whole number');return Number(v);};
@@ -51,17 +53,19 @@ export async function command(kv,argv,{defaults={}}={}){
  if(op==='caps'){const raw=await kv.get(SETTINGS);return [raw?raw.trim():'No caps in KV; the deployed vars apply.'];}
  if(op==='set-caps'){
   const next={...JSON.parse(await kv.get(SETTINGS)||'{}')};
-  const r=whole(take('--daily-requests'),'--daily-requests'),t=whole(take('--daily-tokens'),'--daily-tokens'),m=take('--monthly-usd'),dd=take('--daily-usd');
+  const r=whole(take('--daily-requests'),'--daily-requests'),t=whole(take('--daily-tokens'),'--daily-tokens'),m=take('--monthly-usd'),dd=take('--daily-usd'),cd=take('--client-daily-usd'),am=take('--account-monthly-usd');
   if(r!=null)next.dailyRequests=r;if(t!=null)next.dailyTokens=t;
   const dollars=(v,flag)=>{const usd=Number(v);if(!(usd>=0)||!Number.isFinite(usd))throw Error(flag+' must be a number of dollars');return usd;};
   if(m!=null)next.monthlyBudgetUsd=dollars(m,'--monthly-usd');
   if(dd!=null)next.dailyBudgetUsd=dollars(dd,'--daily-usd');
-  if(r==null&&t==null&&m==null&&dd==null)throw Error('set-caps needs --daily-requests, --daily-tokens, --monthly-usd or --daily-usd');
+  if(cd!=null)next.dailyUsdPerClient=dollars(cd,'--client-daily-usd');
+  if(am!=null)next.monthlyUsdPerAccount=dollars(am,'--account-monthly-usd');
+  if([r,t,m,dd,cd,am].every(v=>v==null))throw Error('set-caps needs --daily-requests, --daily-tokens, --client-daily-usd, --account-monthly-usd, --monthly-usd or --daily-usd');
   // A typo can multiply spend, so raising a cap above what applies now must be confirmed.
   const yes=args.includes('--yes'),before={...defaults,...JSON.parse(await kv.get(SETTINGS)||'{}')};
   // An unset daily budget is the monthly one / 30.
   if(before.dailyBudgetUsd==null&&before.monthlyBudgetUsd!=null)before.dailyBudgetUsd=before.monthlyBudgetUsd/30;
-  const raised=['dailyRequests','dailyTokens','monthlyBudgetUsd','dailyBudgetUsd'].filter(k=>next[k]!=null&&before[k]!=null&&next[k]>before[k]);
+  const raised=['dailyRequests','dailyTokens','dailyUsdPerClient','monthlyUsdPerAccount','monthlyBudgetUsd','dailyBudgetUsd'].filter(k=>next[k]!=null&&before[k]!=null&&next[k]>before[k]);
   if(raised.length&&!yes)throw Error('This raises '+raised.map(k=>`${k} from ${before[k]} to ${next[k]}`).join(', ')+'. Run again with --yes to confirm.');
   await kv.put(SETTINGS,JSON.stringify(next));
   return ['Caps now: '+JSON.stringify(next)];
@@ -89,7 +93,7 @@ export async function command(kv,argv,{defaults={}}={}){
   await kv.put(SETTINGS,JSON.stringify(next));
   return [name+' cleared.'];
  }
- throw Error('usage: gateway-settings.mjs caps | set-caps [--daily-requests N] [--daily-tokens N] [--monthly-usd X] [--daily-usd X] | switches | set-switch <name> <value> | clear-switch <name>');
+ throw Error('usage: gateway-settings.mjs caps | set-caps [--daily-requests N] [--daily-tokens N] [--client-daily-usd X] [--account-monthly-usd X] [--monthly-usd X] [--daily-usd X] | switches | set-switch <name> <value> | clear-switch <name>');
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){

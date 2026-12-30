@@ -24,8 +24,9 @@ test('the guide is found through its shadow root by its stop button and phase li
 
 test('the needs-login phases are the guide\'s own wording', async () => {
   const guide = await readFile(guideFile, 'utf8');
-  for (const phase of CITI_LOGIN_PHASES) assert.ok(guide.includes(`'${phase}'`), phase);
-  assert.match(guide, /needs_login:'等待你登录银行'/);
+  const context = {}; context.self = context; vm.createContext(context);
+  vm.runInContext(guide + '\n;self.phases=Object.values(CARDY_GUIDE_WORDS).map(t=>cardyGuideView({status:"needs_login",bank:"Citi US"},t).title);', context);
+  assert.deepEqual([...context.phases], CITI_LOGIN_PHASES);
 });
 
 // Runs the packaged guide script in a bare context on the given host and returns its CardyGuide.
