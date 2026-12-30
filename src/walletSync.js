@@ -40,6 +40,7 @@ import {mergeChangeLogs} from './changeLog.js';
 import {normalizePlaidLinks} from './plaidCards.js';
 import {applyCardMerge,planCardMerges,remapKey,remapLedgers} from './cardMerge.js';
 import {cardMatcher,isBankPage,productOf} from './sameCard.js';
+import {withoutRemovedCards} from './walletRegistry.js';
 import {checkFeeOverlap,latestCosts} from './costTracking.js';
 
 export const SYNC_STATE_KEY='cardybara-sync-v1';
@@ -142,9 +143,17 @@ function mergeKeyed(base,local,remote,keyOf,resolve){
 }
 const later=(a,b)=>Date.parse(b.at)>Date.parse(a.at)?b:a;
 const unionPairs=(local,remote)=>{const m=new Map();for(const p of [...(remote||[]),...(local||[])])m.set(p.manualId+'\n'+p.bankId,p);return [...m.values()];};
-// One event per id. This device's copy wins, unless only the other one names a card the merged wallet holds: a fold moved
-// it there, and this copy still names the dropped id.
-const union=(local,remote,cardOf,held)=>{const m=new Map((remote||[]).map(e=>[e.id,e]));for(const e of local||[]){const o=m.get(e.id);if(!o||held.has(cardOf(e))||!held.has(cardOf(o)))m.set(e.id,e);}return [...m.values()];};
+// One event per id. The copy that changed since the last sync wins (a merge, or its undo, moved it to another card). When
+// both did, or there is no last sync, this device's copy wins, unless only the other one names a card the merged wallet
+// holds: a fold moved it there, and this copy still names the dropped id.
+const union=(base,local,remote,cardOf,held)=>{
+ const m=new Map((remote||[]).map(e=>[e.id,e])),b=new Map((base||[]).map(e=>[e.id,e]));
+ for(const e of local||[]){
+  const o=m.get(e.id),was=b.get(e.id),l=held.has(cardOf(e)),r=!!o&&held.has(cardOf(o));
+  if(!o||(l!==r?l:!was||!same(e,was)))m.set(e.id,e);
+ }
+ return [...m.values()];
+};
 const benefitCard=e=>{try{return JSON.parse(e.key)[0]}catch{return null}};
 /**
  * Moves the cost and benefit records of folded cards to the card that stayed, keys included. Fee records that would
@@ -191,9 +200,9 @@ export function dedupeRegistry(cards,opts={}){
  * The registry after a sync, by the page's own rules, so both keep the same row (#1614): first the card merge with its
  * plan and its handling of edits and card types, then dedupeRegistry for the rest, then the merge again for a pair that
  * folding made plain. `dropped` are manual rows one side no longer has: when they were merged into a card held here,
- * what the other side recorded on them since follows too.
+ * what the other side changed on them since (`changed`, by card id) follows too.
  */
-function settleRegistry({cards,edits,choices,declined,dropped}){
+function settleRegistry({cards,edits,choices,declined,dropped,changed}){
  let state={registry:cards,edits,choices,costEvents:[],benefitEvents:[]};
  const moved=new Map();
  const merge=(manual,bank)=>{
@@ -201,7 +210,7 @@ function settleRegistry({cards,edits,choices,declined,dropped}){
    state=applyCardMerge(state,manualId,state.registry.find(c=>c.id===bankId),0).state;moved.set(manualId,bankId);
   }
  };
- const plan=()=>merge(state.registry.filter(c=>!isBankPage(c)),state.registry.filter(isBankPage));
+ const plan=()=>merge(state.registry,state.registry.filter(isBankPage));
  plan();
  const folded=dedupeRegistry(state.registry,{choices:state.choices,declined});
  // A row for a card that was folded into another follows it, unless the kept card has its own.
@@ -214,9 +223,12 @@ function settleRegistry({cards,edits,choices,declined,dropped}){
   if(held.has(old.id)||moved.has(old.id))continue;
   const page=state.registry.filter(isBankPage),to=planCardMerges({manual:[old],bank:page,choices:state.choices,declined}).merges[0]?.bankId;
   if(!to)continue;
-  // Its name was carried over when it was merged; only what is still recorded on it moves now.
-  const bank=page.find(c=>c.id===to);
-  state=applyCardMerge({...state,registry:[...state.registry,{...old,name:bank.name}]},old.id,bank,0).state;moved.set(old.id,to);
+  // What it held when the two sides last agreed was carried over by that merge, and may have been changed since.
+  const {edit,choice,wins}=changed(old.id),own=state.edits.find(e=>e.cardId===to),rest=l=>l.filter(x=>x.cardId!==old.id&&x.cardId!==to);
+  const next={...(wins?{...own,...edit}:{...edit,...own}),cardId:to},chosen=state.choices.find(c=>c.cardId===to);
+  const type=choice&&(wins||!chosen)?{...choice,cardId:to}:chosen;
+  state={...state,edits:[...rest(state.edits),...(Object.keys(next).length>1?[next]:[])],choices:[...rest(state.choices),...(type?[type]:[])]};
+  moved.set(old.id,to);
  }
  return {cards:state.registry,edits:state.edits,choices:state.choices,moved};
 }
@@ -235,9 +247,25 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
  const removed=mergeKeyed(...sec('walletCards','removed'),r=>r.id,newer);
  const gone=new Set(removed.map(r=>r.id));
  const declined=unionPairs(local.cardMerges?.declined,remote.cardMerges?.declined);
- const cards=mergeKeyed(...sec('walletCards','cards'),c=>c.id,tie).filter(c=>!gone.has(c.id)),present=new Set(cards.map(c=>c.id));
+ const all=mergeKeyed(...sec('walletCards','cards'),c=>c.id,tie),was=new Set((B.walletCards?.cards||[]).map(c=>c.id));
+ // A card removed on one side while the other merged it into its bank-page row is that row: it goes too.
+ if(base){
+  const before=new Set((B.walletCards?.removed||[]).map(r=>r.id)),lately=removed.filter(r=>was.has(r.id)&&!before.has(r.id));
+  const fresh=all.filter(c=>isBankPage(c)&&!was.has(c.id)),kept=new Set(withoutRemovedCards(fresh,lately).map(c=>c.id));
+  for(const c of fresh)if(!kept.has(c.id))gone.add(c.id);
+ }
+ const cards=all.filter(c=>!gone.has(c.id)),present=new Set(cards.map(c=>c.id));
+ // What one side changed on a card since `base`; `wins` when that side is the newer one.
+ const changed=id=>{
+  const of=(doc,name,field)=>doc?.[name]?.[field]?.find(x=>x.cardId===id),mine=(local.walletCards?.cards||[]).some(c=>c.id===id),doc=mine?local:remote;
+  const edit=of(doc,'cardEdits','edits'),old=of(B,'cardEdits','edits'),choice=of(doc,'cardProducts','choices');
+  return {edit:Object.fromEntries(Object.entries(edit||{}).filter(([k,v])=>k!=='cardId'&&!same(v,old?.[k]))),choice:choice&&!same(choice,of(B,'cardProducts','choices'))?choice:null,wins:mine===!!localNewer};
+ };
  const dropped=[...new Map(sec('walletCards','cards').flatMap(l=>l||[]).filter(c=>!isBankPage(c)&&!present.has(c.id)&&!gone.has(c.id)).map(c=>[c.id,c])).values()];
- const registry=settleRegistry({cards,dropped,declined,edits:mergeKeyed(...sec('cardEdits','edits'),e=>e.cardId,tie),choices:mergeKeyed(...sec('cardProducts','choices'),c=>c.cardId,newer)});
+ const registry=settleRegistry({cards,dropped,declined,edits:mergeKeyed(...sec('cardEdits','edits'),e=>e.cardId,tie),choices:mergeKeyed(...sec('cardProducts','choices'),c=>c.cardId,newer),changed});
+ // The server's order, so two devices never push only their own order at each other.
+ const place=new Map((remote.walletCards?.cards||[]).map((c,i)=>[c.id,i])),at=c=>place.get(c.id)??place.size;
+ registry.cards=[...registry.cards].sort((a,b)=>at(a)-at(b));
  // A card can be folded into one that is itself folded later, so follow the chain.
  const moveId=id=>{while(registry.moved.has(id))id=registry.moved.get(id);return id;};
  // A row for a card that was folded into another follows it, unless the kept card has its own.
@@ -256,8 +284,8 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
  if(snapshot===CONFLICT)snapshot=newer(snapshotOf(local),snapshotOf(remote));
 
  const held=new Set(registry.cards.map(c=>c.id));
- const records=moveRecords(union(local.costLedger?.events,remote.costLedger?.events,e=>e.cardId,held),
-  union(local.personalBenefits?.events,remote.personalBenefits?.events,benefitCard,held),registry.moved.keys(),moveId);
+ const records=moveRecords(union(B.costLedger?.events,local.costLedger?.events,remote.costLedger?.events,e=>e.cardId,held),
+  union(B.personalBenefits?.events,local.personalBenefits?.events,remote.personalBenefits?.events,benefitCard,held),registry.moved.keys(),moveId);
 
  return sortedLedgers({
   ...snapshot,

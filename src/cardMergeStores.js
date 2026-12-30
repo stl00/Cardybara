@@ -8,6 +8,7 @@ import {emptyReadings,mergeBankReadings,readBankReadings,storeBankReadings} from
 import {emptyRewardReadings,mergeRewardReadings,readRewardReadings,storeRewardReadings} from './rewardReadings.js';
 import {emptyOfferReadings,mergeOfferReadings,readOfferReadings,storeOfferReadings} from './offerReadings.js';
 import {emptyManualBalances,mergeManualBalances,readManualBalances,storeManualBalances} from './manualBalances.js';
+import {LIVE_KEY} from './live.js';
 import {writeStored} from './walletStorage.js';
 const FAVORITES='cardybara-favorites';
 // Typed balances are copied by the flow itself (copyManualBalances), so an undo can tell the copy from a newer entry.
@@ -42,14 +43,36 @@ export function carryCardStores(storage,from,to){
  for(const [name,{read,store,merge,empty,copied}] of Object.entries(READINGS))attempt(()=>{
   const now=read(storage),of=id=>merge(now,empty(),x=>x===from?id:null);
   if(stableEmpty(of(from),empty()))return;
-  carried.readings[name]=of(from);
+  const bank=merge(now,empty(),x=>x===to?to:null);
+  carried.readings[name]={own:of(from),bank,joined:merge(bank,of(to),x=>x)};
   if(!copied)store(storage,merge(now,of(to),x=>x));
  });
  return carried;
 }
+/** Removes from a card's live readings each field the merge brought and nothing has replaced since. */
+function takeBackFields(storage,id,before,joined){
+ const patchOf=s=>Object.values(s.banks).flatMap(b=>b.patches).find(p=>p.id===id),old=patchOf(before),had=patchOf(joined),live=JSON.parse(storage.getItem(LIVE_KEY));
+ for(const entry of Object.values(live)){
+  const patch=entry.patches?.find(p=>p.id===id);if(!patch||!had)continue;
+  for(const [k,v] of Object.entries(had.fields)){
+   const at=p=>Date.parse(p?.fieldCapturedAt?.[k]||p?.capturedAt);
+   if(patch.fields?.[k]!==v||at(patch)!==at(had)||(old?.fields[k]===v&&at(old)===at(had)))continue;
+   for(const part of ['fields','fieldCapturedAt','fieldSources']){if(!patch[part])continue;if(old?.[part]?.[k]!==undefined)patch[part][k]=old[part][k];else delete patch[part][k];}
+  }
+  if(old)patch.capturedAt=old.capturedAt>patch.capturedAt?patch.capturedAt:Object.values(patch.fieldCapturedAt||{}).sort().at(-1)??patch.capturedAt;
+  if(!Object.keys(patch.fields||{}).length)entry.patches=entry.patches.filter(p=>p!==patch);
+ }
+ storage.setItem(LIVE_KEY,JSON.stringify(live));
+}
 export function returnCardStores(storage,from,to,carried){
  if(!carried)return;
- for(const [name,{read,store,merge}] of Object.entries(READINGS))if(carried.readings?.[name])attempt(()=>store(storage,merge(read(storage),carried.readings[name],id=>id)));
+ for(const [name,{read,store,merge,empty}] of Object.entries(READINGS))if(carried.readings?.[name])attempt(()=>{
+  const {own,bank,joined}=carried.readings[name];
+  store(storage,merge(read(storage),own,id=>id));
+  if(name==='bank')takeBackFields(storage,to,bank,joined);
+  // Unchanged since the merge: the bank card gets back what it had. A later reading of its own stays.
+  else if(name!=='typed'&&JSON.stringify(merge(read(storage),empty(),id=>id===to?to:null))===JSON.stringify(joined))store(storage,merge(merge(read(storage),empty(),id=>id===to?null:id),bank,id=>id),{replace:true});
+ });
  if(carried.marks?.length)attempt(()=>moveMarks(storage,to,from,carried.marks));
  if(carried.links?.length)savePlaidLinks(storage,readPlaidLinks(storage).map(l=>l.cardId===to&&carried.links.includes(l.key)?{...l,cardId:from}:l));
  if(carried.favorite){const favs=favorites(storage).filter(id=>carried.favorite==='both'||id!==to);writeStored(FAVORITES,[...new Set([...favs,from])],storage);}

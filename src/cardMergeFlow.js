@@ -52,7 +52,7 @@ const questions=(state,ambiguous)=>ambiguous.map(a=>question(state,a)).filter(Bo
  */
 export async function runCardMerges({storage,io}){
  let state=await load(storage,io);
- const plan=planCardMerges({manual:state.registry.filter(c=>c.identitySource!=='bank-page'),bank:state.registry.filter(c=>c.identitySource==='bank-page'),choices:state.choices,declined:readDeclined(storage)});
+ const plan=planCardMerges({manual:state.registry,bank:state.registry.filter(c=>c.identitySource==='bank-page'),choices:state.choices,declined:readDeclined(storage)});
  const ms=readMergeState(storage),applied=[];
  for(const {manualId,bankId} of plan.merges){
   const bank=state.registry.find(c=>c.id===bankId);if(!bank)continue;

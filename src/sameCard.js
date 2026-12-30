@@ -7,6 +7,8 @@ export const sameDigits=(a,b)=>typeof a==='string'&&typeof b==='string'&&!!a&&!!
 /** Whether a card as shown has these digits: its own, or the bank's reading under the user's correction. */
 export const hasDigits=(card,tail)=>[card.tail,card.detected?.tail].some(t=>sameDigits(t,tail));
 export const isBankPage=c=>c.identitySource==='bank-page';
+/** A bank-page row stored with four digits whose page now shows five: the merge treats it as the row that joins. */
+export const isShortPage=(old,page)=>isBankPage(old)&&isBankPage(page)&&old.tail?.length===4&&page.tail?.length===5;
 /** The product a card is, by the user's choice or by recognition; null when neither names exactly one. */
 export function productOf(card,choices=[]){
  const picked=choices.find(c=>c.cardId===card.id)?.productId;

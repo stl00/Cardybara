@@ -232,3 +232,63 @@ test('a stored snapshot row of a folded card shows as that card, with the connec
  assert.deepEqual(ids(shown.cards),[P.id]);assert.deepEqual(shown.transactions.map(r=>r.card),[P.id,'z']);
  assert.equal(applyLive(shown,live(P.id)).cards[0].balance,12.5);
 });
+
+const twoSynced=async(own='m1')=>{const srv=server(),desktop=device(srv,[manual(A,own,'9001')]),phone=device(srv),found=[page(A,'39001')];await desktop.sync();await phone.sync();return {srv,desktop,phone,found,P:found[0].id};};
+
+test('an offline edit made before the merge carries only what it changed, never an older value over a newer one',async()=>{
+ const srv=server(),desktop=device(srv,[manual(A,'m1','9001')]),phone=device(srv),found=[page(A,'39001')],P=found[0].id;
+ desktop.set(CARD_EDITS_KEY,[{cardId:'m1',feeDate:{month:1,day:1}}]);await desktop.sync();await phone.sync();
+ phone.set(CARD_EDITS_KEY,[{cardId:'m1',feeDate:{month:1,day:1},openedOn:'2020-01-02'}]);
+ await desktop.connector(found);desktop.set(CARD_EDITS_KEY,[{cardId:P,feeDate:{month:7,day:7}}]);
+ await desktop.sync();await phone.sync();await desktop.sync();
+ for(const d of [desktop,phone])assert.deepEqual(readCardEdits(d.storage),[{cardId:P,feeDate:{month:7,day:7},openedOn:'2020-01-02'}]);
+});
+
+test('undo takes the manual card\'s reading off the bank card, and keeps a reading the bank card got since',async()=>{
+ for(const later of [false,true]){
+  const d=device(null,[manual(A,'m1','9001')]),found=[page(A,'39001')],P=found[0].id;d.set(LIVE_KEY,live('m1'));
+  await d.connector(found);
+  if(later){const l=d.get(LIVE_KEY),p=l[A.bank].patches.find(x=>x.id===P);p.fields.balance=99;p.fieldCapturedAt.balance=p.capturedAt='2026-12-10T10:00:00.000Z';d.set(LIVE_KEY,l);}
+  await undoMerge({storage:d.storage,io:d.io,bankId:P,manualId:'m1'});
+  const of=id=>readBankReadings(d.storage).banks[A.bank].patches.find(p=>p.id===id)?.fields.balance;
+  assert.equal(of('m1'),12.5);assert.equal(of(P),later?99:undefined);
+ }
+});
+
+test('an undo after both devices synced the merge settles: records go back once and nothing is pushed any more',async()=>{
+ const {srv,desktop,phone,found,P}=await twoSynced();desktop.ledger.cost.push(fee('m1'));desktop.ledger.benefit.push(used('m1'));
+ await desktop.sync();await phone.sync();await desktop.connector(found);await desktop.sync();await phone.sync();
+ await undoMerge({storage:desktop.storage,io:desktop.io,bankId:P,manualId:'m1'});
+ for(let n=0;n<2;n++){await desktop.sync();await phone.sync();}
+ const revision=srv.revision;await desktop.sync();await phone.sync();assert.equal(srv.revision,revision);
+ for(const d of [desktop,phone]){assert.equal(d.ledger.cost[0].cardId,'m1');assert.equal(JSON.parse(d.ledger.benefit[0].key)[0],'m1');}
+});
+
+test('two devices that each start with their own card settle on one order',async()=>{
+ const srv=server(),a=device(srv,[manual(A,'a','1111')]),b=device(srv,[manual(A,'b','2222')]);
+ for(let n=0;n<2;n++){await a.sync();await b.sync();}
+ const revision=srv.revision;await a.sync();await b.sync();assert.equal(srv.revision,revision);assert.deepEqual(a.registry(),b.registry());
+});
+
+test('a card removed on one device while another merged it stays removed, whichever syncs first',async()=>{
+ for(const order of ['removal','merge']){
+  const {desktop,phone,found}=await twoSynced(),next=removeWalletCard(phone.registry(),[],phone.registry()[0]);
+  phone.set(WALLET_CARDS_KEY,next.registry);phone.set(WALLET_REMOVED_KEY,next.removed);await desktop.connector(found);
+  for(const d of order==='removal'?[phone,desktop,phone]:[desktop,phone,desktop])await d.sync();
+  await desktop.connector(found);
+  assert.deepEqual(desktop.registry(),[],order);assert.deepEqual(phone.registry(),[],order);
+  assert.equal(pendingRemovals({records:{},discoveredCards:found},desktop.get(WALLET_REMOVED_KEY),desktop.registry()).length,1);
+ }
+});
+
+test('a removal of a known product does not hide another product whose digits end the same',()=>{
+ const {removed}=removeWalletCard([],[],manual(B,'m1','9001')),other=page(A,'39001');
+ assert.deepEqual(withoutRemovedCards([other],removed),[other]);assert.deepEqual(pendingRemovals({records:{},discoveredCards:[other]},removed),[]);
+});
+
+test('a bank page that starts to show five digits replaces its own four-digit row, records included',async()=>{
+ const srv=server(),old=page(A,'9001'),now=page(A,'39001'),d=device(srv,[old]);d.set(CARD_EDITS_KEY,[{cardId:old.id,feeDate:{month:3,day:15}}]);
+ await d.sync();
+ for(let n=0;n<2;n++){await d.connector([old,now]);await d.sync();assert.deepEqual(ids(d.registry()),[now.id]);}
+ assert.deepEqual(readCardEdits(d.storage),[{cardId:now.id,feeDate:{month:3,day:15}}]);
+});

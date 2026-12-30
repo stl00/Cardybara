@@ -1,7 +1,7 @@
 import {ACTIVE_BANKS,PROVIDERS,bankOrder,scopedBanks} from '../extension-next/providers.js';
 import {cleanPageName} from './cardName.js';
 import {bankProfile,manualOnly,rematchCard,rematchCards} from './manualBanks.js';
-import {cardMatcher,hasDigits,isBankPage,sameDigits} from './sameCard.js';
+import {cardMatcher,hasDigits,isBankPage,productOf,sameDigits} from './sameCard.js';
 // An archived bank shows only for a wallet already holding its cards, and never joins a refresh-all. A scoped build
 // (the beta) shows only its own banks: a manual card of another bank stays in the wallet, but its bank can't be connected.
 // Chase and Amex US come first. `scope` defaults to this build's (extension-next/build-scope.js).
@@ -55,8 +55,10 @@ export function editManualCard(registry,card,patch,others=[]){
 export const WALLET_REMOVED_KEY='cardybara-wallet-removed-v1';
 // `cards` is the list the card is in and `held` the registry: a bank-page row the wallet still holds is another card with
 // these digits (the user kept it, or said so), so only its own removal hides it.
+// A removal keeps the product it was, when known, so it never hides another product whose digits end the same.
+const removedRules=removed=>({choices:removed.filter(r=>r.productId).map(r=>({cardId:r.id,productId:r.productId}))});
 const removedRow=(cards,removed,held=[])=>{
- const same=cardMatcher(cards),kept=new Set(held.map(c=>c.id));
+ const same=cardMatcher(cards,removedRules(removed)),kept=new Set(held.map(c=>c.id));
  return card=>removed.some(r=>r.id===card.id||(isBankPage(card)&&!kept.has(card.id)&&same(r,card)));
 };
 // Snapshot rows that name a card go with it. They are hidden, not deleted: the stored snapshot keeps them, so adding the
@@ -92,9 +94,9 @@ export function withoutCardRows(base,gone){
 }
 export const withoutRemovedCards=(cards,removed=[],held=[])=>{const gone=removedRow(cards,removed,held);return cards.filter(c=>!gone(c));};
 export function removeWalletCard(registry,removed,card,opts={}){
- const same=cardMatcher([...registry,card],opts);
+ const same=cardMatcher([...registry,card],opts),product=productOf(card,opts.choices);
  // A registry row with this tail is this card, or was hidden by it when the wallet merged duplicates.
- return {registry:registry.filter(c=>c.id!==card.id&&!same(c,card)),removed:[...removed.filter(r=>r.id!==card.id),{id:card.id,bank:card.bank,tail:card.tail}]};
+ return {registry:registry.filter(c=>c.id!==card.id&&!same(c,card)),removed:[...removed.filter(r=>r.id!==card.id),{id:card.id,bank:card.bank,tail:card.tail,...(product?{productId:product}:{})}]};
 }
 // Importing a card is the user asking for it back. A manual add needs no lift: its new id is not hidden, and lifting would bring back the removed row in its place.
 export const liftRemoval=(removed,cards)=>removed.filter(r=>!cards.some(c=>c.id===r.id||(c.bank===r.bank&&sameDigits(c.tail,r.tail))));
@@ -102,7 +104,7 @@ export const liftRemoval=(removed,cards)=>removed.filter(r=>!cards.some(c=>c.id=
 // The collector finds a card by the exact digits it stored, so each request names those, not the removed row's.
 export function pendingRemovals(state,removed,held=[]){
  if(state?.run?.status==='running')return [];
- const found=state?.discoveredCards||[],same=cardMatcher(found),kept=new Set(held.map(c=>c.id));
+ const found=state?.discoveredCards||[],same=cardMatcher(found,removedRules(removed)),kept=new Set(held.map(c=>c.id));
  return removed.flatMap(r=>{
   const own=!!state?.records?.[r.bank]?.[r.id];
   const hits=found.filter(c=>c.id===r.id||(!kept.has(c.id)&&same(r,c))).filter(c=>!own||c.tail!==r.tail);

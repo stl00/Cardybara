@@ -1,4 +1,4 @@
-import {isBankPage,isDeclined,cardMatcher,productOf,sameDigits} from './sameCard.js';
+import {isBankPage,isDeclined,isShortPage,cardMatcher,productOf,sameDigits} from './sameCard.js';
 import {mergeWalletCards} from './walletRegistry.js';
 export {productOf};
 // A bank-read card and a manual card of the same product are one card (stl00/Cardybara#417). The bank's readings
@@ -8,7 +8,7 @@ export {productOf};
 const manualTail=c=>c.tail||'';
 const bankTail=c=>c.tail||c.detected?.tail||'';
 /**
- * Pairs each bank-read card with a manual card. Rules: same bank, same recognised product, and the same last digits
+ * Pairs each bank-read card with a manual card (or its own older four-digit row, `isShortPage`). Rules: same bank, same recognised product, and the same last digits
  * (sameCard.js: a four-digit manual card is the bank page's five-digit one, #1614). With four digits against five, one
  * side's product may be unknown: the connector reads into the card the page names, so the manual card must join it. If
  * both products are known and differ, the pair is `ambiguous` with `differs`. A better pair for either card wins.
@@ -20,7 +20,7 @@ const bankTail=c=>c.tail||c.detected?.tail||'';
 export function planCardMerges({manual,bank,choices=[],declined=[]}){
  const SAME=0,UNKNOWN=1,DIFFERS=2,pairs=[];
  for(const b of bank)for(const m of manual){
-  if(isBankPage(m)||m.id===b.id||m.bank!==b.bank||!sameDigits(manualTail(m),bankTail(b))||isDeclined(m,b,declined))continue;
+  if((isBankPage(m)&&!isShortPage(m,b))||m.id===b.id||m.bank!==b.bank||!sameDigits(manualTail(m),bankTail(b))||isDeclined(m,b,declined))continue;
   const pm=productOf(m,choices),pb=productOf(b,choices);
   if(pm&&pm===pb)pairs.push({m,b,rank:SAME});
   else if(manualTail(m)!==bankTail(b))pairs.push({m,b,rank:pm&&pb?DIFFERS:UNKNOWN});
@@ -48,9 +48,9 @@ export function planCardMerges({manual,bank,choices=[],declined=[]}){
  */
 export function joinCards(registry,cards,opts={}){
  const shown=mergeWalletCards({cards:registry},cards,opts).cards,same=cardMatcher([...shown,...cards],opts);
- const left=cards.filter(c=>!shown.some(s=>s.id===c.id||(isBankPage(s)===isBankPage(c)&&same(s,c)))).flatMap(c=>mergeWalletCards({cards:[]},[c]).cards);
+ const left=cards.filter(c=>!shown.some(s=>s.id===c.id||(isBankPage(s)===isBankPage(c)&&!isShortPage(s,c)&&same(s,c)))).flatMap(c=>mergeWalletCards({cards:[]},[c]).cards);
  if(!left.length)return {shown,registry:shown};
- const all=[...shown,...left],plan=planCardMerges({manual:all.filter(c=>!isBankPage(c)),bank:all.filter(isBankPage),...opts});
+ const all=[...shown,...left],plan=planCardMerges({manual:all,bank:all.filter(isBankPage),...opts});
  const paired=new Set([...plan.merges.flatMap(m=>[m.manualId,m.bankId]),...plan.ambiguous.flatMap(a=>[a.bankId,...a.manualIds])]);
  return {shown,registry:[...shown,...left.filter(c=>paired.has(c.id))].slice(0,40)};
 }
@@ -77,14 +77,14 @@ const without=(rows,cardId)=>rows.filter(r=>r.cardId!==cardId);
  * benefitEvents}; `cycle` is the sync-cycle counter now. Returns the new state and an `undo` record.
  */
 export function applyCardMerge(state,manualId,bank,cycle){
- const manual=state.registry.find(c=>c.id===manualId&&c.identitySource!=='bank-page');
+ const manual=state.registry.find(c=>c.id===manualId&&(!isBankPage(c)||isShortPage(c,bank)));
  if(!manual)throw Error('merge_no_manual_card');
  if(bank.identitySource!=='bank-page'||bank.id===manualId)throw Error('merge_not_bank_card');
  const own=state.edits.find(e=>e.cardId===manualId),theirs=state.edits.find(e=>e.cardId===bank.id);
  // The bank decides tail and bank; the user's own fields win over anything older on the bank-read card.
  const carried={};
  for(const f of ['feeDate','feeDateConflict','hidden','bill','closed','openedOn','bonusOn'])if(own?.[f]!=null)carried[f]=own[f];
- if(manual.name&&manual.name!==bank.name)carried.name=own?.name||manual.name;else if(own?.name)carried.name=own.name;
+ if(!isBankPage(manual)&&manual.name&&manual.name!==bank.name)carried.name=own?.name||manual.name;else if(own?.name)carried.name=own.name;
  const mergedRow={...theirs,...carried,cardId:bank.id};
  const edits=[...without(state.edits,manualId).filter(e=>e.cardId!==bank.id),...(Object.keys(mergedRow).length>1?[mergedRow]:[])];
  const choice=state.choices.find(c=>c.cardId===manualId);
