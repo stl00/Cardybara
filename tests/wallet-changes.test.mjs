@@ -283,11 +283,11 @@ test('sync: after one device folds a card, both logs name the card the wallet ho
  await settled(server,A,B);
  for(const w of [A,B])assert.equal(readChangeLog(w.storage).sets[0].changes[0].card,'z-bank');
  assert.deepEqual((await B.undo(r.setId)).undone,[0]);await settled(server,A,B);
- // The fold happens in the sync merge itself, which keeps the manual card: a change logged on the bank's card follows it.
- const C=wallet(three()),D=wallet([]);bankRead(D);await D.apply(setOf([opened({productId:CSR},'2024-02-02')]));
+ // The fold happens in the sync merge itself, which keeps the bank's card as the page does (#1614): a change logged on the manual card follows it.
+ const C=wallet(three()),D=wallet([]);bankRead(D);await C.apply(setOf([opened({productId:CSR},'2024-02-02')]));
  const read=async w=>migrateWalletDocument(clone(await readWalletDocument({storage:w.storage,...w.io})));
  const both=mergeWalletDocuments({base:null,local:await read(C),remote:await read(D),localNewer:true});
- assert.deepEqual(both.walletCards.cards.filter(c=>c.tail==='1111').map(c=>c.id),['csr']);assert.equal(both.changeLog.sets[0].changes[0].card,'csr');
+ assert.deepEqual(both.walletCards.cards.filter(c=>c.tail==='1111').map(c=>c.id),['z-bank']);assert.equal(both.changeLog.sets[0].changes[0].card,'z-bank');
  const log=card=>({schema:1,sets:[{id:'s',source:'user',at:'2026-12-01T12:00:00.000Z',changes:[{n:0,card,kind:'opened_on',from:null,to:'2024-01-01'}]}]}),cardIn=l=>l.sets[0].changes[0].card;
  assert.equal(cardIn(mergeChangeLogs(log('old'),log('old'),{mapId:()=>'new'})),'new');
  for(const [x,y] of [['a','b'],['b','a']]){assert.equal(cardIn(mergeChangeLogs(log(x),log(y),{held:new Set(['b'])})),'b');assert.equal(cardIn(mergeChangeLogs(log(x),log(y))),'a');}
