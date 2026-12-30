@@ -90,6 +90,9 @@ npm run build:dev-extension      # local dev extension with Read now and diagnos
 - A logo ships only as an `approved` entry in `src/data/logos.json` with a local file and its source and terms in `public/ASSET-SOURCES.md`. Otherwise the item uses its category icon. Approving a mark whose terms forbid or do not clearly allow this use is the owner's decision; the owner made that decision for the current registry on 2026-11-03 (#50), and each new brand still needs its own.
 - A card added to the library carries the issuer's own public card art (owner 2026-12-22, #1355; `tests/card-art-required.test.mjs`, `docs/CARD_CATALOGUE.md`). A new card whose issuer publishes no identifiable image is not added; the PR names it and why, and an exception needs the owner's decision.
 - The PR states what was verified and at which level — fixture replay, simulated flow, or real bank — and lists what is still `not_run`.
+- A gap the author knows about ("X is unchanged", "not covered here") has an open issue, named in the PR, and the report to the owner says it. A sentence in the PR alone is a review finding (owner 2026-12-29: the wallet's rebrand left the Plaid page behind, #1580 said so, and the owner found it on a phone).
+- A change to the logo, the colours or the name goes through every row of `docs/UI.md`, "Brand surfaces".
+- Merged is not live. The PWA deploys itself; a change under `gateway/`, or to code the gateway bundles, needs a gateway deploy (`docs/GATEWAY.md`). A visible change is done once it has been seen on the live page.
 - No private data in the diff (see below). `scripts/audit-release.py` must still pass.
 
 ## Honesty about evidence
