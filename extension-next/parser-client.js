@@ -75,7 +75,7 @@ export async function enrichBank(ctx,io){
   const code=page.raw?.error;if(code&&(!stopOn||stopOn.includes(code)))throw Object.assign(Error('bank_stop'),{code});return;
  }};
  // The look takes a while and the tab can move during it, so its address is read afterwards.
- const lookThenUrl=async opts=>{await lookBeforeMoving(opts);const {url}=await chrome.tabs.get(ctx.tabId);if(!guidedPage(ctx.bank,url))throw Error('navigation_changed');return url;};
+ const lookThenUrl=async opts=>{await lookBeforeMoving(opts);await check();const {url}=await chrome.tabs.get(ctx.tabId);if(!guidedPage(ctx.bank,url))throw Error('navigation_changed');return url;};
  // Lists or selects cards. A page replaced meanwhile is opened again at the overview, within the same bounds as a re-read.
  const navigate=async args=>{for(let attempt=0;;attempt++){
   try{return await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:navigator,args:[...args,ctx.cards,PROVIDERS[ctx.bank].page||null]});}catch(e){if(!documentReplaced(e))throw e;if(attempt>=MAX_REREADS||rereads>=MAX_RUN_REREADS)throw Error('document_changed');}

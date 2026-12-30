@@ -23,7 +23,7 @@ const bill=()=>[money('balance','Total Balance',30),money('statement','Statement
  {kind:'billing',cardId:'C1',key:'duePartial',title:'Nov 19',value:null,currency:'USD',date:'',status:'unknown',evidence:'[C1]\nYour payment is due on\nNov 19'}];
 // `onCard(id, nth)` decides what the nth reading of a card's page does: undefined reads its bill.
 // `onOffers(id, nth)` does the same for its offers page, which exists only when given; `onScript(action, tail, nth)` may throw.
-function amex(onCard=()=>{},{list=cards,onOffers=null,onScript=()=>{}}={}){
+function amex(onCard=()=>{},{list=cards,onOffers=null,onScript=()=>{},onNavigate=()=>{}}={}){
  let url=OVERVIEW,card=null,cancelled=false;const offers={},scripts={};const captures=Object.fromEntries(list.map(c=>[c.id,0])),pauses=[],navigated=[];
  globalThis.chrome={storage:{local:{get:async()=>({[PARSER_SETTINGS]:{scope:'mvp'}}),set:async()=>{}}},tabs:{get:async()=>({id:2,url,status:'complete'})},scripting:{executeScript:async o=>{
   if(o.files)return [{documentId:'injected'}];
@@ -31,7 +31,7 @@ function amex(onCard=()=>{},{list=cards,onOffers=null,onScript=()=>{}}={}){
   if(o.func.name==='amexCards'){const key=o.args[0]+(o.args[1]||'');scripts[key]=(scripts[key]||0)+1;const e=onScript(o.args[0],o.args[1],scripts[key],{move:to=>{url=to;}});if(e==='not found')return [{result:[]}];if(e)throw e;if(o.args[0]==='list')return [{result:list.map(c=>c.tail)}];if(o.args[0]==='select'){if(url.includes('/login'))return [{result:[]}];url=DASHBOARD;card=list.find(c=>c.tail===o.args[1]);return [{result:[o.args[1]]}];}return [{result:[]}];}
   const page=(aliases,observations,extra={})=>[{documentId:'doc',result:{pageHref:url,aliases,blocks:observations.length?observations.map((x,i)=>({id:'B'+(i+1),text:x.evidence})):[{id:'B1',text:'Overview'}],observations,links:[],capturedAt:'2030-01-01T00:00:00Z',...extra}}];
   if(o.func.name==='amexSavedOffers')return [{result:false}];
-  if(url.includes('error-page'))throw Error('Frame with ID 0 is showing error page');if(url.includes('no-answer'))return [{documentId:'doc',result:null}];
+  if(url.includes('error-page'))throw Error('Frame with ID 0 is showing error page');if(url.includes('stop-here'))cancelled=true;if(url.includes('no-answer'))return [{documentId:'doc',result:null}];
   if(url.includes('/login')||url.includes('refused'))return [{documentId:'doc',result:{error:url.includes('/login')?'needs_login':'card_not_identified'}}];
   if(!card)return page([],[]);
   if(url.includes('/offers')){offers[card.id]=(offers[card.id]||0)+1;const what=onOffers(card.id,offers[card.id]);return typeof what==='string'?[{documentId:'doc',result:{error:what}}]:page([{id:'C1',cardId:card.id,currency:'USD'}],bill().slice(0,1));}
@@ -40,7 +40,7 @@ function amex(onCard=()=>{},{list=cards,onOffers=null,onScript=()=>{}}={}){
   if(typeof what==='string')return [{documentId:'doc',result:{error:what}}];
   return page([{id:'C1',cardId:card.id,currency:'USD'}],what?.observations||bill(),{...(onOffers?{links:[{label:'優惠 · Offers',href:'https://global.americanexpress.com/offers'}]}:{}),...what?.extra});
  }}};
- return {captures,offers,scripts,pauses,navigated,run:()=>enrichBank({bank:'Amex US',cards:list,tabId:2},{current:async()=>!cancelled,pause:async ms=>pauses.push(ms),progress:async()=>{},checkpoint:async()=>{},navigate:async href=>{navigated.push(href);url=href;}})};
+ return {captures,offers,scripts,pauses,navigated,run:()=>enrichBank({bank:'Amex US',cards:list,tabId:2},{current:async()=>!cancelled,pause:async ms=>pauses.push(ms),progress:async()=>{},checkpoint:async()=>{},navigate:async href=>{navigated.push(href);url=href;const e=onNavigate(href,{move:to=>{url=to;}});if(e)throw e;}})};
 }
 const complete=r=>r.sections.card.coverage.filter(c=>c.complete).map(c=>c.cardId);
 
@@ -239,4 +239,15 @@ test('a refusal on the last attempt to choose a card ends the run too',async()=>
 test('Chase: a click that lands late moves the tab, and the next card is still chosen from the overview',async()=>{
  const {r}=await chase(()=>null,{late:'chase-b'});
  assert.deepEqual(r.cardErrors,[{cardIds:['chase-b'],error:'chase_detail_timeout'}]);assert.deepEqual(complete(r),['chase-a','chase-c']);
+});
+
+test('a stop while the reader looks at the page ends the run before another card is chosen',async()=>{
+ const f=amex(()=>{},{onScript:(action,tail,nth,io)=>{if(action==='select'&&tail==='22222'){io.move(DASHBOARD+'?no-answer&stop-here');return 'not found';}}}),r=await f.run();
+ assert.equal(r.error,'cancelled');assert.equal(f.scripts['select33333'],undefined);assert.deepEqual(f.navigated,[]);
+});
+
+test('a link that times out on the sign-in page ends the run there',async()=>{
+ const login='https://www.americanexpress.com/en-us/account/login';
+ const f=amex(()=>{},{onOffers:()=>{},onNavigate:(href,io)=>{if(href.includes('/offers')){io.move(login);return Error('navigation_timeout');}}}),r=await f.run();
+ assert.equal(r.error,'needs_login');assert.equal(f.navigated.length,1,'the sign-in page is not replaced');assert.equal(f.scripts['select22222'],undefined);
 });
