@@ -19,7 +19,7 @@ function harness({enabled=true,consent=true,permission=true,failSecond=false,rul
   return [{documentId:'doc'+reads,result:{blocks:[{id:'B1',text:'[C1] Membership Rewards 123 points'}],aliases:[{id:'C1',cardId:'card-one',currency:'HKD'}],...(rules?{observations:[modelItem]}:{}),links:reads===1?[{label:'Rewards',href:'https://global.americanexpress.com/rewards'}]:[],capturedAt:new Date().toISOString()}}];
  }}};
  globalThis.fetch=async()=>{modelCalls++;return {ok:false,status:599,json:async()=>({})};};
- const io={current:async()=>!cancelled,progress:async p=>phases.push(p),checkpoint:async items=>checkpoints.push(structuredClone(items)),navigate:async url=>{navigations.push(url);href=url;}};
+ const io={pause:async()=>{},current:async()=>!cancelled,progress:async p=>phases.push(p),checkpoint:async items=>checkpoints.push(structuredClone(items)),navigate:async url=>{navigations.push(url);href=url;}};
  return {io,checkpoints,phases,navigations,cancel:()=>cancelled=true,calls:()=>modelCalls};
 }
 test('unified refresh reads and checkpoints rule records before moving to the next safe bank page',async()=>{

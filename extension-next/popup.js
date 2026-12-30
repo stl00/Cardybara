@@ -2,7 +2,7 @@ import {BUILD_ID} from './build-info.js';
 import {CONNECTABLE_BANKS,PROVIDERS,SCOPED} from './providers.js';
 import {exportCollectorState} from './export-state.js';
 import {RELEASE_WORDS,popupLanguage,bankName,bankMark,fill} from './popup-i18n.js';
-import {collectReport,needsReport,reportFileName} from './problem-report.js';
+import {bankItems,collectReport,needsReport,reportFileName} from './problem-report.js';
 const lang=popupLanguage(),t=RELEASE_WORDS[lang],$=s=>document.querySelector(s),status=$('#status');
 document.documentElement.lang=lang;
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
@@ -16,7 +16,7 @@ function render(s){
  const run=s.run,tag=$('#run-tag');
  tag.hidden=!run;if(run){tag.textContent=(t.runStatus[run.status]||run.status)+' · '+fill(t.progress,run.jobs.filter(j=>!active.includes(j.status)).length,run.jobs.length);tag.className='tag '+(running?'wait':run.status==='complete'?'ok':'');}
  status.textContent=run?'':t.noRun;
- $('#jobs').replaceChildren(...(run?.jobs||[]).map(j=>{const li=el('li','bank'),act=el('div','act');act.append(el('span','tag '+tone(j.status),t.phases[j.status]||j.status));if(needsReport(j,s.records?.[j.bank])){const b=el('button','small',t.reportButton);b.type='button';b.onclick=()=>showReport(j,s).catch(error);act.append(b);}li.append(bankMark(j.bank),el('span','name',bankName(j.bank,lang)),act);return li;}));
+ $('#jobs').replaceChildren(...(run?.jobs||[]).map(j=>{const li=el('li','bank'),act=el('div','act');act.append(el('span','tag '+tone(j.status),t.phases[j.status]||j.status));if(needsReport(j,s.records?.[j.bank],bankItems(s,j.bank))){const b=el('button','small',t.reportButton);b.type='button';b.onclick=()=>showReport(j,s).catch(error);act.append(b);}li.append(bankMark(j.bank),el('span','name',bankName(j.bank,lang)),act);return li;}));
  $('#cancel').disabled=!running;
  $('#banks').replaceChildren(...(SCOPED?CONNECTABLE_BANKS:Object.keys(PROVIDERS)).map(bank=>{
   const off=s.disabled.includes(bank),li=el('li','bank'),act=el('div','act');
