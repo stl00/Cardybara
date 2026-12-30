@@ -264,14 +264,6 @@
   "foundIn": "overview carousel image with this product's name as alt"
  },
  {
-  "id": "discover-us-discover-it-miles-for-good-credit",
-  "image": "https://ecm.capitalone.com/WCM/dfs-card/products/itmiles_card/rdesktop.png",
-  "page": "https://www.discover.com/credit-cards/",
-  "terms": "requires-permission",
-  "checkedAt": "2026-12-30",
-  "foundIn": "overview carousel image with this product's name as alt"
- },
- {
   "id": "discover-us-discover-it-chrome-for-good-credit",
   "image": "https://ecm.capitalone.com/WCM/dfs-card/products/itchrome_card/rdesktop.png",
   "page": "https://www.discover.com/credit-cards/",
@@ -294,6 +286,15 @@
    620,
    382
   ]
+ },
+ {
+  "id": "discover-us-discover-it-miles-for-good-credit",
+  "image": "https://ecm.capitalone.com/WCM/dfs-card/products/itmiles_card/rdesktop.png",
+  "page": "https://www.discover.com/credit-cards/",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "foundIn": "overview carousel image with this product's name as alt",
+  "sharedFace": "discover-us-discover-it-miles-credit-card"
  },
  {
   "id": "capital-one-us-quicksilver-secured-rewards-credit-card",

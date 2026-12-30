@@ -63,11 +63,14 @@ def save(path, data, indent=2):
 def note_row(notes, bank, checked, line):
     """Put the row at the end of this issuer's table, making the section when it has none."""
     lines = notes.rstrip('\n').split('\n')
-    kept = [l for l in lines if not l.startswith(line.split(' | ')[0] + ' | assets/')]
     title = f'## Issuer card art, {bank} (checked {checked}'
-    start = next((i for i, l in enumerate(kept) if l.startswith(title)), None)
+    start = next((i for i, l in enumerate(lines) if l.startswith(title)), None)
     if start is None:
         raise SystemExit(f'public/ASSET-SOURCES.md: write the "{title}...)" section with its terms first')
+    # Replace this product's row in this section only: another issuer may have a product of the same name.
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith('## ')), len(lines))
+    row = line.split(' | ')[0] + ' | assets/'
+    kept = lines[:start] + [l for l in lines[start:end] if not l.startswith(row)] + lines[end:]
     end = next((i for i in range(start + 1, len(kept)) if kept[i].startswith('## ')), len(kept))
     rows = [i for i in range(start, end) if kept[i].startswith('|')]
     if rows:
@@ -113,15 +116,19 @@ def main(batch):
         if not ext:
             raise SystemExit(f'{entry["id"]}: not a PNG or JPEG')
         name = f'catalog-{hashlib.sha256(entry["image"].encode()).hexdigest()[:16]}.{ext}'
-        others = {p['id'] for p in products.values()
-                  if p['id'] != entry['id'] and p.get('art') and p['art'].get('file') == name
-                  and p['art'].get('sharedFace') != entry['id']}
+        # The same picture at another address is still the same picture, so faces are compared by their bytes.
+        def same(p):
+            if p['id'] == entry['id'] or not p.get('art'):
+                return False
+            path = root / 'public/assets' / p['art']['file']
+            return path.is_file() and path.read_bytes() == data
+        others = {p['id'] for p in products.values() if same(p) and p['art'].get('sharedFace') != entry['id']}
         # One face for two products only when the list says so: the issuer shows it for both of them.
         face = entry.get('sharedFace')
-        if face and products[face].get('art', {}).get('sourceUrl') != entry['image']:
-            raise SystemExit(f'{entry["id"]}: {face} does not use this image')
+        if face and not same(products[face]):
+            raise SystemExit(f'{entry["id"]}: {face} does not show this image')
         if any(i != face and products[i]['art'].get('sharedFace') != face for i in others) or (others and not face):
-            raise SystemExit(f'{entry["id"]}: another product already uses this image')
+            raise SystemExit(f'{entry["id"]}: another product already uses this image: {sorted(others)}')
         (root / 'public/assets' / name).write_bytes(data)
         art = {'file': name, 'verification': 'issuer-asset', 'sourceUrl': entry['image'], 'pageUrl': entry['page'],
                'foundIn': entry['foundIn'], 'checkedAt': entry['checkedAt'], 'terms': entry['terms']}

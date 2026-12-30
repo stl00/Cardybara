@@ -34,13 +34,15 @@ test('art with a recorded page comes from that issuer, with a date, terms and a 
 });
 test('no product borrows another product\'s sourced art',()=>{
  // One exception, declared on the record: the issuer shows the same face for a variant (good credit, student, secured) as
- // for another of its products. The variant keeps its own page, where that face was found, and names whose face it is.
- const own=sourced.filter(p=>!p.art.sharedFace),files=own.map(p=>p.art.file),images=own.map(p=>p.art.sourceUrl);
- assert.equal(new Set(files).size,files.length);assert.equal(new Set(images).size,images.length);
+ // for another of its products. The variant records the page that shows the face for it (one overview page may show both) and names whose face it is.
+ // Faces are compared by their bytes, because an issuer may serve one picture at two addresses.
+ const bytes=p=>createHash('sha256').update(read(`public/assets/${p.art.file}`)).digest('hex');
+ const own=sourced.filter(p=>!p.art.sharedFace),faces=own.map(bytes),images=own.map(p=>p.art.sourceUrl);
+ assert.deepEqual(own.filter((p,i)=>faces.indexOf(faces[i])!==i).map(p=>p.id),[]);
+ assert.equal(new Set(images).size,images.length);
  for(const p of sourced.filter(p=>p.art.sharedFace)){const face=own.find(x=>x.id===p.art.sharedFace);
   assert.ok(face,`${p.id}: sharedFace names no product with its own art`);
-  assert.equal(face.bank,p.bank,p.id);assert.equal(face.art.file,p.art.file,p.id);assert.equal(face.art.sourceUrl,p.art.sourceUrl,p.id);
-  assert.notEqual(face.id,p.id);assert.ok(p.art.pageUrl,p.id);
+  assert.equal(face.bank,p.bank,p.id);assert.equal(bytes(p),bytes(face),p.id);
  }
 });
 // #907: a Citi card read by the connection resolves to its own product's issuer art; products whose public page has no single card image keep the placeholder.

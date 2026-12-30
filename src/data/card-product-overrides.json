@@ -2508,8 +2508,8 @@
   },
   {
     "id": "wells-fargo-us-signify-business-cash-card",
-    "sourceUrl": "https://creditcards.wellsfargo.com/business-credit-cards/signify-business-cash-credit-card/",
-    "checkedAt": "2026-12-30",
+    "sourceUrl": "https://www.wellsfargo.com/biz/business-credit/credit-cards/signify-business-cash-credit-card-terms-conditions/",
+    "checkedAt": "2026-11-25",
     "verification": "issuer-listed",
     "collection": "not-supported",
     "art": {
@@ -4917,18 +4917,6 @@
     }
   },
   {
-    "id": "discover-us-discover-it-miles-for-good-credit",
-    "art": {
-      "file": "catalog-59172b6f4aa4045a.png",
-      "verification": "issuer-asset",
-      "sourceUrl": "https://ecm.capitalone.com/WCM/dfs-card/products/itmiles_card/rdesktop.png",
-      "pageUrl": "https://www.discover.com/credit-cards/",
-      "foundIn": "overview carousel image with this product's name as alt",
-      "checkedAt": "2026-12-30",
-      "terms": "requires-permission"
-    }
-  },
-  {
     "id": "discover-us-discover-it-chrome-for-good-credit",
     "art": {
       "file": "catalog-29cae80f87fa540c.png",
@@ -4958,6 +4946,19 @@
         "width": 484,
         "height": 305
       }
+    }
+  },
+  {
+    "id": "discover-us-discover-it-miles-for-good-credit",
+    "art": {
+      "file": "catalog-59172b6f4aa4045a.png",
+      "verification": "issuer-asset",
+      "sourceUrl": "https://ecm.capitalone.com/WCM/dfs-card/products/itmiles_card/rdesktop.png",
+      "pageUrl": "https://www.discover.com/credit-cards/",
+      "foundIn": "overview carousel image with this product's name as alt",
+      "checkedAt": "2026-12-30",
+      "terms": "requires-permission",
+      "sharedFace": "discover-us-discover-it-miles-credit-card"
     }
   },
   {
