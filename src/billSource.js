@@ -13,8 +13,8 @@ const DAY_MS=86400000;
 // Cycles are about a month apart. Two sources can date one cycle a few days apart (closing or issue day, a weekend).
 const SAME_CYCLE_DAYS=7;
 const MIN_CYCLE_DAYS=28,MAX_CYCLE_DAYS=31;
-// A US card bill is due at least 21 days after its statement closes, mostly 25; Plaid links US cards only.
-const MIN_GRACE_DAYS=21,USUAL_GRACE_DAYS=25;
+// A US card bill is due at least 21 days after its statement closes; Plaid links US cards only.
+const MIN_GRACE_DAYS=21;
 // A bank page can show a new statement a day after it closed.
 const POSTING_DAYS=2;
 
@@ -78,7 +78,7 @@ function nextDueFits(card,p,figures){
  if(!due||!closed||due<=closed||plaidCycle(p).due||!figures.length)return false;
  const own=day(card.statementDate);
  if(own)return gap(closed,own)>SAME_CYCLE_DAYS&&dueAgainstClosing(due,own)==='same'&&provenSameCycle(card,{closed:own,due},figures);
- return gap(closed,due)<2*MIN_CYCLE_DAYS+MIN_GRACE_DAYS&&figures.every(k=>{const d=readDayOf(readTime(card,k));return !!d&&d>lastDayOf(p)&&d<=due;});
+ return gap(closed,due)<2*MIN_CYCLE_DAYS+MIN_GRACE_DAYS-SAME_CYCLE_DAYS&&figures.every(k=>{const d=readDayOf(readTime(card,k));return !!d&&d>lastDayOf(p)&&d<=due;});
 }
 
 /** 'plaid' when Plaid's bill is of a later cycle, 'same', 'bank' when the page's is later, or null when nothing proves an order. */
@@ -88,11 +88,10 @@ function laterCycle(bank,plaid,bankDay){
  if(bank.closed&&plaid.due)return {same:'same',later:'plaid',earlier:'bank'}[dueAgainstClosing(plaid.due,bank.closed)]||null;
  if(bank.due&&plaid.closed){const order=dueAgainstClosing(bank.due,plaid.closed);if(order)return {same:'same',later:'bank',earlier:'plaid'}[order];}
  if(bank.closed||bank.due)return null;
- // The page's bill has no date: the day it was read says which statement it can have shown. In doubt about a day or two
- // after closing, Plaid's bill is taken: it is the same or the next one, and a bill must not stay hidden.
+ // The page's bill has no date: the day it was read says which statement it can have shown. In doubt about the days
+ // around closing, Plaid's bill is taken: it is the same or the next one, and a bill must not stay hidden.
  const open=openDays(plaid);if(!open||!bankDay)return null;
- const closed=plaid.closed||plusDays(plaid.due,-USUAL_GRACE_DAYS);
- return bankDay<plusDays(closed,POSTING_DAYS)?'plaid':bankDay>=open[0]&&bankDay<=open[1]?'same':null;
+ return bankDay<open[0]?'plaid':bankDay<=open[1]?'same':null;
 }
 
 /**
@@ -158,17 +157,20 @@ export function withOneBill(card,p,readAt){
   }
   figures=figuresOf(bank);
  }
+ // A statement of zero answers it: nothing is billed, so there is nothing to fill in.
+ const zero=bank.statement!=null&&bank.statement<=0&&!bank.minimum;
  if(later==='plaid'||later!=='bank'&&!figures.length){
   takeWhole();
+ }else if(zero){
+  return bank;
  }else if(later==='same'&&provenSameCycle(bank,plaid,figures)){
   for(const k of Object.keys(FROM_PLAID))if(bank[k]==null&&!(k==='due'&&(bank.duePartial!=null||!plaid.due)))take(bank,k);
  }
- // A bill without a due date reminds nobody. Where the bank does not say that nothing is billed, it gets the due date
- // Plaid already has for it; else, unless it is proven later, Plaid's whole bill is shown until the page was read on a
- // day when the next statement must have been out.
- if(!cardDue(bank)&&!latestNoPayment(bank)&&!(bank.statement<=0&&!bank.minimum)){
+ // A bill without a due date reminds nobody. It gets the due date Plaid already has for it; else, unless it is proven
+ // later, Plaid's whole bill is shown until the page was read on a day when the next statement must have been out.
+ if(!cardDue(bank)&&!latestNoPayment(bank)){
   const last=lastDayOf(p);
-  if(nextDueFits(bank,p,figures))take(bank,'due');
+  if(nextDueFits(bank,p,figures)){drop(bank,'duePartial');take(bank,'due');}
   else if(later!=='bank'&&last&&(!bankDay||bankDay<=last))takeWhole();
  }
  return bank;
