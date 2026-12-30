@@ -5,7 +5,11 @@ import assert from 'node:assert/strict';
 import {applyPlaid} from '../src/plaidCards.js';
 import {applyCardEdits} from '../src/cardEdits.js';
 import {cardDue,latestNoPayment} from '../src/agentData.js';
-import {paymentItem,paymentView,tileDue} from '../src/paymentStates.js';
+import {PAYMENT_MARKS_KEY,paymentItem,paymentView,readPaymentMarks,tileDue} from '../src/paymentStates.js';
+import {LIVE_KEY,applyLive} from '../src/live.js';
+import {joinCards} from '../src/cardMerge.js';
+import {runCardMerges} from '../src/cardMergeFlow.js';
+import {WALLET_CARDS_KEY,mergeWalletCards,newWalletCard} from '../src/walletRegistry.js';
 
 const BILL=['statement','minimum','due','duePartial','statementDate','paymentStatus'];
 const at=day=>day+'T15:00:00.000Z',unix=day=>Date.parse(at(day))/1000;
@@ -296,4 +300,26 @@ test('over generated readings: one source or one proven cycle, no order of arriv
   assert.deepEqual(apply(out,p),out,'twice equals once');
  }
  for(const [kind,count] of Object.entries(seen))assert.ok(count>100,kind+' is covered: '+count);
+});
+
+test('a four-digit row and its five-digit bank page row (#1614) become one row with one whole bill',async()=>{
+ const patch=(id,day,fields)=>({id,capturedAt:at(day),fields,fieldCapturedAt:Object.fromEntries(Object.keys(fields).map(k=>[k,at(day)])),fieldSources:{}});
+ const JUNE={statement:301,due:'2026-07-10',statementDate:'2026-06-15'};
+ for(const [cycle,want] of [[{...MAY,statementDate:null},JUNE],[JUN,{...JUNE,minimum:35}],[JUL,asBill(JUL)]])for(const readOn of ['2026-07-16','2026-07-20']){
+  const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};
+  const own=newWalletCard({bank:'Chase',name:'Synthetic',tail:'9001',currency:'USD'},'m1'),found={...newWalletCard({bank:'Chase',name:'Synthetic',tail:'39001',currency:'USD'},'discovered-chase-39001'),identitySource:'bank-page'};
+  // The manual row still holds May's minimum; the bank page row holds June's bill without a minimum.
+  storage.setItem(LIVE_KEY,JSON.stringify({Chase:{status:'complete',attemptedAt:at('2026-06-16'),patches:[patch('m1','2026-05-20',{statement:201,minimum:26,due:'2026-06-10'}),patch(found.id,'2026-06-16',JUNE)]}}));
+  storage.setItem(PAYMENT_MARKS_KEY,JSON.stringify([{key:JSON.stringify(['m1','date','2026-07-10']),at:at('2026-06-17')}]));
+  storage.setItem(WALLET_CARDS_KEY,JSON.stringify(joinCards([own],[found],{}).registry));
+  await runCardMerges({storage,io:{readCostEvents:async()=>[],readBenefitEvents:async()=>[],rewriteCostEvents:async()=>{},rewriteBenefitEvents:async()=>{}}});
+  const wallet=applyLive({...mergeWalletCards({cards:[]},JSON.parse(storage.getItem(WALLET_CARDS_KEY)),{}),connections:[]},JSON.parse(storage.getItem(LIVE_KEY)));
+  assert.deepEqual(wallet.cards.map(c=>c.id),[found.id],'one row, the bank page\'s');
+  const out=applyPlaid(wallet,[plaid({...cycle,mask:'9001'},readOn)]).cards;
+  assert.equal(out.length,1);assert.ok(out[0].plaid,'Plaid\'s four digits match the row');
+  assert.deepEqual(billOf(out[0]),want);
+  // June's bill stays handled under the merged row; July's bill is a new one to pay.
+  assert.equal(paymentView(out,readPaymentMarks(storage),'2026-07-05').action,cycle===JUL?1:0);
+  assert.equal(paymentView(out,[],'2026-07-05').action,1);
+ }
 });
