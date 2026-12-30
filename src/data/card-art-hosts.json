@@ -1,5 +1,5 @@
 {
-  "Amex US": {"page": ["www.americanexpress.com"], "image": ["icm.aexp-static.com"]},
+  "Amex US": {"page": ["www.americanexpress.com"], "image": ["icm.aexp-static.com", "www.americanexpress.com"]},
   "Amex HK": {"page": ["www.americanexpress.com"], "image": ["icm.aexp-static.com"]},
   "Amex CA": {"page": ["www.americanexpress.com"], "image": ["icm.aexp-static.com"]},
   "Amex UK": {"page": ["www.americanexpress.com"], "image": ["icm.aexp-static.com"]},
@@ -8,7 +8,7 @@
   "Discover": {"page": ["www.discover.com"], "image": ["ecm.capitalone.com"]},
   "U.S. Bank": {"page": ["www.usbank.com"], "image": ["www.usbank.com"]},
   "Wells Fargo": {"page": ["creditcards.wellsfargo.com"], "image": ["creditcards.wellsfargo.com"]},
-  "BOA": {"page": ["www.bankofamerica.com"], "image": ["www.bankofamerica.com"]},
+  "BOA": {"page": ["www.bankofamerica.com", "business.bankofamerica.com"], "image": ["www.bankofamerica.com", "business.bankofamerica.com"]},
   "HSBC HK": {"page": ["www.hsbc.com.hk"], "image": ["www.hsbc.com.hk"]},
   "HSBC US": {"page": ["www.us.hsbc.com"], "image": ["www.us.hsbc.com"]},
   "SC HK": {"page": ["www.sc.com"], "image": ["www.sc.com"]},

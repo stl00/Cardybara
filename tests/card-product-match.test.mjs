@@ -188,7 +188,9 @@ test('older Chase and Amex US names an issuer page names get their own product w
   assert.equal(p.bank,bank);assert.equal(p.region,'US');assert.equal(p.verification,'issuer-listed',pid);
   assert.match(p.checkedAt,/^\d{4}-\d{2}-\d{2}$/,pid);assert.match(p.sourceUrl,/^https:\/\/(www\.americanexpress|media\.chase|creditcards\.chase)\.com\//,pid);
   assert.deepEqual(p.rewardPrograms,[],`${pid}: no issuer page read names a programme`);
-  assert.ok(!p.art&&!p.transferProgrammeId,`${pid}: nothing copied from the current card`);
+  // #1351: SimplyCash Plus has art of its own, shown by American Express beside its name (never another card's face).
+  if(pid==='amex-us-us-simplycash-plus-card')assert.ok(p.art?.pageUrl&&!p.art.sharedFace&&!p.transferProgrammeId,`${pid}: only its own sourced art`);
+  else assert.ok(!p.art&&!p.transferProgrammeId,`${pid}: nothing copied from the current card`);
   assert.ok(!ruleText.includes(`"${pid}"`),`${pid}: no earning or benefit rules`);
   const o=overrides.find(x=>x.id===pid);assert.ok(o,`${pid}: in card-product-overrides.json`);
   for(const k of ['bank','region','name','aliases','sourceUrl','checkedAt','verification'])assert.deepEqual(o[k],p[k],`${pid}.${k} override`);
