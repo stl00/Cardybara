@@ -215,6 +215,14 @@ Owner decision 2026-12-22 covers these brands; the images below could not be rea
 - Hang Seng enJoy Card: `https://www.hangseng.com/en-hk/personal/cards/products/co-branded/enjoy-card/` names only 48x4 and 50x50 images, no card face.
 - Mox Credit: `https://mox.com/features/mox-credit/` has only a 3840x1202 page banner, not a card face.
 
+## Issuer card art, Barclays US (checked 2026-12-30, #1345)
+
+Read without login from the issuer's own public page with curl (no browser). The owner asked for this card's art on 2026-12-30; showing it is the owner's decision, not permission from Barclays. To withdraw it, set the product's `art` to `null` in `src/data/card-products.json` and `card-product-overrides.json`. Terms: the [Barclays US terms of use](https://cards.barclaycardus.com/banking/terms-of-use/) say site materials may not be copied, displayed or distributed without written permission: `requires-permission`. The name and number on the card are Barclays' sample.
+
+| Product | File | Product page | Image | Found in | Stored | Checked | Terms |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Hawaiian Airlines World Elite Mastercard | assets/catalog-25a2d6944a9802a3.png | https://cards.barclaycardus.com/banking/credit-card/hawaiian-airlines/child/hcl-control/ | https://cards.barclaycardus.com/content/dam/bcuspublic/credit-card/hawaiian/card-art/HCL_card_rRGB_Prem_White_BCUS_WE_320x205.png | page hero card image (alt: Hawaiian Airlines World Elite Mastercard) | unmodified | 2026-12-30 | requires-permission |
+
 ## Issuer card art, Bilt (checked 2026-11-11, #230)
 
 Read without login from Bilt's public card page with curl (no browser), checked 2026-11-11. The page says the cards are issued by Column N.A.; bilt.com is the product's official page. Each image is the `<img>` whose alt names the card; the page requests it at `?w=140`, and the base URL used here serves a 500x317 PNG, stored unmodified. Terms: Bilt's [terms](https://www.bilt.com/terms/) are a PDF whose text could not be extracted with the tools used; the card page shows a copyright mark and no grant or restriction was read: `unverified`. The owner asked for this art in #230; showing it is the owner's decision, not permission from Bilt. To withdraw one, set the product's `art` to `null` in `src/data/card-products.json` and `card-product-overrides.json`.
