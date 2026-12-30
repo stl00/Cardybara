@@ -170,6 +170,8 @@ test('the PWA connects, stops, reads, shows the bank tab and makes a problem rep
     assert.equal(await activeHost(), BANK_HOST, 'the connector brought the bank tab to the front');
     // The problem report: the connector holds the page structure and builds it; the PWA shows it for the person to save.
     await c.browser('Target.activateTarget', {targetId: await pwaTarget()});
+    // The report is offered once the run is over; reading three cards one by one takes longer than 20 seconds on a busy machine.
+    await c.until(`!(${buttonShown('停止本轮刷新')})`, 'the read to finish', 120000);
     await c.until(clickButton('生成问题报告'), 'the problem report button', 20000);
     await c.until(`document.querySelector('.problem-report-json')?.textContent.includes('cardybara-problem-report')`, 'the report preview', 20000);
     const shown = JSON.parse(await c.evaluate(`document.querySelector('.problem-report-json').textContent`));
