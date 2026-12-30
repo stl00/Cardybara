@@ -86,7 +86,11 @@ function nextDueFits(card,p,figures){
 function laterCycle(bank,plaid,bankDay){
  const days=bank.closed&&plaid.closed?gap(bank.closed,plaid.closed):bank.due&&plaid.due?gap(bank.due,plaid.due):null;
  if(days!=null)return Math.abs(days)<=SAME_CYCLE_DAYS?'same':days>0?'plaid':'bank';
- if(bank.closed&&plaid.due)return {same:'same',later:'plaid',earlier:'bank'}[dueAgainstClosing(plaid.due,bank.closed)]||null;
+ if(bank.closed&&plaid.due){
+  // Nobody gets six weeks to pay: from then on it is the next bill's due date, and the page's closing day is a late one.
+  const order=gap(bank.closed,plaid.due)>=MIN_CYCLE_DAYS+MIN_GRACE_DAYS-SAME_CYCLE_DAYS?'later':dueAgainstClosing(plaid.due,bank.closed);
+  return {same:'same',later:'plaid',earlier:'bank'}[order]||null;
+ }
  if(bank.due&&plaid.closed){const order=dueAgainstClosing(bank.due,plaid.closed);if(order)return {same:'same',later:'bank',earlier:'plaid'}[order];}
  if(bank.closed||bank.due)return null;
  // The page's bill has no date: the day it was read says which statement it can have shown. In doubt about the days

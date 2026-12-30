@@ -193,10 +193,10 @@ test('a statement date on one side and only a due date on the other',()=>{
  assert.equal(apply(page(held),plaid({...JUL,statementDate:null},'2026-07-16')).due,'2026-08-10');
 });
 
-test('49 days after a closing day is the next bill, up to 41 the same, and both ways round',()=>{
+test('42 days after the page\'s closing day is the next bill, up to 41 the same, and both ways round',()=>{
  const held={statement:301,statementDate:'2026-06-15'},on=dueDate=>billOf(apply(page(held),plaid({statementBalance:999,dueDate})));
- assert.equal(on('2026-08-03').statement,999);assert.deepEqual(on('2026-08-02'),{statement:999,due:'2026-08-02'},'48 days: not certain, so the bill with a due date');
- assert.deepEqual(on('2026-07-27'),{statement:999,due:'2026-07-27'},'42 days: not certain');assert.deepEqual(on('2026-07-26'),{...held,due:'2026-07-26'});
+ assert.equal(on('2026-08-03').statement,999);assert.deepEqual(on('2026-08-02'),{statement:999,due:'2026-08-02'},'48 days: the next one, from a closing day dated late');
+ assert.deepEqual(on('2026-07-27'),{statement:999,due:'2026-07-27'},'42 days');assert.deepEqual(on('2026-07-26'),{...held,due:'2026-07-26'});
  assert.deepEqual(on('2026-06-29'),{...held,due:'2026-06-29'});assert.deepEqual(on('2026-06-28'),{statement:999,due:'2026-06-28'},'13 days: not certain');
  const dueOnly={statement:301,due:'2026-07-10'},closed=statementDate=>billOf(apply(page(dueOnly,'2026-06-20'),plaid({statementBalance:999,statementDate})));
  assert.deepEqual(closed('2026-05-15'),dueOnly);assert.deepEqual(closed('2026-06-15'),{...dueOnly,statementDate:'2026-06-15'});
@@ -403,6 +403,9 @@ test('the fallback to Plaid\'s bill stops where the page or Plaid\'s own dates s
 test('"nothing is due" printed with a closing day is about that statement',()=>{
  const said=(day,days={})=>page({paymentStatus:'No payment due',minimum:0,statementDate:'2026-06-15'},day,days),view=(card,p)=>paymentItem(apply(card,plaid(p,'2026-07-05')),[],'2026-07-05').state;
  for(const p of [JUN,{...JUN,statementDate:null}])for(const day of ['2026-06-16','2026-06-18','2026-06-20','2026-06-21'])assert.equal(view(said(day),p),'no_payment',day);
+ // A closing day the page prints late does not hide the next bill, whether the page says nothing is due or shows zero.
+ for(const held of [{paymentStatus:'No payment due',minimum:0},{statement:0,minimum:0}])for(const printed of ['2026-06-15','2026-06-16','2026-06-21'])
+  assert.equal(paymentItem(apply(page({...held,statementDate:printed},'2026-06-22'),plaid({...JUN,statementDate:null,dueDate:'2026-08-03'},'2026-07-20')),[],'2026-07-30').state,'due',printed);
  // The next bill still shows, and a closing day left from another read proves nothing.
  assert.equal(apply(said('2026-06-18'),plaid(JUL,'2026-07-16')).due,'2026-08-10');
  assert.equal(view(said('2026-06-18',{statementDate:'2026-06-16'}),{...JUN,statementDate:null}),'due');
