@@ -6142,7 +6142,15 @@
       ],
       "currencies": [],
       "rewardPrograms": [],
-      "art": null,
+      "art": {
+        "file": "catalog-25a2d6944a9802a3.png",
+        "verification": "issuer-asset",
+        "sourceUrl": "https://cards.barclaycardus.com/content/dam/bcuspublic/credit-card/hawaiian/card-art/HCL_card_rRGB_Prem_White_BCUS_WE_320x205.png",
+        "pageUrl": "https://cards.barclaycardus.com/banking/credit-card/hawaiian-airlines/child/hcl-control/",
+        "foundIn": "page hero card image (alt: Hawaiian Airlines World Elite Mastercard)",
+        "checkedAt": "2026-12-30",
+        "terms": "requires-permission"
+      },
       "sourceUrl": "https://cards.barclaycardus.com/banking/contact-us/",
       "checkedAt": "2026-11-27",
       "verification": "issuer-listed",
