@@ -9,6 +9,7 @@
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 // `timeoutMs` is a function so a run can change its step timeout after the pipe is open.
+import {stopChrome} from './stop-chrome.mjs';
 export function pipeCdp(child,{timeoutMs=()=>30000}={}){
  // Split on NUL bytes before decoding, so a character split across chunks is never mangled.
  let next=0,buffer=Buffer.alloc(0),gone=null;const pending=new Map(),handlers=new Set();
@@ -58,17 +59,11 @@ export async function startChrome(launch,{launches=2,budgetMs=30000,firstWaitMs=
   }
   reasons.push(`launch ${n}: ${reason} after ${Date.now()-started} ms`);
   note(`chrome launch ${n} of ${launches} gave no DevTools answer (${reason}, ${Date.now()-started} ms)`+(n<launches?'; killing it and launching again':''));
-  await kill(browser.child);
+  await stopChrome(browser.child,{graceMs:0});
  }
  throw Error(`Chrome never answered over DevTools (${reasons.join('; ')})`);
 }
 
-async function kill(child){
- if(child.exitCode!==null||child.signalCode!==null)return;
- const exited=new Promise(r=>child.once('exit',r));
- child.kill('SIGKILL');
- let timer;await Promise.race([exited,new Promise(r=>{timer=setTimeout(r,5000);})]);clearTimeout(timer);
-}
 
 /**
  * Press a button and wait for what it should cause (stl00/Cardybara#262). A click that lands before the form
