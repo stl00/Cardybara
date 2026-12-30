@@ -399,3 +399,26 @@ test('the fallback to Plaid\'s bill stops where the page or Plaid\'s own dates s
  const undated=page({statement:301,minimum:36});undated.fieldDates={};delete undated.updated;
  assert.deepEqual(billOf(apply(undated,plaid({...MAY,minimumPayment:null,dueDate:null}))),{statement:301,minimum:36});
 });
+
+test('"nothing is due" printed with a closing day is about that statement',()=>{
+ const said=(day,days={})=>page({paymentStatus:'No payment due',minimum:0,statementDate:'2026-06-15'},day,days),view=(card,p)=>paymentItem(apply(card,plaid(p,'2026-07-05')),[],'2026-07-05').state;
+ for(const p of [JUN,{...JUN,statementDate:null}])for(const day of ['2026-06-16','2026-06-18','2026-06-20','2026-06-21'])assert.equal(view(said(day),p),'no_payment',day);
+ // The next bill still shows, and a closing day left from another read proves nothing.
+ assert.equal(apply(said('2026-06-18'),plaid(JUL,'2026-07-16')).due,'2026-08-10');
+ assert.equal(view(said('2026-06-18',{statementDate:'2026-06-16'}),{...JUN,statementDate:null}),'due');
+});
+
+test('a due text without a date is no figure: any page and Plaid bill give one answer, once or twice, in any order',()=>{
+ const only=(o,keys)=>Object.fromEntries(keys.map(k=>[k,o[k]]));
+ let seen=0;
+ for(const text of ['See statement','Pending'])for(const fields of [{},{statement:301},{minimum:36},{statementDate:'2026-06-15'},{statement:301,statementDate:'2026-06-15'}])for(const read of ['2026-06-16','2026-06-20','2026-07-12'])
+ for(const cycle of [MAY,JUN,JUL,{...MAY,dueDate:'2026-07-10'},{...JUN,statementDate:null},{...JUN,dueDate:null}])for(const keys of [['statementBalance','minimumPayment','statementDate','dueDate'],['dueDate','statementDate']]){
+  const card=page({...fields,duePartial:text},read),p=plaid(only(cycle,keys)),out=apply(card,p),say=JSON.stringify({fields,read,p});
+  const twice=apply(out,p),later=apply(card,{...p,readAt:unix('2026-08-20')});
+  assert.deepEqual(twice,out,'twice '+say);assert.deepEqual(billOf(later),billOf(out),'order '+say);assert.equal(cardDue(later)?.date,cardDue(out)?.date,'due '+say);
+  if(cardDue(out))seen++;
+ }
+ assert.ok(seen>100);
+ const next=plaid({...MAY,dueDate:'2026-07-10'});
+ assert.deepEqual(billOf(apply(page({duePartial:'See statement',statementDate:'2026-06-15'},'2026-06-20'),next)),{statementDate:'2026-06-15',due:'2026-07-10'});
+});

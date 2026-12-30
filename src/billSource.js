@@ -30,7 +30,8 @@ const togetherWith=(time,times)=>times.some(t=>Math.abs(Date.parse(time)-Date.pa
 /** The dates that tell which cycle the bank page's bill is in. A date left behind by an earlier read is not used. */
 function bankCycle(card){
  // The bank says nothing is due: a due date it showed before belongs to a bill that is settled.
- if(latestNoPayment(card))return {closed:null,due:null};
+ // Only a closing day it printed with that answer still says which bill the answer is about.
+ if(latestNoPayment(card))return {closed:card.statementDate!=null&&togetherWith(readTime(card,'statementDate'),[readTime(card,'paymentStatus')])?day(card.statementDate):null,due:null};
  const found=cardDue(card),closed=day(card.statementDate),due=found?.date||null;
  if(closed&&due){
   const ahead=Date.parse(readTime(card,'statementDate'))-Date.parse(readTime(card,found.field));
@@ -75,10 +76,10 @@ function lastDayOf(p){
 /** Whether Plaid's due date is the page's bill's: Plaid holds the last statement with the next due date, and every figure on the page is of that next statement. */
 function nextDueFits(card,p,figures){
  const due=day(p.dueDate),closed=day(p.statementDate);
- if(!due||!closed||due<=closed||plaidCycle(p).due||!figures.length)return false;
+ if(!due||!closed||due<=closed||plaidCycle(p).due)return false;
  const own=day(card.statementDate);
  if(own)return gap(closed,own)>SAME_CYCLE_DAYS&&dueAgainstClosing(due,own)==='same'&&provenSameCycle(card,{closed:own,due},figures);
- return gap(closed,due)<2*MIN_CYCLE_DAYS+MIN_GRACE_DAYS-SAME_CYCLE_DAYS&&figures.every(k=>{const d=readDayOf(readTime(card,k));return !!d&&d>lastDayOf(p)&&d<=due;});
+ return gap(closed,due)<2*MIN_CYCLE_DAYS+MIN_GRACE_DAYS-SAME_CYCLE_DAYS&&!!figures.length&&figures.every(k=>{const d=readDayOf(readTime(card,k));return !!d&&d>lastDayOf(p)&&d<=due;});
 }
 
 /** 'plaid' when Plaid's bill is of a later cycle, 'same', 'bank' when the page's is later, or null when nothing proves an order. */
@@ -118,9 +119,9 @@ function provenSameCycle(card,plaid,figures){
  });
 }
 
-/** The page's figures that count: not a due date a newer one replaced, nor a "nothing is due" that is out of date. */
+/** The page's figures that count: not a due date a newer one replaced or a due text that holds no date, nor a "nothing is due" that is out of date. */
 function figuresOf(card){
- const due=latestDueField(card),nothingDue=latestNoPayment(card);
+ const due=cardDue(card)&&latestDueField(card),nothingDue=latestNoPayment(card);
  return FIGURES.filter(k=>card[k]!=null&&(k!=='paymentStatus'||nothingDue)&&(!['due','duePartial'].includes(k)||k===due));
 }
 
@@ -133,6 +134,7 @@ export function withOneBill(card,p,readAt){
  const bank={...card,fieldDates:{...card.fieldDates},fieldSources:{...card.fieldSources}};
  const drop=(c,k)=>{delete c[k];delete c.fieldDates[k];delete c.fieldSources[k];};
  const take=(c,k)=>{const v=p[FROM_PLAID[k]];if(v==null)return;c[k]=v;c.fieldDates[k]=readAt;c.fieldSources[k]={method:'plaid'};};
+ const takeDue=()=>{drop(bank,'duePartial');take(bank,'due');};
  const takeWhole=()=>{for(const k of BILL_FIELDS){drop(bank,k);if(FROM_PLAID[k])take(bank,k);}};
  // What an earlier pass took from Plaid is not the page's reading.
  for(const k of BILL_FIELDS)if(bank.fieldSources[k]?.method==='plaid')drop(bank,k);
@@ -164,13 +166,14 @@ export function withOneBill(card,p,readAt){
  }else if(zero){
   return bank;
  }else if(later==='same'&&provenSameCycle(bank,plaid,figures)){
-  for(const k of Object.keys(FROM_PLAID))if(bank[k]==null&&!(k==='due'&&(bank.duePartial!=null||!plaid.due)))take(bank,k);
+  if(!cardDue(bank)&&plaid.due)takeDue();
+  for(const k of Object.keys(FROM_PLAID))if(k!=='due'&&bank[k]==null)take(bank,k);
  }
  // A bill without a due date reminds nobody. It gets the due date Plaid already has for it; else, unless it is proven
  // later, Plaid's whole bill is shown until the page was read on a day when the next statement must have been out.
  if(!cardDue(bank)&&!latestNoPayment(bank)){
   const last=lastDayOf(p);
-  if(nextDueFits(bank,p,figures)){drop(bank,'duePartial');take(bank,'due');}
+  if(nextDueFits(bank,p,figures))takeDue();
   else if(later!=='bank'&&last&&(!bankDay||bankDay<=last))takeWhole();
  }
  return bank;
