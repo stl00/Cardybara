@@ -1,0 +1,466 @@
+[
+ {
+  "id": "barclays-us-jetblue-card",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/JBM_card_NoFee_WM_Flat_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: JetBlue Card)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   146,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-jetblue-plus-card",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/JBE_card_Plus_WE_Flat_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: JetBlue Plus Card)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   145,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-jetblue-premier-card",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/JBP_CD_card_Premier_WE_Flat_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: JetBlue Premier Card)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   145,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-jetblue-business-card",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/BJT_card_BC_WE_Flat_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: JetBlue Business Card)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   146,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-wyndham-rewards-earner-card",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/WYD-WYZ-Rewards-Earner-VS_noBleed_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: Wyndham Rewards Earner Card)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   145,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-wyndham-rewards-earner-plus-card",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/WYF-Earner-Plus_VS_noBleed_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: Wyndham Rewards Earner Plus Card)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   145,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-wyndham-rewards-earner-premier-card",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/WYP_EarnerPremier_VS_noBleed_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: Wyndham Rewards Earner Card; the face reads Earner Premier)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   145,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-wyndham-rewards-earner-business-card",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/BWY-Earner-Business-Card_VS_noBleed_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: Wyndham Rewards Earner Business Card)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   145,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-emirates-skywards-premium-world-elite-mastercard",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/EKE_card_EmiratesRewards_Compare_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: Emirates Skywards Premium World Elite Mastercard)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   145,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-emirates-skywards-rewards-world-elite-mastercard",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/EKS_card_EmiratesRewards_Compare_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: Emirates Skywards Rewards World Elite Mastercard)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   145,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-miles-more-world-elite-mastercard",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/LFT_DFW1ZLF1.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: Lufthansa Miles & More World Elite Mastercard)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   958,
+   604,
+   958,
+   654
+  ]
+ },
+ {
+  "id": "barclays-us-frontier-airlines-world-mastercard",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/adobe-dam/frontier/FTF_card_rRGB_Fee_MC_NoBleed.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: FRONTIER Airlines World Mastercard)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   145,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-upromise-world-mastercard",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/UPR_card_rRGB_Upromise_WM_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: Upromise Mastercard)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   146,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-gm-rewards-mastercard",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/credit-card/gm/gm-consumer/GMR_Card_Rewards_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: GM Rewards Mastercard)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   145,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-gm-business-mastercard",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/GMB_CD_Flat_Card_Art_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: GM Business Mastercard)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   145,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-barnes-noble-mastercard",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/BN1_card_BarnesNoble_MC_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: Barnes & Noble Mastercard)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   146,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-capital-vacations-world-mastercard",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/CAP_card_CapitalVaca_PM_WM_Flat_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: Capital Vacations World Mastercard)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   145,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-rci-elite-rewards-world-mastercard",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/RCI_CD_card_RCI_PM_WM_Flat_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: RCI Elite Rewards World Mastercard)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   145,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-gap-encore-mastercard",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/GP_Encore_CD_Flat_Card_Art_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: Gap Good Encore Mastercard)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   145,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-old-navy-encore-mastercard",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/ON_Encore_CD_Flat_Card_Art_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: Encore Mastercard; the face reads Old Navy)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   145,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-banana-republic-encore-mastercard",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/BR_Encore_CD_Flat_New_Card_Art_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: Banana Republic Encore Mastercard)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   145,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-athleta-encore-mastercard",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-front/AT_Encore_CD_Flat_Card_Art_230x157.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: Athleta Encore Mastercard)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   145,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-aarp-travel-rewards-mastercard",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/credit-card/aarp/card-art/ART_LP_Card_Travel_320x205.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: The AARP Travel Rewards Mastercard from Barclays)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   145,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-aarp-essential-rewards-mastercard",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/credit-card/aarp/card-art/ARE_LP_C_Card_Essential_320x205.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/",
+  "foundIn": "card overview grid image (alt: AARP Essential Rewards Mastercard from Barclays)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   0,
+   230,
+   145,
+   230,
+   157
+  ]
+ },
+ {
+  "id": "barclays-us-xbox-mastercard",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/card-plastic/card-angled/XBO_card_Xbox_MC_Angle_359x246.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/xbox-mastercard/",
+  "foundIn": "page hero card image (alt: Xbox Mastercard)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   17,
+   9,
+   294,
+   230,
+   359,
+   246
+  ]
+ },
+ {
+  "id": "barclays-us-barclays-view-mastercard",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/adobe-dam/barclays-view/card_VIE-230x144.png",
+  "page": "https://cards.barclaycardus.com/banking/cards/barclaysview/",
+  "foundIn": "page hero card image (alt: Barclays View Credit Card)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "barclays-us-breeze-easy-visa-credit-card",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/credit-card/breeze/card/BRZ_Vanity_Card_431x288.png",
+  "page": "https://cards.barclaycardus.com/banking/credit-card/breeze-airways/visa-visa-signature-preferred/partner-banner/5f15fb3e-9f12-43ac-a830-ece6522db51d/",
+  "foundIn": "landing page card image (alt: Breeze Card Art)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   8,
+   431,
+   272,
+   431,
+   288
+  ]
+ },
+ {
+  "id": "barclays-us-holland-america-line-rewards-visa-card",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/credit-card/holland/card-art/HAL_LP_Card_238x150.png",
+  "page": "https://cards.barclaycardus.com/banking/credit-card/holland/visa-signature/co-brand-partner-site/557e9128-96a5-45f1-9685-76ff5f739cdc/",
+  "foundIn": "landing page card image",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "barclays-us-princess-cruises-rewards-visa-card",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/credit-card/princess/card-art/PCL_LP_Card_wShadow_570x384.png",
+  "page": "https://cards.barclaycardus.com/banking/credit-card/princess/child/princess_cruises_rewards_visa_card/",
+  "foundIn": "landing page card image (alt: Princess Rewards Visa Card)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   19,
+   21,
+   541,
+   343,
+   570,
+   384
+  ]
+ },
+ {
+  "id": "barclays-us-priceline-vip-rewards-visa-card",
+  "image": "https://cards.barclaycardus.com/content/dam/bcuspublic/credit-card/priceline/card-art/PRV_LP_G_Card_Priceline_VS_360x230_112321.png",
+  "page": "https://cards.barclaycardus.com/banking/credit-card/priceline/child/priceline-lp-control/",
+  "foundIn": "landing page card image (alt: Priceline Card Art); two VIP Rewards cards, cropped to the whole front one",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   0,
+   83,
+   232,
+   147,
+   360,
+   230
+  ]
+ }
+]

@@ -11,6 +11,7 @@ import {withCardProductChoice} from './cardProductChoice.js';
 import {loadCardProductChoices,saveCardProductChoices} from './CardProductPicker.jsx';
 import {anniversaryCredits,walletDay} from './personalBenefits.js';
 import {datesPatch,localToday} from './closedCardForm.js';
+import {hasDigits} from './sameCard.js';
 import {writeStored} from './walletStorage.js';
 const {Text,Paragraph}=Typography;
 export const CARD_EDITS_CHANGE='cardybara-card-edits-change';
@@ -98,7 +99,7 @@ export function CardEditSection({card,cards,onSave,onManualEdit,openFeeDate=fals
  const clearBill=()=>{if(save({bill:null})){setBillOpen(false);message.success(t('已清除你填写的账单信息。'));}};
  const mine=key=>key in mb&&<Tag color="processing" className="manual-bill-tag" style={{marginInlineStart:6}}>{t('你填写的 · {0}',[String(mb[key]).slice(0,10)])}</Tag>;
  const money=v=>v==null?<Text type="secondary">{t('未知')}</Text>:<Text>{card.currency?`${card.currency} `:''}{Number(v).toLocaleString()}</Text>;
- const tailTaken=(bank,tail)=>cards.some(c=>c.id!==card.id&&c.bank===bank&&(c.tail===tail||c.detected?.tail===tail));
+ const tailTaken=(bank,tail)=>!(bank===card.bank&&tail===card.tail)&&cards.some(c=>c.id!==card.id&&c.bank===bank&&hasDigits(c,tail));
  const resetLink=field=>!manual&&set(field)&&<Button size="small" type="link" onClick={()=>reset(field)}>{t('恢复银行显示的值')}</Button>;
  return <div className="card-edit-section" style={{margin:'12px 0'}}>
   <Descriptions size="small" column={1} title={t('卡片信息')} extra={<Button size="small" onClick={edit}>{t('编辑卡片信息')}</Button>} items={[

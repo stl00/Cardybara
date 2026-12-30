@@ -23,7 +23,7 @@ export default function OffersView({readings,cards,today,urls={},collects=false,
  useEffect(()=>{if(!hk)return;let live=true;Promise.all([loadCampaigns('hk'),loadCampaignSources()]).then(([data,sources])=>{if(live)setPub({data,sources});},()=>{if(live)setPub({data:{campaigns:[]},sources:null,failed:true});});return()=>{live=false};},[hk]);
  if(!model.cardsState.length)return <Empty description={t('钱包里还没有卡片。')}/>;
  if(hk)return <PublicAndConnector {...{model,pub,cards,language,now,readings,card,setCard,soonOnly,setSoonOnly,urls}}/>;
- if(!model.anyRead&&!model.total)return <Empty data-offers-empty={hasConnector?'never-read':'no-connector'} description={hasConnector?t('还没有读取过卡片优惠。连接银行并刷新后，这里会列出每张卡的优惠。'):t('卡片优惠由浏览器里的银行连接器读取。安装连接器并读取银行后，这里会列出每张卡的优惠。')}/>;
+ if(!model.anyRead&&!model.total)return <Empty data-offers-empty={hasConnector?'never-read':'no-connector'} description={hasConnector?t('还没有读取过卡片优惠。连接银行并刷新后，这里会列出每张卡的优惠。'):t('卡片优惠由 Chrome 插件读取。安装并读取银行后，这里会列出每张卡的优惠。')}/>;
  return <ConnectorOffers {...{model,card,setCard,soonOnly,setSoonOnly,urls}}/>;
 }
 
@@ -109,6 +109,6 @@ function PublicAndConnector({model,pub,cards,language,now,readings,card,setCard,
    <Text type="secondary" className="source-note" style={{display:'block',marginTop:8}}>{t('按登记截止和结束日期排序。活动来自发卡行公开页面，不是从你的账户读到的。')} {t('名额可能已满，登记前请以发卡行页面为准。')}</Text>
   </>:null}
   <Text strong style={{display:'block',margin:'24px 0 8px'}} data-offers-section="connector">{t('从银行读到的优惠')}</Text>
-  {model.anyRead||model.total?<ConnectorOffers {...{model,card,setCard,soonOnly,setSoonOnly,urls}}/>:<Text type="secondary" data-offers-note="no-reading">{t('优惠连接器还没有读取这些卡。')}</Text>}
+  {model.anyRead||model.total?<ConnectorOffers {...{model,card,setCard,soonOnly,setSoonOnly,urls}}/>:<Text type="secondary" data-offers-note="no-reading">{t('插件还没有读取这些卡的优惠。')}</Text>}
  </>;
 }

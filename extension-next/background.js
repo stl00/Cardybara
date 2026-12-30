@@ -140,7 +140,7 @@ if(ctx.enriching)return;
 if(change.status==='loading'){const state=await engine.loading(ctx);if(state){const current=await bounded(chrome.tabs.get(tabId));if(current.status==='complete')void loaded(tabId,current.url);}return;}if(change.status==='complete'&&ctx.loadStarted)void loaded(tabId,tab.url);}).catch(()=>{});});
 chrome.tabs.onRemoved.addListener(tabId=>{void(async()=>{await ready;const ctx=await active(tabId);if(ctx)await publish(await engine.fail(ctx,'tab_closed'));})().catch(()=>{});});
 chrome.alarms.onAlarm.addListener(alarm=>{if(!alarm.name.startsWith('cardybara:'))return;void(async()=>{await ready;const s=await engine.load(),j=s.run?.jobs.find(j=>j.attemptId===alarm.name.slice(10));if(j&&s.run.status==='running')await publish(await engine.fail({...j,generation:s.run.generation},'timeout'));})().catch(()=>{});});
-const FAILED='操作未完成，请检查扩展状态或重试。';
+const FAILED='操作未完成，请检查插件状态或重试。';
 // One validated request (protocol.js request()) from the run's owner: the wallet page's tab, or a PWA tab over the bridge.
 async function perform(m,owner){
  let s;

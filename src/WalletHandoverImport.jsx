@@ -38,16 +38,16 @@ export default function WalletHandoverImport({knownCard}){
  }catch(e){setStep({kind:e.message==='wallet_format_newer'?'newer':'failed'});}};
  if(step.kind==='asking')return null;
  const result={
-  unreachable:{status:'warning',title:t('没有连上存着钱包的那个扩展'),sub:t('请让旧扩展保持安装并在 Chrome 中启用，回到它的钱包页再按一次“交给应用”。交接完成之前，不要删除或替换旧扩展。')},
-  empty:{status:'warning',title:t('那个扩展还没有交出钱包'),sub:t('请在扩展的钱包页按“交给应用”。交接完成之前，不要删除或替换旧扩展。')},
-  partial:{status:'error',title:t('只搬入了 {0}/{1} 张卡',[step.cards,step.want]),sub:t('扩展里的钱包保留不动，请重试。')},
+  unreachable:{status:'warning',title:t('没有连上存着钱包的那个插件'),sub:t('请让旧插件保持安装并在 Chrome 中启用，回到它的钱包页再按一次“交给应用”。交接完成之前，不要删除或替换旧插件。')},
+  empty:{status:'warning',title:t('那个插件还没有交出钱包'),sub:t('请在插件的钱包页按“交给应用”。交接完成之前，不要删除或替换旧插件。')},
+  partial:{status:'error',title:t('只搬入了 {0}/{1} 张卡',[step.cards,step.want]),sub:t('插件里的钱包保留不动，请重试。')},
   newer:{status:'warning',title:t('这份钱包来自更新版本的卡疲扒拉'),sub:t('请先重新加载页面更新，再交接；这次没有写入任何数据。')},
-  failed:{status:'error',title:t('搬入失败'),sub:t('这次没有确认交接，扩展里的钱包保留不动，请重试。')},
-  moved:{status:'success',title:t('已搬入 {0} 张卡',[step.cards]),sub:step.confirmed?t('扩展已记下交接完成；它那份数据仍然保留。'):t('扩展没有记下交接完成；它那份数据仍然保留，可以之后再交接一次。')},
+  failed:{status:'error',title:t('搬入失败'),sub:t('这次没有确认交接，插件里的钱包保留不动，请重试。')},
+  moved:{status:'success',title:t('已搬入 {0} 张卡',[step.cards]),sub:step.confirmed?t('插件已记下交接完成；它那份数据仍然保留。'):t('插件没有记下交接完成；它那份数据仍然保留，可以之后再交接一次。')},
  }[step.kind];
- return <Modal open title={t('从扩展搬入钱包')} onCancel={step.kind==='moved'?done:close} footer={step.kind==='ready'
+ return <Modal open title={t('从插件搬入钱包')} onCancel={step.kind==='moved'?done:close} footer={step.kind==='ready'
   ?[<Button key="later" onClick={close}>{t('以后再说')}</Button>,<Button key="move" type="primary" loading={!!step.busy} onClick={move}>{t('搬入')}</Button>]
   :[<Button key="ok" type="primary" onClick={step.kind==='moved'?done:close}>{t('知道了')}</Button>]}>
-  {step.kind==='ready'?t('扩展里的钱包有 {0} 张卡。搬入后会和这个应用里已有的数据合并，扩展里的那份保留不动。',[step.handover.cards]):<Result status={result.status} title={result.title} subTitle={result.sub}/>}
+  {step.kind==='ready'?t('插件里的钱包有 {0} 张卡。搬入后会和这个应用里已有的数据合并，插件里的那份保留不动。',[step.handover.cards]):<Result status={result.status} title={result.title} subTitle={result.sub}/>}
  </Modal>;
 }
