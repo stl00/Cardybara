@@ -253,7 +253,7 @@ test('negative controls: no connector, or the PWA on another origin, leave colle
     assert.equal(await c.evaluate(hasConnections), false, what + ': no bank connections without the connector');
     assert.equal(await c.evaluate(`document.querySelectorAll('.page-connections .connector-entry').length`), 1, 'one entry');
     const entry = await c.evaluate(`document.querySelector('.connector-install').innerText`);
-    assert.match(entry, /桌面 Chrome 扩展/); assert.match(entry, /余额、账单金额、最低还款、还款日和积分/); assert.match(entry, /只读/); assert.match(entry, /还没有应用商店版本/);
+    assert.match(entry, /卡疲扒拉插件装在电脑版 Chrome 里/); assert.match(entry, /余额、账单金额、最低还款、还款日和积分/); assert.match(entry, /只读/); assert.match(entry, /还没有应用商店版本/);
     assert.equal(await c.evaluate(`document.querySelector('.connector-install a.connector-install-guide').href`), INSTALL_GUIDE, 'the install guide, no store URL');
     assert.equal(await c.evaluate(`document.querySelector('.connector-install a.connector-install-guide').target`), '_blank');
     assert.deepEqual(await c.evaluate(deadControls('.connector-entry')), [], 'no dead or disabled control');
