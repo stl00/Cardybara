@@ -16,6 +16,7 @@
   "Hang Seng": {"page": ["www.hangseng.com"], "image": ["www.hangseng.com"]},
   "BOC HK": {"page": ["www.bochk.com"], "image": ["www.bochk.com"]},
   "Mox": {"page": ["mox.com"], "image": ["mox.com"]},
+  "Barclays": {"page": ["cards.barclaycardus.com"], "image": ["cards.barclaycardus.com"]},
   "Bilt": {"page": ["www.bilt.com"], "image": ["img.bilt.com"]},
   "TD": {"page": ["www.td.com"], "image": ["www.td.com"]}
 }
