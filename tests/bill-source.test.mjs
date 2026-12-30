@@ -69,7 +69,7 @@ test('statement dates decide before due dates, and a few days apart is one cycle
  const held={...HELD.complete};
  assert.deepEqual(billOf(apply(page(held),plaid({...JUN,statementDate:'2026-06-16',dueDate:'2026-07-11'}))),held,'an issue day and a weekend shift');
  assert.deepEqual(billOf(apply(page(held),plaid({...MAY,dueDate:'2026-07-10'}))),held,'Plaid gives the next due date with the last statement');
- assert.deepEqual(billOf(apply(page({statement:301,statementDate:'2026-06-15',due:'2026-07-10'}),plaid({...JUN,dueDate:'2026-08-10'}))),{statement:301,statementDate:'2026-06-15',due:'2026-07-10'},'no fill where the due dates disagree');
+ assert.deepEqual(billOf(apply(page({statement:301,statementDate:'2026-06-15',due:'2026-07-10'}),plaid({...JUN,dueDate:'2026-08-10'}))),{statement:301,minimum:35,statementDate:'2026-06-15',due:'2026-07-10'},'the same statement gives the minimum, and the page keeps its due date');
 });
 
 test('a date an earlier page read left behind does not decide the cycle',()=>{
@@ -103,6 +103,32 @@ test('a page that gives only a newer statement date leaves the bill unread, not 
  for(const cycle of [JUN,JUL])assert.deepEqual(billOf(apply(card,plaid(cycle))),asBill(cycle));
 });
 
+test('Plaid\'s closing day a few days late does not drop the page\'s own bill',()=>{
+ const read=page({statement:301,minimum:36,due:'2026-07-10'},'2026-06-15');
+ assert.deepEqual(billOf(apply(read,plaid({...JUN,statementDate:'2026-06-16',dueDate:null}))),{statement:301,minimum:36,due:'2026-07-10',statementDate:'2026-06-16'});
+ const printed=page({statement:301,due:'2026-07-10',statementDate:'2026-06-15'},'2026-06-16');
+ assert.deepEqual(billOf(apply(printed,plaid({...JUN,statementDate:'2026-06-18',dueDate:null}))),{statement:301,minimum:35,due:'2026-07-10',statementDate:'2026-06-15'});
+ // Read apart from the date, between the two closing days.
+ const apart=page({minimum:36,statementDate:'2026-06-15'},'2026-06-20',{minimum:'2026-06-16'});
+ assert.equal(apply(apart,plaid({...JUN,statementDate:'2026-06-18'})).minimum,36);
+ // A due date a week apart: the earlier one says how far back this bill can reach.
+ assert.equal(apply(page({statement:301,duePartial:'Jul 10'},'2026-06-20',{statement:'2026-06-10'}),plaid({statementBalance:300,dueDate:'2026-07-17'})).statement,301);
+ // 48 days after a late issue day is the next bill's due date.
+ assert.deepEqual(billOf(apply(page({statement:300,due:'2026-07-06'},'2026-06-17'),plaid({...MAY,statementDate:'2026-05-19',dueDate:null}))),{statement:300,due:'2026-07-06'});
+});
+
+test('Plaid\'s last statement with the next due date is not taken for the new bill',()=>{
+ const rolled=plaid({...MAY,dueDate:'2026-07-10'},'2026-06-22');
+ for(const held of [{statement:301,due:'2026-07-10'},{due:'2026-07-10'},{statement:301,duePartial:'Jul 10'}])assert.deepEqual(billOf(apply(page(held,'2026-06-20'),rolled)),held);
+ assert.deepEqual(billOf(apply(page({statement:201,statementDate:'2026-05-15'},'2026-05-20'),rolled)),{statement:201,minimum:25,statementDate:'2026-05-15'},'nor filled into the old one');
+ assert.deepEqual(billOf(apply(page({}),rolled)),asBill({...MAY,dueDate:'2026-07-10'}),'alone, Plaid\'s bill is shown as Plaid gives it');
+});
+
+test('a passed date takes what was read with it along',()=>{
+ const card=page({statement:200,due:'2026-06-10',minimum:35},'2026-07-04',{statement:'2026-05-16',due:'2026-05-16'});
+ assert.deepEqual(billOf(apply(card,plaid(MAY,'2026-07-05'))),{minimum:35});
+});
+
 test('dates from two bills ago do not let a bill between them replace a newer amount',()=>{
  const card=page({statement:400,due:'2026-06-10',statementDate:'2026-05-15'},'2026-07-20',{due:'2026-05-16',statementDate:'2026-05-16'});
  assert.deepEqual(billOf(apply(card,plaid(JUN,'2026-07-21'))),{statement:400});
@@ -119,8 +145,8 @@ test('a read with only an amount does not take the due date and its reminder awa
 
 test('the days around a closing day, for a page without a date',()=>{
  const held={statement:301},all=asBill(JUN),fill={...all,statement:301};
- // Closed on 15 June; the page can be a day late; the next statement closes on 13 July at the earliest.
- for(const [read,want] of [['2026-06-14',all],['2026-06-15',all],['2026-06-16',all],['2026-06-17',fill],['2026-07-12',fill],['2026-07-13',held]])
+ // Closed on 15 June; the page can be a day late; from 11 July the next statement cannot be ruled out.
+ for(const [read,want] of [['2026-06-14',all],['2026-06-15',all],['2026-06-16',all],['2026-06-17',fill],['2026-07-10',fill],['2026-07-11',held]])
   assert.deepEqual(billOf(apply(page(held,read),plaid(JUN,'2026-07-14'))),want,read);
  // Only a due date: closed 25 days before it at the usual, 21 at the latest.
  const p=plaid({...JUN,statementDate:null},'2026-07-14'),{statementDate,...undated}=all;
@@ -147,9 +173,10 @@ test('a statement date on one side and only a due date on the other',()=>{
  assert.equal(apply(page(held),plaid({...JUL,statementDate:null},'2026-07-16')).due,'2026-08-10');
 });
 
-test('49 days after a closing day is the next bill, 48 is not, and both ways round',()=>{
+test('49 days after a closing day is the next bill, up to 41 the same, and both ways round',()=>{
  const held={statement:301,statementDate:'2026-06-15'},on=dueDate=>billOf(apply(page(held),plaid({statementBalance:999,dueDate})));
- assert.equal(on('2026-08-03').statement,999);assert.deepEqual(on('2026-08-02'),{...held,due:'2026-08-02'});
+ assert.equal(on('2026-08-03').statement,999);assert.deepEqual(on('2026-08-02'),held);
+ assert.deepEqual(on('2026-07-27'),held,'42 days: not certain');assert.deepEqual(on('2026-07-26'),{...held,due:'2026-07-26'});
  assert.deepEqual(on('2026-07-06'),{...held,due:'2026-07-06'});assert.deepEqual(on('2026-07-05'),held,'20 days: not certain');
  const dueOnly={statement:301,due:'2026-07-10'},closed=statementDate=>billOf(apply(page(dueOnly,'2026-06-20'),plaid({statementBalance:999,statementDate})));
  assert.deepEqual(closed('2026-05-15'),dueOnly);assert.deepEqual(closed('2026-06-15'),{...dueOnly,statementDate:'2026-06-15'});
@@ -231,7 +258,9 @@ test('over generated readings: one source or one proven cycle, no order of arriv
    for(const [k,v] of Object.entries(read))if(rnd()<.6){card[k]=v;card.fieldDates[k]=at(day);card.fieldSources[k]={method:'rules-evidence-validated'};cycleOf[k]=i;}
   }
   const j=Math.floor(rnd()*5),b=bill(j),maybe=v=>rnd()<.75?v:null;
-  const p=plaid({statementBalance:maybe(b.statement),minimumPayment:maybe(b.minimum),dueDate:maybe(b.due),statementDate:maybe(b.closed)},add(b.closed,1+Math.floor(rnd()*50)));
+  // Plaid's closing day can be up to two days late, and its due date can already be the next one.
+  const issued=add(b.closed,rnd()<.7?0:1+Math.floor(rnd()*2)),rolled=rnd()<.15;
+  const p=plaid({statementBalance:maybe(b.statement),minimumPayment:maybe(b.minimum),dueDate:maybe(rolled?bill(j+1).due:b.due),statementDate:rolled?issued:maybe(issued)},add(b.closed,1+Math.floor(rnd()*50)));
   const out=apply(card,p),keys=Object.keys(billOf(out)),mine=fromPlaid(out),bank=keys.filter(k=>!mine.includes(k));
   const say=()=>JSON.stringify({card,p,out});
   if(mine.length&&bank.length){
@@ -243,7 +272,9 @@ test('over generated readings: one source or one proven cycle, no order of arriv
   for(const k of bank)assert.equal(out[k],card[k],'the page\'s own value');
   if(plaidBill&&figures.length){
    // Plaid's bill never replaces a newer one, and with its closing day known it is not hidden by an older one.
-   if(j<newest)assert.equal(mine.length,0,'an older Plaid bill gives nothing '+say());
+   // A Plaid bill without any date cannot be placed; it is used only when the page has no current figure.
+   const placed=p.statementDate||p.dueDate||figures.some(k=>cycleOf[k]===newest);
+   if(j<newest&&placed)assert.equal(mine.length,0,'an older Plaid bill gives nothing '+say());
    if(p.statementDate&&j>=newest)for(const k of bank)assert.equal(cycleOf[k],j,'no older reading beside or instead of it: '+k+' '+say());
   }
   for(const other of ['2026-08-01','2027-06-01'])assert.deepEqual(billOf(apply(card,{...p,readAt:unix(other)})),billOf(out),'the read order does not matter');
