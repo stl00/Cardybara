@@ -77,7 +77,7 @@ function nextDueFits(card,p,figures){
  const due=day(p.dueDate),closed=day(p.statementDate);
  if(!due||!closed||due<=closed||plaidCycle(p).due||!figures.length)return false;
  const own=day(card.statementDate);
- if(own)return gap(closed,own)>SAME_CYCLE_DAYS&&dueAgainstClosing(due,own)==='same';
+ if(own)return gap(closed,own)>SAME_CYCLE_DAYS&&dueAgainstClosing(due,own)==='same'&&provenSameCycle(card,{closed:own,due},figures);
  return gap(closed,due)<2*MIN_CYCLE_DAYS+MIN_GRACE_DAYS&&figures.every(k=>{const d=readDayOf(readTime(card,k));return !!d&&d>lastDayOf(p)&&d<=due;});
 }
 

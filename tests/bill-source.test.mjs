@@ -377,6 +377,8 @@ test('the fallback to Plaid\'s bill stops where the page or Plaid\'s own dates s
   assert.deepEqual(billOf(apply(page(held,'2026-06-20'),plaid({...MAY,dueDate:'2026-07-10'}))),{...held,due:'2026-07-10'});
  // A leftover of the old bill beside the new amount: the date is not put on the pair.
  assert.equal(apply(page({statement:301,minimum:26},'2026-06-20',{minimum:'2026-05-25'}),plaid({...MAY,dueDate:'2026-07-10'})).due,undefined);
+ // Nor on an amount read after that due date, which can be of the bill after.
+ assert.equal(apply(page({statement:401,statementDate:'2026-06-15'},'2026-06-16',{statement:'2026-07-16'}),plaid({...MAY,dueDate:'2026-07-10'})).due,undefined);
  // Plaid's closing day four days late: July's amount does not get June's due date.
  const late=apply(page({statement:401,minimum:46},'2026-07-14'),plaid({...JUN,statementDate:'2026-06-19'},'2026-07-14'));
  assert.deepEqual(billOf(late),{...asBill(JUN),statementDate:'2026-06-19'});
