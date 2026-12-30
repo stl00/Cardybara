@@ -19,14 +19,14 @@ const bankTail=c=>c.tail||c.detected?.tail||'';
  */
 export function planCardMerges({manual,bank,choices=[],declined=[]}){
  const SAME=0,UNKNOWN=1,DIFFERS=2,pairs=[],rows=[...manual,...bank];
- // A four-digit page row joins the one five-digit row it can be. It then takes no card itself, so no row is both sides of
- // a plan; with two different five-digit rows it could be, nothing is joined to it or from it.
+ // A four-digit page row joins the one five-digit row it can be, whatever else joins that row. It takes no card itself, so
+ // no row is both sides of a plan; with two different five-digit rows it could be, nothing is joined to it or from it.
  const fives=p=>rows.filter(c=>c.tail?.length===5&&c.bank===p.bank&&!isDeclined(p,c,declined)&&sameDigits(c.tail,p.tail)&&!differ(p,c));
  const differ=(a,b)=>{const pa=productOf(a,choices),pb=productOf(b,choices);return !!pa&&!!pb&&pa!==pb;};
  const short=new Map(manual.filter(m=>isBankPage(m)&&m.tail?.length===4).map(m=>[m.id,fives(m)]).filter(([,f])=>f.some(isBankPage)));
- const joins=(m,b)=>isShortPage(m,b)&&short.get(m.id)?.every(f=>f.tail===b.tail)&&!differ(m,b);
+ const joined=[...short].filter(([,f])=>f.every(c=>c.tail===f[0].tail)).map(([id,f])=>({manualId:id,bankId:f.find(isBankPage).id}));
  for(const b of bank)for(const m of manual){
-  if((isBankPage(m)&&!joins(m,b))||short.has(b.id)||m.id===b.id||m.bank!==b.bank||!sameDigits(manualTail(m),bankTail(b))||isDeclined(m,b,declined))continue;
+  if(isBankPage(m)||short.has(b.id)||m.bank!==b.bank||!sameDigits(manualTail(m),bankTail(b))||isDeclined(m,b,declined))continue;
   const pm=productOf(m,choices),pb=productOf(b,choices);
   if(pm&&pm===pb)pairs.push({m,b,rank:SAME});
   else if(manualTail(m)!==bankTail(b))pairs.push({m,b,rank:pm&&pb?DIFFERS:UNKNOWN});
@@ -38,7 +38,7 @@ export function planCardMerges({manual,bank,choices=[],declined=[]}){
  }
  const claims=new Map();
  for(const list of candidates.values())for(const m of list)claims.set(m.id,(claims.get(m.id)||0)+1);
- const merges=[],ambiguous=[];
+ const merges=joined.filter(j=>bank.some(b=>b.id===j.bankId)),ambiguous=[];
  for(const [bankId,list] of candidates){
   if(list.length===1&&claims.get(list[0].id)===1)merges.push({manualId:list[0].id,bankId});
   else ambiguous.push({bankId,manualIds:list.map(m=>m.id)});

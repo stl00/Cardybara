@@ -39,7 +39,7 @@ import {mergeChangeLogs} from './changeLog.js';
 // plaidCards.js reaches this module back through plaidClient.js, so only its hoisted functions are used here.
 import {normalizePlaidLinks} from './plaidCards.js';
 import {applyCardMerge,planCardMerges,remapKey,remapLedgers} from './cardMerge.js';
-import {cardMatcher,isBankPage,productOf} from './sameCard.js';
+import {cardMatcher,isBankPage,productOf,sameDigits} from './sameCard.js';
 import {checkFeeOverlap,latestCosts} from './costTracking.js';
 
 export const SYNC_STATE_KEY='cardybara-sync-v1';
@@ -272,9 +272,11 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
  for(const [side,other] of [[local,remote],[remote,local]]){
   const has=(l,id)=>!!l?.some(x=>x.id===id),{cards:held=[],removed:off=[]}=side.walletCards||{};
   const merged=wasHeld.filter(c=>!isBankPage(c)&&!has(held,c.id)&&!has(off,c.id)&&has(other.walletCards?.removed,c.id));
-  const fresh=held.filter(c=>isBankPage(c)&&!has(wasHeld,c.id));
+  const pages=held.filter(isBankPage),fresh=pages.filter(c=>!has(wasHeld,c.id));
   const choices=[...picked,...wasPicked.filter(c=>!picked.some(p=>p.cardId===c.cardId))];
-  if(merged.length)for(const {bankId} of planCardMerges({manual:merged,bank:fresh,choices,declined}).merges)gone.add(bankId);
+  // An older bank-page row with the same digits may be the one it went into: then nothing is taken along.
+  const sure=merged.filter(m=>!pages.some(p=>has(wasHeld,p.id)&&p.bank===m.bank&&sameDigits(p.tail,m.tail)));
+  if(sure.length)for(const {bankId} of planCardMerges({manual:sure,bank:fresh,choices,declined}).merges)gone.add(bankId);
  }
  const cards=all.filter(c=>!gone.has(c.id)),present=new Set(cards.map(c=>c.id));
  // What one side changed on a card since `base`; `wins` when that side is the newer one.
@@ -321,7 +323,7 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
  return sortedLedgers({
   ...snapshot,
   formatVersion:WALLET_FORMAT_VERSION,
-  walletCards:{cards:registry.cards,removed},
+  walletCards:{cards:registry.cards,removed:inOrder(removed,remote.walletCards?.removed,r=>r.id)},
   cardEdits:{...local.cardEdits,schema:1,edits},
   cardProducts:{...local.cardProducts,schema:1,choices},
   paymentMarks:{...local.paymentMarks,schema:1,marks},

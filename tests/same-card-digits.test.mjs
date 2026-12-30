@@ -357,3 +357,32 @@ test('two devices that each add an edit, a favourite and a card type settle on o
  for(let n=0;n<2;n++){await one.sync();await two.sync();}
  const revision=srv.revision;await one.sync();await two.sync();assert.equal(srv.revision,revision);
 });
+
+test('undo leaves the bank card\'s own readings, and only those, on every device',async()=>{
+ const {desktop,phone,found,P}=await twoSynced();desktop.set(LIVE_KEY,live('m1'));
+ await desktop.sync();await phone.sync();
+ const l=desktop.get(LIVE_KEY),at='2026-12-05T10:00:00.000Z';l[A.bank].patches.push({id:P,capturedAt:at,fields:{statement:77},fieldCapturedAt:{statement:at}});desktop.set(LIVE_KEY,l);
+ await desktop.connector(found);await desktop.sync();await phone.sync();
+ await undoMerge({storage:desktop.storage,io:desktop.io,bankId:P,manualId:'m1'});
+ for(let n=0;n<2;n++){await desktop.sync();await phone.sync();}
+ for(const d of [desktop,phone]){const of=id=>readBankReadings(d.storage).banks[A.bank].patches.find(p=>p.id===id).fields;assert.deepEqual(of(P),{statement:77});assert.equal(of('m1').balance,12.5);}
+});
+
+test('a manual card and the page\'s older four-digit row both join the five-digit row, with no question',async()=>{
+ const srv=server(),d=device(srv,[manual(A,'m1','9001')]),found=[page(A,'9001'),page(A,'39001')];await d.sync();
+ for(let n=0;n<2;n++){const r=await d.connector(found);assert.deepEqual(r.open,[]);await d.sync();assert.deepEqual(ids(d.registry()),[found[1].id]);}
+});
+
+test('a removed card that went into an older bank row takes no newer one with it',async()=>{
+ const srv=server(),old=page(B,'19001'),desktop=device(srv,[manual(A,'m1','9001'),old]),phone=device(srv);await desktop.sync();await phone.sync();
+ await answerMerge({storage:desktop.storage,io:desktop.io,bankId:old.id,manualId:'m1',candidates:['m1']});
+ const next=page(A,'29001');desktop.set(WALLET_CARDS_KEY,[...desktop.registry(),next]);takeOff(phone,'m1');
+ for(const d of [phone,desktop,phone,desktop])await d.sync();
+ for(const d of [desktop,phone])assert.ok(ids(d.registry()).includes(next.id));
+});
+
+test('two devices that each remove a card settle on one order',async()=>{
+ const srv=server(),one=device(srv,[manual(A,'a','1111'),manual(A,'b','2222'),manual(A,'c','3333')]),two=device(srv);await one.sync();await two.sync();
+ takeOff(one,'a');takeOff(two,'b');for(let n=0;n<2;n++){await one.sync();await two.sync();}
+ const revision=srv.revision;await one.sync();await two.sync();assert.equal(srv.revision,revision);assert.deepEqual(ids(one.registry()),['c']);
+});

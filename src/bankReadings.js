@@ -96,14 +96,23 @@ export const readBankReadings=storage=>readingsFromLive(parse(storage,LIVE_KEY)|
 /**
  * Writes readings into this device's live store, where the wallet applies them to its cards (applyLive). With
  * `replace`, a card the readings no longer mention (it was removed) loses its stored reading; otherwise readings
- * only add or update. Fields this device holds that are not on the allow-list are kept for the cards that stay.
+ * only add or update. Fields this device holds that are not on the allow-list are kept for the cards that stay. With
+ * `replace`, one on the allow-list that the readings leave out goes (an undone card merge took it back), unless it was
+ * read after everything in them.
  */
 export function storeBankReadings(storage,readings,{replace=false}={}){
  const live=plain(parse(storage,LIVE_KEY))?parse(storage,LIVE_KEY):{};
  const R=cleanReadings(readings);
  for(const [bank,e] of Object.entries(R.banks)){
   const old=plain(live[bank])?live[bank]:{},oldById=new Map((old.patches||[]).map(p=>[p.id,p]));
-  const patches=e.patches.map(p=>{const o=oldById.get(p.id);return o?{...o,...p,fields:{...o.fields,...p.fields},fieldCapturedAt:{...o.fieldCapturedAt,...p.fieldCapturedAt},fieldSources:{...o.fieldSources,...p.fieldSources}}:p;});
+  const newest=Math.max(ms(e.attemptedAt),...e.patches.flatMap(p=>[ms(p.capturedAt),...Object.values(p.fieldCapturedAt).map(ms)]).filter(Number.isFinite));
+  const left=(o,p)=>{
+   const known=readingsFromLive({[bank]:{...old,patches:[o]}}).banks[bank]?.patches[0];
+   const drop=Object.keys(known?.fields||{}).filter(k=>!(k in p.fields)&&ms(known.fieldCapturedAt?.[k]??known.capturedAt)<=newest);
+   const without=x=>x&&Object.fromEntries(Object.entries(x).filter(([k])=>!drop.includes(k)));
+   return drop.length?{...o,fields:without(o.fields),fieldCapturedAt:without(o.fieldCapturedAt),fieldSources:without(o.fieldSources)}:o;
+  };
+  const patches=e.patches.map(p=>{const had=oldById.get(p.id),o=had&&replace?left(had,p):had;return o?{...o,...p,fields:{...o.fields,...p.fields},fieldCapturedAt:{...o.fieldCapturedAt,...p.fieldCapturedAt},fieldSources:{...o.fieldSources,...p.fieldSources}}:p;});
   const kept=replace?[]:(old.patches||[]).filter(p=>!e.patches.some(x=>x.id===p.id));
   // A device keeps its own detailed job status when the synced copy is the same read, flattened.
   const own=readStatus(old.status)===e.status&&iso(old.attemptedAt)===e.attemptedAt;
