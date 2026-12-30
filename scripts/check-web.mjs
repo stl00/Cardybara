@@ -133,6 +133,7 @@ export function checkWeb(dir, {gateway = null} = {}) {
     const base = f.split('/').pop();
     if (base === 'data.json' || /^data\..*json$/.test(base)) add(`${f}: a wallet snapshot must not ship; the web app starts from its built-in empty seed`);
     else if (f.split('/').some(p => p.startsWith('.') || p === 'archive')) add(`${f}: private or hidden path`);
+    else if (f === 'version.json') { if (!/^\{"version":"\d+\.\d+\.\d+"\}\n$/.test(text(f))) add('version.json must hold the product version and nothing else'); }
     else if (base !== '_headers' && base !== 'sw.js' && !SHIPPED.has(extname(base).toLowerCase())) add(`${f}: file type is not part of the web app`);
   }
 

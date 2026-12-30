@@ -45,6 +45,7 @@ export const DOCUMENT_STORAGE={
  */
 export const DEVICE_ONLY={
  'cardybara-language':'display language',
+ 'cardybara-wallet-check-v1':'the hand-set switch and last result of the wallet check (#1618); off unless written in this browser, so nothing synced or imported may set it',
  'cardybara-dev-connector-id':'a developer\'s connector id for a local preview, read on loopback pages only (#1114)',
  'cardybara-chats':'the assistant\'s chat history (IndexedDB, chatStore.js): kept on this device only, at most 50 conversations and 90 days, deleted with the assistant switch; never synced (#1224)',
  'cardybara-voice-cloud-v1':'whether the user let this browser\'s speech service recognise voice input; each browser asks for itself',

@@ -191,7 +191,9 @@ const apiBase=(env,name,real)=>env.LOCAL_DEV==='1'&&typeof env[name]==='string'&
 export const cloudflareApi=env=>apiBase(env,'LOCAL_CLOUDFLARE_API_URL','https://api.cloudflare.com');
 export const githubApi=env=>apiBase(env,'LOCAL_GITHUB_API_URL','https://api.github.com');
 
-async function sqlRows(env,fetch,query){
+/** Whether the metrics can be asked at all. */
+export const cloudflareReady=env=>!!(env.ANALYTICS_SQL_TOKEN&&env.CF_ACCOUNT_ID);
+export async function sqlRows(env,fetch,query){
  const r=await fetch(`${cloudflareApi(env)}/client/v4/accounts/${encodeURIComponent(env.CF_ACCOUNT_ID)}/analytics_engine/sql`,{method:'POST',headers:{Authorization:'Bearer '+env.ANALYTICS_SQL_TOKEN},body:query});
  if(!r.ok){await r.body?.cancel().catch(()=>{});throw Error('sql_failed');}
  const data=(await r.json())?.data;
@@ -526,8 +528,9 @@ export async function blindVerdict(reasons,{kv,now,thresholds=DEFAULT_THRESHOLDS
  }catch{say('blind_state_unreadable');return {signal:'blind',state:'unknown',figures:{}};}
 }
 
-// --- GitHub. Fine-grained token, issues write on this repository only (GITHUB_TOKEN, a Worker secret).
-function github(env,fetch){
+// --- GitHub. Fine-grained token, issues write on this repository only (GITHUB_TOKEN, a Worker secret). `labels` are what a
+// new issue gets and what the search asks for; the wallet check (walletCheck.js) has its own.
+export function githubClient(env,fetch,labels=LABELS){
  const repo=/^[\w.-]+\/[\w.-]+$/.test(env.GITHUB_REPO||'')?env.GITHUB_REPO:'stl00/Cardybara';
  const call=async(path,init={})=>{
   const r=await fetch(githubApi(env)+'/repos/'+repo+path,{...init,headers:{Authorization:'Bearer '+env.GITHUB_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'cardybara-gateway-alerts',...(init.body?{'Content-Type':'application/json'}:{})}});
@@ -535,9 +538,12 @@ function github(env,fetch){
   return r.json();
  };
  return {
-  open:()=>call('/issues?state=open&labels='+LABELS[0]+'&per_page=100'),
-  create:(title,body)=>call('/issues',{method:'POST',body:JSON.stringify({title,body,labels:LABELS})}),
+  open:()=>call('/issues?state=open&labels='+labels[0]+'&per_page=100'),
+  // Open and closed, the last changed first, by the last label alone: triage may take another one off.
+  all:()=>call('/issues?state=all&labels='+labels.at(-1)+'&sort=updated&direction=desc&per_page=100'),
+  create:(title,body)=>call('/issues',{method:'POST',body:JSON.stringify({title,body,labels})}),
   comment:(number,body)=>call(`/issues/${number}/comments`,{method:'POST',body:JSON.stringify({body})}),
+  edit:(number,body)=>call('/issues/'+number,{method:'PATCH',body:JSON.stringify({body})}),
   close:number=>call('/issues/'+number,{method:'PATCH',body:JSON.stringify({state:'closed',state_reason:'completed'})}),
  };
 }
@@ -633,7 +639,7 @@ export async function runAlerts(env,{fetch=(...a)=>globalThis.fetch(...a),now=Da
   const plaid={items:plaidItems,refusals:plaidRefusals};
   const results=evaluate({hour,week,spend,usage,recent,push,pushRecent,accounts,accountsLonger,errorsLonger,rateLonger,purge,mail,plaid,latency,abuse,syncRefused,bankReads},thresholds);
   results.push(await blindVerdict(blind,{kv:env.INVITES,now:now(),thresholds,say}));
-  const done=await applyIncidents(results,{gh:github(env,fetch),version:env.CF_VERSION_METADATA,at:new Date(now()).toISOString()});
+  const done=await applyIncidents(results,{gh:githubClient(env,fetch),version:env.CF_VERSION_METADATA,at:new Date(now()).toISOString()});
   say({states:Object.fromEntries(results.map(r=>[nameOf(r),r.state])),done});
   return {results,done};
  }catch(e){say({failed:String(e?.message||'error').slice(0,40)});return {failed:true};}
