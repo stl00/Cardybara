@@ -24,7 +24,11 @@ test('a Chrome that draws nothing gets one screenshot, and the frames are checke
   assert.deepEqual(p.calls, ['frame?', 'Page.captureScreenshot', 'frame?']);
 });
 
-test('a Chrome that still draws nothing stops the test with the reason', async () => {
+// Not an error: files that look for a working Chrome would turn it into a skip, and nobody would see it.
+test('a Chrome that still draws nothing is reported, and the tests still run', async t => {
+  const warn = t.mock.method(console, 'warn', () => {});
   const p = fake('never');
-  await assert.rejects(startFrames(p.evaluate, p.page), /renders no frames/);
+  await startFrames(p.evaluate, p.page);
+  assert.deepEqual(p.calls, ['frame?', 'Page.captureScreenshot', 'frame?']);
+  assert.match(warn.mock.calls[0].arguments[0], /renders no frames/);
 });
