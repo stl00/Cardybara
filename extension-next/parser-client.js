@@ -67,12 +67,15 @@ export async function enrichBank(ctx,io){
  // A viewing control in the page. When the page is replaced under it there is no result, and the reading goes on.
  const inPage=async(func,args=[])=>{try{return await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func,args});}catch(e){if(!documentReplaced(e))throw e;return [{result:null}];}};
  // Before the reading moves on from a page that was replaced: what is in the tab now? A sign-in page, a refusal or anything
- // else the reader cannot read ends the run there, with its own code, and is never navigated away from. Nothing is kept.
+ // else the reader names as an error ends the run there, with its own code, and no other card is opened. Nothing is kept.
+ // A page that gives no answer at all (a browser error page) says nothing about the bank, so the reading goes on.
  const SIGN_IN=['needs_login','needs_confirmation'];
  const lookBeforeMoving=async({tries=1,stopOn=null}={})=>{for(let i=0;i<tries;i++){
-  if(i)await pause(1000);await check();let page;try{page=await captureOnce();}catch(e){if(!documentReplaced(e))throw e;if(e.shown)return;continue;}
+  if(i)await pause(1000);await check();let page;try{page=await captureOnce();}catch(e){if(['cancelled','navigation_changed'].includes(e.message))throw e;if(e.shown||!documentReplaced(e))return;continue;}
   const code=page.raw?.error;if(code&&(!stopOn||stopOn.includes(code)))throw Object.assign(Error('bank_stop'),{code});return;
  }};
+ // The look takes a while and the tab can move during it, so its address is read afterwards.
+ const lookThenUrl=async opts=>{await lookBeforeMoving(opts);const {url}=await chrome.tabs.get(ctx.tabId);if(!guidedPage(ctx.bank,url))throw Error('navigation_changed');return url;};
  // Lists or selects cards. A page replaced meanwhile is opened again at the overview, within the same bounds as a re-read.
  const navigate=async args=>{for(let attempt=0;;attempt++){
   try{return await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:navigator,args:[...args,ctx.cards,PROVIDERS[ctx.bank].page||null]});}catch(e){if(!documentReplaced(e))throw e;if(attempt>=MAX_REREADS||rereads>=MAX_RUN_REREADS)throw Error('document_changed');}
@@ -85,7 +88,7 @@ export async function enrichBank(ctx,io){
    if(tabUrl!==overviewUrl&&!(ctx.bank.startsWith('Amex ')&&/^\/dashboard\/?$/.test(new URL(tabUrl).pathname)))await io.navigate(overviewUrl);
    const tail=switchTails.shift();cardOrdinal++;let selected;try{selected=await navigate(['select',tail]);}catch(e){if(e.message!=='document_changed')throw e;selected=[{result:{error:'document_changed'}}];}let selection=selected[0]?.result;
    if(typeof selection?.arriving==='string'&&guidedPage(ctx.bank,selection.arriving)){await io.arrive(selection.arriving);selection=[tail];}else if(typeof selection?.href==='string'&&guidedPage(ctx.bank,selection.href)){await io.navigate(selection.href);selection=[tail];}
-   if(!Array.isArray(selection)||!selection.includes(tail)){const code=selection?.error==='document_changed'?'document_changed':ctx.bank==='Chase'&&['chase_account_button_timeout','chase_detail_timeout','chase_navigation_changed'].includes(selection?.error)?selection.error:'card_not_identified';failCard(ctx.cards.filter(c=>c.tail===tail).map(c=>c.id),code,ctx.bank==='Chase'&&!chaseReadingDetails?'offer':'card');tabUrl=(await chrome.tabs.get(ctx.tabId)).url;if(!guidedPage(ctx.bank,tabUrl))throw Error('navigation_changed');await lookBeforeMoving({stopOn:SIGN_IN});continue;}
+   if(!Array.isArray(selection)||!selection.includes(tail)){const code=selection?.error==='document_changed'?'document_changed':ctx.bank==='Chase'&&['chase_account_button_timeout','chase_detail_timeout','chase_navigation_changed'].includes(selection?.error)?selection.error:'card_not_identified';failCard(ctx.cards.filter(c=>c.tail===tail).map(c=>c.id),code,ctx.bank==='Chase'&&!chaseReadingDetails?'offer':'card');tabUrl=await lookThenUrl(code==='document_changed'?{tries:2}:{tries:2,stopOn:SIGN_IN});continue;}
    currentIds=ctx.cards.filter(c=>c.tail===tail).map(c=>c.id);queue.clear();seen.clear();perCardPages=0;savedOffersRead=false;moreDetailsRead=false;chaseOffersRead=false;chaseBenefitsRead=false;return true;
   }
   return false;};
@@ -127,10 +130,9 @@ export async function enrichBank(ctx,io){
    let captured;try{captured=await captureSettled();}catch(e){
     if(e.message!=='document_changed')throw e;
     // This page never held still. It is recorded for its card, and the remaining cards are still read (#1617).
-    const current=await chrome.tabs.get(ctx.tabId);if(!guidedPage(ctx.bank,current.url))throw Error('navigation_changed');
-    if(!e.shown)await lookBeforeMoving();
-    const known=currentIds.length===1;if(known)failCard(currentIds,'document_changed',pageKind(captureFrom));await listCards(current.url);
-    if(n<39&&await nextCard(current.url))continue;
+    const now=await lookThenUrl({tries:e.shown?0:1});
+    const known=currentIds.length===1;if(known)failCard(currentIds,'document_changed',pageKind(captureFrom));await listCards(now);
+    if(n<39&&await nextCard(now))continue;
     if(!known)error='document_changed';break;
    }
    const {tab,raw,documentId}=captured;
@@ -161,7 +163,7 @@ export async function enrichBank(ctx,io){
    if(perCardPages>=6)next=null;
    if(!next){if(n===39||!await nextCard(tab.url))break;continue;}
    if(n===39)break;
-   await check();queue.delete(next.href);stage='navigate';try{await io.navigate(next.href);}catch(e){if(e.message!=='navigation_timeout')throw e;if(pageKind(next.href)!=='offer')error='navigation_timeout';const current=await chrome.tabs.get(ctx.tabId);if(!guidedPage(ctx.bank,current.url))throw Error('navigation_changed');await lookBeforeMoving({stopOn:SIGN_IN});if(await advanceCard(current.url))continue;break;}await check();
+   await check();queue.delete(next.href);stage='navigate';try{await io.navigate(next.href);}catch(e){if(e.message!=='navigation_timeout')throw e;if(pageKind(next.href)!=='offer')error='navigation_timeout';if(await advanceCard(await lookThenUrl({stopOn:SIGN_IN})))continue;break;}await check();
   }
  }catch(e){error=e.message==='bank_stop'?e.code:['cancelled','navigation_changed','document_changed','navigation_timeout'].includes(e.message)?e.message:(e.name==='TimeoutError'?'parser_timeout':stage==='capture'?'page_read_failed':'parser_unavailable');}
  const failed=failures(rawSummary('not_found'));if(!error&&failed.length)error=failed[0].error;

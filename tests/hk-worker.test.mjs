@@ -40,5 +40,5 @@ test('HK worker persists explicit no-payment and yearless due on separate cards;
  assert.ok(data.cards.every(c=>Object.values(c.fieldDates).every(d=>Number.isFinite(Date.parse(d)))));
  const [noPayment,yearless]=state.run.jobs[0].sections.card.coverage;
  assert.ok(!noPayment.missing.includes('minimum')&&!noPayment.missing.includes('due'));assert.deepEqual(noPayment.notApplicable,['minimum','due']);assert.equal(noPayment.reason,'暫時毋須付款');
- assert.ok(!yearless.missing.includes('due')&&!yearless.missing.includes('minimum'));assert.equal(yearless.notApplicable,undefined);assert.equal(state.run.jobs[0].status,'partial');
+ assert.deepEqual(yearless.missing,['statement']);assert.equal(yearless.notApplicable,undefined);assert.equal(state.run.jobs[0].status,'partial');
 });

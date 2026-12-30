@@ -28,9 +28,10 @@ function amex(onCard=()=>{},{list=cards,onOffers=null,onScript=()=>{}}={}){
  globalThis.chrome={storage:{local:{get:async()=>({[PARSER_SETTINGS]:{scope:'mvp'}}),set:async()=>{}}},tabs:{get:async()=>({id:2,url,status:'complete'})},scripting:{executeScript:async o=>{
   if(o.files)return [{documentId:'injected'}];
   if(o.target.documentIds)return [{documentId:o.target.documentIds[0],result:true}];
-  if(o.func.name==='amexCards'){const key=o.args[0]+(o.args[1]||'');scripts[key]=(scripts[key]||0)+1;const e=onScript(o.args[0],o.args[1],scripts[key],{move:to=>{url=to;}});if(e)throw e;if(o.args[0]==='list')return [{result:list.map(c=>c.tail)}];if(o.args[0]==='select'){if(url.includes('/login'))return [{result:[]}];url=DASHBOARD;card=list.find(c=>c.tail===o.args[1]);return [{result:[o.args[1]]}];}return [{result:[]}];}
+  if(o.func.name==='amexCards'){const key=o.args[0]+(o.args[1]||'');scripts[key]=(scripts[key]||0)+1;const e=onScript(o.args[0],o.args[1],scripts[key],{move:to=>{url=to;}});if(e==='not found')return [{result:[]}];if(e)throw e;if(o.args[0]==='list')return [{result:list.map(c=>c.tail)}];if(o.args[0]==='select'){if(url.includes('/login'))return [{result:[]}];url=DASHBOARD;card=list.find(c=>c.tail===o.args[1]);return [{result:[o.args[1]]}];}return [{result:[]}];}
   const page=(aliases,observations,extra={})=>[{documentId:'doc',result:{pageHref:url,aliases,blocks:observations.length?observations.map((x,i)=>({id:'B'+(i+1),text:x.evidence})):[{id:'B1',text:'Overview'}],observations,links:[],capturedAt:'2030-01-01T00:00:00Z',...extra}}];
   if(o.func.name==='amexSavedOffers')return [{result:false}];
+  if(url.includes('error-page'))throw Error('Frame with ID 0 is showing error page');if(url.includes('no-answer'))return [{documentId:'doc',result:null}];
   if(url.includes('/login')||url.includes('refused'))return [{documentId:'doc',result:{error:url.includes('/login')?'needs_login':'card_not_identified'}}];
   if(!card)return page([],[]);
   if(url.includes('/offers')){offers[card.id]=(offers[card.id]||0)+1;const what=onOffers(card.id,offers[card.id]);return typeof what==='string'?[{documentId:'doc',result:{error:what}}]:page([{id:'C1',cardId:card.id,currency:'USD'}],bill().slice(0,1));}
@@ -173,16 +174,17 @@ test('a page replaced while the next card is being chosen does not end the run',
 });
 
 // Chase reads every card's details, then opens every card again for its offers.
-async function chase(onPage){
- const base='https://secure.chase.com/web/auth/dashboard#/dashboard/',list=['1111','2222','3333'].map((tail,i)=>({id:'chase-'+'abc'[i],bank:'Chase',tail,currency:'USD'}));let url=base+'overview',card=null;const seen={};
+async function chase(onPage,{late=null}={}){
+ const base='https://secure.chase.com/web/auth/dashboard#/dashboard/',list=['1111','2222','3333'].map((tail,i)=>({id:'chase-'+'abc'[i],bank:'Chase',tail,currency:'USD'}));let url=base+'overview',card=null,landing=false;const seen={};
  globalThis.chrome={storage:{local:{get:async()=>({[PARSER_SETTINGS]:{scope:'mvp'}}),set:async()=>{}}},tabs:{get:async()=>({id:2,url})},scripting:{executeScript:async o=>{
   if(o.files||o.target.documentIds)return [{documentId:o.target.documentIds?.[0]||'doc',result:true}];
-  if(o.func.name==='chaseCards'){if(o.args[0]==='list')return [{result:list.map(c=>c.tail)}];if(o.args[0]==='select'){card=list.find(c=>c.tail===o.args[1]);url=base+'summary/x/CARD/BAC';return [{result:[o.args[1]]}];}return [{result:[]}];}
+  if(o.func.name==='chaseCards'){if(o.args[0]==='list')return [{result:list.map(c=>c.tail)}];if(o.args[0]==='select'){if(url!==base+'overview')return [{result:{error:'chase_account_button_timeout'}}];card=list.find(c=>c.tail===o.args[1]);if(card.id===late){landing=true;return [{result:{error:'chase_detail_timeout'}}];}url=base+'summary/x/CARD/BAC';return [{result:[o.args[1]]}];}return [{result:[]}];}
   if(o.func.name==='chaseOpenSection'){url=base+'merchantOffers/offer-hub';return [{result:true}];}
   const overview=url.endsWith('/overview'),kind=url.includes('merchantOffers')?'offers':'details';
   if(!overview){const key=card.id+' '+kind;seen[key]=(seen[key]||0)+1;const error=onPage(card.id,kind,seen[key]);if(error)return [{documentId:'doc',result:{error}}];}
+  const pageHref=url;if(landing){landing=false;url=base+'summary/x/CARD/BAC';}
   const observations=overview||kind==='offers'?[]:bill();
-  return [{documentId:'doc',result:{pageHref:url,aliases:overview?[]:[{id:'C1',cardId:card.id,currency:'USD'}],observations,blocks:observations.length?observations.map((x,i)=>({id:'B'+(i+1),text:x.evidence})):[{id:'B1',text:'Page'}],links:[],capturedAt:'2030-01-01T00:00:00Z'}}];
+  return [{documentId:'doc',result:{pageHref,aliases:overview?[]:[{id:'C1',cardId:card.id,currency:'USD'}],observations,blocks:observations.length?observations.map((x,i)=>({id:'B'+(i+1),text:x.evidence})):[{id:'B1',text:'Page'}],links:[],capturedAt:'2030-01-01T00:00:00Z'}}];
  }}};
  return {seen,r:await enrichBank({bank:'Chase',cards:list,tabId:2},{current:async()=>true,pause:async()=>{},progress:async()=>{},checkpoint:async()=>{},navigate:async href=>{url=href;}})};
 }
@@ -220,4 +222,21 @@ test('a card that cannot be chosen because the bank signed out stops the run',as
  assert.equal(r.error,'needs_login');assert.equal(f.scripts['select33333'],undefined);assert.deepEqual(f.navigated,[]);
  f=amex(()=>{},{onScript:(action,tail,nth,io)=>{if(action!=='select'||tail!=='22222')return null;if(nth===1+MAX_REREADS)io.move(login);return gone();}});r=await f.run();
  assert.equal(r.error,'needs_login');assert.equal(f.scripts['select33333'],undefined);assert.ok(!f.navigated.slice(MAX_REREADS).length,'nothing is opened over the sign-in page');
+});
+
+test('a card that cannot be chosen on a page that cannot be read is recorded, and the other cards are read',async()=>{
+ for(const what of ['error-page','no-answer']){
+  const f=amex(()=>{},{onScript:(action,tail,nth,io)=>{if(action==='select'&&tail==='22222'){io.move(DASHBOARD+'?'+what);return 'not found';}}}),r=await f.run();
+  assert.deepEqual(r.cardErrors,[{cardIds:['card-b'],error:'card_not_identified'}],what);assert.deepEqual(complete(r),['card-a','card-c','card-d','card-e']);
+ }
+});
+
+test('a refusal on the last attempt to choose a card ends the run too',async()=>{
+ const f=amex(()=>{},{onScript:(action,tail,nth,io)=>{if(action!=='select'||tail!=='22222')return null;if(nth===1+MAX_REREADS)io.move(DASHBOARD+'?refused');return Error('Frame with ID 0 was removed.');}}),r=await f.run();
+ assert.equal(r.error,'card_not_identified');assert.equal(f.scripts['select33333'],undefined);assert.equal(f.scripts['select22222'],1+MAX_REREADS);
+});
+
+test('Chase: a click that lands late moves the tab, and the next card is still chosen from the overview',async()=>{
+ const {r}=await chase(()=>null,{late:'chase-b'});
+ assert.deepEqual(r.cardErrors,[{cardIds:['chase-b'],error:'chase_detail_timeout'}]);assert.deepEqual(complete(r),['chase-a','chase-c']);
 });
