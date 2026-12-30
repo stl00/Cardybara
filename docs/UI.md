@@ -28,12 +28,13 @@ A change to the logo, the colours or the name goes through every surface below, 
 
 | Surface | Where | Goes live |
 | --- | --- | --- |
-| Wallet and its icons | `src/`, `public/`, `web/`, `index.html` | by itself from `main` |
+| Wallet and its icons | `src/`, `public/`, `web/`, `index.html`, `scripts/web-build.mjs` (manifest, browser colour) | by itself from `main` |
 | Pages the gateway serves: Plaid Link, agent consent | `gateway/src/plaidPage.js`, `gateway/src/oauth.js` | only with a gateway deploy (`docs/GATEWAY.md`) |
+| Emails and notifications (the name, the icon) | `gateway/src/accounts.js`, `gateway/src/push.js` | only with a gateway deploy |
 | Connector: popup, bank guide, icons | `extension-next/` | with a connector release |
 | Product site and share images | `site/` | by hand, with the owner's go-ahead |
 
-The logo and the colours of the Plaid page are compared with the wallet's, and the old blue may stay only in files named in `tests/theme-contrast.test.mjs`. **(tested)** Merged is not live: open the live page before calling it done.
+The logo and the colours of the Plaid page are compared with the wallet's, and in the code of these surfaces the old blue may stay only in the logo and in files named in `tests/theme-contrast.test.mjs`. **(tested)** The test does not read `public/`, and a name or a sentence is not tested at all. Merged is not live: open the live page before calling it done.
 
 ## Shapes and space
 - Use the 4 px grid: 4, 8, 12, 16, 24.

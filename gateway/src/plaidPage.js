@@ -146,7 +146,8 @@ button.addEventListener('click',()=>{if(handler)handler.open();});
 start();
 })();`;
 
-// Capybara brown, as the wallet shows it: the values antd makes from src/theme.js. A test compares them (theme-contrast).
+// Capybara brown, as the wallet shows it: the values antd makes from src/theme.js. tests/theme-contrast.test.mjs compares
+// the surfaces, the main colour and the error background, and checks that all text is readable.
 const STYLE=`:root{color-scheme:light dark;--bg:#f8f4ee;--fg:#1e1610;--muted:#73675c;--line:#ebe3d9;--accent:#6b4529;--accent-hover:#785a41;--on-accent:#fff;--tint:#f3e7da;
  --ok:#237804;--ok-bg:#f0faeb;--ok-line:#b7eb8f;--err:#c2261c;--err-bg:#fdecea;--err-line:#f3b8b2;--info-bg:#f5eee6;--card:#fff;--shadow:0 1px 2px rgba(30,22,16,.04),0 8px 24px rgba(30,22,16,.08)}
 @media (prefers-color-scheme:dark){:root{--bg:#161310;--fg:#fff8f0;--muted:#b2a79c;--line:#352d27;--card:#211c18;--tint:#392b20;--accent:#bb9472;--accent-hover:#d1b89f;--on-accent:#2a1a0d;
