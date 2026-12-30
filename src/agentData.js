@@ -80,7 +80,7 @@ const validDay=v=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return
 // A bank job's reading phase is limited to this (see Engine.progress), so a reading this close to
 // the statement almost always came from the same run, and a positive one contradicts it. A real
 // payment inside this window hides the statement until the next refresh, which fails safe.
-const SAME_RUN_MS=600000;
+export const SAME_RUN_MS=600000;
 export function latestNoPayment(card){
  const at=Date.parse(card.fieldDates?.paymentStatus);
  return NO_PAYMENT.test(card.paymentStatus||'')&&Number.isFinite(at)&&['minimum','due','duePartial'].every(k=>{
