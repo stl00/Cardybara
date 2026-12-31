@@ -84,8 +84,8 @@ export async function runAgentTurn({history,question,context,request,memory={},o
      // Credit facts are already computed, so code can state them plainly rather than refuse the question.
      const choice=evidence.findLast(x=>x?.tool==='choose_card'&&x.choice);
      const plans=[...planResults(evidence),...ledgerResults(evidence)];
-     // Only when the benefit search was all the turn needed: beside a fee, points or coverage lookup the list would not answer the question.
-     const benefits=plans.length||choice||tools.some(name=>!['list_cards','find_benefits'].includes(name))?null:renderBenefitAnswer(evidence,question);
+     // Only when the benefit search was all the turn needed: beside a fee, points or coverage lookup, run or refused, the list would not answer the question.
+     const benefits=plans.length||choice||[...tools,...trace.flatMap(t=>t.type==='refused'&&t.tool?[t.tool]:[])].some(name=>!['list_cards','find_benefits'].includes(name))?null:renderBenefitAnswer(evidence,question);
      if(!plans.length&&!choice&&!benefits)throw Object.assign(Error('answer_not_grounded'),{codes:grade.issues.map(i=>i.code)});
      // Say so when the turn asked for more than these lookups can answer.
      const onlyTool=choice?'choose_card':'query_credits',partial=tools.some(name=>name!==onlyTool)||evidence.some(x=>x?.needsDates);

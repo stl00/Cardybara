@@ -1,5 +1,7 @@
 // The hosted agent route `/v1/chat` (stl00/Cardybara#210) on in-memory bindings with a scripted streaming provider,
 // driven by the extension's own client (src/cloudChat.js). Synthetic wallet and synthetic keys only.
+import {readStream} from '../gateway/src/agent.js';
+import {acceptReply} from '../src/chatProtocol.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -281,4 +283,8 @@ test('nine or more calls, or arguments past the limit, are corrected too, not re
   const r=await runCloudTurn({question:'我有哪些卡？',context,post:g.post});await settle();
   assert.match(r.answer,/^你持有 /);assert.deepEqual(r.tools,['list_cards']);assert.equal(field(points.at(-1),'tool_refusals'),name);
  }
+ // A provider that skips numbers: nothing of the message runs, rather than the first call alone.
+ const delta=(...calls)=>new Response('data: '+JSON.stringify({choices:[{delta:{tool_calls:calls.map(([index,name])=>({index,id:'c'+index,function:{name,arguments:'{}'}}))},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}});
+ const {message}=await readStream(delta([0,'list_cards'],[9,'list_cards']),{max_tokens:1000},()=>{});
+ assert.throws(()=>acceptReply(message,{messages:[],final:false},'tool_calls'),e=>e.refusal?.rule==='unknown-tool');
 });

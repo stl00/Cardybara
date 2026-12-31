@@ -120,8 +120,9 @@ export async function readStream(response,forwarded,onText){
   if(typeof delta.content==='string'&&delta.content){content+=delta.content;if(content.length>20000)throw Error('too_large');await onText(delta.content);}
   for(const part of Array.isArray(delta.tool_calls)?delta.tool_calls:[]){
    const i=part?.index;if(!Number.isInteger(i)||i<0)throw Error('bad_tool_delta');
-   // Past what is kept: acceptReply refuses more than four calls anyway, and the model may then correct it (#1642). `limit` still bounds the stream.
-   if(i>7)continue;
+   // Calls past the eighth are not kept. A placeholder no tool is named after stands for them, so the whole message is refused and
+   // the model may correct it (#1642), never run in part. `limit` still bounds the stream.
+   if(i>7){calls[8]||={id:'not-kept',type:'function',function:{name:'not_kept',arguments:'{}'}};continue;}
    const call=calls[i]||={id:'',type:'function',function:{name:'',arguments:''}};
    // id and name come once (DeepSeek, OpenAI); a provider that repeats them in every chunk must not double them.
    if(typeof part.id==='string'&&part.id&&part.id!==call.id)call.id+=call.id?'':part.id;
