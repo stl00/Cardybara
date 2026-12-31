@@ -14,12 +14,13 @@ export const ALSO_NOT_A_CARD=new Set(['world of hyatt','ihg one rewards','air ca
  'united club','united business','discover it','choice privileges','hawaiian airlines','holland america','princess cruises','miles & more','one key','air france klm',
  'carnival rewards','priceline rewards','emirates skywards rewards','emirates premium','wyndham rewards','barnes & noble','amazon prime rewards',
  'travel rewards','premium rewards','venture rewards','business essentials','premier credit','secured card','corporate card','business card','capital vacations','blue cash','gold rewards','preferred rewards gold']);
+const BARE_TIER=/^(?:(?:platinum|gold|blue|business) card|(?:the )?green card)$/i;
 /**
  * Whether a name says one product by itself in running text. A lone English word ("Gold", "Platinum") names a tier or an
  * everyday thing, so it is never linked; a short code in capitals ("CSR") is. "American Express Card" names only the issuer.
  */
 function distinct(name){
- if(ALSO_NOT_A_CARD.has(key(name))||/^(?:(?:platinum|gold|blue|business) card|(?:the )?green card)$/i.test(name)||(genericCardName({name})&&!name.includes('+'))||/^美[国國][运運]通(?:信用)?卡$/.test(name))return false;
+ if(ALSO_NOT_A_CARD.has(key(name))||BARE_TIER.test(name)||(genericCardName({name})&&!name.includes('+'))||/^美[国國][运運]通(?:信用)?卡$/.test(name))return false;
  if(CJK.test(name))return name.replace(/\s/g,'').length>=4;
  return /^[A-Z]{3,5}$/.test(name)||name.length>=6&&name.split(' ').length>=2;
 }
@@ -40,7 +41,8 @@ const productForms=p=>{const names=[p.name,...p.aliases];return forms([...names,
 // beyond everyday ones. "Travel Card", "日常消费" and "Ultimate Rewards" are ordinary words of an answer.
 const SAYS_CARD=/card|visa|mastercard|卡|amex|american express|chase|citi|hsbc|bank|capital one|discover|barclays|bilt|运通|運通|汇丰|滙豐|匯豐|渣打|花旗|中银|中銀|恒生|恆生/i;
 const EVERYDAY=/\b(?:my|the|new|old|main|daily|everyday|travel|business|personal|food|dining|gas|grocery|cash|back|rewards?|points?|credit|debit|charge|card|visa|mastercard|signature|platinum|gold|green|blue)\b|我的|日常|消费|消費|旅行|旅游|旅遊|商务|商務|吃饭|吃飯|餐饮|餐飲|返现|返現|积分|積分|信用卡|借记卡|白金|金卡|主卡|副卡|[新旧舊主副的卡]/giu;
-const ownName=name=>SAYS_CARD.test(name)&&clean(name).replace(EVERYDAY,'').replace(/[^\p{L}\p{N}]/gu,'').length>=2;
+const ISSUERS=/\b(?:amex|american express|chase|citi(?:bank)?|hsbc|bank of america|capital one|discover|barclays|membership|ultimate|thankyou)\b/gi;
+const ownName=name=>SAYS_CARD.test(name)&&clean(name).replace(ISSUERS,'').replace(EVERYDAY,'').replace(/[^\p{L}\p{N}]/gu,'').length>=2;
 let catalogue;
 const catalogueForms=()=>catalogue??=cardProducts.map(p=>({id:p.id,names:productForms(p)}));
 
@@ -48,8 +50,8 @@ const catalogueForms=()=>catalogue??=cardProducts.map(p=>({id:p.id,names:product
 const REGIONS={US:/^(?:(?:Amex|American Express)\s+)?(?:(?:USA?|U\.S\.)(?![A-Za-z0-9$])|美国|美國|美卡|美版)/i,HK:/^(?:(?:Amex|American Express)\s+)?(?:(?:HK|Hong Kong)(?![A-Za-z0-9$])|香港|港版|港卡)/i,CA:/^(?:(?:Amex|American Express)\s+)?(?:(?:CA|Canada)(?![A-Za-z0-9$])|加拿大)/i,UK:/^(?:(?:Amex|American Express)\s+)?(?:(?:UK|U\.K\.)(?![A-Za-z0-9$])|英国|英國)/i};
 // Words that turn the name beside them into another product: "Chase Sapphire Reserve for Business", "Delta Amex Gold". In
 // capitals, or with "card" after them, so "for business meals" does not; 商务舱 is a cabin.
-const ANOTHER=/^[®™℠]*\s*[（(]?\s*(?:(?:(?:for )?(?:Business|Students?|Corporate|Secured)|for (?:Good Credit|(?:Charles )?Schwab|Morgan Stanley))(?![A-Za-z])|(?:for )?(?:business|student|corporate|secured) (?:credit )?card|(?:商业|商業|商务|商務|企业|企業|公司|学生|學生)(?![舱艙]))/;
-const COBRAND=/(?:Delta|Hilton|Marriott|Business|Corporate|Schwab|Morgan Stanley)[®™℠]*\s+$/;
+const ANOTHER=/^[®™℠]*\s*[（(]?\s*(?:(?:(?:for )?(?:Business(?! class)|Students?|Corporate|Secured)|for (?:Good Credit|(?:Charles )?Schwab|Morgan Stanley))(?![A-Za-z])|(?:for )?(?:business|student|corporate|secured) (?:credit )?card|(?:商业|商業|商务|商務|企业|企業|公司|学生|學生)(?:信用卡|卡|版|\s*[）)]))/;
+const COBRAND=/(?:Citi|Chase|Capital One|Wells Fargo|Delta|Hilton|Marriott|Business|Corporate|Schwab|Morgan Stanley)[®™℠]*\s+$/;
 /**
  * Whether what follows a name in a still-growing text is enough to know the name is over: "Sapphire Reserve for" may become
  * "… for Business", and "(" may open a market. Punctuation ends a name at once.
@@ -63,18 +65,20 @@ const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
  */
 export function cardMentionIndex(cards=[]){
  if(!cards.length)return null;
- const held=new Map(),all=new Set(),small=new Set(),add=(name,card)=>{const k=key(name);all.add(k);if(/^[a-z]/.test(name))small.add(k);if(!held.has(k))held.set(k,new Map());held.get(k).set(card.id,card);};
+ const held=new Map(),all=new Set(),exact=new Map(),add=(name,card)=>{const k=key(name);all.add(k);if(/^[a-z]/.test(name)||BARE_TIER.test(name))exact.set(k,clean(name));if(!held.has(k))held.set(k,new Map());held.get(k).set(card.id,card);};
  for(const {names} of catalogueForms())for(const name of names)all.add(key(name));
  for(const card of cards){
   const product=matchCardProduct(card).product;
   for(const name of forms(genericCardName(card)?[]:[card.name,card.pageName].filter(n=>n&&ownName(n))))add(name,card);
+  // The wallet itself calls the card "Green Card": the answer will too, so its own name counts, written exactly so.
+  if(product&&BARE_TIER.test(clean(card.name)))add(card.name,card);
   if(product)for(const name of catalogueForms().find(p=>p.id===product.id).names)add(name,card);
  }
  // One pattern per first two characters: a single pattern of some 2,000 names took 0.4 s on a long answer, on every streamed piece.
  const starts=new Map();
  for(const name of [...all].sort((a,b)=>b.length-a.length)){const at=name.slice(0,2);if(!starts.has(at))starts.set(at,[]);starts.get(at).push(escape(name).replace(/ /g,'[®™℠]*\\s+'));}
  for(const [at,names] of starts)starts.set(at,new RegExp(`(?:${names.join('|')})(?![A-Za-z0-9])[®™℠]*`,'iuy'));
- return {held,starts,small};
+ return {held,starts,exact};
 }
 /** Every catalogue or held name in the text, longest first, never starting inside a word. */
 function* namesIn(text,{starts}){
@@ -99,7 +103,7 @@ export function splitCardMentions(text,index,{growing=false}={}){
  for(const m of namesIn(text,index)){
   const name=clean(m[0]),end=m.index+m[0].length;let cards=[...(index.held.get(key(name))?.values()||[])];
   // The pattern ignores case, but a product's name is written with a capital ("discover it" is not one) and a code all in them.
-  if(!cards.length||/^(?:the )?[a-z]/.test(name)&&!index.small.has(key(name))&&!/^the [A-Z]/.test(name)||(/^[a-z]{3,5}$/i.test(name)&&name!==name.toUpperCase()))continue;
+  if(!cards.length||(index.exact.has(key(name))?index.exact.get(key(name))!==name:/^[a-z]/.test(name)&&!/^the [A-Z]/.test(name))||(/^[a-z]{3,5}$/i.test(name)&&name!==name.toUpperCase()))continue;
   if(ANOTHER.test(text.slice(end,end+40))||COBRAND.test(text.slice(Math.max(0,m.index-20),m.index))||growing&&!settled(text.slice(end)))continue;
   // "The Platinum Card (HK)": a market said right after the name decides, and one the user holds no such card in means none.
   const after=text.slice(end).match(/^\s*[（(]\s*([^）)]{2,20})/)?.[1];

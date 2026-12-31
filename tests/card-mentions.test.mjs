@@ -35,7 +35,7 @@ test('a longer product that is not held is not the held card inside it',()=>{
 
 test('"for business meals" after a name does not make it a business card',()=>{
  assert.deepEqual(found('Use Chase Sapphire Reserve for business meals',[RESERVE]),[['Chase Sapphire Reserve','csr']]);
- assert.equal(found('用 Sapphire Reserve 商务舱机票 3x',[RESERVE]).length,1);
+ for(const text of ['用 Sapphire Reserve 商务舱机票','Sapphire Reserve 商务出差很合适','Sapphire Reserve 公司报销','Sapphire Reserve Business class'])assert.equal(found(text,[RESERVE]).length,1,text);
 });
 
 test('one name for several held cards carries them all; a market in brackets picks one',()=>{
@@ -66,8 +66,11 @@ test('a wallet with no cards, or a card with no name of its own, links nothing',
  assert.deepEqual(splitCardMentions('Amex Gold',null),['Amex Gold']);
  assert.deepEqual(found('a credit card, CREDIT CARD',[card('x','Chase','US','CREDIT CARD')]),[]);
  for(const name of ['Synthetic Travel Card','小明的渣打卡'])assert.deepEqual(found(name+' here',[card('own','Chase','US',name)]),[[name,'own']],'a name the user gave');
- for(const name of ['日常消费','Ultimate Rewards®','Travel Card','我的信用卡'])assert.deepEqual(found('Points post to '+name+' monthly',[card('own','Chase','US',name)]),[],name+' is ordinary words');
+ for(const name of ['日常消费','Ultimate Rewards®','Chase Ultimate Rewards','Amex Membership Rewards','Chase Travel','Travel Card','我的信用卡'])assert.deepEqual(found('Points post to '+name+' monthly',[card('own','Chase','US',name)]),[],name+' is ordinary words');
  assert.deepEqual(found('Use easy Credit Card.',[card('easy','HSBC HK','HK','easy Credit Card')]),[['easy Credit Card','easy']],'a product written in small letters');
+ assert.deepEqual(found('It is an easy credit card to get',[card('easy','HSBC HK','HK','easy Credit Card')]),[]);
+ const shown=card('green','Amex US','US','Green Card');
+ assert.deepEqual(found('Your Green Card earns 3x; a green card or Citi Green Card does not',[shown]),[['Green Card','green']],'the name the wallet shows');
 });
 
 const text=value=>({type:'text',value}),el=(tagName,...children)=>({type:'element',tagName,properties:{},children});
