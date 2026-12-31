@@ -21,6 +21,23 @@ test('a held card is found by its catalogue name, aliases and short name, and th
  assert.equal(found(text,[RESERVE,GOLD]).length,2);
 });
 
+test('the issuer before a card\'s name, and a name the user typed, do not stop the link',()=>{
+ for(const [bank,name,text] of [['Chase','United Explorer Card','Chase United Explorer'],['Chase','Chase Sapphire Reserve','Chase CSR'],['Chase','Ink Business Preferred','Chase Ink Business Preferred']])
+  assert.equal(found(`Use ${text} here`,[card('own',bank,'US',name)]).length,1,text);
+ for(const name of ['Amex Platinum','Amex Gold','American Express Platinum','Amex Platinum Card','Amex 金卡'])assert.deepEqual(found(`Use ${name} here`,[card('own','Amex US','US',name)]),[[name,'own']],name);
+ for(const text of ['Chase Sapphire Reserve','chase sapphire reserve'])assert.deepEqual(found(`Use ${text} here`,[card('own','Chase','US','chase sapphire reserve')]),[[text,'own']],text);
+});
+
+/** Every "issuer + name" form of every product from an issuer that is also a word before other cards' names. */
+test('no catalogue card is lost when its issuer is written before its name',()=>{
+ const lost=[];
+ for(const p of cardProducts.filter(p=>/^(?:Citi|Chase|Capital One|Wells Fargo)/.test(p.bank))){
+  const own=[card(p.id,p.bank,p.region,p.name)],issuer=/^(?:Citi|Chase|Capital One|Wells Fargo)/.exec(p.bank)[0];
+  for(const name of [p.name,...p.aliases])if(!name.startsWith(issuer)&&found(`Use ${name} here`,own).length&&!found(`Use ${issuer} ${name} here`,own).length)lost.push(`${issuer} ${name}`);
+ }
+ assert.deepEqual(lost,[]);
+});
+
 test('a tier, an issuer or an everyday phrase alone is never a card',()=>{
  const cards=[GOLD,PLAT_US,PLAT_HK,card('it','Discover','US','Discover it Cash Back'),RESERVE,card('hkcard','Amex HK','HK','American Express Card'),card('green','Amex US','US','American Express Green Card')];
  for(const text of ['Gold earns 4x and Platinum 1x','白金卡和金卡','a gold card','the Platinum Card tier'.replace('Platinum Card','platinum'),'any American Express card','美国运通卡','you can discover it in the app','csr','Citigold','non-Amex Gold status','Discover it in the app','Citi Platinum Card','You need a Green Card to apply'])
@@ -35,6 +52,7 @@ test('a longer product that is not held is not the held card inside it',()=>{
 
 test('"for business meals" after a name does not make it a business card',()=>{
  assert.deepEqual(found('Use Chase Sapphire Reserve for business meals',[RESERVE]),[['Chase Sapphire Reserve','csr']]);
+ assert.deepEqual(found('Use Sapphire Reserve for business meals',[RESERVE]),[['Sapphire Reserve','csr']]);
  for(const text of ['用 Sapphire Reserve 商务舱机票','Sapphire Reserve 商务出差很合适','Sapphire Reserve 公司报销','Sapphire Reserve Business class'])assert.equal(found(text,[RESERVE]).length,1,text);
 });
 
