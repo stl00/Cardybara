@@ -154,7 +154,7 @@ export const RUNNING=/^Running version: \S+ \((?:commit ([0-9a-f]{7,40})(?:-dirt
 // and holds this list equal to its inputs, so a UI-only change never counts and a new shared module cannot be missed.
 export const GATEWAY_DIR='gateway/';
 export const GATEWAY_FILES=[
- 'extension-next/bank-adapters.js','extension-next/build-scope.js','extension-next/health-core.js','extension-next/providers.js','extension-next/recipe-core.js',
+ 'extension-next/bank-adapters.js','extension-next/build-scope.js','extension-next/completeness.js','extension-next/health-core.js','extension-next/providers.js','extension-next/recipe-core.js',
  'extension-next/recipes-packaged.js',
  'src/actionClaims.js','src/agentContext.js','src/agentSession.js','src/answerGrounding.js',
  'src/benefitAnswerJudge.js','src/benefitCatalogue.js','src/benefitRules.js','src/benefitSearch.js','src/benefitVocabulary.js','src/biltHousing.js',
@@ -171,8 +171,8 @@ export const GATEWAY_FILES=[
  'src/i18n/knowledge-rules.json','src/i18n/knowledge.json','src/i18n/onboarding.json','src/i18n/payments.json',
  'src/i18n/plaid.json','src/i18n/purchase.json','src/i18n/rewards.json','src/i18n/web.json','src/knowledge.js',
  'src/manualBanks.js','src/namedProduct.js','src/personalBenefits.js','src/planBounds.js','src/pointValues.js','src/pointsPooling.js',
- 'src/productCatalog.js','src/redemptionOptions.js','src/rewardAccounts.js','src/toolOutputs.js','src/toolRegistry.js','src/transferRoutes.js',
- 'src/tripDates.js','src/walletAgent.js','src/walletRegistry.js','src/walletSummary.js',
+ 'src/productCatalog.js','src/redemptionOptions.js','src/rewardAccounts.js','src/sameCard.js','src/toolOutputs.js','src/toolRegistry.js','src/transferRoutes.js',
+ 'src/tripDates.js','src/walletAgent.js','src/walletCheckReport.js','src/walletRegistry.js','src/walletSummary.js',
 ];
 const FILE_SET=new Set(GATEWAY_FILES);
 export const isGatewayFile=f=>typeof f==='string'&&(f.startsWith(GATEWAY_DIR)||FILE_SET.has(f));

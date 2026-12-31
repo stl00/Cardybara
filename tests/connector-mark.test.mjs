@@ -26,16 +26,16 @@ test('status comes from what the PWA already knows: collection, the answer, and 
 
 test('the mark says connected, not connected or older, in all three languages, and is one button', () => {
   const words = {
-    'zh-CN': {connected: '连接器已连接', none: '连接器未连接', older: '连接器版本较旧'},
-    'zh-TW': {connected: '連接器已連接', none: '連接器未連接', older: '連接器版本較舊'},
-    'en-US': {connected: 'Connector connected', none: 'Connector not connected', older: 'Connector is an older version'}
+    'zh-CN': {connected: '插件已连接', none: '插件未连接', older: '插件版本较旧'},
+    'zh-TW': {connected: '插件已連接', none: '插件未連接', older: '插件版本較舊'},
+    'en-US': {connected: 'Extension connected', none: 'Extension not connected', older: 'Extension is an older version'}
   };
   for (const [lang, set] of Object.entries(words)) for (const [status, text] of Object.entries(set)) {
     const out = mark(status, lang);
     assert.match(out, new RegExp(`data-status="${status}"`), lang + ' ' + status);
     assert.ok(out.includes(`>${text}</span>`), `${lang} ${status}: ${out}`);
     assert.equal((out.match(/<button/g) || []).length, 1);
-    assert.doesNotMatch(out, /扩展|擴充|xtension/, 'one word: connector');
+    assert.doesNotMatch(out.replace(/<[^>]*>/g, ' '), /扩展|擴充|onnector/, 'one word: plug-in');
   }
 });
 
@@ -46,16 +46,16 @@ test('capabilities follow the connector state; offers are "not yet" on this buil
 
 test('the Connections page lists what the connector reads, offers as not yet, read-only, one word, in three languages', () => {
   const expect = {
-    'zh-CN': ['连接器能读取', '余额、账单金额、最低还款、还款日', '积分', '卡内优惠列表', '暂未支持'],
-    'zh-TW': ['連接器能讀取', '餘額、帳單金額、最低還款、還款日', '積分', '卡內優惠列表', '暫未支援'],
-    'en-US': ['What the connector reads', 'Balance, statement amount, minimum payment, due date', 'Points', 'Card-linked offers list', 'Not yet']
+    'zh-CN': ['插件能读取', '余额、账单金额、最低还款、还款日', '积分', '卡内优惠列表', '暂未支持'],
+    'zh-TW': ['插件能讀取', '餘額、帳單金額、最低還款、還款日', '積分', '卡內優惠列表', '暫未支援'],
+    'en-US': ['What the extension reads', 'Balance, statement amount, minimum payment, due date', 'Points', 'Card-linked offers list', 'Not yet']
   };
   for (const [lang, parts] of Object.entries(expect)) {
     const out = connections({connected: true, status: 'connected', collectorState: {schema: 2}}, lang);
     for (const p of parts) assert.ok(out.includes(p), `${lang}: ${p}`);
     assert.match(out, /data-read="offers" data-on="no"/, lang);
     assert.match(out, /data-read="statement" data-on="yes"/, lang);
-    assert.doesNotMatch(out, /Chrome 扩展|Chrome 擴充|Chrome extension/, lang + ': no "extension" wording');
+    assert.doesNotMatch(out, /扩展|擴充/, lang + ': one word, 插件');
   }
   // The read-only note sits behind an ⓘ (the density budget allows one paragraph), so check its three languages in the catalog.
   const banks = JSON.parse(readFileSync(new URL('../src/i18n/banks.json', import.meta.url), 'utf8'));
@@ -66,18 +66,18 @@ test('the Connections page lists what the connector reads, offers as not yet, re
   // A connector that reports offers turns the row on, from its state and not from copy.
   assert.match(connections({connected: true, status: 'connected', collectorState: {schema: 2, capabilities: {offers: true}}}, 'en-US'), /data-read="offers" data-on="yes"/);
   // Not connected / older.
-  assert.match(connections({connected: false, status: 'none'}, 'zh-CN'), /连接器还没有连接/);
+  assert.match(connections({connected: false, status: 'none'}, 'zh-CN'), /插件还没有连接/);
   assert.match(connections({connected: true, status: 'older'}, 'en-US'), /older version/);
 });
 
-test('main.jsx user-facing t() keys with 扩展/连接器 wording have en-US and zh-TW entries, and none still say 扩展 (#1225)', () => {
+test('main.jsx user-facing t() keys with 插件 wording have en-US and zh-TW entries, and none still say 扩展 (#1225)', () => {
   const src = readFileSync(new URL('../src/main.jsx', import.meta.url), 'utf8');
   const catalog = {'en-US': {}, 'zh-TW': {}};
   for (const f of ['app', 'banks']) {
     const j = JSON.parse(readFileSync(new URL(`../src/i18n/${f}.json`, import.meta.url), 'utf8'));
     for (const l of Object.keys(catalog)) Object.assign(catalog[l], j[l]);
   }
-  const keys = [...src.matchAll(/\bt\((["'])((?:(?!\1).)*)\1\)/g)].map(m => m[2]).filter(k => /扩展|连接器/.test(k));
+  const keys = [...src.matchAll(/\bt\((["'])((?:(?!\1).)*)\1\)/g)].map(m => m[2]).filter(k => /扩展|插件/.test(k));
   assert.ok(keys.length >= 6, 'the setup dialog and the error messages are covered');
   // the Chrome menu label "加载已解压的扩展程序" is Chrome's own wording, not ours
   for (const k of keys) {

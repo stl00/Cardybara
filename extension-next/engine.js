@@ -1,6 +1,7 @@
 import {mergeRecords} from './agent-core.js';
 import {request,validateRead,runActive,guideOpen} from './protocol.js';
 import {normalizeDiscoveredCards} from './discovery.js';
+import {bankRead} from './completeness.js';
 // All mutations are serialized, persisted before acknowledgement, and generation scoped.
 // Worker restart ends unfinished runs explicitly; it never silently repeats bank actions.
 export const STATE_KEY='cardybara-state-v2';
@@ -54,7 +55,7 @@ export class Engine{
  finish(ctx,raw,enrichment=null){return this.mutate(ctx,(j,s)=>{
   if(j.status!=='capturing'||j.navigation!==ctx.navigation||j.tabId!==ctx.tabId)return;
   if(this.io.now()>j.deadline){j.status='timeout';j.finishedAt=this.io.now();return;}
-  const result=validateRead(raw,j,this.io.now());j.status=result.status;if(enrichment){j.sections=enrichment.sections;j.phase='complete';j.pages=enrichment.pages||0;j.rejected=enrichment.rejected||0;j.rejectReasons=enrichment.rejectReasons||{};if(enrichment.error)j.readError=enrichment.error;else delete j.readError;const failed=(Array.isArray(enrichment.cardErrors)?enrichment.cardErrors:[]).map(e=>({cardIds:[...new Set((Array.isArray(e?.cardIds)?e.cardIds:[]).filter(id=>j.cards.some(c=>c.id===id)))],error:String(e?.error||'')})).filter(e=>e.cardIds.length&&/^[a-z_]{1,40}$/.test(e.error));if(failed.length)j.cardErrors=failed;else delete j.cardErrors;delete j.enriching;if(enrichment.items?.length||result.patches.length)j.status=Object.values(j.sections).every(s=>['updated','checked_empty','not_collected'].includes(s.status))?'updated':'partial';}j.finishedAt=this.io.now();j.received=new Set([...result.patches.map(p=>p.id),...(enrichment?.items||[]).filter(i=>i.kind==='card').map(i=>i.cardId)]).size;
+  const result=validateRead(raw,j,this.io.now());j.status=result.status;if(enrichment){j.sections=enrichment.sections;j.phase='complete';j.pages=enrichment.pages||0;j.rejected=enrichment.rejected||0;j.rejectReasons=enrichment.rejectReasons||{};if(enrichment.error)j.readError=enrichment.error;else delete j.readError;const failed=(Array.isArray(enrichment.cardErrors)?enrichment.cardErrors:[]).map(e=>({cardIds:[...new Set((Array.isArray(e?.cardIds)?e.cardIds:[]).filter(id=>j.cards.some(c=>c.id===id)))],error:String(e?.error||'')})).filter(e=>e.cardIds.length&&/^[a-z_]{1,40}$/.test(e.error));if(failed.length)j.cardErrors=failed;else delete j.cardErrors;delete j.enriching;if(enrichment.items?.length||result.patches.length)j.status=bankRead(j.sections)&&!enrichment.error?'updated':'partial';}j.finishedAt=this.io.now();j.received=new Set([...result.patches.map(p=>p.id),...(enrichment?.items||[]).filter(i=>i.kind==='card').map(i=>i.cardId)]).size;
   savePatches(s,j,result.patches);
  });}
  fail(ctx,status,diagnostic){if(!['interrupted','timeout','navigation_changed','tab_closed','load_error'].includes(status))throw Error('invalid_status');return this.mutate(ctx,j=>{j.status=status;j.finishedAt=this.io.now();j.phase='complete';delete j.enriching;if(diagnostic&&['stage','code'].every(k=>typeof diagnostic[k]==='string'&&/^[a-z_]{1,40}$/.test(diagnostic[k])))j.diagnostic=diagnostic;for(const section of Object.values(j.sections||{}))if(section.status==='reading')section.status=status;});}

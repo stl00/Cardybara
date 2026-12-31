@@ -123,6 +123,14 @@ A pull request that changes the check runs it against the live site without writ
 
 The check excuses no browser error. Cloudflare's Web Analytics for `cardybara.dev` is set to Disable (owner 2026-12-28): when on, it adds a third-party script to the live HTML, which the site's Content-Security-Policy blocks and this check reports. If the incident names `static.cloudflareinsights.com`, that setting was turned back on; do not roll back.
 
+### Wallet check after a deploy
+
+The step after a web deploy, once the live site check is green: open https://cardybara.dev in the browser where the wallet check (#1618) is on and leave it open for about two minutes. It checks the real wallet on the device against fixed rules and sends only codes and counts. How to switch it on and off, read the result and look into a failure: `docs/WALLET_CHECK.md`.
+
+- A broken rule opens `Wallet check: a rule failed on a real wallet` (labels `P0`, `bug` and `owner-reported`) at the next hourly gateway run; a healthy check of the same or a newer version closes it.
+- **No result is not a pass.** A version that was live for 24 hours without a check is listed as `not run for version X` in the gateway's weekly report and opens nothing. Report the check as `not_run` until a result for that version exists.
+- When a rule code is added, deploy the gateway before the web build that sends it: an older gateway refuses the unknown code, and the check of that version stays without a result.
+
 ### Web alert: undeployed
 
 The daily heartbeat (`.github/workflows/ops-heartbeat.yml`, `scripts/ops-heartbeat.mjs`, #1030) opens `Web alert: undeployed` (labels `agent-incident` and `P1`) when a commit on `main` older than 6 hours (`WEB_THRESHOLD_HOURS`) is newer than the newest commit with a successful `Deploy production` job in a push run of `web-deploy.yml`. It comments on the open incident at most once a day, and comments "Healthy again" and closes it once every commit older than 6 hours is in a successful deploy. Each listed commit shows its run's conclusion and URL, or `no workflow run`. It reads only GitHub's API; it does not request the live site. Being daily, it can report a stopped deploy up to about 30 hours after the merge.

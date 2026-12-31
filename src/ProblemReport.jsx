@@ -2,7 +2,7 @@ import React,{useState} from 'react';
 import {Button,Modal,Typography} from 'antd';
 import {t,useI18n} from './i18n';
 import {bankName} from './Identity';
-import {collectReport,reportFileName} from '../extension-next/problem-report.js';
+import {bankItems,collectReport,reportFileName} from '../extension-next/problem-report.js';
 import {reportOffer,unverifiedHint} from './problemReportOffer.js';
 import {askReport} from './problemReportRequest.js';
 import {saveFile} from './saveFile.js';
@@ -15,7 +15,7 @@ import {useBackLayer} from './backLayer.js';
 export default function ProblemReport({bank,job,state,send}){
  useI18n();const [text,setText]=useState(null),[asking,setAsking]=useState(false);
  useBackLayer(text!=null,()=>setText(null));
- const offer=reportOffer(bank,job,state?.records?.[bank]);
+ const offer=reportOffer(bank,job,state?.records?.[bank],undefined,bankItems(state,bank));
  if(!offer)return null;
  const save=()=>saveFile(reportFileName(bank),new Blob([text+'\n'],{type:'application/json'}));
  const hasPage=text!=null&&JSON.parse(text).structure!=null;

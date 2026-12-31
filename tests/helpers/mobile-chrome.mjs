@@ -31,6 +31,18 @@ export async function poll(check, ms) {
   return false;
 }
 
+// Makes sure the page renders before a test uses it. On macOS a headless Chrome started from an SSH session that has since
+// closed (a run left behind with nohup) draws no frame by itself: requestAnimationFrame never fires and no transition moves,
+// so focus set when a dialog has opened never arrives and a switch knob stays put. One screenshot starts the frames, and they
+// keep coming after a reload or a navigation. If none come even then it says so and goes on: many files take an error while
+// they look for a working Chrome as a reason to skip, and a test that needs a frame should fail instead.
+const FRAME = ms => `new Promise(r=>{requestAnimationFrame(()=>r(true));setTimeout(()=>r(false),${ms})})`;
+export async function startFrames(evaluate, page) {
+  if (await evaluate(FRAME(1000))) return;
+  await page('Page.captureScreenshot', {format: 'jpeg', quality: 1, clip: {x: 0, y: 0, width: 1, height: 1, scale: 1}});
+  if (!await evaluate(FRAME(10000))) console.warn('Chrome renders no frames here, even after a screenshot: tests that need one will fail');
+}
+
 function cdpPipe(child) {
   let next = 0, buffer = Buffer.alloc(0), gone = null;
   const pending = new Map(), listeners = [];
@@ -136,6 +148,7 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
       if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
       return r.result.value;
     };
+    await startFrames(evaluate, page);
     const ctl = {
       origin, evaluate, page, errors: collected.errors, connectorId, browser: send,
       // Takes the static server away for good (a phone with no network): only the service worker's cache can answer after this.

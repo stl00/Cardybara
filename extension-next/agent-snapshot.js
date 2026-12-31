@@ -53,6 +53,8 @@ export async function capturePage(bank,cards,contextIds=[],page=null){
   const card=citiBlock&&cards.find(c=>c.tail===citiBlock.tail);if(!card)return {error:'card_not_identified'};matches=[card];selectedCardId=card.id;
   }
  }
+ // Codes only: which bill fields this card's page mentions (#1617, reader.js billHints).
+ const hintsOf=text=>self.CardyReader?.billHints?.(text)||[];
  let scPage=null;
  if(bank==='SC HK'&&/\/card_details\.htm$/.test(location.pathname)&&self.CardyReader?.scDetails){scPage=self.CardyReader.scDetails(cards);if(!scPage?.card)return {error:'card_not_identified'};matches=[scPage.card];selectedCardId=scPage.card.id;}
  // BOA account details: the page's own heading names the card, outside any link or button.
@@ -100,7 +102,7 @@ export async function capturePage(bank,cards,contextIds=[],page=null){
  }else if(scPage?.text){
   for(const item of self.CardyReader.issuerBilling(scPage.text,bank,scPage.card)){const evidence='[C1]\n'+replace(item.evidence);blocks.push({id:'B'+(blocks.length+1),text:evidence});observations.push({...item,evidence});size+=evidence.length;}
   // Nothing else from this page leaves it: it prints the full card number, in forms redaction may not catch.
-  return {pageHref:location.href,empty:[],coverage:[],notCollected:[],observations,blocks,aliases,links:[],capturedAt:new Date().toISOString(),rulesComplete:true};
+  return {pageHref:location.href,empty:[],coverage:[],notCollected:[],hints:hintsOf(scPage.text),observations,blocks,aliases,links:[],capturedAt:new Date().toISOString(),rulesComplete:true};
  }else if(boaHeading&&self.CardyReader?.issuerBilling){
   // The billing block runs from the current balance to the payment control. Below it are transactions.
   const lines=(document.body?.innerText||'').split('\n').map(t=>t.trim()).filter(Boolean),from=lines.findIndex(t=>/^current balance:?$/i.test(t)),to=lines.findIndex((t,i)=>i>from&&/^make payment$/i.test(t)),block=from<0?[]:lines.slice(from,to>from?to:from+40);
@@ -210,5 +212,5 @@ export async function capturePage(bank,cards,contextIds=[],page=null){
  if(bank.startsWith('Amex ')&&matches.length===1&&location.pathname.startsWith('/offers')&&selectedOffer){const counter=offerLabel(selectedOffer).match(/\((\d+)\)/);if(counter)coverage.push({kind:'offer',cardId:matches[0].id,view:offerView,expected:Number(counter[1]),confirmedEmpty:/(?:No offers (?:are )?available|You have no (?:available|registered) offers|暫時未有(?:可用)?優惠|暂时没有(?:可用)?优惠)/i.test(document.querySelector('main')?.innerText||body)});}
  // A named programme this version does not collect is reported, so its card is not left partial.
  const notCollected=bank.startsWith('Amex ')&&selectedCardId&&self.CardyReader?.otherRewardLabels?self.CardyReader.otherRewardLabels(body.split('\n').map(t=>t.replace(/[®™]/g,'').trim()).filter(Boolean),t=>requiredAmexReward.test(t)).map(programme=>({cardId:'C1',programme})):[];
- return {pageHref:location.href,empty,coverage,notCollected,observations,blocks:blocks.slice(0,600).map((b,i)=>({...b,id:'B'+(i+1)})),aliases,links,capturedAt:new Date().toISOString()};
+ return {pageHref:location.href,empty,coverage,notCollected,hints:selectedCardId?hintsOf(citiBlock?citiBlock.block.join('\n'):body):[],observations,blocks:blocks.slice(0,600).map((b,i)=>({...b,id:'B'+(i+1)})),aliases,links,capturedAt:new Date().toISOString()};
 }

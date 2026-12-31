@@ -14,6 +14,7 @@ import {heldCards,isClosedCard,isHiddenCard} from './heldCards.js';
 import {creditTasks,feeDateNeededRows,latestOf,offCycleRows,offCycleStatus,taskMark,walletDay} from './personalBenefits.js';
 import {cardProducts,matchCardProduct,normalizeProductName,productCore} from './productCatalog.js';
 import {WALLET_CARDS_KEY,WALLET_REMOVED_KEY,mergeWalletCards,newWalletCard} from './walletRegistry.js';
+import {hasDigits,sameDigits} from './sameCard.js';
 import {localToday} from './closedCardForm.js';
 import {CHANGE_KINDS,CHANGE_LOG_EVENT,CHANGE_LOG_KEY,MAX_CHANGES,SOURCES,cleanAgentName,mergeChangeLogs,readChangeLog} from './changeLog.js';
 import {DOCUMENT_STORAGE} from './walletDocument.js';
@@ -57,8 +58,6 @@ export function readChangeSet(raw){
 
 // ---- which card, which credit ----------------------------------------------------------------------------------------
 // As in walletSync.js: an Amex US page shows five digits where other sources show the last four.
-const sameDigits=(a,b)=>!!a&&!!b&&(a===b||a.length!==b.length&&Math.min(a.length,b.length)===4&&a.slice(-4)===b.slice(-4));
-const tailsOf=c=>[c.tail,c.detected?.tail].filter(Boolean);
 // A card the user renamed is still found by the name it had: here that only finds the card, it does not say what it is.
 const productOf=c=>matchCardProduct(c).product||(c.detected?.name?matchCardProduct({...c,name:c.detected.name}).product:null)||null;
 function namesOf(card){const p=productOf(card);return [card.name,card.pageName,card.detected?.name,p?.name,...(p?.aliases||[])].filter(Boolean);}
@@ -79,7 +78,7 @@ function cardsFor(target,cards){
   if(full.length||known)found=full;
   else{found=found.filter(c=>partOf(c,name));sure=!!tail||found.every(c=>sameWords(c,name));}
  }
- return {sure,found:tail?found.filter(c=>tailsOf(c).some(t=>sameDigits(t,tail))):found};
+ return {sure,found:tail?found.filter(c=>hasDigits(c,tail)):found};
 }
 const creditTitles=r=>[r.title,r.original?.title,...Object.values(r.translations||{}).map(t=>t?.title)].filter(Boolean);
 const creditFits=(credit,r)=>credit.ruleId!==undefined?r.ruleId===credit.ruleId:creditTitles(r).some(t=>normalizeProductName(credit.title)&&normalizeProductName(t).includes(normalizeProductName(credit.title)));
@@ -135,7 +134,7 @@ function previewAdd(c,state,today,pick,productName){
  if(!validTail(tail))return {status:'invalid',code:'invalid_tail',...about};
  const name=(c.name??productName(product)).trim();
  if(!validCardName(name))return {status:'invalid',code:'invalid_name',...about};
- const held=[...state.cards,...state.registry].find(o=>o.bank===product.bank&&[...tailsOf(o)].some(t=>sameDigits(t,tail)));
+ const held=[...state.cards,...state.registry].find(o=>o.bank===product.bank&&hasDigits(o,tail));
  if(held)return productOf(held)?.id===product.id?{status:'same',cardId:held.id,...about}:{status:'invalid',code:'digits_taken',...about};
  const feeDate=c.feeDate===undefined?undefined:cleanFeeDate(c.feeDate);
  if([c.openedOn,c.bonusOn].some(d=>d!==undefined&&!validDate(d)))return {status:'invalid',code:'invalid_date',...about};
