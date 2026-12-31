@@ -178,5 +178,9 @@ test('the list in code keeps to the lookups made for the use asked about, and is
  assert.ok(renderBenefitAnswer([find(wide),wide],'会员？'));
  assert.equal(renderBenefitAnswer([{tool:'list_cards'},{}],'x'),null);
  const cover={query:'rental car 租车',category:'protection'};assert.equal(renderBenefitAnswer([find(cover),cover],'租车有保险吗？'),null,'coverage is never answered with a list');
+ const plain={query:'rental car insurance coverage'},ids={ruleIds:['chase-us-sapphire-reserve.rental']};
+ assert.equal(renderBenefitAnswer([find(plain),plain],'Does my Gold Card cover a rental car?'),null);
+ assert.equal(renderBenefitAnswer([find(plain),plain],'Rental car?'),null,'mostly protections, whatever the question says');
+ assert.equal(renderBenefitAnswer([find(ids),ids],'租车怎么用？'),null,'protections read by id');
  const none={query:'zzqx',scenarioId:'hotel-stay'};assert.equal(renderBenefitAnswer([find(none),none],'x'),null,'matches by filter alone are not the answer');
 });

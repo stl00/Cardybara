@@ -221,6 +221,13 @@ for(const transport of Object.keys(transports)){
   assert.equal(m.requests.length,4);assert.deepEqual(tools,['list_cards']);assert.match(result.answer,/^你持有 /);
  });
 
+ test(`${transport}: beside a fee lookup a refused answer is not replaced by a benefits list (#1642)`,async()=>{
+  const bad='The fee is $987654, see [terms](https://made-up.example/x).';
+  const m=script(toolsMessage(call('get_card_rules',{kind:'fee',cardName:'American Express Gold Card'},'a'),call('find_benefits',{query:'annual fee 年费'},'b')),say(bad),say(bad));
+  const {run}=await turn(transport,{question:'What is my Gold Card annual fee?'});
+  await assert.rejects(run,{message:'answer_not_grounded'});assert.equal(m.requests.length,3);
+ });
+
  for(const [question,head] of [['我有哪些酒店福利和会籍？',/公开资料里列出的相关福利/],['我有哪些飯店福利和會籍？',/公開資料裡列出的相關福利/],['What hotel benefits do I have?',/related benefits in your cards' public terms/]])
  test(`${transport}: benefits read by id alone, and a list in code when the answer fails its checks twice (#1642): ${question}`,async()=>{
   let ids;const bad='You get $987654 back, see [terms](https://made-up.example/x).';

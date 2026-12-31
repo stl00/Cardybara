@@ -273,3 +273,12 @@ test('a turn the assistant could not finish is not called an outage of the AI se
  const down=await metered([{status:503}]);
  await assert.rejects(()=>runCloudTurn({question:'我有哪些卡？',context,post:down.g.post}),/model_failed/);
 });
+
+test('nine or more calls, or arguments past the limit, are corrected too, not reported as a provider error (#1642)',async()=>{
+ const many=n=>tools(...Array.from({length:n},(_,i)=>call('get_card_rules',{kind:'fee'},'x'+i))),long=tools(call('find_benefits',{query:'y'.repeat(5000)}));
+ for(const [bad,name] of [[many(9),'any:too-many'],[many(12),'any:too-many'],[long,'find_benefits:malformed']]){
+  const {g,points}=await metered([bad,tools(call('list_cards')),payload=>say('你持有 '+toolResults(payload)[0][0].name+'。')]);
+  const r=await runCloudTurn({question:'我有哪些卡？',context,post:g.post});await settle();
+  assert.match(r.answer,/^你持有 /);assert.deepEqual(r.tools,['list_cards']);assert.equal(field(points.at(-1),'tool_refusals'),name);
+ }
+});
