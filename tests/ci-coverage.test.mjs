@@ -127,3 +127,27 @@ test('the E2E job runs the Citi US step, and its negative control, on every PR a
     assert.ok(!/^\s+if:/.test(lines[i - 1]), `${flags} is not limited to nightly or tag runs`);
   }
 });
+
+// One job ran the whole extended set after the main path until it passed its 15-minute limit: the nightly was cancelled
+// with the upgrade checks not finished (stl00/Cardybara#1516).
+test('the extended E2E set runs in jobs of its own, each mode with its negative control, and the draft release waits for them', () => {
+  const all = jobs(workflow);
+  const MODES = {
+    'e2e-sessions': ['--restart', '--expired-login', '--cancel'],
+    'e2e-chat-upgrade': ['--chat', '--chat --hosted', '--upgrade-from previous-package'],
+  };
+  const command = flags => `node scripts/e2e-extension.mjs package-under-test ${flags} --out `;
+  const NIGHTLY = "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')";
+  for (const [id, modes] of Object.entries(MODES)) {
+    assert.ok(all[id], `job ${id}`);
+    for (const mode of modes) for (const flags of [mode, `${mode} --negative-controls`]) {
+      assert.equal(all[id].runs.filter(r => r.startsWith(command(flags))).length, 1, `${id} runs ${flags}`);
+      assert.ok(!all.e2e.runs.some(r => r.startsWith(command(flags))), `${flags} is not in the E2E job`);
+    }
+    assert.deepEqual(all[id].needs, ['package']);
+    const text = workflow.slice(workflow.indexOf(`\n  ${id}:\n`) + 3).split(/\n {2}(?=\S)/)[0];
+    assert.deepEqual(text.match(/^ +if: .+$/gm), [`    if: ${NIGHTLY}`, '        if: failure()'], `${id}: no step is skipped on its own`);
+    assert.ok(!/continue-on-error/.test(text), `${id} fails the workflow`);
+    assert.ok(all['draft-release'].needs.includes(id), `the draft release waits for ${id}`);
+  }
+});
