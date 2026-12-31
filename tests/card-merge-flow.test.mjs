@@ -8,7 +8,7 @@ import {ACTIVE_BANKS} from '../extension-next/providers.js';
 import {WALLET_CARDS_KEY} from '../src/walletRegistry.js';
 import {CARD_EDITS_KEY,readCardEdits} from '../src/cardEdits.js';
 import {CARD_PRODUCT_KEY} from '../src/cardProductChoice.js';
-import {runCardMerges,answerMerge,undoMerge,endSyncCycle,readMergeState,readDeclined,MERGE_DECLINED_KEY,MERGE_STATE_KEY,mergeDeclinedPairs} from '../src/cardMergeFlow.js';
+import {runCardMerges,answerMerge,undoMerge,endSyncCycle,readMergeState,readDeclined,MERGE_DECLINED_KEY,MERGE_STATE_KEY,mergeDeclinedPairs,markAnnounced,unannounced} from '../src/cardMergeFlow.js';
 import {DOCUMENT_STORAGE,DEVICE_ONLY,readWalletDocument,writeWalletDocument,replaceWalletDocument} from '../src/walletDocument.js';
 import {mergeWalletDocuments} from '../src/walletSync.js';
 
@@ -111,7 +111,7 @@ test('the two ledger stores have a rewrite call that keeps ids and the wallet sh
   assert.match(src,new RegExp('export async function '+fn));assert.match(src,/\.put\(/);
  }
  const main=readFileSync(new URL('../src/main.jsx',import.meta.url),'utf8');
- for(const needle of ['runCardMerges','endSyncCycle','CardMergeQuestions','CardMergeUndo'])assert.ok(main.includes(needle),needle);
+ for(const needle of ['runCardMerges','endSyncCycle','CardMergeQuestions','CardMergeNotice'])assert.ok(main.includes(needle),needle);
 });
 
 test('a manual card needs digits, so the engine has no digitless candidate to ask about (#460)',async()=>{
@@ -120,4 +120,29 @@ test('a manual card needs digits, so the engine has no digitless candidate to as
  const w=world({registry:[{...card('m1','manual'),tail:undefined},card('b1','bank-page','1234')]});
  const r=await runCardMerges(w);
  assert.equal(r.applied.length,0);assert.deepEqual(r.open,[]);assert.equal(w.registry().length,2);
+});
+
+test('a merge is announced once, its undo stays, and records stored before count as announced (#1637)',async()=>{
+ const w=world({registry:[card('m1','manual','1234'),card('b1','bank-page','1234')]});
+ await runCardMerges(w);
+ assert.equal(unannounced(readMergeState(w.storage).undos).length,1);
+ markAnnounced(w.storage,readMergeState(w.storage).undos);
+ assert.equal(unannounced(readMergeState(w.storage).undos).length,0);
+ assert.equal(endSyncCycle(w.storage,'run-1').undos.length,1);
+ assert.equal(unannounced(readMergeState(w.storage).undos).length,0);
+ assert.equal((await undoMerge({...w,bankId:'b1',manualId:'m1'})).id,'m1');
+ // A state written by an older build.
+ const s=JSON.parse(w.storage.getItem(MERGE_STATE_KEY));
+ w.storage.setItem(MERGE_STATE_KEY,JSON.stringify({...s,undos:[{manualId:'m9',bankId:'b9',cycle:1,manual:card('m9','manual','9999'),moved:[]}]}));
+ assert.equal(readMergeState(w.storage).undos.length,1);assert.equal(unannounced(readMergeState(w.storage).undos).length,0);
+});
+
+test('a notice shown while a merge is still saving stays announced (#1637)',async()=>{
+ const w=world({registry:[card('m1','manual','1234'),card('b1','bank-page','1234'),card('m2','manual','5678'),card('b2','bank-page','5678')]});
+ const earlier={manualId:'m0',bankId:'b0',cycle:1,manual:card('m0','manual','0000'),moved:[],announced:false};
+ w.storage.setItem(MERGE_STATE_KEY,JSON.stringify({cycle:0,endedRun:null,undos:[earlier]}));
+ const rewrite=w.io.rewriteCostEvents;
+ w.io.rewriteCostEvents=async rows=>{markAnnounced(w.storage,[earlier]);return rewrite(rows);};
+ await runCardMerges(w);
+ assert.deepEqual(unannounced(readMergeState(w.storage).undos).map(u=>u.manualId).sort(),['m1','m2']);
 });

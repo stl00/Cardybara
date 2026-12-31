@@ -1,15 +1,48 @@
-import React,{useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {Alert,Button,Modal,Radio,Space,Typography} from 'antd';
 import {t} from './i18n';
 import {preselectedMerges} from './frictionDefaults.js';
 import {useBackLayer} from './backLayer.js';
+import {undoKey,unannounced} from './cardMergeFlow.js';
 const {Paragraph,Text}=Typography;
 const label=c=>c.name+(c.tail?` · ${c.tail}`:'');
-/** Shown until the next sync cycle ends: a merge that happened, with the way back. */
-export function CardMergeUndo({undos,onUndo}){
- return <>{undos.map(u=><Alert key={u.manualId+u.bankId} className="card-merge-undo" type="info" showIcon style={{marginBottom:12}}
-  title={t('{0} 已和银行读到的同一张卡合并，你填写的内容都保留了。',[u.manual.name])}
-  action={<Button size="small" onClick={()=>onUndo(u)}>{t('撤销合并')}</Button>}/>)}</>;
+export const NOTICE_MS=10000;
+const pageVisible=()=>document.visibilityState!=='hidden';
+/**
+ * Says once, for all new merges together, that cards were merged (#1637). It floats over the page, closes itself after
+ * NOTICE_MS of being seen, and waits while the pointer or the keyboard focus is on it. The undo record is not the
+ * notice: it stays, and the card's ⋯ menu offers it.
+ */
+export function CardMergeNotice({undos,onShown,onUndo}){
+ const [shown,setShown]=useState([]),[visible,setVisible]=useState(pageVisible),[hover,setHover]=useState(false),[focus,setFocus]=useState(false);
+ const left=useRef(NOTICE_MS);
+ useEffect(()=>{const see=()=>setVisible(pageVisible());document.addEventListener('visibilitychange',see);return()=>document.removeEventListener('visibilitychange',see);},[]);
+ useEffect(()=>{
+  const fresh=unannounced(undos);
+  if(!visible||!fresh.length)return;
+  left.current=NOTICE_MS;
+  setShown(old=>[...old.filter(o=>!fresh.some(f=>undoKey(f)===undoKey(o))),...fresh]);
+  onShown(fresh);
+ },[undos,visible]);
+ // A merge undone from the menu, or whose undo window ended, leaves the notice.
+ const live=shown.filter(s=>undos.some(u=>undoKey(u)===undoKey(s))),count=live.length;
+ const close=()=>{setShown([]);setHover(false);setFocus(false);};
+ useEffect(()=>{
+  if(!count||!visible||hover||focus)return;
+  const from=Date.now(),timer=setTimeout(close,left.current);
+  return()=>{clearTimeout(timer);left.current=Math.max(0,left.current-(Date.now()-from));};
+ },[shown,count>0,visible,hover,focus]);
+ if(!count)return null;
+ const one=count===1?live[0]:null;
+ // A touch leaves no pointer behind, so only a mouse pauses by hovering.
+ return <div className="card-merge-notice" role="status"
+  onPointerEnter={e=>{if(e.pointerType==='mouse')setHover(true);}} onPointerLeave={()=>setHover(false)}
+  onFocus={e=>{if(e.target.matches(':focus-visible'))setFocus(true);}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocus(false);}}>
+  <Alert type="info" showIcon closable={{onClose:close,'aria-label':t('关闭')}}
+   title={one?t('{0} 已和银行读到的同一张卡合并，你填写的内容都保留了。',[one.manual.name]):t('{0} 张卡已和银行读到的合并',[count])}
+   description={one?undefined:t('要撤销，打开那张卡，在右上角 ⋯ 里选“撤销合并”。')}
+   action={one&&<Button size="small" onClick={()=>{close();onUndo(one);}}>{t('撤销合并')}</Button>}/>
+ </div>;
 }
 /** One prompt for every case the wallet cannot settle alone: pick the manual card that is the bank card, or none. */
 export function CardMergeQuestions({questions,onAnswer,onLater}){
