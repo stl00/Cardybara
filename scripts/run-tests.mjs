@@ -24,6 +24,7 @@ export const SEPARATE = {
   'tests/mobile-nav.test.mjs': 'test:web',
   'tests/web-chat.test.mjs': 'test:web',
   'tests/web-chat-resume.test.mjs': 'test:web',
+  'tests/chat-card-mentions-phone.test.mjs': 'test:web',
   'tests/extension-sync.test.mjs': 'test:web',
   'tests/phone-sheets.test.mjs': 'test:web',
   'tests/phone-layout.test.mjs': 'test:web',

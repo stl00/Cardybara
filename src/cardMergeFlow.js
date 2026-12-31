@@ -20,6 +20,22 @@ export function readMergeState(storage){
  return {cycle,endedRun:typeof s?.endedRun==='string'?s.endedRun:null,undos};
 }
 const writeMergeState=(storage,s)=>writeStored(MERGE_STATE_KEY,s,storage);
+// Read again at the moment of writing: the merge saves take a while, and a cycle may end or a notice be shown meanwhile.
+// Two runs can overlap (a second connector message, another tab) and apply one merge twice: its first record is kept.
+const addUndos=(storage,added)=>{const s=readMergeState(storage),has=u=>s.undos.some(o=>o.manualId===u.manualId&&o.bankId===u.bankId);writeMergeState(storage,{...s,undos:[...s.undos,...added.filter(u=>!has(u))].slice(-MAX_UNDOS)});};
+/** One undo record, as the wallet page tells them apart. */
+export const undoKey=u=>JSON.stringify([u.manualId,u.bankId,u.cycle]);
+/** Merges the user has not been told about yet. A record stored without `announced` (before #1637) counts as told. */
+export const unannounced=undos=>undos.filter(u=>u.announced===false);
+/**
+ * The notice for these merges is about to show: a reload, page change or sync does not show it again. Their undo stays.
+ * Returns the ones nobody has told yet, as stored now (another tab may have).
+ */
+export function markAnnounced(storage,merges){
+ const keys=new Set(merges.map(undoKey)),s=readMergeState(storage),told=unannounced(s.undos).filter(u=>keys.has(undoKey(u)));
+ if(told.length)writeMergeState(storage,{...s,undos:s.undos.map(u=>keys.has(undoKey(u))?{...u,announced:true}:u)});
+ return told;
+}
 /** The collector run `runId` has ended: that is one sync cycle. An undo is dropped once the cycle after its own has ended. */
 export function endSyncCycle(storage,runId){
  const s=readMergeState(storage);
@@ -56,9 +72,9 @@ export async function runCardMerges({storage,io}){
  const ms=readMergeState(storage),applied=[];
  for(const {manualId,bankId} of plan.merges){
   const bank=state.registry.find(c=>c.id===bankId);if(!bank)continue;
-  try{const r=applyCardMerge(state,manualId,bank,ms.cycle+1);if(!await save(storage,io,r.state,r.undo.moved,state))continue;copyManualBalances(storage,manualId,bankId);r.undo.logged=moveLoggedChanges(storage,manualId,bankId);r.undo.carried=carryCardStores(storage,manualId,bankId);state=r.state;applied.push(r.undo);}catch{}
+  try{const r=applyCardMerge(state,manualId,bank,ms.cycle+1);if(!await save(storage,io,r.state,r.undo.moved,state))continue;copyManualBalances(storage,manualId,bankId);r.undo.logged=moveLoggedChanges(storage,manualId,bankId);r.undo.carried=carryCardStores(storage,manualId,bankId);state=r.state;applied.push({...r.undo,announced:false});}catch{}
  }
- if(applied.length)writeMergeState(storage,{...ms,undos:[...ms.undos,...applied].slice(-MAX_UNDOS)});
+ if(applied.length)addUndos(storage,applied);
  return {applied,open:questions(state,plan.ambiguous)};
 }
 /** The user's answer to one question: merge `manualId` into the bank card, or (null) say none of the candidates is it. */
@@ -73,8 +89,9 @@ export async function answerMerge({storage,io,bankId,manualId,candidates}){
  r.undo.carried=carryCardStores(storage,manualId,bankId);
  // The others were not it: they stay as they are and are not offered for this card again.
  writeDeclined(storage,[...readDeclined(storage),...candidates.filter(id=>id!==manualId).map(id=>({manualId:id,bankId}))]);
- writeMergeState(storage,{...ms,undos:[...ms.undos,r.undo].slice(-MAX_UNDOS)});
- return r.undo;
+ const undo={...r.undo,announced:false};
+ addUndos(storage,[undo]);
+ return undo;
 }
 /** Undo one merge while it can still be undone: the manual card comes back with everything moved, and the pair is not offered again. */
 export async function undoMerge({storage,io,bankId,manualId}){
@@ -86,6 +103,7 @@ export async function undoMerge({storage,io,bankId,manualId}){
  uncopyManualBalances(storage,manualId,bankId);
  if(Array.isArray(undo.logged))moveLoggedChanges(storage,bankId,manualId,undo.logged);
  writeDeclined(storage,[...readDeclined(storage),r.declined]);
- writeMergeState(storage,{...ms,undos:ms.undos.filter(u=>u!==undo&&!(u.bankId===bankId&&u.manualId===manualId))});
+ const now=readMergeState(storage);
+ writeMergeState(storage,{...now,undos:now.undos.filter(u=>!(u.bankId===bankId&&u.manualId===manualId))});
  return undo.manual;
 }

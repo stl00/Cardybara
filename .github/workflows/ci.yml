@@ -232,8 +232,7 @@ jobs:
     timeout-minutes: 15
     steps:
       # The checkout supplies the test script and the synthetic bank page only; the extension under
-      # test is the exact ZIP the package job uploaded, never rebuilt here. The full history is for the
-      # upgrade check, which builds the previous package from its release tag or commit.
+      # test is the exact ZIP the package job uploaded, never rebuilt here.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -259,51 +258,98 @@ jobs:
         run: node scripts/e2e-extension.mjs package-under-test --citi --out e2e-output/citi
       - name: A package without the online.citi.com host permission must fail the Citi check
         run: node scripts/e2e-extension.mjs package-under-test --citi --negative-controls --out e2e-output/citi-negative
-      # Extended set: nightly, on manual runs and on every release tag (the draft release waits for it).
-      - name: Browser restart keeps the records
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
-        run: node scripts/e2e-extension.mjs package-under-test --restart --out e2e-output/restart
-      - name: Lost records across a restart must fail
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
-        run: node scripts/e2e-extension.mjs package-under-test --restart --negative-controls --out e2e-output/restart-negative
-      - name: An expired bank session asks for a sign-in again and keeps the records
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
-        run: node scripts/e2e-extension.mjs package-under-test --expired-login --out e2e-output/expired-login
-      - name: A session that never expired must fail the expired-login check
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
-        run: node scripts/e2e-extension.mjs package-under-test --expired-login --negative-controls --out e2e-output/expired-login-negative
-      - name: A stopped refresh ends cancelled and keeps the records
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
-        run: node scripts/e2e-extension.mjs package-under-test --cancel --out e2e-output/cancel
-      - name: A stop that is never sent must fail the cancel check
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
-        run: node scripts/e2e-extension.mjs package-under-test --cancel --negative-controls --out e2e-output/cancel-negative
-      - name: The assistant chat answers through a scripted model
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
-        run: node scripts/e2e-extension.mjs package-under-test --chat --out e2e-output/chat
-      - name: A rejected key or a missing answer must fail the chat check
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
-        run: node scripts/e2e-extension.mjs package-under-test --chat --negative-controls --out e2e-output/chat-negative
-      - name: The assistant chat answers through the hosted gateway with no invite code
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
-        run: node scripts/e2e-extension.mjs package-under-test --chat --hosted --out e2e-output/chat-hosted
-      - name: A client over its daily cap must fail the hosted chat check
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
-        run: node scripts/e2e-extension.mjs package-under-test --chat --hosted --negative-controls --out e2e-output/chat-hosted-negative
-      - name: Build the previous package
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
-        run: scripts/build-previous-package.sh previous-package
-      - name: An upgrade from the previous package keeps the records (same extension id)
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
-        run: node scripts/e2e-extension.mjs package-under-test --upgrade-from previous-package --out e2e-output/upgrade
-      - name: Lost records or a package never replaced must fail the upgrade check
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
-        run: node scripts/e2e-extension.mjs package-under-test --upgrade-from previous-package --negative-controls --out e2e-output/upgrade-negative
       - name: Upload logs and synthetic-page screenshots
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-output
+          path: e2e-output/
+          if-no-files-found: ignore
+          retention-days: 7
+  # Extended set: nightly, on manual runs and on every release tag (the draft release waits for both jobs). These steps
+  # ran at the end of the E2E job until the whole job passed its 15-minute limit and was cancelled with the upgrade
+  # checks not finished (stl00/Cardybara#1516). Split, each E2E job takes about 6 minutes. When one passes 10 minutes
+  # on a typical runner, split it rather than raising the limit.
+  e2e-sessions:
+    name: E2E bank sessions
+    needs: package
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cardybara-extension
+          path: package-under-test
+      - name: Browser restart keeps the records
+        run: node scripts/e2e-extension.mjs package-under-test --restart --out e2e-output/restart
+      - name: Lost records across a restart must fail
+        run: node scripts/e2e-extension.mjs package-under-test --restart --negative-controls --out e2e-output/restart-negative
+      - name: An expired bank session asks for a sign-in again and keeps the records
+        run: node scripts/e2e-extension.mjs package-under-test --expired-login --out e2e-output/expired-login
+      - name: A session that never expired must fail the expired-login check
+        run: node scripts/e2e-extension.mjs package-under-test --expired-login --negative-controls --out e2e-output/expired-login-negative
+      - name: A stopped refresh ends cancelled and keeps the records
+        run: node scripts/e2e-extension.mjs package-under-test --cancel --out e2e-output/cancel
+      - name: A stop that is never sent must fail the cancel check
+        run: node scripts/e2e-extension.mjs package-under-test --cancel --negative-controls --out e2e-output/cancel-negative
+      - name: Upload logs and synthetic-page screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-output-sessions
+          path: e2e-output/
+          if-no-files-found: ignore
+          retention-days: 7
+  e2e-chat-upgrade:
+    name: E2E chat and upgrade
+    needs: package
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # The full history is for the upgrade check, which builds the previous package from its release tag or commit.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cardybara-extension
+          path: package-under-test
+      - name: The assistant chat answers through a scripted model
+        run: node scripts/e2e-extension.mjs package-under-test --chat --out e2e-output/chat
+      - name: A rejected key or a missing answer must fail the chat check
+        run: node scripts/e2e-extension.mjs package-under-test --chat --negative-controls --out e2e-output/chat-negative
+      - name: The assistant chat answers through the hosted gateway with no invite code
+        run: node scripts/e2e-extension.mjs package-under-test --chat --hosted --out e2e-output/chat-hosted
+      - name: A client over its daily cap must fail the hosted chat check
+        run: node scripts/e2e-extension.mjs package-under-test --chat --hosted --negative-controls --out e2e-output/chat-hosted-negative
+      - name: Build the previous package
+        run: scripts/build-previous-package.sh previous-package
+      - name: An upgrade from the previous package keeps the records (same extension id)
+        run: node scripts/e2e-extension.mjs package-under-test --upgrade-from previous-package --out e2e-output/upgrade
+      - name: Lost records or a package never replaced must fail the upgrade check
+        run: node scripts/e2e-extension.mjs package-under-test --upgrade-from previous-package --negative-controls --out e2e-output/upgrade-negative
+      - name: Upload logs and synthetic-page screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-output-chat-upgrade
           path: e2e-output/
           if-no-files-found: ignore
           retention-days: 7
@@ -356,7 +402,7 @@ jobs:
           retention-days: 7
   draft-release:
     name: Prepare draft release
-    needs: [verify, e2e, upgrade-key-transition]
+    needs: [verify, e2e, e2e-sessions, e2e-chat-upgrade, upgrade-key-transition]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
