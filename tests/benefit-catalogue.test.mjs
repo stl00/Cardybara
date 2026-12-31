@@ -186,7 +186,7 @@ test('the list in code keeps to the lookups made for the use asked about, and is
  const counts={catalogue:{level:'counts',cards:[{card:'A',region:'US',count:7},{card:'B',region:'US',count:3}]}};
  assert.match(renderBenefitAnswer([counts,{query:'福利'}],'我有什么福利？'),/\*\*A\*\* · 7 项[\s\S]*\*\*B\*\* · 3 项/);
  const mixed={asOf:day,catalogue:{level:'summaries',cards:[{card:'A',region:'US',count:4,items:['a','b','c','d'].map(x=>({id:'x.'+x,title:'Perk '+x}))},{card:'B',region:'US',count:1,items:[{id:'chase-us-sapphire-reserve.rental',title:'Rental'}]}]}};
- for(const [q,said] of [['旅行福利？',/没有列出不等于没有保障/],['旅行禮遇有哪些？',/沒有列出不等於沒有保障/],['My travel perks?',/does not mean not covered/]]){
+ for(const [q,said] of [['旅行福利？',/没有列出不等于没有保障/],['我這張卡有什麼旅行福利？',/沒有列出不等於沒有保障/],['My travel perks?',/does not mean not covered/]]){
   const text=renderBenefitAnswer([mixed,{query:'travel'}],q);
   assert.match(text,/Perk d/);assert.doesNotMatch(text,/\*\*B\*\*|Rental/);assert.match(text,said);
  }
