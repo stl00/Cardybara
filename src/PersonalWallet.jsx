@@ -182,6 +182,6 @@ export function CardReferenceNotes({profile:p}){
  if(!gaps.length&&!notes.length&&!sources.length)return null;
  return <div className="card-reference-notes">{gaps.map(g=><Paragraph key={g}>{t(g)}</Paragraph>)}{notes.map(n=><Paragraph key={n.text}>{t(n.text)}</Paragraph>)}<Sources ids={p.fees?.sourceIds}/></div>;
 }
-export function WalletAdvisor({cards,balances}){
- const {events,day}=useContext(Personal);return <ChatAdvisor cards={cards} events={events} day={day} balances={balances}/>;
+export function WalletAdvisor({cards,balances,onOpenCard}){
+ const {events,day}=useContext(Personal);return <ChatAdvisor cards={cards} events={events} day={day} balances={balances} onOpenCard={onOpenCard}/>;
 }
