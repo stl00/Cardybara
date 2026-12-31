@@ -64,7 +64,7 @@ test('the key transition is its own CI job that blocks only a release tag', asyn
   const ci = await readFile('.github/workflows/ci.yml', 'utf8');
   assert.match(ci, /upgrade-key-transition:[\s\S]*continue-on-error: \$\{\{ !startsWith\(github\.ref, 'refs\/tags\/'\) \}\}/);
   assert.match(ci, /--upgrade-from previous-package --key-transition/);
-  assert.match(ci, /needs: \[verify, e2e, upgrade-key-transition\]/);
+  assert.match(ci, /needs: \[verify, e2e, e2e-sessions, e2e-chat-upgrade, upgrade-key-transition\]/);
 });
 
 test('the source package has the wallet hand-over, and one without the bridge request does not', async t => {

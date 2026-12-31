@@ -36,3 +36,11 @@ test('a paused bank shows "reading paused" in three languages; other load_error 
  assert.ok(!module.exports.render(props([other])).includes('已暂停读取这家银行'));
  assert.ok(module.exports.render(props([{bank:'Chase',status:'load_error'}])).includes('银行页面没有正常加载'));
 });
+
+test('a card with nothing billed is ticked and never worded as the bank saying no payment is due (#1633)',()=>{
+ const row=own=>[{bank:'Chase',status:'updated',sections:{card:{status:'updated',coverage:[{cardId:'c1',missing:[],complete:true,...own}]}}}],shown=row({notPrinted:['minimum','due']});
+ for(const [lang,text,never] of [['zh-CN','银行没有显示还款日','银行显示无需付款'],['zh-TW','銀行沒有顯示還款日','銀行顯示毋須付款'],['en-US','Bank shows no due date','Bank shows no payment due']]){
+  const html=module.exports.render(props(shown),lang);assert.ok(html.includes(text),lang);assert.ok(!html.includes(never),lang);
+ }
+ assert.ok(!module.exports.render(props(row({}))).includes('银行没有显示还款日'));
+});

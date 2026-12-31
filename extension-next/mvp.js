@@ -1,4 +1,4 @@
-import {billState,missingReasons} from './completeness.js';
+import {billState,missingReasons,notPrinted} from './completeness.js';
 // MVP is the default. Full collection remains available for deliberate legacy use.
 export const MVP_KINDS=new Set(['card','billing','reward']);
 export function mvpLink(link){if(/^(?:禮品換領|礼品换领)$/.test(link.label))return true;if(/^(?:賬項|账项)$/.test(link.label)){try{return /^\/activity(?:\/|$)/.test(new URL(link.href).pathname)}catch{return false}}return /rewards|points|statement|積分|积分|獎賞|奖赏|月結|月结/i.test(link.label)&&!/offer|benefit|優惠|优惠|福利|禮遇|礼遇|transaction|交易/i.test(link.label);}
@@ -36,6 +36,8 @@ export function mvpSummary(items,cards,initialPatches=[],notCollected={},run=nul
   const own=items.filter(i=>i.cardId===c.id),reason=own.findLast(i=>i.kind==='billing'&&i.key==='paymentStatus')?.title,minimum=[...own.filter(i=>i.key==='minimum').map(i=>i.value),initialPatches.find(p=>p.id===c.id)?.fields?.minimum];
   const {missing,notApplicable}=billState(keys,{minimum,noPayment:!!reason});
   const reasons=run&&missing.length?missingReasons(missing,{error:run.cardErrors?.find(e=>e.cardIds.includes(c.id))?.error,opened:!!run.opened?.has(c.id),hints:run.hints?.get(c.id)}):null;
+  const amounts=(...names)=>[...own.filter(i=>names.includes(i.key)).map(i=>i.value),...names.map(k=>initialPatches.find(p=>p.id===c.id)?.fields?.[k])].filter(Number.isFinite);
+  if(notPrinted(missing,reasons,{balance:amounts('balance'),statement:amounts('statement','statementClosing'),minimum:amounts('minimum')}))return {cardId:c.id,missing:[],complete:true,notPrinted:missing};
   return {cardId:c.id,missing,complete:missing.length===0,...(notApplicable.length?{notApplicable,reason}:{}),...(reasons?{reasons}:{})};});
  const readCards=new Set(items.filter(i=>i.kind==='reward').map(i=>i.cardId));
  const rewardCoverage=cards.map(c=>{

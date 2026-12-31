@@ -33,6 +33,19 @@ export function missingReasons(missing,{error=null,opened=false,hints=new Set()}
   (f==='minimum'||f==='due')&&hints.has('no_payment')?'no_payment_wording':hints.has(f)?'label_not_recognised':'not_on_page']));
 }
 
+/**
+ * Fields the bank does not print because nothing is billed (#1633; the owner's decision of 2026-12-31): the statement
+ * amount is zero, or the balance is zero and no statement is printed, and the card's own page was read and has no wording
+ * for any missing field. Reading is then finished. It is not the bank saying that no payment is due, so it is never
+ * `notApplicable`, and release acceptance (docs/RELEASE.md) does not accept it. A printed due date, a positive minimum or
+ * any other reason code keeps the card partial. The lists hold every amount this run read for the field.
+ */
+export function notPrinted(missing,reasons,{balance=[],statement=[],minimum=[]}={}){
+ const zero=list=>list.length>0&&list.every(v=>v===0);
+ if(!missing.includes('due')||missing.includes('balance')||!missing.every(f=>reasons?.[f]==='not_on_page')||minimum.some(v=>v>0))return false;
+ return missing.includes('statement')?zero(balance):zero(statement);
+}
+
 // Section states with nothing left to read. The bank as a whole is read when its bills and points are: the list of
 // card-linked offers has its own state, shown with the offers, and does not make a complete bill read "partial".
 const DONE=['updated','checked_empty','not_collected'];
