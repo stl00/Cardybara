@@ -60,7 +60,7 @@ function changeText(c,cards){
  if(c.kind==='credit-if-it-applies')return c.wouldChangeChoice?t('如果 {0} 的「{1}」还能用，它会更划算。',[c.card,t(c.title)]):t('{0} 的「{1}」没有计入：还没标记为未使用，或商户不在名单上。',[c.card,t(c.title)]);
  if(c.kind==='higher-rate-if')return t('{0} 满足额外条件时可达 {1}。',[c.card,rateText(c)]);
  if(c.kind==='if-coded-differently')return t('如果商户没有按这个类别入账，{0} 更好。',[nameOf(cards,c.card,c.cardRegion)]);
- if(c.kind==='cap'&&c.capExceeded)return t('这笔超过了 {0} 的奖励上限，超出部分按较低的比例算。',[c.card]);
+ if(c.kind==='cap'&&c.capExceeded)return t(c.afterCapRate==null?'这笔超过了 {0} 的奖励上限，超出部分的比例没有记录。':'这笔超过了 {0} 的奖励上限，超出部分按较低的比例算。',[c.card]);
  if(c.kind==='cap')return t('{0} 的奖励有上限，剩余额度未知。',[c.card]);
  return t('{0} 的外币手续费没有记录，不代表没有。',[c.card]);
 }
@@ -84,7 +84,7 @@ function caption(r,big,cash,hidden){
  const fromDefault=r.pointValue?.basis==='default';
  if(big&&r.foreignFee?.applies==='yes'&&r.foreignFee.rate>0&&!(r.basis==='money'&&r.value!=null))return t('扣除外币手续费后');
  if(r.basis==='money'&&r.value!=null){const amount=money(r.value,r.currency,hidden);return r.credit?t('这笔约得 {0}（含抵扣）',[amount]):fromDefault?t('这笔约得 {0}（默认估值）',[amount]):t('这笔约得 {0}',[amount]);}
- if(!big)return r.earn?.nonCash?t('不是现金，未折算'):t('积分未估值');
+ if(!big)return r.earn?.capExceeded?t('超过奖励上限，合计未知'):r.earn?.nonCash?t('不是现金，未折算'):t('积分未估值');
  return cash?t('现金返现'):fromDefault?t('按默认估值折算'):t('按积分估值折算');
 }
 function Hero({r,card,label,hidden,onDetail,paying}){

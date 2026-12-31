@@ -22,14 +22,18 @@ export function addResult(list,result){
 }
 /** The held card a result names: results use the tools' names, the wallet its own. */
 export const heldFor=(cards,name,region)=>cards.find(c=>toolCardName(c)===name&&(!region||c.region===region))||null;
+// Words that turn an answer away from the card named in the same sentence: "Your Gold cap is used up, so use …", "改用".
+const AWAY=/used up|maxed|hit (?:the|its|your) (?:cap|limit)|(?:reached|over|past) (?:the|its|your) (?:cap|limit)|exhausted|\b(?:skip|avoid)\b|instead(?! of)|don['’]?t use|do not use|not use|用完|用尽|用盡|用满|用滿|到上限|达到上限|達到上限|超过上限|超過上限|改用|换用|換用|不要用|别用|別用|不建议|不建議|跳过|跳過/i;
 /**
  * The results an answer may stand beside. The card an answer recommends is the first held one it names, so a comparison is
  * drawn only when its card comes first ("Reserve rather than Gold" gets no Gold); with several purchases, among the first as
- * many names as there are cards drawn. A name that could mean two held cards says neither. Hiding is the safe error.
+ * many names as there are cards drawn. A name that could mean two held cards says neither, and a sentence that turns away from
+ * the card draws nothing. Hiding is the safe error.
  */
 export function resultsFor(results,answer,cards,index){
  const drawn=results.map(r=>heldFor(cards,r.view.card,r.view.cardRegion)?.id),named=[...new Set(splitCardMentions(answer,index).filter(p=>p.ids).map(p=>p.ids.length===1?p.ids[0]:null))].slice(0,new Set(drawn).size);
- return results.filter((r,i)=>drawn[i]&&named.includes(drawn[i]));
+ const turnedFrom=id=>answer.split(/(?<=[。！？!?；;])|(?<=\.)\s+|\n/).find(s=>splitCardMentions(s,index).some(p=>p.ids?.includes(id)))?.match(AWAY);
+ return results.filter((r,i)=>drawn[i]&&named.includes(drawn[i])&&!turnedFrom(drawn[i]));
 }
 const text=v=>typeof v==='string',num=v=>typeof v==='number'&&Number.isFinite(v),opt=(ok,v)=>v==null||ok(v),earns=e=>!!e&&num(e.rate)&&text(e.unit);
 const valid=r=>{const p=r?.purchase,w=r?.view;return r?.type==='choice'&&r.v===1&&!!p&&PURCHASE_CATEGORIES.includes(p.category)&&opt(num,p.amount)&&['currency','merchant','channel','portal','country'].every(k=>opt(text,p[k]))&&Number.isInteger(r.compared)

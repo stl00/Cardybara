@@ -37,14 +37,15 @@ test('the same purchase asked again replaces its result; any difference keeps bo
  assert.equal(list.length,MAX_RESULTS);assert.equal(list.at(-1).purchase.category,'other');
 });
 
-test('a comparison is drawn only beside an answer that recommends its card',()=>{
+test('a comparison is not drawn beside an answer that names another card first or turns away from its card',()=>{
  const shown=(answer,list=[dining],held=cards)=>resultsFor(list,answer,held,cardMentionIndex(held)).length;
- for(const answer of ['Use **Amex Gold**.','餐厅用 American Express Gold Card。','Use Amex Gold rather than Chase Sapphire Reserve.'])assert.equal(shown(answer),1,answer);
- for(const answer of ['Use Chase Sapphire Reserve: the Gold is over its cap.','Use Chase Sapphire Reserve rather than Amex Gold: its cap is used up.','用 Sapphire Reserve，不要用 Amex Gold。','I am not sure.'])assert.equal(shown(answer),0,answer);
+ for(const answer of ['Use **Amex Gold**.','餐厅用 American Express Gold Card。','Use Amex Gold rather than Chase Sapphire Reserve.','Use Amex Gold instead of Chase Sapphire Reserve.','用 Amex Gold。如果上限用完，改用 Sapphire Reserve。'])assert.equal(shown(answer),1,answer);
+ for(const answer of ['Use Chase Sapphire Reserve: the Gold is over its cap.','Use Chase Sapphire Reserve rather than Amex Gold: its cap is used up.','用 Sapphire Reserve，不要用 Amex Gold。','Your Amex Gold cap is used up, so use Chase Sapphire Reserve.','Amex Gold 的额度已经用完，改用 Sapphire Reserve。','Skip Amex Gold here. Use Chase Sapphire Reserve.','I am not sure.'])assert.equal(shown(answer),0,answer);
  const csr={...dining,view:{...dining.view,card:dining.view.others[0].card}};
  assert.equal(shown('Use Chase Sapphire Reserve.',[csr]),1);
  assert.equal(shown('Use Chase Sapphire Reserve for Business.',[csr]),0,'a longer name is another card');
  assert.equal(shown('Restaurants: Amex Gold. Flights: Chase Sapphire Reserve.',[dining,csr]),2,'two purchases, two cards');
+ assert.ok(!resultsFor([dining,csr],'Use Chase Sapphire Reserve for both: your Amex Gold cap is used up.',cards,index).includes(dining));
  const plat=[{...card('us','Amex US','The Platinum Card')},{...card('hk','Amex HK','The Platinum Card'),region:'HK',currency:'HKD'}],us={...dining,view:{...dining.view,card:namedForTools(plat)[0].name,cardRegion:'US'}};
  assert.equal(shown('Use The Platinum Card (US).',[us],plat),1);
  for(const answer of ['Use The Platinum Card (HK).','Use The Platinum Card.'])assert.equal(shown(answer,[us],plat),0,answer);

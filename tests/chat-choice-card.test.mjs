@@ -52,7 +52,9 @@ test('a rate that needs a portal names it, and a default valuation is said besid
 
 test('past a cap whose sum is unknown no percentage is claimed',async()=>{
  const {raw,card}=await draw([held(GOLD)],{category:'dining',amount:80000});
- assert.ok(raw.rows[0].earn.capExceeded);if(raw.choice.value==null)assert.doesNotMatch(card,/%/);
+ assert.ok(raw.rows[0].earn.capExceeded);assert.equal(raw.choice.value??null,null);assert.doesNotMatch(card,/%/);
+ const second=await draw([held(GOLD),held(/Freedom Unlimited/)],{category:'supermarket',amount:80000}),gold=second.result.view.others.find(o=>/Gold/.test(o.card));
+ assert.ok(gold);assert.equal(gold.percent,null,'nor for another choice');assert.match(second.why,/rate above it is not recorded/);
 });
 
 test('every category has a name, in each language',async()=>{

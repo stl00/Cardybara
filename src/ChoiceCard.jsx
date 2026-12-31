@@ -12,8 +12,6 @@ const estimate=(cash,text)=>cash?text:APPROX+text;
 /** What the card to use comes to: money when an amount was given, else a rate. */
 function figure(r){
  const cash=!!r.earn.isCash;
- // Past a cap whose lower rate is not recorded, no single percentage is true.
- if(r.earn.capExceeded&&r.value==null)return null;
  if(r.basis==='money'&&r.value!=null)return estimate(cash,money(r.value,r.currency));
  return r.percent!=null?estimate(cash,percentText(r.percent)):null;
 }
