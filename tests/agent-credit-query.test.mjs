@@ -453,3 +453,10 @@ test('a credit with an amount and no stated period is cycleUnknown with its own 
  assert.ok(item);assert.equal(item.reason,'cycle-not-stated');assert.equal(item.cycle,null);assert.equal(item.status,'unknown');
  assert.ok(!inGroup(r,'noFixedCycle','FHR 或 THC 预付酒店抵扣').length);
 });
+test('an offer to look up unused credits is not a claim of non-use (#1636)',()=>{
+ for(const answer of ['想查某张卡今年哪些抵扣还没用，或某次具体住宿该用哪张卡，可以告诉我。','想细看哪一张卡的具体条件，或者查某项抵扣今年还剩多少，告诉我就行。','想查哪些抵扣還沒用，可以告訴我。'])
+  assert.deepEqual(issues('以上是公开规则。'+answer,[]),[],answer);
+ // A claim stated beside or inside an offer is still a claim.
+ for(const answer of ['The Edit 抵扣还没用，想用的话告诉我。','想查条件的话，The Edit 抵扣还没用，可以告诉我。','想看哪些抵扣还没用，The Edit 抵扣还没用，告诉我。','想查哪张卡，哪张卡的抵扣都没用，告诉我。','你的抵扣还没用。想查哪些抵扣，可以告诉我。'])
+  assert.ok(issues(answer,[]).includes('unused_claim_without_evidence'),answer);
+});

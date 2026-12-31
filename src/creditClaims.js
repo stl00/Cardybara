@@ -37,6 +37,11 @@ function isClaim(clause){
  const hit=clause.match(UNUSED_CLAIM);
  return !!hit&&!HEDGE.test(clause)&&!CONDITION.test(clause.slice(0,hit.index));
 }
+// "想查哪些抵扣还没用，可以告诉我" offers a lookup (#1636): it starts as an offer, ends by handing over to the user, and every
+// clause with a non-use word asks (哪些, 多少) rather than states. A stated or universal claim beside the offer still counts.
+const OFFER=/^(?:另外|此外)?[，,]?(?:你|您)?(?:想|要|需要)(?:再|继续|繼續)?(?:细|細)?(?:查|看|了解|知道|确认|確認)[^。.!！]*(?:告诉我|告訴我|跟我说|跟我說)(?:就行|就好|即可|一声|一聲)?[。.!！]?$/;
+const ASKED=/哪|多少|什么|什麼/;
+const isOffer=sentence=>OFFER.test(sentence.trim())&&sentence.split(/[，,；;]/).filter(c=>UNUSED_CLAIM.test(c)).every(c=>ASKED.test(c)&&!UNIVERSAL.test(c));
 function claimScopes(answer,anchors){
  const scopes=[];let heading=null;
  for(const raw of answer.split('\n')){
@@ -44,6 +49,7 @@ function claimScopes(answer,anchors){
   if(heading&&listItem){heading.text+=' '+line;}
   else if(!listItem&&line)heading=null;
   for(const sentence of line.split(/(?<=[。！？!?；;])|(?<=\.)\s+/)){
+   if(isOffer(sentence))continue;
    // A hedge carries across commas ("not sure whether used, or unused") but not across "but".
    // A clause that itself names a credit stands alone, so a hedge about another credit can't excuse it.
    const namedClaims=sentence.split(/[，,；;]/).filter(c=>isClaim(c)&&mentions(norm(c),anchors));
