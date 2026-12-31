@@ -75,7 +75,7 @@ export function bridgeCollection(connector,{window:w=globalThis.window,origin=gl
    connector.on(emit);
    w.addEventListener('message',e=>{
     if(e.source!==w||e.origin!==origin||e.data?.channel!=='cardybara-dashboard')return;
-    if(!connector.post(e.data))emit({ok:false,type:'error',requestId:e.data.requestId,error:'扩展连接失败'});
+    if(!connector.post(e.data))emit({ok:false,type:'error',requestId:e.data.requestId,error:'插件连接失败'});
    });
   }
  };

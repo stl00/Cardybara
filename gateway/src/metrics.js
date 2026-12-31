@@ -4,6 +4,7 @@
 //
 // A data point holds only release identity, counts, durations and outcome codes. It never holds a question, an
 // answer, a card, a wallet summary or anything that identifies a client: the route is the one index.
+import {countsText} from '../../src/walletCheckReport.js';
 
 /** Blob and double positions, in order. Analytics Engine addresses them as blob1.. and double1..; the names are for the docs. */
 // `client_channel` and `client_build` (#881) are appended, so every older point, query and alert reads the same positions.
@@ -101,6 +102,12 @@ export function metricsPoint(ctx,durationMs){
   const h=r.status===204?m.health:null;
   return h?{indexes:['health'],blobs:['health',h.bank,h.connector,h.outcome,h.read.join(','),h.duration],doubles:[h.recipe]}:null;
  }
+ // A wallet check result (#1618): the validated body's version, fixed codes and counts, only when the route accepted it.
+ // Nothing that says who sent it.
+ if(r.route==='wallet_check'){
+  const c=r.status===204?m.walletCheck:null;
+  return c?{indexes:['wallet_check'],blobs:['wallet_check',c.version,c.finished?'yes':'no',countsText(c.counts)],doubles:[]}:null;
+ }
  if(r.route!=='agent'&&r.route!=='chat')return null;
  const answered=r.route==='agent'?!!r.answered:r.status===200&&!r.error;
  return {
@@ -130,6 +137,8 @@ export async function shortHash(value){
 /** A `health` data point (#1132; blob1 = 'health'): one per accepted read-health report of the connector. */
 export const HEALTH_BLOBS=['route','bank','connector','outcome','read','duration'];
 export const HEALTH_DOUBLES=['recipe'];
+/** A `wallet_check` data point (#1618; blob1 = 'wallet_check'): one per accepted check result. `counts`: `<rule>=<n>` joined by commas. */
+export const WALLET_CHECK_BLOBS=['route','version','finished','counts'];
 
 /** Doubles of a `push` data point (route `push` is the only blob): one point per push sender run that was not skipped. */
 export const PUSH_DOUBLES=['due','sent','gone','failed','expired','devices','oldest_due_age_s'];

@@ -27,6 +27,7 @@ __pycache__/
 !/docs/COST_TRACKING.md
 !/docs/WALLET_AGENT_MVP.md
 !/docs/DEBUGGING.md
+!/docs/WALLET_CHECK.md
 !/docs/EXTENSION_RELEASE.md
 !/docs/BENEFITS_PILOT.md
 !/docs/BETA-INSTALL.md
@@ -47,6 +48,7 @@ __pycache__/
 /release/
 !/docs/RELEASE.md
 !/docs/UI.md
+!/docs/BILLS.md
 !/docs/STORE_LISTING.md
 
 # Gateway local state and secrets (wrangler dev).

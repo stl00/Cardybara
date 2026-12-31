@@ -33,8 +33,17 @@ test('art with a recorded page comes from that issuer, with a date, terms and a 
  }
 });
 test('no product borrows another product\'s sourced art',()=>{
- const files=sourced.map(p=>p.art.file),images=sourced.map(p=>p.art.sourceUrl);
- assert.equal(new Set(files).size,files.length);assert.equal(new Set(images).size,images.length);
+ // One exception, declared on the record: the issuer shows the same face for a variant (good credit, student, secured) as
+ // for another of its products. The variant records the page that shows the face for it (one overview page may show both) and names whose face it is.
+ // Faces are compared by their bytes, because an issuer may serve one picture at two addresses.
+ const bytes=p=>createHash('sha256').update(read(`public/assets/${p.art.file}`)).digest('hex');
+ const own=sourced.filter(p=>!p.art.sharedFace),faces=own.map(bytes),images=own.map(p=>p.art.sourceUrl);
+ assert.deepEqual(own.filter((p,i)=>faces.indexOf(faces[i])!==i).map(p=>p.id),[]);
+ assert.equal(new Set(images).size,images.length);
+ for(const p of sourced.filter(p=>p.art.sharedFace)){const face=own.find(x=>x.id===p.art.sharedFace);
+  assert.ok(face,`${p.id}: sharedFace names no product with its own art`);
+  assert.equal(face.bank,p.bank,p.id);assert.equal(bytes(p),bytes(face),p.id);
+ }
 });
 // #907: a Citi card read by the connection resolves to its own product's issuer art; products whose public page has no single card image keep the placeholder.
 test('Citi US cards resolve to their own sourced art',()=>{
@@ -44,6 +53,6 @@ test('Citi US cards resolve to their own sourced art',()=>{
  }
 });
 test('Citi US products with no usable public card image keep the placeholder',()=>{
- for(const id of ['citi-us-my-best-buy-credit-cards','citi-us-macys-credit-cards','citi-us-bloomingdales-credit-cards','citi-us-wayfair-credit-cards','citi-us-pro-xtra-credit-card','citi-us-tsc-credit-cards','citi-us-dillards-credit-cards','citi-us-goodyear-credit-card'])
+ for(const id of ['citi-us-my-best-buy-credit-cards','citi-us-macys-credit-cards','citi-us-bloomingdales-credit-cards','citi-us-wayfair-credit-cards','citi-us-tsc-credit-cards','citi-us-dillards-credit-cards','citi-us-goodyear-credit-card'])
   assert.ok(!cardProducts.find(p=>p.id===id).art,id);
 });

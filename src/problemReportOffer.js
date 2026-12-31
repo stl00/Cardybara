@@ -9,8 +9,9 @@ import {evidenceLevel} from './bankEvidence.js';
 const finishedUnverified=(bank,job,providers)=>job?.status==='updated'&&!(providers?evidenceLevel(bank,providers):evidenceLevel(bank)).live;
 
 // Returns null (no report), 'problem' (the read needs a report) or 'unverified' (complete read, bank not verified live).
-export function reportOffer(bank,job,records,providers){
- if(needsReport(job,records))return 'problem';
+// `items`: the bank's assistant records (problem-report.js bankItems), where most bill fields are kept.
+export function reportOffer(bank,job,records,providers,items=[]){
+ if(needsReport(job,records,items))return 'problem';
  return finishedUnverified(bank,job,providers)?'unverified':null;
 }
 // The short hint beside the button: a finished read of a bank not verified on a real account, whether or not a card

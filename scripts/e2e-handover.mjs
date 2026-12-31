@@ -93,7 +93,7 @@ export async function handOver(ctx,{id,step='full'}){
  const notice=JSON.parse(words('把这个钱包交给 Cardybara 应用')).map(compact);
  await until('the hand-over notice on the old wallet page',async()=>{const t=compact(await evaluate('wallet','document.body.innerText'));return notice.some(w=>t.includes(w));});
  note('the old wallet page shows the hand-over notice');
- const dialog=`[...document.querySelectorAll('.ant-modal')].find(m=>${words('从扩展搬入钱包')}.includes(m.querySelector('.ant-modal-title')?.textContent))`;
+ const dialog=`[...document.querySelectorAll('.ant-modal')].find(m=>${words('从插件搬入钱包')}.includes(m.querySelector('.ant-modal-title')?.textContent))`;
  const stored=()=>evaluate('worker',`chrome.storage.local.get(${JSON.stringify(HANDOVER_KEY)}).then(o=>o[${JSON.stringify(HANDOVER_KEY)}]??null)`);
  if(step==='full'||step==='no-import'){
   await until('the hand-over button',()=>evaluate('wallet',click(words('交给应用（{0} 张卡）'))));

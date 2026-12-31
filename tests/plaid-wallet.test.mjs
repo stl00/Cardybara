@@ -1,6 +1,6 @@
 // The extension side of Plaid-linked cards (PLAID_PLAN.md): the client sends only the bearer session and an Item id,
 // keeps an allow-listed card cache; a Plaid card fills the one wallet card with the same issuer and last four, only with
-// non-null fields newer than the card's own; applyPlaid never invents a wallet card, the auto-add (#535) adds placeable ones. Synthetic data only.
+// non-null live amounts newer than the card's own and a whole bill of a later cycle (bill-source.test.mjs); applyPlaid never invents a wallet card, the auto-add (#535) adds placeable ones. Synthetic data only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPlaidClient,readPlaidCache,cleanCards,PLAID_CACHE_KEY} from '../src/plaidClient.js';
@@ -56,7 +56,7 @@ test('issuer matching: catalogue US issuers by name; one wallet card per Plaid c
  assert.equal(purchaseApr(plaidCard({aprs:[]})),null);
 });
 
-test('applyPlaid fills the billing-cycle fields when newer, skips nulls, keeps newer bank reads, adds no card',()=>{
+test('applyPlaid takes a later bill whole, keeps newer bank balances, adds no card',()=>{
  const wallet={cards:[
   {id:'w1',bank:'Chase',currency:'USD',tail:'1234',balance:100,statement:80,minimum:25,due:'2026-10-26',updated:'2026-10-20',fieldDates:{balance:'2026-10-20T00:00:00Z'}},
   {id:'w2',bank:'Citi US',currency:'USD',tail:'5555',balance:5,fieldDates:{balance:'2026-11-17T00:00:00Z'}},
@@ -64,7 +64,7 @@ test('applyPlaid fills the billing-cycle fields when newer, skips nulls, keeps n
  const out=applyPlaid(wallet,[plaidCard({minimumPayment:null}),plaidCard({itemId:'item_2',accountId:'acc_2',institution:'Citibank',mask:'5555'}),plaidCard({accountId:'acc_3',institution:'First Platypus Bank',mask:'0000'})]);
  assert.equal(out.cards.length,2,'no wallet card is invented');
  const [a,b]=out.cards;
- assert.deepEqual([a.balance,a.statement,a.minimum,a.due,a.creditLimit],[410.5,390.25,25,'2026-11-26',2000],'null minimum keeps the old one');
+ assert.deepEqual([a.balance,a.statement,a.minimum,a.due,a.creditLimit],[410.5,390.25,undefined,'2026-11-26',2000],'last month\'s minimum is not kept beside a later bill (#1615)');
  assert.deepEqual(a.fieldSources.due,{method:'plaid'});assert.equal(a.fieldDates.due,new Date(READ*1000).toISOString());
  assert.equal(a.plaid.aprs.length,2);
  assert.equal(b.balance,5,'a bank read newer than Plaid wins');assert.equal(b.statement,390.25);

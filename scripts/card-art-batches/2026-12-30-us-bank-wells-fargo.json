@@ -1,0 +1,245 @@
+[
+ {
+  "id": "us-bank-us-smartly-visa-signature-card",
+  "image": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/photo-bank-smartly-card-art.png",
+  "page": "https://www.usbank.com/credit-cards.html",
+  "foundIn": "img alt='Bank Smartly\u00ae Visa Signature\u00ae Card'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "us-bank-us-altitude-connect-visa-signature-card",
+  "image": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/photo-altitude-connect-consumer.png",
+  "page": "https://www.usbank.com/credit-cards.html",
+  "foundIn": "img alt='Altitude\u00ae Connect Visa Signature\u00ae Card'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "us-bank-us-shield-visa-card",
+  "image": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/shield-credit-card-transparent.png",
+  "page": "https://www.usbank.com/credit-cards.html",
+  "foundIn": "img alt='U.S. Bank Shield Visa Card'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "us-bank-us-altitude-go-secured-visa-card",
+  "image": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/altitude-go-secured-credit-card.png",
+  "page": "https://www.usbank.com/credit-cards/altitude-go-secured-visa-credit-card.html",
+  "foundIn": "banner img alt='U.S. Bank Altitude Go Visa Secured Card Image'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "us-bank-us-cash-plus-secured-visa-card",
+  "image": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/cash-plus-secured-lg.png",
+  "page": "https://www.usbank.com/credit-cards/cash-plus-secured-visa-credit-card.html",
+  "foundIn": "banner img on the product page; /credit-cards.html alt='Cash+\u00ae Secured Visa\u00ae Card'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "us-bank-us-secured-visa-card",
+  "image": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/photo-classic-secured-visa-vertical-2x3.png",
+  "page": "https://www.usbank.com/credit-cards/secured-visa-credit-card.html",
+  "foundIn": "banner img alt='U.S. Bank Secured Visa Credit Card image'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "us-bank-us-skypass-skyblue-visa-card",
+  "image": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/kal-NAF-credit-card.png",
+  "page": "https://www.usbank.com/credit-cards/co-branded-credit-cards.html",
+  "foundIn": "co-brand tile: image directly above 'Skypass SkyBlue Visa\u00ae Card' (alt empty)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "us-bank-us-skypass-visa-signature-card",
+  "image": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/kal-SIG-credit-card.png",
+  "page": "https://www.usbank.com/credit-cards/co-branded-credit-cards.html",
+  "foundIn": "co-brand tile: image directly above 'Skypass Visa Signature\u00ae Card' (alt empty)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "us-bank-us-skypass-select-visa-signature-card",
+  "image": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/kal-SELECT-credit-card.png",
+  "page": "https://www.usbank.com/credit-cards/co-branded-credit-cards.html",
+  "foundIn": "co-brand tile: image directly above 'Skypass Select Visa Signature\u00ae Card' (alt empty)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "us-bank-us-business-essentials-visa-card",
+  "image": "https://www.usbank.com/dam/en/images/illustrations/card-art/credit-cards/illustration-bank-business-essentials-visa-credit-card.webp/_jcr_content/renditions/cq5dam.web.1280.1280.jpeg?ch_ck=1787148217000",
+  "page": "https://www.usbank.com/business-banking/business-credit-cards/business-essentials-credit-card.html",
+  "foundIn": "og:image of the product page (JPEG rendition, 400x252)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "us-bank-us-business-essentials-plus-visa-signature-card",
+  "image": "https://www.usbank.com/dam/en/images/illustrations/card-art/credit-cards/illustration-bank-business-essentials-plus-visa-credit-card.webp/_jcr_content/renditions/cq5dam.web.1280.1280.jpeg?ch_ck=1788366748000",
+  "page": "https://www.usbank.com/business-banking/business-credit-cards/business-essentials-plus-credit-card.html",
+  "foundIn": "og:image of the product page (JPEG rendition, 400x252)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "us-bank-us-triple-cash-rewards-visa-business-card",
+  "image": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/business-triple-cash-credit-card.webp",
+  "page": "https://www.usbank.com/business-banking/business-credit-cards/business-triple-cash-back-credit-card.html",
+  "foundIn": "banner img alt='U.S. Bank Triple Cash Rewards Visa\u00ae Business Card'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "us-bank-us-business-altitude-connect-visa-signature-card",
+  "image": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/business-altitude-connect-credit-card.webp",
+  "page": "https://www.usbank.com/business-banking/business-credit-cards/business-altitude-connect-credit-card.html",
+  "foundIn": "banner img alt='...Altitude\u00ae Connect Visa Signature\u00ae Credit Card'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "us-bank-us-business-shield-visa-card",
+  "image": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/business-shield-credit-card.webp",
+  "page": "https://www.usbank.com/business-banking/business-credit-cards/business-shield-credit-card.html",
+  "foundIn": "banner img alt='U.S. Bank Business Shield\u00ae Credit Card'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "us-bank-us-h-d-visa-signature-card",
+  "image": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/cobrand-hdv-sig-heritage-visa.webp",
+  "page": "https://www.usbank.com/credit-cards/co-branded-credit-cards.html",
+  "foundIn": "co-brand tile: image directly above 'H-D\u2122 Visa Signature\u00ae Card' (alt empty)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "us-bank-us-harley-davidson-h-o-g-elite-visa-signature-card",
+  "image": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/cobrand-hdv-hog-elite-visa.webp",
+  "page": "https://www.usbank.com/credit-cards/co-branded-credit-cards.html",
+  "foundIn": "co-brand tile: image directly above 'Harley Davidson\u00ae H.O.G\u2122 Elite Visa Signature\u00ae Card' (alt empty)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "us-bank-us-state-farm-premier-cash-rewards-visa-card",
+  "image": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/state-farm-premier-cash-rewards-credit-card.webp",
+  "page": "https://www.usbank.com/credit-cards/co-branded-credit-cards.html",
+  "foundIn": "co-brand tile: image directly above 'State Farm\u00ae Premier Cash Rewards Visa\u00ae Card' (alt empty)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "us-bank-us-state-farm-good-neighbor-visa-card",
+  "image": "https://www.usbank.com/content/dam/usbank/en/images/illustrations/card-art/credit-cards/state-farm-good-neighbor-visa-credit-card.webp",
+  "page": "https://www.usbank.com/credit-cards/co-branded-credit-cards.html",
+  "foundIn": "co-brand tile: image directly above 'State Farm\u00ae Good Neighbor Visa\u00ae Card' (alt empty)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "us-bank-us-prime-business-world-elite-mastercard",
+  "image": "https://www.usbank.com/dam/en/images/photos/business-banking/photo-amazom-prime-card-7x5.webp",
+  "page": "https://www.usbank.com/business-banking/business-credit-cards/amazon-business-credit-cards.html",
+  "foundIn": "column header image above 'Prime Business Card' (alt empty)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "us-bank-us-amazon-business-world-elite-mastercard",
+  "image": "https://www.usbank.com/dam/en/images/photos/business-banking/photo-amazom-business-card-7x5.webp",
+  "page": "https://www.usbank.com/business-banking/business-credit-cards/amazon-business-credit-cards.html",
+  "foundIn": "column header image above 'Amazon Business Card' (alt empty)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "wells-fargo-us-active-cash-card",
+  "image": "https://creditcards.wellsfargo.com/rv/next/images/cards/active-cash.webp?v=fb85c99",
+  "page": "https://creditcards.wellsfargo.com/active-cash-credit-card/",
+  "foundIn": "img alt='Wells Fargo Active Cash\u00ae Card' on the product page",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "wells-fargo-us-autograph-card",
+  "image": "https://creditcards.wellsfargo.com/rv/next/images/cards/autograph.webp?v=fb85c99",
+  "page": "https://creditcards.wellsfargo.com/autograph-visa-credit-card/",
+  "foundIn": "img alt='Wells Fargo Autograph\u00ae Card' on the product page",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "wells-fargo-us-reflect-card",
+  "image": "https://creditcards.wellsfargo.com/rv/next/images/cards/reflect.webp?v=fb85c99",
+  "page": "https://creditcards.wellsfargo.com/reflect-visa-credit-card/",
+  "foundIn": "img alt='Wells Fargo Reflect\u00ae Card' on the product page",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "wells-fargo-us-one-key-card",
+  "image": "https://creditcards.wellsfargo.com/rv/next/images/cards/one-key.webp?v=fb85c99",
+  "page": "https://creditcards.wellsfargo.com/",
+  "foundIn": "img alt='Wells Fargo One Key\u00ae Card' on the card overview page",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   9,
+   3,
+   225,
+   356,
+   237,
+   362
+  ],
+  "sourceUrl": "https://creditcards.wellsfargo.com/one-key-credit-card/"
+ },
+ {
+  "id": "wells-fargo-us-choice-privileges-mastercard",
+  "image": "https://creditcards.wellsfargo.com/rv/next/images/cards/choice-privileges.webp?v=fb85c99",
+  "page": "https://creditcards.wellsfargo.com/",
+  "foundIn": "img alt='Choice Privileges\u00ae Mastercard\u00ae' on the card overview page",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   3,
+   4,
+   476,
+   301,
+   482,
+   310
+  ],
+  "sourceUrl": "https://creditcards.wellsfargo.com/choice-hotel-privileges-mastercard/"
+ },
+ {
+  "id": "wells-fargo-us-choice-privileges-select-mastercard",
+  "image": "https://creditcards.wellsfargo.com/rv/next/images/cards/choice-privileges-select.webp?v=fb85c99",
+  "page": "https://creditcards.wellsfargo.com/",
+  "foundIn": "img alt='Choice Privileges\u00ae Select Mastercard\u00ae' on the card overview page",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   3,
+   2,
+   469,
+   296,
+   476,
+   300
+  ],
+  "sourceUrl": "https://creditcards.wellsfargo.com/choice-hotels-privileges-select-mastercard/"
+ },
+ {
+  "id": "wells-fargo-us-signify-business-cash-card",
+  "image": "https://creditcards.wellsfargo.com/rv/next/images/cards/signify.webp?v=fb85c99",
+  "page": "https://creditcards.wellsfargo.com/business-credit-cards/signify-business-cash-credit-card/",
+  "foundIn": "img alt='Wells Fargo Signify Business Cash\u00ae Card' on the product page",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ }
+]

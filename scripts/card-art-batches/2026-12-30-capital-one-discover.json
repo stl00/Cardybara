@@ -1,0 +1,343 @@
+[
+ {
+  "id": "capital-one-us-spark-cash-plus-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/spark-cash-plus2.png",
+  "page": "https://www.capitalone.com/credit-cards/compare/",
+  "foundIn": "compare page img alt='Capital One Spark Cash Plus card art'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-quicksilver-rewards-credit-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/qs_cardart_prim_1290x812.png",
+  "page": "https://www.capitalone.com/credit-cards/quicksilver/",
+  "foundIn": "product page hero img (same face as img alt Quicksilver Rewards); face says QUICKSILVER",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-quicksilverone-rewards-credit-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/qs1_cardart_prim_1290x812.png",
+  "page": "https://www.capitalone.com/credit-cards/quicksilverone/",
+  "foundIn": "product page hero img; face says QUICKSILVER ONE",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-ventureone-rewards-credit-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/ventureone_cardart_prim_323x203.png",
+  "page": "https://www.capitalone.com/credit-cards/ventureone/",
+  "foundIn": "product page art (img alt='VentureOne Rewards' uses its mobile rendition)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-savorone-rewards-credit-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/savorone-2025-cardart.png",
+  "page": "https://www.capitalone.com/credit-cards/savorone/",
+  "foundIn": "img alt='SavorOne Rewards' and og:image",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-platinum-credit-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/plat_cardart_prim_323x203.png",
+  "page": "https://www.capitalone.com/credit-cards/platinum/",
+  "foundIn": "product page art (img alt='Platinum' uses its mobile rendition)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-t-mobile-visa-card",
+  "image": "https://ecm.capitalone.com/WCM/card/pages/t-mobile-set/t-mobile-card-art.png",
+  "page": "https://www.capitalone.com/credit-cards/t-mobile/",
+  "foundIn": "og:image, alt T-Mobile Visa Credit Card",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-spark-2-cash-credit-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/cash_new_2021_optimized.png",
+  "page": "https://www.capitalone.com/small-business/credit-cards/spark-cash/",
+  "foundIn": "img alt='Spark 2% Cash card'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-spark-1-5-cash-select-credit-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/spark-cash-plus.png",
+  "page": "https://www.capitalone.com/small-business/credit-cards/spark-cash-select/",
+  "foundIn": "img alt='Spark 1.5% Cash Select card'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-spark-1-classic-credit-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/classic_new_2021_optimized.png",
+  "page": "https://www.capitalone.com/small-business/credit-cards/spark-classic/",
+  "foundIn": "img alt='Spark Classic card'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-venture-business-credit-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/image-optimization/compressed-vb-card-art.png",
+  "page": "https://www.capitalone.com/small-business/credit-cards/venture-business/",
+  "foundIn": "img alt='Venture Business card'; face says VENTURE BUSINESS",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-rei-co-op-mastercard",
+  "image": "https://ecm.capitalone.com/WCM/card/products/card-art-240x151.png",
+  "page": "https://www.capitalone.com/credit-cards/compare/",
+  "foundIn": "compare page img alt='Capital One REI Co-op Master credit card art'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-bj-s-one-mastercard",
+  "image": "https://ecm.capitalone.com/WCM/card/products/www-bj-one-mc-240x151.png",
+  "page": "https://www.capitalone.com/credit-cards/compare/",
+  "foundIn": "compare page img alt='Capital One BJ\u2019s One Mastercard credit card art'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-bj-s-one-plus-mastercard",
+  "image": "https://ecm.capitalone.com/WCM/card/products/www-bj-one-plus-mc-240x151.png",
+  "page": "https://www.capitalone.com/credit-cards/compare/",
+  "foundIn": "compare page img alt='Capital One BJ\u2019s One plus Mastercard credit card art'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-kohl-s-rewards-visa-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/kohls_visa_sig_master_rgb_300x189.png",
+  "page": "https://www.capitalone.com/credit-cards/compare/",
+  "foundIn": "compare page img alt='Kohl\u2019s Rewards Visa ... credit card art'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-pottery-barn-key-rewards-visa-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/pb_ca_cb_rgb.png",
+  "page": "https://www.capitalone.com/credit-cards/compare/",
+  "foundIn": "compare page img alt='Capital One Pottery Barn Key Rewards Visa credit card art'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-williams-sonoma-key-rewards-visa-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/ws_ca_cb_rgb_card_art.png",
+  "page": "https://www.capitalone.com/credit-cards/compare/",
+  "foundIn": "compare page img alt='Capital One Williams Sonoma Key Rewards Visa card art'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-west-elm-key-rewards-visa-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/we_ca_cb_rgb.png",
+  "page": "https://www.capitalone.com/credit-cards/compare/",
+  "foundIn": "compare page img alt='Capital One West Elm Key Rewards Visa card art'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-key-rewards-visa-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/kr_ca_cb_rgb.png",
+  "page": "https://www.capitalone.com/credit-cards/compare/",
+  "foundIn": "compare page img alt='Capital One Key Rewards Visa credit card art'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-cabela-s-club-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/cabelas_card_art_2023.png",
+  "page": "https://www.capitalone.com/credit-cards/compare/",
+  "foundIn": "compare page art, alt Cabela's Club Mastercard (mobile rendition in img)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-bass-pro-shops-club-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/bass_pro_cardart.png",
+  "page": "https://www.capitalone.com/credit-cards/compare/",
+  "foundIn": "compare page img alt='Bass Pro Shops Club Mastercard ... credit card art'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-bass-pro-shops-and-cabela-s-club-business-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/smallbusinesscard_club_120120.jpg",
+  "page": "https://www.capitalone.com/credit-cards/compare/",
+  "foundIn": "compare page art, alt Bass Pro Shops Cabela's Mastercard Business (mobile rendition in img)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "discover-us-discover-it-miles-credit-card",
+  "image": "https://ecm.capitalone.com/WCM/dfs-card/products/itmiles_card.png",
+  "page": "https://www.discover.com/credit-cards/",
+  "foundIn": "img alt='Discover it Miles Travel Credit Card blue design' (rdesktop rendition in img)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "discover-us-discover-it-chrome-gas-restaurants-credit-card",
+  "image": "https://ecm.capitalone.com/WCM/dfs-card/products/itchrome_card.png",
+  "page": "https://www.discover.com/credit-cards/",
+  "foundIn": "img alt='Discover it Chrome Gas and Restaurants Credit Card'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "discover-us-discover-it-balance-transfer-credit-card",
+  "image": "https://ecm.capitalone.com/WCM/dfs-card/products/discover-it-cash-bt-navbar.png",
+  "page": "https://www.discover.com/credit-cards/balance-transfer-credit-cards/cash-back-bt-card/",
+  "foundIn": "page data imageUrl labelled 'Discover it Balance Transfer Credit Card'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   64,
+   2,
+   486,
+   306,
+   620,
+   382
+  ]
+ },
+ {
+  "id": "discover-us-nhl-discover-it-credit-card",
+  "image": "https://ecm.capitalone.com/WCM/dfs-card/products/itnhlshield_card.png",
+  "page": "https://www.discover.com/credit-cards/",
+  "foundIn": "img alt='NHL\u00ae Discover it Credit Card'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "discover-us-discover-it-student-cash-back-credit-card",
+  "image": "https://ecm.capitalone.com/WCM/dfs-card/products/itiridescent_card.png",
+  "page": "https://www.discover.com/credit-cards/",
+  "foundIn": "img alt='Discover it Student Cash Back Credit Card'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "capital-one-us-quicksilver-rewards-for-good-credit",
+  "image": "https://ecm.capitalone.com/WCM/card/products/quicksilver_cardart.png",
+  "page": "https://www.capitalone.com/credit-cards/quicksilver-good-credit/",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "foundIn": "card image on this product's own page"
+ },
+ {
+  "id": "capital-one-us-ventureone-rewards-for-good-credit",
+  "image": "https://ecm.capitalone.com/WCM/card/products/ventureone_cardart_prim_323x203/mobile.png",
+  "page": "https://www.capitalone.com/credit-cards/ventureone-good-credit/",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "foundIn": "card image on this product's own page"
+ },
+ {
+  "id": "capital-one-us-savor-rewards-for-good-credit",
+  "image": "https://ecm.capitalone.com/WCM/card/products/new-savor-card-art/mobile.png",
+  "page": "https://www.capitalone.com/credit-cards/savor-good-credit/",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "foundIn": "card image on this product's own page"
+ },
+ {
+  "id": "capital-one-us-platinum-secured-credit-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/plat_cardart_prim_323x203/mobile.png",
+  "page": "https://www.capitalone.com/credit-cards/platinum-secured/",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "foundIn": "card image on this product's own page"
+ },
+ {
+  "id": "discover-us-discover-it-cash-back-for-good-credit",
+  "image": "https://ecm.capitalone.com/WCM/dfs-card/products/itblue_card/rdesktop.png",
+  "page": "https://www.discover.com/credit-cards/",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "foundIn": "overview carousel image with this product's name as alt"
+ },
+ {
+  "id": "discover-us-discover-it-chrome-for-good-credit",
+  "image": "https://ecm.capitalone.com/WCM/dfs-card/products/itchrome_card/rdesktop.png",
+  "page": "https://www.discover.com/credit-cards/",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "foundIn": "overview carousel image with this product's name as alt"
+ },
+ {
+  "id": "discover-us-discover-it-student-chrome-credit-card",
+  "image": "https://ecm.capitalone.com/WCM/dfs-card/products/cardart-cash-chrome-shadow.png",
+  "page": "https://www.discover.com/credit-cards/student-credit-card/chrome-card/",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "foundIn": "card image on this product's own page",
+  "crop": [
+   64,
+   2,
+   484,
+   305,
+   620,
+   382
+  ]
+ },
+ {
+  "id": "discover-us-discover-it-miles-for-good-credit",
+  "image": "https://ecm.capitalone.com/WCM/dfs-card/products/itmiles_card/rdesktop.png",
+  "page": "https://www.discover.com/credit-cards/",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "foundIn": "overview carousel image with this product's name as alt",
+  "sharedFace": "discover-us-discover-it-miles-credit-card"
+ },
+ {
+  "id": "capital-one-us-quicksilver-secured-rewards-credit-card",
+  "image": "https://ecm.capitalone.com/WCM/card/products/quicksilver_cardart.png",
+  "page": "https://www.capitalone.com/credit-cards/quicksilver-secured/",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "foundIn": "card image on this product's own page",
+  "sharedFace": "capital-one-us-quicksilver-rewards-for-good-credit"
+ },
+ {
+  "id": "capital-one-us-quicksilver-rewards-for-students",
+  "image": "https://ecm.capitalone.com/WCM/card/products/quicksilver_cardart.png",
+  "page": "https://www.capitalone.com/credit-cards/quicksilver-student/",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "foundIn": "card image on this product's own page",
+  "sharedFace": "capital-one-us-quicksilver-rewards-for-good-credit"
+ },
+ {
+  "id": "capital-one-us-savor-rewards-for-students",
+  "image": "https://ecm.capitalone.com/WCM/card/products/new-savor-card-art/mobile.png",
+  "page": "https://www.capitalone.com/credit-cards/savor-student/",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "foundIn": "card image on this product's own page",
+  "sharedFace": "capital-one-us-savor-rewards-for-good-credit"
+ },
+ {
+  "id": "discover-us-discover-it-secured-cash-back-credit-card",
+  "image": "https://ecm.capitalone.com/WCM/dfs-card/products/cardart-cashit-with-shadow.png",
+  "page": "https://www.discover.com/credit-cards/secured-credit-card/",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "foundIn": "card image on this product's own page",
+  "sharedFace": "discover-us-discover-it-cash-back-credit-card",
+  "crop": [
+   65,
+   2,
+   483,
+   305,
+   620,
+   382
+  ]
+ }
+]

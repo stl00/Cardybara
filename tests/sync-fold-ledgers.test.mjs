@@ -48,27 +48,27 @@ function device(server,cards,extra={}){
 const costCards=async d=>(await d.cost()).map(e=>[e.cardId,JSON.parse(e.key)[1]]);
 const benefitCards=async d=>(await d.benefit()).map(e=>JSON.parse(e.key)[0]);
 
-test('a fee record and a benefit record made on the bank-read card follow the folded card on both devices',async()=>{
- const server=fakeServer(),desktop=device(server,[BANK]),phone=device(server,[MANUAL]);
- await desktop.record('bank-1');
+test('a fee record and a benefit record made on the manual card follow it into the bank-read card on both devices',async()=>{
+ const server=fakeServer(),desktop=device(server,[MANUAL]),phone=device(server,[BANK]);
+ await desktop.record('manual-1');
  await desktop.sync();await phone.sync();await desktop.sync();await phone.sync();
  for(const d of [desktop,phone]){
-  assert.deepEqual(d.ids(),['manual-1']);
-  assert.deepEqual(await costCards(d),[['manual-1','manual-1']]);
-  assert.deepEqual(await benefitCards(d),['manual-1']);
+  assert.deepEqual(d.ids(),['bank-1']);
+  assert.deepEqual(await costCards(d),[['bank-1','bank-1']]);
+  assert.deepEqual(await benefitCards(d),['bank-1']);
  }
 });
 
-test('records an earlier sync left on the dropped id move once the bank-read card shows up again',async()=>{
- const server=fakeServer(),desktop=device(server,[MANUAL]),phone=device(server,[MANUAL]);
- await desktop.record('bank-1');
+test('records an earlier sync left on the dropped id move once the manual card shows up again',async()=>{
+ const server=fakeServer(),desktop=device(server,[BANK]),phone=device(server,[BANK]);
+ await desktop.record('manual-1');
  await desktop.sync();await phone.sync();
- // The collector puts the bank-read row back into the desktop's registry, so the pairing is known.
- desktop.storage.setItem(KEY,JSON.stringify([MANUAL,BANK]));
+ // The user adds the manual row back to the desktop's registry, so the pairing is known.
+ desktop.storage.setItem(KEY,JSON.stringify([BANK,MANUAL]));
  await desktop.sync();await phone.sync();await desktop.sync();
  for(const d of [desktop,phone]){
-  assert.deepEqual(await costCards(d),[['manual-1','manual-1']]);
-  assert.deepEqual(await benefitCards(d),['manual-1']);
+  assert.deepEqual(await costCards(d),[['bank-1','bank-1']]);
+  assert.deepEqual(await benefitCards(d),['bank-1']);
  }
 });
 
@@ -85,21 +85,21 @@ test('a declined pair keeps each card\'s own records',async()=>{
 });
 
 test('overlapping fee years on the two folded cards do not stop sync or lose a record',async()=>{
- const server=fakeServer(),desktop=device(server,[BANK]),phone=device(server,[MANUAL]);
- await desktop.record('bank-1',fee('2026-03-01','2027-02-28'));await phone.record('manual-1');
+ const server=fakeServer(),desktop=device(server,[MANUAL]),phone=device(server,[BANK]);
+ await desktop.record('manual-1',fee('2026-03-01','2027-02-28'));await phone.record('bank-1');
  await desktop.sync();await phone.sync();await desktop.sync();await phone.sync();
  for(const d of [desktop,phone]){
   assert.deepEqual((await costCards(d)).map(x=>x[0]).sort(),['bank-1','manual-1']);
-  assert.deepEqual(await benefitCards(d),['manual-1','manual-1']);
+  assert.deepEqual(await benefitCards(d),['bank-1','bank-1']);
  }
 });
 
 test('a backup made before the fold still imports and leaves the moved records where they are',async()=>{
- const server=fakeServer(),desktop=device(server,[BANK]),phone=device(server,[MANUAL]);
- await desktop.record('bank-1');
+ const server=fakeServer(),desktop=device(server,[MANUAL]),phone=device(server,[BANK]);
+ await desktop.record('manual-1');
  const backup=await desktop.run(()=>readWalletDocument({storage:desktop.storage,...ledgers}));
  await desktop.sync();await phone.sync();await desktop.sync();
  await desktop.run(()=>writeWalletDocument(backup,{storage:desktop.storage,...ledgers}));
- assert.deepEqual(await costCards(desktop),[['manual-1','manual-1']]);
- assert.deepEqual(await benefitCards(desktop),['manual-1']);
+ assert.deepEqual(await costCards(desktop),[['bank-1','bank-1']]);
+ assert.deepEqual(await benefitCards(desktop),['bank-1']);
 });
