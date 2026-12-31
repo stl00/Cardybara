@@ -11,7 +11,7 @@ const key=value=>clean(value).toLowerCase();
  * so these count only with "card" after them. tests/card-mentions.test.mjs compares the list with the programmes on record.
  */
 export const ALSO_NOT_A_CARD=new Set(['world of hyatt','ihg one rewards','air canada aeroplan','td aeroplan','hilton honors','hilton honors american express',
- 'united club','united business','choice privileges','hawaiian airlines','holland america','princess cruises','miles & more','one key','air france klm',
+ 'united club','united business','discover it','choice privileges','hawaiian airlines','holland america','princess cruises','miles & more','one key','air france klm',
  'carnival rewards','priceline rewards','emirates skywards rewards','emirates premium','wyndham rewards','barnes & noble','amazon prime rewards',
  'travel rewards','premium rewards','venture rewards','business essentials','premier credit','secured card','corporate card','business card','capital vacations','blue cash','gold rewards','preferred rewards gold']);
 /**
@@ -19,7 +19,7 @@ export const ALSO_NOT_A_CARD=new Set(['world of hyatt','ihg one rewards','air ca
  * everyday thing, so it is never linked; a short code in capitals ("CSR") is. "American Express Card" names only the issuer.
  */
 function distinct(name){
- if(ALSO_NOT_A_CARD.has(key(name))||(genericCardName({name})&&!name.includes('+'))||/^美[国國][运運]通(?:信用)?卡$/.test(name))return false;
+ if(ALSO_NOT_A_CARD.has(key(name))||/^(?:(?:platinum|gold|blue|business) card|(?:the )?green card)$/i.test(name)||(genericCardName({name})&&!name.includes('+'))||/^美[国國][运運]通(?:信用)?卡$/.test(name))return false;
  if(CJK.test(name))return name.replace(/\s/g,'').length>=4;
  return /^[A-Z]{3,5}$/.test(name)||name.length>=6&&name.split(' ').length>=2;
 }
@@ -30,18 +30,31 @@ function amexNames(name){
  const base=clean(name).replace(/\b(?:from )?(?:american express|amex)\b/gi,' ').replace(/\b(?:credit )?card\b/gi,' ').replace(/^\s*the\b/i,' ').replace(/\s+/g,' ').trim();
  if(!base||/^(?:business|corporate)$/i.test(base))return [];
  return [`Amex ${base}`,`Amex ${base} Card`,`American Express ${base}`,`American Express ${base} Card`,base,`${base} Card`,
-  ...(CHINESE_TIER[base.toLowerCase()]||[]).flatMap(t=>[`Amex ${t}`,`Amex${t}`,`美国运通${t}`,`美國運通${t}`])].filter(n=>!/^(?:platinum|gold|green) card$/i.test(n));
+  ...(base.includes(' ')?[]:[`The ${base} Card from American Express`]),
+  ...(CHINESE_TIER[base.toLowerCase()]||[]).flatMap(t=>['Amex','美国运通','美國運通'].flatMap(by=>[`${by} ${t}`,`${by}${t}`]))];
 }
 const withCard=name=>ALSO_NOT_A_CARD.has(key(name))&&!/card$/i.test(name)?[`${name} Card`,`${name} Credit Card`,`${name} 卡`,`${name}卡`,`${name} 信用卡`]:[];
 const forms=names=>[...new Set(names.filter(Boolean).map(clean).flatMap(n=>[n,n.replace(/^the /i,'')]).flatMap(n=>[n,...withCard(n)]))].filter(distinct);
 const productForms=p=>{const names=[p.name,...p.aliases];return forms([...names,...(/^Amex /.test(p.bank)?names.flatMap(amexNames):[])]);};
+// A name the user typed or Plaid gave is linked only when it reads as a card's: it says "card" or an issuer, and has a word
+// beyond everyday ones. "Travel Card", "日常消费" and "Ultimate Rewards" are ordinary words of an answer.
+const SAYS_CARD=/card|visa|mastercard|卡|amex|american express|chase|citi|hsbc|bank|capital one|discover|barclays|bilt|运通|運通|汇丰|滙豐|匯豐|渣打|花旗|中银|中銀|恒生|恆生/i;
+const EVERYDAY=/\b(?:my|the|new|old|main|daily|everyday|travel|business|personal|food|dining|gas|grocery|cash|back|rewards?|points?|credit|debit|charge|card|visa|mastercard|signature|platinum|gold|green|blue)\b|我的|日常|消费|消費|旅行|旅游|旅遊|商务|商務|吃饭|吃飯|餐饮|餐飲|返现|返現|积分|積分|信用卡|借记卡|白金|金卡|主卡|副卡|[新旧舊主副的卡]/giu;
+const ownName=name=>SAYS_CARD.test(name)&&clean(name).replace(EVERYDAY,'').replace(/[^\p{L}\p{N}]/gu,'').length>=2;
 let catalogue;
 const catalogueForms=()=>catalogue??=cardProducts.map(p=>({id:p.id,names:productForms(p)}));
 
 // A market in brackets right after a name. The end of the word is checked: "(used at …)" and "(US$895)" name no market.
-const REGIONS={US:/^(?:(?:USA?|U\.S\.)(?![A-Za-z0-9$])|美国|美國|美卡|美版)/i,HK:/^(?:(?:HK|Hong Kong)(?![A-Za-z0-9$])|香港|港版|港卡)/i,CA:/^(?:(?:CA|Canada)(?![A-Za-z0-9$])|加拿大)/i,UK:/^(?:(?:UK|U\.K\.)(?![A-Za-z0-9$])|英国|英國)/i};
-// Words that turn the name before them into another product: "Chase Sapphire Reserve for Business". Capitals only, so "for business meals" does not.
-const ANOTHER=/^[®™℠]*\s+(?:for (?:Business|Students?|Good Credit|(?:Charles )?Schwab|Morgan Stanley)|Business|Corporate|Secured|Student)(?![A-Za-z])/;
+const REGIONS={US:/^(?:(?:Amex|American Express)\s+)?(?:(?:USA?|U\.S\.)(?![A-Za-z0-9$])|美国|美國|美卡|美版)/i,HK:/^(?:(?:Amex|American Express)\s+)?(?:(?:HK|Hong Kong)(?![A-Za-z0-9$])|香港|港版|港卡)/i,CA:/^(?:(?:Amex|American Express)\s+)?(?:(?:CA|Canada)(?![A-Za-z0-9$])|加拿大)/i,UK:/^(?:(?:Amex|American Express)\s+)?(?:(?:UK|U\.K\.)(?![A-Za-z0-9$])|英国|英國)/i};
+// Words that turn the name beside them into another product: "Chase Sapphire Reserve for Business", "Delta Amex Gold". In
+// capitals, or with "card" after them, so "for business meals" does not; 商务舱 is a cabin.
+const ANOTHER=/^[®™℠]*\s*[（(]?\s*(?:(?:(?:for )?(?:Business|Students?|Corporate|Secured)|for (?:Good Credit|(?:Charles )?Schwab|Morgan Stanley))(?![A-Za-z])|(?:for )?(?:business|student|corporate|secured) (?:credit )?card|(?:商业|商業|商务|商務|企业|企業|公司|学生|學生)(?![舱艙]))/;
+const COBRAND=/(?:Delta|Hilton|Marriott|Business|Corporate|Schwab|Morgan Stanley)[®™℠]*\s+$/;
+/**
+ * Whether what follows a name in a still-growing text is enough to know the name is over: "Sapphire Reserve for" may become
+ * "… for Business", and "(" may open a market. Punctuation ends a name at once.
+ */
+const settled=rest=>/^[®™℠]*\s*[,.;:!?，。；：、！？|]/.test(rest)||rest.length>=40;
 const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 
 /**
@@ -50,18 +63,18 @@ const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
  */
 export function cardMentionIndex(cards=[]){
  if(!cards.length)return null;
- const held=new Map(),all=new Set(),add=(name,card)=>{const k=key(name);all.add(k);if(!held.has(k))held.set(k,new Map());held.get(k).set(card.id,card);};
+ const held=new Map(),all=new Set(),small=new Set(),add=(name,card)=>{const k=key(name);all.add(k);if(/^[a-z]/.test(name))small.add(k);if(!held.has(k))held.set(k,new Map());held.get(k).set(card.id,card);};
  for(const {names} of catalogueForms())for(const name of names)all.add(key(name));
  for(const card of cards){
   const product=matchCardProduct(card).product;
-  for(const name of forms(genericCardName(card)?[]:[card.name,card.pageName]))add(name,card);
+  for(const name of forms(genericCardName(card)?[]:[card.name,card.pageName].filter(n=>n&&ownName(n))))add(name,card);
   if(product)for(const name of catalogueForms().find(p=>p.id===product.id).names)add(name,card);
  }
  // One pattern per first two characters: a single pattern of some 2,000 names took 0.4 s on a long answer, on every streamed piece.
  const starts=new Map();
  for(const name of [...all].sort((a,b)=>b.length-a.length)){const at=name.slice(0,2);if(!starts.has(at))starts.set(at,[]);starts.get(at).push(escape(name).replace(/ /g,'[®™℠]*\\s+'));}
  for(const [at,names] of starts)starts.set(at,new RegExp(`(?:${names.join('|')})(?![A-Za-z0-9])[®™℠]*`,'iuy'));
- return {held,starts};
+ return {held,starts,small};
 }
 /** Every catalogue or held name in the text, longest first, never starting inside a word. */
 function* namesIn(text,{starts}){
@@ -78,7 +91,7 @@ function* namesIn(text,{starts}){
 
 /**
  * Splits text into strings and {text,ids}: ids are the held cards that name can mean, more than one when it cannot say which.
- * `growing`: the text is still being written, so a name at its very end may yet become a longer one and is left alone.
+ * `growing`: the text is still being written, so a name near its end may yet become a longer one and is left alone.
  */
 export function splitCardMentions(text,index,{growing=false}={}){
  if(!index||!text)return [text];
@@ -86,8 +99,8 @@ export function splitCardMentions(text,index,{growing=false}={}){
  for(const m of namesIn(text,index)){
   const name=clean(m[0]),end=m.index+m[0].length;let cards=[...(index.held.get(key(name))?.values()||[])];
   // The pattern ignores case, but a product's name is written with a capital ("discover it" is not one) and a code all in them.
-  if(!cards.length||/^[a-z]/.test(name)||(/^[a-z]{3,5}$/i.test(name)&&name!==name.toUpperCase()))continue;
-  if(ANOTHER.test(text.slice(end,end+40))||growing&&!text.slice(end).trim())continue;
+  if(!cards.length||/^(?:the )?[a-z]/.test(name)&&!index.small.has(key(name))&&!/^the [A-Z]/.test(name)||(/^[a-z]{3,5}$/i.test(name)&&name!==name.toUpperCase()))continue;
+  if(ANOTHER.test(text.slice(end,end+40))||COBRAND.test(text.slice(Math.max(0,m.index-20),m.index))||growing&&!settled(text.slice(end)))continue;
   // "The Platinum Card (HK)": a market said right after the name decides, and one the user holds no such card in means none.
   const after=text.slice(end).match(/^\s*[（(]\s*([^）)]{2,20})/)?.[1];
   const region=after&&Object.keys(REGIONS).find(r=>REGIONS[r].test(after));

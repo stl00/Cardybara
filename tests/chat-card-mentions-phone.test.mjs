@@ -99,6 +99,9 @@ for (const language of ['zh-CN', 'en-US']) test(`${language}: a card named in an
     await shots(c, language + '-menu');
     await c.tap('.card-mention-menu .ant-dropdown-menu-item', '3333');
     await c.until(`document.querySelector('${DRAWER} .card-identity-line')?.innerText.includes('3333')`, 'the Hong Kong card');
+    await c.settle();
+    await c.tap('.ant-drawer-open .ant-drawer-close');
+    await c.until(`!document.querySelector('.ant-drawer-open') && document.activeElement?.matches('.card-mention')`, 'the focus back on the name');
     assert.equal(await c.evaluate('location.hash'), '#advisor');
   });
 });

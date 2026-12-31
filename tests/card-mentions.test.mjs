@@ -14,7 +14,7 @@ const found=(text,cards,options)=>splitCardMentions(text,cardMentionIndex(cards)
 test('a held card is found by its catalogue name, aliases and short name, and the text is kept whole',()=>{
  for(const name of ['American Express Gold Card','American Express® Gold Card','Amex Gold','Amex Gold Card','American Express Gold','Amex 金卡','美国运通金卡','美國運通金卡'])
   assert.deepEqual(found(`Use ${name}, then stop.`,[GOLD]),[[name,'gold']],name);
- for(const name of ['The Platinum Card','Amex Platinum','American Express Platinum Card','Amex 白金卡'])assert.deepEqual(found(`用 ${name} 付款。`,[PLAT_US]).map(m=>m[1]),['plat-us'],name);
+ for(const name of ['The Platinum Card','the Platinum Card','The Platinum Card® from American Express','美国运通 白金卡','Amex Platinum','American Express Platinum Card','Amex 白金卡'])assert.deepEqual(found(`用 ${name} 付款。`,[PLAT_US]).map(m=>m[1]),['plat-us'],name);
  for(const name of ['Sapphire Reserve','Chase Sapphire Reserve','CSR'])assert.deepEqual(found(`推荐${name}：3x`,[RESERVE]),[[name,'csr']],name);
  const text='A Chase  Sapphire Reserve® and\nAmex Gold end.';
  assert.equal(splitCardMentions(text,cardMentionIndex([RESERVE,GOLD])).map(p=>p.text??p).join(''),text);
@@ -22,25 +22,26 @@ test('a held card is found by its catalogue name, aliases and short name, and th
 });
 
 test('a tier, an issuer or an everyday phrase alone is never a card',()=>{
- const cards=[GOLD,PLAT_US,PLAT_HK,card('it','Discover','US','Discover it Cash Back'),RESERVE,card('hkcard','Amex HK','HK','American Express Card')];
- for(const text of ['Gold earns 4x and Platinum 1x','白金卡和金卡','a gold card','the Platinum Card tier'.replace('Platinum Card','platinum'),'any American Express card','美国运通卡','you can discover it in the app','csr','Citigold','non-Amex Gold status'])
+ const cards=[GOLD,PLAT_US,PLAT_HK,card('it','Discover','US','Discover it Cash Back'),RESERVE,card('hkcard','Amex HK','HK','American Express Card'),card('green','Amex US','US','American Express Green Card')];
+ for(const text of ['Gold earns 4x and Platinum 1x','白金卡和金卡','a gold card','the Platinum Card tier'.replace('Platinum Card','platinum'),'any American Express card','美国运通卡','you can discover it in the app','csr','Citigold','non-Amex Gold status','Discover it in the app','Citi Platinum Card','You need a Green Card to apply'])
   assert.deepEqual(found(text,cards),[],text);
 });
 
 test('a longer product that is not held is not the held card inside it',()=>{
- for(const text of ['Sapphire Reserve for Business','Chase Sapphire Reserve for Business'])assert.deepEqual(found(`Compare ${text} first`,[RESERVE]),[],text);
- for(const text of ['Amex Gold Business Card','Amex Business Gold','Delta SkyMiles Gold','Amex Gold Corporate','American Express Gold Rewards Card'])assert.deepEqual(found(`Compare ${text} first`,[GOLD]),[],text);
+ for(const text of ['Sapphire Reserve for Business','Chase Sapphire Reserve for Business','Sapphire Reserve 商业卡','Sapphire Reserve 商務卡','Sapphire Reserve (Business)','Sapphire Reserve（商务）','Sapphire Reserve business card'])assert.deepEqual(found(`Compare ${text} first`,[RESERVE]),[],text);
+ for(const text of ['Amex Gold Business Card','Amex Business Gold','Delta SkyMiles Gold','Amex Gold Corporate','American Express Gold Rewards Card','Delta Amex Gold','Hilton Amex Gold'])assert.deepEqual(found(`Compare ${text} first`,[GOLD]),[],text);
  for(const text of ['Schwab Platinum','Morgan Stanley Platinum Card','Amex Business Platinum','American Express Platinum Card for Schwab'])assert.deepEqual(found(`Compare ${text} first`,[PLAT_US]),[],text);
 });
 
 test('"for business meals" after a name does not make it a business card',()=>{
  assert.deepEqual(found('Use Chase Sapphire Reserve for business meals',[RESERVE]),[['Chase Sapphire Reserve','csr']]);
+ assert.equal(found('用 Sapphire Reserve 商务舱机票 3x',[RESERVE]).length,1);
 });
 
 test('one name for several held cards carries them all; a market in brackets picks one',()=>{
  const both=[PLAT_US,PLAT_HK];
  assert.deepEqual(found('Amex Platinum works',both),[['Amex Platinum','plat-us,plat-hk']]);
- for(const [market,id] of [['(HK)','plat-hk'],['（香港）','plat-hk'],['(US)','plat-us'],['（美国，尾号 1111）','plat-us']])assert.deepEqual(found('The Platinum Card '+market,both).map(m=>m[1]),[id],market);
+ for(const [market,id] of [['(HK)','plat-hk'],['（香港）','plat-hk'],['(US)','plat-us'],['(Amex HK)','plat-hk'],['（美国，尾号 1111）','plat-us']])assert.deepEqual(found('The Platinum Card '+market,both).map(m=>m[1]),[id],market);
  assert.deepEqual(found('The Platinum Card (HK)',[PLAT_US]),[],'a market the user holds no such card in');
  for(const note of ['(used for flights)','(can earn 5x)','(US$895 a year)','(cashback)'])assert.deepEqual(found('The Platinum Card '+note,both).map(m=>m[1]),['plat-us,plat-hk'],note);
 });
@@ -64,7 +65,9 @@ test('a wallet with no cards, or a card with no name of its own, links nothing',
  assert.equal(cardMentionIndex([]),null);
  assert.deepEqual(splitCardMentions('Amex Gold',null),['Amex Gold']);
  assert.deepEqual(found('a credit card, CREDIT CARD',[card('x','Chase','US','CREDIT CARD')]),[]);
- assert.deepEqual(found('My Travel One here',[card('own','Chase','US','My Travel One')]),[['My Travel One','own']],'a name the user gave');
+ for(const name of ['Synthetic Travel Card','小明的渣打卡'])assert.deepEqual(found(name+' here',[card('own','Chase','US',name)]),[[name,'own']],'a name the user gave');
+ for(const name of ['日常消费','Ultimate Rewards®','Travel Card','我的信用卡'])assert.deepEqual(found('Points post to '+name+' monthly',[card('own','Chase','US',name)]),[],name+' is ordinary words');
+ assert.deepEqual(found('Use easy Credit Card.',[card('easy','HSBC HK','HK','easy Credit Card')]),[['easy Credit Card','easy']],'a product written in small letters');
 });
 
 const text=value=>({type:'text',value}),el=(tagName,...children)=>({type:'element',tagName,properties:{},children});
@@ -75,12 +78,20 @@ test('links and code are left alone; bold, lists and table cells are not',()=>{
  assert.deepEqual(linked(tree),['Amex Gold','CSR']);
 });
 
-test('while an answer grows, only the name at its very end waits',()=>{
+test('while an answer grows, a linked name never changes its mind',()=>{
+ const cards=[GOLD,RESERVE,PLAT_US,PLAT_HK,card('cf','Chase','US','Chase Freedom')],index=cardMentionIndex(cards);
+ const text='Use Amex Gold, then Sapphire Reserve for Business. Amex Gold Business is new; Chase Freedom Unlimited too. The Platinum Card (HK) is for lounges and Amex Platinum works in both of the places you go to most.';
+ const at=(value,growing)=>{let from=0;return splitCardMentions(value,index,{growing}).flatMap(p=>{const start=from;from+=(p.text??p).length;return p.ids?[start+':'+p.text+':'+p.ids]:[];});};
+ const final=at(text,false);assert.deepEqual(final.map(x=>x.split(':').slice(1).join()),['Amex Gold,gold','The Platinum Card,plat-hk','Amex Platinum,plat-us,plat-hk']);
+ for(let n=1;n<=text.length;n++)for(const mention of at(text.slice(0,n),true))assert.ok(final.includes(mention),`after ${n} characters: ${mention}`);
+ assert.deepEqual(at('Use Amex Gold, then',true).length,1,'punctuation settles a name at once');
+});
+
+test('only the last text of a growing answer waits',()=>{
  const index=cardMentionIndex([GOLD,RESERVE]),run=(growing,...children)=>{const tree={type:'root',children};rehypeCardMentions({index,growing})(tree);return linked(tree);};
  const parts=()=>[el('p',el('strong',text('Amex Gold')),text(' or ')),text('\n'),el('p',el('strong',text('Sapphire Reserve')))];
- assert.deepEqual(run(true,...parts()),['Amex Gold'],'"Sapphire Reserve" may still become "… for Business"');
+ assert.deepEqual(run(true,...parts()),['Amex Gold']);
  assert.deepEqual(run(false,...parts()),['Amex Gold','Sapphire Reserve']);
- assert.deepEqual(run(true,el('p',text('Sapphire Reserve, then'))),['Sapphire Reserve']);
 });
 
 test('a long answer is split fast enough to run on every streamed piece',()=>{
