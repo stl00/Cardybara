@@ -364,7 +364,7 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .mobile-tabbar.is-over{z
 /* iPhone Safari: 100vh is taller than what is visible, and would push the composer's last line behind the tab bar. */
 .app-layout:has(>.is-phone.advisor-layout){min-height:100dvh}
 }
-/* The merge notice floats below the header, above drawers, so the page does not move (#1637). */
+/* The merge notice floats below the header, above drawers, so the page does not move. */
 .card-merge-notice{position:fixed;top:calc(72px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));z-index:1010}
 .card-merge-notice .ant-alert{box-shadow:var(--ant-box-shadow-secondary);align-items:flex-start}
 .card-merge-notice .ant-alert-close-icon{min-width:44px;min-height:44px;margin:-8px -8px -8px 4px}
