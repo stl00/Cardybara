@@ -75,7 +75,22 @@
     "查了旅行与购物保障": "Checked trip and purchase cover",
     "核算了转点": "Worked out transfers",
     "查看了积分余额": "Checked points balances",
-    "说明没有写完。上面的比较是在本机算的，仍可参考。": "The explanation was not finished. The comparison above was worked out on this device and still holds."
+    "说明没有写完。上面的比较是在本机算的，仍可参考。": "The explanation was not finished. The comparison above was worked out on this device and still holds.",
+    "通过 {0} 预订": "booked through {0}",
+    "直接预订": "booked direct",
+    "{0}，{1}，共 {2} 里": "{0} at {1} is {2} miles",
+    "这笔超过了 {0} 的奖励上限，超出部分按较低的比例算。": "This is past {0}'s reward cap; the part above it earns less.",
+    "上面的比较是在本机算的，仍可参考。": "The comparison above was worked out on this device and still holds.",
+    "仓储会员店": "Wholesale clubs",
+    "电动车充电": "EV charging",
+    "短租民宿": "Vacation rentals",
+    "租车": "Car rental",
+    "水电煤": "Utilities",
+    "电信": "Phone and internet",
+    "办公用品": "Office supplies",
+    "广告": "Advertising",
+    "邮寄": "Shipping",
+    "房租房贷": "Housing"
   },
   "zh-TW": {
     "语音输入": "語音輸入",
@@ -153,6 +168,21 @@
     "查了旅行与购物保障": "查了旅行與購物保障",
     "核算了转点": "核算了轉點",
     "查看了积分余额": "查看了積分餘額",
-    "说明没有写完。上面的比较是在本机算的，仍可参考。": "說明沒有寫完。上面的比較是在本機算的，仍可參考。"
+    "说明没有写完。上面的比较是在本机算的，仍可参考。": "說明沒有寫完。上面的比較是在本機算的，仍可參考。",
+    "通过 {0} 预订": "透過 {0} 預訂",
+    "直接预订": "直接預訂",
+    "{0}，{1}，共 {2} 里": "{0}，{1}，共 {2} 里",
+    "这笔超过了 {0} 的奖励上限，超出部分按较低的比例算。": "這筆超過了 {0} 的獎勵上限，超出部分按較低的比例算。",
+    "上面的比较是在本机算的，仍可参考。": "上面的比較是在本機算的，仍可參考。",
+    "仓储会员店": "倉儲會員店",
+    "电动车充电": "電動車充電",
+    "短租民宿": "短租民宿",
+    "租车": "租車",
+    "水电煤": "水電煤",
+    "电信": "電信",
+    "办公用品": "辦公用品",
+    "广告": "廣告",
+    "邮寄": "郵寄",
+    "房租房贷": "房租房貸"
   }
 }

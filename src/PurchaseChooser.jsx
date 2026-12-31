@@ -15,7 +15,8 @@ import InfoTip from './InfoTip.jsx';
 import {cardPresentation} from './productCatalog.js';
 import {currencySymbol} from './currency.js';
 const {Text}=Typography;
-export const CATEGORY_LABELS={dining:'餐厅',supermarket:'超市',gas:'加油',['online-retail']:'网购',flight:'机票',hotel:'酒店',travel:'其他旅行',transit:'公共交通',streaming:'流媒体',drugstore:'药妆店',entertainment:'娱乐',other:'其他消费'};
+export const CATEGORY_LABELS={dining:'餐厅',supermarket:'超市',gas:'加油',['online-retail']:'网购',flight:'机票',hotel:'酒店',travel:'其他旅行',transit:'公共交通',streaming:'流媒体',drugstore:'药妆店',entertainment:'娱乐',other:'其他消费',
+ wholesale:'仓储会员店',['ev-charging']:'电动车充电',['vacation-rental']:'短租民宿',['car-rental']:'租车',utilities:'水电煤',telecom:'电信',office:'办公用品',advertising:'广告',shipping:'邮寄',fitness:'健身',housing:'房租房贷'};
 // The icon each chip shows, from the logo registry's categories, so a chip looks like the same thing elsewhere.
 const CATEGORY_ICONS={dining:'dining',supermarket:'grocery',gas:'fuel',['online-retail']:'shopping',flight:'airline',hotel:'hotel',travel:'travel',transit:'ground-transport',streaming:'streaming',drugstore:'pharmacy',entertainment:'entertainment',other:'general'};
 // Most-used first; the rest open under "more". Only categories the engine offers are drawn.
@@ -59,6 +60,7 @@ function changeText(c,cards){
  if(c.kind==='credit-if-it-applies')return c.wouldChangeChoice?t('如果 {0} 的「{1}」还能用，它会更划算。',[c.card,t(c.title)]):t('{0} 的「{1}」没有计入：还没标记为未使用，或商户不在名单上。',[c.card,t(c.title)]);
  if(c.kind==='higher-rate-if')return t('{0} 满足额外条件时可达 {1}。',[c.card,rateText(c)]);
  if(c.kind==='if-coded-differently')return t('如果商户没有按这个类别入账，{0} 更好。',[nameOf(cards,c.card,c.cardRegion)]);
+ if(c.kind==='cap'&&c.capExceeded)return t('这笔超过了 {0} 的奖励上限，超出部分按较低的比例算。',[c.card]);
  if(c.kind==='cap')return t('{0} 的奖励有上限，剩余额度未知。',[c.card]);
  return t('{0} 的外币手续费没有记录，不代表没有。',[c.card]);
 }

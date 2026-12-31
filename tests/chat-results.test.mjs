@@ -27,16 +27,27 @@ test('only a choice that names a card is drawn',()=>{
  for(const [name,raw] of [['query_credits',choose({category:'dining',currency:'USD'})],['choose_card',null],['choose_card',{error:'x'}],['choose_card',{tool:'choose_card',needsDates:true}],['choose_card',chooseCard({category:'dining'},{...wallet,cards:[]})]])assert.equal(resultOf(name,raw),null);
 });
 
-test('a purchase asked again replaces its result; another one is added, up to the limit',()=>{
- const more=resultOf('choose_card',choose({category:'dining',amount:50,currency:'USD'})),gas=resultOf('choose_card',choose({category:'gas',currency:'USD'}));
- assert.deepEqual(addResult(addResult([dining],gas),more),[more,gas]);
+test('the same purchase asked again replaces its result; any difference keeps both, up to the limit',()=>{
+ const again=resultOf('choose_card',choose({category:'dining',amount:100,currency:'USD'})),gas=resultOf('choose_card',choose({category:'gas',currency:'USD'}));
+ assert.deepEqual(addResult(addResult([dining],gas),again),[again,gas]);
+ const hotel=x=>resultOf('choose_card',choose({category:'hotel',amount:500,currency:'USD',...x})),direct=hotel({channel:'direct'}),portal=hotel({channel:'portal',portal:'Chase Travel'});
+ assert.equal(addResult([direct],portal).length,2);assert.equal(portal.view.earn.via,'Chase Travel','a rate that needs the portal says so');
+ assert.equal(addResult([dining],resultOf('choose_card',choose({category:'dining',amount:50,currency:'USD'}))).length,2);
  let list=[];for(const category of ['dining','gas','flight','hotel','other'])list=addResult(list,{type:'choice',purchase:{category}});
  assert.equal(list.length,MAX_RESULTS);assert.equal(list.at(-1).purchase.category,'other');
 });
 
-test('an answer that names another card gets no comparison that disagrees with it',()=>{
- for(const answer of ['Use **Amex Gold**.','餐厅用 American Express Gold Card。'])assert.deepEqual(resultsFor([dining],answer,cards,index),[dining],answer);
- for(const answer of ['Use Chase Sapphire Reserve: the Gold is over its cap.','I am not sure.'])assert.deepEqual(resultsFor([dining],answer,cards,index),[],answer);
+test('a comparison is drawn only beside an answer that recommends its card',()=>{
+ const shown=(answer,list=[dining],held=cards)=>resultsFor(list,answer,held,cardMentionIndex(held)).length;
+ for(const answer of ['Use **Amex Gold**.','餐厅用 American Express Gold Card。','Use Amex Gold rather than Chase Sapphire Reserve.'])assert.equal(shown(answer),1,answer);
+ for(const answer of ['Use Chase Sapphire Reserve: the Gold is over its cap.','Use Chase Sapphire Reserve rather than Amex Gold: its cap is used up.','用 Sapphire Reserve，不要用 Amex Gold。','I am not sure.'])assert.equal(shown(answer),0,answer);
+ const csr={...dining,view:{...dining.view,card:dining.view.others[0].card}};
+ assert.equal(shown('Use Chase Sapphire Reserve.',[csr]),1);
+ assert.equal(shown('Use Chase Sapphire Reserve for Business.',[csr]),0,'a longer name is another card');
+ assert.equal(shown('Restaurants: Amex Gold. Flights: Chase Sapphire Reserve.',[dining,csr]),2,'two purchases, two cards');
+ const plat=[{...card('us','Amex US','The Platinum Card')},{...card('hk','Amex HK','The Platinum Card'),region:'HK',currency:'HKD'}],us={...dining,view:{...dining.view,card:namedForTools(plat)[0].name,cardRegion:'US'}};
+ assert.equal(shown('Use The Platinum Card (US).',[us],plat),1);
+ for(const answer of ['Use The Platinum Card (HK).','Use The Platinum Card.'])assert.equal(shown(answer,[us],plat),0,answer);
  assert.equal(heldFor(cards,dining.view.others[0].card,'US').id,'csr','a name the tools use finds the wallet\'s card');
 });
 

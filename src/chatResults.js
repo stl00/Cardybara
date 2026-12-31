@@ -11,11 +11,10 @@ const MAX_BYTES=12000;
 /** The part of a wallet tool's result worth drawing, or null. Only a card choice for now, and only one that names a card. */
 export function resultOf(name,result){
  if(name!=='choose_card'||result?.choice?.kind!=='use-card')return null;
- const {category,amount,currency,merchant}=result.purchase,view=choiceView(result);
- // The reward itself carries its currency; the amount is shown only when the engine compared money in it.
- return view.earn?{type:'choice',v:1,purchase:{category,amount:amount??null,currency:currency||null,merchant:merchant?String(merchant).slice(0,80):null},compared:result.totalRows,view}:null;
+ const {category,amount,currency,merchant,channel,portal,country}=result.purchase,view=choiceView(result),short=v=>v?String(v).slice(0,80):null;
+ return view.earn?{type:'choice',v:1,purchase:{category,amount:amount??null,currency:currency||null,merchant:short(merchant),channel:channel||null,portal:short(portal),country:short(country)},compared:result.totalRows,view}:null;
 }
-const about=r=>[r.type,r.purchase.category,r.purchase.currency,(r.purchase.merchant||'').toLowerCase()].join('|');
+const about=r=>JSON.stringify([r.type,...['category','amount','currency','merchant','channel','portal','country'].map(k=>r.purchase[k]??null)]).toLowerCase();
 /** Adds a result. Asked again about the same purchase, the later result replaces the earlier one in its place. */
 export function addResult(list,result){
  const at=list.findIndex(r=>about(r)===about(result));
@@ -23,13 +22,17 @@ export function addResult(list,result){
 }
 /** The held card a result names: results use the tools' names, the wallet its own. */
 export const heldFor=(cards,name,region)=>cards.find(c=>toolCardName(c)===name&&(!region||c.region===region))||null;
-/** The results an answer may stand beside: those whose card it names. One that recommends another card gets none that disagrees. */
+/**
+ * The results an answer may stand beside. The card an answer recommends is the first held one it names, so a comparison is
+ * drawn only when its card comes first ("Reserve rather than Gold" gets no Gold); with several purchases, among the first as
+ * many names as there are cards drawn. A name that could mean two held cards says neither. Hiding is the safe error.
+ */
 export function resultsFor(results,answer,cards,index){
- const named=new Set(splitCardMentions(answer,index).flatMap(p=>p.ids||[])),plain=answer.toLowerCase();
- return results.filter(({view})=>named.has(heldFor(cards,view.card,view.cardRegion)?.id)||plain.includes(view.card.toLowerCase()));
+ const drawn=results.map(r=>heldFor(cards,r.view.card,r.view.cardRegion)?.id),named=[...new Set(splitCardMentions(answer,index).filter(p=>p.ids).map(p=>p.ids.length===1?p.ids[0]:null))].slice(0,new Set(drawn).size);
+ return results.filter((r,i)=>drawn[i]&&named.includes(drawn[i]));
 }
 const text=v=>typeof v==='string',num=v=>typeof v==='number'&&Number.isFinite(v),opt=(ok,v)=>v==null||ok(v),earns=e=>!!e&&num(e.rate)&&text(e.unit);
-const valid=r=>{const p=r?.purchase,w=r?.view;return r?.type==='choice'&&r.v===1&&!!p&&PURCHASE_CATEGORIES.includes(p.category)&&opt(num,p.amount)&&opt(text,p.currency)&&opt(text,p.merchant)&&Number.isInteger(r.compared)
+const valid=r=>{const p=r?.purchase,w=r?.view;return r?.type==='choice'&&r.v===1&&!!p&&PURCHASE_CATEGORIES.includes(p.category)&&opt(num,p.amount)&&['currency','merchant','channel','portal','country'].every(k=>opt(text,p[k]))&&Number.isInteger(r.compared)
  &&w?.kind==='use-card'&&text(w.card)&&opt(text,w.cardRegion)&&earns(w.earn)&&opt(num,w.value)&&opt(num,w.percent)&&['others','points','changes','sources','reasons'].every(k=>Array.isArray(w[k]))
  &&w.others.every(o=>earns(o)&&text(o.card))&&w.changes.every(c=>text(c?.kind))&&w.points.every(x=>text(x?.card))&&w.sources.every(s=>text(s?.title)&&/^https:\/\//.test(s.url))&&JSON.stringify(r).length<=MAX_BYTES;};
 /** Results read back from storage. One this build cannot read is dropped; the text of the turn stays. */
