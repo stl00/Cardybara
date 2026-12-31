@@ -23,7 +23,9 @@ export function addResult(list,result){
 /** The held card a result names: results use the tools' names, the wallet its own. */
 export const heldFor=(cards,name,region)=>cards.find(c=>toolCardName(c)===name&&(!region||c.region===region))||null;
 // Words that turn an answer away from the card named in the same sentence: "Your Gold cap is used up, so use …", "改用".
-const AWAY=/used up|maxed|hit (?:the|its|your) (?:cap|limit)|(?:reached|over|past) (?:the|its|your) (?:cap|limit)|exhausted|\b(?:skip|avoid)\b|instead(?! of)|don['’]?t use|do not use|not use|用完|用尽|用盡|用满|用滿|到上限|达到上限|達到上限|超过上限|超過上限|改用|换用|換用|不要用|别用|別用|不建议|不建議|跳过|跳過/i;
+const AWAY=/used up|maxed|hit (?:the|its|your) (?:cap|limit)|(?:reached|over|past) (?:the|its|your) (?:cap|limit)|exhausted|\b(?:skip|avoid)\b|instead(?! of)|don['’]?t use|do not use|not use|用完|用尽|用盡|用满|用滿|到上限|达到上限|達到上限|超过上限|超過上限|改用|换用|換用|不要用|别用|別用|不建议|不建議|跳过|跳過|已满|已滿|capped out/i;
+// A cap said as a condition ("until the cap is used up") is part of recommending the card.
+const CONDITION=/\b(?:if|unless|until|once|as long as|provided|assuming|after|not (?:yet )?(?:reached|used))\b|haven['’]?t|如果|若|假如|除非|只要|前提|直到|还没|還沒|未用|没有用完|沒有用完|之前|之后|之後/i;
 /**
  * The results an answer may stand beside. The card an answer recommends is the first held one it names, so a comparison is
  * drawn only when its card comes first ("Reserve rather than Gold" gets no Gold); with several purchases, among the first as
@@ -32,8 +34,8 @@ const AWAY=/used up|maxed|hit (?:the|its|your) (?:cap|limit)|(?:reached|over|pas
  */
 export function resultsFor(results,answer,cards,index){
  const drawn=results.map(r=>heldFor(cards,r.view.card,r.view.cardRegion)?.id),named=[...new Set(splitCardMentions(answer,index).filter(p=>p.ids).map(p=>p.ids.length===1?p.ids[0]:null))].slice(0,new Set(drawn).size);
- const turnedFrom=id=>answer.split(/(?<=[。！？!?；;])|(?<=\.)\s+|\n/).find(s=>splitCardMentions(s,index).some(p=>p.ids?.includes(id)))?.match(AWAY);
- return results.filter((r,i)=>drawn[i]&&named.includes(drawn[i])&&!turnedFrom(drawn[i]));
+ const firstSaid=id=>answer.split(/(?<=[。！？!?；;])|(?<=\.)\s+|\n/).find(s=>splitCardMentions(s,index).some(p=>p.ids?.includes(id))),away=id=>{const s=firstSaid(id);return AWAY.test(s)&&!CONDITION.test(s);};
+ return results.filter((r,i)=>drawn[i]&&named.includes(drawn[i])&&!away(drawn[i]));
 }
 const text=v=>typeof v==='string',num=v=>typeof v==='number'&&Number.isFinite(v),opt=(ok,v)=>v==null||ok(v),earns=e=>!!e&&num(e.rate)&&text(e.unit);
 const valid=r=>{const p=r?.purchase,w=r?.view;return r?.type==='choice'&&r.v===1&&!!p&&PURCHASE_CATEGORIES.includes(p.category)&&opt(num,p.amount)&&['currency','merchant','channel','portal','country'].every(k=>opt(text,p[k]))&&Number.isInteger(r.compared)

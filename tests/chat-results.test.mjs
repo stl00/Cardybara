@@ -39,8 +39,8 @@ test('the same purchase asked again replaces its result; any difference keeps bo
 
 test('a comparison is not drawn beside an answer that names another card first or turns away from its card',()=>{
  const shown=(answer,list=[dining],held=cards)=>resultsFor(list,answer,held,cardMentionIndex(held)).length;
- for(const answer of ['Use **Amex Gold**.','餐厅用 American Express Gold Card。','Use Amex Gold rather than Chase Sapphire Reserve.','Use Amex Gold instead of Chase Sapphire Reserve.','用 Amex Gold。如果上限用完，改用 Sapphire Reserve。'])assert.equal(shown(answer),1,answer);
- for(const answer of ['Use Chase Sapphire Reserve: the Gold is over its cap.','Use Chase Sapphire Reserve rather than Amex Gold: its cap is used up.','用 Sapphire Reserve，不要用 Amex Gold。','Your Amex Gold cap is used up, so use Chase Sapphire Reserve.','Amex Gold 的额度已经用完，改用 Sapphire Reserve。','Skip Amex Gold here. Use Chase Sapphire Reserve.','I am not sure.'])assert.equal(shown(answer),0,answer);
+ for(const answer of ['Use **Amex Gold**.','餐厅用 American Express Gold Card。','Use Amex Gold rather than Chase Sapphire Reserve.','Use Amex Gold instead of Chase Sapphire Reserve.','用 Amex Gold。如果上限用完，改用 Sapphire Reserve。','Use Amex Gold: 4x until you hit the cap, then 1x.','Use Amex Gold, unless its cap is used up.','用 Amex Gold，前提是上限还没用完。','用 Amex Gold，如果上限用完，改用 Sapphire Reserve。'])assert.equal(shown(answer),1,answer);
+ for(const answer of ['Use Chase Sapphire Reserve: the Gold is over its cap.','Use Chase Sapphire Reserve rather than Amex Gold: its cap is used up.','用 Sapphire Reserve，不要用 Amex Gold。','Your Amex Gold cap is used up, so use Chase Sapphire Reserve.','Amex Gold 的额度已经用完，改用 Sapphire Reserve。','Amex Gold 额度已满，用 Sapphire Reserve。','Skip Amex Gold here. Use Chase Sapphire Reserve.','I am not sure.'])assert.equal(shown(answer),0,answer);
  const csr={...dining,view:{...dining.view,card:dining.view.others[0].card}};
  assert.equal(shown('Use Chase Sapphire Reserve.',[csr]),1);
  assert.equal(shown('Use Chase Sapphire Reserve for Business.',[csr]),0,'a longer name is another card');
