@@ -21,9 +21,10 @@ export function cardFields(records,items=[],coverage=[]){
   const fields=records?.[id]||{},own=items.filter(x=>x.cardId===id),keys=new Set([...Object.keys(fields),...own.map(x=>x.key)]);
   const minimum=[fields.minimum?.value??fields.minimum,...own.filter(x=>x.key==='minimum').map(x=>x.value)];
   const run=coverage.find(c=>c?.cardId===id&&Array.isArray(c.missing)),why=run?.reasons||{};
+  const unprinted=Array.isArray(run?.notPrinted)?run.notPrinted:[];
   const {missing,notApplicable}=run?{missing:run.missing,notApplicable:run.notApplicable||[]}:billState(keys,{minimum,noPayment:keys.has('paymentStatus')});
   const reasons=Object.fromEntries(missing.filter(k=>BILLING.includes(k)&&REASON_CODES.includes(why[k])).map(k=>[k,why[k]]));
-  return {card:'card-'+(i+1),fields:Object.fromEntries(BILLING.map(k=>[k,missing.includes(k)?'missing':notApplicable.includes(k)?'not_due':'read'])),
+  return {card:'card-'+(i+1),fields:Object.fromEntries(BILLING.map(k=>[k,missing.includes(k)?'missing':notApplicable.includes(k)?'not_due':unprinted.includes(k)?'not_shown':'read'])),
    other:[...keys].filter(k=>!BILLING.includes(k)&&/^[A-Za-z]{1,40}$/.test(k)).sort(),...(Object.keys(reasons).length?{reasons}:{})};
  });
 }

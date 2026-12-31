@@ -148,7 +148,7 @@ export function bridgeReport(r){
   run:{status:code(run.status),phase:code(run.phase),readError:code(run.readError),received:count(run.received),pages:count(run.pages),rejected:count(run.rejected),
    rejectReasons:Object.fromEntries(Object.entries(run.rejectReasons||{}).filter(([k])=>CODE.test(k)).slice(0,20).map(([k,v])=>[k,count(v)])),sections,
    diagnostic:run.diagnostic?{adapterBuild:ADAPTER.test(run.diagnostic.adapterBuild)?run.diagnostic.adapterBuild:null,language:lang(run.diagnostic.language)||null,locale:lang(run.diagnostic.locale)||null,cards:count(run.diagnostic.cards),fieldCount:count(run.diagnostic.fieldCount)}:null},
-  cards:(Array.isArray(r.cards)?r.cards:[]).slice(0,40).filter(c=>/^card-\d{1,3}$/.test(c?.card)).map(c=>({card:c.card,fields:Object.fromEntries(BILLING.map(k=>[k,['read','missing','not_due'].includes(c.fields?.[k])?c.fields[k]:'missing'])),other:(Array.isArray(c.other)?c.other:[]).filter(k=>FIELDS.includes(k)),...reasonsOf(c.reasons)})),
+  cards:(Array.isArray(r.cards)?r.cards:[]).slice(0,40).filter(c=>/^card-\d{1,3}$/.test(c?.card)).map(c=>({card:c.card,fields:Object.fromEntries(BILLING.map(k=>[k,['read','missing','not_due','not_shown'].includes(c.fields?.[k])?c.fields[k]:'missing'])),other:(Array.isArray(c.other)?c.other:[]).filter(k=>FIELDS.includes(k)),...reasonsOf(c.reasons)})),
   structure,privacy:PRIVACY_NOTE};
 }
 // Problems with a report about to cross the bridge; the worker sends it only with none (fail closed: a bare error).
@@ -184,7 +184,7 @@ export function reportProblems(r){
  }
  if(!Array.isArray(r.cards)||r.cards.length>40)bad('cards');
  for(const c of Array.isArray(r.cards)?r.cards:[]){only(c,['card','fields','other','reasons'],'card');if(c?.reasons!==undefined){only(c.reasons,BILLING,'card reasons');for(const v of Object.values(c.reasons||{}))if(!REASON_CODES.includes(v))bad('card reason');}if(!/^card-\d{1,3}$/.test(c?.card))bad('card id');only(c?.fields,BILLING,'card fields');
-  for(const v of Object.values(c?.fields||{}))if(!['read','missing','not_due'].includes(v))bad('card field');if(!Array.isArray(c?.other)||c.other.some(k=>!FIELDS.includes(k)))bad('card other');}
+  for(const v of Object.values(c?.fields||{}))if(!['read','missing','not_due','not_shown'].includes(v))bad('card field');if(!Array.isArray(c?.other)||c.other.some(k=>!FIELDS.includes(k)))bad('card other');}
  const pageProblems=(p,max,what)=>{
   if(typeof p.lang!=='string'||!LANG.test(p.lang))bad(what+' lang');
   for(const k of ['path','hashShape'])if(!redactedIdentifier(p[k]))bad(`${what} ${k}`);

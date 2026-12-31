@@ -25,6 +25,7 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
       for (const page of PAGES) {
         await c.goto('/#' + page);
         await c.until(`document.querySelector('.app-content.page-${page} .page-heading h2')`, page);
+        await c.until(`document.querySelector('.app-header .header-brand img')?.complete && document.querySelector('.app-header .header-brand img').naturalWidth > 0`, page + ': the header logo loads');
         const a = await c.evaluate(`(()=>{const box=e=>{const r=e.getBoundingClientRect();return {t:r.top,b:r.bottom,h:r.height}};
           const heading=document.querySelector('.page-heading'),h2=heading.querySelector('h2');
           return {brand:document.querySelector('.app-header .header-brand')?.innerText.trim(),logo:!!document.querySelector('.app-header .header-brand img')?.naturalWidth,

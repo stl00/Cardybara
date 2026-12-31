@@ -11,3 +11,10 @@ export const connectorReads=collectorState=>{
  const reported=collectorState?.capabilities;
  return Object.fromEntries(Object.entries(DEFAULT_READS).map(([kind,on])=>[kind,typeof reported?.[kind]==='boolean'?reported[kind]:on]));
 };
+
+/** Bill fields the bank's page does not print for this card, from the newest run that covered it (completeness.js notPrinted). */
+export function notPrintedFields(collectorState,card){
+ const jobs=[(collectorState?.run?.jobs||[]).find(j=>j.bank===card?.bank),collectorState?.lastBankJobs?.[card?.bank]];
+ for(const job of jobs){const own=job?.sections?.card?.coverage?.find(c=>c?.cardId===card.id);if(own)return Array.isArray(own.notPrinted)?own.notPrinted:[];}
+ return [];
+}

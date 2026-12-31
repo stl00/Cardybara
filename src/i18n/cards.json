@@ -229,6 +229,7 @@
     "不支持自动读取": "Not read automatically",
     "尚未读取": "Not read yet",
     "上次读取没有找到这一项": "The last read did not find this",
+    "银行没有显示这一项": "The bank does not show this",
     "还款日未知": "Due date unknown",
     "这张卡不支持自动读取：余额、账单和还款日要你自己填写。": "This card is not read automatically: you fill in the balance, statement and due date yourself.",
     "保存后，在卡片详情里点“手动填写账单”。": "After saving, open the card and tap \"Enter bill by hand\"."
@@ -463,6 +464,7 @@
     "不支持自动读取": "不支援自動讀取",
     "尚未读取": "尚未讀取",
     "上次读取没有找到这一项": "上次讀取沒有找到這一項",
+    "银行没有显示这一项": "銀行沒有顯示這一項",
     "还款日未知": "還款日未知",
     "这张卡不支持自动读取：余额、账单和还款日要你自己填写。": "這張卡不支援自動讀取：餘額、帳單和還款日要你自己填寫。",
     "保存后，在卡片详情里点“手动填写账单”。": "儲存後，在卡片詳情裡點「手動填寫帳單」。"
