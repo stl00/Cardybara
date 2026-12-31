@@ -24,6 +24,10 @@ import ChatHistory from './ChatHistory.jsx';
 import SignOff from './SignOff.jsx';
 import {CardMentions,MentionSpan} from './CardMention.jsx';
 import {cardMentionIndex,rehypeCardMentions} from './cardMentions.js';
+import {resultOf,addResult,resultsFor,nextStep,stepResult,NO_STEPS} from './chatResults.js';
+import {namedForTools} from './walletSummary.js';
+import ChoiceCard,{choiceText} from './ChoiceCard.jsx';
+import ChatSteps from './ChatSteps.jsx';
 const {Text}=Typography;
 // The conversation on screen. It is also written to this device's chat store after each completed turn (#1224), so a reload or a new session restores it.
 let session={history:[],turns:[]};
@@ -39,6 +43,7 @@ const strings={
 // Raw HTML and remote images are disabled; assistant text is never executed.
 // The extension and the plain web wallet use the hosted assistant (no invite code, #389); only the dev server has its own parser service.
 const hostedChannel=()=>platform.kind!=='dev';
+const USER_BUBBLE={content:{padding:'12px 18px',background:'var(--cb-fill-bubble)',borderRadius:22,maxWidth:'100%'},body:{maxWidth:'85%',width:'auto'}},ANSWER_BUBBLE={content:{padding:0,background:'transparent'},body:{maxWidth:'100%',width:'100%'}};
 const MARKDOWN={img:()=>null,span:MentionSpan,a:({href,children})=>href?<a href={href} target="_blank" rel="noopener noreferrer">{children}</a>:<span>{children}</span>};
 // `index` finds the user's own cards in an answer (#1638); it is absent for the user's own words. `growing`: still streaming.
 function ChatText({text,index,growing}){return <div className="chat-markdown"><Markdown remarkPlugins={[remarkGfm]} rehypePlugins={index?[[rehypeCardMentions,{index,growing}]]:[]} skipHtml urlTransform={url=>url.startsWith('https://')?url:''} components={MARKDOWN}>{text}</Markdown></div>;}
@@ -53,7 +58,7 @@ export default function ChatAdvisor({cards,events,day,balances,onOpenCard}){
  useEffect(()=>{let alive=true;const probe=async()=>{try{let ready;if(hostedChannel()){ready=await isModelReady();const cloud=ready&&await hostedReady();if(alive)setHosted(!!cloud);
  // Turning the assistant off deletes the chat history on this device (#1224).
  if(!ready&&hostedChannel()){await quietly(()=>chatStore().clear());resetSession();if(alive){setTurns([]);setHist([])}}}else{const r=await fetch('/api/parser/status',{signal:AbortSignal.timeout(2500)});ready=r.ok&&(await r.json()).configured===true;}if(alive)setAiReady(!!ready);}catch{if(alive)setAiReady(false)}};void probe();return()=>{alive=false}},[probed]);
- const [turns,setTurns]=useState(session.turns),[question,setQuestion]=useState(''),[busy,setBusy]=useState(false),[progress,setProgress]=useState(''),[error,setError]=useState(''),[failed,setFailed]=useState('');const controller=useRef(null),bottom=useRef(null),mounted=useRef(true),thread=useRef(null),follow=useRef(true),sender=useRef(null);const [away,setAway]=useState(false),[copied,setCopied]=useState(-1),[histOpen,setHistOpen]=useState(false),[hist,setHist]=useState([]),[panel,setPanel]=useState(panelOpen),touched=useRef(false);
+ const [turns,setTurns]=useState(session.turns),[question,setQuestion]=useState(''),[busy,setBusy]=useState(false),[steps,setSteps]=useState(NO_STEPS),[results,setResults]=useState([]),[partial,setPartial]=useState(null),[error,setError]=useState(''),[failed,setFailed]=useState('');const controller=useRef(null),bottom=useRef(null),mounted=useRef(true),thread=useRef(null),follow=useRef(true),sender=useRef(null);const [away,setAway]=useState(false),[copied,setCopied]=useState(-1),[histOpen,setHistOpen]=useState(false),[hist,setHist]=useState([]),[panel,setPanel]=useState(panelOpen),touched=useRef(false);
  const panelShown=wide&&panel&&hist.length>0,showPanel=on=>{panelOpen=on;setPanel(on)};
  useBackLayer(histOpen&&!panelShown,()=>setHistOpen(false));
  // The panel takes over from an open drawer when the window grows, so the drawer must not come back later by itself.
@@ -67,13 +72,13 @@ export default function ChatAdvisor({cards,events,day,balances,onOpenCard}){
  const showHistory=()=>{if(wide&&hist.length)showPanel(true);else setHistOpen(true);void loadHistory()};
  // Not focused on a phone: iOS gives a field focused by code no keyboard, and the tab bar hides while the composer has focus.
  const newChat=()=>{touched.current=true;resetSession();resetView();if(histOpen){focusAfterClose.current=!phone;setHistOpen(false)}else if(!phone)sender.current?.focus()};
- const resetView=()=>{voice.cancel();setTurns([]);setError('');setQuestion('');setFailed('');setDraft('');follow.current=true;setAway(false)};
- const openChat=async id=>{if(busy)return;const r=await quietly(()=>chatStore().load(id));if(!r||!mounted.current)return;touched.current=true;session={id:r.id,createdAt:r.createdAt,held:r.held,memory:r.memory,history:r.history,turns:r.turns};setTurns(session.turns);setError('');setFailed('');setHistOpen(false)};
+ const resetView=()=>{voice.cancel();setTurns([]);setPartial(null);setError('');setQuestion('');setFailed('');setDraft('');follow.current=true;setAway(false)};
+ const openChat=async id=>{if(busy)return;const r=await quietly(()=>chatStore().load(id));if(!r||!mounted.current)return;touched.current=true;session={id:r.id,createdAt:r.createdAt,held:r.held,memory:r.memory,history:r.history,turns:r.turns};setTurns(session.turns);setPartial(null);setError('');setFailed('');setHistOpen(false)};
  const removeChat=async id=>{if(busy&&id===session.id)return;await quietly(()=>chatStore().remove(id));if(id===session.id){touched.current=true;resetSession();resetView()}setHist(h=>h.filter(x=>x.id!==id))};
  const removeAll=async()=>{if(busy)return;await quietly(()=>chatStore().clear());touched.current=true;resetSession();resetView();setHist([])};
  const askRemove=(title,content,run)=>confirmWithBack(modal,{title,content,centered:true,okText:t('删除'),cancelText:t('取消'),okButtonProps:{danger:true,className:'chat-delete-ok'},onOk:run});
  const toLatest=()=>{follow.current=true;setAway(false);thread.current?.scrollTo({top:thread.current.scrollHeight,behavior:'smooth'})};
- useEffect(()=>{if(follow.current)thread.current?.scrollTo({top:thread.current.scrollHeight,behavior:'smooth'})},[turns,busy,progress,draft]);
+ useEffect(()=>{if(follow.current)thread.current?.scrollTo({top:thread.current.scrollHeight,behavior:'smooth'})},[turns,busy,steps,results,partial,draft]);
  const copy=async(text,index)=>{try{await navigator.clipboard.writeText(text);setCopied(index);setTimeout(()=>{if(mounted.current)setCopied(-1)},1800)}catch{message.warning(ui.copyFailed)}};
  const voice=useDictation({language,value:question,setValue:setQuestion,focus:()=>sender.current?.focus({cursor:'end'})});
  const voiceLabel=voice.state==='recording'?t('停止录音'):voice.state==='downloading'?t('正在下载语音模型，点击取消'):t('语音输入');
@@ -81,21 +86,27 @@ export default function ChatAdvisor({cards,events,day,balances,onOpenCard}){
  const ask=async(value=question)=>{
   if(busy||!value.trim()||aiReady!==true)return;
   voice.cancel();
-  const q=value.trim();touched.current=true;follow.current=true;setAway(false);setBusy(true);setQuestion('');setError('');setFailed('');setDraft('');setProgress(s.connecting);controller.current=new AbortController();
+  const q=value.trim();touched.current=true;follow.current=true;setAway(false);setBusy(true);setQuestion('');setError('');setFailed('');setDraft('');setSteps(NO_STEPS);setResults([]);setPartial(null);controller.current=new AbortController();
   setTurns([...session.turns,{role:'user',content:q}]);
   // Earlier answers may name a card the user has hidden or unhidden since (#198): the model then starts from this question.
   const held=cards.map(c=>c.id).sort().join('|'),fresh=session.held!==undefined&&session.held!==held;
-  const turn={history:fresh?[]:session.history,memory:fresh?{}:session.memory||{},question:q,context:{cards,events,day,language,balances,pointValues:loadPointValues(),...(location.protocol==='chrome-extension:'?{judge:turnJudge(q)}:{})},signal:controller.current.signal,onProgress:p=>{if(mounted.current)setProgress(s[p.name]||s[p.phase]||s.thinking)}};
+  const turn={history:fresh?[]:session.history,memory:fresh?{}:session.memory||{},question:q,context:{cards,events,day,language,balances,pointValues:loadPointValues(),...(location.protocol==='chrome-extension:'?{judge:turnJudge(q)}:{})},signal:controller.current.signal,onProgress:p=>{if(mounted.current)setSteps(now=>nextStep(now,p))}};
+  // What the wallet tools worked out on this device in this turn; kept when the text fails (#1644).
+  let found=[];const onResult=(name,raw)=>{const result=resultOf(name,raw);if(!result||!mounted.current)return;found=addResult(found,result);setResults(found);setSteps(now=>stepResult(now,result))};
   // The hosted agent streams its draft; a new model call (after a tool, or a checked rewrite) starts it again, and only the final checked answer is kept.
   const cloud=hostedChannel()&&await hostedReady();
-  try{const result=cloud?await runCloudTurn({...turn,onDelta:text=>{if(mounted.current)setDraft(d=>text===null?'':(d+text).slice(0,20000))}}):await runAgentTurn({...turn,request:async(payload,signal)=>{const bounded=AbortSignal.any([signal,AbortSignal.timeout(50000)]);return requestAdvisor('',payload,bounded);}});
-   if(!mounted.current)return;session={held,memory:result.memory,history:result.messages,turns:[...session.turns,{role:'user',content:q},{role:'assistant',content:result.answer,tools:result.tools}],id:session.id||newConversationId(),createdAt:session.createdAt||Date.now()};setTurns(session.turns);
+  try{const result=cloud?await runCloudTurn({...turn,onResult,onDelta:text=>{if(mounted.current)setDraft(d=>text===null?'':(d+text).slice(0,20000))}}):await runAgentTurn({...turn,request:async(payload,signal)=>{const bounded=AbortSignal.any([signal,AbortSignal.timeout(50000)]);return requestAdvisor('',payload,bounded);}});
+   if(!mounted.current)return;const beside=resultsFor(found,result.answer,cards,mentionIndex);session={held,memory:result.memory,history:result.messages,turns:[...session.turns,{role:'user',content:q},{role:'assistant',content:result.answer,tools:result.tools,...(beside.length?{results:beside}:{})}],id:session.id||newConversationId(),createdAt:session.createdAt||Date.now()};setTurns(session.turns);
    // Saved once, after the turn completed (never per streamed delta); no extra model call, and the model still gets only `history` and the state.
    const saved=session;await quietly(()=>chatStore().save(saved));await loadHistory();
-  }catch(e){if(mounted.current){setTurns(session.turns);setError(e.name==='AbortError'?s.cancelled:e.message==='model_auth_failed'?t('AI 服务拒绝了请求，请在设置里检查 AI 服务。'):e.message==='hosted_over_cap'?t('已达到托管服务的用量上限，请稍后再试。'):e.message==='hosted_client_cap'?t('今天从这个网络使用托管服务的次数已到上限，请明天再试。'):e.message==='tool_limit'?s.limit:e.message==='model_rate_limited'?t('AI 服务暂时繁忙，请稍后再问。'):e.message==='model_not_ready'?t('聊天助手已在设置里关闭，钱包其他功能不受影响。'):e.message==='answer_not_grounded'?(language==='en-US'?'I could not verify this answer against wallet data. Try a more specific question.':language==='zh-TW'?'這次回答未通過資料核對，請換個更具體的問法。':'这次回答未通过资料核对，请换个更具体的问法。'):s.error);setFailed(q);setQuestion(q)}}finally{if(mounted.current){setBusy(false);setProgress('');setDraft('')}}
+  }catch(e){if(mounted.current){setTurns(session.turns);setError(e.name==='AbortError'?s.cancelled:e.message==='model_auth_failed'?t('AI 服务拒绝了请求，请在设置里检查 AI 服务。'):e.message==='hosted_over_cap'?t('已达到托管服务的用量上限，请稍后再试。'):e.message==='hosted_client_cap'?t('今天从这个网络使用托管服务的次数已到上限，请明天再试。'):e.message==='tool_limit'?s.limit:e.message==='model_rate_limited'?t('AI 服务暂时繁忙，请稍后再问。'):e.message==='model_not_ready'?t('聊天助手已在设置里关闭，钱包其他功能不受影响。'):e.message==='answer_not_grounded'?(language==='en-US'?'I could not verify this answer against wallet data. Try a more specific question.':language==='zh-TW'?'這次回答未通過資料核對，請換個更具體的問法。':'这次回答未通过资料核对，请换个更具体的问法。'):s.error);setFailed(q);if(found.length)setPartial({question:q,results:found});else setQuestion(q)}}finally{if(mounted.current){setBusy(false);setResults([]);setDraft('')}}
  };
  const mentions=useMemo(()=>({cards,onOpen:onOpenCard}),[cards,onOpenCard]),mentionIndex=useMemo(()=>cardMentionIndex(cards),[cards]);
- const empty=!turns.length&&!busy;
+ const named=useMemo(()=>namedForTools(cards),[cards]),openNamed=card=>onOpenCard(cards.find(c=>c.id===card.id)||card);
+ const drawn=list=>list?.map((r,i)=><ChoiceCard key={i} result={r} cards={named} titled={list.length>1} onDetail={openNamed} onSettings={()=>{location.hash='settings'}}/>);
+ const copyText=m=>[m.content,...(m.results||[]).map(r=>choiceText(r,named))].join('\n\n');
+ const retry=failed&&<Button size="small" disabled={busy} onClick={()=>ask(failed)}>{s.retry}</Button>;
+ const empty=!turns.length&&!busy&&!partial;
  const suggested=useMemo(()=>empty?promptSuggestions({cards,events,day,language}):[],[empty,cards,events,day,language]);
  const prompts=!!suggested.length&&<div className="chat-try">{suggested[0].kind!=='add'&&<Text type="secondary" className="chat-try-title">{t('你可以试试')}</Text>}<Prompts className="chat-prompts" vertical role="group" aria-label={t('示例问题')} items={suggested.map(p=>({key:p.kind,label:p.text,icon:PROMPT_ICONS[p.kind],disabled:p.kind!=='add'&&aiReady!==true}))} onItemClick={({data})=>{if(data.key==='add')location.hash='wallet';else ask(data.label)}}/></div>;
  const history=<ChatHistory items={hist} activeId={session.id} busy={busy} onNew={newChat} onPick={openChat} onClose={()=>panelShown?showPanel(false):setHistOpen(false)}
@@ -108,15 +119,17 @@ export default function ChatAdvisor({cards,events,day,balances,onOpenCard}){
  <div className="chat-thread" ref={thread} onScroll={()=>{const el=thread.current;const far=el.scrollHeight-el.scrollTop-el.clientHeight>100;follow.current=!far;setAway(far)}}>
  <CardMentions.Provider value={mentions}><div className="chat-flow" aria-live="polite">
  {empty&&<div className="chat-welcome"><Welcome variant="borderless" icon={<img src="/brand/zen.svg" alt="Cardybara" width="64" height="64"/>} title={s.intro}/></div>}
- {turns.map((m,i)=><Bubble key={i} className={'chat-bubble '+(m.role==='user'?'chat-bubble-user':'chat-bubble-assistant')} placement={m.role==='user'?'end':'start'} variant={m.role==='user'?'filled':'borderless'} shape="round" content={m.content} contentRender={text=><ChatText text={text} index={m.role==='assistant'?mentionIndex:null}/>} styles={{content:m.role==='user'?{padding:'12px 18px',background:'var(--cb-fill-bubble)',borderRadius:22,maxWidth:'100%'}:{padding:0,background:'transparent'},body:{maxWidth:m.role==='user'?'85%':'100%',width:m.role==='user'?'auto':'100%'}}} footer={m.role==='assistant'?<div className="chat-message-actions"><Tooltip title={copied===i?ui.copied:ui.copy}><Button type="text" size="small" aria-label={copied===i?ui.copied:ui.copy} icon={copied===i?<CheckOutlined/>:<CopyOutlined/>} onClick={()=>copy(m.content,i)}/></Tooltip>{!!m.tools?.length&&<Tooltip title={[...new Set(m.tools)].map(n=>s[n]).join(' · ')}><span className="chat-tool-note"><CheckOutlined/> {s.tools}</span></Tooltip>}</div>:null}/>)}
- {busy&&draft&&<Bubble className="chat-bubble chat-bubble-assistant chat-draft" variant="borderless" content={draft} contentRender={text=><ChatText text={text} index={mentionIndex} growing/>} styles={{content:{padding:0,background:'transparent'},body:{maxWidth:'100%',width:'100%'}}}/>}
- {busy&&<Bubble className="chat-bubble chat-bubble-assistant" variant="borderless" content={progress} loading loadingRender={()=><div className="chat-progress"><img src="/brand/zen.svg" alt="" width="24" height="24"/><span>{progress}</span><span className="chat-live-dot"/></div>} styles={{content:{padding:0,background:'transparent'}}}/>}
+ {turns.map((m,i)=><Bubble key={i} className={'chat-bubble '+(m.role==='user'?'chat-bubble-user':'chat-bubble-assistant')} placement={m.role==='user'?'end':'start'} variant={m.role==='user'?'filled':'borderless'} shape="round" content={m.content} contentRender={text=><>{drawn(m.results)}<ChatText text={text} index={m.role==='assistant'?mentionIndex:null}/></>} styles={m.role==='user'?USER_BUBBLE:ANSWER_BUBBLE} footer={m.role==='assistant'?<div className="chat-message-actions"><Tooltip title={copied===i?ui.copied:ui.copy}><Button type="text" size="small" aria-label={copied===i?ui.copied:ui.copy} icon={copied===i?<CheckOutlined/>:<CopyOutlined/>} onClick={()=>copy(copyText(m),i)}/></Tooltip>{!!m.tools?.length&&!m.results&&<Tooltip title={[...new Set(m.tools)].map(n=>s[n]).join(' · ')}><span className="chat-tool-note"><CheckOutlined/> {s.tools}</span></Tooltip>}</div>:null}/>)}
+ {partial&&<><Bubble className="chat-bubble chat-bubble-user" placement="end" variant="filled" shape="round" content={partial.question} contentRender={text=><ChatText text={text}/>} styles={USER_BUBBLE}/><div className="chat-partial">{drawn(partial.results)}<Alert type="warning" showIcon title={error===s.error?t('说明没有写完。上面的比较是在本机算的，仍可参考。'):error} action={retry}/></div></>}
+ {busy&&!!results.length&&<div className="chat-partial">{drawn(results)}</div>}
+ {busy&&draft&&<Bubble className="chat-bubble chat-bubble-assistant chat-draft" variant="borderless" content={draft} contentRender={text=><ChatText text={text} index={mentionIndex} growing/>} styles={ANSWER_BUBBLE}/>}
+ {busy&&<Bubble className="chat-bubble chat-bubble-assistant" variant="borderless" content="" loading loadingRender={()=><div className="chat-progress"><img src="/brand/zen.svg" alt="" width="24" height="24"/><ChatSteps steps={steps} label={now=>s[now.name]||s[now.phase]||s.thinking}/></div>} styles={{content:{padding:0,background:'transparent'}}}/>}
  <div ref={bottom}/>
  </div></CardMentions.Provider><SignOff scroller={thread}/></div>
  <div className="chat-composer-area">{away&&<Tooltip title={ui.down}><Button className="chat-jump" shape="circle" aria-label={ui.down} icon={<ArrowDownOutlined/>} onClick={toLatest}/></Tooltip>}
  <div className="chat-compose">
  {phone&&prompts}
- {error&&<Alert type="warning" showIcon title={error} action={failed&&<Button size="small" disabled={busy} onClick={()=>ask(failed)}>{s.retry}</Button>} style={{marginBottom:12}}/>}
+ {error&&!partial&&<Alert type="warning" showIcon title={error} action={retry} style={{marginBottom:12}}/>}
  <Sender disabled={aiReady!==true} ref={sender} value={question} placeholder={ui.placeholder} loading={busy} onChange={value=>{voice.typed();setQuestion(value.slice(0,4000))}} onSubmit={value=>ask(value)} onCancel={()=>controller.current?.abort()} submitType="enter" autoSize={{minRows:1,maxRows:7}} suffix={(_, {components:{SendButton,LoadingButton}})=><div className="chat-sender-actions">{mic}{busy?<LoadingButton className="chat-stop" aria-label={s.stop} title={s.stop} type="primary" shape="circle" icon={<span className="chat-stop-mark"/>}/>:<SendButton aria-label={s.send} title={s.send} shape="circle" icon={<ArrowUpOutlined/>} disabled={aiReady!==true||!question.trim()}/>}</div>}/>
  {empty?!phone&&prompts:<div className="chat-under-composer"><Text type="secondary">{ui.check}</Text></div>}
  </div></div>

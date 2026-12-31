@@ -14,9 +14,10 @@ import {trimHistory,sseEvents,validToolResult,MAX_ROUNDS,MAX_REQUEST_BYTES} from
 /**
  * One turn through the hosted agent. Returns what runAgentTurn returns for the chat UI: {answer, memory, messages, tools}.
  * onDelta(text) gets answer text as it streams, onDelta(null) when a new model call starts (drop the draft: only the
- * checked answer in the result is final). post is the transport, replaced in tests.
+ * checked answer in the result is final). onResult(name,result) gets each wallet tool's result as it is worked out here,
+ * for this screen only (#1644). post is the transport, replaced in tests.
  */
-export async function runCloudTurn({history=[],memory={},question,context,signal,onProgress=()=>{},onDelta=()=>{},post=postAgent}){
+export async function runCloudTurn({history=[],memory={},question,context,signal,onProgress=()=>{},onDelta=()=>{},onResult=()=>{},post=postAgent}){
  const summary=buildWalletSummary({cards:context.cards,day:context.day,language:context.language,pointValues:context.pointValues});
  // Wallet tools here name cards as the gateway's tools do, so the agent sees one name per card. The only digits a name
  // can carry are those of a public catalogue product name; bank or user text with digits is never used.
@@ -62,6 +63,8 @@ export async function runCloudTurn({history=[],memory={},question,context,signal
    onProgress({phase:'tool',name:call.function.name});
    const isPoints=!!points&&POINTS_TOOLS.includes(call.function.name);
    try{results[call.id]=await runWalletToolAsync(call,isPoints?points:{...local,question,trip,signal});}catch{throw Error('model_failed');}
+   // Drawing a result is a convenience: a failure there must not end the turn.
+   try{onResult(call.function.name,results[call.id]);}catch{}
    // A points lookup over many cards can outgrow one result. The gateway answers that with "narrow it" (#709) when it
    // runs these tools; sent from here as it is, it would be refused and fail the turn.
    if(isPoints&&!validToolResult(results[call.id]))results[call.id]={tool:call.function.name,error:'result_too_large',note:RESULT_TOO_LARGE};

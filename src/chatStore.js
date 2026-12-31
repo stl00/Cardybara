@@ -4,6 +4,7 @@
 // conversation id and a per-turn sequence number.
 import {validateState} from './conversationState.js';
 import {validateHistory} from './cloudProtocol.js';
+import {cleanResults} from './chatResults.js';
 export const DB='cardybara-chats',STORE='conversations',SCHEMA=1;
 export const MAX_CONVERSATIONS=50,MAX_AGE_DAYS=90,TITLE_CHARS=40,MAX_TURNS_SAVED=200;
 const DAY=86400000;
@@ -11,12 +12,13 @@ const isText=v=>typeof v==='string';
 const isId=v=>isText(v)&&/^[A-Za-z0-9-]{8,64}$/.test(v);
 export const newConversationId=()=>globalThis.crypto.randomUUID();
 export const titleOf=turns=>{const q=(turns.find(t=>t.role==='user')?.content||'').replace(/\s+/g,' ').trim();return q.length>TITLE_CHARS?q.slice(0,TITLE_CHARS-1)+'…':q;};
-/** The displayed turns as stored: role, text and (for answers) tool names, each with its sequence number. Anything else is dropped. */
+/** The displayed turns as stored: role, text and (for answers) tool names and drawn results (#1644), each with its sequence number. Anything else is dropped, so an older build keeps the text of a newer one's record. */
 export function cleanTurns(turns){
  if(!Array.isArray(turns))throw Error('invalid_chat');
  return turns.slice(-MAX_TURNS_SAVED).map((t,i)=>{
   if(!t||!['user','assistant'].includes(t.role)||!isText(t.content)||t.content.length>20000)throw Error('invalid_chat');
-  return {seq:i,role:t.role,content:t.content,...(t.role==='assistant'&&Array.isArray(t.tools)?{tools:t.tools.filter(isText).slice(0,20)}:{})};
+  const results=t.role==='assistant'?cleanResults(t.results):[];
+  return {seq:i,role:t.role,content:t.content,...(t.role==='assistant'&&Array.isArray(t.tools)?{tools:t.tools.filter(isText).slice(0,20)}:{}),...(results.length?{results}:{})};
  });
 }
 /** Reads a stored record back, or null when it is not one this build wrote. Model context that fails its checks is dropped, the visible turns stay. */

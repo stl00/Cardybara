@@ -58,6 +58,11 @@ const shown=(row,amount,money)=>({card:row.card,cardRegion:row.cardRegion||null,
 export function quickChoice(input,{cards=[],events=[],day,pointValues=[],marketDefaults=true}){
  const result=chooseCard(purchaseArgs(input),{cards,events,day,pointValues,marketDefaults});
  if(result.needsDates)return {kind:'none',assumptions:[],others:[],points:[],changes:[],excluded:0,otherCurrency:0};
+ return choiceView(result);
+}
+/** What a screen shows of one chooseCard result; the chat draws a choose_card result with it too (#1644). */
+export function choiceView(result){
+ const amount=result.purchase.amount??undefined;
  const {choice}=result,lead=choice.kind==='use-card'?result.rows.find(r=>r.card===choice.card&&(!choice.cardRegion||r.cardRegion===choice.cardRegion))||result.rows.find(r=>r.card===choice.card):null;
  return {
   kind:choice.kind,
@@ -69,13 +74,13 @@ export function quickChoice(input,{cards=[],events=[],day,pointValues=[],marketD
   certainty:choice.certainty||null,
   reasons:choice.reasons||[],
   earn:earnOf(lead),
-  percent:lead?effectivePercent(lead,input?.amount):null,
+  percent:lead?effectivePercent(lead,amount):null,
   foreignFee:lead?.foreignFee||null,
   pointValue:choice.pointValue||null,
   holdsAbove:choice.holdsAboveCentsPerPoint??null,
   credit:lead?.countedCredit||null,
   options:choice.options||[],
-  others:result.rows.filter(r=>r!==lead).slice(0,MAX_OTHERS).map(r=>shown(r,input?.amount,choice.basis==='money')),
+  others:result.rows.filter(r=>r!==lead).slice(0,MAX_OTHERS).map(r=>shown(r,amount,choice.basis==='money')),
   points:result.pointsAlternatives.slice(0,MAX_OTHERS),
   changes:result.couldChange.filter(c=>SIMPLE_CHANGES.has(c.kind)).slice(0,MAX_CHANGES),
   assumptions:result.assumptions,
