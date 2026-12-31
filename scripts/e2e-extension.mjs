@@ -424,7 +424,7 @@ export async function run(input,{out=join(root,'.debug/e2e'),mutate,stepMs,resta
   };
   const answerShown=()=>until('the scripted answer in the chat',async()=>{
    const t=await pageText('wallet');
-   const failed=['这次没有完成，AI 服务可能暂时不可用。可以重试；你的钱包没有被修改。','聊天助手已在设置里关闭，钱包其他功能不受影响。','已达到托管服务的用量上限，请稍后再试。','今天从这个网络使用托管服务的次数已到上限，请明天再试。'].find(zh=>JSON.parse(words(zh)).some(w=>t.includes(w)));
+   const failed=['这次没有完成，AI 服务可能暂时不可用。可以重试；你的钱包没有被修改。','这次没有答完，是助手出了错。可以重试；你的钱包没有被修改。','聊天助手已在设置里关闭，钱包其他功能不受影响。','已达到托管服务的用量上限，请稍后再试。','今天从这个网络使用托管服务的次数已到上限，请明天再试。'].find(zh=>JSON.parse(words(zh)).some(w=>t.includes(w)));
    if(failed)throw new StepError('the chat failed instead of answering: '+failed);
    return t.includes(ANSWER_MARK);
   },STEP_MS*2);
