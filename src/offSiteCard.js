@@ -1,6 +1,7 @@
 // A card whose issuer page says it is managed on a host the bank connection does not read (#919). Only the product's own
 // `accountSite` (card-products.json, #918) and the hosts the provider reads decide this; no bank or product name is listed here.
 import {PROVIDERS} from '../extension-next/providers.js';
+import {bankRead} from '../extension-next/completeness.js';
 import {cardProducts,matchCardProduct} from './productCatalog.js';
 
 /** The host the issuer says manages this card, when the connection for its bank does not read that host; else null. */
@@ -12,7 +13,7 @@ export function offSiteHost(card,products=cardProducts){
  return typeof host==='string'&&host&&!provider.hosts.includes(host.toLowerCase())?host:null;
 }
 
-const NONE=4,done=new Set(['updated','checked_empty','not_collected']);
+const NONE=4;
 /**
  * A finished reading with the cards the connection does not read set aside (#919). `cards` are the wallet's cards, `records`
  * the card ids with a stored reading. Returns {job, offSite:[{cardId,host}]}: offSite lists such cards the pages did not show;
@@ -35,7 +36,7 @@ export function setAsideOffSite(job,cards,records=[],products=cardProducts){
   if(!list||s.status==='updated'||!list.every(c=>c.complete)||(k==='reward'&&!list.length))return [k,s];
   return [k,{...s,status:k==='reward'&&!s.readCards?'not_collected':'updated'}];
  }));
- const sectionsDone=sections?Object.values(sections).every(s=>done.has(s?.status)):others.every(c=>readIds.has(c.id));
+ const sectionsDone=sections?bankRead(sections):others.every(c=>readIds.has(c.id));
  const ok=!job.readError&&!failed&&others.length>0&&sectionsDone;
  return {job:{...job,...(sections?{sections}:{}),status:ok?'updated':job.status},offSite};
 }

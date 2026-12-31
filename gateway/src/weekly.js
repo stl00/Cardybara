@@ -18,6 +18,7 @@ import {readConfig,withSettings,callLedger,SETTINGS_KEY,LIMIT_CODES} from './gat
 import {readThresholds,itemsByStatus,cloudflareApi,githubApi,bankReadCounts} from './alerts.js';
 import {HEALTH_OUTCOMES} from '../../extension-next/health-core.js';
 import {countItems,itemsCountable,slotSettings} from './plaid.js';
+import {checkLines,readCheckWeek} from './walletCheck.js';
 import {walletMaxBytes} from './accounts.js';
 import {ROUTE_NAMES,CLIENT_CHANNELS,CLIENT_BUILD,ACCOUNT_ERRORS} from './metrics.js';
 import {PURGED_TABLES} from './purge.js';
@@ -370,6 +371,7 @@ export function reportBody(week,f,spend,running,mailIncluded=3000,plaidItemLimit
  if(f.routes.length)for(const r of f.routes)lines.push(`- ${r.route}: ${n(r.requests)} / ${n(r.serverErrors)}`);else lines.push('- no requests');
  lines.push('',clientsLine(f.clients));
  if('bankReads' in f)lines.push('',...bankReadLines(f.bankReads));
+ if('walletCheck' in f)lines.push('',...checkLines(f.walletCheck));
  if('walletSize' in f)lines.push('',walletLine(f.walletSize,walletCap));
  if('refusals' in f)lines.push('',refusalsLine(f.refusals));
  if('tokenUsage' in f)lines.push('',tokensLine(f.tokenUsage,{week:f.turns,before:f.latency?.before?.turns},minTurns));
@@ -455,6 +457,8 @@ export async function runWeeklyReport(env,{fetch=(...a)=>globalThis.fetch(...a),
   // Bank reads (#1132): read apart too; a failure only blanks its line.
   const bankRows=await readBankReadRows(env,fetch,week,t);
   figures.bankReads=bankRows?bankReadCounts(bankRows):null;
+  // Wallet check (#1618): read apart too; a failure only turns its line into n/a.
+  figures.walletCheck=await readCheckWeek(env,fetch,week,t);
   // Refusal codes (#915): read apart too; a failure only blanks its line.
   const refusalRows=await readRefusalRows(env,fetch,week,t);
   figures.refusals=refusalRows?refusalUsage(refusalRows):null;

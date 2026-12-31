@@ -1,11 +1,12 @@
 import {rematchCards,rematchRemovals} from './manualBanks.js';
 import {WALLET_CARDS_KEY,WALLET_REMOVED_KEY,mergeWalletCards,liftRemoval} from './walletRegistry.js';
+import {joinCards} from './cardMerge.js';
 import {CARD_EDITS_KEY,readCardEdits,mergeCardEdits} from './cardEdits.js';
 import {CARD_PRODUCT_KEY,readCardProductChoices,mergeCardProductChoices} from './cardProductChoice.js';
 import {PAYMENT_MARKS_KEY,readPaymentMarks,mergePaymentMarks} from './paymentStates.js';
 import {POINT_VALUES_KEY,readPointValueOverrides,storedPointValues,mergePointValues} from './pointValues.js';
 import {REMINDER_SETTINGS_KEY,readSettings,normalizeSettings} from './reminders.js';
-import {MERGE_DECLINED_KEY,MERGE_STATE_KEY,readDeclined,mergeDeclinedPairs} from './cardMergeFlow.js';
+import {MERGE_DECLINED_KEY,MERGE_STATE_KEY,readDeclined,mergeDeclinedPairs} from './cardMergePairs.js';
 import {validateCostBackup} from './costStore.js';
 import {LIVE_KEY} from './live.js';
 import {FORBIDDEN_KEYS} from '../gateway/src/walletSchema.js';
@@ -44,6 +45,7 @@ export const DOCUMENT_STORAGE={
  */
 export const DEVICE_ONLY={
  'cardybara-language':'display language',
+ 'cardybara-wallet-check-v1':'the hand-set switch and last result of the wallet check (#1618); off unless written in this browser, so nothing synced or imported may set it',
  'cardybara-dev-connector-id':'a developer\'s connector id for a local preview, read on loopback pages only (#1114)',
  'cardybara-chats':'the assistant\'s chat history (IndexedDB, chatStore.js): kept on this device only, at most 50 conversations and 90 days, deleted with the assistant switch; never synced (#1224)',
  'cardybara-voice-cloud-v1':'whether the user let this browser\'s speech service recognise voice input; each browser asks for itself',
@@ -240,9 +242,9 @@ export async function writeWalletDocument(raw,{storage,importBenefitEvents,impor
  validateCostBackup(doc.costLedger);
  const declined=mergeDeclinedPairs(readDeclined(storage),doc.cardMerges);
  const links=mergePlaidLinks(readPlaidLinks(storage),doc.plaidLinks);
- const registry=mergeWalletCards({cards:parse(storage,WALLET_CARDS_KEY,[]),connections:[]},doc.walletCards.cards).cards;
  const edits=mergeCardEdits(readCardEdits(storage),doc.cardEdits);
  const choices=mergeCardProductChoices(readCardProductChoices(storage),doc.cardProducts);
+ const {registry}=joinCards(parse(storage,WALLET_CARDS_KEY,[]),doc.walletCards.cards,{choices,declined});
  const marks=mergePaymentMarks(readPaymentMarks(storage),doc.paymentMarks);
  const values=mergePointValues(readPointValueOverrides(storage),doc.pointValues);
  // A backup without this section (an older export) must leave this device's reminders alone.
@@ -273,9 +275,9 @@ export async function writeWalletDocument(raw,{storage,importBenefitEvents,impor
  * Sync (walletSync.js): makes this device's stores equal to a merged document, deletions included, where an import
  * only adds. Validated as an import is, before the first write. The two event ledgers are unions in a merged
  * document whose records can have moved to another card id (a fold), so adding what is missing and accepting those
- * moves makes them equal. Stored snapshot rows are left alone when the document has none.
+ * moves makes them equal. `from` is this device's document the sync started from (storeBankReadings). Stored snapshot rows are left alone when the document has none.
  */
-export async function replaceWalletDocument(raw,{storage,importBenefitEvents,importCostEvents,knownCard}){
+export async function replaceWalletDocument(raw,{storage,importBenefitEvents,importCostEvents,knownCard,from=null}){
  const doc=migrateWalletDocument(raw);
  const snap=hasSnapshot(doc)?cleanSnapshot(snapshotOf(doc)):null;
  if(snap)validateSnapshot(snap,{knownCard});
@@ -294,7 +296,7 @@ export async function replaceWalletDocument(raw,{storage,importBenefitEvents,imp
  set(WALLET_CARDS_KEY,doc.walletCards.cards);set(WALLET_REMOVED_KEY,doc.walletCards.removed);set(CARD_EDITS_KEY,edits);set(CARD_PRODUCT_KEY,choices);set(MERGE_DECLINED_KEY,{schema:1,declined});
  set(PAYMENT_MARKS_KEY,marks);set(POINT_VALUES_KEY,storedPointValues(values));set(REMINDER_SETTINGS_KEY,normalizeSettings(doc.reminderSettings));set(FAVORITES_KEY,doc.favorites);
  savePlaidLinks(storage,links);
- storeBankReadings(storage,cleanReadings(doc.bankReadings),{replace:true});
+ storeBankReadings(storage,cleanReadings(doc.bankReadings),{replace:true,from:from?.bankReadings});
  storeRewardReadings(storage,cleanRewardReadings(doc.rewardReadings),{replace:true});
  storeManualBalances(storage,cleanManualBalances(doc.manualBalances),{replace:true});
  storeOfferReadings(storage,cleanOfferReadings(doc.offerReadings),{replace:true});

@@ -223,7 +223,7 @@
   if(q('input[type="password"]').some(visible))return {error:'needs_login'};
   const overview=paths.overviewRoute.some(r=>route===r||route.startsWith(r+'/')||route.startsWith(r+'?')),heads=q(sel.heading).map(text).filter(Boolean),buttons=q('button,[role="button"]');let selected=null;
   if(!overview){const evidence=on(paths.summaryRoute)?heads.join('\n'):heads.join('\n')+'\n'+buttons.filter(visible).map(e=>e.getAttribute('aria-label')||text(e)).filter(t=>/\.{3}\s*\d{4}\)?$/.test(t)).join('\n');const found=cards.filter(c=>new RegExp('\\.\\.\\.\\s*'+c.tail+'(?![0-9])').test(evidence));if(found.length!==1)return {error:'card_not_identified'};selected=found[0];if(contextIds.length===1&&selected.id!==contextIds[0])return {error:'document_changed'};}
-  const matches=selected?[selected]:cards,aliases=matches.map((c,i)=>({id:'C'+(i+1),cardId:c.id,currency:c.currency})),observations=[],blocks=[],empty=[],coverage=[],notCollected=[];let rejected=0;
+  const matches=selected?[selected]:cards,aliases=matches.map((c,i)=>({id:'C'+(i+1),cardId:c.id,currency:c.currency})),observations=[],blocks=[],empty=[],coverage=[],notCollected=[];let rejected=0,hints=[];
   const add=i=>{const item={...i,evidence:safe(i.evidence)};observations.push(item);blocks.push({id:'B'+(blocks.length+1),text:item.evidence});};
   if(overview){
    // The overview transaction picker may be a checking account. Never expose its
@@ -233,6 +233,7 @@
     for(const [key,[part,label]]of Object.entries(suffix)){const node=document.getElementById(internal+'-'+part+accountIds.fieldSuffix);if(!node)continue;const raw=text(node),values=[...new Set(raw.split('\n').map(s=>money(s,c.currency,'en-US')).filter(n=>n!==null))];if(values.length===1)add({kind:'card',cardId:alias,key,title:label,value:values[0],currency:c.currency,date:'',status:'unknown',evidence:'['+alias+']\n'+text(bs[0])+'\n'+label+'\n'+raw});}
    }
   }else if(on(paths.summaryRoute)){
+   hints=billHints(roots.map((r,i)=>i?[...r.children].filter(visible).map(e=>e.innerText||'').join('\n'):document.body?.innerText||'').join('\n'));
    const dataItems=[...document.querySelectorAll('[id$="'+accountIds.fieldSuffix+'"]')].map(n=>({key:n.id,text:text(n)})),fields={[fieldIds.balance]:text(document.getElementById(fieldIds.balance))},labels=q('button,[role="button"],[aria-label]').map(e=>e.getAttribute('aria-label')||text(e)),label=chasePartnerLabel(labels);
    const tables=[...document.querySelectorAll('main table')].map(t=>({headers:[...t.querySelectorAll('thead th')].map(text),rows:[...t.querySelectorAll('tbody tr')].map(tr=>[...tr.querySelectorAll('th,td')].map(text))}));
    const result=chaseDetail({title:heads.find(t=>new RegExp('\\.\\.\\.'+selected.tail).test(t)),dataItems,fields,rewardLabel:label,paymentNotices:q(sel.paymentNotice).filter(e=>visible(e)&&!self.CardyChaseStaleNotices?.has(e)).map(text),tables},selected,'C1',page);result.items.forEach(add);rejected+=result.rejected.length;for(const programme of result.otherProgrammes||[])notCollected.push({cardId:'C1',programme});
@@ -255,7 +256,7 @@
    else if(ratios.length===1){const title=heads.find(t=>!new RegExp('^'+esc(offerText.benefitsHeading)+'\\s*\\(').test(t)),validThrough=values.find(t=>new RegExp('^'+esc(offerText.goodThrough)+' \\d{1,2}\\/\\d{1,2}\\/20\\d{2}$').test(t));if(title)chaseBenefitGauge(title,ratios[0],validThrough,selected,'C1','',page).forEach(add);}
   }
   const current=q('h1,[role="heading"][aria-level="1"],button,[role="button"]').map(e=>e.getAttribute('aria-label')||text(e)).join('\n');if(selected&&!new RegExp('\\.\\.\\.\\s*'+selected.tail+'(?![0-9])').test(current))return {error:'document_changed'};
-  return {pageHref,capturedAt:now,aliases,observations,blocks,links:[],empty,coverage,notCollected,rulesComplete:rejected===0,ruleRejected:rejected};
+  return {pageHref,capturedAt:now,aliases,observations,blocks,links:[],empty,coverage,notCollected,hints,rulesComplete:rejected===0,ruleRejected:rejected};
  }
  const shown=el=>el&&el.getClientRects().length>0&&el.ownerDocument.defaultView.getComputedStyle(el).visibility!=='hidden';
  function identify(text,cards){const matches=cards.filter(c=>new RegExp(`(?:^|[^0-9])${c.tail}(?:[^0-9]|$)`).test(text));return matches.length===1?matches[0].id:null;}
@@ -468,5 +469,10 @@
   for(const label of ['Current Balance:','Approved Credit Limit:','Available Credit Limit:','Billed Balance:','Minimum Payment Due:','Payment Due Date:']){const value=cell(label);if(value)lines.push(label,value);}
   return {tail,card,text:lines.join('\n')};
  }
- self.CardyReader={chasePartnerLabel,scDetails,issuerDue,issuerBilling,issuerScope,rewardLabel,otherRewardLabels,amexHkMvp,chaseSnapshot,chaseBenefitText,chaseBenefitGauge,chaseDate,chaseTransactions,chaseDetail,chaseOffer,amexHkTransactionRows,hsbcTransactionRows,authState,money,parseAccount,identify,chaseBindings,read,observe,resolveLocale,parseAmexOverview};
+ // Which bill fields a card page mentions, as codes only (#1617): they tell a label this version does not know from a page
+ // that says nothing. Never a value and never page text. Loose on purpose, so nothing is ever read by them.
+ const BILL_HINTS={balance:/\bbalance\b|結欠|结欠|結餘|结余/i,statement:/\bstatement (?:closing )?balance\b|\bbilled balance\b|(?:月結單|月结单|賬單|账单|帳單|結單|结单)(?:結欠|结欠|結餘|结余)/i,minimum:/\bmin(?:imum|\.)? (?:amount|payment|due)\b|最低(?:還|还|付)款/i,due:/\bpayment due\b|\bdue (?:date|on|by)\b|到期日|日期或之前付款/i,
+  no_payment:/\b(?:no|nothing|(?:don['’]t|do not) have (?:a|any))(?: \w+){0,2} (?:payments?|due|owed)\b|\bpayments? (?:is |are )?not (?:\w+ )?(?:due|required|needed)\b|\b(?:don['’]t|do not) owe\b|(?:毋須|毋须|無需|无需|無須|无须|不用|暫無|暂无|沒有|没有)[^\n]{0,8}(?:付款|還款|还款|繳款|缴款)/i};
+ function billHints(text){const lines=String(text||'').slice(0,100000).split('\n').map(l=>l.trim()).filter(l=>l&&l.length<=120);return Object.keys(BILL_HINTS).filter(k=>lines.some(l=>BILL_HINTS[k].test(l)));}
+ self.CardyReader={billHints,chasePartnerLabel,scDetails,issuerDue,issuerBilling,issuerScope,rewardLabel,otherRewardLabels,amexHkMvp,chaseSnapshot,chaseBenefitText,chaseBenefitGauge,chaseDate,chaseTransactions,chaseDetail,chaseOffer,amexHkTransactionRows,hsbcTransactionRows,authState,money,parseAccount,identify,chaseBindings,read,observe,resolveLocale,parseAmexOverview};
 })();

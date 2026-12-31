@@ -8,6 +8,7 @@ import {extname, join} from 'node:path';
 import {build as esbuild} from 'esbuild';
 import {GATEWAY_ORIGIN, gatewayConfigured} from '../extension-next/model-client.js';
 import {connectorId, devConnectorId} from './connector-id.mjs';
+import {productVersion} from './version.mjs';
 
 export const WEB_OUT = 'dist/web';
 const IMAGES = new Set(['.png', '.jpg', '.jpeg', '.svg', '.webp', '.ico']);
@@ -65,6 +66,8 @@ export function webHeaders(gateway = null) {
   X-Content-Type-Options: nosniff
   Permissions-Policy: interest-cohort=()
 /sw.js
+  Cache-Control: no-cache
+/version.json
   Cache-Control: no-cache
 /
   Cache-Control: no-cache
@@ -199,6 +202,8 @@ export function webAppPlugin({root, env = process.env}) {
       }
       writeFileSync(join(outDir, 'manifest.webmanifest'), JSON.stringify(webManifest(), null, 2) + '\n');
       writeFileSync(join(outDir, '_headers'), webHeaders(gateway));
+      // The version this deploy serves, for the gateway's list of versions the wallet check should have seen (#1618).
+      writeFileSync(join(outDir, 'version.json'), JSON.stringify({version: productVersion({root: rootDir, env, strict: true})}) + '\n');
       // The service worker's Web Push handler, as one classic script (importScripts cannot load modules everywhere).
       await esbuild({entryPoints: [join(rootDir, 'web/push-worker.js')], outfile: join(outDir, 'push-worker.js'), bundle: true, format: 'iife', platform: 'browser', target: 'es2020', minify: true, legalComments: 'none', logLevel: 'silent'});
       // With a 404.html, Pages answers a missing file with 404 instead of the page and 200. It is the page itself, so an

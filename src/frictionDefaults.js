@@ -1,13 +1,14 @@
 // Defaults that replace a question or a required field (stl00/Cardybara#680). Pure, so tests can pin them.
 /**
  * The answer preselected for each merge question: its first candidate, unless another question also names that card.
- * Then picking one would be a guess about which bank card it is, so the question stays unanswered.
+ * Then picking one would be a guess about which bank card it is, so the question stays unanswered. So does one whose
+ * cards are recognised as different products (`differs`).
  */
 export function preselectedMerges(questions){
  const claims=new Map();
  for(const q of questions)for(const c of q.manual)claims.set(c.id,(claims.get(c.id)||0)+1);
  const picked={};
- for(const q of questions){const first=q.manual.find(c=>claims.get(c.id)===1);if(first)picked[q.bank.id]=first.id;}
+ for(const q of questions){if(q.differs)continue;const first=q.manual.find(c=>claims.get(c.id)===1);if(first)picked[q.bank.id]=first.id;}
  return picked;
 }
 /**

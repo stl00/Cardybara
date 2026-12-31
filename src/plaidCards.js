@@ -1,9 +1,9 @@
 // Plaid-linked credit cards in the wallet (PLAID_PLAN.md). A Plaid card fills a wallet card's billing-cycle fields when it
 // is the same card: either the user said so in the Plaid panel (a manual link, kept in PLAID_LINKS_KEY and synced with the wallet,
 // #803), or, failing
-// that, the same issuer (from the institution's name) and the same last four digits. Each field is taken only when
-// Plaid's read is newer than what the card already holds, and is marked with the source {method:'plaid'} so the card
-// details say where it came from. A Plaid card that matches no wallet card is added to the wallet as a manual card on its
+// that, the same issuer (from the institution's name) and the same last four digits. The bill is taken whole or not at
+// all, by billing cycle (billSource.js, docs/BILLS.md); a live amount is taken only when Plaid's read is newer than what
+// the card already holds. What is taken is marked with the source {method:'plaid'} so the card details say where it came from. A Plaid card that matches no wallet card is added to the wallet as a manual card on its
 // own (#535, plaidCardsToAdd) when plaidWalletCard can place it: an institution name, USD and four or five digits, named
 // with Plaid's own account name, never a guessed product. An institution the wallet does not know becomes the card's
 // bank as it is (a generic US issuer, #676). One the user removed after that is not added again
@@ -12,12 +12,14 @@
 //
 // Field mapping: balance <- current balance, creditLimit <- limit, available <- available, statement <- last statement
 // balance, minimum <- minimum payment, due <- next payment due date (YYYY-MM-DD as Plaid gives it, no year guessing).
-// A null Plaid field never overwrites anything (Liabilities fields are nullable per institution).
+// statementDate <- last statement issue date. A null Plaid field never overwrites a live amount (Liabilities fields are
+// nullable per institution).
 
 import {PLAID_CHANGE_EVENT} from './plaidClient.js';
 import {genericBankName,BARCLAYS_US,HSBC_US} from './manualBanks.js';
 import {matchCardProduct} from './productCatalog.js';
 import {cleanPageName} from './cardName.js';
+import {withOneBill} from './billSource.js';
 
 // Issuer from the institution name: the US issuers the catalogue knows. Anything else matches none of them. The names that
 // are also common words are matched only at the start. A Citi name that says Hong Kong is not Citi US (#1357).
@@ -185,10 +187,11 @@ export function plaidCardsToAdd({walletCards=[],plaidCards=[],pairs=[],dismissed
  return out;
 }
 
-const FIELDS=[['balance','balance'],['creditLimit','limit'],['available','available'],['statement','statementBalance'],['minimum','minimumPayment'],['due','dueDate']];
+// The live amounts: the newest read wins, each on its own.
+const FIELDS=[['balance','balance'],['creditLimit','limit'],['available','available']];
 const fieldDate=(card,k)=>card.fieldDates?.[k]||(card.updated?card.updated+'T00:00:00Z':'');
 
-/** The wallet with each matched card's fields filled from Plaid where Plaid's read is newer. `pairs` (from matchPlaidCards) skips matching. */
+/** The wallet with each matched card's live amounts filled from Plaid where Plaid's read is newer, and its bill from one source. `pairs` (from matchPlaidCards) skips matching. */
 export function applyPlaid(wallet,plaidCards,{links=[],pairs}={}){
  if(!wallet?.cards?.length||!plaidCards?.length)return wallet;
  const byId=new Map(pairs||matchPlaidCards(wallet.cards,plaidCards,links));
@@ -203,13 +206,13 @@ export function applyPlaid(wallet,plaidCards,{links=[],pairs}={}){
   for(const [k,from] of FIELDS){
    const v=p[from];
    if(v==null)continue;
-   // Only a value the card holds can be newer than Plaid's. A bank reading moves `updated` (live.js) without holding
-   // a due date, so that date must not hide Plaid's for a field the card has nothing in (#585).
+   // Only a value the card holds can be newer than Plaid's: a bank reading moves `updated` (live.js) without holding
+   // every field, so that date must not hide Plaid's for a field the card has nothing in (#585).
    const old=card[k]!=null?fieldDate(card,k):null;
    if(old&&Date.parse(old)>Date.parse(readAt))continue;
    next[k]=v;next.fieldDates[k]=readAt;next.fieldSources[k]={method:'plaid'};
   }
-  return next;
+  return withOneBill(next,p,readAt);
  })};
 }
 

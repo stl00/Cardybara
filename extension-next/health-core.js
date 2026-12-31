@@ -3,6 +3,7 @@
 // device id. Pure functions, no chrome.* and no network: the connector, the gateway and the tests share them, and both
 // sides hold a body to the same allow-list (healthProblems; an unknown key rejects it).
 import {PROVIDERS} from './providers.js';
+import {sectionDone} from './completeness.js';
 
 export const HEALTH_PATH='/v1/connector/health';
 // The connector's stored switch. Absent is on; only `false` is off.
@@ -38,7 +39,8 @@ export const durationBucket=ms=>!(ms>=10000)?'lt10s':ms<30000?'10_30s':ms<60000?
 export function outcomeOf(job,readBefore=false){
  const status=job?.status;
  if(job?.diagnostic?.code==='reading_paused')return null;
- if(status==='updated')return 'ok';
+ // An offer list that was not read to its end does not lower the bank's own status (#1617), but the report still says so.
+ if(status==='updated')return job.sections?.offer?.status&&!sectionDone(job.sections.offer)?'partial':'ok';
  if(status==='partial')return 'partial';
  if(status==='needs_login'||status==='needs_confirmation')return 'needs_login';
  if(['cancelled','interrupted','tab_closed','disconnected','cleared'].includes(status))return 'cancelled';

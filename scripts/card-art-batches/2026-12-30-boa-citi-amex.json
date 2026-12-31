@@ -1,0 +1,146 @@
+[
+ {
+  "id": "boa-us-bank-of-america-travel-rewards-credit-card",
+  "image": "https://www.bankofamerica.com/content/images/ContextualSiteGraphics/CreditCardArt/en_US/Approved_PCM/8blm_trvsigcm_v_250x158.png",
+  "page": "https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/",
+  "foundIn": "og:image + schema.org CreditCard image",
+  "terms": "unverified",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "boa-us-bank-of-america-premium-rewards-credit-card",
+  "image": "https://www.bankofamerica.com/content/images/ContextualSiteGraphics/CreditCardArt/en_US/Approved_PCM/8CAL_prmsigcm_v_250_158.png",
+  "page": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-credit-card/",
+  "foundIn": "og:image + schema.org CreditCard image",
+  "terms": "unverified",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "boa-us-bank-of-america-premium-rewards-elite-credit-card",
+  "image": "https://www.bankofamerica.com/content/images/ContextualSiteGraphics/CreditCardArt/en_US/Approved_PCM/8cud_premrewelite_v_250x158.png",
+  "page": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-elite-credit-card/",
+  "foundIn": "og:image + schema.org CreditCard image",
+  "terms": "unverified",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "boa-us-bankamericard-credit-card",
+  "image": "https://www.bankofamerica.com/content/images/ContextualSiteGraphics/CreditCardArt/en_US/Approved_PCM/8cae_nrwcm_mc_250x158.png",
+  "page": "https://www.bankofamerica.com/credit-cards/products/bankamericard-credit-card/",
+  "foundIn": "og:image + schema.org CreditCard image",
+  "terms": "unverified",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "boa-us-susan-g-komen-customized-cash-rewards-credit-card",
+  "image": "https://www.bankofamerica.com/content/images/ContextualSiteGraphics/CreditCardArt/en_US/Approved_PCM/qvys_sigcm_v_250.png",
+  "page": "https://www.bankofamerica.com/credit-cards/products/susan-komen-credit-card/",
+  "foundIn": "schema.org CreditCard image",
+  "terms": "unverified",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "boa-us-business-advantage-unlimited-cash-rewards-mastercard",
+  "image": "https://business.bankofamerica.com/content/dam/consumer/credit-cards/unlimited_cash_rewards_1200x756.png",
+  "page": "https://business.bankofamerica.com/en/credit-cards/business-advantage-unlimited-cash-rewards",
+  "foundIn": "schema.org CreditCard image",
+  "terms": "unverified",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "boa-us-business-advantage-customized-cash-rewards-mastercard",
+  "image": "https://business.bankofamerica.com/content/dam/consumer/credit-cards/customized_cash_rewards_1200x756.png",
+  "page": "https://business.bankofamerica.com/en/credit-cards/business-advantage-customized-cash-rewards",
+  "foundIn": "schema.org CreditCard image",
+  "terms": "unverified",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "boa-us-business-advantage-travel-rewards-world-mastercard",
+  "image": "https://business.bankofamerica.com/content/dam/consumer/credit-cards/travel_rewards_1200x756.png",
+  "page": "https://business.bankofamerica.com/en/credit-cards/business-advantage-travel-rewards",
+  "foundIn": "schema.org CreditCard image",
+  "terms": "unverified",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "citi-us-pro-xtra-credit-card",
+  "image": "https://aemapi.citi.com/content/dam/cfs/uspb/usmkt/cards/en/static/images/home-depot-pro-xtra-credit-card/home-depot-pro-xtra-credit-card_306x192.webp",
+  "page": "https://www.citi.com/credit-cards/home-depot-pro-xtra-credit-card",
+  "foundIn": "schema.org card image (WebP; stored as PNG)",
+  "terms": "unverified",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "amex-us-us-corporate-green-card",
+  "image": "https://icm.aexp-static.com/Internet/Acquisition/US_en/AppContent/OneSite/corporate/category/cardarts/corporate-green.png",
+  "page": "https://www.americanexpress.com/en-us/business/corporate/more-corporate-cards/green-card/",
+  "foundIn": "own product page og:image + schema.org CreditCard image",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "amex-us-us-corporate-gold-card",
+  "image": "https://icm.aexp-static.com/Internet/Acquisition/US_en/AppContent/OneSite/corporate/category/cardarts/corporate-gold.png",
+  "page": "https://www.americanexpress.com/en-us/business/corporate/more-corporate-cards/gold-card/",
+  "foundIn": "own product page og:image + schema.org CreditCard image",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "amex-us-us-corporate-platinum-card",
+  "image": "https://icm.aexp-static.com/Internet/Acquisition/US_en/AppContent/OneSite/corporate/category/cardarts/corporate-platinum.png",
+  "page": "https://www.americanexpress.com/en-us/business/corporate/more-corporate-cards/platinum-card/",
+  "foundIn": "own product page og:image + schema.org CreditCard image",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "amex-us-us-corporate-purchasing-card",
+  "image": "https://icm.aexp-static.com/Internet/Acquisition/US_en/AppContent/OneSite/corporate/category/cardarts/corporate-purchasing.png",
+  "page": "https://www.americanexpress.com/en-us/business/corporate/more-corporate-cards/purchasing-card/",
+  "foundIn": "own product page og:image + schema.org CreditCard image",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "amex-us-us-corporate-meeting-card",
+  "image": "https://icm.aexp-static.com/Internet/Acquisition/US_en/AppContent/OneSite/corporate/category/cardarts/corporate-meeting.png",
+  "page": "https://www.americanexpress.com/en-us/business/corporate/more-corporate-cards/meeting-card/",
+  "foundIn": "own product page og:image + schema.org CreditCard image",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "amex-us-us-corporate-cashback-card",
+  "image": "https://icm.aexp-static.com/Internet/Acquisition/US_en/AppContent/OneSite/corporate/category/cardarts/corporate-blue-angled.png",
+  "page": "https://www.americanexpress.com/en-us/business/corporate/cashback-card/",
+  "foundIn": "img alt 'American Express Corporate Cashback Card' (angled view)",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30",
+  "crop": [
+   233,
+   8,
+   776,
+   604,
+   1088,
+   672
+  ]
+ },
+ {
+  "id": "amex-us-us-schwab-platinum-card",
+  "image": "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/cards/2025-09-18-updated-card-art/CHG_PlatCharles_Metal_US_240x152.jpg",
+  "page": "https://www.americanexpress.com/en-us/company/legal/cardmember-agreements/",
+  "foundIn": "img alt 'The Platinum Card from American Express Exclusively for Charles Schwab'",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ },
+ {
+  "id": "amex-us-us-simplycash-plus-card",
+  "image": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/blue-simplycash/card-simply-cash-plus.jpg",
+  "page": "https://www.americanexpress.com/us/credit-cards/features-benefits/blue-simply-cash/",
+  "foundIn": "img in the 'SimplyCash Plus Business Credit Card' block",
+  "terms": "requires-permission",
+  "checkedAt": "2026-12-30"
+ }
+]
