@@ -49,6 +49,7 @@ The logo and the colours of the Plaid page are compared with the wallet's, and i
 - Use the library's component before writing one. In the assistant: `Welcome`, `Bubble`, `Prompts` and `Sender` from Ant Design X.
 - Exception: the chat history list is our own (`src/ChatHistory.jsx`), with the look of X's `Conversations`, whose 2.10 `li` items a keyboard cannot focus.
 - The assistant follows what people know from ChatGPT and Claude (#1546): on a phone one header row (history, brand and model, new chat) in place of the app header, a composer of one line that grows, history from the left with one line per chat, and deleting behind ⋯ with a confirm. **(tested)**
+- A card the user holds, named in an answer, carries its art and opens its detail over the chat (`src/cardMentions.js`, #1638). It never guesses: a tier alone ("Gold"), a longer product, or a programme with a card's name ("World of Hyatt") is plain text, and a name that fits two held cards opens a menu. **(tested)**
 - Example questions come from `src/promptSuggestions.js`: only what a rule on record can answer for the cards in the wallet, shown in full, because the text is what gets sent.
 
 ## Before opening a PR
