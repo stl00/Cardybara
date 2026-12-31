@@ -22,6 +22,8 @@ import {usePhone} from './usePhone.js';
 import {promptSuggestions} from './promptSuggestions.js';
 import ChatHistory from './ChatHistory.jsx';
 import SignOff from './SignOff.jsx';
+import CardMention from './CardMention.jsx';
+import {cardMentionIndex,rehypeCardMentions} from './cardMentions.js';
 const {Text}=Typography;
 // The conversation on screen. It is also written to this device's chat store after each completed turn (#1224), so a reload or a new session restores it.
 let session={history:[],turns:[]};
@@ -37,8 +39,12 @@ const strings={
 // Raw HTML and remote images are disabled; assistant text is never executed.
 // The extension and the plain web wallet use the hosted assistant (no invite code, #389); only the dev server has its own parser service.
 const hostedChannel=()=>platform.kind!=='dev';
-function ChatText({text}){return <div className="chat-markdown"><Markdown remarkPlugins={[remarkGfm]} skipHtml urlTransform={url=>url.startsWith('https://')?url:''} components={{img:()=>null,a:({href,children})=>href?<a href={href} target="_blank" rel="noopener noreferrer">{children}</a>:<span>{children}</span>}}>{text}</Markdown></div>;}
-export default function ChatAdvisor({cards,events,day,balances}){
+// In an answer, the user's own cards carry their art and open the card; `mentions` is absent for the user's own words.
+function ChatText({text,mentions}){
+ const span=({node,children,...props})=>{const ids=props['data-card-ids'],cards=ids&&mentions?JSON.parse(ids).map(id=>mentions.cards.find(c=>c.id===id)).filter(Boolean):[];return cards.length?<CardMention cards={cards} onOpen={mentions.onOpen}>{children}</CardMention>:<span>{children}</span>;};
+ return <div className="chat-markdown"><Markdown remarkPlugins={[remarkGfm]} rehypePlugins={mentions?[[rehypeCardMentions,{index:mentions.index}]]:[]} skipHtml urlTransform={url=>url.startsWith('https://')?url:''} components={{img:()=>null,span:mentions?mentions.span||=span:span,a:({href,children})=>href?<a href={href} target="_blank" rel="noopener noreferrer">{children}</a>:<span>{children}</span>}}>{text}</Markdown></div>;
+}
+export default function ChatAdvisor({cards,events,day,balances,onOpenCard}){
  const {language}=useI18n(),s=strings[language]||strings['zh-CN'],{message,modal}=App.useApp(),phone=usePhone(),wide=!!Grid.useBreakpoint().xl;
  const ui=language==='en-US'?{copy:'Copy answer',copied:'Copied',copyFailed:'Copy unavailable',down:'Jump to latest',details:'Privacy and model',placeholder:'Message Cardybara',check:'Cardybara can make mistakes. Check important details.'}:language==='zh-TW'?{copy:'複製回答',copied:'已複製',copyFailed:'暫時無法複製',down:'回到最新訊息',details:'模型與隱私',placeholder:'傳訊息給卡疲扒拉',check:'卡疲扒拉也可能出錯，重要資訊請核實。'}:{copy:'复制回答',copied:'已复制',copyFailed:'暂时无法复制',down:'回到最新消息',details:'模型与隐私',placeholder:'发消息给卡疲扒拉',check:'卡疲扒拉也可能出错，重要信息请核实。'};
  const [aiReady,setAiReady]=useState(null),[hosted,setHosted]=useState(false),[draft,setDraft]=useState('');
@@ -90,6 +96,7 @@ export default function ChatAdvisor({cards,events,day,balances}){
    const saved=session;await quietly(()=>chatStore().save(saved));await loadHistory();
   }catch(e){if(mounted.current){setTurns(session.turns);setError(e.name==='AbortError'?s.cancelled:e.message==='model_auth_failed'?t('AI 服务拒绝了请求，请在设置里检查 AI 服务。'):e.message==='hosted_over_cap'?t('已达到托管服务的用量上限，请稍后再试。'):e.message==='hosted_client_cap'?t('今天从这个网络使用托管服务的次数已到上限，请明天再试。'):e.message==='tool_limit'?s.limit:e.message==='model_rate_limited'?t('AI 服务暂时繁忙，请稍后再问。'):e.message==='model_not_ready'?t('聊天助手已在设置里关闭，钱包其他功能不受影响。'):e.message==='answer_not_grounded'?(language==='en-US'?'I could not verify this answer against wallet data. Try a more specific question.':language==='zh-TW'?'這次回答未通過資料核對，請換個更具體的問法。':'这次回答未通过资料核对，请换个更具体的问法。'):s.error);setFailed(q);setQuestion(q)}}finally{if(mounted.current){setBusy(false);setProgress('');setDraft('')}}
  };
+ const mentions=useMemo(()=>onOpenCard?{cards,index:cardMentionIndex(cards),onOpen:onOpenCard}:undefined,[cards,onOpenCard]);
  const empty=!turns.length&&!busy;
  const suggested=useMemo(()=>empty?promptSuggestions({cards,events,day,language}):[],[empty,cards,events,day,language]);
  const prompts=!!suggested.length&&<div className="chat-try">{suggested[0].kind!=='add'&&<Text type="secondary" className="chat-try-title">{t('你可以试试')}</Text>}<Prompts className="chat-prompts" vertical role="group" aria-label={t('示例问题')} items={suggested.map(p=>({key:p.kind,label:p.text,icon:PROMPT_ICONS[p.kind],disabled:p.kind!=='add'&&aiReady!==true}))} onItemClick={({data})=>{if(data.key==='add')location.hash='wallet';else ask(data.label)}}/></div>;
@@ -103,8 +110,8 @@ export default function ChatAdvisor({cards,events,day,balances}){
  <div className="chat-thread" ref={thread} onScroll={()=>{const el=thread.current;const far=el.scrollHeight-el.scrollTop-el.clientHeight>100;follow.current=!far;setAway(far)}}>
  <div className="chat-flow" aria-live="polite">
  {empty&&<div className="chat-welcome"><Welcome variant="borderless" icon={<img src="/brand/zen.svg" alt="Cardybara" width="64" height="64"/>} title={s.intro}/></div>}
- {turns.map((m,i)=><Bubble key={i} className={'chat-bubble '+(m.role==='user'?'chat-bubble-user':'chat-bubble-assistant')} placement={m.role==='user'?'end':'start'} variant={m.role==='user'?'filled':'borderless'} shape="round" content={m.content} contentRender={text=><ChatText text={text}/>} styles={{content:m.role==='user'?{padding:'12px 18px',background:'var(--cb-fill-bubble)',borderRadius:22,maxWidth:'100%'}:{padding:0,background:'transparent'},body:{maxWidth:m.role==='user'?'85%':'100%',width:m.role==='user'?'auto':'100%'}}} footer={m.role==='assistant'?<div className="chat-message-actions"><Tooltip title={copied===i?ui.copied:ui.copy}><Button type="text" size="small" aria-label={copied===i?ui.copied:ui.copy} icon={copied===i?<CheckOutlined/>:<CopyOutlined/>} onClick={()=>copy(m.content,i)}/></Tooltip>{!!m.tools?.length&&<Tooltip title={[...new Set(m.tools)].map(n=>s[n]).join(' · ')}><span className="chat-tool-note"><CheckOutlined/> {s.tools}</span></Tooltip>}</div>:null}/>)}
- {busy&&draft&&<Bubble className="chat-bubble chat-bubble-assistant chat-draft" variant="borderless" content={draft} contentRender={text=><ChatText text={text}/>} styles={{content:{padding:0,background:'transparent'},body:{maxWidth:'100%',width:'100%'}}}/>}
+ {turns.map((m,i)=><Bubble key={i} className={'chat-bubble '+(m.role==='user'?'chat-bubble-user':'chat-bubble-assistant')} placement={m.role==='user'?'end':'start'} variant={m.role==='user'?'filled':'borderless'} shape="round" content={m.content} contentRender={text=><ChatText text={text} mentions={m.role==='assistant'?mentions:undefined}/>} styles={{content:m.role==='user'?{padding:'12px 18px',background:'var(--cb-fill-bubble)',borderRadius:22,maxWidth:'100%'}:{padding:0,background:'transparent'},body:{maxWidth:m.role==='user'?'85%':'100%',width:m.role==='user'?'auto':'100%'}}} footer={m.role==='assistant'?<div className="chat-message-actions"><Tooltip title={copied===i?ui.copied:ui.copy}><Button type="text" size="small" aria-label={copied===i?ui.copied:ui.copy} icon={copied===i?<CheckOutlined/>:<CopyOutlined/>} onClick={()=>copy(m.content,i)}/></Tooltip>{!!m.tools?.length&&<Tooltip title={[...new Set(m.tools)].map(n=>s[n]).join(' · ')}><span className="chat-tool-note"><CheckOutlined/> {s.tools}</span></Tooltip>}</div>:null}/>)}
+ {busy&&draft&&<Bubble className="chat-bubble chat-bubble-assistant chat-draft" variant="borderless" content={draft} contentRender={text=><ChatText text={text} mentions={mentions}/>} styles={{content:{padding:0,background:'transparent'},body:{maxWidth:'100%',width:'100%'}}}/>}
  {busy&&<Bubble className="chat-bubble chat-bubble-assistant" variant="borderless" content={progress} loading loadingRender={()=><div className="chat-progress"><img src="/brand/zen.svg" alt="" width="24" height="24"/><span>{progress}</span><span className="chat-live-dot"/></div>} styles={{content:{padding:0,background:'transparent'}}}/>}
  <div ref={bottom}/>
  </div><SignOff scroller={thread}/></div>

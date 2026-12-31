@@ -364,3 +364,5 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .mobile-tabbar.is-over{z
 /* iPhone Safari: 100vh is taller than what is visible, and would push the composer's last line behind the tab bar. */
 .app-layout:has(>.is-phone.advisor-layout){min-height:100dvh}
 }
+/* A held card named in an answer: its art on the text line, then the name. The art never parts from the first word. */
+.card-mention{font-weight:500;text-decoration:underline;text-decoration-color:var(--ant-color-primary-border);text-underline-offset:3px}.card-mention:hover{text-decoration-color:currentColor}.card-mention-start{white-space:nowrap}.card-thumb{--art-height:16px;display:inline-flex;align-items:center;justify-content:center;min-width:25px;height:16px;margin-right:5px;vertical-align:-2px;font-size:16px}.card-thumb>img{height:16px;width:auto;max-width:27px;object-fit:contain;border-radius:2px}.card-thumb .art-crop{border-radius:2px;box-shadow:none}
