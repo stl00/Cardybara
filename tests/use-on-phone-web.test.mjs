@@ -38,7 +38,9 @@ for (const [name, st] of Object.entries(STATES)) {
       assert.ok(got.qr && !got.img, 'the QR code is an inline svg, not an image or canvas');
       if (st.line) assert.match(got.text, st.line); else assert.doesNotMatch(got.text, /Sign in here first|Sync is off/);
       assert.ok(got.requests.every(u => new URL(u).origin === c.origin), 'no request leaves the page origin: ' + got.requests.filter(u => new URL(u).origin !== c.origin));
-      assert.ok(!got.requests.some(u => /qr/i.test(new URL(u).pathname)), 'no QR request');
+      // The random hash in a built file's name may happen to spell "qr", so it is left out.
+      const named = u => new URL(u).pathname.replace(/-[\w-]{8}(?=\.\w+$)/, '');
+      assert.deepEqual(got.requests.filter(u => /qr/i.test(named(u))), [], 'no QR request');
       assert.deepEqual(await c.evaluate(`document.documentElement.scrollWidth<=document.documentElement.clientWidth`), true);
     }, {dir, viewport: DESKTOP, mobile: false, init: INIT + DESKTOP_CHROME + st.setup});
   });
