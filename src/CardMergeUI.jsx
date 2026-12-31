@@ -13,29 +13,32 @@ const pageVisible=()=>document.visibilityState!=='hidden';
  * NOTICE_MS of being seen, and waits while the pointer or the keyboard focus is on it. The undo record is not the
  * notice: it stays, and the card's ⋯ menu offers it.
  */
-export function CardMergeNotice({undos,onShown,onUndo}){
+export function CardMergeNotice({undos,hold=false,onShown,onUndo}){
  const [shown,setShown]=useState([]),[visible,setVisible]=useState(pageVisible),[hover,setHover]=useState(false),[focus,setFocus]=useState(false);
- const left=useRef(NOTICE_MS);
+ const left=useRef(NOTICE_MS),budgetFor=useRef(null),taken=useRef(new Set());
  useEffect(()=>{const see=()=>setVisible(pageVisible());document.addEventListener('visibilitychange',see);return()=>document.removeEventListener('visibilitychange',see);},[]);
+ // `hold`: the wallet is asking a merge question, which the notice must not cover; it speaks afterwards.
  useEffect(()=>{
-  const fresh=unannounced(undos);
-  if(!visible||!fresh.length)return;
-  left.current=NOTICE_MS;
-  setShown(old=>[...old.filter(o=>!fresh.some(f=>undoKey(f)===undoKey(o))),...fresh]);
-  onShown(fresh);
- },[undos,visible]);
+  const fresh=unannounced(undos).filter(u=>!taken.current.has(undoKey(u)));
+  if(!visible||hold||!fresh.length)return;
+  for(const u of fresh)taken.current.add(undoKey(u));
+  const told=onShown(fresh);
+  if(told.length)setShown(old=>[...old,...told]);
+ },[undos,visible,hold]);
  // A merge undone from the menu, or whose undo window ended, leaves the notice.
  const live=shown.filter(s=>undos.some(u=>undoKey(u)===undoKey(s))),count=live.length;
  const close=()=>{setShown([]);setHover(false);setFocus(false);};
  useEffect(()=>{
-  if(!count||!visible||hover||focus)return;
+  if(!count||!visible||hold||hover||focus)return;
+  // A merge that joins the notice gives all of it the full time again.
+  if(budgetFor.current!==shown){budgetFor.current=shown;left.current=NOTICE_MS;}
   const from=Date.now(),timer=setTimeout(close,left.current);
   return()=>{clearTimeout(timer);left.current=Math.max(0,left.current-(Date.now()-from));};
- },[shown,count>0,visible,hover,focus]);
- if(!count)return null;
+ },[shown,count>0,visible,hold,hover,focus]);
+ if(!count||hold)return null;
  const one=count===1?live[0]:null;
  // A touch leaves no pointer behind, so only a mouse pauses by hovering.
- return <div className="card-merge-notice" role="status"
+ return <div className="card-merge-notice"
   onPointerEnter={e=>{if(e.pointerType==='mouse')setHover(true);}} onPointerLeave={()=>setHover(false)}
   onFocus={e=>{if(e.target.matches(':focus-visible'))setFocus(true);}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocus(false);}}>
   <Alert type="info" showIcon closable={{onClose:close,'aria-label':t('关闭')}}

@@ -146,3 +146,12 @@ test('a notice shown while a merge is still saving stays announced (#1637)',asyn
  await runCardMerges(w);
  assert.deepEqual(unannounced(readMergeState(w.storage).undos).map(u=>u.manualId).sort(),['m1','m2']);
 });
+
+test('two overlapping runs keep one undo record per merge, and a merge is told to one caller only (#1637)',async()=>{
+ const w=world({registry:[card('m1','manual','1234'),card('b1','bank-page','1234')]});
+ await Promise.all([runCardMerges(w),runCardMerges(w)]);
+ const {undos}=readMergeState(w.storage);
+ assert.equal(undos.length,1);
+ assert.equal(markAnnounced(w.storage,undos).length,1);
+ assert.equal(markAnnounced(w.storage,undos).length,0);
+});

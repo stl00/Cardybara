@@ -21,15 +21,20 @@ export function readMergeState(storage){
 }
 const writeMergeState=(storage,s)=>writeStored(MERGE_STATE_KEY,s,storage);
 // Read again at the moment of writing: the merge saves take a while, and a cycle may end or a notice be shown meanwhile.
-const addUndos=(storage,added)=>{const s=readMergeState(storage);writeMergeState(storage,{...s,undos:[...s.undos,...added].slice(-MAX_UNDOS)});};
+// Two runs can overlap (a second connector message, another tab) and apply one merge twice: its first record is kept.
+const addUndos=(storage,added)=>{const s=readMergeState(storage),has=u=>s.undos.some(o=>o.manualId===u.manualId&&o.bankId===u.bankId);writeMergeState(storage,{...s,undos:[...s.undos,...added.filter(u=>!has(u))].slice(-MAX_UNDOS)});};
 /** One undo record, as the wallet page tells them apart. */
 export const undoKey=u=>JSON.stringify([u.manualId,u.bankId,u.cycle]);
 /** Merges the user has not been told about yet. A record stored without `announced` (before #1637) counts as told. */
 export const unannounced=undos=>undos.filter(u=>u.announced===false);
-/** The notice for these merges is on screen: a reload, page change or sync does not show it again. Their undo stays. */
-export function markAnnounced(storage,shown){
- const keys=new Set(shown.map(undoKey)),s=readMergeState(storage);
- writeMergeState(storage,{...s,undos:s.undos.map(u=>keys.has(undoKey(u))?{...u,announced:true}:u)});
+/**
+ * The notice for these merges is about to show: a reload, page change or sync does not show it again. Their undo stays.
+ * Returns the ones nobody has told yet, as stored now (another tab may have).
+ */
+export function markAnnounced(storage,merges){
+ const keys=new Set(merges.map(undoKey)),s=readMergeState(storage),told=unannounced(s.undos).filter(u=>keys.has(undoKey(u)));
+ if(told.length)writeMergeState(storage,{...s,undos:s.undos.map(u=>keys.has(undoKey(u))?{...u,announced:true}:u)});
+ return told;
 }
 /** The collector run `runId` has ended: that is one sync cycle. An undo is dropped once the cycle after its own has ended. */
 export function endSyncCycle(storage,runId){

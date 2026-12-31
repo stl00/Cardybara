@@ -229,3 +229,17 @@ test('records stored before the change: no notice, and the card menu undoes unti
     assert.doesNotMatch(await menuText(c), /撤销合并/, 'gone with the window');
   });
 });
+
+test('a merge that joins an open notice gets the full time', {skip: !ok && 'no usable Chrome', timeout: 120000}, async () => {
+  await withDevPage(seedOnce({'cardybara-wallet-cards-v1': [manual('manual-1001', '1001'), manual('manual-1002', '1002')]}), async c => {
+    await c.goto('/');
+    await post(c, discovered(1, 'run-1', banks.slice(0, 1)));
+    await c.until(`document.querySelector('.card-merge-notice')`, 'the merge notice');
+    await c.pause(8000);
+    await post(c, discovered(2, 'run-1', banks.slice(0, 2)));
+    await c.until(`document.querySelector('.card-merge-notice')?.innerText.includes('2 张卡')`, 'both merges in one notice', 1500);
+    await c.pause(7000);
+    assert.equal(await notices(c), 1, 'still there');
+    await c.until(`!document.querySelector('.card-merge-notice')`, 'the notice to leave', 8000);
+  });
+});
