@@ -82,3 +82,39 @@ export function renderCreditAnswers(results,question,{partial=false}={}){
  const w=WORDS[answerLanguage(question)];
  return [...results.map(r=>r.mode==='ledger'?renderLedgerAnswer(r,question):renderCreditAnswer(r,question)),...(partial?[w.partial]:[]),w.note].join('\n\n');
 }
+
+const BENEFITS={
+ 'zh-CN':{head:'这些是你的卡公开资料里列出的相关福利，不一定完整。是否已登记、是否用过，这里不能确认。',more:'另有 {0} 项没有列出，可以指定一张卡再问。',count:'{0} 项'},
+ 'zh-TW':{head:'這些是你的卡公開資料裡列出的相關福利，不一定完整。是否已登記、是否用過，這裡不能確認。',more:'另有 {0} 項沒有列出，可以指定一張卡再問。',count:'{0} 項'},
+ en:{head:'These are the related benefits in your cards\' public terms, and may not be all of them. Enrollment and use are not confirmed here.',more:'{0} more are not listed; ask about one card to see them.',count:'{0} benefits'},
+};
+const MAX_LISTED=40,MAX_WITH_SUMMARY=12;
+/**
+ * The code-written answer when a benefits answer fails its checks twice (#1642): the titles find_benefits returned, by card.
+ * Null when no lookup matched the words asked: results kept only by a filter (they carry `suggestions`) may be off the subject.
+ */
+export function renderBenefitAnswer(evidence,question){
+ const lang=answerLanguage(question),w=BENEFITS[lang],cards=new Map();
+ const add=(name,region,item,count)=>{const key=JSON.stringify([name,region]);if(!cards.has(key))cards.set(key,{name,region,items:new Map(),count:0});const c=cards.get(key);if(item)c.items.set(item.title,item);c.count=Math.max(c.count,count||0);};
+ // The evidence holds each result followed by its arguments. A lookup for one use (hotel stay) or for picked rules is closer to
+ // the question than a wide one (every membership), so when there is one the wide ones are left out.
+ // Coverage lookups are left out: their answer must say that no record is not "not covered", which a list of titles does not.
+ const found=evidence.flatMap((r,i)=>r&&typeof r==='object'&&!Array.isArray(r.cards)&&evidence[i+1]?.category!=='protection'&&!r.suggestions&&!r.unknownSubject&&!r.unheldProduct&&(r.catalogue?.cards?.length||r.rules?.some?.(x=>x?.kind==='benefit'))?[{r,args:evidence[i+1]||{}}]:[]);
+ const close=found.filter(({args})=>args.scenarioId||args.ruleIds?.length);
+ for(const {r} of close.length?close:found){
+  if(Array.isArray(r.catalogue?.cards))for(const c of r.catalogue.cards){if(c.items)for(const i of c.items)add(c.card,c.region,i);else add(c.card,c.region,null,c.count);}
+  if(Array.isArray(r.rules))for(const rule of r.rules)if(rule?.kind==='benefit'&&rule.title)for(const c of rule.cards||[])add(c.name,c.region,rule);
+ }
+ if(!cards.size)return null;
+ const names=[...cards.values()].map(c=>c.name),total=[...cards.values()].reduce((n,c)=>n+c.items.size,0),lines=[w.head];let listed=0;
+ for(const c of cards.values()){
+  // Two regions can issue a card of one name.
+  const label='**'+c.name+(names.filter(n=>n===c.name).length>1&&c.region?' ('+c.region+')':'')+'**';
+  if(!c.items.size){lines.push('',label+' · '+w.count.replace('{0}',c.count));continue;}
+  const shown=[...c.items.values()].slice(0,Math.max(0,MAX_LISTED-listed));if(!shown.length)continue;
+  listed+=shown.length;lines.push('',label);
+  for(const i of shown)lines.push('- '+i.title+(total<=MAX_WITH_SUMMARY&&i.summary?(lang==='en'?': ':'：')+i.summary:''));
+ }
+ if(total>listed)lines.push('',w.more.replace('{0}',total-listed));
+ return lines.join('\n');
+}

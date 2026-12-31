@@ -103,7 +103,8 @@ async function modelCall(ctx,turn,payload,signal,{repair},emit){
  ctx.record.prompt_tokens=(ctx.record.prompt_tokens||0)+(spent?.input??0);ctx.record.completion_tokens=(ctx.record.completion_tokens||0)+(spent?.output??0);
  // Tools asked for in the last allowed round mean the turn ran out of rounds.
  if(payload.final&&message?.tool_calls?.length)throw Error('tool_limit');
- return {message:acceptReply(message,payload,finishReason)};
+ try{return {message:acceptReply(message,payload,finishReason)};}
+ catch(e){if(e?.refusal)(ctx.metrics.refusals||=[]).push(e.refusal);throw e;}
 }
 
 /** Reads an OpenAI-style chat stream into one message, passing content deltas on. Bounded like the model proxy. */

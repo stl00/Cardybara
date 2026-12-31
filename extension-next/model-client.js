@@ -118,8 +118,10 @@ async function send(url,{method='POST',body,signal,timeout=45000}){
 // daily_requests / daily_tokens: this account, or this network when signed out, reached its own line for the day.
 // monthly_budget: the account's month, or the service's daily or monthly budget, is used up. The answer's `limit` says which.
 const GATEWAY_ERRORS={daily_requests:'hosted_client_cap',daily_tokens:'hosted_client_cap',monthly_budget:'hosted_over_cap',provider_rate_limited:'model_rate_limited',rate_limited:'model_rate_limited'};
+// The model answered but the assistant could not use it (gateway/src/agent.js AGENT_ERRORS, #1642): not an outage of the AI service.
+const ASSISTANT_ERRORS=['agent_failed','answer_truncated','invalid_model_output','empty_answer','invalid_response','invalid_repair','invalid_tools','duplicate_tools','invalid_tool','invalid_arguments','invalid_tool_results','invalid_round'];
 /** The code the wallet shows for a gateway error code, from a response or a streamed error event. */
-export const hostedError=code=>code==='too_large'?'tool_limit':['answer_not_grounded','tool_limit'].includes(code)?code:Object.hasOwn(GATEWAY_ERRORS,code)?GATEWAY_ERRORS[code]:'model_failed';
+export const hostedError=code=>code==='too_large'?'tool_limit':['answer_not_grounded','tool_limit'].includes(code)?code:Object.hasOwn(GATEWAY_ERRORS,code)?GATEWAY_ERRORS[code]:ASSISTANT_ERRORS.includes(code)?'assistant_failed':'model_failed';
 async function gatewayError(response){
  let code=null;try{code=(await response.json())?.error?.code;}catch{}
  return Object.hasOwn(GATEWAY_ERRORS,code)?GATEWAY_ERRORS[code]:'model_failed';

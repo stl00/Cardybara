@@ -1,6 +1,7 @@
 // #1529: "what hotel benefits do I have" on a wallet of 20+ cards. More than twelve matches come back as a catalogue of all
 // of them by card, and ruleIds reads the full text. Offline, synthetic wallets of public products.
 import test from 'node:test';
+import {renderBenefitAnswer} from '../src/creditAnswer.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {agentTools,runWalletTool,runWalletToolAsync,validateToolCall} from '../src/walletAgent.js';
@@ -162,4 +163,20 @@ test('the live case fails an answer that names only some of the cards',async()=>
  for(const opener of ['你有 13 张卡有酒店权益（其余卡没有匹配到酒店权益记录）：','以下卡没有酒店权益：\n- Gold\n- Blue Cash Everyday\n\n**有酒店权益的卡**','其余 9 张没有匹配到酒店权益，这 13 张有：'])assert.equal((await run(opener+list)).coversCards,true,opener);
  for(const heading of ['**没有酒店权益的卡**','### 没有酒店权益的卡'])assert.equal((await run(heading+list)).coversCards,false,heading);
  assert.equal((await run('以下卡没有酒店权益：\n'+named.split('\n').map((x,n)=>`${n+1}. ${x}`).join('\n'))).coversCards,false);
+});
+
+test('find_benefits needs a query or ids: ids alone read those rules (#1642)',()=>{
+ const ids=['chase-us-ihg-premier.anniversary-new'];
+ assert.equal(find({ruleIds:ids}).rules.length,1);
+ for(const args of [{},{ruleIds:[]},{category:'membership'}])assert.throws(()=>validateToolCall(call(args)),e=>e.message==='invalid_arguments'&&e.refusal.field==='query'&&e.refusal.rule==='missing');
+});
+
+test('the list in code keeps to the lookups made for the use asked about, and is null with none (#1642)',()=>{
+ const hotel={query:'酒店 会籍',scenarioId:'hotel-stay'},wide={query:'会员 membership',category:'membership'};
+ const text=renderBenefitAnswer([find(wide),wide,find(hotel),hotel],'我有哪些酒店福利和会籍？'),alone=renderBenefitAnswer([find(hotel),hotel],'我有哪些酒店福利和会籍？');
+ assert.equal(text,alone);assert.match(text,/^- /m);assert.match(text,/不一定完整/);
+ assert.ok(renderBenefitAnswer([find(wide),wide],'会员？'));
+ assert.equal(renderBenefitAnswer([{tool:'list_cards'},{}],'x'),null);
+ const cover={query:'rental car 租车',category:'protection'};assert.equal(renderBenefitAnswer([find(cover),cover],'租车有保险吗？'),null,'coverage is never answered with a list');
+ const none={query:'zzqx',scenarioId:'hotel-stay'};assert.equal(renderBenefitAnswer([find(none),none],'x'),null,'matches by filter alone are not the answer');
 });

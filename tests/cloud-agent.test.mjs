@@ -254,3 +254,22 @@ test('metrics: a throwing or missing binding never changes a turn',async()=>{
  const absent=await gateway([tools(call('list_cards')),say('ok')]);
  assert.ok((await runCloudTurn({question:'我有哪些卡？',context,post:absent.post})).answer);
 });
+
+test('a refused tool call is corrected inside the Worker: nothing of it reaches the client, and the metrics name the rule (#1642)',async()=>{
+ const secret='sentinel-region';
+ const {g,points}=await metered([tools(call('query_credits',{region:secret},'bad')),tools(call('query_credits',{use:'hotel'},'wal')),say('本期酒店 credit 都没有手动标记，不确定是否用过。'),say('本期酒店 credit 都没有手动标记，不确定是否用过。')]);
+ const r=await g.turn({question:'本期酒店 credit 用了吗？',context});await settle();
+ assert.ok(r.answer);assert.equal(g.agentRequests.length,2);
+ assert.ok(!JSON.stringify(g.agentRequests).includes(secret));assert.deepEqual(g.agentRequests[1].rounds.map(x=>x.message.tool_calls.map(c=>c.id)),[['wal']]);
+ const all=JSON.stringify(points);assert.ok(!all.includes(secret));
+ const first=points.find(p=>field(p,'tool_refusals'));assert.equal(field(first,'tool_refusals'),'query_credits.region:not-in-list');assert.equal(field(first,'error'),'');
+});
+
+test('a turn the assistant could not finish is not called an outage of the AI service (#1642)',async()=>{
+ const five=()=>tools(...[1,2,3,4,5].map(i=>call('list_cards',{},'x'+i)));
+ const {g,points}=await metered([five(),five()]);
+ await assert.rejects(()=>runCloudTurn({question:'我有哪些卡？',context,post:g.post}),/assistant_failed/);await settle();
+ assert.equal(field(points.at(-1),'error'),'invalid_tools');assert.equal(field(points.at(-1),'tool_refusals'),'any:too-many,any:too-many');
+ const down=await metered([{status:503}]);
+ await assert.rejects(()=>runCloudTurn({question:'我有哪些卡？',context,post:down.g.post}),/model_failed/);
+});
