@@ -7,7 +7,7 @@ import {undoKey,unannounced} from './cardMergeFlow.js';
 const {Paragraph,Text}=Typography;
 const label=c=>c.name+(c.tail?` · ${c.tail}`:'');
 export const NOTICE_MS=10000;
-const pageVisible=()=>document.visibilityState!=='hidden';
+const pageVisible=()=>typeof document==='undefined'||document.visibilityState!=='hidden';
 /**
  * Says once, for all new merges together, that cards were merged (#1637). It floats over the page, closes itself after
  * NOTICE_MS of being seen, and waits while the pointer or the keyboard focus is on it. The undo record is not the
