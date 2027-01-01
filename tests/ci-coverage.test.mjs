@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {leaves, npmRun, part, steps} from '../scripts/ci-part.mjs';
-import {nodeTestArgs} from '../scripts/run-tests.mjs';
+import {FILE_LIMIT_ARG, nodeTestArgs} from '../scripts/run-tests.mjs';
 
 const scripts = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts;
 const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
@@ -76,8 +76,8 @@ test('a dropped step, a missing part or an extra command is reported', () => {
 });
 
 test('test:refresh passes a shard to node and refuses any other argument', () => {
-  assert.deepEqual(nodeTestArgs(['--test-shard=2/2'], ['a.test.mjs']), ['--test', '--test-shard=2/2', 'a.test.mjs']);
-  assert.deepEqual(nodeTestArgs([], ['a.test.mjs']), ['--test', 'a.test.mjs']);
+  assert.deepEqual(nodeTestArgs(['--test-shard=2/2'], ['a.test.mjs']), ['--test', FILE_LIMIT_ARG, '--test-shard=2/2', 'a.test.mjs']);
+  assert.deepEqual(nodeTestArgs([], ['a.test.mjs']), ['--test', FILE_LIMIT_ARG, 'a.test.mjs']);
   assert.throws(() => nodeTestArgs(['--test-shard', '2/2'], []), /unknown argument/);
 });
 

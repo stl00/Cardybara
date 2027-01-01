@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {testFileArgs} from '../scripts/run-test-files.mjs';
+import {FILE_LIMIT_ARG} from '../scripts/run-tests.mjs';
 
 const scripts = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts;
 const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
@@ -17,8 +18,8 @@ test('test:web runs its files through the runner that accepts a trailing shard f
   assert.match(scripts['test:web'], /&& node scripts\/run-test-files\.mjs tests\//);
   assert.ok(webFiles.length > 0);
   assert.ok(webShards >= 2, 'CI shards test:web');
-  assert.deepEqual(testFileArgs([...webFiles, '--test-shard=2/3']), ['--test', '--test-shard=2/3', ...webFiles]);
-  assert.deepEqual(testFileArgs(webFiles), ['--test', ...webFiles]);
+  assert.deepEqual(testFileArgs([...webFiles, '--test-shard=2/3']), ['--test', FILE_LIMIT_ARG, '--test-shard=2/3', ...webFiles]);
+  assert.deepEqual(testFileArgs(webFiles), ['--test', FILE_LIMIT_ARG, ...webFiles]);
 });
 
 test('the runner refuses arguments that would run the wrong set', () => {
