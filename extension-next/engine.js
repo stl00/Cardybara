@@ -1,6 +1,7 @@
 import {mergeRecords} from './agent-core.js';
 import {request,validateRead,runActive,guideOpen} from './protocol.js';
-import {normalizeDiscoveredCards} from './discovery.js';
+import {normalizeDiscoveredCards,sameDigits} from './discovery.js';
+import {bankRead} from './completeness.js';
 // All mutations are serialized, persisted before acknowledgement, and generation scoped.
 // Worker restart ends unfinished runs explicitly; it never silently repeats bank actions.
 export const STATE_KEY='cardybara-state-v2';
@@ -46,7 +47,11 @@ export class Engine{
    if(j.cards.some(old=>old.tail===c.tail)||j.excludedTails?.includes(c.tail)||s.dismissedCards?.some(d=>d.bank===c.bank&&d.tail===c.tail))continue;
    const old=s.discoveredCards.find(old=>old.bank===c.bank&&old.tail===c.tail);
    const card=old||c;if(s.discoveredCards.length>=40&&!old)throw Error('discovery_limit');
-   if(!old)s.discoveredCards.push(card);j.cards.push(card);
+   if(!old)s.discoveredCards.push(card);
+   // Four digits from the wallet against five on the page: when this found card fits exactly one job card and no other
+   // found card fits it, they are one card, so the found card takes the job card's place (digit lengths only, #1619).
+   const fits=j.cards.filter(h=>sameDigits(h.tail,c.tail)),at=fits.length===1?j.cards.indexOf(fits[0]):-1;
+   if(at>=0&&!cards.some(o=>o!==c&&sameDigits(fits[0].tail,o.tail)))j.cards[at]=card;else j.cards.push(card);
   }
  });}
  checkpointRead(ctx,raw){return this.mutate(ctx,(j,s)=>{const result=validateRead(raw,j,this.io.now());savePatches(s,j,result.patches);j.received=result.patches.length;});}
@@ -54,7 +59,7 @@ export class Engine{
  finish(ctx,raw,enrichment=null){return this.mutate(ctx,(j,s)=>{
   if(j.status!=='capturing'||j.navigation!==ctx.navigation||j.tabId!==ctx.tabId)return;
   if(this.io.now()>j.deadline){j.status='timeout';j.finishedAt=this.io.now();return;}
-  const result=validateRead(raw,j,this.io.now());j.status=result.status;if(enrichment){j.sections=enrichment.sections;j.phase='complete';j.pages=enrichment.pages||0;j.rejected=enrichment.rejected||0;j.rejectReasons=enrichment.rejectReasons||{};if(enrichment.error)j.readError=enrichment.error;else delete j.readError;const failed=(Array.isArray(enrichment.cardErrors)?enrichment.cardErrors:[]).map(e=>({cardIds:[...new Set((Array.isArray(e?.cardIds)?e.cardIds:[]).filter(id=>j.cards.some(c=>c.id===id)))],error:String(e?.error||'')})).filter(e=>e.cardIds.length&&/^[a-z_]{1,40}$/.test(e.error));if(failed.length)j.cardErrors=failed;else delete j.cardErrors;delete j.enriching;if(enrichment.items?.length||result.patches.length)j.status=Object.values(j.sections).every(s=>['updated','checked_empty','not_collected'].includes(s.status))?'updated':'partial';}j.finishedAt=this.io.now();j.received=new Set([...result.patches.map(p=>p.id),...(enrichment?.items||[]).filter(i=>i.kind==='card').map(i=>i.cardId)]).size;
+  const result=validateRead(raw,j,this.io.now());j.status=result.status;if(enrichment){j.sections=enrichment.sections;j.phase='complete';j.pages=enrichment.pages||0;j.rejected=enrichment.rejected||0;j.rejectReasons=enrichment.rejectReasons||{};if(enrichment.error)j.readError=enrichment.error;else delete j.readError;const failed=(Array.isArray(enrichment.cardErrors)?enrichment.cardErrors:[]).map(e=>({cardIds:[...new Set((Array.isArray(e?.cardIds)?e.cardIds:[]).filter(id=>j.cards.some(c=>c.id===id)))],error:String(e?.error||'')})).filter(e=>e.cardIds.length&&/^[a-z_]{1,40}$/.test(e.error));if(failed.length)j.cardErrors=failed;else delete j.cardErrors;delete j.enriching;if(enrichment.items?.length||result.patches.length)j.status=bankRead(j.sections)&&!enrichment.error?'updated':'partial';}j.finishedAt=this.io.now();j.received=new Set([...result.patches.map(p=>p.id),...(enrichment?.items||[]).filter(i=>i.kind==='card').map(i=>i.cardId)]).size;
   savePatches(s,j,result.patches);
  });}
  fail(ctx,status,diagnostic){if(!['interrupted','timeout','navigation_changed','tab_closed','load_error'].includes(status))throw Error('invalid_status');return this.mutate(ctx,j=>{j.status=status;j.finishedAt=this.io.now();j.phase='complete';delete j.enriching;if(diagnostic&&['stage','code'].every(k=>typeof diagnostic[k]==='string'&&/^[a-z_]{1,40}$/.test(diagnostic[k])))j.diagnostic=diagnostic;for(const section of Object.values(j.sections||{}))if(section.status==='reading')section.status=status;});}

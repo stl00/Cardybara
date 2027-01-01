@@ -1,3 +1,4 @@
+import {billState,missingReasons,notPrinted} from './completeness.js';
 // MVP is the default. Full collection remains available for deliberate legacy use.
 export const MVP_KINDS=new Set(['card','billing','reward']);
 export function mvpLink(link){if(/^(?:禮品換領|礼品换领)$/.test(link.label))return true;if(/^(?:賬項|账项)$/.test(link.label)){try{return /^\/activity(?:\/|$)/.test(new URL(link.href).pathname)}catch{return false}}return /rewards|points|statement|積分|积分|獎賞|奖赏|月結|月结/i.test(link.label)&&!/offer|benefit|優惠|优惠|福利|禮遇|礼遇|transaction|交易/i.test(link.label);}
@@ -27,11 +28,17 @@ const plain=text=>String(text??'').replace(/[®™℠]|\((?:TM|R|SM)\)/gi,' ').n
 // A masked tail or the issuer-plus-tail fallback a discovery writes when no name was read is not a product name.
 const productName=name=>plain(name).replace(/(?:[•●*xX]{2,}|\.{3})\s*\d{4,5}/g,' ').replace(/^\s*(?:American Express|Amex)\s*$/i,'').trim();
 export const confirmedOtherProgramme=(bank,programme,cardName)=>{if(!String(bank).startsWith('Amex '))return true;const brand=AMEX_OTHER_BRANDS.find(b=>b.programme.test(plain(programme)));if(!brand)return false;const name=productName(cardName);return !name||brand.card.test(name);};
-export function mvpSummary(items,cards,initialPatches=[],notCollected={}){
- const coverage=cards.map(c=>{const keys=new Set(Object.keys(initialPatches.find(p=>p.id===c.id)?.fields||{}));for(const i of items.filter(i=>i.cardId===c.id&&['card','billing'].includes(i.kind)))keys.add(i.key);const absent=['balance',...(!keys.has('statement')&&!keys.has('statementClosing')?['statement']:[]),'minimum','due'].filter(k=>!keys.has(k));
+// `run` (#1617): what this run knows about each card, so a missing field says why: `opened` (ids whose own page was read),
+// `hints` (id -> Set of reader.js billHints codes) and `cardErrors`. Without it no reason is given.
+export function mvpSummary(items,cards,initialPatches=[],notCollected={},run=null){
+ const coverage=cards.map(c=>{const keys=new Set(Object.keys(initialPatches.find(p=>p.id===c.id)?.fields||{}));for(const i of items.filter(i=>i.cardId===c.id&&['card','billing'].includes(i.kind)))keys.add(i.key);
   // An explicit bank statement that no payment is due satisfies minimum and due with its recorded reason (docs/RELEASE.md). The values stay unknown, and a printed minimum or due date overrides it.
-  const own=items.filter(i=>i.cardId===c.id),conflict=own.some(i=>(i.key==='minimum'&&i.value>0)||['due','duePartial'].includes(i.key))||initialPatches.find(p=>p.id===c.id)?.fields?.minimum>0,reason=conflict?null:own.findLast(i=>i.kind==='billing'&&i.key==='paymentStatus')?.title,notApplicable=reason?absent.filter(k=>['minimum','due'].includes(k)):[],missing=absent.filter(k=>!notApplicable.includes(k));
-  return {cardId:c.id,missing,complete:missing.length===0,...(notApplicable.length?{notApplicable,reason}:{})};});
+  const own=items.filter(i=>i.cardId===c.id),reason=own.findLast(i=>i.kind==='billing'&&i.key==='paymentStatus')?.title,minimum=[...own.filter(i=>i.key==='minimum').map(i=>i.value),initialPatches.find(p=>p.id===c.id)?.fields?.minimum];
+  const {missing,notApplicable}=billState(keys,{minimum,noPayment:!!reason});
+  const reasons=run&&missing.length?missingReasons(missing,{error:run.cardErrors?.find(e=>e.cardIds.includes(c.id))?.error,opened:!!run.opened?.has(c.id),hints:run.hints?.get(c.id)}):null;
+  const amounts=(...names)=>[...own.filter(i=>names.includes(i.key)).map(i=>i.value),...names.map(k=>initialPatches.find(p=>p.id===c.id)?.fields?.[k])].filter(Number.isFinite);
+  if(notPrinted(missing,reasons,{balance:amounts('balance'),statement:amounts('statement','statementClosing'),minimum:amounts('minimum')}))return {cardId:c.id,missing:[],complete:true,notPrinted:missing};
+  return {cardId:c.id,missing,complete:missing.length===0,...(notApplicable.length?{notApplicable,reason}:{}),...(reasons?{reasons}:{})};});
  const readCards=new Set(items.filter(i=>i.kind==='reward').map(i=>i.cardId));
  const rewardCoverage=cards.map(c=>{
   if(readCards.has(c.id))return {cardId:c.id,complete:true,missing:[]};

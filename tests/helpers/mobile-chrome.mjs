@@ -1,13 +1,13 @@
 // A small Chrome DevTools driver for the phone-width tests: dist/web served from loopback in headless Chrome at
 // 375x812 (mobile emulation), synthetic state only, no bank and no network beyond 127.0.0.1.
 import {spawn} from 'node:child_process';
-import {once} from 'node:events';
 import {mkdtemp, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {WEB_DIR, serve, errorCollector} from '../../scripts/web-chrome.mjs';
 import {findChrome, SANDBOX_SAFE_ARGS} from '../../scripts/dev-collector/chrome-launcher.mjs';
 import {holdFileSlot} from './chrome-slot.mjs';
+import {CHROME_GROUP, stopChrome} from '../../scripts/stop-chrome.mjs';
 
 export {WEB_DIR};
 export const PHONE = {width: 375, height: 812};
@@ -29,6 +29,18 @@ export async function poll(check, ms) {
     await wait(50);
   }
   return false;
+}
+
+// Makes sure the page renders before a test uses it. On macOS a headless Chrome started from an SSH session that has since
+// closed (a run left behind with nohup) draws no frame by itself: requestAnimationFrame never fires and no transition moves,
+// so focus set when a dialog has opened never arrives and a switch knob stays put. One screenshot starts the frames, and they
+// keep coming after a reload or a navigation. If none come even then it says so and goes on: many files take an error while
+// they look for a working Chrome as a reason to skip, and a test that needs a frame should fail instead.
+const FRAME = ms => `new Promise(r=>{requestAnimationFrame(()=>r(true));setTimeout(()=>r(false),${ms})})`;
+export async function startFrames(evaluate, page) {
+  if (await evaluate(FRAME(1000))) return;
+  await page('Page.captureScreenshot', {format: 'jpeg', quality: 1, clip: {x: 0, y: 0, width: 1, height: 1, scale: 1}});
+  if (!await evaluate(FRAME(10000))) console.warn('Chrome renders no frames here, even after a screenshot: tests that need one will fail');
 }
 
 function cdpPipe(child) {
@@ -112,7 +124,7 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
     if (!external && !extension) server = await serve(dir);
     let origin = external || (server ? `http://127.0.0.1:${server.address().port}` : '');
     const extensionArgs = extension || connector ? ['--enable-unsafe-extension-debugging', '--disable-sync', '--disable-component-update'] : [];
-    child = spawn(await findChrome(), ['--user-data-dir=' + join(work, 'profile'), '--remote-debugging-pipe', '--headless=new', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--force-color-profile=srgb', ...extensionArgs, ...SANDBOX_SAFE_ARGS, ...args, 'about:blank'], {stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
+    child = spawn(await findChrome(), ['--user-data-dir=' + join(work, 'profile'), '--remote-debugging-pipe', '--headless=new', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--force-color-profile=srgb', ...extensionArgs, ...SANDBOX_SAFE_ARGS, ...args, 'about:blank'], {...CHROME_GROUP, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
     const send = cdpPipe(child);
     if (extension) origin = 'chrome-extension://' + (await send('Extensions.loadUnpacked', {path: extension})).id;
     const connectorId = connector ? (await send('Extensions.loadUnpacked', {path: connector})).id : null;
@@ -136,14 +148,15 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
       if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
       return r.result.value;
     };
+    await startFrames(evaluate, page);
     const ctl = {
       origin, evaluate, page, errors: collected.errors, connectorId, browser: send,
       // Takes the static server away for good (a phone with no network): only the service worker's cache can answer after this.
       stopServer: async () => { if (!server) throw Error('stopServer needs the built-in static server'); await new Promise(r => server.close(r)); server.closeAllConnections?.(); },
       goto: async path => { await page('Page.navigate', {url: origin + (extension && path.startsWith('/#') ? '/index.html' + path.slice(1) : path)}); await ctl.until(`!!document.querySelector('#root > *')`); },
-      // Polls a page expression until it is truthy.
+      // Polls a page expression until it is truthy. A promise is awaited: `!!(promise)` is true before it has an answer.
       until: async (expr, what = expr, ms = 8000) => {
-        if (await poll(() => evaluate(`!!(${expr})`), ms)) return;
+        if (await poll(() => evaluate(`(async()=>!!(await (${expr})))()`), ms)) return;
         const state = await evaluate(`(()=>{const v=e=>e&&getComputedStyle(e).display!=='none';return JSON.stringify({modals:[...document.querySelectorAll('.ant-modal-wrap,.ant-drawer')].filter(v).map(e=>e.className.replace(/css-\\S+/g,'').trim().slice(0,80)),errors:[...document.querySelectorAll('.ant-form-item-explain-error,.ant-alert-error')].map(e=>e.innerText.slice(0,80)),focus:document.activeElement?.className?.toString().slice(0,60),hash:location.hash,taps:(window.__taps||[]).slice(-6),now:Math.round(performance.now())})})()`).catch(e => 'unreadable: ' + e.message);
         if (process.env.CARDYBARA_FAIL_SHOTS) await ctl.shot(join(process.env.CARDYBARA_FAIL_SHOTS, `fail-${Date.now()}.png`)).catch(() => {});
         throw Error('timed out waiting for ' + what + ' ' + state);
@@ -228,7 +241,7 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
     };
     return await fn(ctl);
   } finally {
-    if (child && child.exitCode === null && child.signalCode === null) { const exited = once(child, 'exit').catch(() => {}); child.kill(); await Promise.race([exited, wait(5000)]); }
+    await stopChrome(child);
     server?.closeAllConnections?.();
     server?.close();
     await rm(work, {recursive: true, force: true, maxRetries: 5, retryDelay: 200});

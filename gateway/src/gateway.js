@@ -29,6 +29,7 @@ import * as oauth from './oauth.js';
 import {versionInfo} from './release.js';
 import {readRecipes} from './recipes.js';
 import {HEALTH_PATH,MAX_HEALTH_BYTES,healthProblems} from '../../extension-next/health-core.js';
+import {CHECK_PATH,MAX_CHECK_BYTES,checkProblems} from '../../src/walletCheckReport.js';
 let agent=null;
 const agentRoute=ctx=>(agent||=import('./agent.js')).then(m=>m.agentRoute(ctx),()=>{throw new Refusal('agent_unavailable');});
 
@@ -39,6 +40,8 @@ export const ROUTES={chat:'/v1/chat/completions',agent:'/v1/chat',invite:'/v1/in
  connectorRecipes:'/v1/connector/recipes',
  // The connector's content-free read-health report (#1132). Extension origins only, no credential.
  connectorHealth:HEALTH_PATH,
+ // The wallet check's content-free result (#1618). Web wallet origins only, no credential.
+ walletCheck:CHECK_PATH,
  // Accounts and the wallet copy (#412, accounts.js). New shapes live under /v2; the /v1 routes are unchanged.
  account:'/v2/account',signUp:'/v2/account/signup',verify:'/v2/account/verify',session:'/v2/account/session',sessionRenew:'/v2/account/session/renew',
  password:'/v2/account/password',forgot:'/v2/account/password/forgot',reset:'/v2/account/password/reset',wallet:'/v2/account/wallet',export:'/v2/account/export',
@@ -576,6 +579,17 @@ async function connectorHealthRoute(ctx){
  ctx.metrics.health=body;
  return respond(204,null,ctx.cors);
 }
+/**
+ * POST /v1/wallet-check (#1618): one check result, held to the allow-list of src/walletCheckReport.js (an unknown key, rule or
+ * value refuses it). Only the metrics point (metrics.js) keeps it; the log line carries no field of the body.
+ */
+async function walletCheckRoute(ctx){
+ if(ctx.request.headers.get('Origin').startsWith('chrome-extension://'))throw new Refusal('origin_forbidden');
+ const body=await readJson(ctx,MAX_CHECK_BYTES);
+ if(checkProblems(body).length)throw new Refusal('bad_request');
+ ctx.metrics.walletCheck=body;
+ return respond(204,null,ctx.cors);
+}
 /** POST /v2/plaid/webhook: no Origin, no session, its own size cap; the signature is the credential. */
 async function plaidWebhookRoute(ctx){
  const audit={};
@@ -604,6 +618,7 @@ export const ROUTE_TABLE=[
  {path:ROUTES.version,name:'version',method:'GET',public:true,anyMethod:true,handler:versionRoute},
  {path:ROUTES.connectorRecipes,name:'connector_recipes',method:'GET',public:true,anyMethod:true,limited:true,handler:connectorRecipesRoute},
  {path:ROUTES.connectorHealth,name:'connector_health',method:'POST',handler:connectorHealthRoute},
+ {path:ROUTES.walletCheck,name:'wallet_check',method:'POST',handler:walletCheckRoute},
  {path:ROUTES.signUp,name:'account_signup',method:'POST',handler:accountRoute(accounts.signUp)},
  {path:ROUTES.verify,name:'account_verify',method:'POST',handler:accountRoute(accounts.verify)},
  {path:ROUTES.session,name:'account_session',method:'POST',handler:accountRoute(accounts.signIn)},

@@ -3,27 +3,38 @@
 // vocabulary words and value shapes only. Card values are reported as read or missing, never as values.
 // Nothing here sends anything anywhere.
 import {redactStructureText} from './structure-report.js';
+import {BILL_FIELDS,REASON_CODES,billState} from './completeness.js';
 
-export const BILLING=['balance','statement','minimum','due'];
+export const BILLING=BILL_FIELDS;
 export const STRUCTURE_KEY='cardybara:problem-structure';
 const BAD=['partial','failed','no_data','load_error','timeout','interrupted','ambiguous','navigation_changed','tab_closed'];
 const REGION={'Amex US':'US','Amex HK':'HK','Amex CA':'CA','Chase':'US','BOA':'US','Citi US':'US','HSBC HK':'HK','SC HK':'HK'};
 
 // Which billing fields each card has, in record order. Card ids hold tails, so they become card-1, card-2.
 // A card whose page says no payment is due has no minimum or due date to read.
-export function cardFields(records){
- return Object.values(records||{}).map((fields,i)=>{
-  const has=k=>Object.hasOwn(fields||{},k),settled=has('paymentStatus');
-  return {card:'card-'+(i+1),fields:Object.fromEntries(BILLING.map(k=>[k,has(k)?'read':settled&&k!=='balance'&&k!=='statement'?'not_due':'missing'])),
-   other:Object.keys(fields||{}).filter(k=>!BILLING.includes(k)&&/^[A-Za-z]{1,40}$/.test(k)).sort()};
+// A bank's readings sit in two places: `records` (the first page's amounts) and the assistant's records, `items`, which
+// hold what each card's own page gave. Both keep earlier runs' readings, so a card in the run's own `coverage` is reported
+// from there, with the reason a field is missing (#1617).
+export function cardFields(records,items=[],coverage=[]){
+ const ids=[...new Set([...Object.keys(records||{}),...items.map(i=>i.cardId),...coverage.map(c=>c?.cardId).filter(Boolean)])];
+ return ids.map((id,i)=>{
+  const fields=records?.[id]||{},own=items.filter(x=>x.cardId===id),keys=new Set([...Object.keys(fields),...own.map(x=>x.key)]);
+  const minimum=[fields.minimum?.value??fields.minimum,...own.filter(x=>x.key==='minimum').map(x=>x.value)];
+  const run=coverage.find(c=>c?.cardId===id&&Array.isArray(c.missing)),why=run?.reasons||{};
+  const unprinted=Array.isArray(run?.notPrinted)?run.notPrinted:[];
+  const {missing,notApplicable}=run?{missing:run.missing,notApplicable:run.notApplicable||[]}:billState(keys,{minimum,noPayment:keys.has('paymentStatus')});
+  const reasons=Object.fromEntries(missing.filter(k=>BILLING.includes(k)&&REASON_CODES.includes(why[k])).map(k=>[k,why[k]]));
+  return {card:'card-'+(i+1),fields:Object.fromEntries(BILLING.map(k=>[k,missing.includes(k)?'missing':notApplicable.includes(k)?'not_due':unprinted.includes(k)?'not_shown':'read'])),
+   other:[...keys].filter(k=>!BILLING.includes(k)&&/^[A-Za-z]{1,40}$/.test(k)).sort(),...(Object.keys(reasons).length?{reasons}:{})};
  });
 }
+export const bankItems=(state,bank)=>(state?.agentRecords||[]).filter(i=>i?.bank===bank&&['card','billing'].includes(i.kind));
 
 // Offer a report when the bank's job did not read everything, or a card misses a billing field.
-export function needsReport(job,records){
+export function needsReport(job,records,items=[]){
  if(!job||['queued','opening','navigating','capturing','cancelled'].includes(job.status))return false;
  if(BAD.includes(job.status)||job.readError)return true;
- return cardFields(records).some(c=>Object.values(c.fields).includes('missing'));
+ return cardFields(records,items,job.sections?.card?.coverage).some(c=>Object.values(c.fields).includes('missing'));
 }
 
 // Fail closed: page text goes through the redaction again, and every other string has its digits masked, so a
@@ -37,7 +48,7 @@ const tagLike=v=>String(v??'').replace(/[^A-Za-z-]/g,'').slice(0,20);
 const shapeOnly=v=>typeof v==='string'?v.replace(/\p{N}/gu,'#'):Array.isArray(v)?v.map(shapeOnly):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[shapeOnly(k),shapeOnly(x)])):v;
 
 export const PRIVACY_NOTE='Amounts, card numbers, names, dates and free text are replaced by placeholders: # for each digit, [word] or [字] for other words. Only generic label words remain.';
-export function buildReport({build,version,bank,job,records,structure,diagnostic,createdAt=new Date().toISOString()}){
+export function buildReport({build,version,bank,job,records,items=[],structure,diagnostic,createdAt=new Date().toISOString()}){
  const sections=Object.fromEntries(Object.entries(job?.sections||{}).map(([k,v])=>[k,{status:v?.status||null,...(v?.reason?{reason:v.reason}:{}),...(Array.isArray(v?.missing)?{missing:v.missing}:{})}]));
  const run={status:job?.status||null,phase:job?.phase||null,readError:job?.readError?clean(job.readError):null,received:job?.received??null,pages:job?.pages??null,rejected:job?.rejected??null,
   rejectReasons:Object.fromEntries(Object.entries(job?.rejectReasons||{}).map(([k,v])=>[k,typeof v==='number'?v:null])),sections,
@@ -47,7 +58,7 @@ export function buildReport({build,version,bank,job,records,structure,diagnostic
  const cards=(Array.isArray(structure?.cards)?structure.cards:[]).filter(p=>p?.report&&Array.isArray(p.report.rows)&&/^card-\d{1,3}$/.test(p.card)).slice(-MAX_CARD_PAGES)
   .map(p=>({card:p.card,capturedAt:/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(p.capturedAt)?p.capturedAt:null,...pageShape(p.report,MAX_CARD_ROWS)}));
  const report={schema:1,kind:'cardybara-problem-report',createdAt,extension:{version:version||null,build:build||null},bank,region:REGION[bank]||null,
-  run:shapeOnly(run),cards:cardFields(records),structure:page||cards.length?{capturedAt:structure.capturedAt||null,...(page||{}),...(cards.length?{cards}:{})}:null,
+  run:shapeOnly(run),cards:cardFields(records,items,job?.sections?.card?.coverage),structure:page||cards.length?{capturedAt:structure.capturedAt||null,...(page||{}),...(cards.length?{cards}:{})}:null,
   privacy:PRIVACY_NOTE};
  // The whole report stays within the size cap: the oldest card pages go first, the first page stays.
  while(report.structure?.cards?.length&&JSON.stringify(report).length>REPORT_MAX_CHARS){report.structure.cards.shift();if(!report.structure.cards.length)delete report.structure.cards;}
@@ -75,7 +86,7 @@ export async function collectReport(job,state,api=globalThis.chrome){
  try{if(api?.storage?.local)got=await api.storage.local.get([STRUCTURE_KEY,DIAG])||{};}catch{}
  try{version=api?.runtime?.getManifest?.().version||null;}catch{}
  const diag=got[DIAG];
- return buildReport({build:state?.runtimeBuild,version,bank:job.bank,job,records:state?.records?.[job.bank],structure:got[STRUCTURE_KEY]?.[job.bank]||null,diagnostic:diag?.bank===job.bank?diag:null});
+ return buildReport({build:state?.runtimeBuild,version,bank:job.bank,job,records:state?.records?.[job.bank],items:bankItems(state,job.bank),structure:got[STRUCTURE_KEY]?.[job.bank]||null,diagnostic:diag?.bank===job.bank?diag:null});
 }
 
 // Replay a report's page structure as synthetic text a reader can parse, for a failing fixture.

@@ -139,8 +139,14 @@ button.pc-card-name{cursor:pointer}button.pc-card-name:hover{color:var(--ant-col
 .ant-btn{min-width:44px}.ant-input-number .ant-input-number-input{height:42px}.ant-input-number .ant-input-number-actions{display:none}.ant-select-single,.ant-select-single .ant-select-selector{height:44px}.ant-select-single .ant-select-selector{align-items:center}
 .ant-input-affix-wrapper>input.ant-input{min-height:0}.ant-modal .ant-modal-close,.ant-drawer .ant-drawer-close{width:44px!important;height:44px!important;top:8px}
 .ant-drawer-header-title{min-width:0}.ant-drawer-close{margin-inline-end:0}
-.ant-tag-checkable{min-height:44px;display:inline-flex;align-items:center}
-.ant-segmented-item{min-width:44px;min-height:44px}.ant-segmented-item-label{min-height:44px;line-height:44px}
+/* A finger gets 44 px, the eye gets 32: the transparent borders are part of the hit area but are not painted. */
+.ant-tag.ant-tag-checkable{min-height:44px;display:inline-flex;align-items:center;border-block:6px solid transparent;border-radius:6px/12px;background-clip:padding-box}
+.ant-segmented.ant-segmented{position:relative;isolation:isolate;padding-block:0;background:none}
+.ant-segmented.ant-segmented::before{content:"";position:absolute;z-index:-1;inset:4px 0;border-radius:8px;background:var(--ant-segmented-track-bg,var(--ant-color-bg-layout))}
+.ant-segmented .ant-segmented-item,.ant-segmented .ant-segmented-thumb{min-width:44px;min-height:44px;border-block:6px solid transparent;border-radius:6px/12px;background-clip:padding-box;box-shadow:none}
+.ant-segmented .ant-segmented-item::after{inset-block:0;border-radius:6px}
+.ant-segmented.ant-segmented .ant-segmented-item .ant-segmented-item-label{min-height:32px;line-height:32px}
+.more-menu-trigger.ant-btn{border-color:transparent;background:none;box-shadow:none}
 .ant-collapse-header{min-height:44px;align-items:center!important}.switch-row{min-height:44px;cursor:pointer}.ant-form-item:has(.ant-switch) .ant-form-item-control-input{min-height:44px}
 .pc-chip,.pc-card-name{min-height:44px}.pc-chip{height:44px}
 .app-sider .ant-menu-item{height:44px;line-height:44px;min-width:44px}.app-sider .ant-menu-inline-collapsed>.ant-menu-item{width:48px;padding-inline:0!important;display:flex;align-items:center;justify-content:center}
@@ -219,7 +225,6 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .mobile-tabbar.is-over{z
 .account-sheet .ant-btn,.account-sheet .ant-input-affix-wrapper,.account-sheet .ant-input{min-height:44px}
 .account-popover{width:280px}
 .account-drawer .ant-drawer-section{border-radius:16px 16px 0 0;max-height:90dvh}.account-drawer .ant-drawer-body{padding:8px 16px calc(16px + env(safe-area-inset-bottom))}
-.account-sheet .ant-segmented-item-label,.account-settings .ant-segmented-item-label{min-height:36px;line-height:36px}
 /* About view: finger-sized links on phones and desktop alike. */
 .about-links{margin-bottom:12px}.about-links a,.about-links .ant-btn{display:inline-flex;align-items:center;min-height:44px}.about-links .ant-btn{padding:0}
 /* Quiet UI */
@@ -364,3 +369,11 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .mobile-tabbar.is-over{z
 /* iPhone Safari: 100vh is taller than what is visible, and would push the composer's last line behind the tab bar. */
 .app-layout:has(>.is-phone.advisor-layout){min-height:100dvh}
 }
+/* The merge notice floats below the header, above drawers, so the page does not move. */
+.card-merge-notice{position:fixed;top:calc(72px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));z-index:1010}
+.card-merge-notice .ant-alert{box-shadow:var(--ant-box-shadow-secondary);align-items:flex-start}
+.card-merge-notice .ant-alert-close-icon{min-width:44px;min-height:44px;margin:-8px -8px -8px 4px}
+
+/* A held card named in an answer: its art on the text line, then the name. The art never parts from the first word. */
+.card-mention{font-weight:500;text-decoration:underline;text-decoration-color:var(--ant-color-primary-border);text-underline-offset:3px}.card-mention:hover{text-decoration-color:currentColor}.card-mention-start{white-space:nowrap}.card-thumb{--art-height:16px;display:inline-flex;align-items:center;justify-content:center;min-width:25px;height:16px;margin-right:5px;vertical-align:-2px;font-size:16px}.card-mention .card-thumb{min-width:0}.card-thumb>img{height:16px;width:auto;max-width:27px;object-fit:contain;border-radius:2px}.card-thumb .art-crop{border-radius:2px;box-shadow:none}
+.card-mention-menu .ant-dropdown-menu{max-width:calc(100vw - 32px)}.card-mention-menu .ant-dropdown-menu-item{min-height:44px}.card-mention-name{display:block}.card-mention-which{display:flex;gap:8px;font-size:12px;color:var(--ant-color-text-secondary)}

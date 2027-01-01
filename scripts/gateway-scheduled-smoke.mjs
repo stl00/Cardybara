@@ -84,7 +84,7 @@ async function runCron(cron,keys){
 async function withTokens(){
  const mock=await startMockApis({issues:[{title:'Assistant alert: abuse',labels:['agent-incident','P1']}]});
  try{
-  await start({GITHUB_TOKEN:'synthetic-github-token',ANALYTICS_SQL_TOKEN:'synthetic-sql-token',CF_ACCOUNT_ID:'synthetic-account',LOCAL_GITHUB_API_URL:mock.url,LOCAL_CLOUDFLARE_API_URL:mock.url},'gateway/scripts/loopback-only-worker.mjs');
+  await start({GITHUB_TOKEN:'synthetic-github-token',ANALYTICS_SQL_TOKEN:'synthetic-sql-token',CF_ACCOUNT_ID:'synthetic-account',LOCAL_APP_URL:mock.url,LOCAL_GITHUB_API_URL:mock.url,LOCAL_CLOUDFLARE_API_URL:mock.url},'gateway/scripts/loopback-only-worker.mjs');
   const alerts=()=>mock.issues.filter(i=>i.title.startsWith('Assistant alert: '));
   const weekly=()=>mock.issues.filter(i=>i.title==='Assistant weekly report');
   const commentsOn=issue=>mock.comments.filter(c=>c.number===issue?.number).map(c=>c.body);
@@ -96,6 +96,9 @@ async function withTokens(){
   const sql=mock.requests.filter(r=>r.path.endsWith('/client/v4/accounts/synthetic-account/analytics_engine/sql'));
   check(sql.length>0&&sql.every(r=>r.method==='POST'&&r.status===200&&r.headers.includes('authorization')),`${sql.length} SQL requests reached the mock with an Authorization header`);
   check(JSON.stringify(alerts().map(i=>[i.title,i.state]))==='[["Assistant alert: abuse","closed"],["Assistant alert: errors","open"]]',`exactly one alert issue was opened, for errors, and none for the clean accounts signal ${JSON.stringify(alerts().map(i=>i.title))}`);
+  const checks=()=>mock.issues.filter(i=>i.title==='Wallet check: a rule failed on a real wallet');
+  await waitFor('the wallet check to open its issue',()=>checks().length>0,30);
+  check(checks().length===1&&checks()[0].labels.join()==='P0,bug,owner-reported'&&checks()[0].body.startsWith('Product version: 1.0.1\n\n- duplicate_card: 1\n'),`the wallet check opened one issue with the version, the code and the count ${JSON.stringify(checks().map(i=>i.body))}`);
   const [abuse,errors]=alerts();
   check(JSON.stringify(errors.labels)==='["agent-incident","P1"]'&&errors.body.includes('errorPercent: 25'),'its labels and figures arrived intact');
   check(commentsOn(abuse).length===1&&commentsOn(abuse)[0].startsWith('Healthy again.'),'the open incident of a healthy signal was commented on before it was closed');
@@ -113,7 +116,8 @@ async function withTokens(){
   await stop();
   check(JSON.stringify(said('alerts').at(-1).done)==='["errors:commented"]'&&alerts().length===2&&commentsOn(errors)[0]?.startsWith('Still breached.'),`the second run commented on the open incident ${JSON.stringify(said('alerts').at(-1).done)}`);
   check(weekly().length===1&&commentsOn(weekly()[0]).length===1&&said('weekly').length===1,'the second run did not post the week again');
-  const refused=mock.requests.filter(r=>r.status>=300||!r.headers.includes('authorization'));
+  check(checks().length===1&&!commentsOn(checks()[0]).length,'the second run left the wallet check issue as it was: no new check');
+  const refused=mock.requests.filter(r=>r.status>=300||r.path.split('?')[0]!=='/version.json'&&!r.headers.includes('authorization'));
   check(!refused.length,`the mock accepted every request ${JSON.stringify(refused.slice(0,3))}`);
   check(!said('egress_blocked').length,`no request was aimed off this machine ${JSON.stringify(said('egress_blocked').slice(0,3))}`);
   noException();

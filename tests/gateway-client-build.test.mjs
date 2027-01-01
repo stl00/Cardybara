@@ -31,7 +31,7 @@ async function metered(){
 }
 
 test('the two blobs are appended after tool_counts: every older position is unchanged',()=>{
- assert.deepEqual(BLOBS,['route','version_id','prompt_hash','snapshot_id','model','error','tool_counts','client_channel','client_build']);
+ assert.deepEqual(BLOBS,['route','version_id','prompt_hash','snapshot_id','model','error','tool_counts','client_channel','client_build','tool_refusals']);
 });
 
 test('an old-style request (no build) still succeeds and records extension / unknown',async()=>{

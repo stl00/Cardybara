@@ -40,13 +40,13 @@ function dueValue(card){
  return latestDueField(card)==='duePartial'&&card.duePartial?t('{0}（银行未提供年份）',[card.duePartial]):card.due||t('未采集');
 }
 /** Due date, statement, minimum and balance. Unknown stays unknown, and what qualifies a number stays next to it. A missing one says why (#1340). */
-function KeyNumbers({card,amount,onEditBill}){
+function KeyNumbers({card,amount,onEditBill,notPrinted=[]}){
  const superseded=(...keys)=>keys.some(k=>supersededByNoPayment(card,k))&&t('早于银行的无需付款状态');
  const typed=key=>typedNote(card,key);
  // The bank's own answer keeps today's wording; every other missing value is worded by its reason.
  const why=(key,value,missing)=>{
   if(!missing)return {value};
-  const reason=fieldReason(card,key).reason,text=missingText(reason,{typeable:key!=='balance'});
+  const found=fieldReason(card,key).reason,reason=found==='not_found'&&notPrinted.includes(key)?'not_printed':found,text=missingText(reason,{typeable:key!=='balance'});
   return {value:text||value,fill:reason==='not_automatic'&&key!=='balance'};
  };
  const numbers=[
@@ -91,7 +91,7 @@ const section=(key,title,summary,children,extra='')=>({key,className:`card-secti
  * sections with a one-line summary. The card type opens by itself only while it is unconfirmed, and arriving to set the
  * fee date opens the editor's section.
  */
-export default function CardDetail({onReopen,card,cards,urls,hidden=false,amount,fieldDate,isNew,askType,onAnswered,onManualEdit,openFeeDate=false,openBill=0,onSetFeeDate}){
+export default function CardDetail({onReopen,card,cards,urls,hidden=false,amount,fieldDate,isNew,askType,onAnswered,onManualEdit,openFeeDate=false,openBill=0,onSetFeeDate,notPrinted}){
  const {language}=useI18n();
  const {auto,product}=cardTypeState(card),summary=useCardBenefitSummary(card),link=bankLink(card.bank,urls);
  const [open,setOpen]=useState(()=>[...(!product||askType?['type']:[]),...(openFeeDate?['edit']:[])]);
@@ -121,7 +121,7 @@ export default function CardDetail({onReopen,card,cards,urls,hidden=false,amount
   <Flex wrap justify="center" align="center" gap={8} className="card-identity-line">
    <BankIdentity bank={card.bank} flag={false} size={20}/><RegionLabel region={card.region}/><Text type="secondary">{card.tail?`•••• ${card.tail}`:t('尾号待识别')}</Text>
   </Flex>
-  <KeyNumbers card={card} amount={amount} onEditBill={editBill}/>
+  <KeyNumbers card={card} amount={amount} onEditBill={editBill} notPrinted={notPrinted}/>
   {link&&<Button className="card-bank-link" type="primary" size="large" block href={link} target="_blank" rel="noopener noreferrer">{t(opensBankApp(card.bank)?'打开银行 App 或官网':'前往银行官网')}</Button>}
   <CardFacts card={card} costEvents={useCostLedger()?.events} amount={amount} onSetFeeDate={onSetFeeDate}/>
   {summary&&<CreditManager cards={[card]} compact onPage hidden={hidden}/>}

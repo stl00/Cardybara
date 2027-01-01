@@ -1,6 +1,7 @@
 // #1529: "what hotel benefits do I have" on a wallet of 20+ cards. More than twelve matches come back as a catalogue of all
 // of them by card, and ruleIds reads the full text. Offline, synthetic wallets of public products.
 import test from 'node:test';
+import {renderBenefitAnswer} from '../src/creditAnswer.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {agentTools,runWalletTool,runWalletToolAsync,validateToolCall} from '../src/walletAgent.js';
@@ -37,6 +38,11 @@ test('past twelve matches every match is in the catalogue once per card; up to t
  assert.equal(many.catalogue.cardCount,many.catalogue.cards.length);assert.equal(many.truncated,false);
  assert.ok(many.catalogue.cards.some(c=>c.card==='IHG Premier'));
  const few=find({query:'免房晚',cardName:'IHG Premier'});assert.ok(few.rules.length&&few.rules.length<=FULL_RULES);assert.equal(few.catalogue,undefined);assert.equal(few.possiblyRelated,undefined);
+});
+
+test('the catalogue tells the model a list needs no full rules, and one benefit\'s conditions do (#1636)',()=>{
+ const {note}=find(HOTEL).catalogue;
+ assert.match(note,/answer now from them and do not read the rules with ruleIds/);assert.match(note,/how a particular benefit works or for its conditions, read that rule in full with ruleIds first/);
 });
 
 test('a named card with many matches gives its best three in full beside its whole catalogue',()=>{
@@ -162,4 +168,32 @@ test('the live case fails an answer that names only some of the cards',async()=>
  for(const opener of ['你有 13 张卡有酒店权益（其余卡没有匹配到酒店权益记录）：','以下卡没有酒店权益：\n- Gold\n- Blue Cash Everyday\n\n**有酒店权益的卡**','其余 9 张没有匹配到酒店权益，这 13 张有：'])assert.equal((await run(opener+list)).coversCards,true,opener);
  for(const heading of ['**没有酒店权益的卡**','### 没有酒店权益的卡'])assert.equal((await run(heading+list)).coversCards,false,heading);
  assert.equal((await run('以下卡没有酒店权益：\n'+named.split('\n').map((x,n)=>`${n+1}. ${x}`).join('\n'))).coversCards,false);
+});
+
+test('find_benefits needs a query or ids: ids alone read those rules (#1642)',()=>{
+ const ids=['chase-us-ihg-premier.anniversary-new'];
+ assert.equal(find({ruleIds:ids}).rules.length,1);
+ for(const args of [{},{ruleIds:[]},{category:'membership'}])assert.throws(()=>validateToolCall(call(args)),e=>e.message==='invalid_arguments'&&e.refusal.field==='query'&&e.refusal.rule==='missing');
+});
+
+test('the list in code keeps to the lookups made for the use asked about, and is null with none (#1642)',()=>{
+ const hotel={query:'酒店 会籍',scenarioId:'hotel-stay'},wide={query:'会员 membership',category:'membership'};
+ const text=renderBenefitAnswer([find(wide),wide,find(hotel),hotel],'我有哪些酒店福利和会籍？'),alone=renderBenefitAnswer([find(hotel),hotel],'我有哪些酒店福利和会籍？');
+ assert.equal(text,alone);assert.match(text,/^- /m);assert.match(text,/不一定完整/);
+ assert.ok(renderBenefitAnswer([find(wide),wide],'会员？'));
+ assert.equal(renderBenefitAnswer([{tool:'list_cards'},{}],'x'),null);
+ const cover={query:'rental car 租车',category:'protection'};assert.equal(renderBenefitAnswer([find(cover),cover],'租车有保险吗？'),null,'coverage is never answered with a list');
+ const plain={query:'rental car insurance coverage'},ids={ruleIds:['chase-us-sapphire-reserve.rental']};
+ assert.equal(renderBenefitAnswer([find(plain),plain],'Does my Gold Card cover a rental car?'),null);
+ assert.equal(renderBenefitAnswer([find(plain),plain],'Rental car?'),null,'mostly protections, whatever the question says');
+ assert.equal(renderBenefitAnswer([find(ids),ids],'租车怎么用？'),null,'protections read by id');
+ // A counts-level catalogue has no titles, only how many; a card whose only matches are protections is not shown as having none.
+ const counts={catalogue:{level:'counts',cards:[{card:'A',region:'US',count:7},{card:'B',region:'US',count:3}]}};
+ assert.match(renderBenefitAnswer([counts,{query:'福利'}],'我有什么福利？'),/\*\*A\*\* · 7 项[\s\S]*\*\*B\*\* · 3 项/);
+ const mixed={asOf:day,catalogue:{level:'summaries',cards:[{card:'A',region:'US',count:4,items:['a','b','c','d'].map(x=>({id:'x.'+x,title:'Perk '+x}))},{card:'B',region:'US',count:1,items:[{id:'chase-us-sapphire-reserve.rental',title:'Rental'}]}]}};
+ for(const [q,said] of [['旅行福利？',/没有列出不等于没有保障/],['我這張卡有什麼旅行福利？',/沒有列出不等於沒有保障/],['My travel perks?',/does not mean not covered/]]){
+  const text=renderBenefitAnswer([mixed,{query:'travel'}],q);
+  assert.match(text,/Perk d/);assert.doesNotMatch(text,/\*\*B\*\*|Rental/);assert.match(text,said);
+ }
+ const none={query:'zzqx',scenarioId:'hotel-stay'};assert.equal(renderBenefitAnswer([find(none),none],'x'),null,'matches by filter alone are not the answer');
 });

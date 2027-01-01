@@ -4,10 +4,11 @@
 //
 // A data point holds only release identity, counts, durations and outcome codes. It never holds a question, an
 // answer, a card, a wallet summary or anything that identifies a client: the route is the one index.
+import {countsText} from '../../src/walletCheckReport.js';
 
 /** Blob and double positions, in order. Analytics Engine addresses them as blob1.. and double1..; the names are for the docs. */
 // `client_channel` and `client_build` (#881) are appended, so every older point, query and alert reads the same positions.
-export const BLOBS=['route','version_id','prompt_hash','snapshot_id','model','error','tool_counts','client_channel','client_build'];
+export const BLOBS=['route','version_id','prompt_hash','snapshot_id','model','error','tool_counts','client_channel','client_build','tool_refusals'];
 export const DOUBLES=['status','model_calls','rounds_replayed','wallet_calls','prompt_tokens','completion_tokens','duration_ms','repaired','fallback','model_answered','tool_request','answered','public_tool_calls','wallet_results'];
 
 const flag=v=>v?1:0;
@@ -15,6 +16,9 @@ const count=v=>Number.isFinite(v)&&v>=0?Math.round(v):0;
 const text=v=>typeof v==='string'?v.slice(0,96):'';
 /** "find_benefits:2,get_card_rules:1": tool names (never arguments or results) with how many times each ran. */
 const toolCounts=counts=>Object.entries(counts||{}).filter(([k,n])=>/^[a-z_]{1,48}$/.test(k)&&n>0).sort(([a],[b])=>a<b?-1:1).map(([k,n])=>k+':'+n).join(',');
+
+/** "find_benefits.query:missing" per refused tool request (#1642): tool, argument and rule, all fixed names from the tool definitions. */
+const refusalNames=list=>(Array.isArray(list)?list:[]).slice(0,2).map(r=>(r.tool||'any')+(r.field?'.'+r.field:'')+':'+r.rule).filter(x=>/^[A-Za-z_]+(?:\.[A-Za-z]+)?:[A-Za-z-]+$/.test(x)).join(',');
 
 /** The fixed words `client_channel` may hold: never the origin itself, an extension id or anything else. */
 export const CLIENT_CHANNELS=['extension','web','other'];
@@ -101,11 +105,17 @@ export function metricsPoint(ctx,durationMs){
   const h=r.status===204?m.health:null;
   return h?{indexes:['health'],blobs:['health',h.bank,h.connector,h.outcome,h.read.join(','),h.duration],doubles:[h.recipe]}:null;
  }
+ // A wallet check result (#1618): the validated body's version, fixed codes and counts, only when the route accepted it.
+ // Nothing that says who sent it.
+ if(r.route==='wallet_check'){
+  const c=r.status===204?m.walletCheck:null;
+  return c?{indexes:['wallet_check'],blobs:['wallet_check',c.version,c.finished?'yes':'no',countsText(c.counts)],doubles:[]}:null;
+ }
  if(r.route!=='agent'&&r.route!=='chat')return null;
  const answered=r.route==='agent'?!!r.answered:r.status===200&&!r.error;
  return {
   indexes:[r.route],
-  blobs:[r.route,text(ctx.env?.CF_VERSION_METADATA?.id),text(m.promptHash),text(m.snapshotId),text(m.model),text(r.error),toolCounts(m.tools),clientChannel(ctx),clientBuild(ctx)],
+  blobs:[r.route,text(ctx.env?.CF_VERSION_METADATA?.id),text(m.promptHash),text(m.snapshotId),text(m.model),text(r.error),toolCounts(m.tools),clientChannel(ctx),clientBuild(ctx),refusalNames(m.refusals)],
   doubles:[count(r.status),count(r.model_calls),count(r.rounds_replayed),count(r.wallet_calls),count(r.prompt_tokens),count(r.completion_tokens),count(durationMs),
    flag(m.repaired),flag(m.fallback),flag(answered&&!m.fallback),flag(m.toolRequest),flag(answered),count(m.publicToolCalls),count(r.wallet_results)],
  };
@@ -130,6 +140,8 @@ export async function shortHash(value){
 /** A `health` data point (#1132; blob1 = 'health'): one per accepted read-health report of the connector. */
 export const HEALTH_BLOBS=['route','bank','connector','outcome','read','duration'];
 export const HEALTH_DOUBLES=['recipe'];
+/** A `wallet_check` data point (#1618; blob1 = 'wallet_check'): one per accepted check result. `counts`: `<rule>=<n>` joined by commas. */
+export const WALLET_CHECK_BLOBS=['route','version','finished','counts'];
 
 /** Doubles of a `push` data point (route `push` is the only blob): one point per push sender run that was not skipped. */
 export const PUSH_DOUBLES=['due','sent','gone','failed','expired','devices','oldest_due_age_s'];

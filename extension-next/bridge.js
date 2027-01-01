@@ -3,6 +3,7 @@
 // A sender is answered only when it is the top frame of a tab on an allowed origin; a request is answered only when it
 // passes the same protocol.js validation as the extension's own wallet page; and what goes back is the same exposed
 // engine state, minus tab ids and page evidence.
+import {REASON_CODES} from './completeness.js';
 import {request} from './protocol.js';
 import {FIELDS,PROVIDERS} from './providers.js';
 import {billingObservation,billingTitle} from './agent-core.js';
@@ -119,7 +120,10 @@ export function redactedText(v){
 }
 // An element id, page path or hash: only vocabulary and generic page words, # for anything else.
 export const redactedIdentifier=v=>typeof v==='string'&&v.length<=160&&!/\p{N}/u.test(v)&&redactStructureText(v,true)===v;
-const text=v=>typeof v!=='string'?'':redactedText(v)?v:v.replace(/\p{N}/gu,'#').split(' ').map(t=>redactedText(t)?t:'[word]').join(' ').slice(0,120);
+// A placeholder is longer than the word it stands for, so a redacted line can pass 120 characters. It is cut between
+// words: half a placeholder or half a word is not redacted text, and would hold back the whole report (#1617).
+const cut=v=>v.length<=120?v:v.slice(0,121).replace(/\s\S*$/,'').slice(0,120);
+const text=v=>{if(typeof v!=='string')return '';if(redactedText(v))return v;const out=cut(v.replace(/\p{N}/gu,'#').split(' ').map(t=>redactedText(t)?t:'[word]').join(' '));return redactedText(out)?out:'[word]';};
 const ident=v=>{const s=String(v??'').replace(/\p{N}/gu,'#').slice(0,160);return redactedIdentifier(s)?s:redactStructureText(s,true).replace(/\p{N}/gu,'#');};
 const tag=v=>{const t=String(v??'').toLowerCase();return TAG.test(t)?t:undefined;};
 const lang=v=>{const l=String(v??'');return LANG.test(l)?l:'';};
@@ -130,6 +134,8 @@ const count=v=>Number.isInteger(v)&&v>=0&&v<=100000?v:null;
 const code=v=>typeof v==='string'&&CODE.test(v)?v:null;
 const codes=v=>Array.isArray(v)?v.map(code).filter(Boolean).slice(0,20):undefined;
 const shown=(o,keys)=>Object.fromEntries(keys.filter(k=>o?.[k]!==undefined).map(k=>[k,o[k]]));
+// Why a field is missing: a bill field to one of our own codes, nothing else.
+const reasonsOf=v=>{const kept=Object.entries(v&&typeof v==='object'?v:{}).filter(([k,x])=>BILLING.includes(k)&&REASON_CODES.includes(x));return kept.length?{reasons:Object.fromEntries(kept)}:{};};
 export function bridgeReport(r){
  if(!r||typeof r!=='object'||r.kind!=='cardybara-problem-report')return null;
  const run=r.run||{};
@@ -142,7 +148,7 @@ export function bridgeReport(r){
   run:{status:code(run.status),phase:code(run.phase),readError:code(run.readError),received:count(run.received),pages:count(run.pages),rejected:count(run.rejected),
    rejectReasons:Object.fromEntries(Object.entries(run.rejectReasons||{}).filter(([k])=>CODE.test(k)).slice(0,20).map(([k,v])=>[k,count(v)])),sections,
    diagnostic:run.diagnostic?{adapterBuild:ADAPTER.test(run.diagnostic.adapterBuild)?run.diagnostic.adapterBuild:null,language:lang(run.diagnostic.language)||null,locale:lang(run.diagnostic.locale)||null,cards:count(run.diagnostic.cards),fieldCount:count(run.diagnostic.fieldCount)}:null},
-  cards:(Array.isArray(r.cards)?r.cards:[]).slice(0,40).filter(c=>/^card-\d{1,3}$/.test(c?.card)).map(c=>({card:c.card,fields:Object.fromEntries(BILLING.map(k=>[k,['read','missing','not_due'].includes(c.fields?.[k])?c.fields[k]:'missing'])),other:(Array.isArray(c.other)?c.other:[]).filter(k=>FIELDS.includes(k))})),
+  cards:(Array.isArray(r.cards)?r.cards:[]).slice(0,40).filter(c=>/^card-\d{1,3}$/.test(c?.card)).map(c=>({card:c.card,fields:Object.fromEntries(BILLING.map(k=>[k,['read','missing','not_due','not_shown'].includes(c.fields?.[k])?c.fields[k]:'missing'])),other:(Array.isArray(c.other)?c.other:[]).filter(k=>FIELDS.includes(k)),...reasonsOf(c.reasons)})),
   structure,privacy:PRIVACY_NOTE};
 }
 // Problems with a report about to cross the bridge; the worker sends it only with none (fail closed: a bare error).
@@ -177,8 +183,8 @@ export function reportProblems(r){
    if(d&&typeof d==='object'){if(d.adapterBuild!==null&&!ADAPTER.test(d.adapterBuild))bad('run diagnostic adapterBuild');for(const k of ['language','locale'])if(d[k]!==null&&!(typeof d[k]==='string'&&d[k]&&LANG.test(d[k])))bad('run diagnostic '+k);runCount(d.cards,'run diagnostic cards');runCount(d.fieldCount,'run diagnostic fieldCount');}}
  }
  if(!Array.isArray(r.cards)||r.cards.length>40)bad('cards');
- for(const c of Array.isArray(r.cards)?r.cards:[]){only(c,['card','fields','other'],'card');if(!/^card-\d{1,3}$/.test(c?.card))bad('card id');only(c?.fields,BILLING,'card fields');
-  for(const v of Object.values(c?.fields||{}))if(!['read','missing','not_due'].includes(v))bad('card field');if(!Array.isArray(c?.other)||c.other.some(k=>!FIELDS.includes(k)))bad('card other');}
+ for(const c of Array.isArray(r.cards)?r.cards:[]){only(c,['card','fields','other','reasons'],'card');if(c?.reasons!==undefined){only(c.reasons,BILLING,'card reasons');for(const v of Object.values(c.reasons||{}))if(!REASON_CODES.includes(v))bad('card reason');}if(!/^card-\d{1,3}$/.test(c?.card))bad('card id');only(c?.fields,BILLING,'card fields');
+  for(const v of Object.values(c?.fields||{}))if(!['read','missing','not_due','not_shown'].includes(v))bad('card field');if(!Array.isArray(c?.other)||c.other.some(k=>!FIELDS.includes(k)))bad('card other');}
  const pageProblems=(p,max,what)=>{
   if(typeof p.lang!=='string'||!LANG.test(p.lang))bad(what+' lang');
   for(const k of ['path','hashShape'])if(!redactedIdentifier(p[k]))bad(`${what} ${k}`);

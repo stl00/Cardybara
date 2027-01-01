@@ -34,6 +34,9 @@ const RELEASE = join(root, 'release');
 const required = process.env.npm_lifecycle_event === 'test:web';
 const APP_HOST = new URL(APP_ORIGIN).hostname, BANK_HOST = 'secure.chase.com', OTHER_HOST = 'wallet.cardybara.test';
 const DESKTOP = {width: 1280, height: 900};
+const PLAIN_CARD = {internal: '300', tail: '9012', name: 'Synthetic Plain', balance: '$5.00', available: '$95.00', statement: '$3.00', points: '7', plain: true};
+// Nothing billed and no due date printed: completely read (#1633).
+const ZERO_CARD = {internal: '400', tail: '3456', name: 'Synthetic Zero', balance: '$6.00', available: '$94.00', statement: '$0.00', points: '8', plain: true};
 const skip = (!required && !existsSync(RELEASE) && 'release/ is not built; npm run test:web runs this')
   // Under `npm run test:web` a missing Chrome fails the test instead of skipping it.
   || (!required && await findChrome().then(() => false, () => 'no Chrome on this machine'));
@@ -134,6 +137,9 @@ test('the PWA connects, stops, reads, shows the bank tab and makes a problem rep
     await c.until(clickConnect, 'the Chase connect button again', 20000);
     onBank = await attachBank();
     await waitOnBank(onBank, '!!document.getElementById("cardybara-bank-guide")', 'the guide of the second run');
+    // Two more cards without payment wording. One has an amount billed: its bill stays incomplete, so a report is offered.
+    // The other has a zero statement: nothing is left to read (#1633).
+    await onBank(`cards.push(${JSON.stringify(PLAIN_CARD)},${JSON.stringify(ZERO_CARD)});sessionStorage.setItem('synthetic-cards',JSON.stringify(cards))`);
     await waitOnBank(onBank, `(()=>{const b=document.getElementById("sign-in");if(b)b.click();return sessionStorage.getItem('synthetic-signed-in')==='1';})()`, 'the sign-in');
     // The readings reach the PWA's own wallet through the bridge: the fixture amounts are on its wallet page.
     await c.browser('Target.activateTarget', {targetId: await pwaTarget()});
@@ -167,13 +173,24 @@ test('the PWA connects, stops, reads, shows the bank tab and makes a problem rep
     assert.equal(await activeHost(), BANK_HOST, 'the connector brought the bank tab to the front');
     // The problem report: the connector holds the page structure and builds it; the PWA shows it for the person to save.
     await c.browser('Target.activateTarget', {targetId: await pwaTarget()});
+    // The report is offered once the run is over; reading four cards one by one takes longer than 20 seconds on a busy machine.
+    await c.until(`!(${buttonShown('停止本轮刷新')})`, 'the read to finish', 120000);
+    const cardRow = name => c.evaluate(`[...document.querySelectorAll('.bank-card-coverage>*')].find(e=>e.textContent.includes(${JSON.stringify(name)}))?.textContent||''`);
+    assert.match(await cardRow('Synthetic Zero'), /银行没有显示还款日.*余额与账单 ✓/);
+    assert.match(await cardRow('Synthetic Plain'), /余额与账单 · 待补齐/);
     await c.until(clickButton('生成问题报告'), 'the problem report button', 20000);
     await c.until(`document.querySelector('.problem-report-json')?.textContent.includes('cardybara-problem-report')`, 'the report preview', 20000);
     const shown = JSON.parse(await c.evaluate(`document.querySelector('.problem-report-json').textContent`));
     assert.equal(shown.bank, 'Chase');
     assert.ok(shown.structure?.rows?.length > 0, 'the page structure came from the connector: ' + JSON.stringify(shown).slice(0, 300));
+    // Only the billed card without payment wording misses fields, each with a reason; the complete cards miss nothing (#1617).
+    const gaps = shown.cards.filter(x => Object.values(x.fields).includes('missing'));
+    assert.equal(shown.cards.length, 4);
+    assert.deepEqual(shown.cards.filter(x => Object.values(x.fields).includes('not_shown')).map(x => x.fields), [{balance: 'read', statement: 'read', minimum: 'not_shown', due: 'not_shown'}]);
+    assert.equal(gaps.length, 1, JSON.stringify(shown.cards));
+    assert.ok(Object.entries(gaps[0].fields).every(([k, v]) => v !== 'missing' || gaps[0].reasons?.[k]), JSON.stringify(gaps));
     const report = JSON.stringify(shown);
-    for (const never of ['1,234.56', '1234', '67.89', '5678', 'Synthetic Rewards', 'Synthetic Cash', 'secure.chase.com', 'evidence', 'tabId']) assert.ok(!report.includes(never), never + ' in the report');
+    for (const never of ['1,234.56', '1234', '67.89', '5678', 'Synthetic Rewards', 'Synthetic Cash', 'Synthetic Plain', '9012', 'Synthetic Zero', '3456', 'secure.chase.com', 'evidence', 'tabId']) assert.ok(!report.includes(never), never + ' in the report');
     assert.match(await c.evaluate(`document.querySelector('.ant-modal-wrap:not([style*="display: none"]) .ant-modal-body')?.innerText||''`), /不会自动发送/);
     // Headless Chrome stops a hidden tab's animations, so the dialog could never finish closing: the person is looking at the PWA here.
     await c.browser('Target.activateTarget', {targetId: await pwaTarget()});
@@ -226,11 +243,11 @@ test('with the connector, every desktop page shows the connected mark; it opens 
     }
     await c.evaluate(`document.querySelector('.app-header .connector-mark').click()`);
     await c.until(connectorReady, 'the mark opens Connections', 20000);
-    assert.equal(await c.evaluate(`document.querySelector('.page-connections').innerText.includes('连接器已连接')`), true);
+    assert.equal(await c.evaluate(`document.querySelector('.page-connections').innerText.includes('插件已连接')`), true);
     const reads = await c.evaluate(`Object.fromEntries([...document.querySelectorAll('.page-connections .connector-reads-row')].map(r=>[r.dataset.read,r.dataset.on]))`);
     assert.deepEqual(reads, {statement: 'yes', points: 'yes', offers: 'no'}, 'offers read "not yet" on this build');
     assert.match(await c.evaluate(`document.querySelector('.page-connections .connector-reads').innerText`), /暂未支持/, 'offers read "not yet"; the read-only note sits behind the info tip');
-    assert.doesNotMatch(await c.evaluate(`document.querySelector('.page-connections').innerText`), /Chrome 扩展/, 'one word: connector');
+    assert.doesNotMatch(await c.evaluate(`document.querySelector('.page-connections').innerText`), /扩展|连接器/, 'one word: 插件');
     await shot(c, 'desktop-connector-mark');
     assert.deepEqual(c.errors.filter(e => !/favicon|ERR_NAME_NOT_RESOLVED|net::/.test(e)), [], 'no page errors');
   }, opts(env, {origin: APP_ORIGIN, connector: env.ext}));
@@ -253,7 +270,7 @@ test('negative controls: no connector, or the PWA on another origin, leave colle
     assert.equal(await c.evaluate(hasConnections), false, what + ': no bank connections without the connector');
     assert.equal(await c.evaluate(`document.querySelectorAll('.page-connections .connector-entry').length`), 1, 'one entry');
     const entry = await c.evaluate(`document.querySelector('.connector-install').innerText`);
-    assert.match(entry, /桌面 Chrome 扩展/); assert.match(entry, /余额、账单金额、最低还款、还款日和积分/); assert.match(entry, /只读/); assert.match(entry, /还没有应用商店版本/);
+    assert.match(entry, /卡疲扒拉插件装在电脑版 Chrome 里/); assert.match(entry, /余额、账单金额、最低还款、还款日和积分/); assert.match(entry, /只读/); assert.match(entry, /还没有应用商店版本/);
     assert.equal(await c.evaluate(`document.querySelector('.connector-install a.connector-install-guide').href`), INSTALL_GUIDE, 'the install guide, no store URL');
     assert.equal(await c.evaluate(`document.querySelector('.connector-install a.connector-install-guide').target`), '_blank');
     assert.deepEqual(await c.evaluate(deadControls('.connector-entry')), [], 'no dead or disabled control');
@@ -288,7 +305,7 @@ test('on a phone, Settings says bank reading needs the connector on a computer, 
     await c.evaluate('location.hash="settings"');
     await c.until(`!!document.querySelector('.page-settings .connector-desktop-hint')`, 'the desktop hint in Settings', 20000);
     const hint = await c.evaluate(`document.querySelector('.connector-desktop-hint').innerText`);
-    assert.match(hint, /读取银行页面需要电脑上的连接器/); assert.match(hint, /只读取余额、账单金额、最低还款、还款日和积分/);
+    assert.match(hint, /读取银行页面需要电脑上的插件/); assert.match(hint, /只读取余额、账单金额、最低还款、还款日和积分/);
     assert.doesNotMatch(hint, /Chrome/, 'the phone hint names no browser product');
     // Beside Plaid, when this build offers Plaid: the hint is the next card after it.
     const plaid = await c.evaluate(`(()=>{const p=document.querySelector('.page-settings .plaid-cards');if(!p)return null;return p.nextElementSibling?.classList.contains('connector-desktop-hint');})()`);
