@@ -40,6 +40,11 @@ test('past twelve matches every match is in the catalogue once per card; up to t
  const few=find({query:'免房晚',cardName:'IHG Premier'});assert.ok(few.rules.length&&few.rules.length<=FULL_RULES);assert.equal(few.catalogue,undefined);assert.equal(few.possiblyRelated,undefined);
 });
 
+test('the catalogue tells the model a list needs no full rules, and one benefit\'s conditions do (#1636)',()=>{
+ const {note}=find(HOTEL).catalogue;
+ assert.match(note,/answer now from them and do not read the rules with ruleIds/);assert.match(note,/how a particular benefit works or for its conditions, read that rule in full with ruleIds first/);
+});
+
 test('a named card with many matches gives its best three in full beside its whole catalogue',()=>{
  const r=find({query:'Priority Pass',cardName:'Sapphire Reserve',scenarioId:undefined}),wide=find({query:'benefits',cardName:'Sapphire Reserve'});
  assert.ok(JSON.stringify(r).includes('priority-pass'));
