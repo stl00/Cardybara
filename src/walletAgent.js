@@ -17,28 +17,64 @@ import {modelTools} from './toolRegistry.js';
 const BILT_HOUSING_PRODUCTS=['bilt-us-bilt-blue-card','bilt-us-bilt-obsidian-card','bilt-us-bilt-palladium-card'];
 // Generated from the one registry, so the assistant and an outside agent (toolContract.js) share every definition.
 export const agentTools=modelTools();
+// Why a call was refused (#1642), in fixed words only: the tool, the argument and the rule it broke, never what the model wrote.
+// The model is told this so it can correct the call, and the metrics keep it.
+const refuse=(code,tool,field,rule)=>{throw Object.assign(Error(code),{refusal:{code,tool:tool||null,field:field||null,rule}});};
 export function validateToolCall(call){
- const tool=agentTools.find(t=>t.function.name===call?.function?.name);if(!tool||typeof call.id!=='string'||!call.id.trim()||call.id.length>128||typeof call.function.arguments!=='string'||call.function.arguments.length>4000)throw Error('invalid_tool');
+ const tool=agentTools.find(t=>t.function.name===call?.function?.name),name=tool?.function.name;
+ if(!tool)refuse('invalid_tool',null,null,'unknown-tool');
+ if(typeof call.id!=='string'||!call.id.trim()||call.id.length>128||typeof call.function.arguments!=='string'||call.function.arguments.length>4000)refuse('invalid_tool',name,null,'malformed');
+ const bad=(field,rule)=>refuse('invalid_arguments',name,field,rule);
  // Unparseable arguments get the same code as invalid ones, so a malformed call fails the same way on every path.
- let args;try{args=JSON.parse(call.function.arguments||'{}');}catch{throw Error('invalid_arguments');}
+ let args;try{args=JSON.parse(call.function.arguments||'{}');}catch{bad(null,'not-json');}
  const schema=tool.function.parameters;
- if(!args||Array.isArray(args)||typeof args!=='object'||Object.keys(args).some(k=>!Object.hasOwn(schema.properties,k))||(schema.required||[]).some(k=>!Object.hasOwn(args,k)))throw Error('invalid_arguments');
- for(const [k,v] of Object.entries(args)){const p=schema.properties[k];if(k==='ruleIds'){// Too many ids, none, or a revision string copied from a full rule is a slip fullRules handles, not a reason to end the turn.
- if(!Array.isArray(v)||v.length>200||v.some(id=>typeof id!=='string'||!/^[a-z0-9.@-]{1,200}$/.test(id.trim())))throw Error('invalid_arguments');continue;}if(k==='housingPayments'){if(!Array.isArray(v)||v.length<p.minItems||v.length>p.maxItems||v.some(n=>typeof n!=='number'||!Number.isFinite(n)||n<=0||n>1e8))throw Error('invalid_arguments');continue;}if(k==='pointValues'){// Keys are programme names from a fixed list, so free text can't reach the prompt through memory.
- if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length>6||Object.entries(v).some(([name,cents])=>!POINT_VALUE_NAMES.has(name.normalize('NFKC').toLowerCase().trim().replace(/\s+(?:us|hk|ca)$/,''))||!Number.isFinite(cents)||cents<=0||cents>100))throw Error('invalid_arguments');continue;}if(typeof v!==p.type||p.enum&&!p.enum.includes(v)||p.minLength&&v.trim().length<p.minLength||p.maxLength&&v.length>p.maxLength||p.minimum!=null&&(!Number.isFinite(v)||v<p.minimum||v>p.maximum)||p.pattern&&!new RegExp(p.pattern).test(v))throw Error('invalid_arguments');}
- if(args.cardName!==undefined&&!/[\p{L}\p{N}]/u.test(args.cardName))throw Error('invalid_arguments');
- if(args.yearPeriod!==undefined&&args.yearBasis===undefined)throw Error('invalid_arguments');
- if(args.cashFare!==undefined&&args.cashFareCurrency===undefined||args.cashFareCurrency!==undefined&&args.cashFare===undefined)throw Error('invalid_arguments');
- if(args.cashRatePerNight!==undefined&&args.cashRateCurrency===undefined||args.cashRateCurrency!==undefined&&args.cashRatePerNight===undefined)throw Error('invalid_arguments');
- if(args.taxesAndFees!==undefined&&args.cashFare===undefined&&args.cashRatePerNight===undefined)throw Error('invalid_arguments');
+ if(!args||Array.isArray(args)||typeof args!=='object')bad(null,'not-json');
+ if(Object.keys(args).some(k=>!Object.hasOwn(schema.properties,k)))bad(null,'unknown-argument');
+ for(const k of schema.required||[])if(!Object.hasOwn(args,k))bad(k,'missing');
+ for(const [k,v] of Object.entries(args)){
+  const p=schema.properties[k];
+  if(k==='ruleIds'){// Too many ids, none, or a revision string copied from a full rule is a slip fullRules handles, not a reason to end the turn.
+   if(!Array.isArray(v)||v.length>200||v.some(id=>typeof id!=='string'||!/^[a-z0-9.@-]{1,200}$/.test(id.trim())))bad(k,'format');
+   continue;
+  }
+  if(k==='housingPayments'){if(!Array.isArray(v)||v.length<p.minItems||v.length>p.maxItems||v.some(n=>typeof n!=='number'||!Number.isFinite(n)||n<=0||n>1e8))bad(k,'format');continue;}
+  if(k==='pointValues'){// Keys are programme names from a fixed list, so free text can't reach the prompt through memory.
+   if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length>6||Object.entries(v).some(([name,cents])=>!POINT_VALUE_NAMES.has(name.normalize('NFKC').toLowerCase().trim().replace(/\s+(?:us|hk|ca)$/,''))||!Number.isFinite(cents)||cents<=0||cents>100))bad(k,'format');
+   continue;
+  }
+  if(typeof v!==p.type)bad(k,'type');
+  if(p.enum&&!p.enum.includes(v))bad(k,'not-in-list');
+  if(p.minLength&&v.trim().length<p.minLength||p.maxLength&&v.length>p.maxLength)bad(k,'length');
+  if(p.minimum!=null&&(!Number.isFinite(v)||v<p.minimum||v>p.maximum))bad(k,'range');
+  if(p.pattern&&!new RegExp(p.pattern).test(v))bad(k,'format');
+ }
+ // Ids copied from the catalogue say what to read, so they need no keywords; without them the search has nothing to look for.
+ if(name==='find_benefits'&&args.query===undefined&&!args.ruleIds?.length)bad('query','missing');
+ if(args.cardName!==undefined&&!/[\p{L}\p{N}]/u.test(args.cardName))bad('cardName','format');
+ const pair=(field,needs)=>bad(field,'needs-'+needs);
+ if(args.yearPeriod!==undefined&&args.yearBasis===undefined)pair('yearPeriod','yearBasis');
+ if(args.cashFare!==undefined&&args.cashFareCurrency===undefined)pair('cashFare','cashFareCurrency');
+ if(args.cashFareCurrency!==undefined&&args.cashFare===undefined)pair('cashFareCurrency','cashFare');
+ if(args.cashRatePerNight!==undefined&&args.cashRateCurrency===undefined)pair('cashRatePerNight','cashRateCurrency');
+ if(args.cashRateCurrency!==undefined&&args.cashRatePerNight===undefined)pair('cashRateCurrency','cashRatePerNight');
+ if(args.taxesAndFees!==undefined&&args.cashFare===undefined&&args.cashRatePerNight===undefined)pair('taxesAndFees',schema.properties.cashFare?'cashFare':'cashRatePerNight');
  // #872: plan_trip names each leg's taxes apart, and each needs its own leg's cash price.
- if(args.flightTaxesAndFees!==undefined&&args.cashFare===undefined||args.stayTaxesAndFees!==undefined&&args.cashRatePerNight===undefined)throw Error('invalid_arguments');
- if(args.nights!==undefined&&!Number.isSafeInteger(args.nights)||args.pointsPerNight!==undefined&&!Number.isSafeInteger(args.pointsPerNight))throw Error('invalid_arguments');
- if(args.travellers!==undefined&&!Number.isSafeInteger(args.travellers)||args.pricesStatedAs!==undefined&&args[schema.properties.travellers?'travellers':'rooms']===undefined)throw Error('invalid_arguments');
+ if(args.flightTaxesAndFees!==undefined&&args.cashFare===undefined)pair('flightTaxesAndFees','cashFare');
+ if(args.stayTaxesAndFees!==undefined&&args.cashRatePerNight===undefined)pair('stayTaxesAndFees','cashRatePerNight');
  // #871: rooms on plan_stay and plan_trip, the same rule as travellers; plan_trip's own basis for the stay is roomPricesStatedAs.
- if(args.rooms!==undefined&&!Number.isSafeInteger(args.rooms)||args.roomPricesStatedAs!==undefined&&args.rooms===undefined)throw Error('invalid_arguments');
- if(args.points!==undefined&&!Number.isSafeInteger(args.points)||args.milesNeeded!==undefined&&!Number.isSafeInteger(args.milesNeeded))throw Error('invalid_arguments');
- return {name:tool.function.name,args};
+ for(const k of ['nights','pointsPerNight','travellers','rooms','points','milesNeeded'])if(args[k]!==undefined&&!Number.isSafeInteger(args[k]))bad(k,'whole-number');
+ const people=schema.properties.travellers?'travellers':'rooms';
+ if(args.pricesStatedAs!==undefined&&args[people]===undefined)pair('pricesStatedAs',people);
+ if(args.roomPricesStatedAs!==undefined&&args.rooms===undefined)pair('roomPricesStatedAs','rooms');
+ return {name,args};
+}
+const RULE_WORDS={'unknown-tool':'there is no such tool','malformed':'the call is malformed or too long','not-json':'the arguments are not a complete JSON object','unknown-argument':'it has an argument the tool does not take','missing':'it is required','type':'it has the wrong type','not-in-list':'it is not one of the allowed values','length':'its length is out of bounds','range':'it is out of range','format':'it is not in the described format','whole-number':'it must be a whole number','too-many':'more than four calls came in one message','duplicate':'two calls share one id'};
+/** What the model is told about a refused reply. Built from the tool definitions and fixed words, so nothing the model wrote comes back. */
+export function refusalNote({tool,field,rule}={}){
+ const schema=agentTools.find(t=>t.function.name===tool)?.function.parameters,p=schema?.properties[field];
+ const why=RULE_WORDS[rule]||(String(rule).startsWith('needs-')&&schema?.properties[rule.slice(6)]?'it is only valid together with '+rule.slice(6):'it broke a rule');
+ const help=rule==='too-many'?' Send at most four calls. A call without cardName already covers every held card, so never call a tool once per card.':rule==='not-in-list'&&p?.enum?' Allowed: '+p.enum.join(', ')+'.':rule==='unknown-argument'&&schema?' It takes only: '+Object.keys(schema.properties).join(', ')+'.':'';
+ return 'Your last tool request was refused and nothing ran'+(schema?': '+tool+(p?', argument '+field:''):'')+': '+why+'.'+help+' Send the corrected request now, or answer from the results you already have. Do not mention this to the user.';
 }
 const normalized=s=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 // A card is found by its displayed name, the name its bank page showed, or its catalogue product's name, so any of

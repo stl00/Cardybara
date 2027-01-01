@@ -1,3 +1,5 @@
+import {queryKnowledge} from './knowledge.js';
+import {ruleIdOf} from './benefitCatalogue.js';
 // The last resort when a model answer about credits fails its checks twice: code writes the answer from the tool's groups.
 // Plainer than a model answer, but it can only say what the tool returned.
 const WORDS={
@@ -81,4 +83,49 @@ export function renderLedgerAnswer(result,question){
 export function renderCreditAnswers(results,question,{partial=false}={}){
  const w=WORDS[answerLanguage(question)];
  return [...results.map(r=>r.mode==='ledger'?renderLedgerAnswer(r,question):renderCreditAnswer(r,question)),...(partial?[w.partial]:[]),w.note].join('\n\n');
+}
+
+const BENEFITS={
+ 'zh-CN':{head:'这些是你的卡公开资料里列出的相关福利，不一定完整。是否已登记、是否用过，这里不能确认。',more:'另有 {0} 项没有列出，可以指定一张卡再问。',count:'{0} 项',cover:'还查到一些保险保障类的记录，没有列在这里。没有列出不等于没有保障，请以发卡行的保障指南为准。'},
+ 'zh-TW':{head:'這些是你的卡公開資料裡列出的相關福利，不一定完整。是否已登記、是否用過，這裡不能確認。',more:'另有 {0} 項沒有列出，可以指定一張卡再問。',count:'{0} 項',cover:'還查到一些保險保障類的記錄，沒有列在這裡。沒有列出不等於沒有保障，請以發卡行的保障指南為準。'},
+ en:{head:'These are the related benefits in your cards\' public terms, and may not be all of them. Enrollment and use are not confirmed here.',more:'{0} more are not listed; ask about one card to see them.',count:'{0} benefits',cover:'Some insurance and protection records were also found and are not listed here. Not listed does not mean not covered; check the issuer\'s guide to benefits.'},
+};
+const COVER_WORDS=/保险|保險|保障|承保|理赔|理賠|赔|賠|insur|coverage|\bcover(?:s|ed)?\b|protection|\bclaim/i;
+const MAX_LISTED=40,MAX_WITH_SUMMARY=12;
+/**
+ * The code-written answer when a benefits answer fails its checks twice (#1642): the titles find_benefits returned, by card.
+ * Null when no lookup matched the words asked: results kept only by a filter (they carry `suggestions`) may be off the subject.
+ */
+export function renderBenefitAnswer(evidence,question){
+ const lang=answerLanguage(question),w=BENEFITS[lang],cards=new Map();
+ const add=(name,region,item,count)=>{const key=JSON.stringify([name,region]);if(!cards.has(key))cards.set(key,{name,region,items:new Map(),count:0});const c=cards.get(key);if(item)c.items.set(item.title,item);c.count=Math.max(c.count,count||0);};
+ // The evidence holds each result followed by its arguments. A lookup for one use (hotel stay) or for picked rules is closer to
+ // the question than a wide one (every membership), so when there is one the wide ones are left out.
+ const found=evidence.flatMap((r,i)=>r&&typeof r==='object'&&!r.suggestions&&!r.unknownSubject&&!r.unheldProduct&&(r.catalogue?.cards?.length||r.rules?.some?.(x=>x?.kind==='benefit'))?[{r,args:evidence[i+1]||{}}]:[]);
+ const close=found.filter(({args})=>args.scenarioId||args.ruleIds?.length),used=close.length?close:found;
+ // A coverage answer must say that no record is not "not covered", which a list of titles does not. So a question about cover, or
+ // lookups that found mostly cover, get no list, and a stray protection beside other benefits is left out of it, which the answer says.
+ const protections=new Set(used.flatMap(({r})=>queryKnowledge({kind:'benefit',asOf:r.asOf}).rules.filter(x=>x.facets?.form==='protection').map(x=>x.id)));
+ const isProtection=id=>protections.has(ruleIdOf(id)),ids=[...new Set(used.flatMap(({r})=>[...(r.catalogue?.cards||[]).flatMap(c=>(c.items||[]).map(i=>i.id)),...(r.rules||[]).map(x=>x.revision)]).map(ruleIdOf))];
+ if(COVER_WORDS.test(question)||ids.filter(isProtection).length*4>ids.length)return null;
+ for(const {r} of used){
+  if(Array.isArray(r.catalogue?.cards))for(const c of r.catalogue.cards){
+   if(c.items){for(const i of c.items)if(!isProtection(i.id))add(c.card,c.region,i);}
+   else add(c.card,c.region,null,c.count);
+  }
+  if(Array.isArray(r.rules))for(const rule of r.rules)if(rule?.kind==='benefit'&&rule.title&&!isProtection(rule.revision))for(const c of rule.cards||[])add(c.name,c.region,rule);
+ }
+ if(!cards.size)return null;
+ const names=[...cards.values()].map(c=>c.name),total=[...cards.values()].reduce((n,c)=>n+c.items.size,0),lines=[w.head];let listed=0;
+ for(const c of cards.values()){
+  // Two regions can issue a card of one name.
+  const label='**'+c.name+(names.filter(n=>n===c.name).length>1&&c.region?' ('+c.region+')':'')+'**';
+  if(!c.items.size){lines.push('',label+' · '+w.count.replace('{0}',c.count));continue;}
+  const shown=[...c.items.values()].slice(0,Math.max(0,MAX_LISTED-listed));if(!shown.length)continue;
+  listed+=shown.length;lines.push('',label);
+  for(const i of shown)lines.push('- '+i.title+(total<=MAX_WITH_SUMMARY&&i.summary?(lang==='en'?': ':'：')+i.summary:''));
+ }
+ if(total>listed)lines.push('',w.more.replace('{0}',total-listed));
+ if(ids.some(isProtection))lines.push('',w.cover);
+ return lines.join('\n');
 }
