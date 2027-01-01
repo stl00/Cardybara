@@ -14,6 +14,8 @@ const lead=result.choice.card;
 test('values the tool returned pass written as 港仙, 仙, HK cents or 分, with points counts beside them',()=>{
  for(const tail of [
   '按默认市场估值每里 10 港仙，Amex 积分每分 0.3333 港仙，要每分 0.67 港仙以上才超过。',
+  // The wording quoted in #1650 from the one traced turn.
+  '按默认市场估值每里数 10 港仙，每分 0.3333 港仙，每分 0.67 港仙以上。',
   '按默认市场估值每里 10 仙，Amex 积分每分 0.3333 仙。',
   '按默认市场估值每里 10 港仙，Amex 每 1 港元赚 3 分，每分 0.3333 港仙。',
   'Amex 300 分相当于 1 港元，即每分 0.3333 港仙。',
