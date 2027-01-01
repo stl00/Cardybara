@@ -423,3 +423,20 @@ for(const i of ISSUERS)for(const withSync of [false,true])test(`${i.bank}, 29001
  const e=device(null,[manual(i.A,'m1','29001')]);await e.connector([page(i.A,'9001')]);await e.connector([page(i.A,'29001')]);
  assert.equal(e.registry().length,1,JSON.stringify(e.registry()));
 });
+
+test('undo, then removing the manual card before a sync: the bank card keeps only its own readings on every device (#1625)',async()=>{
+ {
+  const where='the device that undid it',{desktop,phone,found,P}=await twoSynced();desktop.set(LIVE_KEY,live('m1'));setManualBalance(desktop.storage,{cardIds:['m1'],programmeId:'programme.amex-membership-rewards-us',amount:700},Date.parse('2026-12-01T00:00:00Z'));
+  await desktop.sync();await phone.sync();
+  const l=desktop.get(LIVE_KEY),at='2026-12-05T10:00:00.000Z';l[A.bank].patches.push({id:P,capturedAt:at,fields:{statement:77},fieldCapturedAt:{statement:at}});desktop.set(LIVE_KEY,l);
+  await desktop.connector(found);await desktop.sync();await phone.sync();
+  await undoMerge({storage:desktop.storage,io:desktop.io,bankId:P,manualId:'m1'});
+  takeOff(desktop,'m1');
+  for(let n=0;n<3;n++){await desktop.sync();await phone.sync();}
+  for(const d of [desktop,phone]){
+   const patch=(readBankReadings(d.storage).banks[A.bank]?.patches||[]).find(p=>p.id===P);
+   assert.deepEqual(patch?.fields,{statement:77},where);
+   assert.ok(readManualBalances(d.storage).rows.every(r=>r.card!==P||r.amount===null),where);
+  }
+ }
+});
