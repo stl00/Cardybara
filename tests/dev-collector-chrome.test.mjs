@@ -353,25 +353,25 @@ test('BOA: cards come from the Credit cards group, and billing from each card\'s
   const tab=await chrome.tabs.create({url:'https://secure.bankofamerica.com/myaccounts/brain/redirect.go',active:false});await until(()=>events.some(e=>e.status==='complete'));
   const exec=(func,args=[])=>chrome.scripting.executeScript({target:{tabId:tab.id},func,args}).then(r=>r[0].result);
   let mark=events.length;await exec(()=>{document.getElementById('sign-in').click();});await until(()=>exec(()=>!!document.getElementById('account-card-container-1')).catch(()=>false));
-  const found=await exec(discoverVisibleCards,['BOA',['en-US']]);assert.deepEqual(found.cards,[{tail:'1234',name:'Synthetic Numbat Visa'},{tail:'5678',name:'Synthetic Bilby Visa'}],'no deposit account');
+  const found=await exec(discoverVisibleCards,['BOA',['en-US'],PROVIDERS.BOA.page]);assert.deepEqual(found.cards,[{tail:'1234',name:'Synthetic Numbat Visa'},{tail:'5678',name:'Synthetic Bilby Visa'}],'no deposit account');
   const cards=found.cards.map(c=>({id:'c'+c.tail,bank:'BOA',tail:c.tail,currency:'USD'}));
-  assert.deepEqual(await exec(boaCards,['list',null]),['1234','5678']);
+  assert.deepEqual(await exec(boaCards,['list',null,[],PROVIDERS.BOA.page]),['1234','5678']);
   for(const [tail,want] of [['1234',{balance:1234.56,available:8765.44,creditLimit:10000,minimum:35,statement:321}],['5678',{balance:67.89,available:4932.11,creditLimit:10000,statement:0}]]){
-   const {href}=await exec(boaCards,['select',tail]);assert.match(href,/target=acctDetails/);
+   const {href}=await exec(boaCards,['select',tail,[],PROVIDERS.BOA.page]);assert.match(href,/target=acctDetails/);
    mark=events.length;await chrome.tabs.update(tab.id,{url:href});await until(()=>events.slice(mark).some(e=>e.status==='complete'));await until(()=>exec(()=>!!document.getElementById('credit-1')).catch(()=>false));
    await chrome.scripting.executeScript({target:{tabId:tab.id},files:['reader.js']});
-   const raw=await exec(capturePage,['BOA',cards,['c'+tail]]);assert.equal(raw.error,undefined,tail);assert.deepEqual(raw.aliases.map(a=>a.cardId),['c'+tail]);
+   const raw=await exec(capturePage,['BOA',cards,['c'+tail],PROVIDERS.BOA.page]);assert.equal(raw.error,undefined,tail);assert.deepEqual(raw.aliases.map(a=>a.cardId),['c'+tail]);
    assert.deepEqual(Object.fromEntries(raw.observations.filter(o=>o.kind==='card').map(o=>[o.key,o.value])),want,tail);
    assert.equal(raw.observations.find(o=>o.key==='duePartial')?.title,tail==='1234'?'Dec 19':undefined,'the year is never assumed');assert.ok(!raw.observations.some(o=>o.key==='due'));
    mark=events.length;await chrome.tabs.update(tab.id,{url:'https://secure.bankofamerica.com/accounts-home/'});await until(()=>events.slice(mark).some(e=>e.status==='complete'));await until(()=>exec(()=>!!document.getElementById('account-card-container-1')).catch(()=>false));
   }
-  assert.deepEqual(await exec(boaCards,['select','0001']),[],'a deposit account is not selectable');
+  assert.deepEqual(await exec(boaCards,['select','0001',[],PROVIDERS.BOA.page]),[],'a deposit account is not selectable');
   // A slow app: the document is ready long before the card list and the heading are.
   mark=events.length;await exec(()=>{sessionStorage.setItem('synthetic-slow','1');location.reload();});await until(()=>events.slice(mark).some(e=>e.status==='complete'));
-  const slow=await exec(boaCards,['select','1234']);assert.match(slow.href,/card=1234/);
+  const slow=await exec(boaCards,['select','1234',[],PROVIDERS.BOA.page]);assert.match(slow.href,/card=1234/);
   mark=events.length;await chrome.tabs.update(tab.id,{url:slow.href});await until(()=>events.slice(mark).some(e=>e.status==='complete'));
   await chrome.scripting.executeScript({target:{tabId:tab.id},files:['reader.js']});
-  const raw=await exec(capturePage,['BOA',cards,['c1234']]);assert.equal(raw.error,undefined);assert.ok(raw.observations.some(o=>o.key==='balance'));
+  const raw=await exec(capturePage,['BOA',cards,['c1234'],PROVIDERS.BOA.page]);assert.equal(raw.error,undefined);assert.ok(raw.observations.some(o=>o.key==='balance'));
  }finally{await run.stop();}
 });
 

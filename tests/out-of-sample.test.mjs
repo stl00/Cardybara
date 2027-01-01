@@ -8,8 +8,8 @@ import {discoverVisibleCards,normalizeDiscoveredCards} from '../extension-next/d
 import {redactStructureText} from '../scripts/dev-collector/structure-report.js';
 import {PROVIDERS as PACKAGED_PROVIDERS} from '../extension-next/providers.js';
 const chasePage=PACKAGED_PROVIDERS.Chase.page;
-const amexPage=PACKAGED_PROVIDERS['Amex US'].page,citiPage=PACKAGED_PROVIDERS['Citi US'].page;
-const pageOf=bank=>bank==='Citi US'?citiPage:amexPage;
+const amexPage=PACKAGED_PROVIDERS['Amex US'].page,citiPage=PACKAGED_PROVIDERS['Citi US'].page,boaPage=PACKAGED_PROVIDERS.BOA.page;
+const pageOf=bank=>bank==='Citi US'?citiPage:bank==='BOA'?boaPage:amexPage;
 const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
 const box={self:{}};vm.createContext(box);vm.runInContext(read('../extension-next/reader.js'),box);
 const reader=box.self.CardyReader,copy=x=>JSON.parse(JSON.stringify(x));
@@ -80,7 +80,7 @@ test('BOA discovery uses the Credit cards group and keeps deposit accounts out, 
  const link=([text,href='https://secure.bankofamerica.com/myaccounts/brain/redirect.go?target=acctDetails&x=1'])=>({innerText:text,href,getClientRects:()=>[1]}),group=(title,links)=>({querySelector:()=>({innerText:title}),querySelectorAll:()=>links.map(link),getClientRects:()=>[1]});
  const previous={document:globalThis.document,getComputedStyle:globalThis.getComputedStyle};globalThis.getComputedStyle=()=>({visibility:'visible'});
  globalThis.document={documentElement:{lang:'en-US'},getElementById:()=>null,querySelectorAll:s=>s==='input[type=password]'||s==='*'?[]:s.startsWith('[id^="account-card-container-"]')?[group('Banking',[['Total Savings - 0001']]),group('Credit cards',[['Quokka Banking Card - 3141'],['Zephyrine - 2718'],['Statement Date - 9999 link text that is far too long to be a card name in any wallet at all, which proves the length bound here - 1111'],['Pay - 4444','https://secure.bankofamerica.com/payments/pay']])]:[]};
- try{assert.deepEqual(discoverVisibleCards('BOA',['en-US']).cards,[{tail:'3141',name:'Quokka Banking Card'},{tail:'2718',name:'Zephyrine'}]);}finally{globalThis.document=previous.document;globalThis.getComputedStyle=previous.getComputedStyle;}
+ try{assert.deepEqual(discoverVisibleCards('BOA',['en-US'],boaPage).cards,[{tail:'3141',name:'Quokka Banking Card'},{tail:'2718',name:'Zephyrine'}]);}finally{globalThis.document=previous.document;globalThis.getComputedStyle=previous.getComputedStyle;}
 });
 test('structure report text keeps generic labels and hides names, tails and values',()=>{
  for(const [id,want] of [['accounts-name-link-button-100','accounts-name-link-button-#'],['currentBalance','currentBalance'],['holder-Alex-Example','#-#-#'],['card3141','#'],['/web/auth/dashboard','/web/auth/dashboard'],['/account/ab12cd34ef','/account/#'],['#/dashboard/summary/100/CARD/BAC','#/dashboard/summary/#/CARD/#']])assert.equal(redactStructureText(id,true),want,id);

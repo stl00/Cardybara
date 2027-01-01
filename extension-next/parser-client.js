@@ -1,7 +1,7 @@
 import {MVP_KINDS,mvpLink,mvpSummary,requiredReward} from './mvp.js';
 import {validateModel,readLink,mergeRecords} from './agent-core.js';
 import {PROVIDERS,guidedPage} from './providers.js';
-import {amexCards,amexSavedOffers,amexReadMenu,amexAccountHome,boaCards,citiCards} from './card-navigation.js';
+import {amexCards,amexSavedOffers,amexReadMenu,amexAccountHome,boaCards,boaOverviewUrl,citiCards} from './card-navigation.js';
 import {hsbcCards,hsbcMoreDetails} from './hsbc-navigation.js';
 import {collectCoverage,offerCoverage} from './coverage.js';
 import {chaseCards,chaseOpenSection} from './chase-navigation.js';
@@ -94,9 +94,11 @@ export async function enrichBank(ctx,io){
   return false;};
  // The next card, and for Chase the second pass (offers) once every card's details are read.
  const nextCard=async tabUrl=>{if(ctx.bank==='Chase'&&chaseReadingDetails&&!switchTails.length&&overviewUrl){chaseReadingDetails=false;switchTails=[...chaseAllTails];}return advanceCard(tabUrl);};
+ // BOA's overview address is the recipe's page data (#1311).
+ const boaHome=ctx.bank==='BOA'?boaOverviewUrl(PROVIDERS.BOA.page):null,onBoaOverview=href=>{const u=new URL(href);return !!boaHome&&u.pathname.replace(/\/$/,'')===new URL(boaHome).pathname.replace(/\/$/,'');};
  // The cards the bank's own overview lists, once per run.
  const listCards=async tabUrl=>{const url=new URL(tabUrl);
-  if(!canSwitch||overviewUrl||!(ctx.bank==='Citi US'?/^\/US\/ag\/dashboard\/summary\/?$/.test(url.pathname):ctx.bank==='BOA'?/^\/accounts-home\/?$/.test(url.pathname):ctx.bank==='HSBC HK'?/^(?:\/[a-z]{2}-[a-z]{2})?\/online\/dashboard\/?$/.test(url.pathname):ctx.bank==='Chase'?/^#\/dashboard\/overview(?:[/?]|$)/.test(url.hash):/^\/(?:dashboard|overview)\/?$/.test(url.pathname)))return;
+  if(!canSwitch||overviewUrl||!(ctx.bank==='Citi US'?/^\/US\/ag\/dashboard\/summary\/?$/.test(url.pathname):ctx.bank==='BOA'?onBoaOverview(url.href):ctx.bank==='HSBC HK'?/^(?:\/[a-z]{2}-[a-z]{2})?\/online\/dashboard\/?$/.test(url.pathname):ctx.bank==='Chase'?/^#\/dashboard\/overview(?:[/?]|$)/.test(url.hash):/^\/(?:dashboard|overview)\/?$/.test(url.pathname)))return;
   overviewUrl=tabUrl;const found=await navigate(['list',null]);
   // BOA's overview has no billing fields, so even a single card must open its detail page.
   switchTails=(found[0]?.result||[]).filter(t=>ctx.cards.some(c=>c.tail===t&&(['BOA','Citi US'].includes(ctx.bank)||ctx.bank==='Amex US'&&/^\/overview\/?$/.test(url.pathname)||!currentIds.includes(c.id))));if(ctx.bank==='Chase')chaseAllTails=[...switchTails];};
@@ -122,7 +124,7 @@ export async function enrichBank(ctx,io){
  if(ctx.bank==='HSBC HK'){const first=ctx.cards.find(c=>c.bank==='HSBC HK');if(first)await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:hsbcCards,args:['select',first.tail,ctx.cards]}).catch(()=>{});}
  try{
   if(ctx.bank==='Citi US'){const initial=await chrome.tabs.get(ctx.tabId);if(!/^\/US\/ag\/dashboard\/summary\/?$/.test(new URL(initial.url).pathname)){await check();await io.navigate('https://online.citi.com/US/ag/dashboard/summary');}}
-  if(ctx.bank==='BOA'){const initial=await chrome.tabs.get(ctx.tabId);if(!/^\/accounts-home\/?$/.test(new URL(initial.url).pathname)){await check();await io.navigate('https://secure.bankofamerica.com/accounts-home/');}}
+  if(ctx.bank==='BOA'){const initial=await chrome.tabs.get(ctx.tabId);if(boaHome&&!onBoaOverview(initial.url)){await check();await io.navigate(boaHome);}}
   if(ctx.bank==='Chase'){const initial=await chrome.tabs.get(ctx.tabId);if(!/^#\/dashboard\/overview(?:[/?]|$)/.test(new URL(initial.url).hash)){await check();await io.navigate(PROVIDERS.Chase.url);}}
   if(ctx.bank==='Amex HK'){const entry=await chrome.tabs.get(ctx.tabId);if(!/^\/(?:dashboard|overview)\/?$/.test(new URL(entry.url).pathname)){const home=await chrome.scripting.executeScript({target:{tabId:ctx.tabId},func:amexAccountHome});const href=home[0]?.result;if(typeof href==='string'&&guidedPage(ctx.bank,href)){await check();await io.navigate(href);}}}
   for(let n=0;n<40;n++){
