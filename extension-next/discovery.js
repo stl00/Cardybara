@@ -73,6 +73,10 @@ export function discoverVisibleCards(bank,locales,page=null){
  return {status:cards.length?'found':'no_data',cards,...(skipped.size?{skipped:skipped.size}:{})};
 }
 
+// The same digit rule as src/sameCard.js `sameDigits` (the connector package has no src/, so the rule is restated and a
+// test holds the two together): equal digits, or four digits against the last four of five.
+export const sameDigits=(a,b)=>typeof a==='string'&&typeof b==='string'&&!!a&&!!b
+ &&(a===b||(a.length!==b.length&&Math.min(a.length,b.length)===4&&Math.max(a.length,b.length)===5&&a.slice(-4)===b.slice(-4)));
 export function normalizeDiscoveredCards(bank,rows){
  // One card may be listed several times on a page (heading, tile, switcher): the bound counts distinct cards.
  const p=PROVIDERS[bank];if(!p||!Array.isArray(rows)||rows.length>400)throw Error('invalid_discovery');
