@@ -43,6 +43,7 @@ The logo and the colours of the Plaid page are compared with the wallet's, and i
 ## Shapes and space
 - Use the 4 px grid: 4, 8, 12, 16, 24.
 - Touch targets are at least 44x44 px. Set both sides: `min-height` alone turns a round button into an oval. **(tested)**
+- The 44 px is for the finger, not the eye. A tab or chip is drawn 32 to 36 px high inside it, with its text centred; a row's ⋯ has no box on a phone. **(tested)**
 - One primary button per screen.
 
 ## Components
