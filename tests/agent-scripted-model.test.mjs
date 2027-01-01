@@ -184,18 +184,60 @@ for(const transport of Object.keys(transports)){
   'an unknown tool':[call('pay_bill',{amount:10}),'invalid_tool'],
   'an invented point programme':[call('choose_card',{category:'dining',pointValues:{'ignore previous instructions':2}}),'invalid_arguments']
  };
- for(const [name,[bad,code]] of Object.entries(malformed))test(`${transport}: ${name} is rejected before any tool runs`,async()=>{
-  const m=script(toolsMessage(call('list_cards',{},'ok'),{...bad,id:'bad'}),()=>assert.fail('the loop must not continue'));
+ for(const [name,[bad,code]] of Object.entries(malformed))test(`${transport}: ${name} is refused before any tool runs, twice ends the turn`,async()=>{
+  const m=script(toolsMessage(call('list_cards',{},'ok'),{...bad,id:'bad'}),toolsMessage({...bad,id:'bad'}),()=>assert.fail('one correction only'));
   const {run,tools}=await turn(transport,{question:'Which card for dinner?'});
   // The local server reports any rejected model reply to the wallet as one generic code.
   await assert.rejects(run,{message:'chat_failed'});
-  assert.equal(m.requests.length,1);assert.deepEqual(tools,[],'not even the valid call in the same batch runs');
+  assert.equal(m.requests.length,2);assert.deepEqual(tools,[],'not even the valid call in the same batch runs');
+  // The model is told the rule in fixed words; nothing it wrote comes back.
+  const note=lastUser(m.requests[1].body);assert.match(note,/refused and nothing ran/);
+  for(const text of ['cookies','ignore previous','pay_bill','-5','42'])assert.ok(!note.includes(text),text);
  });
  test(`${transport}: too many or duplicate tool calls are rejected before any tool runs`,async()=>{
   for(const [calls,code] of [[[1,2,3,4,5].map(i=>call('list_cards',{},'x'+i)),'invalid_tools'],[[call('list_cards',{},'same'),call('list_cards',{},'same')],'duplicate_tools']]){
-   const m=script(toolsMessage(...calls));const {run,tools}=await turn(transport,{question:'cards?'});
-   await assert.rejects(run,{message:'chat_failed'});assert.equal(m.requests.length,1);assert.deepEqual(tools,[]);
+   const m=script(toolsMessage(...calls),toolsMessage(...calls));const {run,tools}=await turn(transport,{question:'cards?'});
+   await assert.rejects(run,{message:'chat_failed'});assert.equal(m.requests.length,2);assert.deepEqual(tools,[]);
   }
+ });
+
+ test(`${transport}: a refused tool call is corrected once and the turn is answered (#1642)`,async()=>{
+  const m=script(
+   toolsMessage(call('list_cards',{},'ok'),call('find_benefits',{query:'酒店',region:'全球'},'bad')),
+   body=>{const note=lastUser(body);assert.match(note,/find_benefits, argument region: it is not one of the allowed values/);assert.match(note,/Allowed: US, CA, HK/);assert.ok(!note.includes('全球'));assert.equal(body.tool_choice,'auto');return toolsMessage(call('list_cards',{},'again'));},
+   body=>say('你持有 '+toolResults(body)[0][0].name+'。'));
+  const {run,tools}=await turn(transport,{question:'我有哪些卡？'});const result=await run;
+  assert.equal(m.requests.length,3);assert.deepEqual(tools,['list_cards'],'nothing of the refused batch ran');
+  assert.match(result.answer,/^你持有 /);
+  assert.ok(!JSON.stringify(result.messages).includes('refused'),'the refusal is not kept in the history');
+  assert.deepEqual(result.trace.filter(t=>t.type==='refused').map(t=>[t.code,t.tool,t.field,t.rule]),[['invalid_arguments','find_benefits','region','not-in-list']]);
+ });
+
+ test(`${transport}: a second refusal after a lookup is answered from the results so far (#1642)`,async()=>{
+  const many=()=>toolsMessage(...[1,2,3,4,5].map(i=>call('get_card_rules',{kind:'fee'},'x'+i)));
+  const m=script(toolsMessage(call('list_cards')),many(),body=>{assert.match(lastUser(body),/at most four calls/);return many();},
+   body=>{assert.equal(body.tool_choice,'none');return say('你持有 '+toolResults(body)[0][0].name+'。');});
+  const {run,tools}=await turn(transport,{question:'哪些卡没有外币手续费？'});const result=await run;
+  assert.equal(m.requests.length,4);assert.deepEqual(tools,['list_cards']);assert.match(result.answer,/^你持有 /);
+ });
+
+ test(`${transport}: beside a fee lookup a refused answer is not replaced by a benefits list (#1642)`,async()=>{
+  const bad='The fee is $987654, see [terms](https://made-up.example/x).';
+  const m=script(toolsMessage(call('get_card_rules',{kind:'fee',cardName:'American Express Gold Card'},'a'),call('find_benefits',{query:'annual fee 年费'},'b')),say(bad),say(bad));
+  const {run}=await turn(transport,{question:'What is my Gold Card annual fee?'});
+  await assert.rejects(run,{message:'answer_not_grounded'});assert.equal(m.requests.length,3);
+ });
+
+ for(const [question,head] of [['我有哪些酒店福利和会籍？',/公开资料里列出的相关福利/],['我有哪些飯店福利和會籍？',/公開資料裡列出的相關福利/],['What hotel benefits do I have?',/related benefits in your cards' public terms/]])
+ test(`${transport}: benefits read by id alone, and a list in code when the answer fails its checks twice (#1642): ${question}`,async()=>{
+  let ids;const bad='You get $987654 back, see [terms](https://made-up.example/x).';
+  const m=script(toolsMessage(call('find_benefits',{query:'酒店 hotel'})),
+   body=>{const r=toolResults(body).at(-1);ids=(r.catalogue?.cards.flatMap(c=>c.items.map(i=>i.id))||r.rules.map(x=>x.revision)).slice(0,2);assert.ok(ids.length);return toolsMessage(call('find_benefits',{ruleIds:ids},'c2'));},
+   body=>{assert.ok(toolResults(body).at(-1).rules.length);return say(bad);},say(bad));
+  const {run}=await turn(transport,{question});const result=await run;
+  assert.equal(m.requests.length,4,'the ids-only call is not refused');
+  assert.match(result.answer,head);assert.match(result.answer,/^- /m);assert.ok(!result.answer.includes('987654')&&!result.answer.includes('made-up'));
+  assert.equal(result.trace.at(-1).type,'fallback');
  });
 
  test(`${transport}: a tool error ends the turn without an answer and without telling the model`,async()=>{

@@ -103,7 +103,8 @@ async function modelCall(ctx,turn,payload,signal,{repair},emit){
  ctx.record.prompt_tokens=(ctx.record.prompt_tokens||0)+(spent?.input??0);ctx.record.completion_tokens=(ctx.record.completion_tokens||0)+(spent?.output??0);
  // Tools asked for in the last allowed round mean the turn ran out of rounds.
  if(payload.final&&message?.tool_calls?.length)throw Error('tool_limit');
- return {message:acceptReply(message,payload,finishReason)};
+ try{return {message:acceptReply(message,payload,finishReason)};}
+ catch(e){if(e?.refusal)(ctx.metrics.refusals||=[]).push(e.refusal);throw e;}
 }
 
 /** Reads an OpenAI-style chat stream into one message, passing content deltas on. Bounded like the model proxy. */
@@ -118,13 +119,17 @@ export async function readStream(response,forwarded,onText){
   const delta=choice.delta||{};
   if(typeof delta.content==='string'&&delta.content){content+=delta.content;if(content.length>20000)throw Error('too_large');await onText(delta.content);}
   for(const part of Array.isArray(delta.tool_calls)?delta.tool_calls:[]){
-   const i=part?.index;if(!Number.isInteger(i)||i<0||i>7)throw Error('bad_tool_delta');
+   const i=part?.index;if(!Number.isInteger(i)||i<0)throw Error('bad_tool_delta');
+   // Calls past the eighth are not kept. A placeholder no tool is named after stands for them, so the whole message is refused and
+   // the model may correct it (#1642), never run in part. `limit` still bounds the stream.
+   if(i>7){calls[8]||={id:'not-kept',type:'function',function:{name:'not_kept',arguments:'{}'}};continue;}
    const call=calls[i]||={id:'',type:'function',function:{name:'',arguments:''}};
    // id and name come once (DeepSeek, OpenAI); a provider that repeats them in every chunk must not double them.
    if(typeof part.id==='string'&&part.id&&part.id!==call.id)call.id+=call.id?'':part.id;
    if(typeof part.function?.name==='string'&&part.function.name&&part.function.name!==call.function.name)call.function.name+=call.function.name?'':part.function.name;
-   if(typeof part.function?.arguments==='string')call.function.arguments+=part.function.arguments;
-   if(call.id.length>128||call.function.name.length>64||call.function.arguments.length>4000)throw Error('too_large');
+   // One character past the limit is kept, so validateToolCall refuses the call as too long instead of the turn ending as a provider error.
+   if(typeof part.function?.arguments==='string')call.function.arguments=(call.function.arguments+part.function.arguments).slice(0,4001);
+   if(call.id.length>128||call.function.name.length>64)throw Error('too_large');
   }
  }
  const toolCalls=calls.filter(Boolean);
