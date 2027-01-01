@@ -154,9 +154,9 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
       // Takes the static server away for good (a phone with no network): only the service worker's cache can answer after this.
       stopServer: async () => { if (!server) throw Error('stopServer needs the built-in static server'); await new Promise(r => server.close(r)); server.closeAllConnections?.(); },
       goto: async path => { await page('Page.navigate', {url: origin + (extension && path.startsWith('/#') ? '/index.html' + path.slice(1) : path)}); await ctl.until(`!!document.querySelector('#root > *')`); },
-      // Polls a page expression until it is truthy.
+      // Polls a page expression until it is truthy. A promise is awaited: `!!(promise)` is true before it has an answer.
       until: async (expr, what = expr, ms = 8000) => {
-        if (await poll(() => evaluate(`!!(${expr})`), ms)) return;
+        if (await poll(() => evaluate(`(async()=>!!(await (${expr})))()`), ms)) return;
         const state = await evaluate(`(()=>{const v=e=>e&&getComputedStyle(e).display!=='none';return JSON.stringify({modals:[...document.querySelectorAll('.ant-modal-wrap,.ant-drawer')].filter(v).map(e=>e.className.replace(/css-\\S+/g,'').trim().slice(0,80)),errors:[...document.querySelectorAll('.ant-form-item-explain-error,.ant-alert-error')].map(e=>e.innerText.slice(0,80)),focus:document.activeElement?.className?.toString().slice(0,60),hash:location.hash,taps:(window.__taps||[]).slice(-6),now:Math.round(performance.now())})})()`).catch(e => 'unreadable: ' + e.message);
         if (process.env.CARDYBARA_FAIL_SHOTS) await ctl.shot(join(process.env.CARDYBARA_FAIL_SHOTS, `fail-${Date.now()}.png`)).catch(() => {});
         throw Error('timed out waiting for ' + what + ' ' + state);

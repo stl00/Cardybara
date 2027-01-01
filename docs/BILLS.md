@@ -18,4 +18,6 @@ If the plug-in holds no bill, Plaid's is used, unless the page gave a later stat
 
 A bill without a due date is never shown as nothing due: the card says 还款日未知, and the overview lists it as one to check. It has no reminder, because there is no day to count to.
 
-Tests: `tests/bill-source.test.mjs`.
+One case counts as completely read without a due date (#1633): the plug-in opened the card's own page, nothing is billed there (a statement of zero, or a balance of zero with no statement printed), no positive minimum is shown, and every missing field is `not_on_page`. The rule is `notPrinted` in `extension-next/completeness.js`. The wallet then says 银行没有显示还款日. It still never says that no payment is due, because the bank did not say so.
+
+Tests: `tests/bill-source.test.mjs`, `tests/nothing-billed.test.mjs`.

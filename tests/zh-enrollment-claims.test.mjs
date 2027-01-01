@@ -74,7 +74,7 @@ test('an answer that claims enrolment the evidence does not support is still rej
  // With an agent in the clause the wording stays strict, even with a requirement word.
  assert.ok(actionClaimIssues('我已經幫你登記，唔需要再做').length>0);
  const d=byId('same-marriott-hk-hant');
- await assert.rejects(()=>replay(d,{finalRequest:scripted(d,'你嘅 Marriott Gold 會籍已經登記好。')}),/answer_not_grounded/);
+ await refusedToList(d,'你嘅 Marriott Gold 會籍已經登記好。','unverified_enrollment','已經登記好');
 });
 
 test('#714: Cantonese "登記完成先生效" (only after enrolling) is a condition, not a claim; a done claim still counts',()=>{
@@ -111,11 +111,16 @@ test('#1335: the denial covers only its own words: a claim beside, before or aft
  ])assert.ok(actionClaimIssues(bad).some(i=>i.code==='unverified_enrollment'),bad);
 });
 
+// #1642: a benefits answer refused twice ends as a list written by code: the refused words never reach the user.
+const refusedToList=async(d,answer,code,claim)=>{
+ const {finalResult:r}=await replay(d,{finalRequest:scripted(d,answer)}),last=r.trace.at(-1);
+ assert.equal(last.type,'fallback');assert.ok(last.codes.includes(code),last.codes.join());assert.ok(!r.answer.includes(claim),r.answer);assert.match(r.answer,/^- /m);
+};
 test('#1335: the failing dialogues pass the full loop with the caveat, and fail with a claim next to it',async()=>{
  for(const id of ['ord-sr-lounge-3-hant','same-marriott-hk-hant','ord-hkplat-4-hant']){
   const d=byId(id);
   const {finalResult}=await replay(d,{finalRequest:scripted(d,'要先登記，以官方條款為準。公開條款唔代表你個人已經登記咗。')});
   assert.ok(!finalResult.trace.some(t=>t.type==='repair'),id+': grounded on the first answer');
-  await assert.rejects(()=>replay(d,{finalRequest:scripted(d,'公開條款唔代表一切，你個人已經登記咗。')}),/answer_not_grounded/,id);
+  await refusedToList(d,'公開條款唔代表一切，你個人已經登記咗。','unverified_enrollment','已經登記咗');
  }
 });

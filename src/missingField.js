@@ -8,6 +8,8 @@ import {fieldReason} from './fieldReason.js';
 export function missingText(reason,{typeable=true}={}){
  if(reason==='not_automatic')return typeable?t('不支持自动读取 · 可手动填写'):t('不支持自动读取');
  if(reason==='not_read_yet')return t('尚未读取');
+ // Only with a run that opened the card's page and saw no wording for the field (completeness.js notPrinted).
+ if(reason==='not_printed')return t('银行没有显示这一项');
  if(reason==='not_found')return t('上次读取没有找到这一项');
  return null;
 }

@@ -8,7 +8,7 @@ import {countsText} from '../../src/walletCheckReport.js';
 
 /** Blob and double positions, in order. Analytics Engine addresses them as blob1.. and double1..; the names are for the docs. */
 // `client_channel` and `client_build` (#881) are appended, so every older point, query and alert reads the same positions.
-export const BLOBS=['route','version_id','prompt_hash','snapshot_id','model','error','tool_counts','client_channel','client_build'];
+export const BLOBS=['route','version_id','prompt_hash','snapshot_id','model','error','tool_counts','client_channel','client_build','tool_refusals'];
 export const DOUBLES=['status','model_calls','rounds_replayed','wallet_calls','prompt_tokens','completion_tokens','duration_ms','repaired','fallback','model_answered','tool_request','answered','public_tool_calls','wallet_results'];
 
 const flag=v=>v?1:0;
@@ -16,6 +16,9 @@ const count=v=>Number.isFinite(v)&&v>=0?Math.round(v):0;
 const text=v=>typeof v==='string'?v.slice(0,96):'';
 /** "find_benefits:2,get_card_rules:1": tool names (never arguments or results) with how many times each ran. */
 const toolCounts=counts=>Object.entries(counts||{}).filter(([k,n])=>/^[a-z_]{1,48}$/.test(k)&&n>0).sort(([a],[b])=>a<b?-1:1).map(([k,n])=>k+':'+n).join(',');
+
+/** "find_benefits.query:missing" per refused tool request (#1642): tool, argument and rule, all fixed names from the tool definitions. */
+const refusalNames=list=>(Array.isArray(list)?list:[]).slice(0,2).map(r=>(r.tool||'any')+(r.field?'.'+r.field:'')+':'+r.rule).filter(x=>/^[A-Za-z_]+(?:\.[A-Za-z]+)?:[A-Za-z-]+$/.test(x)).join(',');
 
 /** The fixed words `client_channel` may hold: never the origin itself, an extension id or anything else. */
 export const CLIENT_CHANNELS=['extension','web','other'];
@@ -112,7 +115,7 @@ export function metricsPoint(ctx,durationMs){
  const answered=r.route==='agent'?!!r.answered:r.status===200&&!r.error;
  return {
   indexes:[r.route],
-  blobs:[r.route,text(ctx.env?.CF_VERSION_METADATA?.id),text(m.promptHash),text(m.snapshotId),text(m.model),text(r.error),toolCounts(m.tools),clientChannel(ctx),clientBuild(ctx)],
+  blobs:[r.route,text(ctx.env?.CF_VERSION_METADATA?.id),text(m.promptHash),text(m.snapshotId),text(m.model),text(r.error),toolCounts(m.tools),clientChannel(ctx),clientBuild(ctx),refusalNames(m.refusals)],
   doubles:[count(r.status),count(r.model_calls),count(r.rounds_replayed),count(r.wallet_calls),count(r.prompt_tokens),count(r.completion_tokens),count(durationMs),
    flag(m.repaired),flag(m.fallback),flag(answered&&!m.fallback),flag(m.toolRequest),flag(answered),count(m.publicToolCalls),count(r.wallet_results)],
  };

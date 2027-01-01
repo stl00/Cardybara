@@ -159,7 +159,7 @@ test('a scripted whole trip that pays the hotel with points runs in one round wi
  // The same round through the old route needs five calls, which the cap refuses (the hosted path reports it as a failed turn).
 
  const five=[call('plan_flight',{airline:'Delta'},'a'),call('plan_stay',{programme:'Marriott',nights:5},'b'),call('query_credits',{use:'hotel'},'c'),call('find_protections',{},'d'),call('find_benefits',{query:'trip delay'},'e')];
- await assert.rejects(runAgentTurn({history:[],question,context,request:async()=>({message:{role:'assistant',content:'',tool_calls:five}})}),AGENT_TARGET==='cloud'?/model_failed|tool_limit/:/tool_limit/);
+ await assert.rejects(runAgentTurn({history:[],question,context,request:async()=>({message:{role:'assistant',content:'',tool_calls:five}})}),AGENT_TARGET==='cloud'?/assistant_failed|tool_limit/:/tool_limit/);
 });
 
 // #872: a stated cash fare and nightly rate go to each leg of plan_trip unchanged, so each half compares cash exactly as

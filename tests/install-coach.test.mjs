@@ -71,6 +71,8 @@ for (const [name, lang] of [['safari27', 'en-US'], ['safari26', 'zh-CN'], ['safa
       for (const sel of ['.install-coach-steps', '.install-coach-skip', '.install-coach-language', '.install-coach h2']) assert.ok(apart(arrow, await box(c, sel)), `${sel} is clear of the arrow`);
       assert.ok((await box(c, '.install-coach-skip')).b <= 600, 'Skip is on the first screen');
       if (process.env.CARDYBARA_SHOTS) await c.shot(join(process.env.CARDYBARA_SHOTS, `coach-${name}.png`));
+      // Focus moves in afterOpenChange, after the modal has opened, so wait for it rather than racing it under load.
+      await c.until(`document.activeElement.tagName==='H2'&&!!document.activeElement.closest('.install-coach')`, 'focus in the dialog');
       assert.equal(await c.evaluate(`document.activeElement.tagName+(document.activeElement.closest('.install-coach')?' in':' out')`), 'H2 in', 'focus moved into the dialog');
       assert.ok(await c.evaluate(`document.querySelector('.install-coach').closest('[role=dialog][aria-label]')?.getAttribute('aria-label')`), 'the dialog has a name');
       // The smallest iPhone in Safari: the arrow stays, and still covers nothing.
