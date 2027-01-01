@@ -222,3 +222,37 @@ test('the first-launch guide does not claim the wallet is never synced',()=>{
  for(const [lang,map] of Object.entries(dict))for(const [k,v] of Object.entries(map))assert.doesNotMatch(k+' '+v,bad,`${lang}: ${k}`);
  for(const lang of ['en-US','zh-TW'])assert.ok(dict[lang]['钱包数据默认只保存在你输入它的那个浏览器里，不上传。只有你登录账号并开启同步后，才会存一份到服务器；银行密码、Cookie 和验证码永远不会上传。'],`${lang} has the corrected paragraph`);
 });
+
+// A wallet card with four digits against a bank page that shows five (#1619). All values are synthetic.
+async function firstRead(walletTails,found){
+ const e=engine();await e.start({type:'refresh',requestId:crypto.randomUUID(),banks:['Chase'],cards:walletTails.map((t,i)=>held('wallet-'+i,'Chase',t))},1);
+ const job=await e.claim(),gen=(await e.load()).run.generation;let state=await e.bind({generation:gen,attemptId:job.attemptId},2,true);
+ const j=state.run.jobs[0],ctx={generation:gen,attemptId:j.attemptId,navigation:j.navigation,tabId:2};
+ await e.loading(ctx);state=await e.capture(ctx);const c2={...ctx,navigation:state.run.jobs[0].navigation};
+ state=await e.discover(c2,found.map(tail=>({tail,name:'Synthetic '+tail})));
+ return {e,state,ctx:c2,cards:state.run.jobs[0].cards.map(c=>c.tail),discovered:state.discoveredCards.map(c=>c.tail)};
+}
+test('discovery: four digits against five replace the job card, and the first read ends updated',async()=>{
+ const r=await firstRead(['9001'],['39001']);
+ assert.deepEqual(r.cards,['39001']);assert.deepEqual(r.discovered,['39001']);assert.equal(r.state.run.jobs[0].cards[0].id,'discovered-chase-39001');
+ const patch={id:'discovered-chase-39001',fields:{balance:12.5},capturedAt:new Date().toISOString(),locale:PROVIDERS.Chase.locales[0]};
+ const done=await r.e.finish(r.ctx,{status:'updated',patches:[patch]});
+ assert.equal(done.run.jobs[0].status,'updated');assert.equal(done.run.jobs[0].received,1);assert.equal(done.records.Chase['discovered-chase-39001'].balance.value,12.5);
+});
+test('discovery: equal digits (4/4 and 5/5) keep the job card and discover nothing new',async()=>{
+ for(const tail of ['9001','39001']){const r=await firstRead([tail],[tail]);assert.deepEqual(r.cards,[tail]);assert.deepEqual(r.discovered,[]);assert.equal(r.state.run.jobs[0].cards[0].id,'wallet-0');}
+});
+test('discovery: five digits against a different five, or a different four, stay two cards',async()=>{
+ assert.deepEqual((await firstRead(['39001'],['49001'])).cards,['39001','49001']);
+ assert.deepEqual((await firstRead(['9001'],['39002'])).cards,['9001','39002']);
+});
+test('discovery: two found cards sharing the last four stay separate and the four-digit card is left as it is',async()=>{
+ const r=await firstRead(['9001'],['39001','49001']);
+ assert.deepEqual(r.cards,['9001','39001','49001']);assert.deepEqual(r.discovered,['39001','49001']);assert.equal(r.state.run.jobs[0].cards[0].id,'wallet-0');
+ const both=await firstRead(['9001'],['9001','39001']);assert.deepEqual(both.cards,['9001','39001'],'an exact match also counts as a found card that fits');
+});
+test('discovery: the connector restates the digit rule of src/sameCard.js, and the two agree',async()=>{
+ const {sameDigits:mine}=await import('../extension-next/discovery.js'),{sameDigits:wallet}=await import('../src/sameCard.js');
+ const tails=['9001','39001','49001','9002','39002','12345','',undefined,'123'];
+ for(const a of tails)for(const b of tails)assert.equal(mine(a,b),wallet(a,b),`${a} vs ${b}`);
+});
