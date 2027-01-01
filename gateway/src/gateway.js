@@ -26,6 +26,7 @@ import * as passkeys from './passkeys.js';
 import * as plaid from './plaid.js';
 import {linkPage} from './plaidPage.js';
 import * as oauth from './oauth.js';
+import * as mcp from './mcp.js';
 import {versionInfo} from './release.js';
 import {readRecipes} from './recipes.js';
 import {HEALTH_PATH,MAX_HEALTH_BYTES,healthProblems} from '../../extension-next/health-core.js';
@@ -54,7 +55,7 @@ export const ROUTES={chat:'/v1/chat/completions',agent:'/v1/chat',invite:'/v1/in
  // OAuth for an outside agent (oauth.js, #1397): metadata, registration, the consent page and its answer, tokens; the user's
  // list of connected agents. All answer 404 unless AGENT_OAUTH=1; the user's list and revoke work either way.
  oauthServer:'/.well-known/oauth-authorization-server',oauthResource:'/.well-known/oauth-protected-resource',oauthResourceMcp:'/.well-known/oauth-protected-resource'+oauth.MCP_PATH,
- oauthRegister:'/v2/oauth/register',oauthAuthorize:'/v2/oauth/authorize',oauthToken:'/v2/oauth/token',oauthRevoke:'/v2/oauth/revoke',agentGrant:'/v2/agent/grant',
+ oauthRegister:'/v2/oauth/register',oauthAuthorize:'/v2/oauth/authorize',oauthToken:'/v2/oauth/token',oauthRevoke:'/v2/oauth/revoke',agentGrant:'/v2/agent/grant',mcp:oauth.MCP_PATH,
  agents:'/v2/account/agents',agentRevoke:'/v2/account/agents/revoke',
  plaidCards:'/v2/plaid/cards',plaidTransactions:'/v2/plaid/transactions',plaidRefresh:'/v2/plaid/refresh',plaidItem:'/v2/plaid/item',plaidWebhook:'/v2/plaid/webhook'};
 const FIELDS=['model','messages','tools','tool_choice','max_tokens','temperature','response_format'];
@@ -518,6 +519,13 @@ const revokeAgent=async({env,body:b,token,now,audit})=>{
 // OAuth routes (oauth.js). Public (the agent has no extension Origin), rate limited per client, 404 while AGENT_OAUTH is off.
 // Token answers follow RFC 6749: {error, error_description}; account refusals keep the gateway's {error:{code}}.
 const OAUTH_HEADERS={'Cache-Control':'no-store',Pragma:'no-cache','X-Content-Type-Options':'nosniff'};
+/** An AccountError as the gateway answers it. An agent route adds the challenge that names the resource metadata (RFC 9728). */
+function accountFault(ctx,e,agent){
+ ctx.record.error=e.message;
+ const retry=Number.isInteger(e.extra?.retryAfter)?{retryAfter:e.extra.retryAfter}:{};
+ const challenge=agent&&(e.message==='unauthorized'||e.message==='insufficient_scope')?{'WWW-Authenticate':`Bearer resource_metadata="${ctx.url.origin}${ROUTES.oauthResourceMcp}"`}:{};
+ return respond(ERRORS[e.message]||400,{error:{code:e.message,...retry}},{...OAUTH_HEADERS,...challenge,...(retry.retryAfter?{'Retry-After':String(retry.retryAfter)}:{})});
+}
 function oauthRoute(op,{body=null,sameOrigin=false,agent=false}={}){
  return async ctx=>{
   if(!oauth.oauthEnabled(ctx.env))throw new Refusal('not_found');
@@ -535,17 +543,35 @@ function oauthRoute(op,{body=null,sameOrigin=false,agent=false}={}){
    return respond(r.status,r.body,{...OAUTH_HEADERS});
   }catch(e){
    if(e instanceof oauth.OAuthError){ctx.record.error=e.message;return respond(e.status,{error:e.message,...(e.description?{error_description:e.description}:{})},{...OAUTH_HEADERS});}
-   if(e instanceof accounts.AccountError){
-    ctx.record.error=e.message;
-    const retry=Number.isInteger(e.extra?.retryAfter)?{retryAfter:e.extra.retryAfter}:{};
-    const challenge=agent&&(e.message==='unauthorized'||e.message==='insufficient_scope')?{'WWW-Authenticate':`Bearer resource_metadata="${ctx.url.origin}${ROUTES.oauthResourceMcp}"`}:{};
-    return respond(ERRORS[e.message]||400,{error:{code:e.message,...retry}},{...OAUTH_HEADERS,...challenge,...(retry.retryAfter?{'Retry-After':String(retry.retryAfter)}:{})});
-   }
+   if(e instanceof accounts.AccountError)return accountFault(ctx,e,agent);
    throw e;
   }finally{
    if(audit.userId)ctx.record.user=await accounts.logUserHash(ctx.env,audit.userId);
   }
  };
+}
+/**
+ * POST /v2/mcp (mcp.js, #1398): one MCP message over Streamable HTTP, answered as JSON. Public (an agent has no extension Origin;
+ * a request that sends an Origin header is a web page and is refused), behind AGENT_OAUTH like the rest of agent access.
+ * The body and the answer are never logged; the log line and the metrics point carry the route, the status and fixed words.
+ */
+async function mcpRoute(ctx){
+ if(!oauth.oauthEnabled(ctx.env))throw new Refusal('not_found');
+ if(!accounts.accountsConfigured(ctx.env))throw new Refusal('account_unavailable');
+ if(ctx.request.headers.has('Origin'))throw new Refusal('origin_forbidden');
+ if(!/^application\/json(\s*;|$)/i.test(ctx.request.headers.get('Content-Type')||''))throw new Refusal('unsupported_media_type');
+ let text;try{text=await readLimited(ctx.request,mcp.MAX_BODY_BYTES);}catch(e){throw new Refusal(e.message==='too_large'?'too_large':'bad_request');}
+ const audit={};
+ try{
+  const r=await mcp.mcpCall({env:ctx.env,text,token:oauth.agentBearer(ctx.request),now:ctx.now(),audit});
+  ctx.metrics.mcp=r.meta;
+  return respond(r.status,r.body,{...OAUTH_HEADERS});
+ }catch(e){
+  if(e instanceof accounts.AccountError)return accountFault(ctx,e,true);
+  throw e;
+ }finally{
+  if(audit.userId)ctx.record.user=await accounts.logUserHash(ctx.env,audit.userId);
+ }
 }
 /** The two metadata documents (RFC 8414, RFC 9728): public, no storage. */
 const oauthDoc=make=>async ctx=>{
@@ -649,6 +675,8 @@ export const ROUTE_TABLE=[
  {path:ROUTES.oauthAuthorize,name:'oauth_authorize',method:'POST',public:true,limited:true,handler:oauthRoute(oauth.authorize,{body:'json',sameOrigin:true})},
  {path:ROUTES.oauthToken,name:'oauth_token',method:'POST',public:true,limited:true,handler:oauthRoute(oauth.token,{body:'form'})},
  {path:ROUTES.oauthRevoke,name:'oauth_revoke',method:'POST',public:true,limited:true,handler:oauthRoute(oauth.revoke,{body:'form'})},
+ // The MCP route (mcp.js, #1398). Any other method is 405 (no event stream).
+ {path:ROUTES.mcp,name:'mcp',method:'POST',public:true,limited:true,anyMethod:true,handler:mcpRoute},
  {path:ROUTES.agentGrant,name:'agent_grant',method:'GET',public:true,limited:true,handler:oauthRoute(oauth.grantInfo,{agent:true})},
  // Plaid (plaid.js). Signed in, from the extension:
  {path:ROUTES.plaidLink,name:'plaid_link_start',method:'POST',handler:accountRoute(plaidOp(plaid.startLink),{plaid:true})},
