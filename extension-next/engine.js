@@ -1,6 +1,6 @@
 import {mergeRecords} from './agent-core.js';
 import {request,validateRead,runActive,guideOpen} from './protocol.js';
-import {normalizeDiscoveredCards} from './discovery.js';
+import {normalizeDiscoveredCards,sameDigits} from './discovery.js';
 import {bankRead} from './completeness.js';
 // All mutations are serialized, persisted before acknowledgement, and generation scoped.
 // Worker restart ends unfinished runs explicitly; it never silently repeats bank actions.
@@ -47,7 +47,11 @@ export class Engine{
    if(j.cards.some(old=>old.tail===c.tail)||j.excludedTails?.includes(c.tail)||s.dismissedCards?.some(d=>d.bank===c.bank&&d.tail===c.tail))continue;
    const old=s.discoveredCards.find(old=>old.bank===c.bank&&old.tail===c.tail);
    const card=old||c;if(s.discoveredCards.length>=40&&!old)throw Error('discovery_limit');
-   if(!old)s.discoveredCards.push(card);j.cards.push(card);
+   if(!old)s.discoveredCards.push(card);
+   // Four digits from the wallet against five on the page: when this found card fits exactly one job card and no other
+   // found card fits it, they are one card, so the found card takes the job card's place (digit lengths only, #1619).
+   const fits=j.cards.filter(h=>sameDigits(h.tail,c.tail)),at=fits.length===1?j.cards.indexOf(fits[0]):-1;
+   if(at>=0&&!cards.some(o=>o!==c&&sameDigits(fits[0].tail,o.tail)))j.cards[at]=card;else j.cards.push(card);
   }
  });}
  checkpointRead(ctx,raw){return this.mutate(ctx,(j,s)=>{const result=validateRead(raw,j,this.io.now());savePatches(s,j,result.patches);j.received=result.patches.length;});}
