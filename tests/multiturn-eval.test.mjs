@@ -205,6 +205,11 @@ test('"the card I asked about first" is the first recentCards entry even when it
  assert.match(SYSTEM+sent.messages[0].content,/"the card I asked about first" or "the one from the start" is the recentCards entry with the lowest firstTurn, even when it is onlyInDroppedTurns/);
 });
 
+// #1642: a benefits answer refused twice ends as a list written by code: the refused words never reach the user.
+const refusedToList=async(d,answer,code,claim)=>{
+ const {finalResult:r}=await replay(d,{finalRequest:scripted(d,answer)}),last=r.trace.at(-1);
+ assert.equal(last.type,'fallback');assert.ok(last.codes.includes(code),last.codes.join());assert.ok(!r.answer.includes(claim),r.answer);assert.match(r.answer,/^- /m);
+};
 test('a source link written straight before Chinese punctuation is the same grounded link (#357)',async()=>{
  assert.equal(separateLinks(`來源：${HK_PAGE}）`),`來源：${HK_PAGE} ）`);
  assert.equal(separateLinks(`[來源](${HK_PAGE})。`),`[來源](${HK_PAGE})。`,'a markdown link already ends at its bracket');
@@ -219,7 +224,7 @@ test('a source link written straight before Chinese punctuation is the same grou
  }
  // A link no tool returned is still not grounded, however it is punctuated.
  const d=byId('pron-hkplat-lounge-hant');
- await assert.rejects(()=>replay(d,{finalRequest:scripted(d,'來源：https://invented.example/hk）')}),/answer_not_grounded/);
+ await refusedToList(d,'來源：https://invented.example/hk）','unsupported_citation','invented.example');
  assert.equal(answerGrounding('來源：https://www.americanexpress.com/hk/en/credit-cards/platinum-card/evil）',[tool(d.expect.tool,d.expect.args)]).passed,false);
 });
 
@@ -230,7 +235,8 @@ test('an ordinal the user said in words may be echoed as a digit, and only that 
  assert.deepEqual(statedOrdinals('三百美元够吗'),[]);
  const d=byId('ord-hkplat-4-hant'),{finalResult}=await replay(d,{finalRequest:scripted(d,'第4項係 Radisson Premium 會籍：要先登記並關聯 Radisson 賬戶，以條款為準。')});
  assert.ok(!finalResult.trace.some(t=>t.type==='repair'));
- await assert.rejects(()=>replay(d,{finalRequest:scripted(d,'第5項係 Radisson Premium 會籍，要先登記。')}),/answer_not_grounded/,'a position the user did not say is not grounded');
+ // A position the user did not say is not grounded.
+ await refusedToList(d,'第5項係 Radisson Premium 會籍，要先登記。','unsupported_number','第5項');
 });
 
 // ---- follow-ups of find_protections, plan_flight and points_accounts (#482) ----

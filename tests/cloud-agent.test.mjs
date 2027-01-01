@@ -1,5 +1,7 @@
 // The hosted agent route `/v1/chat` (stl00/Cardybara#210) on in-memory bindings with a scripted streaming provider,
 // driven by the extension's own client (src/cloudChat.js). Synthetic wallet and synthetic keys only.
+import {readStream} from '../gateway/src/agent.js';
+import {acceptReply} from '../src/chatProtocol.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -253,4 +255,36 @@ test('metrics: a throwing or missing binding never changes a turn',async()=>{
  assert.ok(r.answer);
  const absent=await gateway([tools(call('list_cards')),say('ok')]);
  assert.ok((await runCloudTurn({question:'我有哪些卡？',context,post:absent.post})).answer);
+});
+
+test('a refused tool call is corrected inside the Worker: nothing of it reaches the client, and the metrics name the rule (#1642)',async()=>{
+ const secret='sentinel-region';
+ const {g,points}=await metered([tools(call('query_credits',{region:secret},'bad')),tools(call('query_credits',{use:'hotel'},'wal')),say('本期酒店 credit 都没有手动标记，不确定是否用过。'),say('本期酒店 credit 都没有手动标记，不确定是否用过。')]);
+ const r=await g.turn({question:'本期酒店 credit 用了吗？',context});await settle();
+ assert.ok(r.answer);assert.equal(g.agentRequests.length,2);
+ assert.ok(!JSON.stringify(g.agentRequests).includes(secret));assert.deepEqual(g.agentRequests[1].rounds.map(x=>x.message.tool_calls.map(c=>c.id)),[['wal']]);
+ const all=JSON.stringify(points);assert.ok(!all.includes(secret));
+ const first=points.find(p=>field(p,'tool_refusals'));assert.equal(field(first,'tool_refusals'),'query_credits.region:not-in-list');assert.equal(field(first,'error'),'');
+});
+
+test('a turn the assistant could not finish is not called an outage of the AI service (#1642)',async()=>{
+ const five=()=>tools(...[1,2,3,4,5].map(i=>call('list_cards',{},'x'+i)));
+ const {g,points}=await metered([five(),five()]);
+ await assert.rejects(()=>runCloudTurn({question:'我有哪些卡？',context,post:g.post}),/assistant_failed/);await settle();
+ assert.equal(field(points.at(-1),'error'),'invalid_tools');assert.equal(field(points.at(-1),'tool_refusals'),'any:too-many,any:too-many');
+ const down=await metered([{status:503}]);
+ await assert.rejects(()=>runCloudTurn({question:'我有哪些卡？',context,post:down.g.post}),/model_failed/);
+});
+
+test('nine or more calls, or arguments past the limit, are corrected too, not reported as a provider error (#1642)',async()=>{
+ const many=n=>tools(...Array.from({length:n},(_,i)=>call('get_card_rules',{kind:'fee'},'x'+i))),long=tools(call('find_benefits',{query:'y'.repeat(5000)}));
+ for(const [bad,name] of [[many(9),'any:too-many'],[many(12),'any:too-many'],[long,'find_benefits:malformed']]){
+  const {g,points}=await metered([bad,tools(call('list_cards')),payload=>say('你持有 '+toolResults(payload)[0][0].name+'。')]);
+  const r=await runCloudTurn({question:'我有哪些卡？',context,post:g.post});await settle();
+  assert.match(r.answer,/^你持有 /);assert.deepEqual(r.tools,['list_cards']);assert.equal(field(points.at(-1),'tool_refusals'),name);
+ }
+ // A provider that skips numbers: nothing of the message runs, rather than the first call alone.
+ const delta=(...calls)=>new Response('data: '+JSON.stringify({choices:[{delta:{tool_calls:calls.map(([index,name])=>({index,id:'c'+index,function:{name,arguments:'{}'}}))},finish_reason:'tool_calls'}]})+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}});
+ const {message}=await readStream(delta([0,'list_cards'],[9,'list_cards']),{max_tokens:1000},()=>{});
+ assert.throws(()=>acceptReply(message,{messages:[],final:false},'tool_calls'),e=>e.refusal?.rule==='unknown-tool');
 });
