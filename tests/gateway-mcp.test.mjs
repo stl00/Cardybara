@@ -4,7 +4,8 @@
 // gateway/src/local.mjs with the real migrations. Synthetic data only.
 //
 // The client below speaks the Streamable HTTP transport by hand (initialize, notifications/initialized, tools/list,
-// tools/call, ping). The official SDK is not a dependency of this repository; the PR says so.
+// tools/call, ping). The last tests of this file drive the same endpoint with the official SDK client
+// (@modelcontextprotocol/sdk, a devDependency: tests only, never bundled into the PWA or the gateway).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -18,6 +19,8 @@ import {toolRegistry,READ,PROPOSE} from '../src/toolRegistry.js';
 import {walletToolContext} from '../src/toolContext.js';
 import {runToolForAgent} from '../src/toolContract.js';
 import {evalToolCalls,extraArgs,extraToolCalls} from './helpers/eval-tool-calls.mjs';
+import {Client as SdkClient} from '@modelcontextprotocol/sdk/client/index.js';
+import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import {secrets,secretDocument} from './helpers/secret-wallet.mjs';
 
 const MIGRATION=['0001_accounts','0002_passkeys','0003_plaid','0004_plaid_created','0005_agent_oauth'].map(f=>readFileSync(new URL(`../gateway/migrations/${f}.sql`,import.meta.url),'utf8')).join('\n');
@@ -270,7 +273,7 @@ test('the parity test of the tool contract also passes through the endpoint', as
    if(current!==key){await sync(t,session,docs.get(key));current=key;}
    const extra=marketDefaults===undefined?{}:{marketDefaults};
    const local=runToolForAgent({name:k.tool,args:k.args},{...walletToolContext(docs.get(key),{day,language:'en-US'}),...extra},{scopes:[READ]});
-   const remote=text((await c.call(k.tool,k.args)).result);if(remote.error)console.log('DBG',k.id,remote.error);
+   const remote=text((await c.call(k.tool,k.args)).result);
    // marketDefaults is a test-only context switch the endpoint never gets; the eval cases that set it are compared without it.
    if(marketDefaults===undefined){assert.deepEqual(remote.data,local.data,k.id);assert.deepEqual(remote.evidence,local.evidence,k.id);}
    else assert.ok(remote.data!==undefined,k.id);
@@ -287,4 +290,86 @@ test('what the endpoint does not serve', async()=>{
  assert.equal((await c.call('propose_changes',{})).error.code,-32602);
  for(const m of ['resources/list','prompts/list','resources/read','completion/complete','logging/setLevel'])assert.equal((await c.rpc(m)).body.error.code,-32601,m);
  assert.ok(PROPOSE);
+});
+
+// The standard client: the official SDK over Streamable HTTP, with its fetch pointed at the in-process gateway.
+function sdkClient(t,token){
+ const transport=new StreamableHTTPClientTransport(new URL(ORIGIN+ROUTES.mcp),{
+  fetch:(url,init)=>t.g.handle(new Request(url,init)),
+  ...(token?{requestInit:{headers:{Authorization:'Bearer '+token}}}:{})});
+ return {client:new SdkClient({name:'sdk-synthetic-client',version:'1'}),transport};
+}
+
+test('the official MCP SDK client: connect, list, call every tool, and the errors', async()=>{
+ const t=await setup({vars:{MCP_GRANT_PER_MINUTE:'100000',MCP_USER_PER_MINUTE:'100000'}}),s=await account(t,A),{token}=await connect(t,A);
+ await sync(t,s,await docOf({cards:[card('Sapphire Reserve','1111'),card('American Express Gold Card','2222')]}));
+ const {client,transport}=sdkClient(t,token);
+ await client.connect(transport);
+ assert.ok(client.getServerVersion().name.length>0);
+ assert.deepEqual(client.getServerCapabilities().tools,{listChanged:false});
+ assert.match(client.getInstructions(),/read-only/);
+ await client.ping();
+ const {tools}=await client.listTools();
+ assert.deepEqual(tools.map(x=>x.name).sort(),toolRegistry.map(x=>x.name).sort());
+ assert.ok(tools.every(x=>x.annotations.readOnlyHint===true&&x.inputSchema.type==='object'));
+ // Every tool, with no argument: an answer or a structured invalid_arguments, never a protocol failure.
+ for(const x of tools){
+  const r=await client.callTool({name:x.name,arguments:{}});
+  assert.ok(r.isError===false||text(r).error==='invalid_arguments',x.name);
+  assert.equal(r.content[0].type,'text');
+  if(!r.isError)assert.ok(r.structuredContent.syncedAt&&r.structuredContent.evidence,x.name);
+ }
+ const cards=await client.callTool({name:'list_cards',arguments:{}});
+ assert.deepEqual(cards.structuredContent.data.map(x=>x.name).sort(),['American Express Gold Card','Sapphire Reserve']);
+ // A tool-level error is a result with isError, not a thrown error.
+ const bad=await client.callTool({name:'list_cards',arguments:{tail:true}});
+ assert.equal(bad.isError,true);assert.equal(text(bad).error,'invalid_arguments');
+ // A protocol-level error is thrown by the SDK with the JSON-RPC code.
+ await assert.rejects(client.callTool({name:'no_such_tool',arguments:{}}),e=>e.code===-32602);
+ await assert.rejects(client.listResources(),e=>e.code===-32601||/not support|resources/i.test(e.message));
+ await client.close();
+});
+
+test('the official MCP SDK client is refused without a valid token, and after a revoke', async()=>{
+ const t=await setup();await account(t,A);
+ const refused=e=>e.code===401||/401|unauthori[sz]ed/i.test(e.message);
+ const none=sdkClient(t);
+ await assert.rejects(none.client.connect(none.transport),refused);
+ const wrong=sdkClient(t,'cba_'+'A'.repeat(43));
+ await assert.rejects(wrong.client.connect(wrong.transport),refused);
+ const a=await connect(t,A),ok=sdkClient(t,a.token);
+ await ok.client.connect(ok.transport);await ok.client.ping();
+ await t.send('POST',ROUTES.oauthRevoke,{origin:null,form:{token:a.token,client_id:a.clientId}});
+ await assert.rejects(ok.client.ping(),refused);
+ await ok.client.close().catch(()=>{});
+});
+
+test('the official MCP SDK client signs itself in over OAuth: discovery, registration, consent, code for token, then a tool call', async()=>{
+ const t=await setup(),s=await account(t,A);
+ await sync(t,s,await docOf({cards:[card('Sapphire Reserve','1111')]}));
+ let info,tokens,verifier,code,authUrl;
+ // The consent page is a screen for a person; the test stands in for the person by posting the same answer the page posts.
+ const provider={
+  redirectUrl:REDIRECT,
+  clientMetadata:{client_name:'SDK Synthetic Agent',redirect_uris:[REDIRECT],grant_types:['authorization_code','refresh_token'],response_types:['code'],token_endpoint_auth_method:'none',scope:'wallet.read'},
+  clientInformation:()=>info,saveClientInformation:i=>{info=i;},tokens:()=>tokens,saveTokens:x=>{tokens=x;},
+  saveCodeVerifier:v=>{verifier=v;},codeVerifier:()=>verifier,
+  async redirectToAuthorization(url){
+   authUrl=url;const q=url.searchParams;
+   const a=await (await t.send('POST',ROUTES.oauthAuthorize,{origin:ORIGIN,body:{response_type:'code',client_id:q.get('client_id'),redirect_uri:q.get('redirect_uri'),code_challenge:q.get('code_challenge'),code_challenge_method:q.get('code_challenge_method'),state:q.get('state')||'',scope:'wallet.read',approve:true,granted:['wallet.read'],email:A,password:PASSWORD}})).json();
+   code=new URL(a.redirect).searchParams.get('code');
+  }};
+ const transport=new StreamableHTTPClientTransport(new URL(ORIGIN+ROUTES.mcp),{authProvider:provider,fetch:(url,init)=>t.g.handle(new Request(url,init))});
+ const client=new SdkClient({name:'sdk-oauth-client',version:'1'});
+ await assert.rejects(client.connect(transport),e=>e.name==='UnauthorizedError'||/unauthori[sz]ed/i.test(e.message),'the first try is sent to sign in');
+ assert.ok(authUrl&&code,'the client discovered the server, registered and asked for consent');
+ assert.equal(authUrl.searchParams.get('code_challenge_method'),'S256');
+ await transport.finishAuth(code);
+ assert.ok(tokens?.access_token,'the code was exchanged for a token');
+ const c2=new SdkClient({name:'sdk-oauth-client',version:'1'}),t2=new StreamableHTTPClientTransport(new URL(ORIGIN+ROUTES.mcp),{authProvider:provider,fetch:(url,init)=>t.g.handle(new Request(url,init))});
+ await c2.connect(t2);
+ const r=await c2.callTool({name:'list_cards',arguments:{}});
+ assert.deepEqual(r.structuredContent.data.map(x=>x.name),['Sapphire Reserve']);
+ assert.ok(!(await c2.listTools()).tools.some(x=>x.annotations.readOnlyHint===false));
+ await c2.close();
 });
