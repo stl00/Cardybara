@@ -333,7 +333,21 @@
     },
     "BOA": {
       "hosts": ["secure.bankofamerica.com", "www.bankofamerica.com"],
-      "entry": "https://secure.bankofamerica.com/myaccounts/brain/redirect.go"
+      "entry": "https://secure.bankofamerica.com/myaccounts/brain/redirect.go",
+      "steps": [
+        {"type": "pathAllowList", "name": "overviewRoute", "paths": ["/accounts-home"]},
+        {"type": "pathAllowList", "name": "detailsLink", "paths": ["/myaccounts/brain/redirect.go"]},
+        {"type": "pathAllowList", "name": "detailPages", "paths": ["/myaccounts/"]},
+        {"type": "selectorList", "name": "accounts", "selectors": {"group": "[id^=\"account-card-container-\"]", "groupHeading": "h3", "detailHeading": "span,h1,h2"}},
+        {"type": "labelSet", "name": "cardGroup", "labels": {"one": "Credit card", "many": "Credit cards"}},
+        {"type": "labelSet", "name": "cardLine", "labels": {"tailSeparator": "-"}},
+        {"type": "labelSet", "name": "detailsTarget", "labels": {"param": "target", "value": "acctDetails"}},
+        {"type": "labelSet", "name": "billingBlock", "labels": {"start": "Current balance", "end": "Make payment"}},
+        {"type": "labelSet", "name": "amounts", "labels": {"balance": "Current balance", "balanceOutstanding": "Outstanding balance", "balanceTotal": "Total balance", "balanceLeft": "Balance outstanding", "available": "Total credit available", "availableCredit": "Available credit", "availableAmount": "Available credit amount", "creditLimit": "Total credit line", "creditLimitShort": "Credit limit", "statement": "Statement balance", "statementRemaining": "Remaining statement balance", "statementLast": "Last statement balance", "statementAtClosing": "Statement closing balance", "minimum": "Total Min Payment Due", "minimumTotal": "Total minimum payment due", "minimumDue": "Minimum payment due", "minimumPayment": "Minimum payment", "minimumAmount": "Minimum amount due", "minimumShort": "Minimum due"}},
+        {"type": "labelSet", "name": "noPayment", "labels": {"isRequired": "No payment is required", "isDue": "No payment is due", "required": "No payment required", "due": "No payment due", "atThisTime": "Payment not required at this time", "dontHave": "You don't have a payment due right now", "dontHaveCurly": "You don’t have a payment due right now", "doNotHave": "You do not have a payment due right now"}},
+        {"type": "labelSet", "name": "dueLabels", "labels": {"paymentDate": "Payment due date", "date": "Due date", "next": "Next payment due"}},
+        {"type": "labelSet", "name": "billing", "labels": {"dueOn": "Your payment is due on"}}
+      ]
     },
     "HSBC HK": {
       "hosts": ["www.hsbc.com.hk", "www.ebanking.hsbc.com.hk", "www.security.online-banking.hsbc.com.hk"],

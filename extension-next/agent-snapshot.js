@@ -1,5 +1,5 @@
 // Injected isolated-world function. Reads rendered text only, never form values or network bodies.
-// `page` is PROVIDERS[bank].page, the recipe's page data (#1142, #1175, #1192): Chase's, Amex's and Citi's selectors and labels.
+// `page` is PROVIDERS[bank].page, the recipe's page data (#1142, #1175, #1192, #1311): Chase's, Amex's, Citi's and BOA's selectors and labels.
 export async function capturePage(bank,cards,contextIds=[],page=null){
  // Fail closed: without its page data an Amex or Chase page is not read.
  const amex=bank.startsWith('Amex ')?page?.selectors?.accounts:null,words=page?.labels,esc=t=>String(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -57,9 +57,12 @@ export async function capturePage(bank,cards,contextIds=[],page=null){
  const hintsOf=text=>self.CardyReader?.billHints?.(text)||[];
  let scPage=null;
  if(bank==='SC HK'&&/\/card_details\.htm$/.test(location.pathname)&&self.CardyReader?.scDetails){scPage=self.CardyReader.scDetails(cards);if(!scPage?.card)return {error:'card_not_identified'};matches=[scPage.card];selectedCardId=scPage.card.id;}
- // BOA account details: the page's own heading names the card, outside any link or button.
+ // BOA account details: the page's own heading names the card, outside any link or button. The pages, heading selector,
+ // separator and billing block bounds are the recipe's page data (#1311); without them no BOA page is read.
+ const boa=bank==='BOA'?{pages:page?.paths?.detailPages?.[0],heading:page?.selectors?.accounts?.detailHeading,sep:words?.cardLine?.tailSeparator,start:words?.billingBlock?.start,end:words?.billingBlock?.end}:null;
+ if(boa&&!Object.values(boa).every(v=>typeof v==='string'))return {error:'card_not_identified'};
  let boaHeading='',boaHeadingsNow=()=>'';
- if(bank==='BOA'&&/^\/myaccounts\//.test(location.pathname)){const headings=boaHeadingsNow=()=>[...document.querySelectorAll('span,h1,h2')].filter(e=>visible(e)&&!e.closest('a,button')&&/\s-\s\d{4,5}$/.test((e.innerText||'').trim())&&(e.innerText||'').length<120).map(e=>e.innerText.trim()).join('\n');const until=Date.now()+8000;boaHeading=headings();while(!boaHeading&&Date.now()<until){await new Promise(r=>setTimeout(r,200));boaHeading=headings();}const scoped=cards.filter(c=>new RegExp('\\s-\\s'+c.tail+'$','m').test(boaHeading));if(scoped.length!==1)return {error:'card_not_identified'};matches=scoped;selectedCardId=scoped[0].id;}
+ if(boa&&location.pathname.startsWith(boa.pages)){const tailed=new RegExp('\\s'+esc(boa.sep)+'\\s\\d{4,5}$'),headings=boaHeadingsNow=()=>[...document.querySelectorAll(boa.heading)].filter(e=>visible(e)&&!e.closest('a,button')&&tailed.test((e.innerText||'').trim())&&(e.innerText||'').length<120).map(e=>e.innerText.trim()).join('\n');const until=Date.now()+8000;boaHeading=headings();while(!boaHeading&&Date.now()<until){await new Promise(r=>setTimeout(r,200));boaHeading=headings();}const scoped=cards.filter(c=>new RegExp('\\s'+esc(boa.sep)+'\\s'+c.tail+'$','m').test(boaHeading));if(scoped.length!==1)return {error:'card_not_identified'};matches=scoped;selectedCardId=scoped[0].id;}
  if(selectedCardId&&contextIds.length===1&&selectedCardId!==contextIds[0])return {error:'document_changed'};
  if(bank==='Amex HK'&&selectedCardId&&/^\/(?:dashboard|overview|rewards)\/?$/.test(location.pathname)){const titles=query('h1,h2,h3,h4').filter(visible).filter(h=>!h.closest('header,footer,nav')).map(h=>h.innerText||'').join('\n');const scoped=cards.filter(c=>new RegExp('(?:[•*]{2,}\\s*|-\\s*)'+c.tail+'(?![0-9])').test(titles));if(scoped.length!==1||scoped[0].id!==selectedCardId)return {error:scoped.length?'document_changed':'load_error'};}
  if(!matches.length&&/[•*xX]{2,}\s*\d{4,5}(?!\d)/.test(body))return {error:'card_not_identified'};
@@ -105,11 +108,11 @@ export async function capturePage(bank,cards,contextIds=[],page=null){
   return {pageHref:location.href,empty:[],coverage:[],notCollected:[],hints:hintsOf(scPage.text),observations,blocks,aliases,links:[],capturedAt:new Date().toISOString(),rulesComplete:true};
  }else if(boaHeading&&self.CardyReader?.issuerBilling){
   // The billing block runs from the current balance to the payment control. Below it are transactions.
-  const lines=(document.body?.innerText||'').split('\n').map(t=>t.trim()).filter(Boolean),from=lines.findIndex(t=>/^current balance:?$/i.test(t)),to=lines.findIndex((t,i)=>i>from&&/^make payment$/i.test(t)),block=from<0?[]:lines.slice(from,to>from?to:from+40);
-  for(const item of self.CardyReader.issuerBilling(boaHeading+'\n'+block.join('\n'),bank,matches[0])){const evidence='[C1]\n'+replace(item.evidence);blocks.push({id:'B'+(blocks.length+1),text:evidence});observations.push({...item,evidence});size+=evidence.length;}
+  const lines=(document.body?.innerText||'').split('\n').map(t=>t.trim()).filter(Boolean),from=lines.findIndex(t=>t.replace(/:$/,'').toLowerCase()===boa.start.toLowerCase()),to=lines.findIndex((t,i)=>i>from&&t.toLowerCase()===boa.end.toLowerCase()),block=from<0?[]:lines.slice(from,to>from?to:from+40);
+  for(const item of self.CardyReader.issuerBilling(boaHeading+'\n'+block.join('\n'),bank,matches[0],[],'C1',page)){const evidence='[C1]\n'+replace(item.evidence);blocks.push({id:'B'+(blocks.length+1),text:evidence});observations.push({...item,evidence});size+=evidence.length;}
  }else if(['BOA','SC HK'].includes(bank)&&self.CardyReader?.issuerBilling){
   for(const alias of aliases){
-   const card=matches.find(c=>c.id===alias.cardId),others=cards.filter(c=>c.id!==card.id).map(c=>c.tail),items=self.CardyReader.issuerBilling(self.CardyReader.issuerScope(card.tail,others,document,card.name),bank,card,others,alias.id);
+   const card=matches.find(c=>c.id===alias.cardId),others=cards.filter(c=>c.id!==card.id).map(c=>c.tail),items=self.CardyReader.issuerBilling(self.CardyReader.issuerScope(card.tail,others,document,card.name),bank,card,others,alias.id,page);
    for(const item of items){const evidence='['+alias.id+']\n'+replace(item.evidence);blocks.push({id:'B'+(blocks.length+1),text:evidence});observations.push({...item,evidence});size+=evidence.length;}
   }
  }

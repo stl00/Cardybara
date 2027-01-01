@@ -5,8 +5,8 @@ import vm from 'node:vm';
 import {validateModel} from '../extension-next/agent-core.js';
 import {PROVIDERS as PACKAGED_PROVIDERS} from '../extension-next/providers.js';
 const chasePage=PACKAGED_PROVIDERS.Chase.page;
-const amexPage=PACKAGED_PROVIDERS['Amex US'].page,citiPage=PACKAGED_PROVIDERS['Citi US'].page;
-const pageOf=bank=>bank==='Citi US'?citiPage:amexPage;
+const amexPage=PACKAGED_PROVIDERS['Amex US'].page,citiPage=PACKAGED_PROVIDERS['Citi US'].page,boaPage=PACKAGED_PROVIDERS.BOA.page;
+const pageOf=bank=>bank==='Citi US'?citiPage:bank==='BOA'?boaPage:amexPage;
 const context={self:{}};vm.createContext(context);
 vm.runInContext(fs.readFileSync(new URL('../extension-next/reader.js',import.meta.url),'utf8'),context);
 const reader=context.self.CardyReader;
@@ -129,12 +129,12 @@ test('a Citi US credit statement balance is the statement closing balance, by si
  // A zero or positive amount keeps today's mapping.
  for(const amount of ['$0.00','$45.00']){const r=fieldsOf(reader.issuerBilling(f.text.replace('Last Statement Balance\n-$45.00','Last Statement Balance\n'+amount),f.bank,f.card,[],'C1',pageOf(f.bank)));assert.equal(r.statement,amount==='$0.00'?0:45);assert.equal(r.statementClosing,undefined);}
  // The change is scoped to Citi US: BOA keeps its mapping.
- assert.equal(fieldsOf(reader.issuerBilling(f.text,'BOA',f.card)).statement,-45);
+ assert.equal(fieldsOf(reader.issuerBilling(f.text,'BOA',f.card,[],'C1',boaPage)).statement,-45);
 });
 test('issuer rules never mix cards or guess',()=>{
  // Only a known help word is skipped: any other word leaves a value unpaired.
- assert.equal(fieldsOf(reader.issuerBilling('Visa ending in 1234\nMinimum Payment Due:\nNone\n$500.00','BOA',{id:'x',tail:'1234',currency:'USD'})).minimum,undefined);
- assert.equal(fieldsOf(reader.issuerBilling('Visa ending in 1234\nStatement Balance:\nPending\n$500.00','BOA',{id:'x',tail:'1234',currency:'USD'})).statement,undefined);
+ assert.equal(fieldsOf(reader.issuerBilling('Visa ending in 1234\nMinimum Payment Due:\nNone\n$500.00','BOA',{id:'x',tail:'1234',currency:'USD'},[],'C1',boaPage)).minimum,undefined);
+ assert.equal(fieldsOf(reader.issuerBilling('Visa ending in 1234\nStatement Balance:\nPending\n$500.00','BOA',{id:'x',tail:'1234',currency:'USD'},[],'C1',boaPage)).statement,undefined);
  // Only a real month and day with its own label passes the validator.
  const dueItem=(title,evidence)=>({kind:'billing',cardId:'C1',key:'duePartial',title,value:null,currency:'USD',date:'',status:'unknown',evidence});
  const dueSnap=evidence=>({bank:'BOA',region:'US',page:'https://example.test',capturedAt:'2030-01-01T00:00:00Z',aliases:[{id:'C1',cardId:'x',currency:'USD'}],blocks:[{text:evidence}],links:[]});
@@ -142,16 +142,16 @@ test('issuer rules never mix cards or guess',()=>{
  assert.equal(passes('Nov 19','Total Min Payment Due:\n$35.00 due Nov 19'),true);
  for(const [title,evidence] of [['Feb 31','Total Min Payment Due:\n$35.00 due Feb 31'],['Janitor 5','Total Min Payment Due:\n$35.00 due Janitor 5'],['Nov 19','No payment due\nwas due Nov 19']])assert.equal(passes(title,evidence),false,title);
  // A full date printed with the minimum is a due date; a yearless one is never completed.
- assert.equal(fieldsOf(reader.issuerBilling('Visa ending in 1234\nTotal Min Payment Due:\nlayer\n$35.00 due Dec 19, 2030','BOA',{id:'x',tail:'1234',currency:'USD'})).due,'2030-12-19');
- const f=issuer('boa-card-details'),boa=(t,others=[])=>fieldsOf(reader.issuerBilling(t,'BOA',f.card,others)),sc=issuer('sc-hk-en-card-details'),hk=t=>fieldsOf(reader.issuerBilling(t,'SC HK',sc.card));
+ assert.equal(fieldsOf(reader.issuerBilling('Visa ending in 1234\nTotal Min Payment Due:\nlayer\n$35.00 due Dec 19, 2030','BOA',{id:'x',tail:'1234',currency:'USD'},[],'C1',boaPage)).due,'2030-12-19');
+ const f=issuer('boa-card-details'),boa=(t,others=[])=>fieldsOf(reader.issuerBilling(t,'BOA',f.card,others,'C1',boaPage)),sc=issuer('sc-hk-en-card-details'),hk=t=>fieldsOf(reader.issuerBilling(t,'SC HK',sc.card));
  for(const other of ['Visa - 5678','XXXX-XXXX-XXXX-5678','…5678','(-5678)','Ending in: 5678','Another Visa ending in 5678','••••5678','...5678','Visa x5678','*5678','• 5678','(5678)','#5678','Plain 5678 row','ends in 5678','ending with 5678','末四位 5678','尾数 5678','后四位 5678','••••5678.','ending in 5678,'])assert.deepEqual(boa(f.text+'\n'+other+'\nCurrent Balance\n$5.00'),{},other);
  for(const other of ['ending in 2030','••••2030','尾號 2030','XXXX-XXXX-XXXX-2045','Visa 5678,','Visa/5678'])assert.deepEqual(boa(f.text+'\n'+other+'\nCurrent Balance\n$5.00'),{},other);
  assert.deepEqual(boa(f.text+'\nVisa 2030',['2030']),{},'a year-shaped tail already in the wallet');
  // Phone numbers, dates, ranges, amounts and years neither identify a card nor stand in for another one.
  assert.deepEqual(boa('Visa 5678\nCall 1-800-555-1234\nCurrent Balance\n$5.00'),{},'a phone number does not identify the card');
  for(const noise of ['Call 1-800-432-1000','Call 2886-8888','01-01-2030','© 2000-2030','Statement ending 2030','Dec 19, 2030','$1,234.56','1234.56'])assert.equal(boa('Visa ending in 1234\nCurrent Balance\n$5.00\n'+noise).balance,5,noise);
- assert.equal(JSON.parse(JSON.stringify(reader.issuerBilling('Visa ending in 1234\nMinimum Payment Due\n$5.00\nCredit Limit\n$35.00','BOA',f.card))).find(i=>i.key==='minimum').evidence.includes('5.00'),true);
- const window=JSON.parse(JSON.stringify(reader.issuerBilling('Visa ending in 1234\nMinimum Payment Due\n$35.00\nNote\nMinimum Payment Due\n$35.00','BOA',f.card))).find(i=>i.key==='minimum');assert.match(window.evidence,/35\.00/);
+ assert.equal(JSON.parse(JSON.stringify(reader.issuerBilling('Visa ending in 1234\nMinimum Payment Due\n$5.00\nCredit Limit\n$35.00','BOA',f.card,[],'C1',boaPage))).find(i=>i.key==='minimum').evidence.includes('5.00'),true);
+ const window=JSON.parse(JSON.stringify(reader.issuerBilling('Visa ending in 1234\nMinimum Payment Due\n$35.00\nNote\nMinimum Payment Due\n$35.00','BOA',f.card,[],'C1',boaPage))).find(i=>i.key==='minimum');assert.match(window.evidence,/35\.00/);
  assert.deepEqual(boa('No card here\nCurrent Balance\n$5.00'),{},'card not identified');
  assert.equal(boa('Visa ending in 1234\nCurrent Balance\n-$1,234.56').balance,-1234.56,'a negative amount is not a card number');
  assert.deepEqual(boa('Visa ending in 1234\nCurrent Balance\n$5.00'),{balance:5},'nothing invented');
@@ -160,7 +160,7 @@ test('issuer rules never mix cards or guess',()=>{
  assert.equal(hk(sc.text).due,'2030-12-19');assert.equal(hk(sc.text.replace('19/12/2030','03/04/2030')).due,'2030-04-03','SC HK prints day first');
  assert.equal(boa('Visa ending in 1234\nMinimum Payment Due\n$5.00\nNo payment due').paymentStatus,undefined);assert.equal(boa('Visa ending in 1234\nPayment Due Date\n12/19/2030\nNo payment due').paymentStatus,undefined);
  // Evidence is the labelled line carrying the value, and only forms the validator accepts are parsed.
- const late=JSON.parse(JSON.stringify(reader.issuerBilling('Visa ending in 1234\nMinimum Payment Due\nNot available\nMinimum Payment Due\n$5.00','BOA',f.card))).find(i=>i.key==='minimum');assert.match(late.evidence,/5\.00/);
+ const late=JSON.parse(JSON.stringify(reader.issuerBilling('Visa ending in 1234\nMinimum Payment Due\nNot available\nMinimum Payment Due\n$5.00','BOA',f.card,[],'C1',boaPage))).find(i=>i.key==='minimum');assert.match(late.evidence,/5\.00/);
  for(const form of ['Dec. 19, 2030','Sept 19, 2030','19 Dec, 2030','19 Dec. 2030'])assert.equal(boa('Visa ending in 1234\nPayment Due Date\n'+form).due,undefined,form);
  assert.equal(fieldsOf(reader.issuerBilling('尾號 8765\n還款到期日\n12月19日','SC HK',sc.card)).duePartial,'12月19日');
  assert.equal(fieldsOf(reader.issuerBilling('尾號 8765\n最後還款日期\n12月19日','SC HK',sc.card)).duePartial,undefined,'only labels the validator accepts');
@@ -207,7 +207,7 @@ test('Amex US due date: labelled full date only',()=>{
 test('Citi US reads month-first dates, leaves missing fields unknown and reports rewards as not collected',async()=>{
  const f=issuer('citi-card-details'),citi=t=>fieldsOf(reader.issuerBilling(t,'Citi US',f.card,[],'C1',citiPage));
  assert.equal(citi('Card ending in 2345\nPayment Due Date\n12/03/2030').due,'2030-12-03');
- assert.equal(citi('Card - 2345\nPayment due on Dec 3, 2030').due,'2030-12-03');assert.deepEqual(JSON.parse(JSON.stringify(reader.issuerDue(['Payment due on Dec 3, 2030'],'BOA',{tail:'2345',currency:'USD'}))),[],'one bank\'s wording does not reach another');assert.equal(citi('Card - 2345\nPayment due on Dec 3').due,undefined,'no year, no date');
+ assert.equal(citi('Card - 2345\nPayment due on Dec 3, 2030').due,'2030-12-03');assert.deepEqual(JSON.parse(JSON.stringify(reader.issuerDue(['Payment due on Dec 3, 2030'],'BOA',{tail:'2345',currency:'USD'},'C1',boaPage))),[],'one bank\'s wording does not reach another');assert.equal(citi('Card - 2345\nPayment due on Dec 3').due,undefined,'no year, no date');
  assert.deepEqual(citi('Card ending in 2345\nCurrent Balance\n$5.00'),{balance:5},'nothing invented');
  assert.deepEqual(citi('Card ending in 2345\nCurrent Balance\n$5.00\nOther Card ending in 6789'),{},'another card in scope');
  const {mvpSummary}=await import('../extension-next/mvp.js'),r=mvpSummary([],[{id:'a',bank:'Citi US'}]);assert.equal(r.reward.status,'not_collected');
