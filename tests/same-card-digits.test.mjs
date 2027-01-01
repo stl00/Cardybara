@@ -398,3 +398,28 @@ test('a reading that arrives while a sync runs stays, whatever was read before o
  for(let n=0;n<2;n++){await d.sync();await other.sync();}
  for(const dev of [d,other])assert.deepEqual(readBankReadings(dev.storage).banks[A.bank].patches.find(p=>p.id==='x').fields,{balance:1,statement:77});
 });
+
+// A page row that took in a five-digit manual card keeps that card's digits as evidence (stl00/Cardybara#1624).
+for(const i of ISSUERS)for(const withSync of [false,true])test(`${i.bank}, 29001 joins 9001, then the page shows ${withSync?'39001 across two devices':'39001'}: the records stay on the first card`,async()=>{
+ const srv=withSync?server():null,d=device(srv,[manual(i.A,'m1','29001')]),other=withSync?device(srv,[]):null;
+ const full=i===ISSUERS[0];// the record helpers are written for the first issuer's product
+ if(full)withRecords(d,'m1');
+ if(withSync)await other.sync();
+ await d.connector([page(i.A,'9001')]);
+ const pageId=d.registry().find(c=>c.identitySource==='bank-page').id;
+ assert.deepEqual(ids(d.registry()),[pageId],'step one: one row');
+ if(full)assertRecords(d,pageId);
+ if(withSync){await d.sync();await other.sync();}
+ for(const dev of [d,other].filter(Boolean)){
+  await dev.connector([page(i.A,'9001'),page(i.A,'39001')]);
+  if(withSync){await d.sync();await other.sync();}
+ }
+ if(full)assertRecords(d,pageId);
+ const rows=d.registry();
+ assert.ok(rows.some(c=>c.id===pageId&&c.tail==='9001'),'the first card is still its row');
+ assert.ok(!rows.some(c=>c.tail==='39001'&&c.id===pageId));
+ const again=stableJson(rows);await d.connector([page(i.A,'9001'),page(i.A,'39001')]);assert.equal(stableJson(d.registry()),again,'a second read changes nothing');
+ // The same digits as the manual card's are the same card.
+ const e=device(null,[manual(i.A,'m1','29001')]);await e.connector([page(i.A,'9001')]);await e.connector([page(i.A,'29001')]);
+ assert.equal(e.registry().length,1,JSON.stringify(e.registry()));
+});

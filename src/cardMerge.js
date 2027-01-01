@@ -1,4 +1,4 @@
-import {isBankPage,isDeclined,isShortPage,cardMatcher,productOf,sameDigits} from './sameCard.js';
+import {isBankPage,isDeclined,isShortPage,cardMatcher,productOf,sameDigits,wideTail} from './sameCard.js';
 import {mergeWalletCards} from './walletRegistry.js';
 export {productOf};
 // A bank-read card and a manual card of the same product are one card (stl00/Cardybara#417). The bank's readings
@@ -21,10 +21,10 @@ export function planCardMerges({manual,bank,choices=[],declined=[]}){
  const SAME=0,UNKNOWN=1,DIFFERS=2,pairs=[],rows=[...manual,...bank];
  // A four-digit page row joins the one five-digit row it can be, whatever else joins that row. It takes no card itself, so
  // no row is both sides of a plan; with two different five-digit rows it could be, nothing is joined to it or from it.
- const fives=p=>rows.filter(c=>c.tail?.length===5&&c.bank===p.bank&&!isDeclined(p,c,declined)&&sameDigits(c.tail,p.tail)&&!differ(p,c));
+ const fives=p=>rows.filter(c=>wideTail(c)?.length===5&&c.bank===p.bank&&!isDeclined(p,c,declined)&&sameDigits(wideTail(c),wideTail(p))&&!differ(p,c));
  const differ=(a,b)=>{const pa=productOf(a,choices),pb=productOf(b,choices);return !!pa&&!!pb&&pa!==pb;};
- const short=new Map(manual.filter(m=>isBankPage(m)&&m.tail?.length===4).map(m=>[m.id,fives(m)]).filter(([,f])=>f.some(isBankPage)));
- const joined=[...short].filter(([,f])=>f.every(c=>c.tail===f[0].tail)).map(([id,f])=>({manualId:id,bankId:f.find(isBankPage).id}));
+ const short=new Map(manual.filter(m=>isBankPage(m)&&wideTail(m)?.length===4).map(m=>[m.id,fives(m)]).filter(([,f])=>f.some(isBankPage)));
+ const joined=[...short].filter(([,f])=>f.every(c=>wideTail(c)===wideTail(f[0]))).map(([id,f])=>({manualId:id,bankId:f.find(isBankPage).id}));
  for(const b of bank)for(const m of manual){
   if(isBankPage(m)||short.has(b.id)||m.bank!==b.bank||!sameDigits(manualTail(m),bankTail(b))||isDeclined(m,b,declined))continue;
   const pm=productOf(m,choices),pb=productOf(b,choices);
@@ -96,7 +96,9 @@ export function applyCardMerge(state,manualId,bank,cycle){
  const choice=state.choices.find(c=>c.cardId===manualId);
  const choices=[...state.choices.filter(c=>c.cardId!==manualId&&!(choice&&c.cardId===bank.id)),...(choice?[{cardId:bank.id,productId:choice.productId}]:[])];
  const ledgers=remapLedgers(state,manualId,bank.id);
- const next={registry:state.registry.filter(c=>c.id!==manualId),edits,choices,costEvents:ledgers.costEvents,benefitEvents:ledgers.benefitEvents};
+ // The bank row keeps the manual card's fifth digit as evidence (#1624).
+ const longer=!isBankPage(manual)&&manual.tail?.length===5&&bank.tail?.length===4&&sameDigits(manual.tail,bank.tail);
+ const next={registry:state.registry.filter(c=>c.id!==manualId).map(c=>longer&&c.id===bank.id?{...c,tailEvidence:manual.tail}:c),edits,choices,costEvents:ledgers.costEvents,benefitEvents:ledgers.benefitEvents};
  return {state:next,undo:{manualId,bankId:bank.id,manual,manualEdit:own||null,bankEdit:theirs||null,choice:choice||null,bankChoice:choice?state.choices.find(c=>c.cardId===bank.id)||null:null,moved:ledgers.moved,cycle}};
 }
 /** A merge can be undone until the sync cycle after the one it happened in has finished. */
