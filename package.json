@@ -68,6 +68,7 @@
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
     "esbuild": "0.28.2",
     "fake-indexeddb": "^6.2.9",
     "vite": "^8.4.6",
