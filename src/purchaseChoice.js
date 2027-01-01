@@ -28,7 +28,7 @@ export function purchaseArgs({category,amount,merchant,currency}={}){
  return args;
 }
 
-const earnOf=row=>row?{rate:row.earn.rate,unit:row.earn.unit,reward:row.earn.reward??null,programme:row.earn.programme||null,isCash:!!row.earn.isCash,...(row.earn.nonCash?{nonCash:true,rewardCurrency:row.earn.rewardCurrency}:{})}:null;
+const earnOf=row=>row?{rate:row.earn.rate,unit:row.earn.unit,reward:row.earn.reward??null,programme:row.earn.programme||null,isCash:!!row.earn.isCash,...(row.earn.nonCash?{nonCash:true,rewardCurrency:row.earn.rewardCurrency}:{}),...(row.earn.via?{via:row.earn.via}:{}),...(row.earn.capExceeded?{capExceeded:true}:{}),...(row.creditedSpendMayNotEarn?{creditedSpendMayNotEarn:true}:{})}:null;
 const round2=n=>Math.round(n*100)/100;
 /**
  * What a row returns per 100 of spend, as the engine valued it: cash at its rate, points at the value per point it
@@ -39,6 +39,8 @@ const round2=n=>Math.round(n*100)/100;
 export function effectivePercent(row,amount){
  const earn=row?.earn;if(!earn)return null;
  if(row.valueAfterForeignFee!=null)return row.netPercentAfterForeignFee;
+ // Past a cap whose lower rate is not recorded, no single percentage is true.
+ if(earn.capExceeded&&earn.reward==null)return null;
  const cents=earn.isCash?null:row.centsPerPoint??null;
  if(!earn.isCash&&cents==null)return null;
  if(earn.capExceeded&&earn.reward!=null&&Number.isFinite(amount)&&amount>0)return round2((earn.isCash?earn.reward:earn.reward*cents/100)/amount*100);
@@ -58,6 +60,11 @@ const shown=(row,amount,money)=>({card:row.card,cardRegion:row.cardRegion||null,
 export function quickChoice(input,{cards=[],events=[],day,pointValues=[],marketDefaults=true}){
  const result=chooseCard(purchaseArgs(input),{cards,events,day,pointValues,marketDefaults});
  if(result.needsDates)return {kind:'none',assumptions:[],others:[],points:[],changes:[],excluded:0,otherCurrency:0};
+ return choiceView(result);
+}
+/** What a screen shows of one chooseCard result; the chat draws a choose_card result with it too (#1644). */
+export function choiceView(result){
+ const amount=result.purchase.amount??undefined;
  const {choice}=result,lead=choice.kind==='use-card'?result.rows.find(r=>r.card===choice.card&&(!choice.cardRegion||r.cardRegion===choice.cardRegion))||result.rows.find(r=>r.card===choice.card):null;
  return {
   kind:choice.kind,
@@ -69,13 +76,13 @@ export function quickChoice(input,{cards=[],events=[],day,pointValues=[],marketD
   certainty:choice.certainty||null,
   reasons:choice.reasons||[],
   earn:earnOf(lead),
-  percent:lead?effectivePercent(lead,input?.amount):null,
+  percent:lead?effectivePercent(lead,amount):null,
   foreignFee:lead?.foreignFee||null,
   pointValue:choice.pointValue||null,
   holdsAbove:choice.holdsAboveCentsPerPoint??null,
   credit:lead?.countedCredit||null,
   options:choice.options||[],
-  others:result.rows.filter(r=>r!==lead).slice(0,MAX_OTHERS).map(r=>shown(r,input?.amount,choice.basis==='money')),
+  others:result.rows.filter(r=>r!==lead).slice(0,MAX_OTHERS).map(r=>shown(r,amount,choice.basis==='money')),
   points:result.pointsAlternatives.slice(0,MAX_OTHERS),
   changes:result.couldChange.filter(c=>SIMPLE_CHANGES.has(c.kind)).slice(0,MAX_CHANGES),
   assumptions:result.assumptions,
