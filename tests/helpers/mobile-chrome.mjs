@@ -224,7 +224,12 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
         // between (a list that finishes rendering, a late scroll). So the point is checked once more in the same evaluation
         // that arms the click listener, and a target that moved is looked for again, not pressed at the old spot (#1267).
         // A miss after the press itself is still reported, never retried.
-        const arm = `(()=>{const e=window.__tapTarget;if(!e||!e.isConnected)return false;const r=e.getBoundingClientRect(),x=r.left+r.width*${fx},y=r.top+r.height*${fy};
+        // Armed only when the rect is identical across two rendered frames (a frame, or 100 ms on a starved machine, as in `find`)
+        // right up to the moment the point is taken, so a layout that is still settling is looked for again, not pressed (#1299).
+        const arm = `(async()=>{const e=window.__tapTarget;if(!e||!e.isConnected)return false;const rc=()=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height].join()};
+          const frame=()=>new Promise(r=>{requestAnimationFrame(()=>r(1));setTimeout(()=>r(0),100);});
+          const b0=rc();await frame();await frame();if(!e.isConnected||rc()!==b0)return false;
+          const r=e.getBoundingClientRect(),x=r.left+r.width*${fx},y=r.top+r.height*${fy};
           const top=document.elementFromPoint(x,y);if(!top||!e.contains(top))return false;window.__tapPoint={x,y};window.__tapHit='no click';
           addEventListener('click',ev=>{window.__tapHit=e.contains(ev.target)?'':'the click went to '+(ev.target.className?.toString?.()||ev.target.tagName).replace(/css-\\S+/g,'').trim().slice(0,60);},{capture:true,once:true});return true})()`;
         let at = await evaluate(find);
