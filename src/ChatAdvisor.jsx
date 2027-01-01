@@ -24,10 +24,12 @@ import ChatHistory from './ChatHistory.jsx';
 import SignOff from './SignOff.jsx';
 import {CardMentions,MentionSpan} from './CardMention.jsx';
 import {cardMentionIndex,rehypeCardMentions} from './cardMentions.js';
-import {resultOf,addResult,resultsFor,nextStep,stepResult,NO_STEPS} from './chatResults.js';
+import {resultOf,addResult,resultsFor,early,nextStep,stepResult,NO_STEPS} from './chatResults.js';
 import {namedForTools} from './walletSummary.js';
 import ChoiceCard,{choiceText} from './ChoiceCard.jsx';
+import CreditResult,{creditText} from './CreditResult.jsx';
 import ChatSteps from './ChatSteps.jsx';
+import {nextQuestions} from './nextQuestions.js';
 const {Text}=Typography;
 // The conversation on screen. It is also written to this device's chat store after each completed turn (#1224), so a reload or a new session restores it.
 let session={history:[],turns:[]};
@@ -92,20 +94,21 @@ export default function ChatAdvisor({cards,events,day,balances,onOpenCard}){
   const held=cards.map(c=>c.id).sort().join('|'),fresh=session.held!==undefined&&session.held!==held;
   const turn={history:fresh?[]:session.history,memory:fresh?{}:session.memory||{},question:q,context:{cards,events,day,language,balances,pointValues:loadPointValues(),...(location.protocol==='chrome-extension:'?{judge:turnJudge(q)}:{})},signal:controller.current.signal,onProgress:p=>{if(mounted.current)setSteps(now=>nextStep(now,p))}};
   // What the wallet tools worked out on this device in this turn; kept when the text fails (#1644).
-  let found=[];const onResult=(name,raw)=>{const result=resultOf(name,raw);if(!result||!mounted.current)return;found=addResult(found,result);setResults(found);setSteps(now=>stepResult(now,result))};
+  let found=[];const onResult=(name,raw)=>{const result=resultOf(name,raw);if(!result||!mounted.current)return;found=addResult(found,result);setResults(early(found));setSteps(now=>stepResult(now,result))};
   // The hosted agent streams its draft; a new model call (after a tool, or a checked rewrite) starts it again, and only the final checked answer is kept.
   const cloud=hostedChannel()&&await hostedReady();
   try{const result=cloud?await runCloudTurn({...turn,onResult,onDelta:text=>{if(mounted.current)setDraft(d=>text===null?'':(d+text).slice(0,20000))}}):await runAgentTurn({...turn,request:async(payload,signal)=>{const bounded=AbortSignal.any([signal,AbortSignal.timeout(50000)]);return requestAdvisor('',payload,bounded);}});
    if(!mounted.current)return;const beside=resultsFor(found,result.answer,cards,mentionIndex);session={held,memory:result.memory,history:result.messages,turns:[...session.turns,{role:'user',content:q},{role:'assistant',content:result.answer,tools:result.tools,...(beside.length?{results:beside}:{})}],id:session.id||newConversationId(),createdAt:session.createdAt||Date.now()};setTurns(session.turns);
    // Saved once, after the turn completed (never per streamed delta); no extra model call, and the model still gets only `history` and the state.
    const saved=session;await quietly(()=>chatStore().save(saved));await loadHistory();
-  }catch(e){if(mounted.current){setTurns(session.turns);setError(e.name==='AbortError'?s.cancelled:e.message==='model_auth_failed'?t('AI 服务拒绝了请求，请在设置里检查 AI 服务。'):e.message==='hosted_over_cap'?t('已达到托管服务的用量上限，请稍后再试。'):e.message==='hosted_client_cap'?t('今天从这个网络使用托管服务的次数已到上限，请明天再试。'):e.message==='assistant_failed'?t('这次没有答完，是助手出了错。可以重试；你的钱包没有被修改。'):e.message==='tool_limit'?s.limit:e.message==='model_rate_limited'?t('AI 服务暂时繁忙，请稍后再问。'):e.message==='model_not_ready'?t('聊天助手已在设置里关闭，钱包其他功能不受影响。'):e.message==='answer_not_grounded'?(language==='en-US'?'I could not verify this answer against wallet data. Try a more specific question.':language==='zh-TW'?'這次回答未通過資料核對，請換個更具體的問法。':'这次回答未通过资料核对，请换个更具体的问法。'):s.error);setFailed(q);if(found.length)setPartial({question:q,results:found});else setQuestion(q)}}finally{if(mounted.current){setBusy(false);setResults([]);setDraft('')}}
+  }catch(e){if(mounted.current){setTurns(session.turns);setError(e.name==='AbortError'?s.cancelled:e.message==='model_auth_failed'?t('AI 服务拒绝了请求，请在设置里检查 AI 服务。'):e.message==='hosted_over_cap'?t('已达到托管服务的用量上限，请稍后再试。'):e.message==='hosted_client_cap'?t('今天从这个网络使用托管服务的次数已到上限，请明天再试。'):e.message==='assistant_failed'?t('这次没有答完，是助手出了错。可以重试；你的钱包没有被修改。'):e.message==='tool_limit'?s.limit:e.message==='model_rate_limited'?t('AI 服务暂时繁忙，请稍后再问。'):e.message==='model_not_ready'?t('聊天助手已在设置里关闭，钱包其他功能不受影响。'):e.message==='answer_not_grounded'?(language==='en-US'?'I could not verify this answer against wallet data. Try a more specific question.':language==='zh-TW'?'這次回答未通過資料核對，請換個更具體的問法。':'这次回答未通过资料核对，请换个更具体的问法。'):s.error);setFailed(q);if(early(found).length)setPartial({question:q,results:early(found)});else setQuestion(q)}}finally{if(mounted.current){setBusy(false);setResults([]);setDraft('')}}
  };
  const mentions=useMemo(()=>({cards,onOpen:onOpenCard}),[cards,onOpenCard]),mentionIndex=useMemo(()=>cardMentionIndex(cards),[cards]);
  const named=useMemo(()=>namedForTools(cards),[cards]),openNamed=card=>onOpenCard(cards.find(c=>c.id===card.id)||card);
- const drawn=list=>list?.map((r,i)=><ChoiceCard key={i} result={r} cards={named} titled={list.length>1||!!(r.purchase.portal||r.purchase.channel||r.purchase.country)} onDetail={openNamed} onSettings={()=>{location.hash='settings'}}/>);
- const copyText=m=>[m.content,...(m.results||[]).map(r=>choiceText(r,named))].join('\n\n');
+ const drawn=list=>list?.map((r,i)=>r.type==='credits'?<CreditResult key={i} result={r} cards={cards} onDetail={onOpenCard}/>:<ChoiceCard key={i} result={r} cards={named} titled={early(list).length>1||!!(r.purchase.portal||r.purchase.channel||r.purchase.country)} onDetail={openNamed} onSettings={()=>{location.hash='settings'}}/>);
+ const copyText=m=>[m.content,...(m.results||[]).map(r=>r.type==='credits'?creditText(r):choiceText(r,named))].join('\n\n');
  const retry=failed&&<Button size="small" disabled={busy} onClick={()=>ask(failed)}>{s.retry}</Button>;
+ const latest=turns.at(-1),next=useMemo(()=>busy||partial||error?[]:nextQuestions(latest?.results,{cards,events,day,language,asked:turns.filter(m=>m.role==='user').map(m=>m.content)}),[busy,partial,error,turns,latest,cards,events,day,language]);
  const empty=!turns.length&&!busy&&!partial;
  const suggested=useMemo(()=>empty?promptSuggestions({cards,events,day,language}):[],[empty,cards,events,day,language]);
  const prompts=!!suggested.length&&<div className="chat-try">{suggested[0].kind!=='add'&&<Text type="secondary" className="chat-try-title">{t('你可以试试')}</Text>}<Prompts className="chat-prompts" vertical role="group" aria-label={t('示例问题')} items={suggested.map(p=>({key:p.kind,label:p.text,icon:PROMPT_ICONS[p.kind],disabled:p.kind!=='add'&&aiReady!==true}))} onItemClick={({data})=>{if(data.key==='add')location.hash='wallet';else ask(data.label)}}/></div>;
@@ -120,6 +123,7 @@ export default function ChatAdvisor({cards,events,day,balances,onOpenCard}){
  <CardMentions.Provider value={mentions}><div className="chat-flow" aria-live="polite">
  {empty&&<div className="chat-welcome"><Welcome variant="borderless" icon={<img src="/brand/zen.svg" alt="Cardybara" width="64" height="64"/>} title={s.intro}/></div>}
  {turns.map((m,i)=><Bubble key={i} className={'chat-bubble '+(m.role==='user'?'chat-bubble-user':'chat-bubble-assistant')} placement={m.role==='user'?'end':'start'} variant={m.role==='user'?'filled':'borderless'} shape="round" content={m.content} contentRender={text=><>{drawn(m.results)}<ChatText text={text} index={m.role==='assistant'?mentionIndex:null}/></>} styles={m.role==='user'?USER_BUBBLE:ANSWER_BUBBLE} footer={m.role==='assistant'?<div className="chat-message-actions"><Tooltip title={copied===i?ui.copied:ui.copy}><Button type="text" size="small" aria-label={copied===i?ui.copied:ui.copy} icon={copied===i?<CheckOutlined/>:<CopyOutlined/>} onClick={()=>copy(copyText(m),i)}/></Tooltip>{!!m.tools?.length&&!m.results&&<Tooltip title={[...new Set(m.tools)].map(n=>s[n]).join(' · ')}><span className="chat-tool-note"><CheckOutlined/> {s.tools}</span></Tooltip>}</div>:null}/>)}
+ {!!next.length&&<Prompts className="chat-prompts chat-next" vertical role="group" aria-label={t('接着问')} items={next.map(q=>({key:q.key,label:q.text,disabled:aiReady!==true}))} onItemClick={({data})=>ask(data.label)}/>}
  {partial&&<><Bubble className="chat-bubble chat-bubble-user" placement="end" variant="filled" shape="round" content={partial.question} contentRender={text=><ChatText text={text}/>} styles={USER_BUBBLE}/><div className="chat-partial">{drawn(partial.results)}<Alert type="warning" showIcon title={error===s.error?t('说明没有写完。上面的比较是在本机算的，仍可参考。'):error} description={error===s.error?null:t('上面的比较是在本机算的，仍可参考。')} action={retry}/></div></>}
  {busy&&!!results.length&&<div className="chat-partial">{drawn(results)}</div>}
  {busy&&draft&&<Bubble className="chat-bubble chat-bubble-assistant chat-draft" variant="borderless" content={draft} contentRender={text=><ChatText text={text} index={mentionIndex} growing/>} styles={ANSWER_BUBBLE}/>}
