@@ -33,7 +33,7 @@ export function mergeWalletCards(base,extra=[],opts={}){
   if(own>=0){const {name,tail,bank,region,currency,genericBank}=clean;cards[own]={...cards[own],name,tail,bank,region,currency,...(genericBank?{genericBank}:{})};continue;}
   if(cards.some(old=>old.id===clean.id||same(old,clean)))continue;
   if(cards.length>=40)throw Error('card_limit');
-  cards.push({...clean,identitySource:c.identitySource==='bank-page'?'bank-page':'manual'});
+  cards.push({...clean,identitySource:c.identitySource==='bank-page'?'bank-page':'manual',...(c.identitySource==='bank-page'&&/^\d{5}$/.test(c.tailEvidence||'')&&sameDigits(c.tailEvidence,clean.tail)?{tailEvidence:c.tailEvidence}:{})});
  }
  // A saved seed can be older than the product, and an upgrade can drop a held bank: every active or held bank needs its row.
  const connections=Array.isArray(base.connections)?[...base.connections,...[...new Set([...ACTIVE_BANKS,...cards.map(c=>c.bank)])].filter(b=>!manualOnly(b)&&!base.connections.some(c=>c.bank===b)).map(bank=>({bank,note:''}))]:base.connections;
