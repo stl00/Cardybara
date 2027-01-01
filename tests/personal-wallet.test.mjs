@@ -35,7 +35,7 @@ test('older imported history cannot override a later user mark',()=>{
 test('reminders and calendar exclude handled tasks and keep currencies separate',()=>{
  const tasks=creditTasks(cards,'2026-10-28'),one=tasks[0],events=[{id:'done',key:one.key,revisionId:one.revisionId,status:'used',at:'2026-10-28T14:00:00Z'}];
  assert.ok(!reminderTasks(tasks,events,'2026-10-28').some(t=>t.key===one.key));
- const cal=creditCalendar(tasks,events);
+ const cal=creditCalendar(tasks,events,3,{now:new Date('2026-10-28T12:00:00Z')});
  const moved=creditCalendar(tasks,[],3,{now:new Date('2026-10-28T22:00:00Z')});assert.match(moved,/DTSTART:20261028T221000Z/);assert.match(cal,/BEGIN:VCALENDAR/);assert.match(cal,/BEGIN:VALARM/);assert.ok(!cal.replace(/\r\n /g,'').includes(encodeURIComponent(one.key)+'@cardybara'));
 });
 test('AI output is allowlisted and model request has no wallet payload',async()=>{
