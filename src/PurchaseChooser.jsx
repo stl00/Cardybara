@@ -15,7 +15,8 @@ import InfoTip from './InfoTip.jsx';
 import {cardPresentation} from './productCatalog.js';
 import {currencySymbol} from './currency.js';
 const {Text}=Typography;
-const CATEGORY_LABELS={dining:'餐厅',supermarket:'超市',gas:'加油',['online-retail']:'网购',flight:'机票',hotel:'酒店',travel:'其他旅行',transit:'公共交通',streaming:'流媒体',drugstore:'药妆店',entertainment:'娱乐',other:'其他消费'};
+export const CATEGORY_LABELS={dining:'餐厅',supermarket:'超市',gas:'加油',['online-retail']:'网购',flight:'机票',hotel:'酒店',travel:'其他旅行',transit:'公共交通',streaming:'流媒体',drugstore:'药妆店',entertainment:'娱乐',other:'其他消费',
+ wholesale:'仓储会员店',['ev-charging']:'电动车充电',['vacation-rental']:'短租民宿',['car-rental']:'租车',utilities:'水电煤',telecom:'电信',office:'办公用品',advertising:'广告',shipping:'邮寄',fitness:'健身',housing:'房租房贷'};
 // The icon each chip shows, from the logo registry's categories, so a chip looks like the same thing elsewhere.
 const CATEGORY_ICONS={dining:'dining',supermarket:'grocery',gas:'fuel',['online-retail']:'shopping',flight:'airline',hotel:'hotel',travel:'travel',transit:'ground-transport',streaming:'streaming',drugstore:'pharmacy',entertainment:'entertainment',other:'general'};
 // Most-used first; the rest open under "more". Only categories the engine offers are drawn.
@@ -26,10 +27,10 @@ const MAX_RUNNERS_UP=2;
 const PAYING={USD:'付美元',HKD:'付港币',CAD:'付加元',GBP:'付英镑',[OTHER_CURRENCY]:'付其他外币'};
 const payingText=c=>PAYING[c]?t(PAYING[c]):t('付 {0}',[c]);
 const symbolOf=currencySymbol;
-const money=(n,c,hidden)=>hidden?'••••':`${symbolOf(c)}${formatNumber(n,{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+export const money=(n,c,hidden)=>hidden?'••••':`${symbolOf(c)}${formatNumber(n,{minimumFractionDigits:2,maximumFractionDigits:2})}`;
 const APPROX='≈ ';
-const percentText=n=>`${formatNumber(n,{maximumFractionDigits:2})}%`;
-function rateText(e){
+export const percentText=n=>`${formatNumber(n,{maximumFractionDigits:2})}%`;
+export function rateText(e){
  if(!e)return '';
  if(e.unit==='cashback-percent')return e.nonCash?t('{0}% {1}（不是现金）',[e.rate,e.rewardCurrency]):t('{0}% 现金返现',[e.rate]);
  if(e.unit==='points-per-USD')return t('每美元 {0} 积分',[e.rate]);
@@ -39,7 +40,7 @@ function rateText(e){
  if(e.unit==='points-per-CAD')return t('每加元 {0} 积分',[e.rate]);
  return String(e.rate);
 }
-const ruleText=e=>e?.programme&&!e.isCash&&!e.nonCash?`${rateText(e)} · ${e.programme}`:rateText(e);
+export const ruleText=e=>e?.programme&&!e.isCash&&!e.nonCash?`${rateText(e)} · ${e.programme}`:rateText(e);
 // #193: whose value a point was compared at, always said beside the result.
 function valueBasis(v){
  const unit=v.currency==='HKD'?t('港仙'):t('美分');
@@ -53,23 +54,24 @@ function feeText(fee){
  if(fee.applies==='unconfirmed')return t('外币手续费 {0}%（是否收取未确认）',[fee.rate]);
  return fee.rate===0?t('无外币手续费'):t('外币手续费 {0}%',[fee.rate]);
 }
-const withFee=(text,fee)=>fee?`${text} · ${feeText(fee)}`:text;
+export const withFee=(text,fee)=>fee?`${text} · ${feeText(fee)}`:text;
 function changeText(c,cards){
  if(c.kind==='foreign-fee-may-apply')return t('{0} 的外币手续费 {1}% 在这种付款方式下是否收取未确认。',[c.card,c.rate]);
  if(c.kind==='credit-if-it-applies')return c.wouldChangeChoice?t('如果 {0} 的「{1}」还能用，它会更划算。',[c.card,t(c.title)]):t('{0} 的「{1}」没有计入：还没标记为未使用，或商户不在名单上。',[c.card,t(c.title)]);
  if(c.kind==='higher-rate-if')return t('{0} 满足额外条件时可达 {1}。',[c.card,rateText(c)]);
  if(c.kind==='if-coded-differently')return t('如果商户没有按这个类别入账，{0} 更好。',[nameOf(cards,c.card,c.cardRegion)]);
+ if(c.kind==='cap'&&c.capExceeded)return t(c.afterCapRate==null?'这笔超过了 {0} 的奖励上限，超出部分的比例没有记录。':'这笔超过了 {0} 的奖励上限，超出部分按较低的比例算。',[c.card]);
  if(c.kind==='cap')return t('{0} 的奖励有上限，剩余额度未知。',[c.card]);
  return t('{0} 的外币手续费没有记录，不代表没有。',[c.card]);
 }
 /** The held card a result row names; the engine names cards, the art needs the card. */
-const cardFor=(cards,name,region)=>cards.find(c=>c.name===name&&(!region||c.region===region))||cards.find(c=>c.name===name)||null;
+export const cardFor=(cards,name,region)=>cards.find(c=>c.name===name&&(!region||c.region===region))||cards.find(c=>c.name===name)||null;
 /** A card's name, with its region when the wallet holds a card of the same name from another one. */
-const nameOf=(cards,name,region)=>region&&cards.some(c=>c.name===name&&c.region&&c.region!==region)?`${name} (${region})`:name;
+export const nameOf=(cards,name,region)=>region&&cards.some(c=>c.name===name&&c.region&&c.region!==region)?`${name} (${region})`:name;
 /** A card's own product art at a fixed height, or a neutral tile with the bank's mark; never another card's art. */
-function ChoiceArt({card,height,size}){
+export function ChoiceArt({card,height,size,loading}){
  const [broken,setBroken]=useState(false),art=card?cardPresentation(card).art:null;
- return <span className={`pc-art pc-art-${size}`} aria-hidden="true">{art?.file&&!broken?<ArtImage art={art} alt="" onError={()=>setBroken(true)}/>:<span className="pc-art-none">{card?<BankMark bank={card.bank} size={Math.round(height*0.42)}/>:null}</span>}</span>;
+ return <span className={`pc-art pc-art-${size}`} aria-hidden="true">{art?.file&&!broken?<ArtImage art={art} alt="" loading={loading} onError={()=>setBroken(true)}/>:<span className="pc-art-none">{card?<BankMark bank={card.bank} size={Math.round(height*0.42)}/>:null}</span>}</span>;
 }
 /** What a runner-up gives up against the choice: money when both came to money, else percentage points. */
 function gapText(lead,o,currency,hidden){
@@ -82,7 +84,7 @@ function caption(r,big,cash,hidden){
  const fromDefault=r.pointValue?.basis==='default';
  if(big&&r.foreignFee?.applies==='yes'&&r.foreignFee.rate>0&&!(r.basis==='money'&&r.value!=null))return t('扣除外币手续费后');
  if(r.basis==='money'&&r.value!=null){const amount=money(r.value,r.currency,hidden);return r.credit?t('这笔约得 {0}（含抵扣）',[amount]):fromDefault?t('这笔约得 {0}（默认估值）',[amount]):t('这笔约得 {0}',[amount]);}
- if(!big)return r.earn?.nonCash?t('不是现金，未折算'):t('积分未估值');
+ if(!big)return r.earn?.capExceeded?t('超过奖励上限，合计未知'):r.earn?.nonCash?t('不是现金，未折算'):t('积分未估值');
  return cash?t('现金返现'):fromDefault?t('按默认估值折算'):t('按积分估值折算');
 }
 function Hero({r,card,label,hidden,onDetail,paying}){
@@ -106,15 +108,15 @@ function Hero({r,card,label,hidden,onDetail,paying}){
   </div>
  </div>;
 }
-function RunnerUps({r,cards,hidden,breakEven}){
+export function RunnerUps({r,cards,hidden,breakEven,onDetail}){
  const list=r.others.slice(0,MAX_RUNNERS_UP);if(!list.length)return null;
  return <div className="pc-others">
   <Text type="secondary" className="pc-section-label">{r.kind==='use-card'?t('其他选择'):t('可比较的卡')}</Text>
   <ul>{list.map((o,i)=>{
-   const gap=r.kind==='use-card'?gapText(r,o,r.currency,hidden):null,even=breakEven.get(o.card);
+   const gap=r.kind==='use-card'?gapText(r,o,r.currency,hidden):null,even=breakEven.get(o.card),card=cardFor(cards,o.card,o.cardRegion),name=nameOf(cards,o.card,o.cardRegion);
    return <li key={i} className="pc-other">
-    <ChoiceArt key={o.card} card={cardFor(cards,o.card,o.cardRegion)} height={28} size="row"/>
-    <span className="pc-other-main"><span className="pc-other-name">{nameOf(cards,o.card,o.cardRegion)}</span><Text type="secondary" className="pc-other-rule" title={withFee(ruleText(o),o.foreignFee)}>{withFee(ruleText(o),o.foreignFee)}</Text></span>
+    <ChoiceArt key={o.card} card={card} height={28} size="row"/>
+    <span className="pc-other-main">{onDetail&&card?<button type="button" className="pc-other-name" aria-haspopup="dialog" onClick={()=>onDetail(card)}>{name}</button>:<span className="pc-other-name">{name}</span>}<Text type="secondary" className="pc-other-rule" title={withFee(ruleText(o),o.foreignFee)}>{withFee(ruleText(o),o.foreignFee)}</Text></span>
     <span className="pc-other-return">{o.percent!=null?<span className="pc-other-percent">{`${o.isCash?'':APPROX}${percentText(o.percent)}`}</span>:null}{gap?<Text type="secondary" className="pc-other-gap">{gap}</Text>:even!=null&&r.kind==='use-card'?<Text type="secondary" className="pc-other-gap">{t('每点估值超过 {0} 分时更划算',[even])}</Text>:null}</span>
    </li>;
   })}</ul>
@@ -133,11 +135,11 @@ function Elsewhere({list,cards}){
  </div>;
 }
 /** Everything that qualifies the answer, folded into one disclosure instead of a wall of notes. */
-function Why({r,cards,onSettings}){
+export function Why({r,cards,onSettings,label,before=[],sources=[]}){
  const values=new Map();
  if(r.pointValue)values.set(r.pointValue.programme+'|'+r.pointValue.basis,{v:r.pointValue,holds:r.holdsAbove});
  for(const p of r.points)if(p.pointValue){const k=p.pointValue.programme+'|'+p.pointValue.basis;if(!values.has(k))values.set(k,{v:p.pointValue});}
- const lines=[];
+ const lines=[...before];
  if(r.kind==='use-card')lines.push(r.certainty==='confirmed'?t('{0} 这类消费的规则没有附加条件。',[r.card]):t('有条件：商户编码、上限或登记未确认'));
  for(const {v,holds} of values.values())lines.push(t('{0}：{1}',[v.programme||'',valueBasis(v)])+(holds!=null?' · '+t('每点估值不低于 {0} 分时结论不变',[holds]):''));
  for(const c of r.changes)lines.push(changeText(c,cards));
@@ -145,8 +147,8 @@ function Why({r,cards,onSettings}){
  if(r.otherCurrency)lines.push(t('{0} 张卡的外币手续费未记录或不确定，未参与比较。',[r.otherCurrency]));
  lines.push(t('按持有卡的公开规则计算，不含优惠活动；实际入账以银行为准。'));
  const count=r.changes.length;
- return <Collapse ghost size="small" className="pc-why" items={[{key:'why',label:<span>{t('为什么 · 可能改变结果的情况')}{count?<span className="pc-why-count"> ({count})</span>:null}</span>,children:<>
-  <ul className="pc-why-list">{lines.map((line,i)=><li key={i}>{line}</li>)}</ul>
+ return <Collapse ghost size="small" className="pc-why" items={[{key:'why',label:<span>{label||t('为什么 · 可能改变结果的情况')}{count&&!label?<span className="pc-why-count"> ({count})</span>:null}</span>,children:<>
+  <ul className="pc-why-list">{lines.map((line,i)=><li key={i}>{line}</li>)}{sources.length>0&&<li>{t('规则来源')}{sources.map(s=><React.Fragment key={s.url}> <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a></React.Fragment>)}</li>}</ul>
   {values.size>0&&onSettings&&<Button type="link" size="small" className="pc-why-settings" onClick={onSettings}>{t('调整积分估值')}</Button>}
  </>}]}/>;
 }
