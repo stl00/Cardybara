@@ -6,9 +6,14 @@ export const sameDigits=(a,b)=>typeof a==='string'&&typeof b==='string'&&!!a&&!!
  &&(a===b||(a.length!==b.length&&Math.min(a.length,b.length)===4&&Math.max(a.length,b.length)===5&&a.slice(-4)===b.slice(-4)));
 /** Whether a card as shown has these digits: its own, or the bank's reading under the user's correction. */
 export const hasDigits=(card,tail)=>[card.tail,card.detected?.tail].some(t=>sameDigits(t,tail));
+/**
+ * The longest digits a card is known by: a row that took in a five-digit manual card keeps its four shown digits but
+ * remembers the five (`tailEvidence`, stl00/Cardybara#1624), so a later five-digit row that differs is not joined to it.
+ */
+export const wideTail=c=>typeof c?.tailEvidence==='string'&&c.tail?.length===4&&sameDigits(c.tail,c.tailEvidence)?c.tailEvidence:c?.tail;
 export const isBankPage=c=>c.identitySource==='bank-page';
 /** A bank-page row stored with four digits whose page now shows five: the merge treats it as the row that joins. */
-export const isShortPage=(old,page)=>isBankPage(old)&&isBankPage(page)&&old.tail?.length===4&&page.tail?.length===5;
+export const isShortPage=(old,page)=>isBankPage(old)&&isBankPage(page)&&wideTail(old)?.length===4&&page.tail?.length===5&&sameDigits(wideTail(old),page.tail);
 /** The product a card is, by the user's choice or by recognition; null when neither names exactly one. */
 export function productOf(card,choices=[]){
  const picked=choices.find(c=>c.cardId===card.id)?.productId;
@@ -25,15 +30,15 @@ export const isDeclined=(a,b,declined=[])=>declined.some(d=>(d.manualId===a.id&&
  */
 export function cardMatcher(cards,{choices=[],declined=[]}={}){
  const fits=(a,b)=>{
-  if(a.bank!==b.bank||!sameDigits(a.tail,b.tail)||isDeclined(a,b,declined))return false;
-  if(a.tail===b.tail)return true;
+  if(a.bank!==b.bank||!sameDigits(wideTail(a),wideTail(b))||isDeclined(a,b,declined))return false;
+  if(wideTail(a)===wideTail(b))return true;
   const pa=productOf(a,choices),pb=productOf(b,choices);
   return !pa||!pb||pa===pb;
  };
  return (a,b)=>{
   if(!fits(a,b))return false;
-  if(a.tail===b.tail)return true;
-  const [four,five]=a.tail.length===4?[a,b]:[b,a];
-  return !cards.some(c=>c?.tail?.length===5&&c.tail!==five.tail&&fits(four,c));
+  if(wideTail(a)===wideTail(b))return true;
+  const [four,five]=wideTail(a).length===4?[a,b]:[b,a];
+  return !cards.some(c=>wideTail(c)?.length===5&&wideTail(c)!==wideTail(five)&&fits(four,c));
  };
 }
