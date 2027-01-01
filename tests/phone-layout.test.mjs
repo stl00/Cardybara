@@ -97,3 +97,29 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US']) {
     }, {dir: buildDir, init});
   });
 }
+
+test('phone: tabs and chips are 44 px to touch, smaller to look at, with centred text', {timeout: 90000, skip}, async () => {
+  const shapes = selector => `[...document.querySelectorAll(${JSON.stringify(selector)})].filter(e=>e.getBoundingClientRect().width).map(e=>{const box=e.getBoundingClientRect(),s=getComputedStyle(e),range=document.createRange();range.selectNodeContents(e.querySelector('.ant-segmented-item-label')||e);
+    const text=[...range.getClientRects()].filter(r=>r.width&&r.height),top=Math.min(...text.map(r=>r.top)),bottom=Math.max(...text.map(r=>r.bottom));
+    return {text:e.innerText,width:box.width,height:box.height,painted:box.height-parseFloat(s.borderTopWidth)-parseFloat(s.borderBottomWidth),clip:s.backgroundClip,off:Math.abs((top+bottom)/2-(box.top+box.bottom)/2)}})`;
+  const check = (found, what) => {
+    assert.ok(found.length > 1, what + ' are on the page');
+    for (const e of found) {
+      assert.ok(e.height >= 44 && e.width >= 44, `${what} "${e.text}": ${e.width}x${e.height} to touch`);
+      assert.ok(e.clip === 'padding-box' && e.painted <= 36, `${what} "${e.text}": drawn ${e.painted}px high`);
+      assert.ok(e.off <= 1.5, `${what} "${e.text}": text is ${e.off}px off centre`);
+    }
+  };
+  await withPhone(async c => {
+    await c.goto('/#overview');
+    await c.until(`document.querySelector('.payment-rest .ant-collapse-header')`, 'the other cards');
+    await c.tap('.payment-rest .ant-collapse-header');
+    await c.until(`document.querySelector('.payment-filter .ant-segmented-item')`, 'the bill filter');
+    await c.pause(400);
+    check(await c.evaluate(shapes('.payment-filter .ant-segmented-item')), 'tabs');
+    assert.equal(await c.evaluate(`getComputedStyle(document.querySelector('.payment-row .more-menu-trigger')).borderTopColor`), 'rgba(0, 0, 0, 0)', 'the row menu has no box');
+    await c.goto('/#credits');
+    await c.until(`document.querySelector('.credit-cycles .ant-tag-checkable')`, 'the cycle chips');
+    check(await c.evaluate(shapes('.credit-cycles .ant-tag-checkable')), 'chips');
+  }, {dir: buildDir, init: INIT + BUSY_SETUP});
+});
