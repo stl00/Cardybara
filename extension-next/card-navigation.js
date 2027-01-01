@@ -69,11 +69,22 @@ export function amexClickReadLink(href){
  if(!links.length)return false;links[0].click();return true;
 }
 
+// BOA's accounts overview, from the recipe's page data (#1311). The host stays in code, and so does the refusal of a money
+// or settings path, so no recipe can open one. Null without page data.
+export function boaOverviewUrl(page){
+ const path=page?.paths?.overviewRoute?.[0];
+ return typeof path==='string'&&path.startsWith('/')&&!/pay|transfer|bill|zelle|wire|enroll|setting|profile|log.?o(?:ut|ff)|sign.?o(?:ut|ff)/i.test(path)?'https://secure.bankofamerica.com'+path.replace(/\/$/,'')+'/':null;
+}
 // BOA accounts overview: card links sit in the group headed "Credit cards". Only the account details target is ever returned.
-export async function boaCards(action,tail){
- if(location.hostname!=='secure.bankofamerica.com'||!/^\/accounts-home\/?$/.test(location.pathname))return [];
+// The route, group, headings, "Name - tail" separator and details link are the recipe's page data (#1311); without them nothing is read.
+export async function boaCards(action,tail,cards=[],page=null){
+ const overview=page?.paths?.overviewRoute?.[0],details=page?.paths?.detailsLink?.[0],group=page?.selectors?.accounts?.group,heading=page?.selectors?.accounts?.groupHeading,titles=page?.labels?.cardGroup,sep=page?.labels?.cardLine?.tailSeparator,link=page?.labels?.detailsTarget;
+ if(!titles||![overview,details,group,heading,sep,link?.param,link?.value].every(v=>typeof v==='string'))return [];
+ if(/pay|transfer|bill|zelle|wire|enroll|setting|profile|log.?o(?:ut|ff)|sign.?o(?:ut|ff)/i.test(details+' '+link.value))return [];
+ const trim=p=>p.replace(/\/$/,''),esc=t=>String(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),tailOf=new RegExp('\\s'+esc(sep)+'\\s(\\d{4,5})$'),names=Object.values(titles).map(t=>String(t).toLowerCase());
+ if(location.hostname!=='secure.bankofamerica.com'||trim(location.pathname)!==trim(overview))return [];
  if(action==='close')return [];
- const rowsNow=()=>{const group=[...document.querySelectorAll('[id^="account-card-container-"]')].find(g=>/^credit cards?$/i.test((g.querySelector('h3')?.innerText||'').trim()));return group?[...group.querySelectorAll('a[href]')].filter(a=>{const u=new URL(a.href,location.href);return u.origin===location.origin&&u.pathname==='/myaccounts/brain/redirect.go'&&u.searchParams.get('target')==='acctDetails';}).map(a=>({a,tail:(a.innerText||'').trim().match(/\s-\s(\d{4,5})$/)?.[1]})).filter(r=>r.tail):[];};
+ const rowsNow=()=>{const box=[...document.querySelectorAll(group)].find(g=>names.includes((g.querySelector(heading)?.innerText||'').trim().toLowerCase()));return box?[...box.querySelectorAll('a[href]')].filter(a=>{const u=new URL(a.href,location.href);return u.origin===location.origin&&u.pathname===details&&u.searchParams.get(link.param)===link.value;}).map(a=>({a,tail:(a.innerText||'').trim().match(tailOf)?.[1]})).filter(r=>r.tail):[];};
  // The overview renders after the document loads.
  const end=Date.now()+12000;let rows=rowsNow();while(!rows.length&&Date.now()<end){await new Promise(r=>setTimeout(r,200));rows=rowsNow();}
  if(action==='list')return [...new Set(rows.map(r=>r.tail))];
