@@ -11,6 +11,8 @@ import {MAX_MESSAGE_CHARS} from './chatProtocol.js';
 // A plan answer that gave its year apart from the month and day ("12月20日…年份为 2026 年") still misses the dates check;
 // the repair names the date to write, with its year inside it.
 export const datesHint=issues=>{const d=issues.find(i=>i.code==='plan_dates_not_stated')?.value;return d?` Write the start date with its year inside it, as ${d} (or the same date in the answer's language with the year, month and day together), not the year said apart.`:'';};
+// #1611: the user never saw the rejected draft. The rewrite must read as the first and only answer, in any language.
+export const repairRequest=issues=>'The answer checker found unsupported claims: '+JSON.stringify(issues)+'. Rewrite using only the supplied tool evidence. Remove unsupported numbers, links and action claims. Explain missing facts rather than guessing. An item with unknown status must be described as not confirmed, never as unused. State the assumed dates and cover every credit the tool returned. Answer the original question in its language.'+datesHint(issues)+' The user has not seen your earlier draft or this note. Write the answer as if it were your first and only reply: do not apologise, do not correct, retract or refer to a previous message, draft, count or figure, and do not say anything was rewritten, in any language (for example 抱歉上一条, 抱歉上一則, "sorry, my earlier message").';
 export const RESULT_TOO_LARGE='This lookup covered too many cards to send. Say so, and ask which card or region to look at; then call the tool again with cardName or region. Give no figures from it.';
 const FINISH='No more lookups in this turn. Answer the question now from the tool results above, in its language, and say what they do not cover. Do not mention tools or this note.';
 /**
@@ -76,7 +78,7 @@ export async function runAgentTurn({history,question,context,request,memory={},o
    let grade=answerGrounding(message.content,evidence,{contextText:groundingContext(),creditNames});trace.push({type:'grounding',passed:grade.passed,codes:grade.issues.map(i=>i.code)});
    if(!grade.passed){
     // One bounded repair attempt. No new tools or changes to wallet state.
-    const correction={role:'user',content:'The answer checker found unsupported claims: '+JSON.stringify(grade.issues)+'. Rewrite using only the supplied tool evidence. Remove unsupported numbers, links and action claims. Explain missing facts rather than guessing. An item with unknown status must be described as not confirmed, never as unused. State the assumed dates and cover every credit the tool returned. Answer the original question in its language.'+datesHint(grade.issues)};
+    const correction={role:'user',content:repairRequest(grade.issues)};
     message=await invoke(true,[...messages,message,correction]);
     if(!message||message.role!=='assistant'||message.tool_calls?.length||!message.content?.trim())throw Error('invalid_repair');
     message={...message,content:separateLinks(message.content)};
