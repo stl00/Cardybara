@@ -195,14 +195,26 @@ export function dedupeRegistry(cards,opts={}){
  }
  return {cards:kept,moved};
 }
-/** `stale` without what a merge of `pair` copied to its bank card; `own` holds both cards' readings after the undo. */
-function withoutCopy(stale,own,{manualId,bankId},merge){
+/** The fields the last agreed bank entry held on `bankId` that the entry now lacks, or holds with another value or time. */
+function goneFrom(before,now,bankId){
+ const b=before?.patches?.find(p=>p.id===bankId),n=now?.patches?.find(p=>p.id===bankId);
+ if(!b)return null;
+ const at=(p,k)=>p?.fieldCapturedAt?.[k]??p?.capturedAt;
+ const keys=Object.keys(b.fields).filter(k=>!(n&&k in n.fields&&same(n.fields[k],b.fields[k])&&at(n,k)===at(b,k)));
+ return keys.length?{fields:Object.fromEntries(keys.map(k=>[k,b.fields[k]])),fieldCapturedAt:Object.fromEntries(keys.map(k=>[k,at(b,k)]))}:null;
+}
+/**
+ * `stale` without what a merge of `pair` copied to its bank card; `own` holds both cards' readings after the undo. `was` is
+ * the document both sides last agreed on: when the manual card was removed after the undo, its reading is gone from `own`
+ * and what the bank card held then and `own` no longer has is the copy (#1625).
+ */
+function withoutCopy(stale,own,{manualId,bankId},merge,was){
  const of=(s,from,to)=>merge(s,null,id=>id===from?to:null),copy=of(own,manualId,bankId),held=of(stale,bankId,bankId);
  if(!stale?.banks)return stableJson(held)===stableJson(merge(of(own,bankId,bankId),copy,id=>id))?merge(stale,null,id=>id===bankId?null:id):stale;
  // Bank readings are kept per field: the copied ones go, a field read since stays.
  const at=(p,k)=>p?.fieldCapturedAt?.[k]??p?.capturedAt;
  return {...stale,banks:Object.fromEntries(Object.entries(stale.banks).map(([bank,e])=>{
-  const from=copy.banks[bank]?.patches[0];
+  const from=copy.banks[bank]?.patches[0]||goneFrom(was?.banks?.[bank],own.banks?.[bank],bankId);
   if(!from)return [bank,e];
   return [bank,{...e,patches:e.patches.flatMap(p=>{
    if(p.id!==bankId)return [p];
@@ -316,7 +328,7 @@ export function mergeWalletDocuments({base,local,remote,localNewer}){
  // bank card's readings that are only the copy the merge made are left out.
  const undone=(a,b)=>base?(a.cardMerges?.declined||[]).filter(p=>[b,B].every(d=>!d.cardMerges?.declined?.some(x=>x.manualId===p.manualId&&x.bankId===p.bankId))):[];
  const mergeReadings=(name,merge,mapId)=>{
-  const strip=(stale,by)=>undone(by,stale).reduce((s,p)=>withoutCopy(s,by[name],p,merge),stale[name]);
+  const strip=(stale,by)=>undone(by,stale).reduce((s,p)=>withoutCopy(s,by[name],p,merge,B[name]),stale[name]);
   return merge(strip(local,remote),strip(remote,local),mapId);
  };
 
