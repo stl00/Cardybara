@@ -113,21 +113,24 @@ const OWN_VALUE=/按你|你说的|你說的|你给的|你給的|你设定|你設
 const DEFAULT_WORDS=/默认|默認|預設|default|market valuation/i;
 const CONDITIONAL_PRICE=/(?:如果|若|假如|要是)你|(?:如果|若)每[点點]|if you(?:'d)? value|once you value|if (?:a|each|one) (?:point|mile)|超过|超過|above|\bover\b|盈亏|盈虧|打平|保本|break-?even/i;
 const lines=answer=>answer.split(/\n|(?<=[。！？!?])/);
-// A value per point as written: "1.5 美分", "1.5 分", "1.5¢", "1.5 cents". Not 分钟.
-const centsIn=line=>[...line.matchAll(/(\d+(?:\.\d+)?)\s*(?:美分|港仙|分(?![钟鐘])|¢|cents?\b)/gi)].map(m=>Number(m[1]));
+// A value per point as written: "1.5 美分", "1.5 分", "1.5¢", "1.5 cents", "10 港仙", "10 仙". Not 分钟, and not a
+// count of points ("300 分相当于 1 港元"; earn rates like “每 1 港元 3 分” are removed before the check, #1650).
+const POINT_COUNT=/\d+(?:\.\d+)?\s*分(?![钟鐘])\s*(?:=|＝|相当于|相當於|等于|等於|可抵|可兑换?|可兌換?|兑换|兌換|折合)/g;
+const centsIn=line=>[...line.replace(POINT_COUNT,' ').matchAll(/(\d+(?:\.\d+)?)\s*(?:美分|港仙|仙|分(?![钟鐘])|(?:HK\s?)?(?:¢|cents?\b))/gi)].map(m=>Number(m[1]));
 const near=(set,n)=>[...set].some(v=>Math.abs(v-n)<0.006);
 const SPEND_CURRENCIES={美元:'USD',美金:'USD',港元:'HKD',港币:'HKD',港幣:'HKD',加元:'CAD',加币:'CAD',加幣:'CAD'};
 const POINTS_PER_SPEND=/每\s*(\d+(?:\.\d+)?|一)?\s*(美元|美金|港元|港币|港幣|加元|加币|加幣|USD|HKD|CAD)\s*(?:可?(?:[赚賺](?:取|得)?|[获獲]得|得)\s*)?(\d+(?:\.\d+)?)\s*分(?![钟鐘])/gi;
-function withoutSplitEarnRates(answer,options,issues){
+function withoutSplitEarnRates(answer,options,issues,perCard=true){
  // In “每 1 美元 4 分”, 分 counts earned points. Verify the rate against that currency's tool option before checking valuations.
  return answer.split('\n').map(line=>{
   const named=options.filter(row=>row.card&&mentions(norm(line),[norm(row.card)]));
   return line.replace(POINTS_PER_SPEND,(claim,amount,unit,points)=>{
    const currency=SPEND_CURRENCIES[unit]||unit.toUpperCase();
-   const option=options.find(row=>row.currency===currency);
+   // A split answer holds a line naming cards to those cards' rates; elsewhere a sentence may compare cards, so any row in that currency may have it.
+   const candidates=options.filter(row=>row.currency===currency&&(!perCard||!named.length||named.includes(row)));
    const spend=amount&&amount!=='一'?Number(amount):1;
-   const earnRate=option?.unit==='HKD-per-mile'?1/option.rate:option?.unit===`points-per-${currency}`?option.rate:null;
-   if(spend<=0||earnRate!==Number(points)/spend||(named.length&&!named.includes(option)))issues.push({code:'unsupported_earn_rate',value:claim});
+   const earnRateOf=(option)=>option?.unit==='HKD-per-mile'?1/option.rate:option?.unit===`points-per-${currency}`?option.rate:null;
+   if(spend<=0||!candidates.some(option=>earnRateOf(option)===Number(points)/spend))issues.push({code:'unsupported_earn_rate',value:claim});
    return ' ';
   });
  }).join('\n');
@@ -173,7 +176,9 @@ export function choiceIssues(answer,evidence){
   const anchors=cardAnchors({card:latest.choice.card});
   if(anchors.length&&!mentions(text.slice(0,240),anchors))issues.push({code:'choice_not_first',value:latest.choice.card});
  }
- const valuationText=latest.choice.kind==='depends-on-currency'?withoutSplitEarnRates(answer,latest.choice.options||[],issues):answer;
+ // #1650: “每 1 港元 3 分” counts points, not cents, in a single-currency answer too; the rate is checked against the rows.
+ const rateOptions=latest.choice.kind==='depends-on-currency'?latest.choice.options||[]:(latest.rows||[]).map(r=>({card:r.card,currency:r.currency,unit:r.earn?.unit,rate:r.earn?.rate}));
+ const valuationText=withoutSplitEarnRates(answer,rateOptions,issues,latest.choice.kind==='depends-on-currency');
  // #193: a default market valuation is never the user's own.
  issues.push(...defaultAsUserIssues(valuationText,decisions.flatMap(d=>d.pointValues||[])));
  const defaults=decisions.some(d=>(d.pointValues||[]).some(v=>v.basis==='default')),allowed=returnedCents(decisions);

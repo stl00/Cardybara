@@ -142,6 +142,12 @@ export function taskMark(task,events,asOf=walletDay(),options){
  if(rev==='changed'&&!(task.period&&task.period.end<asOf))return {status:'unknown',mark:latest,changed:latest.status!=='unknown'};
  return {status:latest.status||'unknown',mark:latest,changed:false};
 }
+/** The mark a credit had before it was marked used, so undoing that gives back what the user recorded: {status, details}. */
+export function beforeUsed(task,events,asOf=walletDay()){
+ let rest=events;for(let last=latestOf(rest,task.key);last?.status==='used';last=latestOf(rest,task.key)){const id=last.id;rest=rest.filter(e=>e.id!==id);}
+ const {status,mark,changed}=taskMark(task,rest,asOf);
+ return {status,details:changed||!mark?{}:{...(mark.usage?{usage:mark.usage}:{}),...(mark.uses!=null&&['unused','partial'].includes(status)?{uses:mark.uses}:{}),...(mark.unlocked?{unlocked:true}:{})}};
+}
 export function taskStatus(task,events,asOf,options){return taskMark(task,events,asOf,options).status;}
 // Optional fields of a mark (#1246). Older cached builds drop them and keep the mark.
 const unlockedOf=e=>e.unlocked===true?{unlocked:true}:{};
