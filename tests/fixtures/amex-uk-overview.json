@@ -1,0 +1,21 @@
+{
+  "id": "amex-uk-overview",
+  "provenance": "Synthetic page text in the shape of the Amex US card page, with pounds and day-first dates. Not a real page and not live wallet acceptance; real-page evidence stays unverified (#1382).",
+  "bank": "Amex UK",
+  "locale": "en-GB",
+  "card": {
+    "id": "fixture-uk",
+    "bank": "Amex UK",
+    "tail": "12345",
+    "currency": "GBP"
+  },
+  "heading": "Synthetic Gold ••••12345",
+  "text": "Synthetic Gold ••••12345\nStatement Balance\nMore info on statement_balance_tooltip\n£321.00\n22 Sep - 21 Oct\nYour Payment is Due on\n19 November 2030\nMinimum Payment Due\nMore info on minimum_payment_due_tooltip\n£35.00\nTotal Balance\nMore info on total_balance_tooltip\n£1,234.56\nMembership Rewards® Points\n12,345",
+  "expected": {
+    "balance": 1234.56,
+    "statement": 321,
+    "minimum": 35,
+    "due": "2030-11-19"
+  },
+  "points": 12345
+}

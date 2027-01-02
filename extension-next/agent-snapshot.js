@@ -20,9 +20,9 @@ export async function capturePage(bank,cards,contextIds=[],page=null){
  if(bank.startsWith('Amex ')&&/^\/dashboard\/?$/.test(location.pathname)&&contextIds.length===1){
   const want=cards.find(c=>c.id===contextIds[0]),switcher=()=>query(amex.toggle).filter(visible).map(e=>e.innerText||'').join('\n');
   const {total,statement,minimum,tooltip,rewards,rewardsZh}=words.balanceLabels,amountLabel=new RegExp([total,statement,minimum,tooltip].map(esc).join('|'),'i'),pointsLabel=new RegExp([rewards,rewardsZh].map(esc).join('|'),'i');
-  const balances=()=>(document.body?.innerText||'').split('\n').map(t=>t.trim()).filter(Boolean).filter((t,i,all)=>/^-?(?:HK)?\$/.test(t)&&amountLabel.test(all[i-1]||'')||pointsLabel.test(all[i-1]||'')).join('|');
+  const balances=()=>(document.body?.innerText||'').split('\n').map(t=>t.trim()).filter(Boolean).filter((t,i,all)=>/^-?(?:HK)?[$£]/.test(t)&&amountLabel.test(all[i-1]||'')||pointsLabel.test(all[i-1]||'')).join('|');
   const until=Date.now()+12000;let held='',since=0;
-  while(want&&Date.now()<until){const now=balances(),ready=new RegExp('(?:^|[^0-9])'+want.tail+'(?:[^0-9]|$)').test(switcher())&&/\$/.test(now);if(!ready||now!==held){held=now;since=Date.now();}else if(Date.now()-since>=800)break;await new Promise(r=>setTimeout(r,200));}
+  while(want&&Date.now()<until){const now=balances(),ready=new RegExp('(?:^|[^0-9])'+want.tail+'(?:[^0-9]|$)').test(switcher())&&/[$£]/.test(now);if(!ready||now!==held){held=now;since=Date.now();}else if(Date.now()-since>=800)break;await new Promise(r=>setTimeout(r,200));}
  }
  const body=[document.body?.innerText||'',...roots.slice(1).flatMap(root=>[...root.children].filter(visible).map(e=>e.innerText||''))].join('\n');
  let selectedCardId=null;let matches=cards.filter(c=>new RegExp('(?:^|[^0-9])'+c.tail+'(?:[^0-9]|$)').test(body));
@@ -95,7 +95,7 @@ export async function capturePage(bank,cards,contextIds=[],page=null){
 
  }
  // Without a model, this is what records a switched-to card's billing fields. The switcher already names the card, so only its billing block is read: activity rows below it print store numbers and other accounts.
- if(bank==='Amex US'&&selectedCardId&&words.billing&&self.CardyReader?.issuerBilling&&/^\/(?:dashboard|overview)\/?$/.test(location.pathname)){
+ if(['Amex US','Amex UK'].includes(bank)&&selectedCardId&&words.billing&&self.CardyReader?.issuerBilling&&/^\/(?:dashboard|overview)\/?$/.test(location.pathname)){
   const all=body.split('\n').map(t=>t.trim()).filter(Boolean),{statement,remaining,minimum,dueOn,notRequired,total}=words.billing,whole=list=>new RegExp('^(?:'+list.map(esc).join('|')+')$','i'),from=all.findIndex(t=>whole([statement,remaining,minimum,dueOn,notRequired,total]).test(t)),totalAt=all.findIndex((t,i)=>i>=from&&whole([total]).test(t)),card=matches.find(c=>c.id===selectedCardId);
   const billingBlock=from<0?[]:all.slice(from,totalAt>=0?totalAt+3:from+24);
   for(const item of billingBlock.length?self.CardyReader.issuerBilling(['••••'+card.tail,...billingBlock].join('\n'),bank,card,cards.filter(c=>c.id!==selectedCardId).map(c=>c.tail),'C1',page):[]){const evidence='[C1]\n'+replace(item.evidence);blocks.push({id:'B'+(blocks.length+1),text:evidence});observations.push({...item,evidence});size+=evidence.length;}

@@ -1,4 +1,4 @@
-// #1378: Amex UK is a manual-only bank in pounds with the Preferred Rewards Gold card. Synthetic wallet data only.
+// #1378: Amex UK is a UK bank in pounds with the Preferred Rewards Gold card, added by hand; since #1382 the connector can read it too (tests/amex-uk-connector.test.mjs). Synthetic wallet data only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
@@ -10,15 +10,17 @@ import {regionBanks,withCardEdit,applyCardEdits} from '../src/cardEdits.js';
 import {newWalletCard,mergeWalletCards,visibleConnections,defaultRefreshBanks} from '../src/walletRegistry.js';
 import {migrateWalletDocument,isNewerWalletDocument,WALLET_FORMAT_VERSION} from '../src/walletDocument.js';
 import {rewardAccounts} from '../src/rewardAccounts.js';
+import {PROVIDERS} from '../extension-next/providers.js';
 
 const ID='amex-uk-uk-preferred-rewards-gold-credit-card';
 const US_GOLD='amex-us-us-american-express-gold-card';
 const NAMES=['Preferred Rewards Gold Credit Card','Amex Gold UK','英国金卡','英國金卡'];
 
-test('Amex UK is a manual-only UK bank in GBP with exactly one card',()=>{
- assert.ok(manualOnly('Amex UK')&&PICKER_BANKS.includes('Amex UK'));
- assert.deepEqual([MANUAL_BANKS['Amex UK'].issuer,MANUAL_BANKS['Amex UK'].region,MANUAL_BANKS['Amex UK'].currency],['Amex','UK','GBP']);
- assert.equal(new URL(MANUAL_BANKS['Amex UK'].url).protocol,'https:');
+test('Amex UK is a UK bank in GBP with exactly one card',()=>{
+ assert.ok(!manualOnly('Amex UK')&&PICKER_BANKS.includes('Amex UK'));
+ assert.deepEqual([PROVIDERS['Amex UK'].issuer,PROVIDERS['Amex UK'].region,PROVIDERS['Amex UK'].currency],['Amex','UK','GBP']);
+ assert.equal(new URL(PROVIDERS['Amex UK'].url).protocol,'https:');
+ assert.ok(!Object.hasOwn(MANUAL_BANKS,'Amex UK'));
  assert.deepEqual(cardProducts.filter(p=>p.bank==='Amex UK').map(p=>p.id),[ID]);
 });
 
@@ -49,16 +51,17 @@ test('pounds are written with £ and the table is shared',()=>{
  assert.equal(currencySymbol('XYZ'),'XYZ');
 });
 
-test('a card added by hand is GBP in the UK with no connection or refresh, and each currency stays its own',()=>{
+test('a card added by hand is GBP in the UK and joins the bank\'s refresh (#1382), and each currency stays its own',()=>{
  const cards=[newWalletCard({bank:'Amex UK',name:'Amex Gold UK',tail:'1111',currency:'USD'},'uk1'),
   newWalletCard({bank:'Amex US',name:'American Express Gold Card',tail:'2222'},'us1'),
   newWalletCard({bank:'Amex HK',name:'The Platinum Card',tail:'3333'},'hk1')];
  assert.deepEqual([cards[0].region,cards[0].currency,cards[0].genericBank],['UK','GBP',undefined]);
  assert.deepEqual(cards.map(c=>c.currency),['GBP','USD','HKD']);
  const wallet=mergeWalletCards({cards:[],connections:[]},cards);
- assert.ok(wallet.connections.every(c=>c.bank!=='Amex UK'));
- assert.equal(visibleConnections({connections:[{bank:'Amex UK'}],cards:[cards[0]]},null).length,0);
- assert.deepEqual(defaultRefreshBanks([cards[0]],null),[]);
+ assert.ok(wallet.connections.some(c=>c.bank==='Amex UK'));
+ assert.equal(visibleConnections({connections:[{bank:'Amex UK'}],cards:[cards[0]]},null).length,1);
+ assert.deepEqual(defaultRefreshBanks([cards[0]],null),['Amex UK']);
+ assert.deepEqual(defaultRefreshBanks([cards[1]],null),['Amex US'],'another region\'s card never starts the UK read');
  // Totals never add across currencies: grouping by currency keeps three separate sums.
  const sums={};for(const c of cards)sums[c.currency]=(sums[c.currency]||0)+10;
  assert.deepEqual(Object.keys(sums).sort(),['GBP','HKD','USD']);

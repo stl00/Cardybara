@@ -144,7 +144,7 @@ export function bridgeReport(r){
   ...(Array.isArray(r.structure.cards)?{cards:r.structure.cards.filter(p=>/^card-\d{1,3}$/.test(p?.card)).slice(-MAX_CARD_PAGES).map(p=>({card:p.card,capturedAt:ISO.test(p.capturedAt)?p.capturedAt:null,...page(p,MAX_CARD_ROWS)}))}:{})}:null;
  return {schema:1,kind:'cardybara-problem-report',createdAt:ISO.test(r.createdAt)?r.createdAt:null,
   extension:{version:VERSION_SHAPE.test(r.extension?.version)?r.extension.version:null,build:BUILD_SHAPE.test(r.extension?.build)?r.extension.build:null},
-  bank:Object.hasOwn(PROVIDERS,r.bank)?r.bank:null,region:['US','HK','CA'].includes(r.region)?r.region:null,
+  bank:Object.hasOwn(PROVIDERS,r.bank)?r.bank:null,region:['US','HK','CA','UK'].includes(r.region)?r.region:null,
   run:{status:code(run.status),phase:code(run.phase),readError:code(run.readError),received:count(run.received),pages:count(run.pages),rejected:count(run.rejected),
    rejectReasons:Object.fromEntries(Object.entries(run.rejectReasons||{}).filter(([k])=>CODE.test(k)).slice(0,20).map(([k,v])=>[k,count(v)])),sections,
    diagnostic:run.diagnostic?{adapterBuild:ADAPTER.test(run.diagnostic.adapterBuild)?run.diagnostic.adapterBuild:null,language:lang(run.diagnostic.language)||null,locale:lang(run.diagnostic.locale)||null,cards:count(run.diagnostic.cards),fieldCount:count(run.diagnostic.fieldCount)}:null},
@@ -161,7 +161,7 @@ export function reportProblems(r){
  if(r.createdAt!==null&&!ISO.test(r.createdAt))bad('createdAt');
  if(r.privacy!==PRIVACY_NOTE)bad('privacy');
  if(r.bank!==null&&!Object.hasOwn(PROVIDERS,r.bank))bad('bank');
- if(r.region!==null&&!['US','HK','CA'].includes(r.region))bad('region');
+ if(r.region!==null&&!['US','HK','CA','UK'].includes(r.region))bad('region');
  only(r.extension,['version','build'],'extension');
  // The connector's own version and build id (BUILD_ID), never anything from a page.
  if(r.extension?.version!==null&&!VERSION_SHAPE.test(r.extension?.version))bad('extension version');

@@ -1,7 +1,7 @@
 // Isolated-world DOM reader. Never reads form values, network responses or cookies.
 (()=>{
  const labels={statementClosing:/^(?:月結單結欠|月结单结欠|賬單結欠|账单结欠|statement balance|statement closing balance)$/i,creditLimit:/^(?:approved credit limit|total credit line|credit limit|信用限額|信用額度|信用额度)$/i,balance:/^(current balance|outstanding balance|total balance|balance outstanding|總結欠|总欠款|总计结欠|總計結欠|目前結欠|現時結欠|目前結餘|結欠|結餘|現時結餘|当前余额|目前结欠|现时结欠|目前结余|结欠|结余|solde actuel)$/i,available:/^(total credit available|available credit|available credit limit|available credit amount|可用信貸額|可用信貸額度|可用信用額|可用信用額度|可用信用限額|可用信用限额|可用額度|可用额度|可用信贷额|可用信贷额度|crédit disponible)$/i,statement:/^(billed balance|statement balance|remaining statement balance|last statement balance|statement closing balance|賬單結欠|帳單結欠|月結單結欠|月結單結餘|結單結欠|结单结欠|月结单结欠|solde du relevé)$/i,minimum:/^(total min payment due|total minimum payment due|minimum payment due|minimum payment|minimum amount due|minimum due|最低還款|最低还款|最低還款額|最低還款金額|最低付款額|最低付款金額|最低还款额|最低还款金额|paiement minimum)$/i};
- const currencyToken=/^(?:HK\$|CA\$|US\$|\$|HKD|CAD|USD|CNY|RMB|CN¥)$/i;
+ const currencyToken=/^(?:HK\$|CA\$|US\$|\$|£|HKD|CAD|USD|GBP|CNY|RMB|CN¥)$/i;
  // A rewards label by its shape, used only to report a programme this version does not collect.
  // structural: the unit words are generic vocabulary, and a verb-led phrase is an action, not a balance.
  function rewardLabel(line){const t=String(line||'').trim();return t.length>=2&&t.length<=60&&!/\d/.test(t)&&/\b(?:points?|miles?|rewards?|cash ?back)\b|\S(?:Miles|Points)\b|積分|积分|獎賞|奖赏|里數|里数|哩|萬里|万里|回贈|回赠/.test(t.replace(/\b(points?|miles?|rewards?|cash ?back)\b/gi,m=>m.toLowerCase()))&&!/^(?:points?|miles?|rewards?|cash ?back)$/i.test(t)&&!/^(?:redeem|use|earn|view|see|explore|learn|go to|transfer|shop|book|pay|manage|how|about)\b/i.test(t)&&!/\b(?:earned|earning|bonus|expir\w*|redeemed|multiplier|activity|pending|per|lifetime|this (?:month|year)|offers?)\b/i.test(t)&&!/^(?:兌換|兑换|查看|了解)|已賺取|已赚取|即將到期|即将到期/.test(t);}
@@ -30,10 +30,12 @@
   return money(first,currency,locale);
  }
  function money(text,currency,locale){
-  let s=text.normalize('NFKC').trim().replace(/[\u00a0\u202f\u200b-\u200d\ufeff]/g,' '),explicit=s.match(/HK\$|CA\$|US\$|HKD|CAD|USD|CNY|RMB|CN¥/i)?.[0]?.toUpperCase();
-  const currencies={'HK$':'HKD','CA$':'CAD','US$':'USD','HKD':'HKD','CAD':'CAD','USD':'USD','CNY':'CNY','RMB':'CNY','CN¥':'CNY'};
+  let s=text.normalize('NFKC').trim().replace(/[\u00a0\u202f\u200b-\u200d\ufeff]/g,' '),explicit=s.match(/HK\$|CA\$|US\$|£|HKD|CAD|USD|GBP|CNY|RMB|CN¥/i)?.[0]?.toUpperCase();
+  const currencies={'HK$':'HKD','CA$':'CAD','US$':'USD','£':'GBP','HKD':'HKD','CAD':'CAD','USD':'USD','GBP':'GBP','CNY':'CNY','RMB':'CNY','CN¥':'CNY'};
   if(explicit&&currencies[explicit]!==currency)return null;
-  const credit=/\bCR$/i.test(s);s=s.replace(/(?:HK|CA|US)?\$|HKD|CAD|USD|CNY|RMB|CN¥|\bCR\b|\bDR\b/gi,'').trim();const negative=credit||/^[-−(]/.test(s);s=s.replace(/^[-−(]\s*/,'').replace(/\)\s*$/,'').replace(/(?<=\d)\s+(?=\.\d{2}$)/,'');
+  // A bare dollar sign is not pounds: a card in GBP never takes an amount printed with one, and a pound sign never fits another currency.
+  if(currency==='GBP'&&/\$/.test(s))return null;
+  const credit=/\bCR$/i.test(s);s=s.replace(/(?:HK|CA|US)?\$|£|HKD|CAD|USD|GBP|CNY|RMB|CN¥|\bCR\b|\bDR\b/gi,'').trim();const negative=credit||/^[-−(]/.test(s);s=s.replace(/^[-−(]\s*/,'').replace(/\)\s*$/,'').replace(/(?<=\d)\s+(?=\.\d{2}$)/,'');
   if(locale==='fr-CA'){if(!/^(?:\d{1,3}(?: \d{3})+|\d+),\d{2}$/.test(s))return null;s=s.replaceAll(' ','').replace(',','.');}
   else{if(!/^(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}$/.test(s))return null;s=s.replaceAll(',','');}
   const n=Number(s);return Number.isFinite(n)&&n<=1e9?(negative?-n:n):null;
@@ -57,7 +59,7 @@
     // insufficient evidence to change its meaning.
     const remainingStatement=bank==='Amex CA'&&/^outstanding balance$/i.test(labelText(lines[i]))&&/^More info on remaining_statement_balance_tooltip$/i.test(lines[i+1]||'');
     if(remainingStatement){if(key==='statement'){const v=followingMoney(lines,i+1,card.currency,locale);if(v!==null)values.push(v);}continue;}
-    const inline=lines[i].match(/^(.*?)(?:\s*[:：]\s*|\s+)((?:[-−(]|HK\$|CA\$|US\$|\$|HKD|CAD|USD|\d).*)$/i);
+    const inline=lines[i].match(/^(.*?)(?:\s*[:：]\s*|\s+)((?:[-−(]|HK\$|CA\$|US\$|\$|£|HKD|CAD|USD|GBP|\d).*)$/i);
     if(inline&&label.test(labelText(inline[1]))){const v=money(inline[2],card.currency,locale);if(v!==null)values.push(v);}
     if(label.test(labelText(lines[i]))&&lines[i+1]){const next=i+1+(key==='statementClosing'&&/^\d{1,2}月\s*\d{1,2}[o日]?\s*[-–]\s*\d{1,2}月\s*\d{1,2}[o日]?$/.test(lines[i+1])?1:0);const v=followingMoney(lines,next,card.currency,locale);if(v!==null)values.push(v);}
    }
@@ -375,12 +377,13 @@
  const MONTHS=['jan(?:uary)?','feb(?:ruary)?','mar(?:ch)?','apr(?:il)?','may','jun(?:e)?','jul(?:y)?','aug(?:ust)?','sep(?:tember)?','oct(?:ober)?','nov(?:ember)?','dec(?:ember)?'];
  const monthOf=name=>MONTHS.findIndex(m=>new RegExp('^'+m+'$','i').test(name))+1;
  // Only forms the validator can ground in evidence. Numeric order is per bank, from its real pages: SC HK prints day first.
+ // Amex UK is read on en-GB pages only (the locale check in read() and discovery), the one locale where a numeric date is day first (#1382); any other locale stays unknown.
  function issuerDate(text,bank){
   const t=String(text).trim();let y,m,d,x;
   if(x=t.match(/^(20\d{2})年\s*(\d{1,2})月\s*(\d{1,2})日$/)||t.match(/^(20\d{2})-(\d{2})-(\d{2})$/))[y,m,d]=x.slice(1).map(Number);
   else if(x=t.match(/^([A-Za-z]+) (\d{1,2}),? (20\d{2})$/)){m=monthOf(x[1]);d=Number(x[2]);y=Number(x[3]);}
   else if(x=t.match(/^(\d{1,2}) ([A-Za-z]+) (20\d{2})$/)){d=Number(x[1]);m=monthOf(x[2]);y=Number(x[3]);}
-  else if(x=t.match(/^(\d{1,2})\/(\d{1,2})\/(20\d{2})$/)){y=Number(x[3]);if(['BOA','Amex US','Citi US'].includes(bank)){m=Number(x[1]);d=Number(x[2]);}else if(bank==='SC HK'){d=Number(x[1]);m=Number(x[2]);}else return null;}
+  else if(x=t.match(/^(\d{1,2})\/(\d{1,2})\/(20\d{2})$/)){y=Number(x[3]);if(['BOA','Amex US','Citi US'].includes(bank)){m=Number(x[1]);d=Number(x[2]);}else if(bank==='SC HK'||bank==='Amex UK'){d=Number(x[1]);m=Number(x[2]);}else return null;}
   else return null;
   if(!m||m>12||!d)return null;const iso=y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
   return Number.isFinite(Date.parse(iso))&&new Date(iso).toISOString().slice(0,10)===iso?iso:null;
@@ -396,8 +399,8 @@
   }
   // Amex US prints the date on the line after this label, usually without a year. Its label is Amex US recipe data
   // (#1175) and BOA's is BOA's (#1311); the other banks keep the same text here until their own selectors and labels move (#1142).
-  const dueOn=['Amex US','BOA'].includes(bank)?String(page?.labels?.billing?.dueOn||'').toLowerCase():'your payment is due on';
-  for(let i=0;i<lines.length-1;i++){if(!dueOn||lines[i].toLowerCase()!==dueOn)continue;const iso=issuerDate(lines[i+1],bank),both=lines.slice(i,i+2).join('\n');if(iso)dates.push({iso,evidence:both});else if(/^[A-Za-z]{3,9} \d{1,2}$/.test(lines[i+1])&&monthOf(lines[i+1].split(' ')[0]))partial.push({value:lines[i+1],evidence:both});}
+  const dueOn=['Amex US','Amex UK','BOA'].includes(bank)?String(page?.labels?.billing?.dueOn||'').toLowerCase():'your payment is due on';
+  for(let i=0;i<lines.length-1;i++){if(!dueOn||lines[i].toLowerCase()!==dueOn)continue;const iso=issuerDate(lines[i+1],bank),both=lines.slice(i,i+2).join('\n');if(iso)dates.push({iso,evidence:both});else if(/^[A-Za-z]{3,9} \d{1,2}$/.test(lines[i+1])&&monthOf(lines[i+1].split(' ')[0])&&bank!=='Amex UK')partial.push({value:lines[i+1],evidence:both});else if(bank==='Amex UK'&&/^\d{1,2} [A-Za-z]{3,9}$/.test(lines[i+1])&&monthOf(lines[i+1].split(' ')[1]))partial.push({value:lines[i+1],evidence:both});}
   // Citi prints "Payment due on Nov 19, 2030" on one line.
  const citiDue=bank==='Citi US'?page?.labels?.billing?.dueOn:null;
  if(typeof citiDue==='string')for(const line of lines){const on=line.match(new RegExp('^'+esc(citiDue)+' (.+)$','i'));if(!on)continue;const iso=issuerDate(on[1],bank);if(iso)dates.push({iso,evidence:line});}
@@ -427,16 +430,16 @@
   if(text.length>100000||!issuerTails(text).includes(card.tail)||holdsOther(withoutOwnName(text,card.tail,card.name),card.tail,otherTails))return [];
   const raw=text.replace(/[\u00a0\u202f]/g,' ').split('\n').map(x=>x.trim()).filter(Boolean);
   // A known help control can sit between a "Label:" and its value. Any other word there leaves the value unpaired.
-  const isValue=l=>/^(?:[-−]?\s*(?:HK\$|US\$|\$|HKD|USD)\s*[-−]?[\d,]+\.\d{2})/.test(l||'');
+  const isValue=l=>/^(?:[-−]?\s*(?:HK\$|US\$|\$|£|HKD|USD|GBP)\s*[-−]?[\d,]+\.\d{2})/.test(l||'');
   const lines=raw.filter((l,i)=>!(/^(?:layer|info|help)$/i.test(l)&&/:$/.test(raw[i-1]||'')&&isValue(raw[i+1])));
   // Money parsing sees the amount alone; a due date on that line is read separately.
   const moneyText=lines.map(l=>isValue(l)?l.replace(/\s+due\s+.*$/i,''):l).join('\n'),items=[];
   const fromRecipe=RECIPE_LABELS.includes(bank),words=fromRecipe?recipeLabels(page):null,lab=words?words.amounts:labels;
-  const parsed=fromRecipe&&!words?null:parseAccount(moneyText,bank,card,'en-US',new Date().toISOString(),100000,words?words.amounts:null);
+  const parsed=fromRecipe&&!words?null:parseAccount(moneyText,bank,card,bank==='Amex UK'?'en-GB':'en-US',new Date().toISOString(),100000,words?words.amounts:null);
   for(const [key,value]of Object.entries(parsed?.fields||{})){
    // Evidence is the labelled line that actually carries this value, not the first label of that name.
    const digits=new RegExp('(?<![\\d.])'+Math.abs(value).toFixed(2).replace('.','\\.')+'(?!\\d)'),carries=at=>digits.test(lines.slice(at,at+4).join(' ').replaceAll(',',''));
-   const at=lines.findIndex((l,i)=>(lab[key]?.test(labelText(l))||lab[key]?.test(labelText(l.split(/\s*[:：]\s*/)[0]))||lab[key]?.test(labelText(l.replace(/\s+(?:[-−(]|HK\$|US\$|\$|HKD|USD|\d).*$/,''))))&&carries(i));
+   const at=lines.findIndex((l,i)=>(lab[key]?.test(labelText(l))||lab[key]?.test(labelText(l.split(/\s*[:：]\s*/)[0]))||lab[key]?.test(labelText(l.replace(/\s+(?:[-−(]|HK\$|US\$|\$|£|HKD|USD|GBP|\d).*$/,''))))&&carries(i));
    if(at>=0)items.push({kind:'card',cardId:alias,key,title:labelText(lines[at]).slice(0,80),value,currency:card.currency,date:'',status:'unknown',evidence:lines.slice(at,at+4).join('\n')});
   }
   // A Citi US "Last Statement Balance" printed as a credit is the statement closing balance (#982), as Chase keeps it.

@@ -1,7 +1,7 @@
 // Open the bank app from the card detail on touch devices (#582).
 // Only https paths that the bank itself lists in its public apple-app-site-association file; no custom schemes.
 // Snapshots live in tests/fixtures/aasa/ and tests/bank-app-links.test.mjs checks every entry against them.
-// Banks absent here (Amex US/HK: only a generic /go/* redirect, BOA: only /deeplink/redirect.go whose parameters are not public,
+// Banks absent here (Amex US/UK/HK: only a generic /go/* redirect, BOA: only /deeplink/redirect.go whose parameters are not public,
 // HSBC HK, SC HK: no readable file) keep the website link.
 // #758 (AASA files read signed out on 2026-12-03): Barclays /accountsummary/ and Wells Fargo /auth/login/ulink/ both land on
 // the bank's sign-in page when the app is missing; Bilt /app is the app's own entry path. The manual banks without an app
@@ -24,7 +24,6 @@ export const noAppLink={
  'Hang Seng':'www.hangseng.com serves no apple-app-site-association file (404, checked 2026-12-22)',
  Mox:'mox.com publishes app paths, but none is confirmed as an account entry (checked 2026-12-22)',
  'Citi HK':'www.citibank.com.hk serves no apple-app-site-association file (404, checked 2026-12-22)',
- 'Amex UK':'not checked: Amex UK is a manual-only bank and its app link is not confirmed (#1378)',
  TD:'not checked: TD is a manual-only bank and its app link is not confirmed (#1406)'
 };
 export const isTouchDevice=()=>{try{return navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches}catch{return false}};

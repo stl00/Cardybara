@@ -88,6 +88,91 @@
         }
       ]
     },
+    "Amex UK": {
+      "hosts": ["www.americanexpress.com", "global.americanexpress.com"],
+      "entry": "https://www.americanexpress.com/en-gb/account/login",
+      "regionPaths": ["en-gb", "/uk/"],
+      "steps": [
+        {
+          "type": "pathAllowList",
+          "name": "sharedOverview",
+          "paths": ["/overview", "/dashboard", "/rewards", "/benefits", "/card-benefits", "/offers", "/activity"]
+        },
+        {
+          "type": "selectorList",
+          "name": "accounts",
+          "selectors": {
+            "toggle": "button[aria-label=\"open_title\"],[role=\"combobox\"][aria-label=\"Open to manage your other accounts\"]",
+            "rows": "button[aria-label=\"rowLevelAriaLabel\"],#simple-switcher-listbox [role=\"option\"]",
+            "tileName": "[id^=\"tile-\"][id$=\"-name\"]",
+            "tileRoot": "[role=\"button\"]",
+            "headings": "h1,h2,h3",
+            "signedIn": "h1,h2,h3,[role=\"option\"],.account-detail-row,[id^=\"tile-\"][id$=\"-name\"]"
+          }
+        },
+        {
+          "type": "selectorList",
+          "name": "offers",
+          "selectors": {"region": "[aria-label=\"offer info\"]", "add": "button[aria-label^=\"Add to card offer:\"]"}
+        },
+        {
+          "type": "labelSet",
+          "name": "accountLabels",
+          "labels": {
+            "depositTile": "available balance",
+            "close": "Close",
+            "closeHant": "關閉",
+            "closeHans": "关闭",
+            "autoPay": "AutoPay"
+          }
+        },
+        {
+          "type": "labelSet",
+          "name": "offerLabels",
+          "labels": {"info": "offer info", "addPrefix": "Add to card offer:"}
+        },
+        {
+          "type": "labelSet",
+          "name": "offerTabs",
+          "labels": {
+            "available": "Available",
+            "availableZh": "可用",
+            "saved": "已儲存至卡中",
+            "added": "Added to Card",
+            "registered": "Registered to Card"
+          }
+        },
+        {
+          "type": "labelSet",
+          "name": "balanceLabels",
+          "labels": {
+            "total": "total balance",
+            "statement": "statement balance",
+            "minimum": "minimum payment",
+            "tooltip": "tooltip",
+            "rewards": "membership rewards",
+            "rewardsZh": "美國運通積分計劃"
+          }
+        },
+        {
+          "type": "labelSet",
+          "name": "rewardHeadings",
+          "labels": {"programme": "Membership Rewards", "zhHant": "美國運通積分計劃", "zhHans": "美国运通积分计划"}
+        },
+        {
+          "type": "labelSet",
+          "name": "billing",
+          "labels": {
+            "statement": "statement balance",
+            "remaining": "remaining statement balance",
+            "minimum": "minimum payment due",
+            "dueOn": "your payment is due on",
+            "notRequired": "payment not required at this time",
+            "total": "total balance"
+          }
+        }
+      ]
+    },
     "Amex HK": {
       "hosts": ["www.americanexpress.com", "global.americanexpress.com"],
       "entry": "https://www.americanexpress.com/zh-hk/account/login",

@@ -23,8 +23,7 @@ export const MANUAL_BANKS={
  Mox:hk('Mox','https://mox.com/features/mox-credit/'),
  // Its own bank, never "Citi US": another issuer company, region and currency.
  'Citi HK':hk('Citi','https://www.citibank.com.hk/en/credit-cards/index.html'),
- // The UK sign-in page is public and leads to the account; the bank is never read (#1378, checked 2026-12-25).
- 'Amex UK':uk('Amex','https://www.americanexpress.com/en-gb/account/login'),
+ // Amex UK is a connector provider since #1382 (extension-next/providers.js), so it is not listed here.
  // Canadian TD, never TD Bank US (another bank, region and currency). The sign-in page is public; the bank is never read (#1406, checked 2026-12-29).
  TD:ca('TD','https://easyweb.td.com/'),
 };

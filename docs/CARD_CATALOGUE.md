@@ -62,7 +62,7 @@ CSR 原 reserve.jpg 含底部蓝黑背景边；替换为 Chase 官网 card_sapph
 
 ## 2026-12-25 更新
 
-新增英国 Amex UK（#1378，epic #1377）：仅手动添加的银行，区域 UK、币种 GBP，只有一张卡 Preferred Rewards Gold Credit Card（别名“Amex Gold UK”“英国金卡”）。不读取账户；与 Amex US 金卡互不匹配。卡面图来自发卡行产品页 https://www.americanexpress.com/en-gb/credit-cards/gold-credit-card/ 所链的 icm.aexp-static.com 图片，核对日期 2026-12-25，来源记录见 `public/ASSET-SOURCES.md`。本批只录入产品身份，不含费用和回赠规则。中文名为通用叫法，不是发卡行原文。金额符号统一由 `src/currency.js` 提供（GBP 显示为 £）。
+新增英国 Amex UK（#1378，epic #1377）：仅手动添加的银行，区域 UK、币种 GBP，只有一张卡 Preferred Rewards Gold Credit Card（别名“Amex Gold UK”“英国金卡”）。#1382 起连接器可读取账户（英镑，仅 en-GB 页面，真实页面未验证）；与 Amex US 金卡互不匹配。卡面图来自发卡行产品页 https://www.americanexpress.com/en-gb/credit-cards/gold-credit-card/ 所链的 icm.aexp-static.com 图片，核对日期 2026-12-25，来源记录见 `public/ASSET-SOURCES.md`。本批只录入产品身份，不含费用和回赠规则。中文名为通用叫法，不是发卡行原文。金额符号统一由 `src/currency.js` 提供（GBP 显示为 £）。
 
 ## 2026-12-29 更新
 

@@ -8,7 +8,7 @@ import {BILL_FIELDS,REASON_CODES,billState} from './completeness.js';
 export const BILLING=BILL_FIELDS;
 export const STRUCTURE_KEY='cardybara:problem-structure';
 const BAD=['partial','failed','no_data','load_error','timeout','interrupted','ambiguous','navigation_changed','tab_closed'];
-const REGION={'Amex US':'US','Amex HK':'HK','Amex CA':'CA','Chase':'US','BOA':'US','Citi US':'US','HSBC HK':'HK','SC HK':'HK'};
+const REGION={'Amex US':'US','Amex HK':'HK','Amex CA':'CA','Amex UK':'UK','Chase':'US','BOA':'US','Citi US':'US','HSBC HK':'HK','SC HK':'HK'};
 
 // Which billing fields each card has, in record order. Card ids hold tails, so they become card-1, card-2.
 // A card whose page says no payment is due has no minimum or due date to read.
