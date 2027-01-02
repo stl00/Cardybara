@@ -17,6 +17,7 @@ import platform from './platform';
 import {turnJudge} from './judgeClient.js';
 import {runCloudTurn} from './cloudChat.js';
 import {chatStore,quietly,newConversationId} from './chatStore.js';
+import {readResume,writeResume,clearResume,withinWindow} from './chatResume.js';
 import {useBackLayer,confirmWithBack} from './backLayer.js';
 import {usePhone} from './usePhone.js';
 import {promptSuggestions} from './promptSuggestions.js';
@@ -36,10 +37,13 @@ import {nextQuestions} from './nextQuestions.js';
 const {Text}=Typography;
 // The conversation on screen. It is also written to this device's chat store after each completed turn (#1224), so a reload or a new session restores it.
 let session={history:[],turns:[]};
+// Whether this page load has already decided which chat opens (#1582), and the question whose send has not completed.
+let decided=false,unsent='';
 // Whether the wide-screen history panel is open, for as long as the page is.
 let panelOpen=true;
 const PROMPT_ICONS={credit:<ClockCircleOutlined/>,buy:<ShoppingOutlined/>,transfer:<SwapOutlined/>,lounge:<CoffeeOutlined/>,rental:<CarOutlined/>,hotel:<CrownOutlined/>,fee:<GlobalOutlined/>,perks:<GiftOutlined/>,add:<PlusOutlined/>};
-const resetSession=()=>{session={history:[],turns:[]}};
+const resetSession=()=>{session={history:[],turns:[]};unsent=''};
+const remember=(failed='')=>{unsent=failed;writeResume({id:session.id||null,failed})};
 // The open chat is not carried over to another account that signs in on this device (#1227): `session.owner` says whose it is,
 // as chatStore.js knows accounts. One made signed out belongs to the account that signs in next.
 let seen={email:'',hash:null};
@@ -76,7 +80,7 @@ export default function ChatAdvisor({cards,events,day,balances,onOpenCard}){
  const turnOn=async()=>{try{await setModelEnabled(true);setAiReady(null);setProbed(n=>n+1)}catch{location.hash='settings'}};
  useEffect(()=>{let alive=true;const probe=async()=>{try{let ready;if(hostedChannel()){ready=await isModelReady();const cloud=ready&&await hostedReady();if(alive)setHosted(!!cloud);
  // Turning the assistant off deletes the chat history on this device (#1224).
- if(!ready&&hostedChannel()){await quietly(clearChats);resetSession();if(alive){setTurns([]);setHist([])}}}else{const r=await fetch('/api/parser/status',{signal:AbortSignal.timeout(2500)});ready=r.ok&&(await r.json()).configured===true;}if(alive)setAiReady(!!ready);}catch{if(alive)setAiReady(false)}};void probe();return()=>{alive=false}},[probed]);
+ if(!ready&&hostedChannel()){await quietly(clearChats);clearResume();resetSession();if(alive){setTurns([]);setHist([])}}}else{const r=await fetch('/api/parser/status',{signal:AbortSignal.timeout(2500)});ready=r.ok&&(await r.json()).configured===true;}if(alive)setAiReady(!!ready);}catch{if(alive)setAiReady(false)}};void probe();return()=>{alive=false}},[probed]);
  const [turns,setTurns]=useState(()=>settled()?session.turns:[]),[question,setQuestion]=useState(''),[busy,setBusy]=useState(false),[steps,setSteps]=useState(NO_STEPS),[results,setResults]=useState([]),[partial,setPartial]=useState(null),[error,setError]=useState(''),[failed,setFailed]=useState('');const controller=useRef(null),closed=useRef(null),starting=useRef(false),bottom=useRef(null),mounted=useRef(true),thread=useRef(null),follow=useRef(true),sender=useRef(null);const [away,setAway]=useState(false),[copied,setCopied]=useState(-1),[histOpen,setHistOpen]=useState(false),[hist,setHist]=useState([]),[panel,setPanel]=useState(panelOpen),touched=useRef(false);
  const panelShown=wide&&panel&&hist.length>0,showPanel=on=>{panelOpen=on;setPanel(on)};
  useBackLayer(histOpen&&!panelShown,()=>setHistOpen(false));
@@ -84,12 +88,17 @@ export default function ChatAdvisor({cards,events,day,balances,onOpenCard}){
  useEffect(()=>{if(panelShown)setHistOpen(false)},[panelShown]);
  const focusAfterClose=useRef(false);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;controller.current?.abort()}},[]);
- // Reopening the chat restores the latest saved conversation, unless this page already has one or the user has started another.
+ // Coming back within 30 minutes shows what was on screen (an empty new chat, or a question that failed, included); later, or after a reload past that, it is a new chat and older ones stay in History (#1582).
  useEffect(()=>{void(async()=>{
   if(!settled()){await closeForOther();if(mounted.current&&!touched.current)setTurns(session.turns)}
-  if(session.turns.length)return;
-  const r=await quietly(()=>chatStore().latest());
-  if(r&&mounted.current&&!touched.current&&!session.turns.length)show(r);
+  const r=readResume(),keep=decided;decided=true;
+  const unsentBack=q=>{if(q){unsent=q;setQuestion(q);setFailed(q);setError(s.error)}};
+  if(!withinWindow(r)){clearResume();if(session.turns.length||unsent){resetSession();setTurns([])}return}
+  if(keep){unsentBack(unsent);return}
+  if(!r.id){unsentBack(r.failed);return}
+  const c=await quietly(()=>chatStore().load(r.id));
+  if(!c||!mounted.current||touched.current)return;
+  show(c);unsentBack(r.failed);
  })()},[]);
  const loadHistory=()=>quietly(()=>chatStore().list(),[]).then(r=>{if(mounted.current)setHist(r)});
  useEffect(()=>{void loadHistory()},[]);
@@ -115,11 +124,11 @@ export default function ChatAdvisor({cards,events,day,balances,onOpenCard}){
  const show=r=>{session=sessionOf(r);setTurns(session.turns)};
  const showHistory=()=>{if(wide&&hist.length)showPanel(true);else setHistOpen(true);void loadHistory()};
  // Not focused on a phone: iOS gives a field focused by code no keyboard, and the tab bar hides while the composer has focus.
- const newChat=()=>{touched.current=true;resetSession();resetView();if(histOpen){focusAfterClose.current=!phone;setHistOpen(false)}else if(!phone)sender.current?.focus()};
+ const newChat=()=>{touched.current=true;resetSession();remember();resetView();if(histOpen){focusAfterClose.current=!phone;setHistOpen(false)}else if(!phone)sender.current?.focus()};
  const resetView=()=>{voice.cancel();setTurns([]);setPartial(null);setError('');setQuestion('');setFailed('');setDraft('');follow.current=true;setAway(false)};
- const openChat=async id=>{if(busy)return;const r=await quietly(()=>chatStore().load(id));if(!r||!mounted.current)return;touched.current=true;show(r);setPartial(null);setError('');setFailed('');setHistOpen(false)};
- const removeChat=async id=>{if(busy&&id===session.id)return;await quietly(()=>(chatSync()||chatStore()).remove(id));if(id===session.id){touched.current=true;resetSession();resetView()}setHist(h=>h.filter(x=>x.id!==id))};
- const removeAll=async()=>{if(busy)return;await quietly(()=>chatSync()?chatSync().remove():chatStore().clear());touched.current=true;resetSession();resetView();setHist([])};
+ const openChat=async id=>{if(busy)return;const r=await quietly(()=>chatStore().load(id));if(!r||!mounted.current)return;touched.current=true;show(r);remember();setPartial(null);setError('');setFailed('');setHistOpen(false)};
+ const removeChat=async id=>{if(busy&&id===session.id)return;await quietly(()=>(chatSync()||chatStore()).remove(id));if(id===session.id){touched.current=true;resetSession();remember();resetView()}setHist(h=>h.filter(x=>x.id!==id))};
+ const removeAll=async()=>{if(busy)return;await quietly(()=>chatSync()?chatSync().remove():chatStore().clear());clearResume();touched.current=true;resetSession();resetView();setHist([])};
  const askRemove=(title,content,run)=>confirmWithBack(modal,{title,content,centered:true,okText:t('删除'),cancelText:t('取消'),okButtonProps:{danger:true,className:'chat-delete-ok'},onOk:run});
  const toLatest=()=>{follow.current=true;setAway(false);thread.current?.scrollTo({top:thread.current.scrollHeight,behavior:'smooth'})};
  useEffect(()=>{if(follow.current)thread.current?.scrollTo({top:thread.current.scrollHeight,behavior:'smooth'})},[turns,busy,steps,results,partial,draft]);
@@ -132,7 +141,7 @@ export default function ChatAdvisor({cards,events,day,balances,onOpenCard}){
   if(starting.current)return;starting.current=true;try{await closeForOther()}finally{starting.current=false}
   if(!mounted.current)return;
   voice.cancel();
-  const q=value.trim();touched.current=true;follow.current=true;setAway(false);setBusy(true);setQuestion('');setError('');setFailed('');setDraft('');setSteps(NO_STEPS);setResults([]);setPartial(null);const ctl=controller.current=new AbortController();
+  const q=value.trim();touched.current=true;follow.current=true;setAway(false);setBusy(true);setQuestion('');setError('');setFailed('');setDraft('');setSteps(NO_STEPS);setResults([]);setPartial(null);remember(q);const ctl=controller.current=new AbortController();
   setTurns([...session.turns,{role:'user',content:q}]);
   // Earlier answers may name a card the user has hidden or unhidden since (#198): the model then starts from this question.
   const held=cards.map(c=>c.id).sort().join('|'),fresh=session.held!==undefined&&session.held!==held;
@@ -148,7 +157,7 @@ export default function ChatAdvisor({cards,events,day,balances,onOpenCard}){
     // Another account's chat after all: the new turn is kept as a chat of its own, never dropped.
     if(e.message!=='other_account')throw e;
     session={held,memory:{},history:lastExchange(saved.history),turns:saved.turns.slice(-2),id:newConversationId(),createdAt:Date.now(),owner:saved.owner};if(mounted.current)setTurns(session.turns);await chatStore().save(session);
-   }});void chatSync()?.sync();await loadHistory();
+   }});void chatSync()?.sync();remember();await loadHistory();
   }catch(e){if(mounted.current&&closed.current!==ctl){setTurns(session.turns);setError(e.name==='AbortError'?s.cancelled:e.message==='model_auth_failed'?t('AI 服务拒绝了请求，请在设置里检查 AI 服务。'):e.message==='hosted_over_cap'?t('已达到托管服务的用量上限，请稍后再试。'):e.message==='hosted_client_cap'?t('今天从这个网络使用托管服务的次数已到上限，请明天再试。'):e.message==='assistant_failed'?t('这次没有答完，是助手出了错。可以重试；你的钱包没有被修改。'):e.message==='tool_limit'?s.limit:e.message==='model_rate_limited'?t('AI 服务暂时繁忙，请稍后再问。'):e.message==='model_not_ready'?t('聊天助手已在设置里关闭，钱包其他功能不受影响。'):e.message==='answer_not_grounded'?(language==='en-US'?'I could not verify this answer against wallet data. Try a more specific question.':language==='zh-TW'?'這次回答未通過資料核對，請換個更具體的問法。':'这次回答未通过资料核对，请换个更具体的问法。'):s.error);setFailed(q);if(early(found).length)setPartial({question:q,results:early(found)});else setQuestion(q)}}finally{if(mounted.current){setBusy(false);setResults([]);setDraft('')}}
  };
  const mentions=useMemo(()=>({cards,onOpen:onOpenCard}),[cards,onOpenCard]),mentionIndex=useMemo(()=>cardMentionIndex(cards),[cards]);

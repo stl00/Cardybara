@@ -47,6 +47,7 @@ export const DEVICE_ONLY={
  'cardybara-language':'display language',
  'cardybara-wallet-check-v1':'the hand-set switch and last result of the wallet check (#1618); off unless written in this browser, so nothing synced or imported may set it',
  'cardybara-dev-connector-id':'a developer\'s connector id for a local preview, read on loopback pages only (#1114)',
+ 'cardybara-chat-resume':'which assistant chat was on screen, an unsent question and the time of the last activity (localStorage, chatResume.js): kept on this device only, cleared with the chat history; never synced (#1582)',
  'cardybara-chats':'the assistant\'s chat history (IndexedDB, chatStore.js): at most 50 conversations and 90 days, deleted with the assistant switch (#1224); never in the wallet document, synced with the account by chatSync.js (#1227)',
  'cardybara-chat-sync':'state of the chat sync (IndexedDB, chatSync.js): whose chats are here, the last number pulled and deletions to send; never uploaded (#1227)',
  'cardybara-voice-cloud-v1':'whether the user let this browser\'s speech service recognise voice input; each browser asks for itself',
