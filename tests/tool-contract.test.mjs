@@ -25,8 +25,8 @@ const raw=(tool,args,context)=>runWalletTool({id:'c1',type:'function',function:{
 const plain=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 
 test('the model gets the tool definitions it had before the move',()=>{
- // sha256 of JSON.stringify(agentTools), last changed on purpose by #1642 (find_benefits takes ruleIds without a query). A deliberate change to a definition updates this line.
- assert.equal(createHash('sha256').update(JSON.stringify(agentTools)).digest('hex'),'a470f81fd89380cc8e69e56bcc03349d446e2b59c89a9b18f75d8f81f68a65ff');
+ // sha256 of JSON.stringify(agentTools), last changed on purpose by #1249 (find_benefits filters by form, unlock, channel, requiresChoice). A deliberate change to a definition updates this line.
+ assert.equal(createHash('sha256').update(JSON.stringify(agentTools)).digest('hex'),'8c5ed52b7e79b4849f2ac4f37650b3a05e9fac203a438cf423d3bba26959b9f6');
  assert.deepEqual(agentTools,modelTools(toolRegistry));
  assert.deepEqual(Object.keys(agentTools[0].function),['name','description','parameters'],'nothing else of the registry reaches a model request');
 });

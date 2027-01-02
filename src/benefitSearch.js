@@ -102,6 +102,18 @@ const absentWords=(question,asOf)=>(toSimplified(norm(question)).replace(/[^\p{L
 // Only a non-empty filtered result is widened, so a question with no answer gains no new rules; a widened rule is
 // marked, and the answer judge's gate reads only the filtered ones. Programme, card and region stay hard filters.
 const WIDEN_MAX=3;
+// Facet filters (#1249) are hard: a rule matches only when its recorded facet says so. A rule whose facet is missing or
+// unknown is not a match and is counted apart, so the answer can say the record does not state it, never guess.
+export const FACET_FILTERS=['form','unlock','channel','requiresChoice'];
+export const facetFilterOf=f=>FACET_FILTERS.filter(k=>f[k]!==undefined&&f[k]!==null);
+const facetValue={
+ form:r=>r.facets?.form,
+ unlock:r=>r.facets?.unlock?.type,
+ channel:r=>r.facets?.scope?.channels,
+ requiresChoice:r=>r.facets?.requiresChoice?.what
+};
+const facetKnown=(k,r)=>{const v=facetValue[k](r);return Array.isArray(v)?v.some(c=>c!=='unknown'):v!==undefined&&v!=='unknown';};
+const facetMatches=(k,want,r)=>{const v=facetValue[k](r);if(!facetKnown(k,r))return false;if(k==='channel')return v.includes(want);if(k==='requiresChoice')return want==='any'||v===want;return v===want;};
 export function searchBenefitKnowledge(question,cards,asOf,filters={}){
  const found=searchOnce(question,cards,asOf,filters),limit=Math.max(1,Math.min(24,filters.limit||12));
  if(!(filters.scenarioId||filters.category)||!found.rules.length||found.rules.length>=limit||!found.wordMatches)return found;
@@ -127,6 +139,7 @@ function searchOnce(question,cards,asOf,filters){
  // Scenario and category are soft: a rule outside them still competes on its words, because the model often picks
  // the neighbouring scenario (Global Entry as travel, not airport). A named programme stays a hard filter.
  const rows=queryKnowledge({kind:'benefit',asOf}).rules.filter(r=>r.productIds.some(id=>products.has(id))&&(!generic||r.productIds.some(id=>scoped.has(id))||r.programmeIds.some(id=>scope.programmes.includes(id))));
+ const facetKeys=facetFilterOf(filters);let facetUnknown=0;
  const ranked=[];
  for(const r of rows){
   // Every language the rule has is searched: the zh-CN text, the official original with its quotes, and any display translation.
@@ -141,6 +154,11 @@ function searchOnce(question,cards,asOf,filters){
   for(const [term,has,stats] of matchers){const points=has(title)?5:has(programmes)?6:has(body)?1:0;if(!points)continue;score+=points*stats.weight;matched.push(term);if(!stats.common){specific=true;if(stats.weight>=STRONG_WEIGHT&&!WEAK.has(term)&&!KIND_WORDS.has(term)){strong=true;if(!QUESTION_WORDS.has(term)&&!concepts.some(([,re])=>re.test(term))&&!/^[\u3400-\u9fff]/.test(term))worded=true;}}}
   if(matchedPartners.length){score+=12;matched.push(...matchedPartners);specific=true;strong=true;}
   if(!specific)score=0;
+  if(facetKeys.length&&!facetKeys.every(k=>facetMatches(k,filters[k],r))){
+   // Not a match, but one the record is silent on and the words point at: counted so the answer can say it is not stated.
+   if(score>0&&facetKeys.some(k=>!facetKnown(k,r)))facetUnknown++;
+   continue;
+  }
   const wordScore=score,inFilter=(!filters.scenarioId||r.scenarioIds.includes(filters.scenarioId))&&(!filters.category||r.category===filters.category),filtered=!!(filters.scenarioId||filters.category);
   // Outside the scenario or category, a rule needs a real word match (a concept or two title words) to compete,
   // judged before the category boosts below, and it does not get those boosts.
@@ -152,6 +170,7 @@ function searchOnce(question,cards,asOf,filters){
   // A filtered rule stays in even without a word match, but is counted, so the tool can tell a filter-only result apart.
   const lexical=score>0;
   if(filtered&&inFilter)score+=FILTER_BONUS;
+  else if(facetKeys.length&&!filters.scenarioId&&!filters.category)score+=FILTER_BONUS;
   else if(filters.programme&&!filters.scenarioId&&!filters.category)score+=4;
   if(!score&&!generic)continue;
   ranked.push({...r,retrieval:{score,matched:[...new Set(matched)],lexical,inFilter:filtered&&inFilter,strong,worded}});
@@ -159,21 +178,21 @@ function searchOnce(question,cards,asOf,filters){
  // Only words like 年度 or perks matched, with no scenario, partner or filter: the thing asked about (量子传送舱) is in no
  // rule, and rules that merely mention a year are not an answer.
  // A brand alias or glossary word the vocabulary expanded (沃尔玛 → Walmart+) also makes the question topical.
- const topical=signals.some(([key])=>key!=='membership')||requestedPartners.length||filters.scenarioId||filters.category||filters.programme||asked!==askedText(question);
+ const topical=signals.some(([key])=>key!=='membership')||requestedPartners.length||filters.scenarioId||filters.category||filters.programme||facetKeys.length||asked!==askedText(question);
  // Judged on every candidate, so a real match crowded out of the top of a large wallet still counts.
  // Also when nothing matched at all: a question naming something no rule mentions gets the same answer, not suggestions.
  const thing=!generic&&!topical&&ranked.every(r=>r.retrieval.matched.every(m=>WEAK.has(m)||commonTerms.has(m)))&&askedThing(question);
  if(thing)return {rules:[],total:0,wordMatches:0,truncated:false,unknownSubject:{named:thing},method:'structured-filter+multilingual-idf-ranking',asOf};
  // Unfiltered question where no candidate is grounded: abstain like an unknown subject instead of listing rules that share only generic words (membership, 优惠, 保障).
- const ungrounded=!generic&&!filters.scenarioId&&!filters.category&&!filters.programme&&ranked.length&&!ranked.some(r=>r.retrieval.strong)&&askedThing(question);
+ const ungrounded=!generic&&!filters.scenarioId&&!filters.category&&!filters.programme&&!facetKeys.length&&ranked.length&&!ranked.some(r=>r.retrieval.strong)&&askedThing(question);
  if(ungrounded)return {rules:[],total:0,wordMatches:0,truncated:false,unknownSubject:{named:ungrounded},method:'structured-filter+multilingual-idf-ranking',asOf};
  // Unfiltered question that names an English word no rule contains, with no partner, glossary word or other real word
  // match behind it (worded: an uncommon word that is not a concept, kind or question word): abstain the same way.
- const missing=!generic&&!filters.scenarioId&&!filters.category&&!filters.programme&&!requestedPartners.length&&asked===askedText(question)&&!ranked.some(r=>r.retrieval.worded)?absentWords(question,asOf):[];
+ const missing=!generic&&!filters.scenarioId&&!filters.category&&!filters.programme&&!facetKeys.length&&!requestedPartners.length&&asked===askedText(question)&&!ranked.some(r=>r.retrieval.worded)?absentWords(question,asOf):[];
  if(missing.length)return {rules:[],total:0,wordMatches:0,truncated:false,unknownSubject:{named:missing.join(' ')},method:'structured-filter+multilingual-idf-ranking',asOf};
  // On equal scores, a rule inside the chosen scenario or category comes first.
  ranked.sort((a,b)=>b.retrieval.score-a.retrieval.score||b.retrieval.inFilter-a.retrieval.inFilter||a.id.localeCompare(b.id));
  const limit=Math.max(1,Math.min(24,filters.limit||12));
  // matches: every ranked rule, for the catalogue find_benefits returns when there are more than fit in full (#1529).
- return {rules:ranked.slice(0,limit),matches:ranked,total:ranked.length,wordMatches:ranked.filter(r=>r.retrieval.lexical||generic).length,truncated:ranked.length>limit,method:'structured-filter+multilingual-idf-ranking',asOf};
+ return {...(facetKeys.length?{facetFilter:{applied:Object.fromEntries(facetKeys.map(k=>[k,filters[k]])),recordNotStating:facetUnknown}}:{}),rules:ranked.slice(0,limit),matches:ranked,total:ranked.length,wordMatches:ranked.filter(r=>r.retrieval.lexical||generic).length,truncated:ranked.length>limit,method:'structured-filter+multilingual-idf-ranking',asOf};
 }
