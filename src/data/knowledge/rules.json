@@ -277831,6 +277831,1302 @@
     }
   },
   {
+    "id": "rule.us.chase-sapphire.bonus-eligibility",
+    "revision": 1,
+    "revisionId": "rule.us.chase-sapphire.bonus-eligibility@2027-01-01.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "bonus-eligibility",
+    "productIds": [
+      "chase-us-chase-sapphire-preferred-credit-card",
+      "chase-us-sapphire-reserve"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "eligibility",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Chase Sapphire（Preferred、Reserve）开卡红利资格",
+      "summary": "产品页写：曾持有本卡或拿过本卡红利可能不能再拿，当前持有则不能申请；页面没有写明期限（月数）。Preferred 升级为 Reserve 不能拿 Reserve 红利。",
+      "howToUse": [
+        "申请前对照你自己的开卡、拿过红利和销卡日期；发卡行在申请时才做最终判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "scope": {
+        "type": "family",
+        "familyId": "chase-sapphire"
+      },
+      "clock": "unknown",
+      "months": null,
+      "crossCard": [
+        {
+          "heldAny": [
+            "chase-us-chase-sapphire-preferred-credit-card"
+          ],
+          "effect": "no-bonus-on-product-change-to",
+          "products": [
+            "chase-us-sapphire-reserve"
+          ]
+        }
+      ],
+      "alsoBlockedWhileHeld": true
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "产品页写：曾持有本卡或拿过本卡红利可能不能再拿，当前持有则不能申请；页面没有写明期限（月数）。Preferred 升级为 Reserve 不能拿 Reserve 红利。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "chase-sapphire-preferred-page",
+        "csr-product",
+        "chase-sapphire-upgrade"
+      ],
+      "checkedAt": "2027-01-01",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2027-01-01",
+      "reviewAfter": "2027-04-01",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Chase Sapphire (Preferred, Reserve) welcome bonus eligibility",
+      "summary": "The page says a past holder or past bonus receiver may not get the bonus and an open card blocks a new one. It gives no number of months. Upgrading Preferred to Reserve earns no Reserve bonus.",
+      "howToUse": [
+        "Compare your own open, bonus and close dates with this rule; the issuer decides at application."
+      ],
+      "quotes": [
+        {
+          "sourceId": "chase-sapphire-preferred-page",
+          "text": "previously held this card or received a new cardmember bonus for this card"
+        },
+        {
+          "sourceId": "chase-sapphire-preferred-page",
+          "text": "This credit card is unavailable to you if you currently have this card open"
+        },
+        {
+          "sourceId": "chase-sapphire-upgrade",
+          "text": "Sapphire Preferred cardmembers upgrading their card are ineligible for the welcome bonus offer"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.us.chase-freedom-unlimited.bonus-eligibility",
+    "revision": 1,
+    "revisionId": "rule.us.chase-freedom-unlimited.bonus-eligibility@2027-01-01.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "bonus-eligibility",
+    "productIds": [
+      "chase-us-freedom-unlimited"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "eligibility",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Chase Freedom Unlimited开卡红利资格",
+      "summary": "当前持有本卡，或 24 个月内拿过本卡红利，都不能再拿；从上次拿到红利起算。",
+      "howToUse": [
+        "申请前对照你自己的开卡、拿过红利和销卡日期；发卡行在申请时才做最终判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "scope": {
+        "type": "card"
+      },
+      "clock": "since-bonus",
+      "months": 24,
+      "crossCard": [],
+      "alsoBlockedWhileHeld": true
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "当前持有本卡，或 24 个月内拿过本卡红利，都不能再拿；从上次拿到红利起算。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "chase-freedom-unlimited-page"
+      ],
+      "checkedAt": "2027-01-01",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2027-01-01",
+      "reviewAfter": "2027-04-01",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Chase Freedom Unlimited welcome bonus eligibility",
+      "summary": "Not available to current holders or to anyone who received this card’s bonus in the last 24 months.",
+      "howToUse": [
+        "Compare your own open, bonus and close dates with this rule; the issuer decides at application."
+      ],
+      "quotes": [
+        {
+          "sourceId": "chase-freedom-unlimited-page",
+          "text": "received a new cardmember bonus for this credit card within the last 24 months"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.us.citi-strata-premier.bonus-eligibility",
+    "revision": 1,
+    "revisionId": "rule.us.citi-strata-premier.bonus-eligibility@2027-01-01.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "bonus-eligibility",
+    "productIds": [
+      "citi-us-citi-strata-premier-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Citi"
+    },
+    "category": "eligibility",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Citi Strata Premier 与 Citi Premier开卡红利资格",
+      "summary": "持有或曾持有 Strata Premier 或 Premier 任一张，就不能再拿新开户红利，没有月数限制；Citi 还可能按你开卡、销卡的历史另作判断。",
+      "howToUse": [
+        "申请前对照你自己的开卡、拿过红利和销卡日期；发卡行在申请时才做最终判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "scope": {
+        "type": "family",
+        "familyId": "citi-premier"
+      },
+      "clock": "lifetime",
+      "months": null,
+      "crossCard": [
+        {
+          "heldAny": [
+            "citi-us-citi-strata-premier-card"
+          ],
+          "effect": "no-bonus-on-either"
+        }
+      ],
+      "alsoBlockedWhileHeld": true
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "持有或曾持有 Strata Premier 或 Premier 任一张，就不能再拿新开户红利，没有月数限制；Citi 还可能按你开卡、销卡的历史另作判断。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-premier-info"
+      ],
+      "checkedAt": "2027-01-01",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2027-01-01",
+      "reviewAfter": "2027-04-01",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Citi Strata Premier and Citi Premier welcome bonus eligibility",
+      "summary": "Holding or ever having held either Strata Premier or Premier rules out the bonus, with no month limit. Citi may also weigh your opening and closing history.",
+      "howToUse": [
+        "Compare your own open, bonus and close dates with this rule; the issuer decides at application."
+      ],
+      "quotes": [
+        {
+          "sourceId": "citi-premier-info",
+          "text": "currently have or previously had a Citi Strata Premier or a Citi Premier account"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.us.citi-strata-elite.bonus-eligibility",
+    "revision": 1,
+    "revisionId": "rule.us.citi-strata-elite.bonus-eligibility@2027-01-01.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "bonus-eligibility",
+    "productIds": [
+      "citi-us-citi-strata-elite-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Citi"
+    },
+    "category": "eligibility",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Citi Strata Elite开卡红利资格",
+      "summary": "持有或曾持有本卡，就不能再拿新开户红利，没有月数限制。",
+      "howToUse": [
+        "申请前对照你自己的开卡、拿过红利和销卡日期；发卡行在申请时才做最终判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "scope": {
+        "type": "card"
+      },
+      "clock": "lifetime",
+      "months": null,
+      "crossCard": [],
+      "alsoBlockedWhileHeld": true
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "持有或曾持有本卡，就不能再拿新开户红利，没有月数限制。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-strata-elite-info"
+      ],
+      "checkedAt": "2027-01-01",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2027-01-01",
+      "reviewAfter": "2027-04-01",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Citi Strata Elite welcome bonus eligibility",
+      "summary": "Holding or ever having held this card rules out the new account bonus, with no month limit.",
+      "howToUse": [
+        "Compare your own open, bonus and close dates with this rule; the issuer decides at application."
+      ],
+      "quotes": [
+        {
+          "sourceId": "citi-strata-elite-info",
+          "text": "currently have or previously had a Citi Strata Elite account"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.us.citi-double-cash.bonus-eligibility",
+    "revision": 1,
+    "revisionId": "rule.us.citi-double-cash.bonus-eligibility@2027-01-01.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "bonus-eligibility",
+    "productIds": [
+      "citi-us-citi-double-cash-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Citi"
+    },
+    "category": "eligibility",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Citi Double Cash开卡红利资格",
+      "summary": "48 个月内拿过 Double Cash 红利不能再拿；把另一张 48 个月内拿过红利的 Citi 卡转成 Double Cash 也算。",
+      "howToUse": [
+        "申请前对照你自己的开卡、拿过红利和销卡日期；发卡行在申请时才做最终判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "scope": {
+        "type": "card"
+      },
+      "clock": "since-bonus",
+      "months": 48,
+      "crossCard": [
+        {
+          "convertedFromBonusCardWithinMonths": 48,
+          "issuer": "Citi"
+        }
+      ],
+      "alsoBlockedWhileHeld": false
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "48 个月内拿过 Double Cash 红利不能再拿；把另一张 48 个月内拿过红利的 Citi 卡转成 Double Cash 也算。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "citi-double-cash-page"
+      ],
+      "checkedAt": "2027-01-01",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2027-01-01",
+      "reviewAfter": "2027-04-01",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Citi Double Cash welcome bonus eligibility",
+      "summary": "No bonus if you received one on Double Cash in the past 48 months, or converted another Citi card that earned a bonus in that window.",
+      "howToUse": [
+        "Compare your own open, bonus and close dates with this rule; the issuer decides at application."
+      ],
+      "quotes": [
+        {
+          "sourceId": "citi-double-cash-page",
+          "text": "received a new account bonus for a Citi Double Cash account"
+        },
+        {
+          "sourceId": "citi-double-cash-page",
+          "text": "in the past 48 months"
+        },
+        {
+          "sourceId": "citi-double-cash-page",
+          "text": "converted another Citi credit card account on which you earned a new account bonus"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.us.wells-fargo-active-cash.bonus-eligibility",
+    "revision": 1,
+    "revisionId": "rule.us.wells-fargo-active-cash.bonus-eligibility@2027-01-01.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "bonus-eligibility",
+    "productIds": [
+      "wells-fargo-us-active-cash-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Wells Fargo"
+    },
+    "category": "eligibility",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Wells Fargo Active Cash开卡红利资格",
+      "summary": "持有本卡，或 48 个月内开过本卡，不能再拿红利，即使已销卡且余额为零；从开卡日起算。",
+      "howToUse": [
+        "申请前对照你自己的开卡、拿过红利和销卡日期；发卡行在申请时才做最终判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "scope": {
+        "type": "card"
+      },
+      "clock": "since-opened",
+      "months": 48,
+      "crossCard": [],
+      "alsoBlockedWhileHeld": false
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "持有本卡，或 48 个月内开过本卡，不能再拿红利，即使已销卡且余额为零；从开卡日起算。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "wf-active-cash-page"
+      ],
+      "checkedAt": "2027-01-01",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2027-01-01",
+      "reviewAfter": "2027-04-01",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Wells Fargo Active Cash welcome bonus eligibility",
+      "summary": "You may not get the bonus if you hold the card or opened one in the last 48 months, even if closed with a zero balance.",
+      "howToUse": [
+        "Compare your own open, bonus and close dates with this rule; the issuer decides at application."
+      ],
+      "quotes": [
+        {
+          "sourceId": "wf-active-cash-page",
+          "text": "opened one within the last 48 months from the date of the application"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.us.wells-fargo-autograph.bonus-eligibility",
+    "revision": 1,
+    "revisionId": "rule.us.wells-fargo-autograph.bonus-eligibility@2027-01-01.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "bonus-eligibility",
+    "productIds": [
+      "wells-fargo-us-autograph-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Wells Fargo"
+    },
+    "category": "eligibility",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Wells Fargo Autograph开卡红利资格",
+      "summary": "持有本卡，或 48 个月内开过本卡，不能再拿红利，即使已销卡且余额为零；从开卡日起算。",
+      "howToUse": [
+        "申请前对照你自己的开卡、拿过红利和销卡日期；发卡行在申请时才做最终判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "scope": {
+        "type": "card"
+      },
+      "clock": "since-opened",
+      "months": 48,
+      "crossCard": [],
+      "alsoBlockedWhileHeld": false
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "持有本卡，或 48 个月内开过本卡，不能再拿红利，即使已销卡且余额为零；从开卡日起算。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "wf-autograph-page"
+      ],
+      "checkedAt": "2027-01-01",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2027-01-01",
+      "reviewAfter": "2027-04-01",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Wells Fargo Autograph welcome bonus eligibility",
+      "summary": "You may not get the bonus if you hold the card or opened one in the last 48 months, even if closed with a zero balance.",
+      "howToUse": [
+        "Compare your own open, bonus and close dates with this rule; the issuer decides at application."
+      ],
+      "quotes": [
+        {
+          "sourceId": "wf-autograph-page",
+          "text": "opened one within the last 48 months from the date of the application"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.us.us-bank-altitude-connect.bonus-eligibility",
+    "revision": 1,
+    "revisionId": "rule.us.us-bank-altitude-connect.bonus-eligibility@2027-01-01.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "bonus-eligibility",
+    "productIds": [
+      "us-bank-us-altitude-connect-visa-signature-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "U.S. Bank"
+    },
+    "category": "eligibility",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "U.S. Bank Altitude Connect开卡红利资格",
+      "summary": "现有或以前的持卡人，最近五年内拿过本卡红利，就不能再拿；从上次拿到红利起算。",
+      "howToUse": [
+        "申请前对照你自己的开卡、拿过红利和销卡日期；发卡行在申请时才做最终判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "scope": {
+        "type": "card"
+      },
+      "clock": "since-bonus",
+      "months": 60,
+      "crossCard": [],
+      "alsoBlockedWhileHeld": false
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "现有或以前的持卡人，最近五年内拿过本卡红利，就不能再拿；从上次拿到红利起算。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "usbank-altitude-connect-page"
+      ],
+      "checkedAt": "2027-01-01",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2027-01-01",
+      "reviewAfter": "2027-04-01",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "U.S. Bank Altitude Connect welcome bonus eligibility",
+      "summary": "Existing or previous holders who received this product’s bonus in the last five years are not eligible.",
+      "howToUse": [
+        "Compare your own open, bonus and close dates with this rule; the issuer decides at application."
+      ],
+      "quotes": [
+        {
+          "sourceId": "usbank-altitude-connect-page",
+          "text": "received a new account bonus for this product in the last five years"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.us.amex-us.bonus-eligibility",
+    "revision": 1,
+    "revisionId": "rule.us.amex-us.bonus-eligibility@2027-01-01.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "bonus-eligibility",
+    "productIds": [
+      "amex-us-us-american-express-gold-card",
+      "amex-us-us-blue-business-cash-card",
+      "amex-us-us-blue-business-plus-credit-card",
+      "amex-us-us-blue-cash-everyday",
+      "amex-us-us-blue-cash-preferred-card",
+      "amex-us-us-business-gold-card",
+      "amex-us-us-business-green-rewards-card",
+      "amex-us-us-business-platinum-card",
+      "amex-us-us-delta-skymiles-blue-card",
+      "amex-us-us-delta-skymiles-gold-business-card",
+      "amex-us-us-delta-skymiles-gold-card",
+      "amex-us-us-delta-skymiles-platinum-business-card",
+      "amex-us-us-delta-skymiles-platinum-card",
+      "amex-us-us-delta-skymiles-reserve-business-card",
+      "amex-us-us-delta-skymiles-reserve-card",
+      "amex-us-us-graphite-business-cash-unlimited-card",
+      "amex-us-us-green-card",
+      "amex-us-us-hilton-honors-aspire-card",
+      "amex-us-us-hilton-honors-business-card",
+      "amex-us-us-hilton-honors-card",
+      "amex-us-us-hilton-honors-surpass-card",
+      "amex-us-us-marriott-bonvoy-bevy-card",
+      "amex-us-us-marriott-bonvoy-brilliant-card",
+      "amex-us-us-marriott-bonvoy-business-card",
+      "amex-us-us-morgan-stanley-platinum-card",
+      "amex-us-us-schwab-platinum-card",
+      "amex-us-us-the-platinum-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Amex"
+    },
+    "category": "eligibility",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Amex 美国个人与商业卡开卡红利资格",
+      "summary": "公开产品页没有读到迎新条款文字（页面过长，资格句未出现在可读部分）；不采用论坛说法，记为未知。",
+      "howToUse": [
+        "这家发卡行的公开页面没有写出可核对的期限；申请前以申请页当天显示的条款为准，不要按论坛说法推算。"
+      ]
+    },
+    "terms": {
+      "scope": {
+        "type": "family",
+        "familyId": "amex-us"
+      },
+      "clock": "unknown",
+      "months": null,
+      "crossCard": [],
+      "alsoBlockedWhileHeld": false
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公开产品页没有读到迎新条款文字（页面过长，资格句未出现在可读部分）；不采用论坛说法，记为未知。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "amex-gold-page"
+      ],
+      "checkedAt": "2027-01-01",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2027-01-01",
+      "reviewAfter": "2027-04-01",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "translations": {
+      "en-US": {
+        "title": "Amex US personal and business cards welcome bonus eligibility",
+        "summary": "The public product page text did not include the welcome-offer eligibility sentence we could read; no forum rule is used. Unknown.",
+        "howToUse": [
+          "The issuer’s public page gives no checkable lookback; rely on the terms shown on the application page that day, not forum lore."
+        ]
+      }
+    }
+  },
+  {
+    "id": "rule.us.capital-one.bonus-eligibility",
+    "revision": 1,
+    "revisionId": "rule.us.capital-one.bonus-eligibility@2027-01-01.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "bonus-eligibility",
+    "productIds": [
+      "capital-one-us-venture-rewards-credit-card",
+      "capital-one-us-venture-x-rewards-credit-card",
+      "capital-one-us-savor-credit-card",
+      "capital-one-us-quicksilver-rewards-credit-card",
+      "capital-one-us-venture-x-business-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Capital One"
+    },
+    "category": "eligibility",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Capital One 主力卡开卡红利资格",
+      "summary": "公开产品页的脚注由脚本加载，没有读到文字；不采用论坛说法，记为未知。",
+      "howToUse": [
+        "这家发卡行的公开页面没有写出可核对的期限；申请前以申请页当天显示的条款为准，不要按论坛说法推算。"
+      ]
+    },
+    "terms": {
+      "scope": {
+        "type": "family",
+        "familyId": "capital-one"
+      },
+      "clock": "unknown",
+      "months": null,
+      "crossCard": [],
+      "alsoBlockedWhileHeld": false
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公开产品页的脚注由脚本加载，没有读到文字；不采用论坛说法，记为未知。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "capone-venture-x-page"
+      ],
+      "checkedAt": "2027-01-01",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2027-01-01",
+      "reviewAfter": "2027-04-01",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "translations": {
+      "en-US": {
+        "title": "Capital One main cards welcome bonus eligibility",
+        "summary": "The footnotes on the public product page load by script and could not be read; no forum rule is used. Unknown.",
+        "howToUse": [
+          "The issuer’s public page gives no checkable lookback; rely on the terms shown on the application page that day, not forum lore."
+        ]
+      }
+    }
+  },
+  {
+    "id": "rule.us.bank-of-america.bonus-eligibility",
+    "revision": 1,
+    "revisionId": "rule.us.bank-of-america.bonus-eligibility@2027-01-01.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "bonus-eligibility",
+    "productIds": [
+      "boa-us-bank-of-america-premium-rewards-credit-card",
+      "boa-us-bank-of-america-premium-rewards-elite-credit-card",
+      "boa-us-bank-of-america-travel-rewards-credit-card",
+      "boa-us-bank-of-america-unlimited-cash-rewards",
+      "boa-us-customized-cash-rewards-visa-signature"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "BOA"
+    },
+    "category": "eligibility",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Bank of America 主力卡开卡红利资格",
+      "summary": "公开产品页只写了消费门槛，没有写谁不能拿红利；条款在另一页，记为未知。",
+      "howToUse": [
+        "这家发卡行的公开页面没有写出可核对的期限；申请前以申请页当天显示的条款为准，不要按论坛说法推算。"
+      ]
+    },
+    "terms": {
+      "scope": {
+        "type": "family",
+        "familyId": "bank-of-america"
+      },
+      "clock": "unknown",
+      "months": null,
+      "crossCard": [],
+      "alsoBlockedWhileHeld": false
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "公开产品页只写了消费门槛，没有写谁不能拿红利；条款在另一页，记为未知。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "boa-premium-rewards-page"
+      ],
+      "checkedAt": "2027-01-01",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2027-01-01",
+      "reviewAfter": "2027-04-01",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "translations": {
+      "en-US": {
+        "title": "Bank of America main cards welcome bonus eligibility",
+        "summary": "The public product page states only the spending condition, not who is excluded; the terms sit on another page. Unknown.",
+        "howToUse": [
+          "The issuer’s public page gives no checkable lookback; rely on the terms shown on the application page that day, not forum lore."
+        ]
+      }
+    }
+  },
+  {
+    "id": "rule.us.barclays.bonus-eligibility",
+    "revision": 1,
+    "revisionId": "rule.us.barclays.bonus-eligibility@2027-01-01.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "bonus-eligibility",
+    "productIds": [
+      "barclays-us-jetblue-card",
+      "barclays-us-jetblue-plus-card",
+      "barclays-us-wyndham-rewards-earner-card",
+      "barclays-us-emirates-skywards-premium-world-elite-mastercard"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Barclays"
+    },
+    "category": "eligibility",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Barclays 主力联名卡开卡红利资格",
+      "summary": "各卡产品页当天读不到文字（页面不可访问或由脚本加载）；不采用论坛说法，记为未知。",
+      "howToUse": [
+        "这家发卡行的公开页面没有写出可核对的期限；申请前以申请页当天显示的条款为准，不要按论坛说法推算。"
+      ]
+    },
+    "terms": {
+      "scope": {
+        "type": "family",
+        "familyId": "barclays"
+      },
+      "clock": "unknown",
+      "months": null,
+      "crossCard": [],
+      "alsoBlockedWhileHeld": false
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "各卡产品页当天读不到文字（页面不可访问或由脚本加载）；不采用论坛说法，记为未知。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "barclays-us-home"
+      ],
+      "checkedAt": "2027-01-01",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2027-01-01",
+      "reviewAfter": "2027-04-01",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "translations": {
+      "en-US": {
+        "title": "Barclays main co-brand cards welcome bonus eligibility",
+        "summary": "The card product pages could not be read that day (not reachable or script-loaded); no forum rule is used. Unknown.",
+        "howToUse": [
+          "The issuer’s public page gives no checkable lookback; rely on the terms shown on the application page that day, not forum lore."
+        ]
+      }
+    }
+  },
+  {
+    "id": "rule.us.us-bank-other.bonus-eligibility",
+    "revision": 1,
+    "revisionId": "rule.us.us-bank-other.bonus-eligibility@2027-01-01.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "bonus-eligibility",
+    "productIds": [
+      "us-bank-us-altitude-go-visa-signature-card",
+      "us-bank-us-cash-plus-visa-signature-card",
+      "us-bank-us-smartly-visa-signature-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "U.S. Bank"
+    },
+    "category": "eligibility",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "U.S. Bank 其他个人卡开卡红利资格",
+      "summary": "Altitude Go 产品页没有写出红利资格句；只有 Altitude Connect 读到了期限，其余记为未知。",
+      "howToUse": [
+        "这家发卡行的公开页面没有写出可核对的期限；申请前以申请页当天显示的条款为准，不要按论坛说法推算。"
+      ]
+    },
+    "terms": {
+      "scope": {
+        "type": "family",
+        "familyId": "us-bank-other"
+      },
+      "clock": "unknown",
+      "months": null,
+      "crossCard": [],
+      "alsoBlockedWhileHeld": false
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Altitude Go 产品页没有写出红利资格句；只有 Altitude Connect 读到了期限，其余记为未知。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "usbank-altitude-go-page"
+      ],
+      "checkedAt": "2027-01-01",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2027-01-01",
+      "reviewAfter": "2027-04-01",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "translations": {
+      "en-US": {
+        "title": "U.S. Bank other personal cards welcome bonus eligibility",
+        "summary": "The Altitude Go page has no bonus eligibility sentence; only Altitude Connect gave a lookback. Unknown for the rest.",
+        "howToUse": [
+          "The issuer’s public page gives no checkable lookback; rely on the terms shown on the application page that day, not forum lore."
+        ]
+      }
+    }
+  },
+  {
+    "id": "rule.us.chase.application-rule.cards-opened",
+    "revision": 1,
+    "revisionId": "rule.us.chase.application-rule.cards-opened@2027-01-01.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "application-rule",
+    "productIds": [
+      "chase-us-aer-lingus-visa-signature-credit-card",
+      "chase-us-air-canada-aeroplan-card",
+      "chase-us-amazon-visa",
+      "chase-us-british-airways-visa-signature-credit-card",
+      "chase-us-chase-freedom-flex-credit-card",
+      "chase-us-chase-freedom-rise-credit-card",
+      "chase-us-chase-sapphire-preferred-credit-card",
+      "chase-us-disney-inspire-visa-card",
+      "chase-us-disney-premier-visa-card",
+      "chase-us-disney-visa-card",
+      "chase-us-doordash-rewards-mastercard",
+      "chase-us-freedom-unlimited",
+      "chase-us-iberia-visa-signature-credit-card",
+      "chase-us-ihg-one-rewards-credit-card",
+      "chase-us-ihg-one-rewards-premier-select-credit-card",
+      "chase-us-ihg-premier",
+      "chase-us-instacart-mastercard",
+      "chase-us-marriott-bonvoy-bold-credit-card",
+      "chase-us-marriott-bonvoy-boundless-credit-card",
+      "chase-us-marriott-bonvoy-bountiful-credit-card",
+      "chase-us-prime-visa",
+      "chase-us-sapphire-reserve",
+      "chase-us-slate-credit-card",
+      "chase-us-slate-edge-credit-card",
+      "chase-us-southwest-rapid-rewards-plus-credit-card",
+      "chase-us-southwest-rapid-rewards-premier-credit-card",
+      "chase-us-southwest-rapid-rewards-priority-credit-card",
+      "chase-us-united-club-card",
+      "chase-us-united-explorer-card",
+      "chase-us-united-gateway-card",
+      "chase-us-united-quest",
+      "chase-us-world-of-hyatt-credit-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Chase"
+    },
+    "category": "eligibility",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Chase 近期开卡数量（5/24）",
+      "summary": "Chase 页面只说会把你开过、销过的卡数量计入红利资格，没有写出 5 张、24 个月、是否限于 Chase 卡；这些数字不采用论坛说法，记为未知。",
+      "howToUse": [
+        "申请前对照你自己的开卡、拿过红利和销卡日期；发卡行在申请时才做最终判断。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "rule": "cards-opened-in-window",
+      "maxCards": null,
+      "windowMonths": null,
+      "anyIssuer": null,
+      "includesClosed": null,
+      "scope": "bonus-eligibility"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Chase 页面：可能考虑你开卡与销卡的数量；数量、月数、发卡行范围均未写明。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "chase-sapphire-preferred-page",
+        "csr-product"
+      ],
+      "checkedAt": "2027-01-01",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2027-01-01",
+      "reviewAfter": "2027-04-01",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Chase recent card count (5/24)",
+      "summary": "The page says Chase may weigh how many cards you opened and closed when judging the bonus. It states no count, no window and no issuer scope, so those stay unknown; no forum rule is used.",
+      "howToUse": [
+        "Compare your own open, bonus and close dates with this rule; the issuer decides at application."
+      ],
+      "quotes": [
+        {
+          "sourceId": "chase-sapphire-preferred-page",
+          "text": "number of cards you have opened and closed in determining your bonus eligibility"
+        },
+        {
+          "sourceId": "csr-product",
+          "text": "number of cards you have opened and closed in determining your bonus eligibility"
+        }
+      ]
+    }
+  },
+  {
+    "id": "rule.us.amex.application-rule.card-limit",
+    "revision": 1,
+    "revisionId": "rule.us.amex.application-rule.card-limit@2027-01-01.1",
+    "supersedes": null,
+    "status": "published",
+    "kind": "application-rule",
+    "productIds": [
+      "amex-us-us-american-express-gold-card",
+      "amex-us-us-blue-business-cash-card",
+      "amex-us-us-blue-business-plus-credit-card",
+      "amex-us-us-blue-cash-everyday",
+      "amex-us-us-blue-cash-preferred-card",
+      "amex-us-us-business-gold-card",
+      "amex-us-us-business-green-rewards-card",
+      "amex-us-us-business-platinum-card",
+      "amex-us-us-delta-skymiles-blue-card",
+      "amex-us-us-delta-skymiles-gold-business-card",
+      "amex-us-us-delta-skymiles-gold-card",
+      "amex-us-us-delta-skymiles-platinum-business-card",
+      "amex-us-us-delta-skymiles-platinum-card",
+      "amex-us-us-delta-skymiles-reserve-business-card",
+      "amex-us-us-delta-skymiles-reserve-card",
+      "amex-us-us-graphite-business-cash-unlimited-card",
+      "amex-us-us-green-card",
+      "amex-us-us-hilton-honors-aspire-card",
+      "amex-us-us-hilton-honors-business-card",
+      "amex-us-us-hilton-honors-card",
+      "amex-us-us-hilton-honors-surpass-card",
+      "amex-us-us-marriott-bonvoy-bevy-card",
+      "amex-us-us-marriott-bonvoy-brilliant-card",
+      "amex-us-us-marriott-bonvoy-business-card",
+      "amex-us-us-morgan-stanley-platinum-card",
+      "amex-us-us-schwab-platinum-card",
+      "amex-us-us-the-platinum-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Amex"
+    },
+    "category": "eligibility",
+    "scenarioIds": [
+      "card-ownership"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Amex 可同时持有的信用卡数量上限",
+      "summary": "公开产品页文字里没有读到上限；不采用论坛说法，记为未知。",
+      "howToUse": [
+        "这家发卡行的公开页面没有写出可核对的期限；申请前以申请页当天显示的条款为准，不要按论坛说法推算。"
+      ]
+    },
+    "terms": {
+      "rule": "credit-card-limit",
+      "maxCards": null,
+      "windowMonths": null,
+      "anyIssuer": false,
+      "includesClosed": null,
+      "scope": "application"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "Amex 公开页面没有写出持卡数量上限。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "amex-gold-page"
+      ],
+      "checkedAt": "2027-01-01",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "terms"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2027-01-01",
+      "reviewAfter": "2027-04-01",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "translations": {
+      "en-US": {
+        "title": "Amex limit on credit cards held",
+        "summary": "The public product page text states no limit we could read; no forum rule is used. Unknown.",
+        "howToUse": [
+          "The issuer’s public page gives no checkable lookback; rely on the terms shown on the application page that day, not forum lore."
+        ]
+      }
+    }
+  },
+  {
     "id": "rule.bilt-us-bilt-palladium-card.housing-points",
     "revision": 3,
     "revisionId": "rule.bilt-us-bilt-palladium-card.housing-points@2026-12-24.3",

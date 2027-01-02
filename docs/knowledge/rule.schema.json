@@ -76,7 +76,9 @@
         "fee",
         "earning-rate",
         "transfer-relationship",
-        "channel-capability"
+        "channel-capability",
+        "bonus-eligibility",
+        "application-rule"
       ]
     },
     "productIds": {
