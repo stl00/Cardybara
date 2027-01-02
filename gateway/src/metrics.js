@@ -83,6 +83,11 @@ export const PLAID_BLOBS=ACCOUNT_BLOBS;
 export const PLAID_DOUBLES=['status','duration_ms'];
 export const WEBPUSH_BLOBS=ACCOUNT_BLOBS;
 export const WEBPUSH_DOUBLES=PLAID_DOUBLES;
+/** The MCP route's point (#1398) under `blob1` = `mcp`: method, tool name, registered client id and one outcome word. Never an argument or a result. */
+export const MCP_BLOBS=['route','method','tool','client','outcome'];
+export const MCP_DOUBLES=['status','duration_ms'];
+const MCP_OUTCOMES=['ok','no_synced_wallet','wallet_format_newer','result_too_large','invalid_arguments','unknown_tool','tool_failed','protocol_error'];
+const mcpOutcome=(m,error)=>m?.outcome&&MCP_OUTCOMES.includes(m.outcome)?m.outcome:error?accountError(error):'ok';
 const accountError=e=>!e?'':ACCOUNT_ERRORS.includes(e)?e:'other';
 
 /**
@@ -97,6 +102,10 @@ export function metricsPoint(ctx,durationMs){
  let plaidName=PLAID_NAMES[r.route+' '+ctx.request?.method];
  if(plaidName==='link_page'&&isOAuthReturn(ctx.request))plaidName=PLAID_NAMES[OAUTH_RETURN_KEY];
  if(plaidName)return {indexes:['plaid'],blobs:['plaid',plaidName,accountError(r.error)],doubles:[count(r.status),count(durationMs)]};
+ if(r.route==='mcp'){
+  const m=ctx.metrics?.mcp;
+  return {indexes:['mcp'],blobs:['mcp',text(m?.method),text(m?.tool),text(m?.client),mcpOutcome(m,r.error)],doubles:[count(r.status),count(durationMs)]};
+ }
  const webpushName=WEBPUSH_NAMES[r.route+' '+ctx.request?.method];
  if(webpushName)return {indexes:['webpush'],blobs:['webpush',webpushName,accountError(r.error)],doubles:[count(r.status),count(durationMs)]};
  // A read-health report (#1132): the validated body's own fixed words, only when the route accepted it. No address,
