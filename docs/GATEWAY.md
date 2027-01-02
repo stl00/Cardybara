@@ -165,7 +165,7 @@ Account routes (#571). Each request to an account route (`/v2/account/...`: sign
 | Field | Meaning |
 | --- | --- |
 | `index1`, `blob1` | `account` |
-| `blob2` `name` | one of a fixed list: `signup`, `code` (verify), `signin`, `signout`, `renew` (session renewal), `forgot`, `reset`, `password`, `sync_pull` (wallet GET), `sync_push` (wallet PUT), `export`, `delete`, `passkey` (all passkey routes). Never a path parameter such as a credential id |
+| `blob2` `name` | one of a fixed list: `signup`, `code` (verify), `signin`, `signout`, `renew` (session renewal), `forgot`, `reset`, `password`, `sync_pull` (wallet GET), `sync_push` (wallet PUT), `export`, `delete`, `passkey` (all passkey routes), `chat_pull`, `chat_push`, `chat_delete` (chat history, #1227). Never a path parameter such as a credential id |
 | `blob3` `error` | the error code of the answer, empty when none; only codes of a fixed list (`code_invalid`, `invalid_credentials`, `stale_revision`, `mail_failed`, `account_unavailable`, `rate_limited`...), anything else is `other` |
 | `double1` `status` | HTTP status |
 | `double2` `duration_ms` | whole request |
@@ -648,6 +648,20 @@ WebAuthn sign-in for an existing account, as a second way in beside email and pa
 - **Limits:** at most 10 passkeys per account; the per-client rate limiter covers every route. A passkey signs in only a verified account.
 - **Tables:** `passkeys` (credential id, user, name, public key, algorithm, signature counter, created) and `passkey_challenges`. Deleting the account empties both for the user (tested); the export lists each passkey's name and date, never its key.
 - **Extension:** it signs in through the PWA with `chrome.identity.launchWebAuthFlow` (split from #461 into its own issue); a passkey made on the web origin cannot be used from `chrome-extension://`.
+
+### Chat history (`/v2/account/chats`, #1227)
+
+The account's copy of the assistant's chats, apart from the wallet document and under the same sync switch. Readable on the server, like the wallet copy (owner decision 2027-01-01). Code: `gateway/src/chats.js`, client `src/chatSync.js` (pull, merge, push); schema: `gateway/migrations/0006_chats.sql`, **applied before the gateway that has these routes is deployed** (same `wrangler d1 migrations apply`; without it they answer `503` and the rest works); tests: `tests/gateway-chats.test.mjs`, `tests/chat-sync.test.mjs` (both on Node's SQLite, `tests/helpers/sqlite-d1.mjs`) and `tests/chat-sync-phone.test.mjs`.
+
+| Route (all bearer) | Body | Answer |
+| --- | --- | --- |
+| `GET /v2/account/chats?since=` | none | `200 {copy, items, cursor, more}`: changes numbered above `since`, 40 a page; a deleted conversation is `{seq, conversationId, deleted:true}`. `copy` names this copy: a device that knew another one starts over |
+| `PUT /v2/account/chats` | `{items:[{conversationId, turnId, data, at}]}`, up to 40; `data` is the turn as JSON text | `200 {stored:[{turnId, seq}], deleted:[conversationId]}`; a turn already stored keeps its row |
+| `POST /v2/account/chats/delete` | `{conversationIds}`, up to 50 | `200 {deleted}`: content gone, one tombstone each |
+
+- **Caps:** 50 conversations (the oldest becomes a tombstone), 8 MB an account (`413 chat_full`), 128 KB a turn, 90 days. `purgeChats` runs with the hourly purge: conversations with nothing newer than 90 days, and tombstones as old, at most 500 rows a run; it logs a count (`purge_chats`).
+- **Deletion and export:** account deletion empties `chat_state` and `chat_items`; the export has every stored turn.
+- **Metrics:** account points named `chat_pull`, `chat_push` and `chat_delete`; sizes only, never content.
 
 ### Who can see what (#413)
 

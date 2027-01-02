@@ -27,6 +27,7 @@ import * as plaid from './plaid.js';
 import {linkPage} from './plaidPage.js';
 import * as oauth from './oauth.js';
 import * as mcp from './mcp.js';
+import * as chats from './chats.js';
 import {versionInfo} from './release.js';
 import {readRecipes} from './recipes.js';
 import {HEALTH_PATH,MAX_HEALTH_BYTES,healthProblems} from '../../extension-next/health-core.js';
@@ -49,6 +50,8 @@ export const ROUTES={chat:'/v1/chat/completions',agent:'/v1/chat',invite:'/v1/in
  // Passkeys (#461, passkeys.js). The last one takes the credential id after a slash.
  passkeyStatus:'/v2/account/passkey/status',passkeyRegisterOptions:'/v2/account/passkey/register/options',passkeyRegisterVerify:'/v2/account/passkey/register/verify',
  passkeyLoginOptions:'/v2/account/passkey/login/options',passkeyLoginVerify:'/v2/account/passkey/login/verify',passkeys:'/v2/account/passkey',
+ // The account's chat history (#1227, chats.js).
+ chats:'/v2/account/chats',chatDelete:'/v2/account/chats/delete',
  // Plaid-linked credit cards (plaid.js, PLAID_PLAN.md). The link page, its token/complete/exit calls and the webhook are
  // public routes (no extension Origin): the page is the Worker's own origin, the webhook is Plaid's servers.
  plaidLink:'/v2/plaid/link',plaidLinkToken:'/v2/plaid/link/token',plaidLinkComplete:'/v2/plaid/link/complete',plaidLinkExit:'/v2/plaid/link/exit',
@@ -72,6 +75,8 @@ export const ERRORS={
  // Accounts (#412). Unknown email and wrong password are both invalid_credentials.
  weak_password:400,code_invalid:400,code_expired:400,invalid_credentials:401,unauthorized:401,email_unverified:403,
  insufficient_scope:403,stale_revision:409,invalid_document:422,passkey_invalid:401,challenge_expired:400,passkey_unavailable:503,account_locked:429,too_many_codes:429,mail_failed:502,account_unavailable:503,
+ // Chat history (chats.js).
+ chat_full:413,
  // Plaid (plaid.js).
  plaid_unavailable:503,plaid_error:502,plaid_limit:429,link_expired:410,item_not_found:404,webhook_invalid:401,
 };
@@ -488,8 +493,11 @@ const deleteAccountWithPlaid=async args=>{
   const removed=await plaid.removeAllItems({env:args.env,fetch:args.fetch,audit:args.audit,now:args.clock},userId);
   if(removed.failed)args.audit.plaidRemoveFailed=removed.failed;
   await oauth.deleteUserAgents(args.env,userId);
+  await chats.deleteUserChats(args.env,userId);
   user=userId;
  }});
+ // Again now that no session is left: a turn that arrived while the account was being deleted goes too.
+ try{await chats.deleteUserChats(args.env,user);}catch{args.ctx.record.chats='kept_until_purge';}
  // The assistant use counters go last, when no session is left to add to them. The account is already gone, so a ledger
  // that cannot be reached does not fail the deletion: the counters then go when the month ends, like everyone's.
  try{
@@ -503,6 +511,7 @@ const revokeAgents=args=>userId=>oauth.deleteUserAgents(args.env,userId);
 const exportWithAgents=async args=>{
  const r=await accounts.exportAccount(args);
  r.body.agents=await oauth.listGrantsSafe(args.env,args.audit.userId);
+ r.body.chats=await chats.exportChats(args.env,args.audit.userId);
  r.body.assistantUse='stored (how much the assistant was used this month, under a keyed hash; deleted after the month ends)';
  return r;
 };
@@ -666,6 +675,9 @@ export const ROUTE_TABLE=[
  {path:ROUTES.passkeyLoginVerify,name:'passkey_login_verify',method:'POST',handler:accountRoute(passkeys.loginVerify)},
  {path:ROUTES.passkeys,name:'passkey_list',method:'GET',handler:accountRoute(passkeys.list,{body:false})},
  {path:ROUTES.passkeys,name:'passkey_remove',method:'DELETE',param:true,handler:accountRoute(passkeys.remove,{body:false})},
+ {path:ROUTES.chats,name:'account_chats',method:'GET',handler:accountRoute(chats.listChanges,{body:false})},
+ {path:ROUTES.chats,name:'account_chats',method:'PUT',handler:accountRoute(chats.putTurns)},
+ {path:ROUTES.chatDelete,name:'account_chats_delete',method:'POST',handler:accountRoute(chats.deleteConversations)},
  // OAuth for an outside agent (oauth.js, #1397). Public routes; each answers 404 unless AGENT_OAUTH=1.
  {path:ROUTES.oauthServer,name:'oauth_server',method:'GET',public:true,limited:true,handler:oauthDoc(oauth.serverMetadata)},
  {path:ROUTES.oauthResource,name:'oauth_resource',method:'GET',public:true,limited:true,handler:oauthDoc(oauth.resourceMetadata)},

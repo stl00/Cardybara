@@ -1,10 +1,11 @@
-// The assistant's chat history, kept on this device only (stl00/Cardybara#1224). One record per conversation in its own
-// IndexedDB database, written once after each completed turn. It is not part of the wallet document and is never synced
-// or uploaded (tests/wallet-document.test.mjs lists it as device-only). Shape for a later sync decision: a stable
-// conversation id and a per-turn sequence number.
+// The assistant's chat history on this device (stl00/Cardybara#1224). One record per conversation in its own IndexedDB
+// database, written once after each completed turn. It is not part of the wallet document (tests/wallet-document.test.mjs
+// lists it as device-only). The screens read only this store; the account's sync (chatSync.js, #1227)
+// copies finished turns out of it and merges other devices' turns into it.
 import {validateState} from './conversationState.js';
 import {validateHistory} from './cloudProtocol.js';
 import {cleanResults} from './chatResults.js';
+import {hashAccount,sessionEmail} from './walletSync.js';
 export const DB='cardybara-chats',STORE='conversations',SCHEMA=1;
 export const MAX_CONVERSATIONS=50,MAX_AGE_DAYS=90,TITLE_CHARS=40,MAX_TURNS_SAVED=200;
 const DAY=86400000;
@@ -28,12 +29,14 @@ export function readRecord(raw){
   const turns=cleanTurns(raw.turns);if(!turns.length)return null;
   let history=[],memory={};
   try{validateHistory(raw.history);history=raw.history;memory=validateState(raw.memory||{});}catch{history=[];memory={};}
-  return {schema:SCHEMA,id:raw.id,title:isText(raw.title)?raw.title.slice(0,TITLE_CHARS):titleOf(turns),createdAt:raw.createdAt,updatedAt:raw.updatedAt,turns,history,memory,held:isText(raw.held)?raw.held:undefined};
+  return {schema:SCHEMA,id:raw.id,title:isText(raw.title)?raw.title.slice(0,TITLE_CHARS):titleOf(turns),createdAt:raw.createdAt,updatedAt:raw.updatedAt,turns,history,memory,held:isText(raw.held)?raw.held:undefined,...(isText(raw.owner)?{owner:raw.owner}:{})};
  }catch{return null;}
 }
 /** What is kept: no older than 90 days, at most 50, newest first. */
 export function keepable(records,now=Date.now()){
- return records.filter(r=>now-r.updatedAt<=MAX_AGE_DAYS*DAY).sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,MAX_CONVERSATIONS);
+ // The count is per owner, so one account's chats never push out another's on a shared device.
+ const count=new Map(),fits=r=>{const n=count.get(r.owner)||0;count.set(r.owner,n+1);return n<MAX_CONVERSATIONS;};
+ return records.filter(r=>now-r.updatedAt<=MAX_AGE_DAYS*DAY).sort((a,b)=>b.updatedAt-a.updatedAt).filter(fits);
 }
 /** The IndexedDB backend: getAll / put / remove / clear. Tests pass an in-memory one with the same four functions. */
 export function idbBackend(){
@@ -53,11 +56,19 @@ export function idbBackend(){
   clear:()=>run('readwrite',s=>{s.clear()}),
  };
 }
+const locked=fn=>globalThis.navigator?.locks&&typeof indexedDB!=='undefined'?navigator.locks.request(DB+'-write',fn):fn();
+/** The signed-in account as the hash sync knows it by, or null. */
+const accountHere=()=>typeof localStorage==='undefined'?null:hashAccount(sessionEmail(localStorage));
 /**
- * The chat store. `now` and `backend` are replaced in tests. Every read drops what is over the caps (and what this build
+ * The chat store. A conversation belongs to the account signed in when it was saved (`owner`), whether sync is on or not; one
+ * made signed out belongs to nobody until an account syncs it. While someone is signed in, `list`, `latest` and `load` leave
+ * out other accounts' conversations and `save` refuses to add to one. `now` and `backend` are replaced in tests. Every read drops what is over the caps (and what this build
  * cannot read), so the store never holds more than 50 conversations or anything older than 90 days after a read or a save.
  */
-export function createChatStore({backend=idbBackend(),now=()=>Date.now()}={}){
+export function createChatStore({backend=idbBackend(),now=()=>Date.now(),account=accountHere}={}){
+ // One write at a time, across tabs too, so a turn saved while another device's turns are merged in is not overwritten.
+ let last=Promise.resolve();
+ const alone=fn=>{const p=last.then(()=>locked(fn));last=p.catch(()=>{});return p;};
  const prune=async()=>{
   const rows=await backend.getAll(),good=[];
   for(const raw of rows){const r=readRecord(raw);if(r)good.push(r);else if(raw?.id!==undefined)await backend.remove(raw.id);}
@@ -65,22 +76,43 @@ export function createChatStore({backend=idbBackend(),now=()=>Date.now()}={}){
   for(const r of good)if(!keep.has(r.id))await backend.remove(r.id);
   return good.filter(r=>keep.has(r.id)).sort((a,b)=>b.updatedAt-a.updatedAt);
  };
+ const visible=async()=>{const rows=await prune(),me=await account();return me?rows.filter(r=>!r.owner||r.owner===me):rows;};
  return {
   /** Newest first, each with id, title and updatedAt only. */
-  async list(){return (await prune()).map(({id,title,updatedAt})=>({id,title,updatedAt}));},
-  async latest(){return (await prune())[0]||null;},
-  async load(id){return (await prune()).find(r=>r.id===id)||null;},
-  /** Writes one conversation after a completed turn: its displayed turns and what a reopened chat needs to continue. */
-  async save({id,turns,history,memory,held,createdAt}){
+  async list(){return (await visible()).map(({id,title,updatedAt})=>({id,title,updatedAt}));},
+  async latest(){return (await visible())[0]||null;},
+  async load(id){return (await visible()).find(r=>r.id===id)||null;},
+  /** Writes one conversation after a completed turn (`owner`: whose question it was, when the account may have changed since): its displayed turns and what a reopened chat needs to continue. */
+  save:({id,turns,history,memory,held,createdAt,owner:whose})=>alone(async()=>{
    if(!isId(id))throw Error('invalid_chat');
    const clean=cleanTurns(turns);if(!clean.length)throw Error('invalid_chat');
-   const old=(await backend.getAll()).find(r=>r.id===id);
-   const record={schema:SCHEMA,id,title:titleOf(clean),createdAt:old?.createdAt??createdAt??now(),updatedAt:now(),turns:clean,history:Array.isArray(history)?history:[],memory:memory||{},...(held!==undefined?{held}:{})};
+   const old=(await backend.getAll()).find(r=>r.id===id),mine=whose??await account(),owner=old?.owner??mine;
+   if(mine&&owner!==mine)throw Error('other_account');
+   const record={schema:SCHEMA,id,title:titleOf(clean),createdAt:old?.createdAt??createdAt??now(),updatedAt:now(),turns:clean,history:Array.isArray(history)?history:[],memory:memory||{},...(held!==undefined?{held}:{}),...(owner?{owner}:{})};
    if(!readRecord(record))throw Error('invalid_chat');
    await backend.put(record);await prune();return id;
-  },
-  async remove(id){await backend.remove(id);},
-  async clear(){await backend.clear();},
+  }),
+  remove:id=>alone(()=>backend.remove(id)),
+  clear:()=>alone(()=>backend.clear()),
+  /** Every conversation in full, newest first: what sync compares with the server copy. */
+  records:()=>alone(prune),
+  /** Gives a conversation made signed out to the account that now syncs it. */
+  own:(id,owner)=>alone(async()=>{const r=(await backend.getAll()).find(x=>x.id===id);if(r&&!r.owner)await backend.put({...r,owner});}),
+  /** Removes a conversation in favour of a new one: `pick(record)` answers what goes on under `newId`, or null for nothing. Answers {record} or null when there was none. */
+  replace:(id,newId,pick)=>alone(async()=>{
+   const old=readRecord((await backend.getAll()).find(r=>r.id===id));if(!old)return null;
+   const next=await pick(old),record=next&&readRecord({schema:SCHEMA,id:newId,title:titleOf(next.turns),...next});
+   if(record)await backend.put(record);
+   await backend.remove(id);return {record:record||null};
+  }),
+  /** Rewrites one conversation: `change(record or null)` answers the new record, or null to leave it. True when written and kept. */
+  merge:(id,change)=>alone(async()=>{
+   const old=readRecord((await backend.getAll()).find(r=>r.id===id)),next=await change(old);
+   if(!next)return false;
+   const record={schema:SCHEMA,id,title:titleOf(next.turns),...next};
+   if(!readRecord(record))return false;
+   await backend.put(record);return (await prune()).some(r=>r.id===id);
+  }),
  };
 }
 let shared=null;

@@ -46,6 +46,7 @@ const ACCOUNT_NAMES={
  'account_wallet GET':'sync_pull','account_wallet PUT':'sync_push','account_export GET':'export','account DELETE':'delete',
  'passkey_status GET':'passkey','passkey_register_options POST':'passkey','passkey_register_verify POST':'passkey',
  'passkey_login_options POST':'passkey','passkey_login_verify POST':'passkey','passkey_list GET':'passkey','passkey_remove DELETE':'passkey',
+ 'account_chats GET':'chat_pull','account_chats PUT':'chat_push','account_chats_delete POST':'chat_delete',
 };
 const OAUTH_RETURN_KEY='plaid_link_page GET oauth_return';
 /** Plaid routes (plaid.js, #615): same shape as an account point under `blob1` = `plaid`; the name is one fixed word per route and method. */
@@ -69,6 +70,7 @@ export const ROUTE_NAMES={account:[...new Set(Object.values(ACCOUNT_NAMES))],pla
 export const ACCOUNT_ERRORS=['bad_request','origin_forbidden','not_found','method_not_allowed','too_large','unsupported_media_type','rate_limited','gateway_not_configured','gateway_busy',
  'weak_password','code_invalid','code_expired','invalid_credentials','unauthorized','email_unverified','stale_revision','invalid_document','passkey_invalid','challenge_expired','passkey_unavailable',
  'account_locked','too_many_codes','mail_failed','account_unavailable',
+ 'chat_full',
  // The gateway's own Plaid refusals (never Plaid's error_code, which can name an institution problem per Item).
  'plaid_unavailable','plaid_error','plaid_limit','link_expired','item_not_found','webhook_invalid',
  // The web push subscription routes' own refusals (#625).
