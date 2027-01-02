@@ -22,15 +22,21 @@ export function hostedPost({base,version,fetch=globalThis.fetch,origin=EVAL_ORIG
  };
 }
 
+/** The gateway refuses a wallet summary whose day is more than 3 days from its clock (gateway/src/agent.js), and the
+ * fixture wallet's day is fixed, so the request carries the gateway's own day instead (#1683). Only this field changes:
+ * the wallet tools run here on the case's wallet and day, so cases with their own `day`, `events` or `expectedWindow`
+ * keep the meaning they were written with. The gateway's 3-day rule is not touched. */
+export const todayUtc=(now=Date.now)=>new Date(now()).toISOString().slice(0,10);
+
 /**
  * A `turn` for runLiveCase. The agent runs in the Worker, so the calls are rebuilt from what the client can see:
  * the wallet calls (with arguments) from each tool_request, and the public tools (names only) from the trace.
  */
-export function hostedTurn({post}){
+export function hostedTurn({post,now=Date.now}){
  return async({history,memory,question,context,signal})=>{
   const wallet=[],taps=[];
   const tapped=async(body,options)=>{
-   const [watch,pass]=(await post(body,options)).tee();
+   const [watch,pass]=(await post({...body,summary:{...body.summary,day:todayUtc(now)}},options)).tee();
    taps.push((async()=>{try{for await(const e of sseEvents(watch))if(e?.type==='tool_request')for(const c of e.calls||[]){try{wallet.push({name:c.function.name,args:JSON.parse(c.function.arguments)});}catch{}}}catch{}})());
    return pass;
   };
