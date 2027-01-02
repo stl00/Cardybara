@@ -1,7 +1,8 @@
 {
  "schema": 1,
- "checkedAt": "2026-11-11",
- "unitNote": "cents is the value of one point or mile in cents of currency (US cents for USD, HK cents for HKD). Rule, checked 2026-11-11: the lower of the two directly fetched published valuations (Frequent Miler RRV, The Points Guy monthly); NerdWallet figures could only be read from search extracts and are listed as unverified context. Where neither publishes a value, the issuer's own fixed cash value or a local HK benchmark is used, as noted. cents null means no credible public value: the programme stays unvalued unless the user sets one.",
+ "checkedAt": "2027-01-01",
+ "reviewAfter": "2027-02-05",
+ "unitNote": "cents is the value of one point or mile in cents of currency (US cents for USD, HK cents for HKD). Rule, checked 2027-01-01: the lower of the two directly fetched published valuations (Frequent Miler RRV, The Points Guy monthly); NerdWallet figures could only be read from search extracts and are listed as unverified context. Where neither publishes a value, the issuer's own fixed cash value or a local HK benchmark is used, as noted. cents null means no credible public value: the programme stays unvalued unless the user sets one.",
  "programmes": [
   {
    "id": "amex-mr-us",
@@ -25,8 +26,8 @@
     {
      "name": "The Points Guy",
      "url": "https://thepointsguy.com/guide/monthly-valuations/",
-     "value": 2.0,
-     "pageDate": "2026-11-02"
+     "value": 2,
+     "pageDate": "2026-12-01"
     },
     {
      "name": "Upgraded Points",
@@ -37,7 +38,7 @@
     {
      "name": "Bankrate",
      "url": "https://www.bankrate.com/credit-cards/travel/points-and-miles-valuations/",
-     "value": 2.0
+     "value": 2
     },
     {
      "name": "NerdWallet (search extracts disagree: 1.3 and 1.6; page body not fetched)",
@@ -69,13 +70,13 @@
     {
      "name": "The Points Guy",
      "url": "https://thepointsguy.com/guide/monthly-valuations/",
-     "value": 2.05,
-     "pageDate": "2026-11-02"
+     "value": 2.1,
+     "pageDate": "2026-12-01"
     },
     {
      "name": "Upgraded Points",
      "url": "https://upgradedpoints.com/points-and-miles-valuations/",
-     "value": 2.0,
+     "value": 2,
      "pageDate": "2026-11"
     },
     {
@@ -109,7 +110,7 @@
      "name": "The Points Guy",
      "url": "https://thepointsguy.com/guide/monthly-valuations/",
      "value": 1.95,
-     "pageDate": "2026-11-02"
+     "pageDate": "2026-12-01"
     },
     {
      "name": "NerdWallet (search extract, page body not fetched)",
@@ -141,7 +142,7 @@
      "name": "The Points Guy",
      "url": "https://thepointsguy.com/guide/monthly-valuations/",
      "value": 1.85,
-     "pageDate": "2026-11-02"
+     "pageDate": "2026-12-01"
     },
     {
      "name": "NerdWallet (search extract, page body not fetched)",
@@ -177,7 +178,7 @@
      "name": "The Points Guy",
      "url": "https://thepointsguy.com/guide/monthly-valuations/",
      "value": 2.2,
-     "pageDate": "2026-11-02"
+     "pageDate": "2026-12-01"
     }
    ],
    "note": "Lower of the two directly fetched sources (FM RRV 1.55, page modified 2026-10-08; TPG 2.2). TPG discloses that its founder is a Bilt advisor and investor."
@@ -205,8 +206,8 @@
     {
      "name": "The Points Guy",
      "url": "https://thepointsguy.com/guide/monthly-valuations/",
-     "value": 1.45,
-     "pageDate": "2026-11-02"
+     "value": 1.4,
+     "pageDate": "2026-12-01"
     },
     {
      "name": "NerdWallet (search extract, page body not fetched)",
@@ -240,7 +241,7 @@
      "name": "The Points Guy",
      "url": "https://thepointsguy.com/guide/monthly-valuations/",
      "value": 1.45,
-     "pageDate": "2026-11-02"
+     "pageDate": "2026-12-01"
     },
     {
      "name": "NerdWallet (search extract, page body not fetched)",
@@ -274,7 +275,7 @@
      "name": "The Points Guy",
      "url": "https://thepointsguy.com/guide/monthly-valuations/",
      "value": 1.2,
-     "pageDate": "2026-11-02"
+     "pageDate": "2026-12-01"
     },
     {
      "name": "NerdWallet (search extract, page body not fetched)",
@@ -302,7 +303,7 @@
     "name": "The Points Guy",
     "url": "https://thepointsguy.com/guide/monthly-valuations/",
     "value": 1.2,
-    "pageDate": "2026-11-02"
+    "pageDate": "2026-12-01"
    },
    "otherSources": [
     {
@@ -336,7 +337,7 @@
     "name": "The Points Guy",
     "url": "https://thepointsguy.com/guide/monthly-valuations/",
     "value": 1.25,
-    "pageDate": "2026-11-02"
+    "pageDate": "2026-12-01"
    },
    "otherSources": [
     {
@@ -376,7 +377,7 @@
      "name": "The Points Guy",
      "url": "https://thepointsguy.com/guide/monthly-valuations/",
      "value": 1.6,
-     "pageDate": "2026-11-02"
+     "pageDate": "2026-12-01"
     },
     {
      "name": "NerdWallet (search extract, page body not fetched)",
@@ -411,7 +412,7 @@
      "name": "The Points Guy",
      "url": "https://thepointsguy.com/guide/monthly-valuations/",
      "value": 0.4,
-     "pageDate": "2026-11-02"
+     "pageDate": "2026-12-01"
     },
     {
      "name": "NerdWallet (search extract, page body not fetched)",
@@ -428,7 +429,7 @@
    "region": "US",
    "currency": "USD",
    "unit": "point",
-   "cents": 0.59,
+   "cents": 0.55,
    "programmeNames": [
     "ihg"
    ],
@@ -436,17 +437,17 @@
     "ihg"
    ],
    "source": {
-    "name": "Frequent Miler RRV",
-    "url": "https://frequentmiler.com/reasonable-redemption-values-rrvs/",
-    "value": 0.59,
-    "pageDate": "2026-05-07"
+    "name": "The Points Guy",
+    "url": "https://thepointsguy.com/guide/monthly-valuations/",
+    "value": 0.55,
+    "pageDate": "2026-12-01"
    },
    "otherSources": [
     {
-     "name": "The Points Guy",
-     "url": "https://thepointsguy.com/guide/monthly-valuations/",
-     "value": 0.6,
-     "pageDate": "2026-11-02"
+     "name": "Frequent Miler RRV",
+     "url": "https://frequentmiler.com/reasonable-redemption-values-rrvs/",
+     "value": 0.59,
+     "pageDate": "2026-05-07"
     },
     {
      "name": "NerdWallet (search extract, page body not fetched)",
@@ -463,7 +464,7 @@
    "region": "US",
    "currency": "USD",
    "unit": "point",
-   "cents": 0.73,
+   "cents": 0.7,
    "programmeNames": [
     "marriott bonvoy"
    ],
@@ -471,17 +472,17 @@
     "marriott"
    ],
    "source": {
-    "name": "Frequent Miler RRV",
-    "url": "https://frequentmiler.com/reasonable-redemption-values-rrvs/",
-    "value": 0.73,
-    "pageDate": "2026-07-23"
+    "name": "The Points Guy",
+    "url": "https://thepointsguy.com/guide/monthly-valuations/",
+    "value": 0.7,
+    "pageDate": "2026-12-01"
    },
    "otherSources": [
     {
-     "name": "The Points Guy",
-     "url": "https://thepointsguy.com/guide/monthly-valuations/",
-     "value": 0.75,
-     "pageDate": "2026-11-02"
+     "name": "Frequent Miler RRV",
+     "url": "https://frequentmiler.com/reasonable-redemption-values-rrvs/",
+     "value": 0.73,
+     "pageDate": "2026-07-23"
     },
     {
      "name": "NerdWallet (search extract, page body not fetched)",
@@ -516,7 +517,7 @@
      "name": "The Points Guy",
      "url": "https://thepointsguy.com/guide/monthly-valuations/",
      "value": 1.65,
-     "pageDate": "2026-11-02"
+     "pageDate": "2026-12-01"
     },
     {
      "name": "NerdWallet (search extract, page body not fetched)",
@@ -533,7 +534,7 @@
    "region": "US",
    "currency": "USD",
    "unit": "point",
-   "cents": 1.0,
+   "cents": 1,
    "programmeNames": [
     "altitude"
    ],
@@ -543,14 +544,14 @@
    "source": {
     "name": "U.S. Bank (issuer terms, cash deposit)",
     "url": "https://www.usbank.com/credit-cards/altitude-go-visa-signature-credit-card.html",
-    "value": 1.0
+    "value": 1
    },
    "otherSources": [
     {
      "name": "The Points Guy (transferable U.S. Bank Rewards, not Altitude Go)",
      "url": "https://thepointsguy.com/guide/monthly-valuations/",
      "value": 1.6,
-     "pageDate": "2026-11-02"
+     "pageDate": "2026-12-01"
     }
    ],
    "note": "No NerdWallet or Frequent Miler value; the issuer's fixed cash value is used."
@@ -579,7 +580,7 @@
      "name": "The Points Guy",
      "url": "https://thepointsguy.com/guide/monthly-valuations/",
      "value": 1.8,
-     "pageDate": "2026-11-02"
+     "pageDate": "2026-12-01"
     }
    ],
    "note": "Cash redemption is 1.0."
@@ -635,7 +636,7 @@
      "name": "The Points Guy (US cents)",
      "url": "https://thepointsguy.com/guide/monthly-valuations/",
      "value": 1.3,
-     "pageDate": "2026-11-02"
+     "pageDate": "2026-12-01"
     }
    ],
    "mileCards": true,

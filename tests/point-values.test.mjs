@@ -16,7 +16,9 @@ const entry=id=>valuationTable.programmes.find(p=>p.id===id);
 
 test('the table: cited defaults, cited sources, own currency, and no guess where none is published',()=>{
  assert.equal(entry('amex-mr-us').cents,1.5);assert.equal(entry('chase-ur').cents,1.5);
- assert.equal(valuationTable.checkedAt,'2026-11-11');
+ assert.equal(valuationTable.checkedAt,'2027-01-01');
+ assert.match(valuationTable.reviewAfter,/^\d{4}-\d{2}-\d{2}$/,'reviewAfter is required (#1207)');
+ assert.ok(valuationTable.reviewAfter>=valuationTable.checkedAt,'reviewAfter is not before checkedAt');
  for(const p of valuationTable.programmes){
   assert.ok(['USD','HKD'].includes(p.currency),p.id);assert.equal(p.currency,{US:'USD',HK:'HKD'}[p.region],p.id);
   if(p.cents==null){assert.equal(p.source,null,p.id);continue;}
@@ -29,7 +31,7 @@ test('the table: cited defaults, cited sources, own currency, and no guess where
 test('resolution: the user\'s setting beats the default, which beats none; values never cross currency or region',()=>{
  const mr=valuationFor({programme:'Amex Membership Rewards US',card:'American Express Gold Card',region:'US',currency:'USD',unit:'points-per-USD'});
  assert.equal(mr.id,'amex-mr-us');
- assert.deepEqual(resolvePointValue(mr,[]),{programmeId:'amex-mr-us',programme:mr.name,cents:1.5,currency:'USD',unit:'point',basis:'default',source:{name:mr.source.name,url:mr.source.url,checkedAt:'2026-11-11'}});
+ assert.deepEqual(resolvePointValue(mr,[]),{programmeId:'amex-mr-us',programme:mr.name,cents:1.5,currency:'USD',unit:'point',basis:'default',source:{name:mr.source.name,url:mr.source.url,checkedAt:'2027-01-01'}});
  const own=resolvePointValue(mr,[{id:'amex-mr-us',cents:2,at:AT}]);assert.equal(own.cents,2);assert.equal(own.basis,'user');assert.equal(own.defaultCents,1.5);assert.equal(own.source,undefined);
  assert.equal(resolvePointValue(mr,[],{marketDefaults:false}),null);
  assert.equal(resolvePointValue(null,[]),null);
