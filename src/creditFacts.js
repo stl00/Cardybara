@@ -17,6 +17,11 @@ export const CHANNEL_LABELS={
  'amex-fhr':'Amex Travel FHR','amex-thc':'Amex Travel THC','amex-travel':'Amex Travel','chase-the-edit':'Chase The Edit',
  'chase-travel':'Chase Travel','front-desk':'酒店前台','issuer-app-booking':'发卡行 App 预订','direct':'直接向商户'
 };
+/** What the user must pick for a credit (#1248); the wallet never guesses the pick. */
+export const CHOICE_TEXT={
+ airline:'取决于你选定的航空公司',merchant:'取决于你选定的商户',category:'取决于你选定的类别',unknown:'取决于你的选择'
+};
+export const choiceText=(row,tr)=>row.requiresChoice?tr(CHOICE_TEXT[row.requiresChoice.what]||CHOICE_TEXT.unknown):null;
 export const OTHER_SCENARIO='其他';
 const SCENARIOS=taxonomy.scenarios;
 export const scenarioLabel=id=>SCENARIOS.find(s=>s.id===id)?.label||OTHER_SCENARIO;
@@ -39,6 +44,7 @@ export function factText(row,tr,{cycle=row.cycle??row.period?.cycle??null}={}){
  if(row.unlock&&UNLOCK_LABELS[row.unlock])parts.push(tr(UNLOCK_LABELS[row.unlock]));
  if(row.channels?.length)parts.push(tr('渠道：{0}',[row.channels.map(c=>tr(CHANNEL_LABELS[c]||c)).join(' / ')]));
  if(Number.isFinite(row.minimumNights))parts.push(tr('至少入住 {0} 晚',[row.minimumNights]));
+ if(row.requiresChoice)parts.push(choiceText(row,tr));
  return parts.join(' · ');
 }
 /** "Locked until <threshold> in <window>". The window is the rule's own, else its cycle; no number is made up. */
