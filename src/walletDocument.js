@@ -44,6 +44,7 @@ export const DOCUMENT_STORAGE={
  * device would be wrong or unsafe. The model key stores are not named here on purpose (only model-client.js may name them) and are never exported. A `cardybara-*` key that is in neither list fails tests/wallet-document.test.mjs.
  */
 export const DEVICE_ONLY={
+ 'cardybara-credit-expected-values-v1':'the user\'s own expected value per credit (#1248); stays in this browser until the wallet document gains a section for it, so it is not synced or exported yet',
  'cardybara-language':'display language',
  'cardybara-wallet-check-v1':'the hand-set switch and last result of the wallet check (#1618); off unless written in this browser, so nothing synced or imported may set it',
  'cardybara-dev-connector-id':'a developer\'s connector id for a local preview, read on loopback pages only (#1114)',
