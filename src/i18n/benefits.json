@@ -157,7 +157,11 @@
     "其他": "Other",
     "酒店入住": "Hotel stays",
     "娱乐订阅与票务": "Entertainment and tickets",
-    "积分兑换": "Reward redemption"
+    "积分兑换": "Reward redemption",
+    "取决于你选定的航空公司": "Depends on the airline you selected",
+    "取决于你选定的商户": "Depends on the merchant you selected",
+    "取决于你选定的类别": "Depends on the category you selected",
+    "取决于你的选择": "Depends on your selection"
   },
   "zh-TW": {
     "规则有效；账户状态待核实": "規則有效；帳戶狀態待核實",
@@ -317,6 +321,10 @@
     "其他": "其他",
     "酒店入住": "酒店入住",
     "娱乐订阅与票务": "娛樂訂閱與票務",
-    "积分兑换": "積分兌換"
+    "积分兑换": "積分兌換",
+    "取决于你选定的航空公司": "取決於你選定的航空公司",
+    "取决于你选定的商户": "取決於你選定的商戶",
+    "取决于你选定的类别": "取決於你選定的類別",
+    "取决于你的选择": "取決於你的選擇"
   }
 }
