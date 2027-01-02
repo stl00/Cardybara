@@ -44,7 +44,7 @@ test('the companion tickets and the Disney Inspire spend rewards expose their sp
  const want={[BA]:[30000,'calendar-year'],[AER]:[30000,'calendar-year'],[RESORT]:[2000,'account-anniversary'],[TICKETS]:[200,'account-anniversary'],...MORE};
  for(const [id,[amount,period]] of Object.entries(want)){
   const rule=getKnowledgeRule(id,{asOf:DAY});
-  assert.equal(rule.revision,3,id);/* +1: #1245 facet revision */assert.equal(rule.terms.spendThreshold,amount,id);assert.equal(rule.terms.period,period,id);
+  assert.ok(rule.revision>=3,id);/* +1: #1245 facet revision, and a #1248 valueBasis revision on credits */assert.equal(rule.terms.spendThreshold,amount,id);assert.equal(rule.terms.period,period,id);
   assert.equal(rule.evidence.checkedAt,DAY,id);
   // The amount is the issuer's: one of the rule's own quotes states it.
   assert.ok(rule.original.quotes.some(q=>q.text.includes('$'+amount.toLocaleString('en-US'))),id);
@@ -57,7 +57,7 @@ test('the companion tickets and the Disney Inspire spend rewards expose their sp
 
 test('a rule made with its threshold states it in its first revision',()=>{
  const rule=getKnowledgeRule(ASCENT,{asOf:DAY});
- assert.equal(rule.revision,2);assert.equal(ruleRevisions(ASCENT).length,2);/* rev 1 carries the threshold, rev 2 is the #1245 facet backfill */
+ assert.equal(rule.revision,3);assert.equal(ruleRevisions(ASCENT).length,3);/* rev 1 carries the threshold, rev 2 is the #1245 facet backfill, rev 3 the #1248 valueBasis */
  assert.equal(rule.terms.spendThreshold,6000);assert.equal(rule.terms.period,'account-anniversary');assert.equal(rule.terms.spendScope,undefined);
  assert.ok(rule.original.quotes.some(q=>q.text.includes('$6,000')));
  // The prior anniversary year is not the calendar year, so the account's calendar-year spend does not prove it.

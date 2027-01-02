@@ -148,7 +148,7 @@ export function validateFacets(r){
  const f=r.facets;if(f===undefined)return [];
  const errors=[],T=taxonomy.facets,isObj=v=>v&&typeof v==='object'&&!Array.isArray(v),inList=(v,list)=>list.includes(v);
  if(!isObj(f))return ['facets must be an object'];
- for(const k of Object.keys(f))if(!['form','unlock','scope','quota','stacking','requiresChoice','groupId'].includes(k))errors.push('unknown facet: '+k);
+ for(const k of Object.keys(f))if(!['form','unlock','scope','quota','stacking','requiresChoice','groupId','valueBasis'].includes(k))errors.push('unknown facet: '+k);
  if(f.form!==undefined){
   if(!inList(f.form,T.form))errors.push('unknown form: '+f.form);
   else if(f.form!=='unknown'&&r.category!==taxonomy.formToCategory[f.form])errors.push(`category ${r.category} does not match form ${f.form}`);
@@ -191,6 +191,7 @@ export function validateFacets(r){
   if(!isObj(s)||Object.entries(s).some(([k,v])=>!['creditedSpendEarns','stacksWithMerchantOffers'].includes(k)||![true,false,null].includes(v)))errors.push('stacking values must be true, false or null');
  }
  if(f.groupId!==undefined&&(typeof f.groupId!=='string'||!f.groupId))errors.push('groupId must be a non-empty string');
+ if(f.valueBasis!==undefined&&!inList(f.valueBasis,T.valueBasis))errors.push('unknown valueBasis: '+f.valueBasis);
  if(f.requiresChoice!==undefined){
   const c=f.requiresChoice;
   if(!isObj(c)||!inList(c.what,T.choiceWhat)||!inList(c.frequency,T.choiceFrequency))errors.push('unknown requiresChoice');
@@ -383,6 +384,8 @@ export function facetFields(rule){
   ...(facets.scope?.channels?.length?{channels:[...facets.scope.channels]}:{}),
   ...(t.coupon?.minimumNights?{minimumNights:t.coupon.minimumNights}:{}),
   ...(uses?{uses}:{}),
+  ...(facets.requiresChoice&&facets.requiresChoice.what?{requiresChoice:{...facets.requiresChoice}}:{}),
+  ...(facets.valueBasis?{valueBasis:facets.valueBasis}:{}),
   scenario:rule.scenarioIds?.[0]||null
  };
 }
