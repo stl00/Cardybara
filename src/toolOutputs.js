@@ -26,7 +26,8 @@ const time=fields('value','unit','qualifier');
 const shortfall=fields('statedPoints','pointsShort','enough');
 const period=fields('start','end');
 
-const rule={...fields('kind','title','summary','howToUse','textLanguage','textIsTranslation','conditions','revision','checkedAt','coverageType','basis','basisScope','requiresCardPayment','exclusions'),
+const facets={...fields('form','unlock','scenario','minimumNights','uses','quotaPeriod','requiresChoice','valueBasis'),stacking:fields('creditedSpendEarns','stacksWithMerchantOffers'),spendUnlock:fields('amount','currency','window'),channels:V};
+const rule={facets,...fields('kind','title','summary','howToUse','textLanguage','textIsTranslation','conditions','revision','checkedAt','coverageType','basis','basisScope','requiresCardPayment','exclusions'),
  cards:card,original:fields('lang','title','summary','quotes'),terms:PUBLIC,validity:PUBLIC,sources:source,
  assessment:fields('asOf','temporal','enrollmentWindow','reviewDue','checkedAt','eligibility','conditionsCoverage')};
 
@@ -92,7 +93,7 @@ export const outputs=Object.freeze({
   couldChange:{...fields('kind','card','cardRegion','rate','unit','spendCategory','needs','via','afterCapRate','capExceeded','title','status','value','currency','merchantListed','wouldChangeChoice','category'),cap},
   excluded:fields('card','cardRegion','reason'),housing:{cards:fields('card','cardRegion','status','housingRule')},bookingProtections:protections},
  find_benefits:{...fields('asOf','matchedCards','totalMatches','truncated','notReadRuleIds','unknownRuleIds'),scope,rules:rule,catalogue,possiblyRelated:catalogue,
-  unheldProduct:fields('named','catalogued'),unknownSubject:fields('named'),suggestions:{...fields('basis'),scenarios:fields('scenarioId','matches')},ambiguousCardName:fields('named','matchedCards'),
+  facetFilter:{...fields('note'),applied:fields('form','unlock','channel','requiresChoice'),...fields('recordNotStating')},unheldProduct:fields('named','catalogued'),unknownSubject:fields('named'),suggestions:{...fields('basis'),scenarios:fields('scenarioId','matches')},ambiguousCardName:fields('named','matchedCards'),
   foreignTransactionFees:{cards:{...fields('name','region','status','rate','checkedAt','url'),rule}}},
  get_card_rules:{...fields('asOf','matchedCards','totalMatches','truncated'),scope,rules:rule},
  convert_points:{...transfers,asOf:V,scope},

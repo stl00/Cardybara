@@ -3,7 +3,7 @@ import {benefitCatalogue,ruleIdOf,FULL_RULES,NAMED_CARD_RULES,MAX_RULE_IDS,CATAL
 import {heldCards,closedCards} from './heldCards.js';
 import {chooseCard,pointValueFor,POINT_VALUE_NAMES} from './cardDecision.js';
 import {matchCardProduct} from './productCatalog.js';
-import {knowledgeSources,queryKnowledge,knowledgeEntities,ruleText,protectionChecks} from './knowledge.js';
+import {knowledgeSources,queryKnowledge,knowledgeEntities,ruleText,protectionChecks,facetFields} from './knowledge.js';
 import {queryCredits,queryCreditLedger} from './creditQuery.js';
 import {transferOptions,pointsToReach,transferProgrammes,partnerMatches} from './transferRoutes.js';
 import {boundPlanLeg,boundTripLegs,fitFlightPlan,fitConvertPoints,fitPointsAccounts,fitProtections,PLAN_BOUNDS} from './planBounds.js';
@@ -105,7 +105,7 @@ const programmeName=id=>knowledgeEntities.programmes.find(p=>p.id===id)?.name||n
 // so the model can quote the terms rather than a translation of them.
 function publicRule(r,cards,language){
  const {fromProgrammeId,toProgrammeId,...terms}=r.terms,text=ruleText(r,language),o=r.original;
- return {cards:cards.filter(c=>r.productIds.includes(matchCardProduct(c).product?.id)).map(c=>({name:c.name,region:c.region})),kind:r.kind,title:text.title,summary:text.summary,howToUse:text.howToUse,textLanguage:text.lang,...(text.translated?{textIsTranslation:true}:{}),...(o?{original:{lang:o.lang,...(text.lang===o.lang?{}:{title:o.title,summary:o.summary}),quotes:o.quotes.map(q=>q.text)}}:{}),terms:{...terms,...(fromProgrammeId?{fromProgramme:programmeName(fromProgrammeId)}:{}),...(toProgrammeId?{toProgramme:programmeName(toProgrammeId)}:{})},validity:r.validity,conditions:r.conditions.unparsedText,revision:r.revisionId,sources:knowledgeSources(r.evidence.sourceIds),checkedAt:r.evidence.checkedAt,assessment:r.assessment,...(r.retrieval?{retrieval:r.retrieval}:{})};
+ return {cards:cards.filter(c=>r.productIds.includes(matchCardProduct(c).product?.id)).map(c=>({name:c.name,region:c.region})),kind:r.kind,title:text.title,summary:text.summary,howToUse:text.howToUse,textLanguage:text.lang,...(text.translated?{textIsTranslation:true}:{}),...(o?{original:{lang:o.lang,...(text.lang===o.lang?{}:{title:o.title,summary:o.summary}),quotes:o.quotes.map(q=>q.text)}}:{}),facets:{...facetFields(r),...(r.facets?.quota?{quotaPeriod:r.facets.quota.period}:{}),...(r.facets?.requiresChoice&&r.facets.requiresChoice.what!=='unknown'?{requiresChoice:r.facets.requiresChoice.what}:{}),...(Object.entries(r.facets?.stacking||{}).some(([,v])=>v!==null)?{stacking:Object.fromEntries(Object.entries(r.facets.stacking).filter(([,v])=>v!==null))}:{})},terms:{...terms,...(fromProgrammeId?{fromProgramme:programmeName(fromProgrammeId)}:{}),...(toProgrammeId?{toProgramme:programmeName(toProgrammeId)}:{})},validity:r.validity,conditions:r.conditions.unparsedText,revision:r.revisionId,sources:knowledgeSources(r.evidence.sourceIds),checkedAt:r.evidence.checkedAt,assessment:r.assessment,...(r.retrieval?{retrieval:r.retrieval}:{})};
 }
 // A foreign transaction fee is a fee rule (terms.period foreign-transaction, #659), not a benefit, so a benefit search
 // never finds it. A question about it gets each held card's fee rule, or no-record: unknown, never zero.
@@ -375,6 +375,7 @@ const noSubjectNote=args=>protectionSearch(args)?NO_PROTECTION_RECORD:'No benefi
 // so what the same words match outside it is listed apart, never mixed with the matches.
 const CATALOGUE_NOTE='Every match is listed, by card. Name every card here that fits the question, and say so if you leave any out. needs holds only recorded conditions: a missing needs does not mean there are none. These titles and summaries are enough for a list: when the user asks what they have, answer now from them and do not read the rules with ruleIds. Only when the user asks how a particular benefit works or for its conditions, read that rule in full with ruleIds first. Never show an id.';
 const COUNTS_NOTE='Too many matches to list, so each card has only its count. Name the cards, say the list is by count only, and offer to narrow by use or card.';
+const FACET_NOTE='form, unlock, channel and requiresChoice match only rules whose record states that facet. recordNotStating is how many rules matching the words do not record this facet: say the record does not state it for those, and never guess it. Each rule\'s facets lists only what the record states; a facet that is not listed is unknown, so never say it is, or is not, so.';
 const FILTER_ONLY_NOTE='No word of the query matched here: this is everything under the scenarioId or category you chose, and may not be about the question. Use only what answers it, look in possiblyRelated and suggestions, and never present this list as the matches. Never show an id.';
 const RELATED_NOTE='These matched the words but not the scenarioId or category you chose. Use only those that answer the question, and leave out the rest.';
 function catalogueLayers(found,args,cards,{day,language,sink}){
@@ -614,7 +615,7 @@ function runTool(call,ctx,sink){
    if(!found.rules.length&&protectionSearch(args))return {...empty,notFoundNote:NO_PROTECTION_RECORD};
    // No rule, or rules kept only by the filters with no word of the query in them: suggest where the query does match.
    const layers=catalogueLayers(found,args,selected,{day,language,sink}),full=layers.catalogue?args.cardName?found.rules.slice(0,NAMED_CARD_RULES):[]:found.rules;
-   return {coverage:'Public eligibility does not confirm enrollment; not an exhaustive benefit inventory.',asOf:day,scope,matchedCards:selected.map(c=>c.name),totalMatches:found.total,truncated:false,retrievalMethod:found.method,rules:full.map(r=>publicRule(r,selected,language)),...layers,...ambiguousCardName(args,selected),...(found.wordMatches?{}:{suggestions:suggestScenarios(args,selected,day)})};
+   return {coverage:'Public eligibility does not confirm enrollment; not an exhaustive benefit inventory.',asOf:day,scope,matchedCards:selected.map(c=>c.name),totalMatches:found.total,truncated:false,retrievalMethod:found.method,rules:full.map(r=>publicRule(r,selected,language)),...(found.facetFilter?{facetFilter:{...found.facetFilter,note:FACET_NOTE}}:{}),...layers,...ambiguousCardName(args,selected),...(found.wordMatches?{}:{suggestions:suggestScenarios(args,selected,day)})};
   }
   const products=new Set(selected.map(c=>matchCardProduct(c).product?.id).filter(Boolean));
   const rows=queryKnowledge({kind:args.kind,asOf:day}).rules.filter(r=>r.productIds.some(id=>products.has(id))&&(!args.programme||args.kind!=='transfer-relationship'||String(programmeName(r.terms.toProgrammeId)||'').toLowerCase().includes(args.programme.toLowerCase().trim())));
