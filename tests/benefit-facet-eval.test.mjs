@@ -65,3 +65,25 @@ test('the unknown-facet check catches an answer that states an unrecorded facet'
 test('a facet filter never returns a rule whose record leaves the facet unknown', () => {
  for(const c of facetCases)for(const [i,res] of runFacetCase(c).results.entries())if(c.calls[i].unlock)for(const x of res.rules)assert.notEqual(x.facets.unlock,undefined,x.revision);
 });
+
+// #1249 live sample: one facet case holds a daily slot. Offline: its tool call returns the enrollment rules on the case's own
+// wallet, it passes only with the unlock filter and fails without it. No model, no network.
+test('benefit-facet-enrollment-en is in the daily live set and its call returns the enrollment rules offline', async () => {
+ const {liveCases}=await import('../evals/fixtures.mjs');
+ const {caseWallet,runLiveCase}=await import('../evals/live-case.mjs');
+ const {runWalletTool}=await import('../src/walletAgent.js');
+ const fs=await import('node:fs');
+ const config=JSON.parse(fs.readFileSync(new URL('../evals/live/config.json',import.meta.url),'utf8'));
+ const c=liveCases.find(x=>x.id==='benefit-facet-enrollment-en');
+ assert.ok(c&&config.cases.includes(c.id));
+ assert.ok(config.cases.length<=config.maxCases);
+ assert.equal(c.expectTool,'find_benefits');assert.equal(c.expectedArgs.unlock,'enrollment');
+ const args={query:'credit',unlock:'enrollment',region:'US'};
+ const r=runWalletTool({id:'x',function:{name:'find_benefits',arguments:JSON.stringify(args)}},caseWallet(c));
+ const ids=(r.rules||[]).map(x=>x.revision.split('@')[0]);
+ assert.ok(ids.includes('rule.amex-us-us-the-platinum-card.resy'),ids.join(','));
+ assert.ok(!ids.includes('rule.amex-us-us-the-platinum-card.uber-cash'));
+ const run=async a=>(await runLiveCase(c,{chat:async()=>({content:'',tool_calls:[{function:{name:'find_benefits',arguments:JSON.stringify(a)}}]}),turn:async({request})=>{await request({});return {answer:'ok',trace:[],tools:[],memory:{},messages:[],context:{}};}})).checks;
+ assert.equal((await run(args)).expectedArguments,true);
+ assert.equal((await run({query:'credit',region:'US'})).expectedArguments,false,'without the unlock filter');
+});
