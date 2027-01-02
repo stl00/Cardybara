@@ -35,3 +35,9 @@ test('Platinum Uber Cash schedule sums to the stated total with the December bon
  const m=latest.get('rule.amex-us-us-the-platinum-card.uber-cash').terms.monthlyAmounts;
  assert.equal(m.length,12);assert.equal(m[11],35);assert.equal(m.reduce((a,b)=>a+b,0),200);
 });
+// #1248: a credit that depends on the user's pick says so; the wallet never guesses the pick.
+test('credits that depend on a pick carry requiresChoice (synthetic expectations)',()=>{
+ for(const id of ['citi-us-citi-strata-elite-card.splurge','citi-us-citi-aadvantage-globe-card.brand-credit'])assert.deepEqual(latest.get('rule.'+id).facets.requiresChoice,{what:'merchant',frequency:'unknown'},id);
+ for(const id of ['amex-us-us-the-platinum-card.airline-fee','amex-us-us-business-platinum-card.airline-fee','amex-us-us-morgan-stanley-platinum-card.airline-fee'])assert.equal(latest.get('rule.'+id).facets.requiresChoice.what,'airline',id);
+ for(const r of current)if(r.facets?.requiresChoice)assert.deepEqual(validateFacets(r),[],r.id);
+});

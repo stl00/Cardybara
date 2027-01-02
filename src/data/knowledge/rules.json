@@ -303075,6 +303075,194 @@
     }
   },
   {
+    "id": "rule.citi-us-citi-strata-elite-card.splurge",
+    "revision": 4,
+    "revisionId": "rule.citi-us-citi-strata-elite-card.splurge@2027-01-02.4",
+    "supersedes": "rule.citi-us-citi-strata-elite-card.splurge@2027-01-02.3",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "citi-us-citi-strata-elite-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Citi US"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "Splurge 抵扣",
+      "summary": "每自然年最多200美元，从指定品牌中最多选两个，部分有排除。",
+      "sourceText": "Every calendar year, earn up to $200 in statement credits on your choice of up to 2 of the following brands",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "每自然年最多200美元，从指定品牌中最多选两个，部分有排除。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "original": {
+      "lang": "en-US",
+      "title": "Splurge Credit",
+      "summary": "Up to $200 each calendar year on your choice of up to 2 listed brands; some exclusions apply.",
+      "howToUse": [
+        "Choose up to 2 brands and pay them with the card."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-citi-us-citi-strata-elite-card",
+          "text": "Every calendar year, earn up to $200 in statement credits on your choice of up to 2 of the following brands"
+        }
+      ]
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-year",
+      "amount": 200,
+      "currency": "USD"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每自然年最多200美元，从指定品牌中最多选两个，部分有排除。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-citi-us-citi-strata-elite-card"
+      ],
+      "checkedAt": "2026-11-04",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-11-04",
+      "reviewAfter": "2027-02-02",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "unknown"
+      },
+      "valueBasis": "single-merchant",
+      "requiresChoice": {
+        "what": "merchant",
+        "frequency": "unknown"
+      }
+    }
+  },
+  {
+    "id": "rule.citi-us-citi-aadvantage-globe-card.brand-credit",
+    "revision": 4,
+    "revisionId": "rule.citi-us-citi-aadvantage-globe-card.brand-credit@2027-01-02.4",
+    "supersedes": "rule.citi-us-citi-aadvantage-globe-card.brand-credit@2027-01-02.3",
+    "status": "published",
+    "kind": "benefit",
+    "productIds": [
+      "citi-us-citi-aadvantage-globe-card"
+    ],
+    "market": {
+      "country": "US",
+      "issuer": "Citi US"
+    },
+    "category": "credit",
+    "scenarioIds": [
+      "shopping"
+    ],
+    "programmeIds": [],
+    "content": {
+      "title": "指定品牌抵扣",
+      "summary": "每自然年最多100美元，可选最多2个：1stDibs、AAdvantage Hotels、Future Personal Training、Live Nation；有除外项。",
+      "sourceText": "Every calendar year, earn up to $100 in statement credits on your choice of up to 2",
+      "howToUse": [
+        "先核对卡种、当前官方条款和适用条件。",
+        "每自然年最多100美元，可选最多2个：1stDibs、AAdvantage Hotels、Future Personal Training、Live Nation；有除外项。",
+        "个人资格、登记和剩余额度未核实；知识库不代办操作。"
+      ],
+      "translatedFrom": "en-US"
+    },
+    "terms": {
+      "category": "credit",
+      "period": "calendar-year",
+      "amount": 100,
+      "currency": "USD"
+    },
+    "validity": {
+      "effectiveFrom": null,
+      "effectiveThrough": null,
+      "enrollBy": null
+    },
+    "conditions": {
+      "coverage": "partial",
+      "all": [],
+      "unparsedText": "每自然年最多100美元，可选最多2个：1stDibs、AAdvantage Hotels、Future Personal Training、Live Nation；有除外项。"
+    },
+    "evidence": {
+      "sourceIds": [
+        "card-citi-us-citi-aadvantage-globe-card"
+      ],
+      "checkedAt": "2026-11-24",
+      "verification": "official-summary",
+      "supports": [
+        "content.summary",
+        "content.sourceText",
+        "terms",
+        "validity"
+      ],
+      "fullTermsReviewed": false
+    },
+    "review": {
+      "checkedAt": "2026-11-24",
+      "reviewAfter": "2027-02-22",
+      "state": "reviewed-summary"
+    },
+    "personalState": "not-in-public-knowledge",
+    "original": {
+      "lang": "en-US",
+      "title": "Select brand statement credit",
+      "summary": "Up to $100 each calendar year on up to 2 of the listed brands.",
+      "howToUse": [
+        "Choose the brands as the issuer describes and pay with the card."
+      ],
+      "quotes": [
+        {
+          "sourceId": "card-citi-us-citi-aadvantage-globe-card",
+          "text": "Every calendar year, earn up to $100 in statement credits on your choice of up to 2"
+        },
+        {
+          "sourceId": "card-citi-us-citi-aadvantage-globe-card",
+          "text": "of the following brands: 1stDibs, eligible AAdvantage Hotels® bookings, Future Personal Training and Live Nation"
+        }
+      ]
+    },
+    "facets": {
+      "form": "statement-credit",
+      "unlock": {
+        "type": "unknown"
+      },
+      "valueBasis": "single-merchant",
+      "requiresChoice": {
+        "what": "merchant",
+        "frequency": "unknown"
+      }
+    }
+  },
+  {
     "id": "rule.bilt-us-bilt-palladium-card.housing-points",
     "revision": 3,
     "revisionId": "rule.bilt-us-bilt-palladium-card.housing-points@2026-12-24.3",
