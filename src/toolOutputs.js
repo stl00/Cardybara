@@ -26,7 +26,7 @@ const time=fields('value','unit','qualifier');
 const shortfall=fields('statedPoints','pointsShort','enough');
 const period=fields('start','end');
 
-const facets={...fields('form','unlock','scenario','minimumNights','uses','quotaPeriod','requiresChoice'),stacking:fields('creditedSpendEarns','stacksWithMerchantOffers'),spendUnlock:fields('amount','currency','window'),channels:V};
+const facets={...fields('form','unlock','scenario','minimumNights','uses','quotaPeriod','requiresChoice','valueBasis'),stacking:fields('creditedSpendEarns','stacksWithMerchantOffers'),spendUnlock:fields('amount','currency','window'),channels:V};
 const rule={facets,...fields('kind','title','summary','howToUse','textLanguage','textIsTranslation','conditions','revision','checkedAt','coverageType','basis','basisScope','requiresCardPayment','exclusions'),
  cards:card,original:fields('lang','title','summary','quotes'),terms:PUBLIC,validity:PUBLIC,sources:source,
  assessment:fields('asOf','temporal','enrollmentWindow','reviewDue','checkedAt','eligibility','conditionsCoverage')};
