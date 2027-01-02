@@ -309,16 +309,16 @@ function stayProtectionCards(cover){
  return {cards:listed.map(c=>({name:c.name,region:c.region,status:c.status,coverage:c.own.map(r=>({type:r.coverageType,title:r.title,basis:r.basis,requiresCardPayment:r.requiresCardPayment,sources:r.sources}))})),
   ...(notFound.length?{notFound:notFound.map(cardLabel),notFoundChecked:checkedByPosition(notFound)}:{})};
 }
-export function stayRows(programmes,{nights,pointsPerNight,points}){
+export function stayRows(programmes,{nights,pointsPerNight,points,entered=()=>[]}){
  const total=pointsPerNight!=null?pointsPerNight*nights:null;
  return programmes.map(g=>({...g,partners:g.partners.map(({sourceIds,...row})=>{
-  const sources=knowledgeSources(sourceIds);
+  const sources=knowledgeSources(sourceIds),held=points==null?entered(g):[];
   if(total==null)return {...row,sources,stay:{status:'no-award-price',note:'No award price per night was stated, so no points needed or shortfall can be worked out. Ask for it if the user wants it.'}};
   // #1318: the hotel points the stated price adds up to need no transfer rate; the card points to spend do.
   if(row.rate!=='published')return {...row,sources,stay:{status:'rate-not-published',totalHotelPoints:total,note:'No published transfer rate, so the card points to transfer are unknown. totalHotelPoints is the stated price times the nights, in hotel points; give no card-point number.'}};
   const reach=pointsToReach(total,row);
   if(reach.status!=='computed')return {...row,sources,stay:{...reach,totalHotelPoints:total}};
-  const shortfall=points!=null?{statedPoints:points,pointsShort:Math.max(reach.spend-points,0),enough:points>=reach.spend}:null;
+  const shortfall=points!=null?{statedPoints:points,pointsShort:Math.max(reach.spend-points,0),enough:points>=reach.spend}:enteredShortfall(held,reach.spend,row.cards||[]);
   return {...row,sources,stay:{status:'computed',nights,pointsPerNight,totalHotelPoints:total,...reach,...(shortfall?{shortfall}:{})}};
  })}));
 }
@@ -335,7 +335,7 @@ function suggestScenarios(args,cards,day){
 // flight award and the stay award, their sum and the shortfall against the stated points. A programme that reaches only
 // one side, a missing award price or an unpublished rate gives no sum, with a note saying why.
 const budgetSpend=(partners,of)=>partners.reduce((best,p)=>{const r=of(p);return r?.status==='computed'&&(!best||r.spend<best.spend)?{spend:r.spend,partner:p.partner}:best;},null);
-export function tripBudget(flight,stay,{points=null,milesNeeded=null,pointsPerNight=null}={}){
+export function tripBudget(flight,stay,{points=null,milesNeeded=null,pointsPerNight=null,entered=()=>[]}={}){
  const key=g=>g.programme+'|'+g.region,flights=new Map(flight.transfers.programmes.map(g=>[key(g),g])),stays=new Map(stay.transfers.programmes.map(g=>[key(g),g]));
  const missing=[...(milesNeeded==null?['flight']:[]),...(pointsPerNight==null?['stay']:[])];
  const rows=[...new Set([...flights.keys(),...stays.keys()])].map(k=>{
@@ -346,7 +346,8 @@ export function tripBudget(flight,stay,{points=null,milesNeeded=null,pointsPerNi
   if(missing.length)return {...base,status:'no-award-price',missing,...sides,note:'No sum: the award price of the '+missing.join(' and the ')+' was not stated.'};
   if(!fb||!sb)return {...base,status:'not-computed',...sides,note:'No published transfer rate reaches the '+[...(fb?[]:['flight']),...(sb?[]:['stay'])].join(' and the ')+' award from this programme, so no sum. Give no number for it.'};
   const total=fb.spend+sb.spend;
-  return {...base,status:'computed',...sides,totalPoints:total,...(points!=null?{shortfall:{statedPoints:points,pointsShort:Math.max(total-points,0),enough:points>=total}}:{})};
+  const byEntered=points==null?enteredShortfall(entered(g),total,g.cards||[]):null;
+  return {...base,status:'computed',...sides,totalPoints:total,...(points!=null?{shortfall:{statedPoints:points,pointsShort:Math.max(total-points,0),enough:points>=total}}:byEntered?{shortfall:byEntered}:{})};
  });
  const computed=rows.filter(r=>r.status==='computed'),both=rows.some(r=>!['flight-only','stay-only'].includes(r.status));
  const status=missing.length?'no-award-price':computed.length?'computed':!both&&flights.size&&stays.size?'different-programmes':'not-computed';
@@ -429,6 +430,22 @@ function enteredBalances(balances,ruleIds,cards){
  });
  return rows.length?{enteredBalances:rows,enteredBalancesNote:'The user typed these balances into the wallet on the dates shown; they are not bank readings. Say entered by you with the date. This is not a programme total: balances read from a bank are not included. You may use one as points when the user asks about their own balance.'}:{};
 }
+// #1280: the shortfall against a balance the user typed in, used only when the user stated no points (a stated number
+// always wins). Per programme and region, the entered rows of that programme that reach this row: a shared pool is one
+// entry, each per-card account its own entry and never added to another. Nothing here adds programmes or cards together.
+const ENTERED_BASIS_NOTE='Worked out in code against a balance the user typed into the wallet, not a bank reading; say entered by you with the date in enteredOn. It is not a programme total. Quote pointsShort as given and do no maths.';
+function enteredFor(balances,group,cards){
+ if(!balances?.length)return [];
+ const rule=poolingRules.find(r=>r.label===group.programme&&r.region===group.region);
+ return rule?enteredBalances(balances,[rule.id],cards).enteredBalances||[]:[];
+}
+// The entered balances of the programmes that reach the airline or hotel, as points_accounts returns them.
+const enteredOfPlan=(balances,programmes,cards)=>balances?.length?enteredBalances(balances,programmes.flatMap(g=>{const r=poolingRules.find(x=>x.label===g.programme&&x.region===g.region);return r?[r.id]:[];}),cards):{};
+function enteredShortfall(entered,spend,rowCards){
+ const entries=entered.filter(e=>e.cardName==null||rowCards.some(c=>c.name===e.cardName))
+  .map(e=>({...(e.cardName?{cardName:e.cardName}:{scope:e.scope}),enteredPoints:e.points,enteredOn:e.enteredOn,pointsShort:Math.max(spend-e.points,0),enough:e.points>=spend}));
+ return entries.length?{basis:'entered',entries,note:ENTERED_BASIS_NOTE}:null;
+}
 // One statement per topic, keyed as points-pooling.json records it (#1068). The first three are reported for every
 // recorded programme; the other two only where the data has them (moving points, or closing one card of several).
 const CLOSURE_TOPICS=[['lastCardClosed','last-card-closed'],['productChange','product-change'],['expiry','expiry'],['closeWithOtherLinked','close-with-other-linked'],['movePoints','move-points']];
@@ -510,8 +527,9 @@ function runTool(call,ctx,sink){
   // A programme with no route to this airline adds nothing to the plan.
   const reaching=found.programmes.filter(g=>g.partners.length),shared=reaching.length>1&&fa.points!=null;
   const programmes=reaching.map(g=>({...g,partners:g.partners.map(({sourceIds,...row})=>{
+   const held=fa.points==null?enteredFor(ctx.balances,g,selected):[];
    const reach=fa.milesNeeded!=null&&row.rate==='published'?pointsToReach(fa.milesNeeded,row):null;
-   const shortfall=reach?.status==='computed'&&fa.points!=null?{statedPoints:fa.points,pointsShort:Math.max(reach.spend-fa.points,0),enough:fa.points>=reach.spend}:null;
+   const shortfall=reach?.status==='computed'&&fa.points!=null?{statedPoints:fa.points,pointsShort:Math.max(reach.spend-fa.points,0),enough:fa.points>=reach.spend}:reach?.status==='computed'?enteredShortfall(held,reach.spend,row.cards):null;
    return {...row,sources:knowledgeSources(sourceIds),...(reach?{toReachMiles:{milesNeeded:fa.milesNeeded,...reach}}:{}),...(shortfall?{shortfall}:{})};
   })}));
   const credits=queryCredits({use:'airline',when:fa.when,destination:fa.destination},{cards:selected,events,day,trip,evidence});
@@ -524,7 +542,7 @@ function runTool(call,ctx,sink){
    dates:credits.needsDates?{needsDates:true,phrase:fa.when}:credits.window,
    ...(party.travellers?{travellers:party.travellers}:{}),
    award:{status:'not-checked',reason:'No award search is connected, so award seats, award prices and how fresh they are cannot be checked. Say so, and use only an award price the user stated.'},
-   transfers:{kind:'transfer-options',airline:fa.airline,matchedCards:selected.map(c=>c.name),...found,programmes,
+   transfers:{kind:'transfer-options',airline:fa.airline,matchedCards:selected.map(c=>c.name),...found,programmes,...enteredOfPlan(ctx.balances,programmes,selected),
     ...(found.partnerFound?{}:{partnerNote:'No transfer rule of the held cards reaches this airline. Say so; do not offer other airlines as if they were it.'}),
     ...(found.cardsWithoutTransferCard?{withoutTransferCardNote:'These cards earn the programme\'s points but no held card of the programme transfers them to partners, so no rate reaches them now. That is not proof the card can never transfer; points_accounts explains how the programme pools.'}:{}),...(found.cardsWithoutTransferRecord.length?{withoutRecordNote:'No transfer rule lists these cards. That is not proof they cannot transfer: say no transfer record is held for them and give no rate.'}:{}),
     ...(fa.milesNeeded==null?{milesNote:'No award price was stated, so no points needed or shortfall can be worked out. Ask for the award price if the user wants it.'}:{}),
@@ -544,7 +562,7 @@ function runTool(call,ctx,sink){
   const party=stayParty(args),sa=party.args;
   const selected=selectedCards(cards,sa),found=transferOptions(selected,{partner:sa.programme},{asOf:day,held:cards});
   const reaching=found.programmes.filter(g=>g.partners.length),shared=reaching.length>1&&sa.points!=null;
-  const programmes=stayRows(reaching,{nights:sa.nights,pointsPerNight:sa.pointsPerNight,points:sa.points});
+  const programmes=stayRows(reaching,{nights:sa.nights,pointsPerNight:sa.pointsPerNight,points:sa.points,entered:g=>enteredFor(ctx.balances,g,selected)});
   const credits=queryCredits({use:'hotel',when:sa.when},{cards:selected,events,day,trip,evidence});
   const cover=protectionRecords(selected,{types:BOOKING_PROTECTIONS.hotel,day,language});
   // #756: only with a cash rate the user stated does the plan value points and compare; without one, neither is returned.
@@ -557,7 +575,7 @@ function runTool(call,ctx,sink){
    dates:credits.needsDates||!sa.when?{needsDates:true,phrase:sa.when||null,note:'No usable dates: ask for the stay dates before saying which hotel credits fall in them.'}:credits.window,
    ...(party.rooms?{rooms:party.rooms}:{}),
    availability:{status:'not-checked',reason:'No hotel search is connected, so availability, award prices per night and cash rates cannot be checked. Say so, and use only a price the user stated.'},
-   transfers:{kind:'transfer-options',programme:sa.programme,...(sa.cardName||sa.region?{matchedCards:selected.map(c=>c.name)}:{allHeldCards:selected.length}),...found,cardsWithoutTransferRecord:found.cardsWithoutTransferRecord.map(cardLabel),programmes,
+   transfers:{kind:'transfer-options',programme:sa.programme,...(sa.cardName||sa.region?{matchedCards:selected.map(c=>c.name)}:{allHeldCards:selected.length}),...found,cardsWithoutTransferRecord:found.cardsWithoutTransferRecord.map(cardLabel),programmes,...enteredOfPlan(ctx.balances,programmes,selected),
     ...(found.partnerFound?{}:{partnerNote:'No transfer rule of the held cards reaches this hotel programme. Say so; do not offer other programmes as if they were it.'}),
     ...(found.cardsWithoutTransferCard?{withoutTransferCardNote:'These cards earn the programme\'s points but no held card of the programme transfers them to partners, so no rate reaches them now.'}:{}),...(found.cardsWithoutTransferRecord.length?{withoutRecordNote:'No transfer rule lists these cards. That is not proof they cannot transfer: say no transfer record is held for them and give no rate.'}:{}),
     ...(sa.pointsPerNight==null?{pointsNote:'No award price per night was stated, so no points needed or shortfall can be worked out.'}:shared?{pointsNote:'The stated points were compared with each programme separately; ask which programme holds them. Never add programmes together.'}:{})},
@@ -580,7 +598,7 @@ function runTool(call,ctx,sink){
    coverage:'The flight and stay plans as plan_flight and plan_stay return them, without booking protections (find_protections reads those), and one points budget computed in code. Award seats, room availability and prices are not checked; no transfer or booking is made.',
    // #995: the budget is worked out on the whole legs; only then are their long card and credit lists bounded, so on a
    // wallet of many cards the plan still fits one chat message.
-   ...boundTripLegs(flight,stay),budget:tripBudget(flight,stay,{points:args.points??null,milesNeeded:flight.travellers?.total.milesNeeded??args.milesNeeded??null,pointsPerNight:stay.rooms?.total.pointsPerNight??args.pointsPerNight??null}),
+   ...boundTripLegs(flight,stay),budget:tripBudget(flight,stay,{points:args.points??null,milesNeeded:flight.travellers?.total.milesNeeded??args.milesNeeded??null,pointsPerNight:stay.rooms?.total.pointsPerNight??args.pointsPerNight??null,entered:g=>enteredFor(ctx.balances,g,cards)}),
    ...(cashLegs.length?{cashNote:tripCashNote(cashLegs,args)}:{})};
  }
  if(name==='find_protections'){

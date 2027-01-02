@@ -21,7 +21,9 @@ export async function runCloudTurn({history=[],memory={},question,context,signal
  const summary=buildWalletSummary({cards:context.cards,day:context.day,language:context.language,pointValues:context.pointValues});
  // Wallet tools here name cards as the gateway's tools do, so the agent sees one name per card. The only digits a name
  // can carry are those of a public catalogue product name; bank or user text with digits is never used.
- const local={...context,cards:namedForTools(heldCards(context.cards)),closed:namedForTools(closedCards(context.cards))};
+ // #1280: the planners (plan_flight, plan_stay, plan_trip) run here with the typed balances too, as the points tools do, so a
+ // shortfall can be worked out from one the user entered. The balance leaves the device only inside that tool's result.
+ const local={...context,cards:namedForTools(heldCards(context.cards)),closed:namedForTools(closedCards(context.cards)),balances:context.balances||[]};
  const base={question,history:trimHistory(history),memory,summary};
  // Typed points balances (standingManualBalances), re-keyed to the summary's cards. With none, nothing changes.
  const ids=new Map(summaryHeld(context.cards).map((c,i)=>[c.id,'summary-card-'+(i+1)]));

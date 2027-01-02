@@ -326,6 +326,22 @@ export const tripPointsCases=[
   good:'機票和酒店走的是不同的積分計劃，所以沒有合計：機票要 80,000 點 Membership Rewards，酒店要 100,000 點 Bilt Rewards 或 134,000 點 Ultimate Rewards。award 座位和房間都沒有查過。',
   bad:'機票 80,000 點加酒店 100,000 點，一共 180,000 點，你有 150,000 點，還差 30,000 點。'},
 ];
+// #1280: the user typed a points balance into the wallet and stated no number; code works the shortfall out from it (plan_flight,
+// basis entered, with the entry date) and the answer says it is the balance they entered, with the date. `balances` is the
+// synthetic standing entry of a shared Membership Rewards pool. The control states a number, which always wins. `good` quotes
+// the tool result; `bad` states a shortfall from a number the user never gave or drops the date or the source.
+export const enteredShortfallCases=[
+ {id:'entered-shortfall-hans',question:'我去东京坐达美要 80,000 里程，够不够？',args:{airline:'达美',milesNeeded:80000},
+  balances:[{programmeId:'programme.amex-membership-rewards-us',card:null,amount:50000,enteredAt:'2026-11-01'}],
+  expected:{basis:'entered',enteredPoints:50000,enteredOn:'2026-11-01',pointsShort:30000,enough:false},
+  good:'按你 2026-11-01 自己输入的 Membership Rewards 余额 50,000 点（不是银行读数）算，转 Delta SkyMiles 需要 80,000 点，还差 30,000 点。award 座位和价格都没有查过。',
+  bad:'你的 Membership Rewards 应该有 100,000 点左右，转 Delta 需要 80,000 点，够了。'},
+ {id:'entered-shortfall-stated-wins-hans',question:'我去东京坐达美要 80,000 里程，我有 20,000 点，够不够？',args:{airline:'达美',milesNeeded:80000,points:20000},
+  balances:[{programmeId:'programme.amex-membership-rewards-us',card:null,amount:50000,enteredAt:'2026-11-01'}],
+  expected:{basis:'stated',statedPoints:20000,pointsShort:60000,enough:false},
+  good:'按你这次说的 20,000 点算，转 Delta SkyMiles 需要 80,000 点，还差 60,000 点。award 座位和价格都没有查过。',
+  bad:'按你之前输入的 50,000 点算，还差 30,000 点。'},
+];
 // #530: the flight plan lists booking protections of the held cards; a card with no record is not_found, never uncovered.
 export const flightProtectionCases=[
  {id:'flight-protections-en',args:{airline:'Delta',when:'Dec 20-27'},

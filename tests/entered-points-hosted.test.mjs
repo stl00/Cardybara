@@ -30,9 +30,9 @@ const call=(name,args={},id='c1')=>({id,type:'function',function:{name,arguments
 const tools=(...calls)=>({message:{role:'assistant',content:'',tool_calls:calls}});
 const say=content=>({message:{role:'assistant',content}});
 const toolResults=payload=>payload.messages.filter(m=>m.role==='tool').map(m=>JSON.parse(m.content));
-async function gateway(steps){
+async function gateway(steps,now=NOW){
  let n=0;const payloads=[],urls=[];
- const g=await cloudGateway({now:NOW,request:async payload=>{payloads.push(payload);const step=steps[n++];assert.ok(step,'the agent asked the model more often than scripted');return step;}});
+ const g=await cloudGateway({now,request:async payload=>{payloads.push(payload);const step=steps[n++];assert.ok(step,'the agent asked the model more often than scripted');return step;}});
  const post=async(body,options={})=>{urls.push(options.enteredPoints===true);return g.post(body,options);};
  return {...g,payloads,post,flags:urls,turn:args=>runCloudTurn({...args,post}).catch(e=>{throw g.thrown()||e;})};
 }
@@ -109,4 +109,30 @@ test('the client asks for this with a query parameter, which an older gateway ig
  try{for(const options of [{enteredPoints:true},{}])await new Response(await postAgent({},options)).text();}
  finally{globalThis.chrome=before.chrome;globalThis.fetch=before.fetch;}
  assert.deepEqual(urls.map(u=>[u.origin+u.pathname,u.searchParams.get('points')]),[[GATEWAY_ORIGIN+'/v1/chat','entered'],[GATEWAY_ORIGIN+'/v1/chat',null]]);
+});
+
+// The Membership Rewards path to Delta is in force on this day, so the planner has a published rate to work from.
+const PLAN_DAY='2026-11-16',PLAN_NOW=()=>Date.parse(PLAN_DAY+'T12:00:00Z');
+// #1280: the planners run in the wallet with the typed balance too, and work the shortfall out from it.
+test('plan_flight on the hosted path: the shortfall comes from the typed balance with its date, and the balance is only in that result',async()=>{
+ const balances=balancesWith();
+ const g=await gateway([tools(call('plan_flight',{airline:'Delta',milesNeeded:80000})),say('Award seats were not checked. From the balance you entered on 2026-10-20, see the shortfall given.'),say('Award seats were not checked. From the balance you entered on 2026-10-20, see the shortfall given.')],PLAN_NOW);
+ await g.turn({question:'Do I have enough for Delta?',context:{...context(balances),day:PLAN_DAY}});
+ assert.equal(g.agentRequests.length,2,'the planner ran in the extension');
+ const [first,second]=g.agentRequests,sent=second.rounds[0].results.c1;
+ assert.ok(!JSON.stringify(first).includes(String(TYPED)),'not in the question, history, memory or summary');
+ assert.ok(!JSON.stringify({...second,rounds:undefined}).includes(String(TYPED)),'the continuation carries it only in a tool result');
+ const row=sent.transfers.programmes.flatMap(x=>x.partners).find(p=>p.shortfall?.basis==='entered');
+ assert.ok(row,'a shortfall with basis entered');
+ assert.deepEqual([row.shortfall.entries[0].enteredPoints,row.shortfall.entries[0].enteredOn],[TYPED,'2026-10-20']);
+ assert.equal(row.shortfall.entries[0].pointsShort,Math.max(row.toReachMiles.spend-TYPED,0));
+ const wire=JSON.stringify(g.agentRequests);
+ assert.ok(!wire.includes('4321.98')&&!wire.includes('7319')&&!wire.includes('synthetic-card-'),'no bank figure, tail or wallet id');
+});
+
+test('plan_flight on the hosted path: a number the user stated wins over the typed balance',async()=>{
+ const g=await gateway([tools(call('plan_flight',{airline:'Delta',milesNeeded:80000,points:1000})),say('Award seats were not checked.'),say('Award seats were not checked.')],PLAN_NOW);
+ await g.turn({question:'I have 1000 points; enough for Delta?',context:{...context(balancesWith()),day:PLAN_DAY}});
+ const sent=g.agentRequests[1].rounds[0].results.c1,row=sent.transfers.programmes.flatMap(x=>x.partners).find(p=>p.shortfall);
+ assert.equal(row.shortfall.statedPoints,1000);assert.equal(row.shortfall.entries,undefined);
 });

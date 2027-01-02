@@ -120,6 +120,8 @@ export const outputs=Object.freeze({
 const STEERING='tells our own model how to answer',INTERNAL='used inside the wallet only';
 export const WITHHELD=Object.freeze({
  enteredBalances:'a points balance the user typed in',
+ 'shortfall.entries':'a shortfall worked out from a points balance the user typed in, so it shows the balance',
+ 'shortfall.basis':'says the shortfall came from a typed balance; those rows are withheld with it',
  ...Object.fromEntries(['note','notes','coverage','limits','instruction','nextStep','meaning','statusMeaning','usesMeaning','reasonMeaning','oneOffMeaning','lockedMeaning','endsForGoodMeaning','present','balances','findBenefitsHint','transferRelationshipHint','award.reason','availability.reason',
   'enteredBalancesNote','pointValueNote','pointValuesNote','foreignFeeNote','nonCashNote','excludedNote','rowsNote','cashNote','milesNote','pointsNote','partnerNote','withoutRecordNote','withoutTransferCardNote','outsideNote','notFoundNote','notReadNote','unknownRuleIdsNote','omittedNote','omittedCardsNote','ownerOverrideNote'].map(k=>[k,STEERING])),
  ...Object.fromEntries(['tool','scored','group','retrieval','retrievalMethod','unclassified','unclassifiedRules'].map(k=>[k,INTERNAL])),
