@@ -43,6 +43,10 @@
     {
       "id": "channel",
       "label": "渠道能力"
+    },
+    {
+      "id": "eligibility",
+      "label": "开卡资格"
     }
   ],
   "scenarios": [
@@ -92,7 +96,9 @@
     "fee",
     "earning-rate",
     "transfer-relationship",
-    "channel-capability"
+    "channel-capability",
+    "bonus-eligibility",
+    "application-rule"
   ],
   "conditionOps": [
     "eq",
@@ -242,5 +248,13 @@
     "protection": "protection",
     "service": "hotel-service",
     "account-feature": "channel"
-  }
+  },
+  "bonusClocks": [
+    "lifetime",
+    "since-bonus",
+    "since-opened",
+    "since-closed",
+    "while-held",
+    "unknown"
+  ]
 }

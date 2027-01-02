@@ -241,6 +241,34 @@ export function validateHousingTerms(r){
  if(!isObj(h.definitions)||!h.definitions.everydaySpendExcludes||!h.definitions.cardAnniversaryDate)errors.push('definitions missing');
  return errors;
 }
+// #1218: welcome-bonus eligibility. `clock` says which date starts the lookback; `unknown` carries no number (never guessed).
+export const BONUS_CLOCKS=taxonomy.bonusClocks;
+/** zh-CN source text of each clock, a key in src/i18n/knowledge.json. */
+export const BONUS_CLOCK_LABELS={lifetime:'终身一次','since-bonus':'自上次拿到红利起算','since-opened':'自开卡日起算','since-closed':'自销卡日起算','while-held':'持有期间不可再申请',unknown:'公开页面没有写明'};
+function validateEligibility(r){
+ const e=[],t=r.terms,isApp=r.kind==='application-rule';
+ if(r.category!=='eligibility')e.push('category must be eligibility');
+ if(r.kind==='bonus-eligibility'){
+  if(!['card','family'].includes(t.scope?.type)||(t.scope.type==='family'&&!t.scope.familyId))e.push('scope must be one card or a named family');
+  if(!BONUS_CLOCKS.includes(t.clock))e.push('unknown clock');
+  else if(['since-bonus','since-opened','since-closed'].includes(t.clock)){if(!Number.isInteger(t.months)||t.months<1)e.push('clock needs whole months');}
+  else if(t.months!==null)e.push('this clock carries no months');
+  if(!Array.isArray(t.crossCard))e.push('crossCard must be a list');
+  if(typeof t.alsoBlockedWhileHeld!=='boolean')e.push('alsoBlockedWhileHeld must be true or false');
+  if(!r.productIds.length)e.push('needs products');
+ }else if(isApp){
+  if(!t.rule)e.push('application rule needs a name');
+  for(const k of ['maxCards','windowMonths'])if(t[k]!==null&&!(Number.isInteger(t[k])&&t[k]>0))e.push(`${k} must be null or positive`);
+ }
+ // A number may only be stated when a quote supports it; an unknown rule states none.
+ const quoted=(r.original?.quotes||[]).map(q=>q.text).join(' ');
+ if(r.kind==='bonus-eligibility'&&t.clock==='unknown'&&t.months!==null)e.push('unknown clock states no months');
+ if(r.kind==='bonus-eligibility'&&t.months!==null&&!quoted)e.push('months need a quote');
+ if(r.kind==='bonus-eligibility'&&t.months===60&&!/five years/i.test(quoted)&&!/60 months/i.test(quoted))e.push('60 months not in quote');
+ if(r.kind==='bonus-eligibility'&&t.months&&t.months!==60&&!quoted.includes(String(t.months)))e.push('months not in quote');
+ if(r.status==='published'&&!r.evidence.sourceIds.length)e.push('needs a source');
+ return e;
+}
 const SWITCH_PERIODS=new Set(['account-anniversary','calendar-year','calendar-half-year','calendar-quarter','calendar-month']);
 export function validateKnowledge(records=rules){
  const errors=[],ids=new Map(),revIds=new Set(),sourceIds=new Set(sources.map(s=>s.id)),productIds=new Set(cardProducts.map(p=>p.id)),programmeIds=new Set(entities.programmes.map(p=>p.id));
@@ -292,6 +320,7 @@ export function validateKnowledge(records=rules){
    for(const key of ['minimumPoints','incrementPoints','maximumPoints'])if(r.terms[key]!==undefined&&r.terms[key]!==null&&!(Number.isInteger(r.terms[key])&&r.terms[key]>0))fail(`invalid ${key}`);
   }
   if(r.status==='withdrawn'){const next=records.find(x=>x.id===r.terms.replacedByRuleId);if(!next||r.productIds.some(id=>!next.productIds.includes(id)))fail('withdrawn rule must name a replacement covering its cards');}
+  if(r.kind==='bonus-eligibility'||r.kind==='application-rule'||r.category==='eligibility')for(const error of validateEligibility(r))fail('eligibility: '+error);
   if(r.kind==='benefit'&&r.category==='protection')for(const error of validateCoverage(r))fail('coverage: '+error);
   if(r.terms.housing!==undefined)for(const error of validateHousingTerms(r))fail('housing: '+error);
  if(r.terms.coupon){
@@ -330,7 +359,7 @@ export const countQuota=rule=>rule.facets?.quota&&!hasAmount(rule)?rule.facets.q
  * A count quota always makes it a checklist item. Accepts a raw rule or a profile benefit.
  */
 const NOT_BENEFIT_FORMS=new Set(['earning-boost','fee-waiver','fee-refund','account-feature']);
-const NOT_BENEFIT_CATEGORIES=new Set(['earning','fee','channel']);
+const NOT_BENEFIT_CATEGORIES=new Set(['earning','fee','channel','eligibility']);
 const PERK_FORMS=new Set(['elite-status','subscription','access','service','protection']);
 const PERK_CATEGORIES_NO_FORM=new Set(['membership','lounge','hotel-service','protection']);
 const STANDING_PERIODS=new Set(['per-stay','per-trip','ongoing']);

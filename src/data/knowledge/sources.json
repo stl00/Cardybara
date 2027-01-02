@@ -4555,5 +4555,103 @@
     "url": "https://frequentmiler.com/is-amex-about-to-raise-the-business-golds-annual-fee-again/",
     "checkedAt": "2026-12-28",
     "authority": "community"
+  },
+  {
+    "id": "chase-sapphire-preferred-page",
+    "title": "Chase · Sapphire Preferred 产品页",
+    "url": "https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred",
+    "checkedAt": "2027-01-01",
+    "authority": "official"
+  },
+  {
+    "id": "chase-sapphire-upgrade",
+    "title": "Chase · Preferred 升级 Reserve 说明",
+    "url": "https://www.chase.com/personal/credit-cards/education/chase-cards/upgrading-to-sapphire-reserve-from-sapphire-preferred",
+    "checkedAt": "2027-01-01",
+    "authority": "official"
+  },
+  {
+    "id": "chase-freedom-unlimited-page",
+    "title": "Chase · Freedom Unlimited 产品页",
+    "url": "https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited",
+    "checkedAt": "2027-01-01",
+    "authority": "official"
+  },
+  {
+    "id": "citi-premier-info",
+    "title": "Citi · Strata Premier 附加信息页",
+    "url": "https://www.citi.com/credit-cards/citi-premier-credit-card/additional-information",
+    "checkedAt": "2027-01-01",
+    "authority": "official"
+  },
+  {
+    "id": "citi-strata-elite-info",
+    "title": "Citi · Strata Elite 附加信息页",
+    "url": "https://www.citi.com/credit-cards/citi-strata-elite-credit-card/additional-information",
+    "checkedAt": "2027-01-01",
+    "authority": "official"
+  },
+  {
+    "id": "citi-double-cash-page",
+    "title": "Citi · Double Cash 产品页",
+    "url": "https://www.citi.com/credit-cards/citi-double-cash-credit-card",
+    "checkedAt": "2027-01-01",
+    "authority": "official"
+  },
+  {
+    "id": "wf-active-cash-page",
+    "title": "Wells Fargo · Active Cash 产品页",
+    "url": "https://creditcards.wellsfargo.com/active-cash-credit-card/",
+    "checkedAt": "2027-01-01",
+    "authority": "official"
+  },
+  {
+    "id": "wf-autograph-page",
+    "title": "Wells Fargo · Autograph 产品页",
+    "url": "https://creditcards.wellsfargo.com/autograph-visa-credit-card/",
+    "checkedAt": "2027-01-01",
+    "authority": "official"
+  },
+  {
+    "id": "usbank-altitude-connect-page",
+    "title": "U.S. Bank · Altitude Connect 产品页",
+    "url": "https://www.usbank.com/credit-cards/altitude-connect-visa-signature-credit-card.html",
+    "checkedAt": "2027-01-01",
+    "authority": "official"
+  },
+  {
+    "id": "usbank-altitude-go-page",
+    "title": "U.S. Bank · Altitude Go 产品页",
+    "url": "https://www.usbank.com/credit-cards/altitude-go-visa-signature-credit-card.html",
+    "checkedAt": "2027-01-01",
+    "authority": "official"
+  },
+  {
+    "id": "amex-gold-page",
+    "title": "Amex · 金卡产品页",
+    "url": "https://www.americanexpress.com/us/credit-cards/card/gold-card/",
+    "checkedAt": "2027-01-01",
+    "authority": "official"
+  },
+  {
+    "id": "capone-venture-x-page",
+    "title": "Capital One · Venture X 产品页",
+    "url": "https://www.capitalone.com/credit-cards/venture-x/",
+    "checkedAt": "2027-01-01",
+    "authority": "official"
+  },
+  {
+    "id": "boa-premium-rewards-page",
+    "title": "Bank of America · Premium Rewards 产品页",
+    "url": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-credit-card/",
+    "checkedAt": "2027-01-01",
+    "authority": "official"
+  },
+  {
+    "id": "barclays-us-home",
+    "title": "Barclays US · 官网首页",
+    "url": "https://www.barclaycardus.com/",
+    "checkedAt": "2027-01-01",
+    "authority": "official"
   }
 ]

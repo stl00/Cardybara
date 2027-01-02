@@ -157,3 +157,7 @@ inspectRuleRequirements只是解释已知部分条件：缺失为unknown，已�
 2026-11-04：美国常见卡片按批次录入，见 [US_CARD_COVERAGE.md](US_CARD_COVERAGE.md)。批次资料在 `card-batches/`，每条事实带发卡行原文；`scripts/curate-card-batch.py --pages` 会逐条核对原文确实出现在保存的官方页面里。
 
 2026-12-28：2.0 顾问（#1530）读过的教程页和发卡行条款页、各自产出多少，以及哪些网站没有读和原因，见 [ADVISOR_CORPUS.md](ADVISOR_CORPUS.md)。`sources.json` 里新增的 `community` 来源只登记标题、链接和核对日期，不支撑任何已发布规则。
+
+## 开卡红利资格（#1218）
+
+两类新记录，`category` 为 `eligibility`，只从发卡行公开、免登录的产品页和条款页取：`bonus-eligibility`（一张卡或一个卡族）和 `application-rule`（发卡行整体的申请规则，如 Chase 5/24、Amex 持卡数上限）。`terms.clock` 取值 `lifetime | since-bonus | since-opened | since-closed | while-held | unknown`；`since-*` 必须带整数 `months`，且数字必须出现在同一条记录的引文里。页面没写或读不到就记 `unknown`（`months` 为 null），不用论坛规则。引文少于 15 个词，写明来源 URL 和核对日；来源页面由每周来源复查（#1205，content-ops #1203）自动轮查。生成脚本：`scripts/curate-bonus-eligibility-2027-01-01.py`。

@@ -29,6 +29,7 @@ export function logoForRule(rule){
  if(rule.kind==='earning-rate')return logoForEarning(rule.terms?.spendCategory);
  if(rule.kind==='fee')return view(null,'fee');
  if(rule.kind==='channel-capability')return view(null,'channel');
+ if(rule.kind==='bonus-eligibility'||rule.kind==='application-rule')return view(null,null);
  const brand=registry.ruleNoBrand.includes(rule.id)?null:identifyBrand({programmeIds:rule.programmeIds,title:rule.content?.title});
  const scenario=(rule.scenarioIds||[]).map(id=>registry.scenarioCategories[id]).find(Boolean);
  const fixed=rule.category==='protection'?'protection':rule.category==='lounge'?'lounge':null;
