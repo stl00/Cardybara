@@ -7,7 +7,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {plan,run,compare,parseCompare,DEFAULT_THRESHOLDS} from '../scripts/gateway-release.mjs';
-import {hostedPost,OVERRIDE_HEADER,isVersionId} from '../evals/hosted-turn.mjs';
+import {hostedPost,hostedTurn,EVAL_ORIGIN,OVERRIDE_HEADER,isVersionId} from '../evals/hosted-turn.mjs';
 import {buildReport} from '../scripts/live-eval.mjs';
 
 const root=fileURLToPath(new URL('..',import.meta.url));
@@ -63,6 +63,25 @@ test('the hosted dry run goes through the real transport and gateway with no net
  assert.doesNotMatch(JSON.stringify(report),/cdy_/);
  const failed=spawnSync('node',['scripts/live-eval.mjs','--target=hosted','--out='+out],{cwd:root,encoding:'utf8',env:process.env});
  assert.notEqual(failed.status,0);assert.match(failed.stderr,/--version/);
+});
+
+// #1683: the fixture wallet's day is fixed at 2026-10-29, but the gateway refuses a summary more than 3 days from its clock.
+test('the hosted turn sends a wallet day the gateway accepts, whatever day the fixture names',async()=>{
+ const {localGateway}=await import('../gateway/src/local.mjs'),{providerResponse}=await import('./helpers/agent-target.mjs'),{context}=await import('../evals/fixtures.mjs');
+ const clock=Date.parse('2027-03-10T12:00:00Z'),seen=[];
+ const g=localGateway({vars:{ALLOWED_ORIGINS:EVAL_ORIGIN,DAILY_REQUESTS_PER_CLIENT:'1000000',DAILY_TOKENS_PER_CLIENT:'1000000000',DAILY_USD_PER_CLIENT:'1000000',MONTHLY_BUDGET_USD:'1000000'},now:()=>clock,
+  fetch:async(url,init)=>providerResponse({content:'Mock provider reply.'},{stream:JSON.parse(init.body).stream,signal:init.signal})});
+ const fetchImpl=(url,init)=>{seen.push(JSON.parse(init.body).summary.day);return g.handle(new Request(url,init));};
+ const post=hostedPost({base:'https://gateway.test',version:V1,fetch:fetchImpl});
+ const turn=hostedTurn({post,now:()=>clock});
+ assert.equal(context.day,'2026-10-29');
+ const r=await turn({history:[],memory:{},question:'Which card for groceries?',context});
+ assert.ok(r.answer.trim());assert.deepEqual([...new Set(seen)],['2027-03-10'],'the gateway is sent its own day');
+ // A case's own wallet day still governs the local tools: the context handed to them is not changed.
+ assert.equal(context.day,'2026-10-29');
+ const seen2=[];
+ await hostedTurn({post:hostedPost({base:'https://gateway.test',version:V1,fetch:(u,i)=>{seen2.push(JSON.parse(i.body).summary.day);return g.handle(new Request(u,i));}}),now:()=>clock})({history:[],memory:{},question:'Which card for groceries?',context:{...context,day:'2026-12-18'}});
+ assert.deepEqual([...new Set(seen2)],['2027-03-10']);
 });
 
 // --- compare (#528): synthetic numbers only
