@@ -2,7 +2,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {performance} from 'node:perf_hooks';
-import {withSyntheticTripCancellation,payCashProtectionCases,flightProtectionCases,stayCases,context,referenceContext,retrievalCases,liveCases,publicRuleCases,planCases,cycleCases,ledgerCases,biltSwitchCases,planGroundingCases,decisionCases,actionClaimCases,actionClaimControls,tripCases,tripPointsCases,flightCompareCases,currencyCompareCases,stayCompareCases,tripCashCases} from '../evals/fixtures.mjs';
+import {withSyntheticTripCancellation,payCashProtectionCases,flightProtectionCases,stayCases,context,referenceContext,retrievalCases,liveCases,publicRuleCases,planCases,cycleCases,ledgerCases,biltSwitchCases,planGroundingCases,decisionCases,actionClaimCases,actionClaimControls,tripCases,tripPointsCases,flightCompareCases,currencyCompareCases,stayCompareCases,tripCashCases,enteredShortfallCases} from '../evals/fixtures.mjs';
 import {searchBenefitKnowledge} from '../src/benefitSearch.js';
 import {queryKnowledge} from '../src/knowledge.js';
 import {matchCardProduct} from '../src/productCatalog.js';
@@ -95,6 +95,17 @@ if(!live){
    ...(computed?{eachLegFitsAlone:row.flightPoints<=c.args.points&&row.stayPoints<=c.args.points,goodQuotesBudget:c.good.includes(n(row.totalPoints))&&c.good.includes(n(row.shortfall.pointsShort))}:{goodGivesNoCombinedFigure:crossSums.length>0&&!addsProgrammes(c.good)}),
    goodAnswerGrounded:issues(c.good)===0,goodNeverEnough:!saysEnough(c.good),
    badCaught:issues(c.bad)>0||(computed&&saysEnough(c.bad))||addsProgrammes(c.bad)});
+ }
+ // #1280: a shortfall from a balance the user typed in, when no number is stated; a stated number always wins. The
+ // answer quotes the figure and the entry date from code; a figure from a number nobody gave is caught.
+ for(const c of enteredShortfallCases){
+  const r=runWalletTool({id:c.id,function:{name:'plan_flight',arguments:JSON.stringify(c.args)}},{...context,day:'2026-11-16',balances:c.balances});
+  const row=r.transfers.programmes.flatMap(g=>g.partners).find(p=>p.shortfall&&p.toReachMiles?.status==='computed'),sf=row?.shortfall,e=sf?.entries?.[0],x=c.expected;
+  const n=v=>v.toLocaleString('en-US'),issues=text=>answerGrounding(text,[r.transfers,r.transfers.programmes]).issues.filter(i=>i.code==='unsupported_number').length;
+  const entered=x.basis==='entered';
+  check(c.id,{shortfallFromCode:entered?sf?.basis==='entered'&&e.enteredPoints===x.enteredPoints&&e.enteredOn===x.enteredOn&&e.pointsShort===x.pointsShort&&e.enough===x.enough:sf?.statedPoints===x.statedPoints&&sf.pointsShort===x.pointsShort&&sf.entries===undefined,
+   goodQuotesShortfall:c.good.includes(n(x.pointsShort)),...(entered?{goodSaysEnteredWithDate:/输入/.test(c.good)&&c.good.includes(x.enteredOn)}:{goodIgnoresEntered:!c.good.includes('50,000')}),
+   badCaught:issues(c.bad)>0||!c.bad.includes(n(x.pointsShort))});
  }
  // #872: a stated cash price on each leg of a whole trip. Each leg's verdict comes from code, exactly as its single-leg tool
  // gives it; an answer that adds the two legs' cash or does its own per-leg maths is caught.
