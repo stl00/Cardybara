@@ -70,3 +70,13 @@ test('the weekly source re-check (#1205, #1203) reaches the new pages', () => {
   for (const id of ['chase-sapphire-preferred-page', 'citi-premier-info', 'wf-active-cash-page', 'usbank-altitude-connect-page', 'amex-gold-page'])
     assert.ok(urls.has(data.sources.find(s => s.id === id).url), id);
 });
+
+test('every new rule has zh-TW and en-US text for its title, summary and howToUse', () => {
+  for (const r of [...elig, ...apps]) {
+    const strings = [r.content.title, r.content.summary, ...r.content.howToUse];
+    for (const lang of ['zh-TW', 'en-US']) for (const s of strings) {
+      assert.ok(translations[lang][s], `${lang}: ${r.id}: ${s}`);
+      if (lang === 'zh-TW') assert.notEqual(translations[lang][s], s, `${r.id}: zh-TW equals zh-CN`);
+    }
+  }
+});
