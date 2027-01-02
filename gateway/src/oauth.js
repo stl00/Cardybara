@@ -220,7 +220,7 @@ export async function authenticateAgent(env,token,nowSec,scope){
  const scopes=g.scopes.split(' ');
  if(scope&&!scopes.includes(scope))throw new AccountError('insufficient_scope');
  const client=await one(env.DB,'SELECT name FROM oauth_clients WHERE client_id = ?',g.client_id);
- return {userId:g.user_id,grantId:g.id,scopes,clientName:client?.name||''};
+ return {userId:g.user_id,grantId:g.id,clientId:g.client_id,scopes,clientName:client?.name||''};
 }
 /** GET /v2/agent/grant: what this agent token may do (never anything of the wallet). */
 export async function grantInfo({env,agentToken,now:ms,audit}){
