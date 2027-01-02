@@ -165,7 +165,7 @@ Account routes (#571). Each request to an account route (`/v2/account/...`: sign
 | Field | Meaning |
 | --- | --- |
 | `index1`, `blob1` | `account` |
-| `blob2` `name` | one of a fixed list: `signup`, `code` (verify), `signin`, `signout`, `renew` (session renewal), `forgot`, `reset`, `password`, `sync_pull` (wallet GET), `sync_push` (wallet PUT), `export`, `delete`, `passkey` (all passkey routes). Never a path parameter such as a credential id |
+| `blob2` `name` | one of a fixed list: `signup`, `code` (verify), `signin`, `signout`, `renew` (session renewal), `forgot`, `reset`, `password`, `sync_pull` (wallet GET), `sync_push` (wallet PUT), `export`, `delete`, `passkey` (all passkey routes), `chat_pull`, `chat_push`, `chat_delete`, `chat_key` (encrypted chats, #1227). Never a path parameter such as a credential id |
 | `blob3` `error` | the error code of the answer, empty when none; only codes of a fixed list (`code_invalid`, `invalid_credentials`, `stale_revision`, `mail_failed`, `account_unavailable`, `rate_limited`...), anything else is `other` |
 | `double1` `status` | HTTP status |
 | `double2` `duration_ms` | whole request |
@@ -648,6 +648,25 @@ WebAuthn sign-in for an existing account, as a second way in beside email and pa
 - **Limits:** at most 10 passkeys per account; the per-client rate limiter covers every route. A passkey signs in only a verified account.
 - **Tables:** `passkeys` (credential id, user, name, public key, algorithm, signature counter, created) and `passkey_challenges`. Deleting the account empties both for the user (tested); the export lists each passkey's name and date, never its key.
 - **Extension:** it signs in through the PWA with `chrome.identity.launchWebAuthFlow` (split from #461 into its own issue); a passkey made on the web origin cannot be used from `chrome-extension://`.
+
+### Chat history (`/v2/account/chats`, #1227)
+
+The opt-in, end-to-end encrypted copy of the assistant's chats, apart from the wallet document. Code: `gateway/src/chats.js`, client `src/chatCrypto.js` (keys, sealing) and `src/chatSync.js` (pull, merge, push); schema: `gateway/migrations/0006_chats.sql`, **applied before the gateway that has these routes is deployed** (same `wrangler d1 migrations apply`; without it they answer `503` and the rest works); tests: `tests/gateway-chats.test.mjs`, `tests/chat-sync.test.mjs` (both on Node's SQLite, `tests/helpers/sqlite-d1.mjs`) and `tests/chat-sync-phone.test.mjs`.
+
+| Route (all bearer) | Body | Answer |
+| --- | --- | --- |
+| `GET /v2/account/chats/key` | none | `200 {keyId, wraps:[{id, salt, iv, data}]}`; `keyId: null` when there is no copy. `id` is `code` or a passkey's credential id |
+| `PUT /v2/account/chats/key` | `{keyId, wrap}` | `200`; an account that has a key: `409 chat_key_exists` |
+| `POST /v2/account/chats/key/passkey` | `{keyId, wrap}` | `200`; the wrap's id must be a passkey of the account |
+| `GET /v2/account/chats?key=&since=` | none | `200 {items, cursor, more}`: changes numbered above `since`, 40 a page; a deleted conversation is `{seq, conversationId, deleted:true}` |
+| `PUT /v2/account/chats` | `{keyId, items:[{conversationId, turnId, iv, data, at}]}`, up to 40 | `200 {stored:[{turnId, seq}], deleted:[conversationId]}`; a turn already stored keeps its row |
+| `POST /v2/account/chats/delete` | `{keyId, conversationIds}` or `{keyId, all:true}` | `200 {deleted}`: ciphertext gone, one tombstone each |
+| `DELETE /v2/account/chats` | none | `200`: the whole copy gone, wrapped keys included |
+
+- **Key id:** every request names the key it was made for; another or no key is `409 chat_key_changed`, and that device stops syncing and keeps its chats.
+- **Caps:** 50 conversations (the oldest becomes a tombstone), 8 MB an account (`413 chat_full`), 128 KB a turn, 90 days. `purgeChats` runs with the hourly purge: conversations with nothing newer than 90 days, and tombstones as old, at most 500 rows a run; it logs a count (`purge_chats`).
+- **Deletion:** account deletion empties `chat_keys`, `chat_wraps` and `chat_items`; removing a passkey removes its wrap. The export gives counts only.
+- **Metrics:** account points named `chat_pull`, `chat_push`, `chat_delete` and `chat_key`.
 
 ### Who can see what (#413)
 

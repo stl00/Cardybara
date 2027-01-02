@@ -111,8 +111,9 @@ export function createAccountClient({gateway,storage=globalThis.localStorage,fet
   async addPasskey(name){
    const o=await call('POST','/v2/account/passkey/register/options',{},{auth:true});
    if(!o.ok)return o;
+   // Some passkeys can give a secret (PRF, which the encrypted chat sync unlocks with, #1227) only if it is asked for when they are made.
    let cred;
-   try{cred=await credentials.create({publicKey:decodePublicKeyOptions(o.publicKey)});}catch{return {ok:false,code:'cancelled'};}
+   try{cred=await credentials.create({publicKey:{...decodePublicKeyOptions(o.publicKey),extensions:{prf:{}}}});}catch{return {ok:false,code:'cancelled'};}
    if(!cred)return {ok:false,code:'cancelled'};
    return call('POST','/v2/account/passkey/register/verify',{challengeId:o.challengeId,credential:encodeCredential(cred),name:String(name||'').trim().slice(0,60)},{auth:true});
   },

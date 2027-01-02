@@ -5,11 +5,12 @@ import EllipsisOutlined from '@ant-design/icons/es/icons/EllipsisOutlined';
 import DeleteOutlined from '@ant-design/icons/es/icons/DeleteOutlined';
 import MenuFoldOutlined from '@ant-design/icons/es/icons/MenuFoldOutlined';
 import {t} from './i18n';
+import {ChatSyncRow} from './ChatSync.jsx';
 import {chatGroups} from './chatHistoryGroups.js';
 
 // The chat sidebar (#1546): the left drawer on a phone, a panel beside the chat on a wide screen. Same look as Ant Design X's
 // Conversations, but the rows are real buttons: X 2.10 renders plain `li` items a keyboard cannot reach (docs/UI.md).
-export default function ChatHistory({items,activeId,busy,onNew,onPick,onRemove,onRemoveAll,onClose}){
+export default function ChatHistory({items,activeId,busy,onNew,onPick,onRemove,onRemoveAll,onClose,sync=null,onSync}){
  const more=(label,item,trigger)=><Dropdown trigger={['click']} placement="bottomRight" menu={{items:[item],onClick:({domEvent})=>{domEvent.stopPropagation();item.run();}}}><Button type="text" className={trigger} aria-label={label} icon={<EllipsisOutlined/>}/></Dropdown>;
  return <nav className="chat-side" aria-label={t('历史对话')}>
   <div className="chat-side-top">
@@ -25,5 +26,6 @@ export default function ChatHistory({items,activeId,busy,onNew,onPick,onRemove,o
     </li>)}</ul></section>)}
    {!items.length&&<Typography.Text type="secondary" className="chat-side-empty">{t('还没有对话')}</Typography.Text>}
   </div>
+  {sync&&<ChatSyncRow status={sync} onOpen={onSync}/>}
  </nav>;
 }
