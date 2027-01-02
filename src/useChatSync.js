@@ -21,10 +21,12 @@ export function useChatSync(enabled,onChange){
   const sync=chatSync();if(!sync||!enabled)return;
   const read=()=>setStatus(old=>{const s=sync.status();return s.on===old.on&&s.error===old.error?old:s;});
   const run=()=>{if(document.visibilityState!=='hidden')void sync.sync();read();};
-  const stop=sync.subscribe(d=>{read();if(d.changed.length||d.removed.length)latest.current(d);});
+  // A very long history is read in parts when the gateway asks to slow down; the next part follows by itself.
+  let timer=0;
+  const stop=sync.subscribe(d=>{read();if(sync.status().error==='busy'&&!timer)timer=setTimeout(()=>{timer=0;run();},61000);if(d.changed.length||d.removed.length)latest.current(d);});
   const events=['focus','online',ACCOUNT_CHANGE_EVENT,SYNC_CHANGE_EVENT];
   run();for(const e of events)window.addEventListener(e,run);document.addEventListener('visibilitychange',run);
-  return()=>{stop();for(const e of events)window.removeEventListener(e,run);document.removeEventListener('visibilitychange',run);};
+  return()=>{stop();clearTimeout(timer);for(const e of events)window.removeEventListener(e,run);document.removeEventListener('visibilitychange',run);};
  },[enabled]);
  return status;
 }

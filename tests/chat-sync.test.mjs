@@ -142,6 +142,64 @@ test('a long chat whose first turns are over 90 days old arrives whole on a new 
  assert.equal((await words(d,CHAT)).length,94);void another;
 });
 
+test('an answer added to a chat that was deleted elsewhere goes on as a chat of its own, without the deleted part',async()=>{
+ const {t,a,b:another}=await pair();
+ await ask(a,CHAT,'one','1');ok(await a.sync.sync());const b=await another();
+ await a.sync.remove(CHAT);ok(await a.sync.sync());
+ const stale=await b.store.load(CHAT);await ask(b,CHAT,'two','2');ok(await b.sync.sync());
+ const [only,...more]=await b.store.list();assert.equal(more.length,0);assert.notEqual(only.id,CHAT);
+ assert.deepEqual(await words(b,only.id),['two','2']);assert.deepEqual((await b.store.load(only.id)).history.map(m=>m.content),['two','2']);
+ assert.equal(b.events.find(e=>e.moved[CHAT]).moved[CHAT].id,only.id);
+ ok(await a.sync.sync());assert.deepEqual(await words(a,only.id),['two','2']);
+ // Another tab that still has the deleted chat open saves it whole, after the round that removed it.
+ await b.store.save({...stale,turns:[...stale.turns,{role:'user',content:'three'},{role:'assistant',content:'3'}]});
+ ok(await b.sync.sync());ok(await b.sync.sync());
+ assert.deepEqual((await Promise.all((await b.store.list()).map(r=>words(b,r.id)))).sort(),[['three','3'],['two','2']]);
+ assert.equal(t.db.rows('chat_items','deleted = 0').filter(r=>r.data.includes('"one"')).length,0,'the deleted part never goes back');
+});
+
+test('guest chats past the account\'s 50 newest are dropped once, not sent again and again',async()=>{
+ const {t,session,a}=await pair(),chat=(n,k)=>k+'3333333-aaaa-4bbb-8ccc-'+String(n).padStart(12,'0'),d=t.device(null);d.signIn(null);
+ for(let i=0;i<30;i++){t.clock+=1000;await ask(d,chat(i,'4'),'guest'+i,'g');}
+ for(let i=0;i<50;i++){t.clock+=1000;await ask(a,chat(i,'5'),'mine'+i,'m');}ok(await a.sync.sync());
+ d.signIn(session);ok(await d.sync.sync());ok(await d.sync.sync());
+ const puts=()=>t.requests.filter(r=>r.method==='PUT').length,n=puts();ok(await d.sync.sync());assert.equal(puts(),n);
+ assert.equal((await d.store.list()).length,50);
+});
+
+test('one account\'s chats never push out another\'s on a shared device',async()=>{
+ const {t,session,a}=await pair(),other=await t.signUp('other.chat@example.test'),chat=n=>'33333333-aaaa-4bbb-8ccc-'+String(n).padStart(12,'0');
+ await ask(a,CHAT,'synced','1');ok(await a.sync.sync());await ask(a,OTHER,'not sent yet','2');
+ a.signIn(other);for(let i=0;i<50;i++){t.clock+=1000;await ask(a,chat(i),'q'+i,'a');}ok(await a.sync.sync());
+ a.signIn(session);assert.deepEqual((await a.store.list()).map(r=>r.id).sort(),[CHAT,OTHER]);
+});
+
+test('a long history interrupted by the rate limit goes on where it stopped',async()=>{
+ const {t,session,a}=await pair(),chat=n=>'33333333-aaaa-4bbb-8ccc-'+String(n).padStart(12,'0');
+ for(let c=0;c<4;c++)for(let i=0;i<45;i++)await ask(a,chat(c),'q'+i,'a');ok(await a.sync.sync());
+ const d=t.device(session);let gets=0;
+ d.onRequest=init=>{if(init.method==='GET'&&++gets>2)throw TypeError('limited');};
+ assert.equal((await d.sync.sync()).ok,false);assert.deepEqual(await d.store.list(),[],'nothing half read is shown');
+ const n=t.requests.length;d.onRequest=null;ok(await d.sync.sync());
+ assert.ok(!t.requests.slice(n)[0].url.endsWith('since=0'));
+ for(let c=0;c<4;c++)assert.equal((await words(d,chat(c))).length,90);
+});
+
+test('chats come back although the page closed before turning the assistant off was finished',async()=>{
+ const {a}=await pair();await ask(a,CHAT,'one','1');ok(await a.sync.sync());
+ await a.state.put('cleared',true);await a.store.clear();
+ ok(await a.sync.sync());assert.deepEqual(await words(a,CHAT),['one','1']);
+});
+
+test('a chat deleted while signed out stays away when another chat is read again',async()=>{
+ const {session,a}=await pair();
+ await ask(a,CHAT,'one','1');await ask(a,CHAT,'two','2');await ask(a,OTHER,'deleted','3');ok(await a.sync.sync());
+ a.signIn(null);await a.sync.remove(OTHER);
+ const r=await a.store.load(CHAT);a.rows.set(CHAT,{...a.rows.get(CHAT),turns:r.turns.slice(0,2),history:r.history.slice(0,2)});
+ a.signIn(session);ok(await a.sync.sync());
+ assert.deepEqual(await words(a,CHAT),['one','1','two','2']);assert.equal(await words(a,OTHER),undefined);
+});
+
 test('at 50 conversations a new chat does not download the history again',async()=>{
  const {t,a}=await pair(),chat=n=>'33333333-aaaa-4bbb-8ccc-'+String(n).padStart(12,'0');
  for(let i=0;i<51;i++){t.clock+=1000;await ask(a,chat(i),'q'+i,'a');if(i>48)ok(await a.sync.sync());}

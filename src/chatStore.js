@@ -34,7 +34,9 @@ export function readRecord(raw){
 }
 /** What is kept: no older than 90 days, at most 50, newest first. */
 export function keepable(records,now=Date.now()){
- return records.filter(r=>now-r.updatedAt<=MAX_AGE_DAYS*DAY).sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,MAX_CONVERSATIONS);
+ // The count is per owner, so one account's chats never push out another's on a shared device.
+ const count=new Map(),fits=r=>{const n=count.get(r.owner)||0;count.set(r.owner,n+1);return n<MAX_CONVERSATIONS;};
+ return records.filter(r=>now-r.updatedAt<=MAX_AGE_DAYS*DAY).sort((a,b)=>b.updatedAt-a.updatedAt).filter(fits);
 }
 /** The IndexedDB backend: getAll / put / remove / clear. Tests pass an in-memory one with the same four functions. */
 export function idbBackend(){
@@ -96,6 +98,13 @@ export function createChatStore({backend=idbBackend(),now=()=>Date.now(),account
   records:()=>alone(prune),
   /** Gives a conversation made signed out to the account that now syncs it. */
   own:(id,owner)=>alone(async()=>{const r=(await backend.getAll()).find(x=>x.id===id);if(r&&!r.owner)await backend.put({...r,owner});}),
+  /** Removes a conversation in favour of a new one: `pick(record)` answers what goes on under `newId`, or null for nothing. Answers {record} or null when there was none. */
+  replace:(id,newId,pick)=>alone(async()=>{
+   const old=readRecord((await backend.getAll()).find(r=>r.id===id));if(!old)return null;
+   const next=await pick(old),record=next&&readRecord({schema:SCHEMA,id:newId,title:titleOf(next.turns),...next});
+   if(record)await backend.put(record);
+   await backend.remove(id);return {record:record||null};
+  }),
   /** Rewrites one conversation: `change(record or null)` answers the new record, or null to leave it. True when written and kept. */
   merge:(id,change)=>alone(async()=>{
    const old=readRecord((await backend.getAll()).find(r=>r.id===id)),next=await change(old);

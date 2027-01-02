@@ -13,6 +13,8 @@ import {memoryMail} from '../gateway/src/local.mjs';
 import {ROUTES} from '../gateway/src/gateway.js';
 import {headersFor} from '../scripts/web-chrome.mjs';
 import {findChrome} from '../scripts/dev-collector/chrome-launcher.mjs';
+import {ACCOUNT_CHANGE_EVENT} from '../src/accountClient.js';
+import {ACCOUNT_SESSION_KEY} from '../src/walletSync.js';
 import {GUIDE_KEY} from '../src/webFirstLaunch.js';
 
 const required = process.env.npm_lifecycle_event === 'test:web';
@@ -61,10 +63,26 @@ test('a chat started on one phone is there and continues on another after signin
     await call(ROUTES.signUp, {email: EMAIL, password: PASSWORD});
     await call(ROUTES.verify, {email: EMAIL, code: /\b(\d{6})\b/.exec(mail.sent.at(-1).text)[1]});
 
+    await call(ROUTES.signUp, {email: 'other.chat@example.test', password: PASSWORD});
+    const other = {email: 'other.chat@example.test', ...await call(ROUTES.verify, {email: 'other.chat@example.test', code: /\b(\d{6})\b/.exec(mail.sent.at(-1).text)[1]})};
+
     const rows = async (n, where) => { const end = Date.now() + 10000; while (db.rows('chat_items', where).length !== n && Date.now() < end) await new Promise(r => setTimeout(r, 100)); return db.rows('chat_items', where).length; };
     await phone(async ({c, ask}) => {
       await ask(FIRST, ANSWER);
       assert.equal(await rows(1), 1, 'one row for the one turn, with nothing to switch on');
+      // Shared phone: signed out the chat is still on it; whoever signs in next does not see it, on the open page or coming back to it.
+      const open = `document.querySelector('.chat-flow')?.innerText.includes(${JSON.stringify(FIRST)})||false`;
+      const session = v => c.evaluate(`${v ? `localStorage.setItem('${ACCOUNT_SESSION_KEY}',${JSON.stringify(JSON.stringify(v))})` : `localStorage.removeItem('${ACCOUNT_SESSION_KEY}')`};window.dispatchEvent(new Event('${ACCOUNT_CHANGE_EVENT}'))`);
+      for (const away of [false, true]) {
+        await session(null); await c.goto('/?again=' + away + '#advisor');
+        await c.until(open, 'the chat on this phone while signed out');
+        if (away) { await c.evaluate(`location.hash='wallet'`); await c.until(`!document.querySelector('.chat-flow')`, 'another page'); }
+        await session(other);
+        if (away) await c.evaluate(`location.hash='advisor'`);
+        await c.until(`document.querySelector('.chat-welcome')`, 'an empty chat for the other account');
+        await c.settle(); assert.equal(await c.evaluate(open), false);
+      }
+      assert.equal(db.rows('chat_items').length, 1, 'and it was not sent to that account');
     });
 
     await phone(async ({c, check, ask}) => {
