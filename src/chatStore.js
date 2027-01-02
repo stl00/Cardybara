@@ -82,12 +82,12 @@ export function createChatStore({backend=idbBackend(),now=()=>Date.now(),account
   async list(){return (await visible()).map(({id,title,updatedAt})=>({id,title,updatedAt}));},
   async latest(){return (await visible())[0]||null;},
   async load(id){return (await visible()).find(r=>r.id===id)||null;},
-  /** Writes one conversation after a completed turn: its displayed turns and what a reopened chat needs to continue. */
-  save:({id,turns,history,memory,held,createdAt})=>alone(async()=>{
+  /** Writes one conversation after a completed turn (`owner`: whose question it was, when the account may have changed since): its displayed turns and what a reopened chat needs to continue. */
+  save:({id,turns,history,memory,held,createdAt,owner:whose})=>alone(async()=>{
    if(!isId(id))throw Error('invalid_chat');
    const clean=cleanTurns(turns);if(!clean.length)throw Error('invalid_chat');
-   const old=(await backend.getAll()).find(r=>r.id===id),me=await account(),owner=old?.owner??me;
-   if(me&&owner!==me)throw Error('other_account');
+   const old=(await backend.getAll()).find(r=>r.id===id),mine=whose??await account(),owner=old?.owner??mine;
+   if(mine&&owner!==mine)throw Error('other_account');
    const record={schema:SCHEMA,id,title:titleOf(clean),createdAt:old?.createdAt??createdAt??now(),updatedAt:now(),turns:clean,history:Array.isArray(history)?history:[],memory:memory||{},...(held!==undefined?{held}:{}),...(owner?{owner}:{})};
    if(!readRecord(record))throw Error('invalid_chat');
    await backend.put(record);await prune();return id;

@@ -158,6 +158,24 @@ test('an answer added to a chat that was deleted elsewhere goes on as a chat of 
  assert.equal(t.db.rows('chat_items','deleted = 0').filter(r=>r.data.includes('"one"')).length,0,'the deleted part never goes back');
 });
 
+test('a turn whose receipt was lost does not come back after the chat is deleted elsewhere; a later one goes on',async()=>{
+ const {t,a,b:another}=await pair();await ask(a,CHAT,'one','1');ok(await a.sync.sync());const b=await another();
+ await ask(b,CHAT,'two','2');let lost=false;
+ b.onRequest=init=>{if(init.method==='PUT'){lost=true;return t.call('PUT','/v2/account/chats',JSON.parse(init.body),init.headers.Authorization.slice(7)).then(()=>{throw TypeError('lost');});}};
+ assert.equal((await b.sync.sync()).code,'offline');assert.ok(lost);
+ ok(await a.sync.sync());await a.sync.remove(CHAT);ok(await a.sync.sync());
+ b.onRequest=null;await ask(b,CHAT,'three','3');ok(await b.sync.sync());
+ const list=await b.store.list();assert.equal(list.length,1);assert.deepEqual(await words(b,list[0].id),['three','3']);
+});
+
+test('an answer that arrives after someone else signed in stays with the one who asked',async()=>{
+ const {session,a,t}=await pair(),other=await t.signUp('other.chat@example.test'),{hashAccount}=await import('../src/walletSync.js');
+ a.signIn(other);
+ await a.store.save({id:CHAT,owner:await hashAccount(EMAIL),turns:[{role:'user',content:'private'},{role:'assistant',content:'x'}],history:[]});
+ assert.deepEqual(await a.store.list(),[]);ok(await a.sync.sync());assert.equal(usersOf(t,'private').size,0);
+ a.signIn(session);ok(await a.sync.sync());assert.deepEqual(await words(a,CHAT),['private','x']);
+});
+
 test('guest chats past the account\'s 50 newest are dropped once, not sent again and again',async()=>{
  const {t,session,a}=await pair(),chat=(n,k)=>k+'3333333-aaaa-4bbb-8ccc-'+String(n).padStart(12,'0'),d=t.device(null);d.signIn(null);
  for(let i=0;i<30;i++){t.clock+=1000;await ask(d,chat(i,'4'),'guest'+i,'g');}

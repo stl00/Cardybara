@@ -28,9 +28,11 @@ const FOLLOW = 'Is that card good abroad?', FOLLOW_ANSWER = 'Synthetic second an
 test('a chat started on one phone is there and continues on another after signing in', {timeout: 240000, skip}, async () => {
   const csp = headersFor(await readFile(join(WEB_DIR, '_headers'), 'utf8'))['Content-Security-Policy'];
   const host = new URL(/connect-src\s+([^;]*)/.exec(csp)[1].trim().split(/\s+/).find(s => s !== "'self'")).hostname;
+  const HELD = 'A private synthetic question';
+  let started, answer; const asked = new Promise(r => { started = r; }), released = new Promise(r => { answer = r; });
   const db = sqliteD1(), mail = memoryMail(), seen = [];
   const gateway = await startScriptedGateway({host, dir: WEB_DIR, bindings: {DB: db, EMAIL: mail}, vars: {ACCOUNT_EMAIL_FROM: 'Cardybara <no-reply@mail.cardybara.test>'},
-    script: [() => ({content: ANSWER}), body => { seen.push(body.messages); return {content: FOLLOW_ANSWER}; }]});
+    script: [() => ({content: ANSWER}), async () => { started(); await released; return {content: 'Held synthetic answer'}; }, body => { seen.push(body.messages); return {content: FOLLOW_ANSWER}; }]});
   const call = async (path, body) => (await gateway.handle(new Request(`https://${host}${path}`, {method: 'POST', headers: {Origin: gateway.pageOrigin, 'Content-Type': 'application/json'}, body: JSON.stringify(body)}))).json();
   const phone = fn => withPhone(async c => {
     const check = async step => {
@@ -73,6 +75,7 @@ test('a chat started on one phone is there and continues on another after signin
       // Shared phone: signed out the chat is still on it; whoever signs in next does not see it, on the open page or coming back to it.
       const open = `document.querySelector('.chat-flow')?.innerText.includes(${JSON.stringify(FIRST)})||false`;
       const session = v => c.evaluate(`${v ? `localStorage.setItem('${ACCOUNT_SESSION_KEY}',${JSON.stringify(JSON.stringify(v))})` : `localStorage.removeItem('${ACCOUNT_SESSION_KEY}')`};window.dispatchEvent(new Event('${ACCOUNT_CHANGE_EVENT}'))`);
+      const mine = JSON.parse(await c.evaluate(`localStorage.getItem('${ACCOUNT_SESSION_KEY}')`));
       for (const away of [false, true]) {
         await session(null); await c.goto('/?again=' + away + '#advisor');
         await c.until(open, 'the chat on this phone while signed out');
@@ -82,7 +85,21 @@ test('a chat started on one phone is there and continues on another after signin
         await c.until(`document.querySelector('.chat-welcome')`, 'an empty chat for the other account');
         await c.settle(); assert.equal(await c.evaluate(open), false);
       }
-      assert.equal(db.rows('chat_items').length, 1, 'and it was not sent to that account');
+      // Opened while signed out on the same page, then signed in again: still not shown.
+      await session(null); await c.tap('.chat-history-open');
+      await c.until(`document.querySelector('.chat-history-item button')`, 'the list while signed out');
+      await c.evaluate(`document.querySelector('.chat-history-item button').click()`);
+      await c.until(open, 'the chat opened while signed out');
+      await session(other); await c.until(`document.querySelector('.chat-welcome')`, 'closed again');
+      // A question still running when someone else signs in: its answer is neither shown nor kept for them.
+      await c.type('.chat-compose textarea', HELD);
+      await c.page('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r'});
+      await asked; await session(null); await session(mine);
+      await c.until(`!document.body.innerText.includes(${JSON.stringify(HELD)})`, 'the question is gone from the screen');
+      answer(); await new Promise(r => setTimeout(r, 1500)); await c.settle();
+      assert.equal(await c.evaluate(`document.body.innerText.includes('Held synthetic answer')`), false);
+      assert.equal(await c.evaluate(`document.querySelector('.chat-compose textarea').value`), '');
+      assert.equal(db.rows('chat_items').length, 1, 'and it was not sent to another account');
     });
 
     await phone(async ({c, check, ask}) => {
@@ -103,6 +120,6 @@ test('a chat started on one phone is there and continues on another after signin
     });
     const sent = seen[0].filter(m => m.role !== 'system').map(m => m.content);
     assert.ok(sent.some(x => x?.includes(FIRST)) && sent.some(x => x?.includes(ANSWER)), 'the model got the turn from the other phone');
-    assert.equal(gateway.providerCalls(), 2, 'no extra model call');
+    assert.equal(gateway.providerCalls(), 3, 'no extra model call');
   } finally { await gateway.close(); }
 });

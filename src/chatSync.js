@@ -104,15 +104,15 @@ export function createChatSync({gateway,storage=globalThis.localStorage,store=ch
  const session=()=>{try{const v=JSON.parse(storage.getItem(ACCOUNT_SESSION_KEY));return typeof v?.token==='string'&&v.token&&readSyncState(storage).on?v:null;}catch{return null}};
  const accountNow=async()=>{const s=session();return s?hashAccount(s.email):null;};
  const fail=code=>Object.assign(Error(code),{code});
- const fresh=()=>({copy:null,cursor:0,known:{},away:{},gone:{}});
+ const fresh=()=>({copy:null,cursor:0,known:{},away:{},gone:{},sending:{}});
  const keep=({token:_t,account,stop:_s,was:_w,...st})=>state.put(stateKey(account),st);
  const deletions=async account=>{const prefix=deleteKey(account,'');return (await state.keys()).filter(k=>k.startsWith(prefix)).map(k=>k.slice(prefix.length));};
  const reset=async()=>{for(const k of await state.keys())if(k.startsWith('state:'))await state.remove(k);await state.remove('cleared');};
  /** Forgets which turns the server has, to read everything again; within the round they still count as sent. */
  const reread=(st,next)=>{st.was={...st.was,...st.known};Object.assign(st,next);};
- const sentOf=(st,id)=>new Set([...Object.keys(st.known[id]||{}),...Object.keys(st.was?.[id]||{}),...(st.gone[id]||[])]);
+ const sentOf=(st,id)=>new Set([...Object.keys(st.known[id]||{}),...Object.keys(st.was?.[id]||{}),...(st.gone[id]||[]),...(st.sending[id]||[])]);
  /** What was sent of a deleted conversation is remembered for the 50 latest, for a tab that still has it open. */
- const forget=(st,id)=>{const ids=[...sentOf(st,id)];delete st.known[id];delete st.away[id];delete st.gone[id];if(ids.length)st.gone[id]=ids;for(const k of Object.keys(st.gone).slice(0,-50))delete st.gone[k];};
+ const forget=(st,id)=>{const ids=[...sentOf(st,id)];delete st.known[id];delete st.away[id];delete st.gone[id];delete st.sending[id];if(ids.length)st.gone[id]=ids;for(const k of Object.keys(st.gone).slice(0,-50))delete st.gone[k];};
  /** Deleted in the account: it goes here too, but turns added here since it was last synced go on as a conversation of their own. */
  async function drop(st,id,out){
   const sent=sentOf(st,id),newId=newConversationId();forget(st,id);
@@ -213,8 +213,12 @@ export function createChatSync({gateway,storage=globalThis.localStorage,store=ch
   while(items.length){
    const batch=[];let size=0;
    while(items.length&&batch.length<PUT_ITEMS&&(!batch.length||size+items[0].size<=PUT_BYTES)){size+=items[0].size;batch.push(items.shift().item);}
+   // Noted before sending: when the reply is lost the server may have them, and a chat deleted meanwhile does not come back.
+   for(const i of batch)st.sending[i.conversationId]=[...new Set([...(st.sending[i.conversationId]||[]),i.turnId])];
+   await keep(st);
    const r=await call(st,'PUT','',{items:batch}),chat=new Map(batch.map(i=>[i.turnId,i.conversationId]));
    for(const {turnId:id,seq} of r.stored)(st.known[chat.get(id)]??={})[id]=seq;
+   for(const i of batch)delete st.sending[i.conversationId];
    // Numbers that follow on from the last pull are all this device's own, so they need not come back.
    const seqs=r.stored.map(x=>x.seq).sort((a,b)=>a-b);
    if(seqs.length===batch.length&&seqs[0]===st.cursor+1&&seqs.at(-1)===st.cursor+seqs.length)st.cursor=seqs.at(-1);
