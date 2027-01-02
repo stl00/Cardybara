@@ -192,6 +192,7 @@
           }
         },
         "groupId": {"type": "string", "minLength": 1, "description": "Rules that are sub-limits of one issuer benefit (one per merchant group or geography) share this id. Each rule is its own coupon with its own amount."},
+        "valueBasis": {"enum": ["cash-like", "broad-category", "single-merchant", "portal-priced", "variable"], "description": "How restricted the value is (#1248): cash-like (pays any spend), broad-category (a whole category such as travel or dining), single-merchant (one merchant, brand group or single-purpose fee), portal-priced (only through the issuer's booking portal or programme), variable (certificates, BOGO, awards: worth what the user redeems). A description of the restriction, not a dollar valuation."},
         "requiresChoice": {
           "type": "object",
           "additionalProperties": false,

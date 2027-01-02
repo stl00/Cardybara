@@ -228,6 +228,13 @@
       "each-period",
       "each-use",
       "unknown"
+    ],
+    "valueBasis": [
+      "cash-like",
+      "broad-category",
+      "single-merchant",
+      "portal-priced",
+      "variable"
     ]
   },
   "formToCategory": {

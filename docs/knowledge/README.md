@@ -103,6 +103,8 @@ CLI输出JSON，适合后续Agent调用，不要求读取网页或启动模型�
 
 ### form to category
 
+`facets.valueBasis` (#1248) says how restricted a credit's value is: `cash-like` (any spend), `broad-category` (a category such as travel, dining, rideshare), `single-merchant` (one merchant, a short named list, or a single-purpose fee such as Global Entry), `portal-priced` (only through the issuer's booking portal or programme currency) or `variable` (certificates, BOGO, awards: worth what the user redeems). It describes the restriction; it is never a dollar valuation, and the personal value a user attaches stays separate. Every current credit, certificate, BOGO, checkout discount and cash bonus carries it (`scripts/backfill-value-basis-2027-01-02.py`).
+
 `category` stays on every rule and `scenarioIds` is unchanged, so old builds keep working. When `facets.form` is set (not `unknown`), `category` must equal the derived value from `taxonomy.formToCategory`, and validation fails otherwise. `unknown` derives nothing.
 
 | form | category | form | category |

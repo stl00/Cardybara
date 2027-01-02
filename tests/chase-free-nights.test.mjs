@@ -19,7 +19,7 @@ test('each card has its anniversary free night, with the issuer wording and sour
  assert.deepEqual(validateKnowledge().errors,[]);
  for(const [id,[number,programme,cap]] of Object.entries(CARDS)){
   const card=batchCard(number,id),rule=getKnowledgeRule(`rule.${id}.anniversary-free-night`,{asOf:DAY});
-  assert.equal(rule.revision,2,id);assert.equal(rule.kind,'benefit');assert.equal(rule.category,'promo');assert.equal(rule.facets.form,'certificate');
+  assert.equal(rule.revision,3,id);/* +1: #1248 valueBasis revision */assert.equal(rule.kind,'benefit');assert.equal(rule.category,'promo');assert.equal(rule.facets.form,'certificate');
   assert.equal(rule.terms.period,'account-anniversary',id);assert.equal(rule.terms.quantity,1,id);assert.equal(rule.terms.awardPoints,cap??undefined,id);
   // A free night is not money: no amount is invented for it.
   assert.equal(rule.terms.amount,null,id);assert.equal(rule.terms.spendThreshold,undefined,id);assert.deepEqual(rule.conditions.all,[],id);
