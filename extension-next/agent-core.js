@@ -50,6 +50,9 @@ export function billingTitle(key,title){
  if(key!=='duePartial')return false;
  const en=title.match(/^(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?) (\d{1,2})$/i);
  if(en){const day=Number(en[2]);return day>=1&&day<=MONTH_DAYS[['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(en[1].slice(0,3).toLowerCase())];}
+ // Day first, as Amex UK prints it ("5 January"): both orders are real month-and-day titles, each checked on its own calendar.
+ const uk=title.match(/^(\d{1,2}) (jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)$/i);
+ if(uk){const day=Number(uk[1]);return day>=1&&day<=MONTH_DAYS[['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(uk[2].slice(0,3).toLowerCase())];}
  const zh=title.match(/^(\d{1,2})月\s*(\d{1,2})日$/);if(!zh)return false;
  const month=Number(zh[1]),day=Number(zh[2]);
  return month>=1&&month<=12&&day>=1&&day<=MONTH_DAYS[month-1];
@@ -64,6 +67,8 @@ export function billingObservation(item){
  // An English month and day printed with the minimum, as in "$35.00 due Nov 19".
  const en=item.title.match(/^(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?) (\d{1,2})$/i);
  if(en){const month=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(en[1].slice(0,3).toLowerCase()),day=Number(en[2]),valid=day>=1&&day<=[31,29,31,30,31,30,31,31,30,31,30,31][month],printed=evidence.split('\n').map(l=>l.trim());if(/^your payment is due on$/i.test(printed[0]))return valid&&printed.length===2&&printed[1].toLowerCase()===item.title.toLowerCase();return valid&&new RegExp('\\bdue '+item.title+'$','i').test(canonicalEvidence(evidence))&&/^(?:total )?min(?:imum)? payment due:?$/i.test(evidence.split('\n')[0].trim());}
+ const dmy=item.title.match(/^(\d{1,2}) ([A-Za-z]{3,9})$/);
+ if(dmy){const month=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(dmy[2].slice(0,3).toLowerCase()),day=Number(dmy[1]),printed=evidence.split('\n').map(l=>l.trim());return month>=0&&day>=1&&day<=[31,29,31,30,31,30,31,31,30,31,30,31][month]&&/^your payment is due on$/i.test(printed[0])&&printed.length===2&&printed[1].toLowerCase()===item.title.toLowerCase();}
  const m=item.title.match(/^(\d{1,2})月\s*(\d{1,2})日$/);if(!m)return false;
  const month=Number(m[1]),day=Number(m[2]);
  return month>=1&&month<=12&&day>=1&&day<=[31,29,31,30,31,30,31,31,30,31,30,31][month-1]&&/^(?:還款到期日|还款到期日|繳款到期日|缴款到期日|付款到期日|請於此日期或之前付款|请于此日期或之前付款|Payment due date)[:：]?$/i.test(evidence.split('\n')[0])&&canonicalEvidence(evidence.split('\n').slice(1).join('\n'))===canonicalEvidence(item.title);
@@ -76,12 +81,12 @@ export function validateModel(raw,snapshot){
   const reject=reason=>rejected.push(reason);
   if(!item||!KINDS.includes(item.kind)||!alias||Object.keys(item).some(k=>!['kind','cardId','key','title','value','currency','date','status','evidence'].includes(k))){reject('schema');continue;}
   if(!['key','title','evidence','date','currency','status'].every(k=>clean(item[k]))||item.evidence.length<4||!snapshot.blocks.some(b=>canonicalEvidence(b.text).includes(canonicalEvidence(item.evidence)))){reject('evidence');continue;}
-  if(!['posted','pending','added','available','unknown','on','off','activated','requires_activation','redeemed','locked'].includes(item.status)||!['USD','HKD','CAD','CNY','points'].includes(item.currency)){reject('unit');continue;}
+  if(!['posted','pending','added','available','unknown','on','off','activated','requires_activation','redeemed','locked'].includes(item.status)||!['USD','HKD','CAD','GBP','CNY','points'].includes(item.currency)){reject('unit');continue;}
   if(['activated','requires_activation','redeemed','locked'].includes(item.status)&&(item.kind!=='benefit'||item.key!=='entitlement')){reject('unit');continue;}
   if(item.kind!=='billing'&&['on','off'].includes(item.status)){reject('unit');continue;}
   const evidence=item.evidence.replace(/\s*,\s*/g,'').replaceAll(',','').replace(/\s+(?=\.\d)/g,'');
   if(item.value!==null&&(!Number.isFinite(item.value)||Math.abs(item.value)>1e9||![...evidence.matchAll(/[-−]?(?:\d+(?:\.\d+)?)/g)].some(m=>Math.abs(Number(m[0].replace('−','-')))===Math.abs(item.value)))){reject('number');continue;}
-  if(item.date&&!evidenceDate(item.date,item.evidence,snapshot.bank.startsWith('Amex ')||snapshot.region==='US'?'mdy':snapshot.bank==='SC HK'?'dmy':undefined)){reject('date');continue;}
+  if(item.date&&!evidenceDate(item.date,item.evidence,snapshot.bank==='Amex UK'?'dmy':snapshot.bank.startsWith('Amex ')||snapshot.region==='US'?'mdy':snapshot.bank==='SC HK'?'dmy':undefined)){reject('date');continue;}
   if(snapshot.aliases.length>1&&!item.evidence.includes('['+item.cardId+']')){reject('card_scope');continue;}
   if(item.kind==='card'&&snapshot.bank.startsWith('Amex ')&&!/^https:\/\/global\.americanexpress\.com\/(?:dashboard|overview)(?:[/?#]|$)/.test(snapshot.page)){reject('card_page');continue;}
   if(item.kind==='card'&&(!['balance','available','statement','statementClosing','minimum','creditLimit'].includes(item.key)||item.value===null||item.currency!==alias.currency||(!['balance','statementClosing'].includes(item.key)&&item.value<0))){reject('card');continue;}

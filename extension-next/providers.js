@@ -11,6 +11,7 @@ const nav=bank=>navigation(PACKAGED_RECIPES.recipes[bank]);
 // evidence: what the wallet may claim was checked for this bank; labels live in src/bankEvidence.js (#891).
 export const PROVIDERS={
  'Amex US':{issuer:'Amex',region:'US',locales:['en-US'],currency:'USD',...nav('Amex US'),evidence:'unverified'},
+ 'Amex UK':{issuer:'Amex',region:'UK',locales:['en-GB'],currency:'GBP',...nav('Amex UK'),evidence:'unverified'},
  'Amex HK':{issuer:'Amex',region:'HK',locales:['zh-HK','zh-CN','en-HK'],currency:'HKD',...nav('Amex HK'),evidence:'unverified'},
  // Archived: code and fixtures stay, off by default. A wallet already holding these cards keeps its records.
  'Amex CA':{archived:true,issuer:'Amex',region:'CA',locales:['en-CA','fr-CA'],currency:'CAD',...nav('Amex CA'),evidence:'unverified'},
@@ -24,8 +25,8 @@ export const PROVIDERS={
 export const ACTIVE_BANKS=Object.keys(PROVIDERS).filter(bank=>!PROVIDERS[bank].archived);
 // Banks a card can be added for by hand (#1405). Bank reading and adding a card are separate: an archived bank keeps its
 // reading off (not in ACTIVE_BANKS, so never in a refresh-all, the empty-wallet seed or connection prompts) but may still
-// be named here. Amex CA: manual add only.
-export const ADDABLE_BANKS=['Amex US','Amex HK','Amex CA','Chase','BOA','HSBC HK','Citi US','SC HK'];
+// be named here. Amex CA: manual add only. Amex UK is read like the other Amex regions (#1382), in pounds, on en-GB pages only.
+export const ADDABLE_BANKS=['Amex US','Amex UK','Amex HK','Amex CA','Chase','BOA','HSBC HK','Citi US','SC HK'];
 // A scoped build (the friends beta) connects only its listed banks; the rest stay in the code but are never offered
 // or started, and records already stored for them are kept. scope=null is every bank, archived ones only for a holder.
 export const scopedBanks=(scope=BUILD_BANKS)=>Array.isArray(scope)?scope.filter(bank=>Object.hasOwn(PROVIDERS,bank)):null;

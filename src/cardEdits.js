@@ -30,7 +30,7 @@ const MAX=200;
 /** The same rules as a manually added card's name: no tags, no control characters, nothing like a card number. */
 export const validCardName=value=>typeof value==='string'&&!!value.trim()&&value.trim().length<=100&&!/[<>\u0000-\u001f]/.test(value)&&!/(?:\d[ -]?){9,}/.test(value);
 export const validTail=value=>typeof value==='string'&&/^\d{4,5}$/.test(value);
-// A manual-only bank (Amex UK) is addable too, and movable to and from the connector banks of its issuer (#1378).
+// A manual-only bank of the issuer is addable too, and movable to and from the connector banks of its issuer (#1378).
 const addableBanks=()=>[...ADDABLE_BANKS,...MANUAL_BANK_NAMES.filter(b=>MANUAL_BANKS[b].issuer==='Amex')];
 const validBank=value=>typeof value==='string'&&addableBanks().includes(value);
 // Another region of the same issuer is the only bank a manual card can move to.

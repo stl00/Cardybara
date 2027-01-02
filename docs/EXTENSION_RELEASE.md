@@ -30,6 +30,7 @@
 | HSBC HK | zh-HK / zh-CN / en-HK | 余额反号处理；available/minimum 框架；statement 禁用 | 繁简英合成样例通过；实际 DOM 待验收；HKD/CNY 未明确分区则跳过 | 未支持 |
 | Amex US | en-US | 框架 | 未验证；generic global 地区不明确时拒绝 | 未支持 |
 | Amex HK | zh-HK / zh-CN / en-HK | 框架 | 未验证 | 未支持 |
+| Amex UK | en-GB | 余额 / 账单金额 / 最低还款 / 到期日 / Membership Rewards 积分，英镑，日在前（#1382） | 只在合成页面上检查；真实登录读取留给用户，未验证 | 未支持 |
 | Citi US | en-US | 按标签读取账单字段 | 只在合成页面上检查：脱敏样本、Chrome 页面测试（#826）和安装包 `--citi` E2E；未在真实账户上验证，真实读取留给 owner（`docs/DEBUGGING.md` Citi 段） | 只读账单字段 |
 | Amex CA（已归档） | en-CA / fr-CA | 框架；法语金额样例 | 不在 MVP 范围 | 未支持 |
 | BOA US | en-US | 框架 | 未验证 1.1.0 | 未支持 |

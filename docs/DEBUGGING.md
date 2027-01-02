@@ -138,7 +138,7 @@ owner 在真机上做的检查清单和记录模板在 `docs/RELEASE.md` 的 "iP
 
 ## MVP 范围
 
-银行区域：Amex US、Amex HK、Chase、Bank of America、HSBC HK、Standard Chartered HK、Citi US。Amex Canada 已归档，代码和样本保留，默认关闭。每张卡都要读余额、账单金额、最低还款和还款日；积分只要求 Amex Membership Rewards 和 Chase Ultimate Rewards，其他积分计划的代码保留但默认不运行，显示为“此版本不采集”。
+银行区域：Amex US、Amex UK（#1382，英镑，仅 en-GB 页面，真实页面未验证）、Amex HK、Chase、Bank of America、HSBC HK、Standard Chartered HK、Citi US。Amex Canada 已归档，代码和样本保留，默认关闭。每张卡都要读余额、账单金额、最低还款和还款日；积分只要求 Amex Membership Rewards 和 Chase Ultimate Rewards，其他积分计划的代码保留但默认不运行，显示为“此版本不采集”。
 
 ## 推送前扫描 owner 私有值（可选）
 
