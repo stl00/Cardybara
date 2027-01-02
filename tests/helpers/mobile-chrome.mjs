@@ -13,6 +13,10 @@ export {WEB_DIR};
 export const PHONE = {width: 375, height: 812};
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const TAP_SETTLE_MS = 20000;
+// How long `until` waits by default, and `goto` for the first render. Same reasoning as TAP_SETTLE_MS: under full-suite load a page
+// can need far more than 8 s of wall time to boot or to get through a render, and a longer deadline costs nothing when the
+// page is quick (#1267).
+const UNTIL_MS = 20000;
 
 // A run's browser test files take turns at Chrome, a few at a time (#1002); see tests/helpers/chrome-slot.mjs. This file's
 // slot is taken here, at import, before any test timer starts.
@@ -153,9 +157,9 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
       origin, evaluate, page, errors: collected.errors, connectorId, browser: send,
       // Takes the static server away for good (a phone with no network): only the service worker's cache can answer after this.
       stopServer: async () => { if (!server) throw Error('stopServer needs the built-in static server'); await new Promise(r => server.close(r)); server.closeAllConnections?.(); },
-      goto: async path => { await page('Page.navigate', {url: origin + (extension && path.startsWith('/#') ? '/index.html' + path.slice(1) : path)}); await ctl.until(`!!document.querySelector('#root > *')`); },
+      goto: async path => { await page('Page.navigate', {url: origin + (extension && path.startsWith('/#') ? '/index.html' + path.slice(1) : path)}); await ctl.until(`!!document.querySelector('#root > *')`, 'the root element'); },
       // Polls a page expression until it is truthy. A promise is awaited: `!!(promise)` is true before it has an answer.
-      until: async (expr, what = expr, ms = 8000) => {
+      until: async (expr, what = expr, ms = UNTIL_MS) => {
         if (await poll(() => evaluate(`(async()=>!!(await (${expr})))()`), ms)) return;
         const state = await evaluate(`(()=>{const v=e=>e&&getComputedStyle(e).display!=='none';return JSON.stringify({modals:[...document.querySelectorAll('.ant-modal-wrap,.ant-drawer')].filter(v).map(e=>e.className.replace(/css-\\S+/g,'').trim().slice(0,80)),errors:[...document.querySelectorAll('.ant-form-item-explain-error,.ant-alert-error')].map(e=>e.innerText.slice(0,80)),focus:document.activeElement?.className?.toString().slice(0,60),hash:location.hash,taps:(window.__taps||[]).slice(-6),now:Math.round(performance.now())})})()`).catch(e => 'unreadable: ' + e.message);
         if (process.env.CARDYBARA_FAIL_SHOTS) await ctl.shot(join(process.env.CARDYBARA_FAIL_SHOTS, `fail-${Date.now()}.png`)).catch(() => {});
@@ -216,10 +220,26 @@ export async function withPhone(fn, {dir = WEB_DIR, init = '', origin: external 
         // 20 s, not 8: what counts as settled is unchanged, but under full-suite load (load average 100+) the page can
         // take longer than 8 s of wall time to get through a drawer's animation (#794).
         const end = Date.now() + TAP_SETTLE_MS;
+        // The press is two more round trips after the element was judged settled; on a starved machine the page can move in
+        // between (a list that finishes rendering, a late scroll). So the point is checked once more in the same evaluation
+        // that arms the click listener, and a target that moved is looked for again, not pressed at the old spot (#1267).
+        // A miss after the press itself is still reported, never retried.
+        // Armed only when the rect is identical across two rendered frames (a frame, or 100 ms on a starved machine, as in `find`)
+        // right up to the moment the point is taken, so a layout that is still settling is looked for again, not pressed (#1299).
+        const arm = `(async()=>{const e=window.__tapTarget;if(!e||!e.isConnected)return false;const rc=()=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height].join()};
+          const frame=()=>new Promise(r=>{requestAnimationFrame(()=>r(1));setTimeout(()=>r(0),100);});
+          const b0=rc();await frame();await frame();if(!e.isConnected||rc()!==b0)return false;
+          const r=e.getBoundingClientRect(),x=r.left+r.width*${fx},y=r.top+r.height*${fy};
+          const top=document.elementFromPoint(x,y);if(!top||!e.contains(top))return false;window.__tapPoint={x,y};window.__tapHit='no click';
+          addEventListener('click',ev=>{window.__tapHit=e.contains(ev.target)?'':'the click went to '+(ev.target.className?.toString?.()||ev.target.tagName).replace(/css-\\S+/g,'').trim().slice(0,60);},{capture:true,once:true});return true})()`;
         let at = await evaluate(find);
-        while (!at.ok && Date.now() < end) { await wait(50); at = await evaluate(find); }
-        if (!at.ok) throw Error(`cannot tap ${name}: ${at.why}${at.what ? ' (' + at.what + ')' : ''} after ${TAP_SETTLE_MS / 1000} s`);
-        await evaluate(`(()=>{window.__tapHit='no click';const e=window.__tapTarget;addEventListener('click',ev=>{window.__tapHit=e.contains(ev.target)?'':'the click went to '+(ev.target.className?.toString?.()||ev.target.tagName).replace(/css-\\S+/g,'').trim().slice(0,60);},{capture:true,once:true});})()`);
+        for (;;) {
+          while (!at.ok && Date.now() < end) { await wait(50); at = await evaluate(find); }
+          if (!at.ok) throw Error(`cannot tap ${name}: ${at.why}${at.what ? ' (' + at.what + ')' : ''} after ${TAP_SETTLE_MS / 1000} s`);
+          if (await evaluate(arm)) { at = await evaluate(`window.__tapPoint`); break; }
+          if (Date.now() >= end) throw Error(`cannot tap ${name}: it moved again and again after ${TAP_SETTLE_MS / 1000} s`);
+          at = await evaluate(find);
+        }
         for (const type of ['mousePressed', 'mouseReleased']) await page('Input.dispatchMouseEvent', {type, x: at.x, y: at.y, button: 'left', clickCount: 1});
         // A tap that navigates leaves a new document without the mark: the click was delivered, so that is not a miss.
         const hit = await evaluate(`window.__tapHit===undefined?'':window.__tapHit`).catch(() => '');

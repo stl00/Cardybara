@@ -165,7 +165,7 @@ Account routes (#571). Each request to an account route (`/v2/account/...`: sign
 | Field | Meaning |
 | --- | --- |
 | `index1`, `blob1` | `account` |
-| `blob2` `name` | one of a fixed list: `signup`, `code` (verify), `signin`, `signout`, `renew` (session renewal), `forgot`, `reset`, `password`, `sync_pull` (wallet GET), `sync_push` (wallet PUT), `export`, `delete`, `passkey` (all passkey routes). Never a path parameter such as a credential id |
+| `blob2` `name` | one of a fixed list: `signup`, `code` (verify), `signin`, `signout`, `renew` (session renewal), `forgot`, `reset`, `password`, `sync_pull` (wallet GET), `sync_push` (wallet PUT), `export`, `delete`, `passkey` (all passkey routes), `chat_pull`, `chat_push`, `chat_delete` (chat history, #1227). Never a path parameter such as a credential id |
 | `blob3` `error` | the error code of the answer, empty when none; only codes of a fixed list (`code_invalid`, `invalid_credentials`, `stale_revision`, `mail_failed`, `account_unavailable`, `rate_limited`...), anything else is `other` |
 | `double1` `status` | HTTP status |
 | `double2` `duration_ms` | whole request |
@@ -649,6 +649,20 @@ WebAuthn sign-in for an existing account, as a second way in beside email and pa
 - **Tables:** `passkeys` (credential id, user, name, public key, algorithm, signature counter, created) and `passkey_challenges`. Deleting the account empties both for the user (tested); the export lists each passkey's name and date, never its key.
 - **Extension:** it signs in through the PWA with `chrome.identity.launchWebAuthFlow` (split from #461 into its own issue); a passkey made on the web origin cannot be used from `chrome-extension://`.
 
+### Chat history (`/v2/account/chats`, #1227)
+
+The account's copy of the assistant's chats, apart from the wallet document and under the same sync switch. Readable on the server, like the wallet copy (owner decision 2027-01-01). Code: `gateway/src/chats.js`, client `src/chatSync.js` (pull, merge, push); schema: `gateway/migrations/0006_chats.sql`, **applied before the gateway that has these routes is deployed** (same `wrangler d1 migrations apply`; without it they answer `503` and the rest works); tests: `tests/gateway-chats.test.mjs`, `tests/chat-sync.test.mjs` (both on Node's SQLite, `tests/helpers/sqlite-d1.mjs`) and `tests/chat-sync-phone.test.mjs`.
+
+| Route (all bearer) | Body | Answer |
+| --- | --- | --- |
+| `GET /v2/account/chats?since=` | none | `200 {copy, items, cursor, more}`: changes numbered above `since`, 40 a page; a deleted conversation is `{seq, conversationId, deleted:true}`. `copy` names this copy: a device that knew another one starts over |
+| `PUT /v2/account/chats` | `{items:[{conversationId, turnId, data, at}]}`, up to 40; `data` is the turn as JSON text | `200 {stored:[{turnId, seq}], deleted:[conversationId]}`; a turn already stored keeps its row |
+| `POST /v2/account/chats/delete` | `{conversationIds}`, up to 50 | `200 {deleted}`: content gone, one tombstone each |
+
+- **Caps:** 50 conversations (the oldest becomes a tombstone), 8 MB an account (`413 chat_full`), 128 KB a turn, 90 days. `purgeChats` runs with the hourly purge: conversations with nothing newer than 90 days, and tombstones as old, at most 500 rows a run; it logs a count (`purge_chats`).
+- **Deletion and export:** account deletion empties `chat_state` and `chat_items`; the export has every stored turn.
+- **Metrics:** account points named `chat_pull`, `chat_push` and `chat_delete`; sizes only, never content.
+
 ### Who can see what (#413)
 
 - **Per-user access:** every `/v2/account` handler takes the user from the bearer session (`session()` in `accounts.js`); no route reads a user id from the body, path or query, and a body key it does not know is `400 bad_request`. User A's session cannot read, overwrite or delete user B's blob (tested).
@@ -675,7 +689,7 @@ WebAuthn sign-in for an existing account, as a second way in beside email and pa
 
 ## Agent access (`/v2/oauth`, #1397, epic #1392)
 
-An outside agent the user chose (Claude, ChatGPT, ...) gets its own scoped, revocable credential, separate from the account session. **Off by default:** every route below answers `404 not_found` unless the var `AGENT_OAUTH` is `"1"` (`"0"` in `wrangler.jsonc`; `"1"` only in the `local` env). Turning it on in production is the owner's decision (#1401). The user's own list and revoke routes work with the switch off, so a grant can always be ended. Code: `gateway/src/oauth.js`; schema: `gateway/migrations/0005_agent_oauth.sql`; tests: `tests/gateway-agent-oauth.test.mjs`. The MCP route itself is a separate issue; it calls `authenticateAgent(env, token, now, scope)` from `oauth.js`.
+An outside agent the user chose (Claude, ChatGPT, ...) gets its own scoped, revocable credential, separate from the account session. **Off by default:** every route below answers `404 not_found` unless the var `AGENT_OAUTH` is `"1"` (`"0"` in `wrangler.jsonc`; `"1"` only in the `local` env). Turning it on in production is the owner's decision (#1401). The user's own list and revoke routes work with the switch off, so a grant can always be ended. Code: `gateway/src/oauth.js`; schema: `gateway/migrations/0005_agent_oauth.sql`; tests: `tests/gateway-agent-oauth.test.mjs`. The MCP route is served by `gateway/src/mcp.js` ("MCP endpoint" below); it calls `authenticateAgent(env, token, now, scope)` from `oauth.js`.
 
 - **Specification and library.** The MCP authorization specification of revision 2025-06-18 (OAuth 2.1 draft; RFC 8414 server metadata, RFC 9728 protected resource metadata, RFC 7591 dynamic client registration, RFC 7636 PKCE, RFC 8707 `resource`). That was the newest revision known when this was written; it was not re-checked online, so compare it with the current one before the launch review (#1401). No library: the flow is small, the Worker already hand-rolls account code on WebCrypto, and a dependency would be new supply chain.
 - **Routes** (all public, no extension Origin, rate limited per client like the other public routes):
@@ -697,7 +711,7 @@ An outside agent the user chose (Claude, ChatGPT, ...) gets its own scoped, revo
 - **PKCE and redirects.** `S256` is required; `plain` and a missing challenge are refused. Redirect URIs are compared exactly (scheme, host, port, path, query). The `resource` parameter, when sent, must be this gateway's MCP URL.
 - **Tables** (all in 0005): `oauth_clients` (client id, unverified name, redirect URIs, times; no user data), `oauth_grants` (user, client, scopes, hashed refresh token and the previous one), `oauth_codes`, `oauth_access`. Not in `TABLES` of `accounts.js` (they may be absent until the migration is applied); `oauth.deleteUserAgents` empties them for the user, and removes a client no other grant uses, on **account deletion, password reset and password change**. `GET /v2/account/export` lists the user's agents (name, scopes, time; no token or hash). The hourly cron purges expired codes, tokens and grants and idle clients (`purgeOAuth`, counts only).
 - **Who can see what.** The user sees their own agents in the export and the list. The agent sees only what its scopes allow once the MCP route exists; the consent screen's page shows the agent's self-declared name to the signed-in user, never another user's data. The operator sees, in the log line, the route, status, error code and a hash of the user id; never a token, code, email, password, client name or redirect URI. No analytics point is added.
-- **Not covered.** Browser-based agents calling the token route from a web page (no CORS preflight is answered: the agent's server calls it). The MCP route and the PWA screen for connected agents are other issues of #1392.
+- **Not covered.** Browser-based agents calling the token route from a web page (no CORS preflight is answered: the agent's server calls it). The PWA screen for connected agents is another issue of #1392.
 
 ### Tools for an outside agent (#1396)
 
@@ -707,9 +721,21 @@ returns `{tool, data, evidence}`. `data` holds only the fields on the allow-list
 is not sent until it is listed there, and `tests/tool-contract.test.mjs` fails until it is listed or named as withheld. `evidence` has
 the source links with their check dates and the fields whose value is unknown.
 
-No route uses this yet (#1398 adds it). Those modules load the card catalogue and the knowledge, so a route must import them
+The MCP endpoint (#1398, below) serves it. Those modules load the card catalogue and the knowledge, so a route must import them
 dynamically, as `gateway.js` does `agent.js`; importing them when the script starts would break the startup limit.
 The caller passes the user's calendar day, because the Worker's own day (UTC) can be a different one.
+
+### MCP endpoint (`POST /v2/mcp`, #1398)
+
+An outside agent reads the user's synced wallet through the tools of #1396. **Behind `AGENT_OAUTH`** like the rest of agent access: `404 not_found` until it is `"1"`; turning it on in production is the owner's decision (#1401). Code: `gateway/src/mcp.js`, wired in `gateway.js`; tests: `tests/gateway-mcp.test.mjs`. **Read only:** nothing on this route writes a wallet, and a tool that proposes (#1395) is not served until that issue adds it (`wallet.propose` lists no tool yet). No model call happens on our side, so the route costs no model spend.
+
+- **Transport.** MCP Streamable HTTP, revisions `2025-06-18` and `2025-03-26`, stateless, JSON answers only: one JSON-RPC message per POST (`initialize`, `ping`, `tools/list`, `tools/call`; a notification or a client reply gets `202`). No batches, no event stream (`GET` is `405`), no sessions. No SDK is used (same reason as oauth.js).
+- **Who.** `Authorization: Bearer cba_...` only. No token, an unknown, expired or revoked one, or an account session is `401` with a `WWW-Authenticate` that names the resource metadata; a tool the grant does not cover is `403 insufficient_scope`. A request with an `Origin` header (a web page) is refused; an agent's server sends none. The wallet read is the grant's own user: no argument names a user or a wallet.
+- **Wallet.** The document last synced to `/v2/account/wallet`, turned into a tool context by `src/toolContext.js` and run by `src/toolContract.js`. A user with no synced wallet gets a tool error that says how to turn sync on. Every result has `syncedAt` (when the wallet was last synced) and `day` (the UTC day date-dependent results were worked out for; the Worker does not know the user's own day). A document from a newer build is not read (`wallet_format_newer`). Only what the allow-list of `src/toolOutputs.js` names leaves; balances, statement amounts, last digits, transactions, Plaid data and hidden cards never do.
+- **Tool descriptions** are written for a model with none of our prompt: each starts with when to use the tool, then the registry text, then how to read a result (read-only, quote numbers as returned, what `unknown` means). The model's own tool definitions are unchanged.
+- **Limits.** Per grant 30 and per user 60 calls a minute (`MCP_GRANT_PER_MINUTE`, `MCP_USER_PER_MINUTE`), counted in the isolate and again on the platform limiter `RATE_LIMITER` under hashed keys (`429 rate_limited` with `Retry-After`). The request body is at most 16 KiB and one result at most 128 KiB (`MCP_RESULT_BYTES`): a larger answer is a tool error asking for a narrower question, never a cut one. The largest answer the offline eval wallets give is about 96 KB.
+- **Metrics and log.** One Analytics Engine point per request, `blob1` = `mcp`: `blob2` method (a fixed MCP method or `other`), `blob3` tool name (a registry name or empty), `blob4` the registered client id, `blob5` one outcome word (`ok`, `no_synced_wallet`, `wallet_format_newer`, `result_too_large`, `invalid_arguments`, `unknown_tool`, `tool_failed`, `protocol_error`, or the gateway's refusal code such as `unauthorized`, `rate_limited`); doubles `status`, `duration_ms`. Never an argument, a result or a token. The log line is the usual one (route, status, error code, hash of the user id).
+- **Startup.** `mcp.js` loads the tool modules on the first `tools/list` or `tools/call`; `initialize`, `ping` and every refusal stay light.
 
 ## Plaid-linked credit cards (`/v2/plaid`)
 

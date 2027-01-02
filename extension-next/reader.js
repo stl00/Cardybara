@@ -321,6 +321,8 @@
   // An Amex card is scoped by the recipe's heading selector (#1175); without it nothing is read.
   if(!locale||bank.startsWith('Amex ')&&!amexHeadings)return {status:'no_data',patches:[]};
   if(bank==='Chase'&&locale==='en-US'){const structured=readChase(document,cards,page);if(structured.patches.length)return structured;}
+  // BOA's amount labels are the recipe's page data (#1311); without them nothing is read.
+  const boaLabels=bank==='BOA'?recipeLabels(page)?.amounts:null;if(bank==='BOA'&&!boaLabels)return {status:'no_data',patches:[]};
   const docs=[document];
   for(let i=0;i<docs.length&&i<8;i++)for(const f of docs[i].querySelectorAll('iframe')){try{if(shown(f)&&f.contentDocument?.body&&!docs.includes(f.contentDocument)&&docs.length<8)docs.push(f.contentDocument);}catch{}}
   const patches=new Map(),conflicts=new Set();let status='no_data';
@@ -341,7 +343,7 @@
      if(!match(node.textContent,card.tail))continue;
      for(let el=node.parentElement,depth=0;el&&depth<9;el=el.parentElement,depth++){
       if(!shown(el))continue;const t=el.innerText||'';if(t.length>16000||identify(t,cards)!==card.id)break;
-      const p=parseAccount(t,bank,card,locale,new Date().toISOString());if(!p)continue;
+      const p=parseAccount(t,bank,card,locale,new Date().toISOString(),16000,boaLabels);if(!p)continue;
       const previous=patches.get(p.id);
       if(previous&&Object.entries(p.fields).some(([k,v])=>Object.hasOwn(previous.fields,k)&&previous.fields[k]!==v))conflicts.add(p.id);
       else patches.set(p.id,{...p,fields:{...previous?.fields,...p.fields}});
@@ -386,34 +388,36 @@
  // One labelled due date. Conflicting dates give nothing; a yearless date stays display-only.
  function issuerDue(lines,bank,card,alias='C1',page=null){
   const items=[],add=(key,title,date,evidence)=>items.push({kind:'billing',cardId:alias,key,title,value:null,currency:card.currency,date,status:'unknown',evidence});
-  const full=/^(?:payment due date|due date|next payment due|還款到期日|还款到期日|繳款到期日|缴款到期日|付款到期日|到期還款日|到期还款日|最後還款日期|最后还款日期)$/i,yearless=/^(?:payment due date|還款到期日|还款到期日|繳款到期日|缴款到期日|付款到期日)$/i,dates=[],partial=[];
+  const full=/^(?:payment due date|due date|next payment due|還款到期日|还款到期日|繳款到期日|缴款到期日|付款到期日|到期還款日|到期还款日|最後還款日期|最后还款日期)$/i,boaWords=bank==='BOA'?page?.labels?.dueLabels||{}:null,boaDue=boaWords?Object.values(boaWords).filter(v=>typeof v==='string').map(v=>labelText(v).toLowerCase()):null,isDue=t=>boaDue?boaDue.includes(t.toLowerCase()):full.test(t),yearless=/^(?:payment due date|還款到期日|还款到期日|繳款到期日|缴款到期日|付款到期日)$/i,dates=[],partial=[];
   for(let i=0;i<lines.length;i++){
-   const inline=lines[i].split(/\s*[:：]\s*/),own=full.test(labelText(lines[i])),value=own?lines[i+1]:inline.length===2&&full.test(labelText(inline[0]))?inline[1]:null;if(!value)continue;
+   const inline=lines[i].split(/\s*[:：]\s*/),own=isDue(labelText(lines[i])),value=own?lines[i+1]:inline.length===2&&isDue(labelText(inline[0]))?inline[1]:null;if(!value)continue;
    const evidence=own?lines.slice(i,i+2).join('\n'):lines[i],iso=issuerDate(value,bank);
    if(iso)dates.push({iso,evidence});else if(own&&yearless.test(labelText(lines[i]))&&/^\d{1,2}月\s*\d{1,2}日$/.test(value))partial.push({value,evidence});
   }
   // Amex US prints the date on the line after this label, usually without a year. Its label is Amex US recipe data
-  // (#1175); the other banks keep the same text here until their own selectors and labels move (#1142).
-  const dueOn=bank==='Amex US'?String(page?.labels?.billing?.dueOn||'').toLowerCase():'your payment is due on';
+  // (#1175) and BOA's is BOA's (#1311); the other banks keep the same text here until their own selectors and labels move (#1142).
+  const dueOn=['Amex US','BOA'].includes(bank)?String(page?.labels?.billing?.dueOn||'').toLowerCase():'your payment is due on';
   for(let i=0;i<lines.length-1;i++){if(!dueOn||lines[i].toLowerCase()!==dueOn)continue;const iso=issuerDate(lines[i+1],bank),both=lines.slice(i,i+2).join('\n');if(iso)dates.push({iso,evidence:both});else if(/^[A-Za-z]{3,9} \d{1,2}$/.test(lines[i+1])&&monthOf(lines[i+1].split(' ')[0]))partial.push({value:lines[i+1],evidence:both});}
   // Citi prints "Payment due on Nov 19, 2030" on one line.
  const citiDue=bank==='Citi US'?page?.labels?.billing?.dueOn:null;
  if(typeof citiDue==='string')for(const line of lines){const on=line.match(new RegExp('^'+esc(citiDue)+' (.+)$','i'));if(!on)continue;const iso=issuerDate(on[1],bank);if(iso)dates.push({iso,evidence:line});}
  // A minimum printed with its date on one line, e.g. "$35.00 due Nov 19". The year is never assumed.
-  for(let i=0;i<lines.length;i++){const combined=(lines[i+1]||'').match(/^\S*\d\S* due ([A-Za-z]{3,9} \d{1,2}(?:, 20\d{2})?)$/i);if(!combined||!labels.minimum.test(labelText(lines[i])))continue;const date=issuerDate(combined[1],bank),both=lines.slice(i,i+2).join('\n');if(date)dates.push({iso:date,evidence:both});else if(monthOf(combined[1].split(' ')[0]))partial.push({value:combined[1],evidence:both});}
+  const minimum=bank==='BOA'?recipeLabels(page)?.amounts.minimum:labels.minimum;
+  for(let i=0;i<lines.length;i++){const combined=(lines[i+1]||'').match(/^\S*\d\S* due ([A-Za-z]{3,9} \d{1,2}(?:, 20\d{2})?)$/i);if(!combined||!minimum?.test(labelText(lines[i])))continue;const date=issuerDate(combined[1],bank),both=lines.slice(i,i+2).join('\n');if(date)dates.push({iso:date,evidence:both});else if(monthOf(combined[1].split(' ')[0]))partial.push({value:combined[1],evidence:both});}
   if(new Set(dates.map(d=>d.iso)).size===1)add('due','Payment due date',dates[0].iso,dates[0].evidence);
   else if(!dates.length&&new Set(partial.map(d=>d.value.replace(/\s/g,''))).size===1)add('duePartial',partial[0].value,'',partial[0].evidence);
   return items;
  }
- // Citi US label sets from the recipe's page data (#1331): the amount labels and the no-payment wording, matched whole
- // and case-insensitively after the usual label clean-up. Null unless both sets are present.
- function citiLabels(page){
+ // Banks whose amount labels and no-payment wording are recipe page data (#1331 Citi US, #1311 BOA); without it, nothing.
+ const RECIPE_LABELS=['Citi US','BOA'];
+ // Those label sets, matched whole and case-insensitively after the usual label clean-up. Null unless both are present.
+ function recipeLabels(page){
   const a=page?.labels?.amounts,n=page?.labels?.noPayment;
   if(!a||!n||typeof a!=='object'||typeof n!=='object')return null;
   const amounts={};
-  // statementShort is a second wording for the statement amount (the bare "Statement Balance"); it is not a field of its own.
-  for(const [key,names] of Object.entries({balance:['balance'],available:['available'],creditLimit:['creditLimit'],statement:['statement','statementShort'],minimum:['minimum']})){
-   const texts=names.map(k=>a[k]).filter(v=>typeof v==='string'&&v.trim()).map(v=>esc(labelText(v)));
+  // A key that starts with a field's name is another wording of it (statementShort: the bare "Statement Balance"), not a field of its own.
+  for(const key of ['balance','available','creditLimit','statement','minimum']){
+   const texts=Object.keys(a).filter(k=>k===key||k.startsWith(key)&&/^[A-Z]/.test(k.slice(key.length))).map(k=>a[k]).filter(v=>typeof v==='string'&&v.trim()).map(v=>esc(labelText(v)));
    if(texts.length)amounts[key]=new RegExp('^(?:'+texts.join('|')+')$','i');
   }
   const words=Object.values(n).filter(v=>typeof v==='string'&&v.trim()).map(v=>esc(v.trim()));
@@ -427,9 +431,8 @@
   const lines=raw.filter((l,i)=>!(/^(?:layer|info|help)$/i.test(l)&&/:$/.test(raw[i-1]||'')&&isValue(raw[i+1])));
   // Money parsing sees the amount alone; a due date on that line is read separately.
   const moneyText=lines.map(l=>isValue(l)?l.replace(/\s+due\s+.*$/i,''):l).join('\n'),items=[];
-  // Citi US reads its amount labels and no-payment wording from the recipe's page data (#1331); without it, nothing.
-  const citiWords=bank==='Citi US'?citiLabels(page):null,lab=citiWords?citiWords.amounts:labels;
-  const parsed=bank==='Citi US'&&!citiWords?null:parseAccount(moneyText,bank,card,'en-US',new Date().toISOString(),100000,citiWords?citiWords.amounts:null);
+  const fromRecipe=RECIPE_LABELS.includes(bank),words=fromRecipe?recipeLabels(page):null,lab=words?words.amounts:labels;
+  const parsed=fromRecipe&&!words?null:parseAccount(moneyText,bank,card,'en-US',new Date().toISOString(),100000,words?words.amounts:null);
   for(const [key,value]of Object.entries(parsed?.fields||{})){
    // Evidence is the labelled line that actually carries this value, not the first label of that name.
    const digits=new RegExp('(?<![\\d.])'+Math.abs(value).toFixed(2).replace('.','\\.')+'(?!\\d)'),carries=at=>digits.test(lines.slice(at,at+4).join(' ').replaceAll(',',''));
@@ -444,7 +447,7 @@
   // statementClosing amount; a second, different date gives nothing.
   const citiClosing=bank==='Citi US'?page?.labels?.billing?.closing:null;
   if(typeof citiClosing==='string'){const closing=lines.map(l=>({l,m:l.match(new RegExp('^'+esc(citiClosing)+' (.+)$','i'))})).filter(x=>x.m).map(x=>({iso:issuerDate(x.m[1],bank),evidence:x.l})).filter(x=>x.iso);if(new Set(closing.map(x=>x.iso)).size===1)items.push({kind:'billing',cardId:alias,key:'statementDate',title:'Statement closing date',value:null,currency:card.currency,date:closing[0].iso,status:'unknown',evidence:closing[0].evidence});}
-  const notices=lines.filter(l=>bank==='Citi US'?!!citiWords&&citiWords.noPayment.test(l):/^(?:暫時毋須付款|暂时毋须付款|No payment (?:is )?(?:required|due)|Payment not required at this time|You (?:don['’]t|do not) have a payment due right now)(?:[。.!！])?$/i.test(l));
+  const notices=lines.filter(l=>fromRecipe?!!words&&words.noPayment.test(l):/^(?:暫時毋須付款|暂时毋须付款|No payment (?:is )?(?:required|due)|Payment not required at this time|You (?:don['’]t|do not) have a payment due right now)(?:[。.!！])?$/i.test(l));
   if(new Set(notices).size===1&&!items.some(i=>(i.key==='minimum'&&i.value>0)||['due','duePartial'].includes(i.key)))items.push({kind:'billing',cardId:alias,key:'paymentStatus',title:notices[0],value:null,currency:card.currency,date:'',status:'unknown',evidence:notices[0]});
   return items;
  }

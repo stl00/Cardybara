@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PROVIDERS,allowed,guidedPage} from '../extension-next/providers.js';
-import {amexCards,amexSavedOffers,citiCards} from '../extension-next/card-navigation.js';
+import {amexCards,amexSavedOffers,boaCards,boaOverviewUrl,citiCards} from '../extension-next/card-navigation.js';
 import {discoverVisibleCards} from '../extension-next/discovery.js';
 import vm from 'node:vm';
 import {PACKAGED_RECIPES} from '../extension-next/recipes-packaged.js';
@@ -144,7 +144,7 @@ test('Chase page data comes from the recipe and matches the values the code had 
  // The page data sets are the allow-list: a remote recipe can change their values, never add a set or a key.
  assert.deepEqual(allowList(PACKAGED_RECIPES).Chase.sets.clickTargets,{type:'labelSet',keys:['benefitsLink','benefitsMenu','offersLink']});
  // Banks whose selectors have not moved yet carry no page data.
- assert.equal(PROVIDERS.BOA.page,undefined);
+ assert.equal(PROVIDERS['HSBC HK'].page,undefined);
 });
 
 // A synthetic Chase card summary page with one link; returns what was clicked.
@@ -505,4 +505,104 @@ test('Citi code gives no amount or no-payment status from a page without page da
  assert.deepEqual(citiRead(text,null),[]);
  const page=PROVIDERS['Citi US'].page,partial={...page,labels:{...page.labels,amounts:undefined}};
  assert.deepEqual(citiRead(text,partial),[]);
+});
+
+// BOA (#1311, Part of #1125).
+const boaPageOf=p=>p.recipes.BOA.steps;
+const boaSet=(p,name)=>boaPageOf(p).find(s=>s.name===name);
+const boaRead=(text,data)=>{
+ const sandbox={self:{}};vm.createContext(sandbox);vm.runInContext(readFileSync(new URL('../extension-next/reader.js',import.meta.url),'utf8'),sandbox);
+ const items=JSON.parse(JSON.stringify(sandbox.self.CardyReader.issuerBilling(text,'BOA',{id:'x',tail:'1234',currency:'USD'},[],'C1',data)));
+ return Object.fromEntries(items.map(i=>[i.key,i.key==='due'?i.date:['duePartial','paymentStatus'].includes(i.key)?i.title:i.value]));
+};
+const boaText='Numbat Voyager Visa - 1234\nCurrent balance:\n$1,234.56\nTotal credit available:\n$8,765.44\nTotal credit line:\n$10,000.00\nTotal Min Payment Due:\n$35.00 due Dec 19\nStatement Balance:\n$321.00';
+// The overview as BOA prints it: a deposit group, a card group, and a payment link beside each card.
+function withBoaOverview(run,{pathname='/accounts-home/',title='Credit cards',target='acctDetails',hostname='secure.bankofamerica.com'}={}){
+ const origin='https://'+hostname,link=(innerText,path)=>({innerText,href:origin+path,getClientRects:()=>[1]});
+ const group=(innerText,links)=>({querySelector:s=>s==='h3'?{innerText}:null,querySelectorAll:()=>links,getClientRects:()=>[1]});
+ const details='/myaccounts/brain/redirect.go?target='+target;
+ const groups=[group('Banking',[link('Synthetic Checking - 0001',details+'&card=0001')]),group(title,[link('Synthetic Numbat Visa - 1234',details+'&card=1234'),link('Pay - 1234','/payments/pay')])];
+ const names=['location','document','getComputedStyle'],saved=names.map(n=>Object.getOwnPropertyDescriptor(globalThis,n));
+ const put=(n,value)=>Object.defineProperty(globalThis,n,{value,configurable:true,writable:true});
+ put('location',{hostname,pathname,origin,href:origin+pathname});put('getComputedStyle',()=>({visibility:'visible'}));
+ put('document',{documentElement:{lang:'en-US'},getElementById:()=>null,querySelectorAll:s=>s==='[id^="account-card-container-"]'?groups:[]});
+ return Promise.resolve().then(run).finally(()=>names.forEach((n,i)=>saved[i]?Object.defineProperty(globalThis,n,saved[i]):delete globalThis[n]));
+}
+
+test('BOA page data comes from the recipe and matches the values the code had before (#1311 migration)',async()=>{
+ const page=PROVIDERS.BOA.page;
+ assert.deepEqual(page.paths,{overviewRoute:['/accounts-home'],detailsLink:['/myaccounts/brain/redirect.go'],detailPages:['/myaccounts/']});
+ assert.deepEqual(page.selectors.accounts,{group:'[id^="account-card-container-"]',groupHeading:'h3',detailHeading:'span,h1,h2'});
+ assert.equal(boaOverviewUrl(page),'https://secure.bankofamerica.com/accounts-home/');
+ assert.deepEqual(boaRead(boaText,page),{balance:1234.56,available:8765.44,creditLimit:10000,minimum:35,duePartial:'Dec 19',statement:321});
+ // Every English wording the shared label patterns gave BOA still reads, as the same field.
+ const wordings={balance:['Current balance','Outstanding balance','Total balance','Balance outstanding'],available:['Total credit available','Available credit','Available credit amount'],creditLimit:['Total credit line','Credit limit'],
+  statement:['Statement balance','Remaining statement balance','Last statement balance','Statement closing balance'],minimum:['Total Min Payment Due','Total minimum payment due','Minimum payment due','Minimum payment','Minimum amount due','Minimum due']};
+ for(const [key,list] of Object.entries(wordings))for(const label of list)assert.deepEqual(boaRead('Visa - 1234\n'+label+':\n$7.00',page),{[key]:7},label);
+ for(const label of ['Payment due date','Due date','Next payment due','Your payment is due on'])assert.deepEqual(boaRead('Visa - 1234\n'+label+'\n12/19/2030',page),{due:'2030-12-19'},label);
+ await withBoaOverview(async()=>{
+  assert.deepEqual(discoverVisibleCards('BOA',['en-US'],page).cards,[{tail:'1234',name:'Synthetic Numbat Visa'}]);
+  assert.deepEqual(await boaCards('list',null,[],page),['1234']);
+  assert.match((await boaCards('select','1234',[],page)).href,/target=acctDetails&card=1234$/);
+  assert.deepEqual(await boaCards('select','0001',[],page),[],'a deposit account is not selectable');
+ });
+ await withBoaOverview(async()=>assert.deepEqual(await boaCards('list',null,[],page),[]),{hostname:'www.bankofamerica.com'});
+});
+
+test('a signed newer recipe that changes BOA labels, route and details link is applied (#1311)',async()=>{
+ const {pub,priv}=await keyPair();
+ const payload=newer(p=>{
+  Object.assign(boaSet(p,'amounts').labels,{statement:'Last bill',minimum:'Least you can send'});Object.assign(boaSet(p,'noPayment').labels,{due:'Nothing owed this cycle'});Object.assign(boaSet(p,'dueLabels').labels,{date:'Send by'});
+  boaSet(p,'overviewRoute').paths=['/accounts-overview'];boaSet(p,'cardGroup').labels.many='Your cards';boaSet(p,'detailsTarget').labels.value='cardDetails';});
+ const {r,providers}=connector({publicKey:pub,fetch:serve(await signRecipes(JSON.stringify(payload),priv))});
+ assert.deepEqual(await r.refresh(),{ok:true,version:payload.version});
+ const page=providers.BOA.page,old=PROVIDERS.BOA.page;
+ const text='Visa - 1234\nLast bill\n$321.00\nLeast you can send\n$35.00 due Dec 19, 2030';
+ assert.deepEqual(boaRead(text,page),{statement:321,minimum:35,due:'2030-12-19'});assert.deepEqual(boaRead(text,old),{},'the packaged wording does not match the new page');
+ assert.deepEqual(boaRead('Visa - 1234\nSend by\n12/19/2030',page),{due:'2030-12-19'});
+ assert.deepEqual(boaRead('Visa - 1234\nNothing owed this cycle',page),{paymentStatus:'Nothing owed this cycle'});
+ assert.equal(boaOverviewUrl(page),'https://secure.bankofamerica.com/accounts-overview/');
+ await withBoaOverview(async()=>{
+  assert.deepEqual(await boaCards('list',null,[],page),['1234']);assert.deepEqual(discoverVisibleCards('BOA',['en-US'],page).cards.map(c=>c.tail),['1234']);
+  assert.deepEqual(await boaCards('list',null,[],old),[],'the packaged route no longer matches');
+ },{pathname:'/accounts-overview/',title:'Your cards',target:'cardDetails'});
+});
+
+test('BOA page code reads nothing without page data (#1311)',async()=>{
+ assert.deepEqual(boaRead(boaText,null),{});assert.equal(boaOverviewUrl(null),null);
+ await withBoaOverview(async()=>{assert.deepEqual(await boaCards('list',null,[],null),[]);assert.equal(discoverVisibleCards('BOA',['en-US'],null).status,'no_data');});
+ const guide=readFileSync(new URL('../extension-next/guide.js',import.meta.url),'utf8'),ctx={self:{},location:{pathname:'/accounts-home/'},getComputedStyle:()=>({visibility:'visible'})};vm.createContext(ctx);
+ vm.runInContext(guide.slice(0,guide.indexOf('(()=>{'))+';self.ready=cardyGuidePageReady;',ctx);
+ const row={innerText:'Synthetic Numbat Visa - 1234',getClientRects:()=>[1]};
+ const doc={body:{innerText:''},querySelectorAll:s=>s==='[id^="account-card-container-"]'?[{querySelectorAll:()=>[row]}]:[]};
+ assert.equal(ctx.self.ready({bank:'BOA',tails:[],page:null},doc),false);assert.equal(ctx.self.ready({bank:'BOA',tails:[],page:PROVIDERS.BOA.page},doc),true);
+});
+
+test('BOA page data outside the vocabulary or the packaged sets is rejected; packaged stays (#1311)',async()=>{
+ const {pub,priv}=await keyPair(),boa=edit=>newer(p=>{edit(p);});
+ const cases={
+  'a type outside the vocabulary':[boa(p=>{boaPageOf(p)[3]={type:'xpathList',name:'accounts',xpaths:{group:'//div'}};}),'step_not_allowed'],
+  'a new set':[boa(p=>{boaPageOf(p).push({type:'selectorList',name:'pay',selectors:{button:'#pay'}});}),'step_not_allowed'],
+  'a new key':[boa(p=>{boaSet(p,'accounts').selectors.pay='#pay';}),'step_not_allowed'],
+  'one label for two fields':[boa(p=>{boaSet(p,'amounts').labels.available='current balance';}),'schema'],
+  'a selector with a brace':[boa(p=>{boaSet(p,'accounts').selectors.group='a{color:red}';}),'schema'],
+  'a path as a regular expression':[boa(p=>{boaSet(p,'overviewRoute').paths=['/(accounts|payments)'];}),'schema'],
+  'a new host':[boa(p=>{p.recipes.BOA.hosts.push('evil.test');}),'host_not_allowed'],
+ };
+ for(const [name,[payload,problem]] of Object.entries(cases)){
+  const storage=memory(),{r,providers}=connector({publicKey:pub,fetch:serve(await rawSign(payload,priv)),storage});
+  assert.ok(payloadProblems(payload,allowList(PACKAGED_RECIPES)).includes(problem),name);
+  assert.deepEqual(await r.refresh(),{ok:false,reason:'schema'},name);
+  assert.deepEqual(providers.BOA.page,PROVIDERS.BOA.page,name);assert.equal(storage.data[RECIPES_STORE].doc,undefined,name);
+ }
+});
+
+test('no signed recipe can send the BOA reader to a money, settings or sign-out page (#1311)',async()=>{
+ const page=edit=>{const p=clone(PROVIDERS.BOA.page);edit(p);return p;};
+ for(const path of ['/payments/pay','/transfer','/billpay','/zelle','/profile','/settings','/logoff','/sign-out'])assert.equal(boaOverviewUrl(page(p=>{p.paths.overviewRoute=[path];})),null,path);
+ assert.equal(boaOverviewUrl(page(p=>{p.paths.overviewRoute=['#/accounts'];})),null,'a hash route is not an address');
+ await withBoaOverview(async()=>{
+  assert.deepEqual(await boaCards('select','1234',[],page(p=>{p.paths.detailsLink=['/payments/pay'];})),[]);
+  assert.deepEqual(await boaCards('select','1234',[],page(p=>{p.labels.detailsTarget.value='billpay';})),[]);
+ },{target:'billpay'});
 });

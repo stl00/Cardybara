@@ -9,7 +9,7 @@ import {chatGroups} from './chatHistoryGroups.js';
 
 // The chat sidebar (#1546): the left drawer on a phone, a panel beside the chat on a wide screen. Same look as Ant Design X's
 // Conversations, but the rows are real buttons: X 2.10 renders plain `li` items a keyboard cannot reach (docs/UI.md).
-export default function ChatHistory({items,activeId,busy,onNew,onPick,onRemove,onRemoveAll,onClose}){
+export default function ChatHistory({items,activeId,busy,onNew,onPick,onRemove,onRemoveAll,onClose,full=false}){
  const more=(label,item,trigger)=><Dropdown trigger={['click']} placement="bottomRight" menu={{items:[item],onClick:({domEvent})=>{domEvent.stopPropagation();item.run();}}}><Button type="text" className={trigger} aria-label={label} icon={<EllipsisOutlined/>}/></Dropdown>;
  return <nav className="chat-side" aria-label={t('历史对话')}>
   <div className="chat-side-top">
@@ -25,5 +25,6 @@ export default function ChatHistory({items,activeId,busy,onNew,onPick,onRemove,o
     </li>)}</ul></section>)}
    {!items.length&&<Typography.Text type="secondary" className="chat-side-empty">{t('还没有对话')}</Typography.Text>}
   </div>
+  {full&&<Typography.Text type="warning" className="chat-side-full">{t('账号里的对话已存满，新对话只留在这台设备上。删除一些旧对话后会继续同步。')}</Typography.Text>}
  </nav>;
 }

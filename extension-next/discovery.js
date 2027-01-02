@@ -22,6 +22,9 @@ export function discoverVisibleCards(bank,locales,page=null){
  // Citi's details link selector, path and "Name-tail" separator are the recipe's page data (#1192); without them nothing is read.
  const citi=bank==='Citi US'?{link:page?.selectors?.accounts?.detailsLink,path:page?.paths?.accountDetails?.[0],sep:page?.labels?.cardLine?.tailSeparator}:null;
  if(citi&&!(typeof citi.link==='string'&&typeof citi.path==='string'&&typeof citi.sep==='string'))return {status:'no_data',cards:[]};
+ // BOA's card group, its headings, the details link and the "Name - tail" separator are the recipe's page data (#1311).
+ const boa=bank==='BOA'?{group:page?.selectors?.accounts?.group,heading:page?.selectors?.accounts?.groupHeading,titles:page?.labels?.cardGroup,path:page?.paths?.detailsLink?.[0],param:page?.labels?.detailsTarget?.param,value:page?.labels?.detailsTarget?.value,sep:page?.labels?.cardLine?.tailSeparator}:null;
+ if(boa&&!(boa.titles&&['group','heading','path','param','value','sep'].every(k=>typeof boa[k]==='string')))return {status:'no_data',cards:[]};
  const esc=t=>String(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),citiTail=citi?new RegExp(esc(citi.sep)+'\\s*(\\d{4,5})$'):null,citiSuffix=citi?new RegExp('\\s*'+esc(citi.sep)+'\\s*\\d{4,5}$'):null;
  const chaseGroup=!!chase&&!!document.querySelector?.(chase.cardGroup);
  const selectors=chase?(chaseGroup?chase.cardGroup+' '+chase.accountButton:chase.accountButton):amex?[amex.headings,amex.tileName,amex.rows].join(','):bank==='HSBC HK'?'#account-summary-name,.account-detail-row,[role="option"],h1,h2,h3':'h1,h2,h3,[role="row"],article,[data-account-type="credit-card"]';
@@ -41,8 +44,8 @@ export function discoverVisibleCards(bank,locales,page=null){
  const citiLinks=citi?[...document.querySelectorAll(citi.link)].filter(a=>new RegExp(esc(citi.path)+'(?:\\?|$)').test(a.href||'')):[];
  if(citiLinks.length){const cards=citiLinks.flatMap(a=>{const text=(a.innerText||a.textContent||'').trim(),tail=text.match(citiTail)?.[1];return tail&&text.length<=120&&!NEVER_A_CARD.test(text)&&!/(?:\d[ -]?){9,}/.test(text)?[{tail,name:fullCitiName(a,text.replace(citiSuffix,'')).slice(0,100)}]:[];});return {status:cards.length?'found':'no_data',cards};}
  // BOA lists cards as links under the group headed "Credit cards", separate from deposit accounts.
- const boaGroup=bank==='BOA'?[...document.querySelectorAll('[id^="account-card-container-"]')].find(g=>/^credit cards?$/i.test((g.querySelector?.('h3')?.innerText||'').trim())):null;
- if(boaGroup){const cards=[...boaGroup.querySelectorAll('a')].filter(a=>visible(a)&&/\/myaccounts\/brain\/redirect\.go\?(?:.*&)?target=acctDetails(?:&|$)/.test(a.href||'')).flatMap(a=>{const text=(a.innerText||'').trim(),tail=text.match(/\s-\s(\d{4,5})$/)?.[1];return tail&&text.length<=120&&!/(?:\d[ -]?){9,}/.test(text)?[{tail,name:text.replace(/\s-\s\d{4,5}$/,'').slice(0,100)}]:[];});return {status:cards.length?'found':'no_data',cards};}
+ const boaGroup=boa?[...document.querySelectorAll(boa.group)].find(g=>Object.values(boa.titles).some(t=>t.toLowerCase()===(g.querySelector?.(boa.heading)?.innerText||'').trim().toLowerCase())):null;
+ if(boaGroup){const boaTail=new RegExp('\\s'+esc(boa.sep)+'\\s(\\d{4,5})$'),boaLink=new RegExp(esc(boa.path)+'\\?(?:.*&)?'+esc(boa.param)+'='+esc(boa.value)+'(?:&|$)'),cards=[...boaGroup.querySelectorAll('a')].filter(a=>visible(a)&&boaLink.test(a.href||'')).flatMap(a=>{const text=(a.innerText||'').trim(),tail=text.match(boaTail)?.[1];return tail&&text.length<=120&&!/(?:\d[ -]?){9,}/.test(text)?[{tail,name:text.replace(boaTail,'').slice(0,100)}]:[];});return {status:cards.length?'found':'no_data',cards};}
  // HSBC lists every account as a row and prints a card's full number, so the number's shape separates cards from deposit accounts. Only its last four digits leave this function.
  if(bank==='HSBC HK'){
   const FULL=/(?<!\d)\d{4}[- ]\d{4}[- ]\d{4}[- ](\d{4})(?!\d)/,rows=[...document.querySelectorAll('[id^="account-container-"],button[id^="dropdown-item-"]')].filter(visible);let left=0;

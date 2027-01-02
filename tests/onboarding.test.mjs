@@ -102,7 +102,7 @@ test('bank guide resumes a new wallet after login without already knowing its ca
  for(const [path,text,tails,ready] of [['/hk/nfs/ibank/landing.htm','Welcome',[],true],['/hk/nfs/ibank/landing.htm','Welcome',['4321'],true],['/hk/nfs/login.htm','Sign in',['4321'],false],['/hk/nfs/ibank/landing.htm','Enter your one-time password',['4321'],false],['/hk/nfs/ibank/landing.htm','About SMS alerts in the menu',['4321'],true]]){c.location={pathname:path};const box=/Enter your/.test(text);assert.equal(c.cardyGuidePageReady({bank:'SC HK',tails},{body:{innerText:text},querySelectorAll:s=>box&&s.includes('type=text')?[el('')]:[]}),ready,path+text);}
  c.location=previousLocation;
  // The guide recognises the masked forms discovery accepts, on any bank.
- for(const [text,ready] of [['Visa ending in 1234',true],['信用卡 尾號 1234',true],['Visa 1234',false],['Pending 1234',false],['Spending 2030',false]])assert.equal(c.cardyGuidePageReady({bank:'BOA',tails:[]},{body:{innerText:text},querySelectorAll:s=>s==='input[type=password]'?[]:[el(text)]}),ready,text);
+ for(const [text,ready] of [['Visa ending in 1234',true],['信用卡 尾號 1234',true],['Visa 1234',false],['Pending 1234',false],['Spending 2030',false]])assert.equal(c.cardyGuidePageReady({bank:'BOA',page:PROVIDERS.BOA.page,tails:[]},{body:{innerText:text},querySelectorAll:s=>s==='input[type=password]'?[]:[{...el(text),querySelectorAll:()=>[]}]}),ready,text);
  assert.equal(c.cardyGuidePageReady({bank:'Chase',page:PROVIDERS.Chase.page,tails:['2345']},doc),true);
  doc.querySelectorAll=()=>[];assert.equal(c.cardyGuidePageReady({bank:'Chase',page:PROVIDERS.Chase.page,tails:[]},doc),false);
 });
@@ -220,7 +220,7 @@ test('the first-launch guide does not claim the wallet is never synced',()=>{
  const src=readFileSync(new URL('../src/WebFirstLaunchGuide.jsx',import.meta.url),'utf8');assert.doesNotMatch(src,bad);
  const dict=JSON.parse(readFileSync(new URL('../src/i18n/onboarding.json',import.meta.url),'utf8'));
  for(const [lang,map] of Object.entries(dict))for(const [k,v] of Object.entries(map))assert.doesNotMatch(k+' '+v,bad,`${lang}: ${k}`);
- for(const lang of ['en-US','zh-TW'])assert.ok(dict[lang]['钱包数据默认只保存在你输入它的那个浏览器里，不上传。只有你登录账号并开启同步后，才会存一份到服务器；银行密码、Cookie 和验证码永远不会上传。'],`${lang} has the corrected paragraph`);
+ for(const lang of ['en-US','zh-TW'])assert.ok(dict[lang]['钱包数据默认只保存在你输入它的那个浏览器里，不上传。只有你登录账号并开启同步后，钱包和助手对话才会存一份到服务器；银行密码、Cookie 和验证码永远不会上传。'],`${lang} has the corrected paragraph`);
 });
 
 // A wallet card with four digits against a bank page that shows five (#1619). All values are synthetic.
