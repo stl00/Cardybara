@@ -384,6 +384,8 @@ export function facetFields(rule){
   ...(facets.scope?.channels?.length?{channels:[...facets.scope.channels]}:{}),
   ...(t.coupon?.minimumNights?{minimumNights:t.coupon.minimumNights}:{}),
   ...(uses?{uses}:{}),
+  ...(facets.requiresChoice&&facets.requiresChoice.what?{requiresChoice:{...facets.requiresChoice}}:{}),
+  ...(facets.valueBasis?{valueBasis:facets.valueBasis}:{}),
   scenario:rule.scenarioIds?.[0]||null
  };
 }
