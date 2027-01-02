@@ -64,7 +64,7 @@ export const maskEmail=email=>{const [user,domain]=String(email||'').split('@');
 // flows and error texts, with the passkey first; signed in it shows only the status and a link to the account page (#679).
 // `variant="row"` is the one summary row on Settings; it opens the account page, where the full card is.
 // One state-dependent sentence under the sync switch (#600): when sync is off, the sentence that says it syncs must not show.
-export const syncCopy=on=>on?t('你的钱包和助手对话会在你登录的设备间同步。银行密码永远不会上传。'):t('同步已关闭，这台设备的钱包没有上传。再次登录会重新开启；也可以随时在这里打开。');
+export const syncCopy=on=>on?t('你的钱包和助手对话会在你登录的设备间同步。银行密码永远不会上传。'):t('同步已关闭，这台设备的钱包和助手对话没有上传。再次登录会重新开启；也可以随时在这里打开。');
 export default function AccountSettings({gateway,variant='card',onSettings}){
  const sheet=variant==='sheet',row=variant==='row';
  useI18n();const {message:toast}=App.useApp();

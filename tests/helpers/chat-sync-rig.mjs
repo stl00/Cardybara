@@ -3,6 +3,7 @@ import {localGateway, memoryMail} from '../../gateway/src/local.mjs';
 import {ROUTES} from '../../gateway/src/gateway.js';
 import {createChatStore} from '../../src/chatStore.js';
 import {createChatSync, memoryState} from '../../src/chatSync.js';
+import {hashAccount} from '../../src/walletSync.js';
 import {sqliteD1} from './sqlite-d1.mjs';
 
 export const ORIGIN = 'https://app.cardybara.test', GATEWAY = 'https://gateway.test', PASSWORD = 'synthetic-pass-0001';
@@ -20,14 +21,15 @@ export async function rig({start = Date.parse('2026-12-30T12:00:00Z')} = {}) {
     const code = /\b(\d{6})\b/.exec(mail.sent.findLast(m => m.to === email).text)[1];
     return {email, ...(await t.call('POST', ROUTES.verify, {email, code})).body};
   };
+  t.signInAgain = async email => ({email, ...(await t.call('POST', ROUTES.session, {email, password: PASSWORD})).body});
   t.device = session => {
     const rows = new Map(), backend = {getAll: async () => [...rows.values()].map(r => structuredClone(r)), put: async r => { rows.set(r.id, structuredClone(r)); }, remove: async id => { rows.delete(id); }, clear: async () => { rows.clear(); }};
     const kept = new Map([['cardybara-account-session-v1', JSON.stringify(session)], ['cardybara-sync-v1', '{"on":true}']]), storage = {getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k)};
-    const store = createChatStore({backend, now: () => t.clock}), state = memoryState(), events = [];
-    const sync = createChatSync({gateway: GATEWAY, storage, store, state, now: () => t.clock,
-      fetchFn: async (url, init) => { if (t.offline) throw TypeError('offline'); device.onRequest?.(); requests.push({url, ...init}); return gateway.handle(new Request(url, {method: init.method, body: init.body, headers: {Origin: ORIGIN, ...init.headers}})); }});
+    const store = createChatStore({backend, now: () => t.clock, account: () => hashAccount(JSON.parse(storage.getItem('cardybara-account-session-v1'))?.email)}), state = memoryState(), events = [];
+    const sync = createChatSync({gateway: GATEWAY, storage, store, state, now: () => t.clock, isOn: async () => device.on, timeoutMs: 200,
+      fetchFn: async (url, init) => { if (t.offline) throw TypeError('offline'); await device.onRequest?.(init); requests.push({url, ...init}); return gateway.handle(new Request(url, {method: init.method, body: init.body, headers: {Origin: ORIGIN, ...init.headers}})); }});
     sync.subscribe(e => events.push(e));
-    const device = {store, sync, state, storage, events, rows, onRequest: null,
+    const device = {store, sync, state, storage, events, rows, on: true, onRequest: null,
       signIn: s => s ? storage.setItem('cardybara-account-session-v1', JSON.stringify(s)) : storage.removeItem('cardybara-account-session-v1'),
       setSync: on => storage.setItem('cardybara-sync-v1', JSON.stringify({on}))};
     return device;

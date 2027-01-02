@@ -1,12 +1,15 @@
 import {useEffect,useRef,useState} from 'react';
 import platform from './platform';
-import {GATEWAY_ORIGIN,gatewayConfigured} from '../extension-next/model-client.js';
+import {GATEWAY_ORIGIN,gatewayConfigured,isModelReady} from '../extension-next/model-client.js';
 import {ACCOUNT_CHANGE_EVENT,SYNC_CHANGE_EVENT} from './accountClient.js';
 import {createChatSync} from './chatSync.js';
+import {chatStore} from './chatStore.js';
 
 // The chat sync of this page (#1227). Web wallet only; the extension gets no interface of its own (#1112).
 let shared=null;
-export const chatSync=()=>platform.kind==='web'&&gatewayConfigured?shared||=createChatSync({gateway:GATEWAY_ORIGIN}):null;
+export const chatSync=()=>platform.kind==='web'&&gatewayConfigured?shared||=createChatSync({gateway:GATEWAY_ORIGIN,isOn:isModelReady}):null;
+/** Clears the chats on this device after the assistant was turned off. */
+export const clearChats=()=>chatSync()?chatSync().assistantOff():chatStore().clear();
 const OFF={on:false,error:null};
 /**
  * {on, error}, kept up to date. While the assistant is on (`enabled`) it syncs when the chat opens, comes back to the front or

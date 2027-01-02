@@ -220,7 +220,7 @@ test('the first-launch guide does not claim the wallet is never synced',()=>{
  const src=readFileSync(new URL('../src/WebFirstLaunchGuide.jsx',import.meta.url),'utf8');assert.doesNotMatch(src,bad);
  const dict=JSON.parse(readFileSync(new URL('../src/i18n/onboarding.json',import.meta.url),'utf8'));
  for(const [lang,map] of Object.entries(dict))for(const [k,v] of Object.entries(map))assert.doesNotMatch(k+' '+v,bad,`${lang}: ${k}`);
- for(const lang of ['en-US','zh-TW'])assert.ok(dict[lang]['钱包数据默认只保存在你输入它的那个浏览器里，不上传。只有你登录账号并开启同步后，才会存一份到服务器；银行密码、Cookie 和验证码永远不会上传。'],`${lang} has the corrected paragraph`);
+ for(const lang of ['en-US','zh-TW'])assert.ok(dict[lang]['钱包数据默认只保存在你输入它的那个浏览器里，不上传。只有你登录账号并开启同步后，钱包和助手对话才会存一份到服务器；银行密码、Cookie 和验证码永远不会上传。'],`${lang} has the corrected paragraph`);
 });
 
 // A wallet card with four digits against a bank page that shows five (#1619). All values are synthetic.

@@ -78,13 +78,12 @@ export async function putTurns({env,body:b,token,now,audit}){
  return {status:200,body:{stored,deleted:[...deleted]}};
 }
 
-/** POST /v2/account/chats/delete {conversationIds} or {all:true}: the content goes at once, a tombstone stays for the other devices. */
+/** POST /v2/account/chats/delete {conversationIds}: the content goes at once, a tombstone stays for the other devices. */
 export async function deleteConversations({env,body:b,token,now,audit}){
  const at=sec(now),{userId}=await session(env,token,at,audit);
- const all=exact(b,['all'])&&b.all===true;
- if(!all&&!(exact(b,['conversationIds'])&&Array.isArray(b.conversationIds)&&b.conversationIds.length&&b.conversationIds.length<=MAX_CONVERSATIONS&&b.conversationIds.every(isConversation)))fail('bad_request');
+ if(!exact(b,['conversationIds'])||!Array.isArray(b.conversationIds)||!b.conversationIds.length||b.conversationIds.length>MAX_CONVERSATIONS||!b.conversationIds.every(isConversation))fail('bad_request');
  const live=(await rows(env,'SELECT DISTINCT conversation_id FROM chat_items WHERE user_id = ? AND deleted = 0',userId)).map(r=>r.conversation_id);
- const ids=live.filter(id=>all||b.conversationIds.includes(id));
+ const ids=live.filter(id=>b.conversationIds.includes(id));
  if(ids.length)await env.DB.batch(bury(env,userId,ids,at));
  return {status:200,body:{deleted:ids.length}};
 }
@@ -98,7 +97,7 @@ export async function deleteUserChats(env,userId){
 export async function exportChats(env,userId){
  try{
   const out=new Map();
-  for(const r of await rows(env,'SELECT conversation_id, data, updated_at FROM chat_items WHERE user_id = ? AND deleted = 0 ORDER BY seq',userId)){
+  for(const r of (await rows(env,'SELECT seq, conversation_id, data, updated_at FROM chat_items WHERE user_id = ? AND deleted = 0',userId)).sort((x,y)=>x.seq-y.seq)){
    if(!out.has(r.conversation_id))out.set(r.conversation_id,{id:r.conversation_id,turns:[]});
    out.get(r.conversation_id).turns.push({updatedAt:r.updated_at,...JSON.parse(r.data)});
   }

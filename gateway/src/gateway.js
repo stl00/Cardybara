@@ -496,6 +496,8 @@ const deleteAccountWithPlaid=async args=>{
   await chats.deleteUserChats(args.env,userId);
   user=userId;
  }});
+ // Again now that no session is left: a turn that arrived while the account was being deleted goes too.
+ try{await chats.deleteUserChats(args.env,user);}catch{args.ctx.record.chats='kept_until_purge';}
  // The assistant use counters go last, when no session is left to add to them. The account is already gone, so a ledger
  // that cannot be reached does not fail the deletion: the counters then go when the month ends, like everyone's.
  try{

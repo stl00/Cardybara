@@ -73,35 +73,81 @@ test('context made with other cards is not handed to the model after a merge',as
 test('deleting a conversation, also offline, deletes it everywhere; a late turn does not bring it back',async()=>{
  const {t,a,b:another}=await pair();
  await ask(a,CHAT,'one','1');await ask(a,OTHER,'two','2');ok(await a.sync.sync());const b=await another();
- t.offline=true;await a.store.remove(CHAT);await a.sync.removed(CHAT);await ask(b,CHAT,'late','x');t.offline=false;
+ t.offline=true;await a.sync.remove(CHAT);await ask(b,CHAT,'late','x');t.offline=false;
  ok(await a.sync.sync());ok(await b.sync.sync());
  assert.equal(await words(b,CHAT),undefined);assert.ok(b.events.some(e=>e.removed.includes(CHAT)));
  assert.deepEqual(await words(b,OTHER),['two','2']);
  ok(await a.sync.sync());assert.equal(await words(a,CHAT),undefined);
- await b.store.clear();await b.sync.removed();ok(await a.sync.sync());
+ await b.sync.remove();ok(await b.sync.sync());ok(await a.sync.sync());
  assert.deepEqual(await a.store.list(),[]);assert.equal(t.db.rows('chat_items','deleted = 0').length,0);
 });
 
-test('deleting while signed out is for this device only: the whole chat is back after signing in',async()=>{
+test('deleting while signed out is for this device only; the whole chat is back when it goes on elsewhere',async()=>{
  const {t,session,a,b:another}=await pair();
  await ask(a,CHAT,'one','1');ok(await a.sync.sync());const b=await another();
- a.signIn(null);await a.store.remove(CHAT);await a.sync.removed(CHAT);
- await ask(b,CHAT,'two','2');ok(await b.sync.sync());
- a.signIn(session);ok(await a.sync.sync());
- assert.deepEqual(await words(a,CHAT),['one','1','two','2']);assert.equal(t.db.rows('chat_items','deleted = 1').length,0);
+ a.signIn(null);await a.sync.remove(CHAT);a.signIn(session);ok(await a.sync.sync());
+ assert.equal(await words(a,CHAT),undefined);assert.equal(t.db.rows('chat_items','deleted = 1').length,0);
+ await ask(b,CHAT,'two','2');ok(await b.sync.sync());ok(await a.sync.sync());
+ assert.deepEqual(await words(a,CHAT),['one','1','two','2']);
 });
 
-test('another account on the same device never gets the first account\'s chats; the first one continues where it was',async()=>{
+test('deleting everything offline leaves what another device starts later',async()=>{
+ const {t,a,b:another}=await pair();
+ await ask(a,CHAT,'one','1');ok(await a.sync.sync());const b=await another();
+ t.offline=true;await a.sync.remove();await a.sync.sync();t.offline=false;
+ await ask(b,OTHER,'later','2');ok(await b.sync.sync());ok(await a.sync.sync());ok(await b.sync.sync());
+ for(const d of [a,b]){assert.equal(await words(d,CHAT),undefined);assert.deepEqual(await words(d,OTHER),['later','2']);}
+});
+
+test('a deletion is kept when the connection hangs, and when another account signs in before it was sent',async()=>{
  const {t,session,a}=await pair(),other=await t.signUp('other.chat@example.test');
- await ask(a,CHAT,'one','1');ok(await a.sync.sync());await ask(a,CHAT,'not sent yet','2');
+ await ask(a,CHAT,'one','1');ok(await a.sync.sync());
+ const alive=setTimeout(()=>{},20000); // the request's own timer does not keep Node running
+ a.onRequest=init=>new Promise((_,no)=>init.signal.addEventListener('abort',()=>no(Error('aborted'))));
+ const hung=a.sync.sync();await a.sync.remove(CHAT);
+ assert.ok((await a.state.keys()).some(k=>k.startsWith('delete:')),'written down while the request hangs');
+ assert.equal((await hung).code,'offline','a request that never answers ends');
+ clearTimeout(alive);a.onRequest=null;a.signIn(other);ok(await a.sync.sync());assert.equal(t.db.rows('chat_items','deleted = 0').length,1);
+ a.signIn(session);ok(await a.sync.sync());assert.equal(t.db.rows('chat_items','deleted = 0').length,0);
+});
+
+const usersOf=(t,word)=>new Set(t.db.rows('chat_items').filter(r=>r.data.includes(word)).map(r=>r.user_id));
+test('two people on one device: neither sees, continues or uploads the other\'s chats, with sync on or off',async()=>{
+ const {t,session,a}=await pair(),other=await t.signUp('other.chat@example.test');
+ await ask(a,CHAT,'of the first','1');ok(await a.sync.sync());await ask(a,CHAT,'not sent yet','2');
+ a.signIn(other);
+ assert.deepEqual(await a.store.list(),[]);assert.equal(await a.store.latest(),null);
+ await assert.rejects(ask(a,CHAT,'private','x'),/other_account/);
+ a.setSync(false);await ask(a,OTHER,'of the second','3');
+ a.signIn(session);a.setSync(true);ok(await a.sync.sync());
+ assert.equal(usersOf(t,'of the second').size,0,'made with sync off: still not the first account\'s');
+ assert.equal(usersOf(t,'not sent yet').size,1);assert.deepEqual((await a.store.list()).map(r=>r.id),[CHAT]);
  a.signIn(other);ok(await a.sync.sync());
- assert.equal(new Set(t.db.rows('chat_items').map(r=>r.user_id)).size,1);
- await ask(a,OTHER,'of the other account','3');ok(await a.sync.sync());
- const c=t.device(other);ok(await c.sync.sync());
- assert.equal(await words(c,CHAT),undefined);assert.deepEqual(await words(c,OTHER),['of the other account','3']);
- a.signIn(session);ok(await a.sync.sync());
- const d=t.device(session);ok(await d.sync.sync());
- assert.deepEqual(await words(d,CHAT),['one','1','not sent yet','2']);assert.equal(await words(d,OTHER),undefined);
+ assert.deepEqual(await words(a,OTHER),['of the second','3']);
+ const first=[...usersOf(t,'of the first')],second=[...usersOf(t,'of the second')];
+ assert.equal(first.length,1);assert.equal(second.length,1);assert.notEqual(first[0],second[0]);
+});
+
+test('a chat made signed out goes to the account that then syncs, and to no other',async()=>{
+ const {t,session,a}=await pair(),other=await t.signUp('other.chat@example.test');
+ a.signIn(null);await ask(a,CHAT,'guest','1');a.signIn(other);ok(await a.sync.sync());
+ a.signIn(session);ok(await a.sync.sync());assert.equal(usersOf(t,'guest').size,1);assert.deepEqual(await a.store.list(),[]);
+});
+
+test('a long chat whose first turns are over 90 days old arrives whole on a new device',async()=>{
+ const {t,a,b:another}=await pair();
+ for(let i=0;i<45;i++)await ask(a,CHAT,'old '+i,'x');ok(await a.sync.sync());
+ for(const step of [80,80]){t.clock+=step*86400000;a.signIn(await t.signInAgain(EMAIL));await ask(a,CHAT,'later '+step,'y');ok(await a.sync.sync());}
+ const d=t.device(await t.signInAgain(EMAIL));ok(await d.sync.sync());
+ assert.equal((await words(d,CHAT)).length,94);void another;
+});
+
+test('at 50 conversations a new chat does not download the history again',async()=>{
+ const {t,a}=await pair(),chat=n=>'33333333-aaaa-4bbb-8ccc-'+String(n).padStart(12,'0');
+ for(let i=0;i<51;i++){t.clock+=1000;await ask(a,chat(i),'q'+i,'a');if(i>48)ok(await a.sync.sync());}
+ ok(await a.sync.sync());
+ for(let i=51;i<54;i++){t.clock+=1000;const gets=()=>t.requests.filter(r=>r.method==='GET').length,n=gets();await ask(a,chat(i),'q'+i,'a');ok(await a.sync.sync());assert.equal(gets()-n,1);}
+ assert.equal((await a.store.list()).length,50);
 });
 
 test('signing in as someone else in the middle of a round sends nothing more',async()=>{
@@ -111,9 +157,15 @@ test('signing in as someone else in the middle of a round sends nothing more',as
 });
 
 test('turning the assistant off clears this device; the chats come back with it',async()=>{
- const {a}=await pair();await ask(a,CHAT,'one','1');ok(await a.sync.sync());
- await a.sync.assistantOff();assert.deepEqual(await a.store.list(),[]);
- ok(await a.sync.sync());assert.deepEqual(await words(a,CHAT),['one','1']);
+ const {a,b:another}=await pair();await ask(a,CHAT,'one','1');ok(await a.sync.sync());
+ const b=await another();let release;
+ b.onRequest=()=>new Promise(r=>{release=r;});
+ const going=b.sync.sync();void b.sync.sync();while(!release)await new Promise(r=>setTimeout(r,1));
+ b.on=false;const off=b.sync.assistantOff();release();await Promise.all([off,going]);
+ assert.deepEqual(await b.store.list(),[],'neither the running round nor the one waiting behind it brings them back');
+ b.onRequest=null;b.on=true;ok(await b.sync.sync());assert.deepEqual(await words(b,CHAT),['one','1']);
+ a.on=false;await a.sync.assistantOff();assert.equal((await a.sync.sync()).code,'off');assert.deepEqual(await a.store.list(),[]);
+ a.on=true;ok(await a.sync.sync());assert.deepEqual(await words(a,CHAT),['one','1']);
 });
 
 test('an account deleted and made again with the same email starts from what the device has',async()=>{
@@ -127,9 +179,9 @@ test('a turn written by a later version stops the pull without losing it; one th
  const {t,session,b:another}=await pair(),b=await another();
  const put=async(n,data)=>assert.equal((await t.call('PUT',ROUTES.chats,{items:[{conversationId:CHAT,turnId:await turnId(CHAT,'q','a',n),data:JSON.stringify(data),at:1}]},session.token)).status,200);
  await put(0,{v:1,nonsense:true});ok(await b.sync.sync());assert.deepEqual(await b.store.list(),[]);
- const cursor=(await b.state.get('state')).cursor;
+ const cursor=(await b.state.get((await b.state.keys()).find(k=>k.startsWith('state:')))).cursor;
  await put(1,{v:2});assert.equal((await b.sync.sync()).code,'newer');
- assert.equal((await b.state.get('state')).cursor,cursor);
+ assert.equal((await b.state.get((await b.state.keys()).find(k=>k.startsWith('state:')))).cursor,cursor);
 });
 
 test('long Chinese turns are sent in requests the gateway accepts',async()=>{

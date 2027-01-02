@@ -32,7 +32,6 @@ test('every route needs a session, and one account never sees or touches another
  assert.equal((await a.put(item())).status,200);
  assert.deepEqual((await b.list()).body.items,[]);
  assert.equal((await b.call('POST',ROUTES.chatDelete,{conversationIds:[CHAT]})).body.deleted,0);
- assert.equal((await b.call('POST',ROUTES.chatDelete,{all:true})).body.deleted,0);
  assert.equal((await a.list()).body.items.length,1);assert.notEqual((await a.list()).body.copy,(await b.list()).body.copy);
 });
 
@@ -58,7 +57,7 @@ test('a deleted conversation leaves only a tombstone, and takes no more turns',a
  const rows=t.db.rows('chat_items',`conversation_id = '${CHAT}'`);assert.equal(rows.length,1);assert.equal(rows[0].data,'');assert.equal(rows[0].deleted,1);
  assert.deepEqual((await a.list(3)).body.items,[{seq:4,conversationId:CHAT,deleted:true}]);
  assert.deepEqual((await a.put(item())).body,{stored:[],deleted:[CHAT]});
- await a.put(item(chat(3)));assert.equal((await a.call('POST',ROUTES.chatDelete,{all:true})).body.deleted,2);
+ await a.put(item(chat(3)));assert.equal((await a.call('POST',ROUTES.chatDelete,{conversationIds:[chat(2),chat(3)]})).body.deleted,2);
  assert.equal(t.db.rows('chat_items','deleted = 0').length,0);
  const seqs=t.db.rows('chat_items').map(r=>r.seq);assert.equal(new Set(seqs).size,seqs.length,'each tombstone has its own number');
 });
@@ -81,6 +80,13 @@ test('deleting the account empties its chat rows and nobody else\'s',async()=>{
  assert.equal((await a.call('DELETE',ROUTES.account,{password:PASSWORD})).status,200);
  for(const table of CHAT_TABLES)assert.equal(new Set(t.db.rows(table).map(r=>r.user_id)).size,1,table);
  assert.equal((await b.list()).body.items.length,2);
+});
+
+test('a turn that arrives while the account is being deleted leaves nothing behind',async()=>{
+ const t=await rig(),a=await account(t),batch=t.db.batch.bind(t.db);let sent=false;
+ t.db.batch=async list=>{const r=await batch(list);if(!sent){sent=true;assert.equal((await a.put(item())).status,200);}return r;};
+ assert.equal((await a.call('DELETE',ROUTES.account,{password:PASSWORD})).status,200);assert.ok(sent);
+ for(const table of CHAT_TABLES)assert.equal(t.db.rows(table).length,0,table);
 });
 
 test('purge drops conversations idle for 90 days whole, and old tombstones; an active one keeps its old turns',async()=>{

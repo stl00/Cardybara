@@ -5,20 +5,21 @@
 //
 // Two devices that both added to a conversation keep both turns, in the order the server numbered them. A turn is known by a
 // hash of its text, so nothing has to be added to the stored records and a retry stores nothing twice. State is device-only,
-// in its own IndexedDB database: whose chats these are, the last number pulled, which turns the server has, and deletions
-// still to send. It outlives a sign-out, so chats synced with one account are never sent to the next one.
+// in its own IndexedDB database, and kept per account: the last number pulled, which turns the server has, which conversations
+// are no longer kept here, and deletions still to send. Only an account's own conversations are sent to it.
 import {chatStore,keepable,MAX_TURNS_SAVED,cleanTurns} from './chatStore.js';
 import {trimHistory} from './cloudProtocol.js';
 import {ACCOUNT_SESSION_KEY,hashAccount,readSyncState} from './walletSync.js';
 
 export const DB='cardybara-chat-sync';
-const STORE='state',KEY='state',DELETES='deletes';
+const STORE='state',stateKey=account=>'state:'+account,deleteKey=(account,id)=>'delete:'+account+':'+id;
+const TIMEOUT_MS=30000;
 // Within the gateway's caps (gateway/src/chats.js): items per request, its 256 KB body limit and 128 KB a turn, in bytes.
 const PUT_ITEMS=40,PUT_BYTES=250000,ITEM_BYTES=128*1024,BODY_ITEM_BYTES=240000;
 const bytes=s=>new TextEncoder().encode(s).length;
 const PAYLOAD=1;
 
-/** The IndexedDB backend: get / put / clear. Tests pass an in-memory one. */
+/** The IndexedDB backend: get / put / remove / keys. Tests pass an in-memory one. */
 export function idbState(){
  const run=(mode,action)=>new Promise((resolve,reject)=>{
   if(typeof indexedDB==='undefined'){reject(Error('storage_unavailable'));return;}
@@ -29,9 +30,9 @@ export function idbState(){
    tx.oncomplete=()=>{db.close();resolve(q?.result)};tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||Error('storage_failed'))};
    q=action(tx.objectStore(STORE));};
  });
- return {get:key=>run('readonly',s=>s.get(key)),put:(key,value)=>run('readwrite',s=>s.put(value,key)),clear:()=>run('readwrite',s=>s.clear())};
+ return {get:key=>run('readonly',s=>s.get(key)),put:(key,value)=>run('readwrite',s=>s.put(value,key)),remove:key=>run('readwrite',s=>s.delete(key)),keys:()=>run('readonly',s=>s.getAllKeys())};
 }
-export const memoryState=()=>{const m=new Map();return {get:async k=>m.get(k),put:async(k,v)=>{m.set(k,v)},clear:async()=>{m.clear()}};};
+export const memoryState=()=>{const m=new Map();return {get:async k=>m.get(k),put:async(k,v)=>{m.set(k,v)},remove:async k=>{m.delete(k)},keys:async()=>[...m.keys()]};};
 
 /** A stored record as finished exchanges: question, answer, and the model messages of that exchange when they are still in `history`. */
 export function exchangesOf(record){
@@ -90,77 +91,93 @@ function readPayload(id,data){
 }
 
 /**
- * The sync of one page. Calls never throw. `onChange` listeners get {changed, removed} (conversation ids) after another
- * device's changes were merged in, both empty when a round only changed the status.
+ * The sync of one page. Calls never throw. `isOn` says whether the assistant is on. `onChange` listeners get
+ * {changed, removed} (conversation ids) after another device's changes were merged in, both empty when a round only changed
+ * the status.
  */
-export function createChatSync({gateway,storage=globalThis.localStorage,store=chatStore(),state=idbState(),fetchFn=(...a)=>globalThis.fetch(...a),now=()=>Date.now()}){
+export function createChatSync({gateway,storage=globalThis.localStorage,store=chatStore(),state=idbState(),fetchFn=(...a)=>globalThis.fetch(...a),now=()=>Date.now(),isOn=async()=>true,timeoutMs=TIMEOUT_MS}){
  const listeners=new Set(),tell=detail=>{for(const f of listeners)f(detail);};
- let last=Promise.resolve(),running=null,again=false,error=null;
+ let last=Promise.resolve(),running=null,again=false,error=null,stop=new AbortController();
  // The state has one writer at a time; across tabs the browser's own lock says so.
  const alone=fn=>{const locked=()=>globalThis.navigator?.locks&&typeof indexedDB!=='undefined'?navigator.locks.request(DB,fn):fn();const p=last.then(locked);last=p.catch(()=>{});return p;};
  /** The signed-in session while the account's sync switch is on, else null. */
  const session=()=>{try{const v=JSON.parse(storage.getItem(ACCOUNT_SESSION_KEY));return typeof v?.token==='string'&&v.token&&readSyncState(storage).on?v:null;}catch{return null}};
+ const accountNow=async()=>{const s=session();return s?hashAccount(s.email):null;};
  const fail=code=>Object.assign(Error(code),{code});
- const save=st=>state.put(KEY,st);
- const queued=async()=>(await state.get(DELETES))||{all:false,ids:[]};
- /** This account's state, made on first use, or null while signed out or with sync off (nothing is forgotten then). */
- async function current(){
-  const s=session(),account=s&&await hashAccount(s.email);if(!account)return null;
-  const st=await state.get(KEY);
-  if(st?.account===account)return {...st,token:s.token};
-  // Another account was here: every chat already on the device counts as that account's and is not sent to this one.
-  const owners={...st?.owners};
-  if(st){for(const r of await store.records())owners[r.id]??=st.account;await state.put(DELETES,{all:false,ids:[]});}
-  const fresh={account,copy:null,cursor:0,known:{},owners};
-  await save(fresh);return {...fresh,token:s.token};
- }
- // The token of this round's own account, so a round cut by another sign-in cannot write to that account.
- const keep=({token:_t,...st})=>save(st);
- async function call(st,method,path,body){
+ const fresh=()=>({copy:null,cursor:0,known:{},away:{}});
+ const keep=({token:_t,account,stop:_s,...st})=>state.put(stateKey(account),st);
+ const deletions=async account=>{const prefix=deleteKey(account,'');return (await state.keys()).filter(k=>k.startsWith(prefix)).map(k=>k.slice(prefix.length));};
+ /** Ends the round when its account is no longer signed in here or the assistant was turned off, in this tab or another. */
+ async function check(st){
+  if(st.stop.aborted||!await isOn())throw fail('off');
   if(session()?.token!==st.token)throw fail('unauthorized');
-  let r;
-  try{r=await fetchFn(gateway+'/v2/account/chats'+path,{method,headers:{Authorization:'Bearer '+st.token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});}
-  catch{throw fail('offline');}
-  let data=null;try{data=await r.json();}catch{/* an empty body */}
-  if(r.ok)return data||{};
+ }
+ async function call(st,method,path,body){
+  await check(st);
+  let r,data=null;
+  try{
+   r=await fetchFn(gateway+'/v2/account/chats'+path,{method,headers:{Authorization:'Bearer '+st.token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.any([st.stop,AbortSignal.timeout(timeoutMs)])});
+   try{data=await r.json();}catch(e){if(r.ok)throw e;}
+  }catch{throw fail(st.stop.aborted?'off':'offline');}
+  if(r.ok)return data;
   const code=data?.error?.code;
   throw fail(['unauthorized','chat_full'].includes(code)?code:r.status===429?'busy':r.status===404||r.status===503?'unavailable':'error');
  }
 
  async function sendDeletes(st){
-  const d=await queued();
-  if(d.all)await call(st,'POST','/delete',{all:true});
-  else for(let i=0;i<d.ids.length;i+=50)await call(st,'POST','/delete',{conversationIds:d.ids.slice(i,i+50)});
-  if(d.all||d.ids.length)await state.put(DELETES,{all:false,ids:[]});
+  const ids=await deletions(st.account);
+  for(let i=0;i<ids.length;i+=50){
+   const some=ids.slice(i,i+50);
+   for(const id of some)await store.remove(id);
+   await call(st,'POST','/delete',{conversationIds:some});
+   for(const id of some){delete st.known[id];delete st.away[id];}
+   await keep(st);
+   for(const id of some)await state.remove(deleteKey(st.account,id));
+  }
  }
+ /** Everything above the cursor, read to the end before any of it is merged, so the store never sees half a conversation. */
  async function pull(st,out){
-  for(let more=true;more;){
-   const page=await call(st,'GET',`?since=${st.cursor}`),byChat=new Map();
+  let cursor=st.cursor,newer=false;const byChat=new Map(),gone=new Set();
+  for(let more=true;more&&!newer;){
+   const page=await call(st,'GET',`?since=${cursor}`);
    // Not the copy this device knew (the account was deleted and made again): what it remembers about it is void.
-   if(page.copy!==st.copy){const first=st.copy===null&&st.cursor===0;st.copy=page.copy;st.cursor=0;st.known={};await keep(st);if(!first)continue;}
+   if(page.copy!==st.copy){const known=cursor>0;Object.assign(st,fresh(),{copy:page.copy});cursor=0;byChat.clear();gone.clear();if(known)continue;}
    for(const item of page.items){
     const id=item.conversationId;
-    if(item.deleted){byChat.delete(id);delete st.known[id];if(await store.load(id)){await store.remove(id);out.removed.add(id);}out.changed.delete(id);continue;}
+    if(item.deleted){byChat.delete(id);gone.add(id);cursor=item.seq;continue;}
     const e=readPayload(item.turnId,item.data);
-    // A later version wrote it: stop here without moving on, and take it after the reload.
-    if(e==='newer')throw fail('newer');
-    if(!e)continue;
-    (st.known[id]??={})[e.id]=item.seq;
-    if(!byChat.has(id))byChat.set(id,[]);byChat.get(id).push(e);
+    // A later version wrote it: stop before it, and take it after the reload.
+    if(e==='newer'){newer=true;break;}
+    cursor=item.seq;if(!e)continue;
+    if(!byChat.has(id))byChat.set(id,[]);byChat.get(id).push({...e,seq:item.seq});
    }
-   for(const [id,entries] of byChat){
-    const wrote=await store.merge(id,async old=>mergeExchanges(old,old?await withIds(exchangesOf(old),id):[],entries,st.known[id]));
-    if(wrote)out.changed.add(id);
-    // Past this device's own caps: not kept here, so not expected here either.
-    else if(!await store.load(id))delete st.known[id];
-   }
-   more=page.more&&page.cursor>st.cursor;st.cursor=page.cursor;await keep(st);
+   more=page.more;
   }
+  // Something was added to a conversation this device no longer keeps: read it again from its first turn.
+  const back=[...byChat].filter(([id,list])=>list.some(e=>e.seq>st.away[id])).map(([id])=>id);
+  if(back.length){for(const id of back)delete st.away[id];st.cursor=0;st.known={};return pull(st,out);}
+  for(const id of gone){delete st.known[id];delete st.away[id];if(await store.load(id)){await store.remove(id);out.removed.add(id);}}
+  for(const [id,list] of byChat){
+   if(id in st.away)continue;
+   const known={...st.known[id],...Object.fromEntries(list.map(e=>[e.id,e.seq]))};
+   await check(st);
+   const wrote=await store.merge(id,async old=>{
+    if(st.stop.aborted||!await isOn()||await state.get(deleteKey(st.account,id)))return null;
+    const next=mergeExchanges(old,old?await withIds(exchangesOf(old),id):[],list.map(({seq:_s,...e})=>e),known);
+    return next&&{...next,owner:st.account};
+   });
+   if(wrote)out.changed.add(id);
+   // Past this device's own caps, or being deleted here: not kept, so not expected here either.
+   if(wrote||await store.load(id))st.known[id]=known;else{delete st.known[id];st.away[id]=Math.max(...Object.values(known));}
+  }
+  st.cursor=cursor;await keep(st);
+  if(newer)throw fail('newer');
  }
  async function push(st,out){
   const items=[];
   for(const rec of keepable(await store.records(),now())){
-   if(st.owners[rec.id]&&st.owners[rec.id]!==st.account)continue;
+   if(rec.owner&&rec.owner!==st.account)continue;
+   if(!rec.owner){await check(st);await store.own(rec.id,st.account);}
    const all=await withIds(exchangesOf(rec),rec.id);
    for(const e of all){
     if(st.known[rec.id]?.[e.id])continue;
@@ -187,23 +204,29 @@ export function createChatSync({gateway,storage=globalThis.localStorage,store=ch
   }
  }
  async function round(){
-  const st=await current();if(!st){error=null;return {ok:false,code:'off'};}
+  const s=session(),account=s&&await hashAccount(s.email);
+  if(!account||!await isOn()){error=null;return {ok:false,code:'off'};}
+  const st={...fresh(),...await state.get(stateKey(account)),account,token:s.token,stop:stop.signal};
   const out={changed:new Set(),removed:new Set()};
   let result={ok:true};
   try{
    await sendDeletes(st);
-   // A turn the server has but this device lost (another tab wrote over it, or it was deleted here while signed out): read
-   // everything again and merge it back.
    const mine=new Map((await store.records()).map(r=>[r.id,r]));
    for(const [id,known] of Object.entries(st.known)){
-    const rec=mine.get(id);if(rec?.turns.length>=MAX_TURNS_SAVED)continue;
-    const have=new Set(rec?(await withIds(exchangesOf(rec),id)).map(e=>e.id):[]);
+    const rec=mine.get(id);
+    // Dropped by this device's caps, or deleted here while signed out: it stays away until something is added to it.
+    if(!rec){st.away[id]=Math.max(st.cursor,...Object.values(known));delete st.known[id];continue;}
+    if(rec.turns.length>=MAX_TURNS_SAVED)continue;
+    // A turn the server has but this device lost: read everything again and merge it back.
+    const have=new Set((await withIds(exchangesOf(rec),id)).map(e=>e.id));
     if(Object.keys(known).some(k=>!have.has(k))){st.cursor=0;st.known={};break;}
    }
    await pull(st,out);
    await push(st,out);
    error=null;
-  }catch(e){error=e.code||'error';result={ok:false,code:error};}
+  }catch(e){
+   const code=e.code||'error';result={ok:false,code};error=code==='off'?null:code;
+  }
   tell({changed:[...out.changed],removed:[...out.removed]});
   return result;
  }
@@ -217,21 +240,29 @@ export function createChatSync({gateway,storage=globalThis.localStorage,store=ch
    running=(async()=>{let r;do{again=false;try{r=await alone(round);}catch{r={ok:false,code:'error'};}}while(again);return r;})().finally(()=>{running=null;});
    return running;
   },
-  /** The user deleted a conversation, or all of them, here: the other devices drop it too, once this device is online. */
-  async removed(id){
+  /**
+   * Deletes a conversation, or with no id every one shown or known here, on this device and, while sync is on, in the
+   * account. What to delete is written down first, without waiting for a running round, so a closed page does not forget it.
+   * "Every one" means those of this moment: a conversation started later on another device is not touched.
+   */
+  async remove(id){
+   const local=id===undefined?(await store.list()).map(r=>r.id):[id];
    try{
-    const on=await alone(async()=>{
-     const st=await current();if(!st)return false;
-     const d=await queued();await state.put(DELETES,id===undefined?{all:true,ids:[]}:{...d,ids:[...new Set([...d.ids,id])]});
-     // Deleted on purpose, so the next round does not take it for lost and read everything again.
-     if(id===undefined)st.known={};else delete st.known[id];
-     await keep(st);return true;
-    });
-    if(on)await api.sync();
-   }catch{/* storage unavailable: nothing was synced either */}
+    const account=await accountNow();
+    if(account){
+     const st=id===undefined&&await state.get(stateKey(account));
+     for(const x of new Set([...local,...Object.keys(st?.known||{}),...Object.keys(st?.away||{})]))await state.put(deleteKey(account,x),true);
+    }
+   }catch{/* the sync state cannot be written: the chats still go from this device */}
+   for(const x of local)await store.remove(x);
+   void api.sync();
   },
-  /** The assistant was turned off, which clears this device's chats. The account's copy stays and comes back when it is turned on again. */
-  async assistantOff(){try{await alone(async()=>{await store.clear();const st=await state.get(KEY);if(st)await save({...st,cursor:0,known:{},owners:{}});});}catch{/* nothing stored */}},
+  /** The assistant was turned off: every chat on this device goes, at once, and a running round ends. The accounts' copies stay and come back when it is turned on again. */
+  async assistantOff(){
+   stop.abort();stop=new AbortController();
+   await store.clear();
+   await alone(async()=>{await store.clear();for(const k of await state.keys())if(k.startsWith('state:'))await state.remove(k);});
+  },
  };
  return api;
 }

@@ -657,7 +657,7 @@ The account's copy of the assistant's chats, apart from the wallet document and 
 | --- | --- | --- |
 | `GET /v2/account/chats?since=` | none | `200 {copy, items, cursor, more}`: changes numbered above `since`, 40 a page; a deleted conversation is `{seq, conversationId, deleted:true}`. `copy` names this copy: a device that knew another one starts over |
 | `PUT /v2/account/chats` | `{items:[{conversationId, turnId, data, at}]}`, up to 40; `data` is the turn as JSON text | `200 {stored:[{turnId, seq}], deleted:[conversationId]}`; a turn already stored keeps its row |
-| `POST /v2/account/chats/delete` | `{conversationIds}` or `{all:true}` | `200 {deleted}`: content gone, one tombstone each |
+| `POST /v2/account/chats/delete` | `{conversationIds}`, up to 50 | `200 {deleted}`: content gone, one tombstone each |
 
 - **Caps:** 50 conversations (the oldest becomes a tombstone), 8 MB an account (`413 chat_full`), 128 KB a turn, 90 days. `purgeChats` runs with the hourly purge: conversations with nothing newer than 90 days, and tombstones as old, at most 500 rows a run; it logs a count (`purge_chats`).
 - **Deletion and export:** account deletion empties `chat_state` and `chat_items`; the export has every stored turn.
