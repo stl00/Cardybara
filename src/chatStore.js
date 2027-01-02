@@ -1,6 +1,6 @@
 // The assistant's chat history on this device (stl00/Cardybara#1224). One record per conversation in its own IndexedDB
 // database, written once after each completed turn. It is not part of the wallet document (tests/wallet-document.test.mjs
-// lists it as device-only). The screens read only this store; the opt-in, end-to-end encrypted sync (chatSync.js, #1227)
+// lists it as device-only). The screens read only this store; the account's sync (chatSync.js, #1227)
 // copies finished turns out of it and merges other devices' turns into it.
 import {validateState} from './conversationState.js';
 import {validateHistory} from './cloudProtocol.js';

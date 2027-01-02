@@ -64,7 +64,7 @@ export const maskEmail=email=>{const [user,domain]=String(email||'').split('@');
 // flows and error texts, with the passkey first; signed in it shows only the status and a link to the account page (#679).
 // `variant="row"` is the one summary row on Settings; it opens the account page, where the full card is.
 // One state-dependent sentence under the sync switch (#600): when sync is off, the sentence that says it syncs must not show.
-export const syncCopy=on=>on?t('你的钱包会在你登录的设备间同步。银行密码永远不会上传。'):t('同步已关闭，这台设备的钱包没有上传。再次登录会重新开启；也可以随时在这里打开。');
+export const syncCopy=on=>on?t('你的钱包和助手对话会在你登录的设备间同步。银行密码永远不会上传。'):t('同步已关闭，这台设备的钱包没有上传。再次登录会重新开启；也可以随时在这里打开。');
 export default function AccountSettings({gateway,variant='card',onSettings}){
  const sheet=variant==='sheet',row=variant==='row';
  useI18n();const {message:toast}=App.useApp();
@@ -154,7 +154,7 @@ export default function AccountSettings({gateway,variant='card',onSettings}){
   const r=await client.deleteAccount(delPw);
   if(!r.ok&&r.code!=='unauthorized'){fail(r);return;}
   setDel(false);setDelPw('');setAccount(null);setOn(false);setStatus(null);
-  toast.success(t('账号和服务器上的钱包副本已删除。这台设备上的钱包还在。'));
+  toast.success(t('账号和服务器上的钱包、对话副本已删除。这台设备上的都还在。'));
  });
 
  const alerts=<>{note&&<Alert type="info" showIcon title={note} style={{marginBottom:12}}/>}{err&&<Alert type="error" showIcon title={err} role="alert" style={{marginBottom:12}}/>}</>;
@@ -198,7 +198,7 @@ const choicePanel=choice&&<Alert className="account-switch-choice" type="warning
    <div><Text type="secondary">{t('已登录')}</Text><div className="account-email" style={{wordBreak:'break-all'}}><Text strong>{account.email||t('（邮箱未记录）')}</Text></div></div>
    {choicePanel}
    <div>
-    <label className="account-sync-switch"><Switch aria-label={t('在设备间同步钱包')} checked={on} onChange={toggle}/><Text strong>{t('在设备间同步钱包')}</Text>{on&&<InfoTip title={t('钱包的一份副本存在 Cardybara 服务器上，同一账号的其他设备会合并成同一个钱包。关闭后不再同步，服务器上的副本保留，直到你删除账号。')}/>}</label>
+    <label className="account-sync-switch"><Switch aria-label={t('在设备间同步钱包')} checked={on} onChange={toggle}/><Text strong>{t('在设备间同步钱包')}</Text>{on&&<InfoTip title={t('钱包的一份副本存在 Cardybara 服务器上，同一账号的其他设备会合并成同一个钱包。网页版的助手对话也一起同步。两者都不是端到端加密。关闭后不再同步，服务器上的副本保留，直到你删除账号。')}/>}</label>
     <Paragraph type="secondary" className="account-sync-copy" style={{marginTop:8,marginBottom:0}}>{syncCopy(on)}</Paragraph>
     {!on&&<Text className="account-sync-status" type="warning">{lineText(syncLine({on,status,syncedAt}))}</Text>}
     {on&&<Text className="account-sync-status" type={syncWarns(status)?'danger':'secondary'}>{lineText(syncLine({on,status,syncedAt}))}</Text>}
@@ -218,7 +218,7 @@ const choicePanel=choice&&<Alert className="account-switch-choice" type="warning
    <Button danger onClick={()=>{setDel(true);setErr(null);}}>{t('删除账号')}</Button>
    <Modal open={del} title={t('删除账号')} onCancel={()=>{setDel(false);setErr(null);setDelPw('');}} destroyOnHidden
     footer={<Flex gap={8} justify="end" wrap><Button onClick={()=>{setDel(false);setErr(null);setDelPw('');}}>{t('取消')}</Button><Button danger type="primary" loading={busy} disabled={!delPw} onClick={remove}>{t('永久删除账号')}</Button></Flex>}>
-    <Paragraph>{t('这会删除你的账号和服务器上的钱包副本，不能恢复。这台设备上的钱包不受影响，会留在这里。')}</Paragraph>
+    <Paragraph>{t('这会删除你的账号和服务器上的钱包、对话副本，不能恢复。这台设备上的不受影响，会留在这里。')}</Paragraph>
     {err&&<Alert type="error" showIcon title={err} role="alert" style={{marginBottom:12}}/>}
     {pwInput(t('输入密码确认'),delPw,setDelPw,'current-password')}
    </Modal>

@@ -1,6 +1,6 @@
 // #1227 in real headless Chrome at 375 px on the built dist/web, with its shipped headers and the gateway's own code on SQLite:
-// device A turns chat sync on and asks; device B, a fresh profile, signs in, unlocks with the recovery code, sees the chat and
-// asks about "that card", and the model gets the earlier turn. The server's rows hold none of the words. Synthetic data only.
+// device A signs in and asks; device B, a fresh profile, only signs in, sees the chat and asks about "that card", and the model
+// gets the earlier turn. Deleting it on B deletes it in the account. Synthetic data only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, mkdirSync} from 'node:fs';
@@ -23,7 +23,7 @@ const EMAIL = 'synthetic.chat@example.test', PASSWORD = 'synthetic-pass-0001';
 const FIRST = 'Which card for the Zanzibar Synthetic Bistro?', ANSWER = 'Synthetic first answer: use the card you added.';
 const FOLLOW = 'Is that card good abroad?', FOLLOW_ANSWER = 'Synthetic second answer, about the card from before.';
 
-test('a chat started on one phone is unlocked, shown and continued on another', {timeout: 240000, skip}, async () => {
+test('a chat started on one phone is there and continues on another after signing in', {timeout: 240000, skip}, async () => {
   const csp = headersFor(await readFile(join(WEB_DIR, '_headers'), 'utf8'))['Content-Security-Policy'];
   const host = new URL(/connect-src\s+([^;]*)/.exec(csp)[1].trim().split(/\s+/).find(s => s !== "'self'")).hostname;
   const db = sqliteD1(), mail = memoryMail(), seen = [];
@@ -54,58 +54,37 @@ test('a chat started on one phone is unlocked, shown and continued on another', 
       await c.page('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r'});
       await c.until(`document.body.innerText.includes(${JSON.stringify(answer)})`, 'the answer', 20000);
     };
-    const openSync = async () => {
-      await c.tap('.chat-history-open'); await c.tap('.chat-side-sync');
-      await c.until(`document.querySelector('.chat-sync')&&!document.querySelector('.chat-history .ant-drawer-content-wrapper:not([style*="display: none"])')`, 'the sync dialog');
-    };
-    return fn({c, check, ask, openSync});
+    return fn({c, check, ask});
   }, {origin: gateway.pageOrigin, args: gateway.chromeArgs(), init: `localStorage.setItem('cardybara-language','zh-CN');localStorage.setItem(${JSON.stringify(GUIDE_KEY)},'1');`});
   try {
     gateway.allow(gateway.pageOrigin);
     await call(ROUTES.signUp, {email: EMAIL, password: PASSWORD});
     await call(ROUTES.verify, {email: EMAIL, code: /\b(\d{6})\b/.exec(mail.sent.at(-1).text)[1]});
 
-    const code = await phone(async ({c, check, ask, openSync}) => {
+    const rows = async (n, where) => { const end = Date.now() + 10000; while (db.rows('chat_items', where).length !== n && Date.now() < end) await new Promise(r => setTimeout(r, 100)); return db.rows('chat_items', where).length; };
+    await phone(async ({c, ask}) => {
       await ask(FIRST, ANSWER);
-      await c.pause(500);
-      assert.equal(db.rows('chat_items').length, 0, 'off by default: nothing is uploaded');
-      await openSync(); await check('1-off');
-      await c.tap('.chat-sync-begin');
-      await c.until(`document.querySelector('.chat-sync-code')`, 'the recovery code');
-      await check('2-code');
-      const shown = await c.evaluate(`document.querySelector('.chat-sync-code').innerText.trim()`);
-      assert.ok(await c.evaluate(`document.querySelector('.chat-sync-confirm').disabled`), 'not before the code is saved');
-      assert.equal(db.rows('chat_keys').length, 0, 'nothing is sent before the code is saved');
-      await c.tap('.chat-sync-saved'); await c.tap('.chat-sync-confirm');
-      await c.until(`document.querySelector('.chat-sync-off')`, 'sync on');
-      await c.until(`document.querySelector('.chat-sync-line').innerText.includes('已同步')`, 'the first sync');
-      await check('3-on');
-      return shown;
+      assert.equal(await rows(1), 1, 'one row for the one turn, with nothing to switch on');
     });
-    assert.equal(db.rows('chat_items').length, 1, 'one row for the one turn');
-    for (const words of ['Zanzibar', 'Synthetic first answer', code]) assert.ok(!db.dump().includes(words), words);
 
-    await phone(async ({c, check, ask, openSync}) => {
-      assert.ok(!(await c.text()).includes(ANSWER));
-      await openSync(); await c.tap('.chat-sync-begin');
-      await c.until(`document.querySelector('.chat-sync-input')`, 'the unlock step');
-      await check('4-unlock');
-      await c.type('.chat-sync-input', 'AAAA-BBBB-CCCC-DDDD-EEEE-FFFF'); await c.tap('.chat-sync-unlock');
-      await c.until(`document.querySelector('.chat-sync .ant-alert-error')`, 'a wrong code is refused');
-      await c.type('.chat-sync-input', code.toLowerCase()); await c.tap('.chat-sync-unlock');
-      await c.until(`document.querySelector('.chat-sync-off')`, 'unlocked');
-      await c.tap('.chat-sync .ant-modal-close');
+    await phone(async ({c, check, ask}) => {
       await c.until(`document.querySelector('.chat-flow').innerText.includes(${JSON.stringify(FIRST)})`, 'the chat from the other phone');
       await ask(FOLLOW, FOLLOW_ANSWER);
-      await c.tap('.chat-history-open'); await check('5-list');
+      assert.equal(await rows(2), 2, 'only the new turn was added');
+      await c.tap('.chat-history-open'); await check('1-list');
       assert.equal(await c.evaluate(`document.querySelectorAll('.chat-history-item').length`), 1, 'the same conversation, continued');
-      const end = Date.now() + 10000; while (db.rows('chat_items').length < 2 && Date.now() < end) await c.pause(100);
+      await c.tap('.chat-history-item .chat-history-more');
+      await c.until(`document.querySelector('.ant-dropdown-menu-item')`, 'the row menu');
+      await c.tap('.ant-dropdown-menu-item');
+      await c.until(`document.body.innerText.includes('会从你所有登录的设备上删除')`, 'the question says it is everywhere');
+      await check('2-delete');
+      await c.tap('.chat-delete-ok');
+      assert.equal(await rows(0, 'deleted = 0'), 0, 'deleted in the account');
       // This gateway has no Plaid keys, which its route says with a 503.
       assert.deepEqual(c.errors.filter(e => !e.includes('/v2/plaid/')), []);
     });
     const sent = seen[0].filter(m => m.role !== 'system').map(m => m.content);
     assert.ok(sent.some(x => x?.includes(FIRST)) && sent.some(x => x?.includes(ANSWER)), 'the model got the turn from the other phone');
     assert.equal(gateway.providerCalls(), 2, 'no extra model call');
-    assert.equal(db.rows('chat_items').length, 2, 'only the new turn was added');
   } finally { await gateway.close(); }
 });
